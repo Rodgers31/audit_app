@@ -23,12 +23,25 @@ import {
   spendingBand,
   type SpendingBand,
 } from '@/lib/counties/spendingRate';
+import { COUNTY_CENSUS_YEAR, loadCountyCensus, publishedBudgetPerPerson } from '@/lib/counties/budgetPerPerson';
+import { useQuery } from '@tanstack/react-query';
+import {
+  PerPersonLegend,
+  PerPersonSummary,
+  formatPerPerson,
+  perPersonTone,
+  type PerPersonMeasure,
+} from './CountyPerPerson';
+import { countyUnpaidBills, formatUnpaidBills, unpaidBillsTone, type UnpaidBillsMeasure } from '@/lib/counties/explorerUnpaidBills';
+import { UnpaidBillsDate, UnpaidBillsLegend, UnpaidBillsSummary } from './CountyUnpaidBills';
+import unpaidBillsStyles from './CountyExplorerUnpaidBills.module.css';
 import { countyDebtRatio } from '@/components/map/MapUtilities';
 import { useCounties, useCountyFiscalYears } from '@/lib/react-query';
 import { resolveExplorerYear } from '@/lib/utils';
 import { County } from '@/types';
 import {
   AlertTriangle,
+  ArrowUpRight,
   ArrowUpDown,
   ChevronDown,
   Download,
@@ -49,11 +62,14 @@ import React, {
   useSyncExternalStore,
 } from 'react';
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
-import ResponsiveTable from '@/components/ui/ResponsiveTable';
 import InfoSheet from '@/components/ui/InfoSheet';
 import MobileCountyRanking, { countyRecordHref, type CountySortField } from './MobileCountyRanking';
 import styles from './CountyExperience.module.css';
+import desktopStyles from './CountyExplorerDesktop.module.css';
+import { useCountyExplorerDesktop, type CountyExplorerSelection } from './CountyExplorerDesktop';
 import { AuditStatusSignal } from './CountySignals';
+import YourCountyPin from './YourCountyPin';
+import { yourCountySpendingRate } from './yourCountySpendingRate';
 import { FINANCIAL_HEALTH_BANDS, financialHealthBand } from '@/lib/counties/financialHealth';
 import { getCountyRegion, normalizeCountyName } from '@/lib/counties/regions';
 
@@ -401,19 +417,25 @@ const defaultFilters: FilterState = {
 };
 
 function FiltersSidebar({
+  counties,
+  fiscalYear,
   filters,
   setFilters,
   collapsed,
   setCollapsed,
   onApply,
   onReset,
+  hideSort,
 }: {
+  counties: County[];
+  fiscalYear?: string;
   filters: FilterState;
   setFilters: React.Dispatch<React.SetStateAction<FilterState>>;
   collapsed: boolean;
   setCollapsed: (v: boolean) => void;
   onApply: () => void;
   onReset: () => void;
+  hideSort: boolean;
 }) {
   const { t } = useLang();
 
@@ -436,18 +458,21 @@ function FiltersSidebar({
   return (
     <section className={styles.filters} aria-label={t('counties.filters.title')}>
       <div className={styles.filterToolbar}>
-        <label className={styles.searchField}>
-          <span>{t('counties.filters.search_county')}</span>
-          <div>
-            <Search size={17} aria-hidden='true' />
-            <input
-              type='search'
-              value={filters.search}
-              onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
-              placeholder={t('counties.filters.type_to_search')}
-            />
-          </div>
-        </label>
+        <div className={styles.searchAndPin}>
+          <label className={styles.searchField}>
+            <span>{t('counties.filters.search_county')}</span>
+            <div>
+              <Search size={17} aria-hidden='true' />
+              <input
+                type='search'
+                value={filters.search}
+                onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
+                placeholder={t('counties.filters.type_to_search')}
+              />
+            </div>
+          </label>
+          <YourCountyPin counties={counties} fiscalYear={fiscalYear} spendingRate={yourCountySpendingRate} />
+        </div>
         <label className={styles.selectField}>
           <span>{t('counties.filter.region')}</span>
           <select
@@ -530,38 +555,40 @@ function FiltersSidebar({
             />
             <span>KES 0B — {filters.spendingRange[1]}B+</span>
           </label>
-          <label className={styles.selectField}>
-            <span>{t('counties.filter.sort')}</span>
-            <select
-              value={filters.sortBy}
-              onChange={(e) => setFilters((f) => ({ ...f, sortBy: e.target.value }))}>
-              {(
-                [
-                  'budget-desc',
-                  'budget-asc',
-                  'debt-desc',
-                  'population-desc',
-                  'population-asc',
-                  'health-desc',
-                  'utilization-desc',
-                ] as const
-              ).map((value, i) => (
-                <option key={value} value={value}>
-                  {t(
-                    [
-                      'counties.sort.budget_high_low',
-                      'counties.sort.budget_low_high',
-                      'counties.sort.debt_high_low',
-                      'counties.sort.population_high_low',
-                      'counties.sort.population_low_high',
-                      'counties.sort.grade_best_worst',
-                      'counties.sort.execution_high_low',
-                    ][i] as TranslationKey
-                  )}
-                </option>
-              ))}
-            </select>
-          </label>
+          {!hideSort && (
+            <label className={styles.selectField}>
+              <span>{t('counties.filter.sort')}</span>
+              <select
+                value={filters.sortBy}
+                onChange={(e) => setFilters((f) => ({ ...f, sortBy: e.target.value }))}>
+                {(
+                  [
+                    'budget-desc',
+                    'budget-asc',
+                    'debt-desc',
+                    'population-desc',
+                    'population-asc',
+                    'health-desc',
+                    'utilization-desc',
+                  ] as const
+                ).map((value, i) => (
+                  <option key={value} value={value}>
+                    {t(
+                      [
+                        'counties.sort.budget_high_low',
+                        'counties.sort.budget_low_high',
+                        'counties.sort.debt_high_low',
+                        'counties.sort.population_high_low',
+                        'counties.sort.population_low_high',
+                        'counties.sort.grade_best_worst',
+                        'counties.sort.execution_high_low',
+                      ][i] as TranslationKey
+                    )}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <div className={styles.filterActions}>
             <button onClick={onApply}>{t('counties.filters.apply')}</button>
             <button onClick={onReset}>{t('counties.filters.reset')}</button>
@@ -603,14 +630,20 @@ function CountyPerformanceMap({
   counties,
   allCounties,
   readSpendingRate,
+  perPerson,
+  unpaidBills,
   selectedRegion,
   fiscalYear,
+  desktopSelection,
 }: {
   counties: County[]; // filtered counties (for highlight)
   allCounties: County[]; // all counties (always render all polygons)
   readSpendingRate: (county: County) => number | undefined;
   selectedRegion: string;
+  perPerson?: PerPersonMeasure;
+  unpaidBills?: UnpaidBillsMeasure;
   fiscalYear?: string;
+  desktopSelection?: CountyExplorerSelection;
 }) {
   const { lang, t } = useLang();
   const router = useRouter();
@@ -628,6 +661,8 @@ function CountyPerformanceMap({
     if (!sheetCounty && sheet?.open) sheet.close();
   }, [sheetCounty]);
 
+  const mapTitle = t(unpaidBills ? 'counties.unpaid_bills.map_title'
+    : perPerson ? 'counties.per_person.map_title' : 'counties.spending.map_title');
   const annualTarget = hasAnnualSpendingTarget(fiscalYear);
   const legendBands: SpendingBand[] = annualTarget
     ? [...ANNUAL_SPENDING_BANDS, 'unavailable']
@@ -690,28 +725,48 @@ function CountyPerformanceMap({
   }, [selectedRegion, allLookup]);
 
   // Resolve from the current period and filters; never retain a previous year's figures.
-  const inspected = counties.find((county) => county.id === activeCounty?.id) ?? counties[0] ?? null;
+  const inspectedId = desktopSelection?.selectedId ?? activeCounty?.id;
+  const inspected = counties.find((county) => county.id === inspectedId) ?? counties[0] ?? null;
   const countyHref = (county: County) =>
     `/counties/${county.id}${fiscalYear ? `?fy=${encodeURIComponent(fiscalYear)}` : ''}`;
+  const renderSummary = (county: County) => {
+    if (unpaidBills) return <UnpaidBillsSummary measure={unpaidBills} countyId={county.id} />;
+    return perPerson
+      ? <PerPersonSummary amount={perPerson.amounts.get(county.id)} fiscalYear={fiscalYear} />
+      : <SpendingSummary rate={readSpendingRate(county)} fiscalYear={fiscalYear} />;
+  };
+  const measure = inspected && renderSummary(inspected);
   return (
-    <section className={styles.spendingMap} aria-labelledby='county-map-title'>
+    <section
+      className={desktopSelection ? desktopStyles.detailPane : styles.spendingMap}
+      aria-labelledby='county-map-title'>
+      {desktopSelection && inspected && (
+        <header className={desktopStyles.detailHeader}>
+          <p>{t('counties.desktop.selected')}</p>
+          <h2>{t('counties.desktop.county_name').replace('{county}', inspected.name.replace(/\s+County$/i, ''))}</h2>
+        </header>
+      )}
       <header className={styles.sectionHeading}>
-        <h2 id='county-map-title'>{t('counties.spending.map_title')}</h2>
-        <span>{fiscalYear}</span>
+        {desktopSelection
+          ? <h3 id='county-map-title' className={desktopStyles.mapTitle}>{mapTitle}</h3>
+          : <h2 id='county-map-title'>{mapTitle}</h2>}
+        <span>{unpaidBills ? <UnpaidBillsDate asAt={unpaidBills.asAt} /> : fiscalYear}</span>
       </header>
-      <ul className={styles.mapLegend} aria-label={t('counties.spending.legend')}>
-        {legendBands.map((band) => (
-          <li key={band} data-spending-band={band}>
-            <i aria-hidden='true' />
-            <SpendingStatus band={band} />
-          </li>
-        ))}
-      </ul>
-      <div className={styles.mapCanvas}>
+      {unpaidBills ? <UnpaidBillsLegend measure={unpaidBills} /> : perPerson ? <PerPersonLegend measure={perPerson} /> : (
+        <ul className={styles.mapLegend} aria-label={t('counties.spending.legend')}>
+          {legendBands.map((band) => (
+            <li key={band} data-spending-band={band}>
+              <i aria-hidden='true' />
+              <SpendingStatus band={band} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className={desktopSelection ? `${styles.mapCanvas} ${desktopStyles.mapCanvas}` : styles.mapCanvas}>
         <svg
           viewBox={regionViewBox}
           className={styles.mapSvg}
-          aria-label={t('counties.spending.map_title')}
+          aria-label={mapTitle}
           onPointerDown={(event) => {
             pointerType.current = event.pointerType;
           }}
@@ -722,34 +777,50 @@ function CountyPerformanceMap({
             const county = allLookup.get(normalizeCountyName(cp.name));
             const rate = county ? readSpendingRate(county) : undefined;
             const band = spendingBand(rate, fiscalYear);
+            const amount = county && (unpaidBills ?? perPerson)?.amounts.get(county.id)?.value;
+            const amountMeasureLabel = unpaidBills ? t('counties.unpaid_bills.measure') : t('counties.per_person.measure');
+            const amountLabel = unpaidBills
+              ? amount == null ? t('counties.unpaid_bills.unavailable') : formatUnpaidBills(amount)
+              : amount == null ? t('counties.per_person.unavailable') : formatPerPerson(amount);
             const dimmed = !filteredNames.has(normalizeCountyName(cp.name));
             const interactive = county != null && !dimmed;
-            const selected = interactive && activeCounty?.id === county.id && activeCounty.selected;
+            const selected = interactive && (desktopSelection
+              ? inspected?.id === county.id
+              : activeCounty?.id === county.id && activeCounty.selected);
             return (
               <path
                 key={cp.name}
                 d={cp.path}
-                fill='var(--county-spending-fill)'
+                fill={unpaidBills ? 'var(--unpaid-bills-fill)' : perPerson ? 'var(--county-per-person-fill)' : 'var(--county-spending-fill)'}
                 stroke='var(--county-map-boundary)'
                 strokeWidth={0.7}
                 opacity={dimmed ? 0.2 : 1}
-                role={interactive ? 'link' : undefined}
+                role={interactive ? (desktopSelection ? 'button' : 'link') : undefined}
                 tabIndex={interactive ? 0 : undefined}
-                data-spending-band={band}
+                data-spending-band={unpaidBills || perPerson ? undefined : band}
+                data-unpaid-bills-tone={unpaidBills ? unpaidBillsTone(amount, unpaidBills.maximum) : undefined}
+                data-per-person-tone={perPerson ? perPersonTone(amount, perPerson.maximum) : undefined}
                 aria-controls={interactive ? 'county-map-readout' : undefined}
                 aria-hidden={interactive ? undefined : true}
-                aria-current={selected ? 'true' : undefined}
+                aria-current={!desktopSelection && selected ? 'true' : undefined}
+                aria-pressed={interactive && desktopSelection ? Boolean(selected) : undefined}
                 aria-label={
                   interactive
-                    ? [county.name, t('counties.spending.measure'),
-                        rate == null ? null : formatSpendingRate(rate),
-                        t(`counties.spending.${band}`)].filter(Boolean).join(', ')
+                    ? unpaidBills || perPerson
+                      ? [county.name, amountMeasureLabel, amountLabel].join(', ')
+                      : [county.name, t('counties.spending.measure'),
+                          rate == null ? null : formatSpendingRate(rate),
+                          t(`counties.spending.${band}`)].filter(Boolean).join(', ')
                     : undefined
                 }
                 onClick={(event) => {
                   const input = pointerType.current;
                   pointerType.current = null;
                   if (!interactive) return;
+                  if (desktopSelection) {
+                    desktopSelection.onSelect(county.id);
+                    return;
+                  }
                   const touchOrCoarse =
                     event.detail > 0 &&
                     (input === 'touch' ||
@@ -763,18 +834,17 @@ function CountyPerformanceMap({
                   }
                 }}
                 onKeyDown={(event) => {
-                  if (!interactive) return;
-                  if (event.key === 'Enter') router.push(countyHref(county));
-                  if (event.key === ' ') {
-                    event.preventDefault();
-                    selectCounty(county.id);
-                  }
+                  if (!interactive || (event.key !== 'Enter' && event.key !== ' ')) return;
+                  event.preventDefault();
+                  if (desktopSelection) desktopSelection.onSelect(county.id);
+                  else if (event.key === 'Enter') router.push(countyHref(county));
+                  else selectCounty(county.id);
                 }}
                 onFocus={() => {
-                  if (interactive) previewCounty(county.id);
+                  if (interactive && !desktopSelection) previewCounty(county.id);
                 }}
                 onPointerEnter={(event) => {
-                  if (interactive && event.pointerType === 'mouse') previewCounty(county.id);
+                  if (interactive && !desktopSelection && event.pointerType === 'mouse') previewCounty(county.id);
                 }}>
                 <title>{county?.name ?? cp.name}</title>
               </path>
@@ -782,17 +852,31 @@ function CountyPerformanceMap({
           })}
         </svg>
       </div>
-      <div id='county-map-readout' className={styles.mapReadout} aria-live='polite' aria-atomic='true'>
+      <div
+        id='county-map-readout'
+        className={desktopSelection ? `${styles.mapReadout} ${desktopStyles.detailReadout}` : styles.mapReadout}
+        aria-live='polite'
+        aria-atomic='true'>
         {inspected && (
           <>
+            {desktopSelection && measure}
             <Link href={countyHref(inspected)}>
               {COUNTY_EXPLORER_MESSAGES['counties.map.open'][lang].replace('{county}', inspected.name)}
               <span aria-hidden='true'>↗</span>
             </Link>
-            <SpendingSummary rate={readSpendingRate(inspected)} fiscalYear={fiscalYear} />
+            {!desktopSelection && measure}
           </>
         )}
       </div>
+      {desktopSelection && !perPerson && !unpaidBills && inspected && (
+        <FigureEvidence
+          label={`${inspected.name} budget`}
+          labelKey='evidence.label.county_budget_named'
+          labelValues={{ name: inspected.name }}
+          rows={inspected.figureQualifications?.budget_lines}
+          table='budget_lines'
+        />
+      )}
       <dialog
         ref={sheetRef}
         className={styles.mapSheet}
@@ -808,7 +892,7 @@ function CountyPerformanceMap({
                 </button>
               </form>
             </header>
-            <SpendingSummary rate={readSpendingRate(sheetCounty)} fiscalYear={fiscalYear} />
+            {renderSummary(sheetCounty)}
             <Link href={countyHref(sheetCounty)}>
               {COUNTY_EXPLORER_MESSAGES['counties.map.open'][lang].replace('{county}', sheetCounty.name)}
               <span aria-hidden='true'>↗</span>
@@ -1179,10 +1263,15 @@ function CountyRankingsTable({
   onSort,
   fiscalYear,
   readSpendingRate,
+  desktopMap,
+  perPerson,
+  unpaidBills,
 }: {
   counties: County[];
   sortField: SortField;
   sortDir: SortDir;
+  perPerson?: PerPersonMeasure;
+  unpaidBills?: UnpaidBillsMeasure;
   onSort: (f: SortField) => void;
   /** The year the list is showing, or undefined while the API has not said
    *  which one that is. Undefined omits ?fy= from the row links, which leaves
@@ -1190,6 +1279,7 @@ function CountyRankingsTable({
    *  is showing, since both go through the API's own rule. */
   fiscalYear: string | undefined;
   readSpendingRate: (county: County) => number | undefined;
+  desktopMap?: (selection: CountyExplorerSelection) => React.ReactNode;
 }) {
   const { t, lang } = useLang();
   // BOTH pagination (?p=N) and the "View All" toggle (?view=all) are
@@ -1222,6 +1312,11 @@ function CountyRankingsTable({
     return new URLSearchParams(window.location.search).get('view') === 'all';
   }, []);
 
+  const readTableViewFromUrl = useCallback((): boolean => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('layout') === 'table';
+  }, []);
+
   // The prerendered document is built once, with no query string, and served
   // for /counties?p=3 too. While hydrating it, the first render must produce
   // what the server did — page 1, paginated — or React discards the server
@@ -1236,10 +1331,24 @@ function CountyRankingsTable({
     hydrating ? false : readShowAllFromUrl()
   );
 
+  const [tableView, setTableView] = useState(() => !hydrating && readTableViewFromUrl());
+  const [selectedCountyId, setSelectedCountyId] = useState<string>();
+  const showTable = Boolean(desktopMap && tableView);
+  const split = Boolean(desktopMap && !tableView);
+
+  function toggleTableView() {
+    const query = new URLSearchParams(window.location.search);
+    if (tableView) query.delete('layout');
+    else query.set('layout', 'table');
+    replaceListQuery(query);
+    setTableView(!tableView);
+  }
+
   const syncFromUrl = useCallback(() => {
     setPageFromUrl(readPageFromUrl());
     setShowAllLocal(readShowAllFromUrl());
-  }, [readPageFromUrl, readShowAllFromUrl]);
+    setTableView(readTableViewFromUrl());
+  }, [readPageFromUrl, readShowAllFromUrl, readTableViewFromUrl]);
 
   // Keep local mirrors in sync with browser history (back/forward, manual edits).
   useEffect(() => {
@@ -1263,6 +1372,19 @@ function CountyRankingsTable({
     },
     [page, totalPages]
   );
+
+  const desktopSelection: CountyExplorerSelection = {
+    selectedId: paged.find(county => county.id === selectedCountyId)?.id ?? paged[0]?.id,
+    onSelect: (id) => {
+      const index = counties.findIndex(county => county.id === id);
+      if (index < 0) return;
+      setSelectedCountyId(id);
+      if (!showAll) {
+        const selectedPage = Math.floor(index / PAGE_SIZE) + 1;
+        if (selectedPage !== page) setPage(selectedPage);
+      }
+    },
+  };
 
   const setShowAll = useCallback(
     (next: boolean | ((prev: boolean) => boolean)) => {
@@ -1303,8 +1425,8 @@ function CountyRankingsTable({
   }, [page, totalPages]);
   const sortDirection = t(sortDir === 'asc' ? 'counties.sort.ascending' : 'counties.sort.descending');
 
-  return (
-    <div className={styles.rankings}>
+  const rankings = (
+    <div className={split ? `${styles.rankings} ${desktopStyles.rankedPane}` : styles.rankings}>
       {/* Resyncs on mount and whenever a Next.js navigation changes the query.
           Its own boundary keeps the client-only render to this empty leaf. */}
       <Suspense fallback={null}>
@@ -1315,6 +1437,11 @@ function CountyRankingsTable({
           <h3 className={`${styles.rankingsTitle} text-sm font-bold text-gray-900 dark:text-neutral-text`}>
             {t('counties.rankings.title')}
           </h3>
+          {unpaidBills && (
+            <span className={styles.spendingPeriod}>
+              {t('counties.unpaid_bills.measure')} · <UnpaidBillsDate asAt={unpaidBills.asAt} />
+            </span>
+          )}
           {counties.length > 0 && <span className='text-sm text-neutral-muted' aria-live='polite'>
             {showAll
               ? t('counties.rankings.showing_all').replace('{n}', String(counties.length))
@@ -1324,31 +1451,38 @@ function CountyRankingsTable({
                   .replace('{total}', String(counties.length))})`}
           </span>}
         </div>
+        {desktopMap && (
+          <button type='button' className='audit-control' aria-pressed={showTable} onClick={toggleTableView}>
+            {t('counties.desktop.table_view')}
+          </button>
+        )}
       </div>
 
-      <div className={styles.mobileSort}>
-        <label className={styles.selectField}>
-          <span>{t('counties.filter.sort')}</span>
-          <select
-            aria-label={`${t('counties.rankings.title')} — ${t('counties.filter.sort')}`}
-            value={sortField}
-            onChange={(event) => onSort(event.target.value as SortField)}>
-            {(
-              [
-                ['name', 'counties.rankings.col_county'],
-                ['population', 'counties.rankings.col_population'],
-                ['health', 'counties.rankings.col_health'],
-                ['budget', 'counties.rankings.col_budget'],
-                ['utilization', 'counties.spending.measure'],
-                ['debt', 'counties.rankings.col_debt'],
-              ] as const
-            ).map(([field, label]) => (
-              <option key={field} value={field}>
-                {t(label)}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className={split ? `${styles.mobileSort} ${desktopStyles.rankControls}` : styles.mobileSort}>
+        {!perPerson && !unpaidBills && (
+          <label className={styles.selectField}>
+            <span>{t('counties.filter.sort')}</span>
+            <select
+              aria-label={`${t('counties.rankings.title')} — ${t('counties.filter.sort')}`}
+              value={sortField}
+              onChange={(event) => onSort(event.target.value as SortField)}>
+              {(
+                [
+                  ['name', 'counties.rankings.col_county'],
+                  ['population', 'counties.rankings.col_population'],
+                  ['health', 'counties.rankings.col_health'],
+                  ['budget', 'counties.rankings.col_budget'],
+                  ['utilization', 'counties.spending.measure'],
+                  ['debt', 'counties.rankings.col_debt'],
+                ] as const
+              ).map(([field, label]) => (
+                <option key={field} value={field}>
+                  {t(label)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <button
           className={styles.exportButton}
           onClick={() => onSort(sortField)}
@@ -1357,9 +1491,65 @@ function CountyRankingsTable({
           {sortDirection}
         </button>
       </div>
-      <MobileCountyRanking counties={counties} paged={paged} firstRank={showAll ? 1 : (page - 1) * PAGE_SIZE + 1}
-        sort={sortField} fiscalYear={fiscalYear} formatKes={fmtKES} readSpendingRate={readSpendingRate} />
-      <ResponsiveTable className={styles.rankingsTable}>
+      <div hidden={showTable}>
+        <MobileCountyRanking counties={counties} paged={paged} firstRank={showAll ? 1 : (page - 1) * PAGE_SIZE + 1}
+          sort={sortField} fiscalYear={fiscalYear} formatKes={fmtKES} perPerson={perPerson} unpaidBills={unpaidBills} readSpendingRate={readSpendingRate}
+          desktopSelection={split ? desktopSelection : undefined} />
+      </div>
+      <div
+        hidden={split}
+        role='region'
+        tabIndex={0}
+        aria-label={t('counties.desktop.table_area')}
+        className={`${desktopStyles.tableSlot} ${showTable ? desktopStyles.showTable : ''} ${desktopStyles.tableScroll} ${styles.rankingsTable}`}>
+      {perPerson || unpaidBills ? (
+          <table className={styles.perPersonTable} aria-label={t('counties.rankings.title')}>
+            <thead>
+              <tr>
+                <th scope='col'>#</th>
+                <th scope='col'>{t('counties.rankings.col_county')}</th>
+                <th scope='col' aria-sort={sortDir === 'asc' ? 'ascending' : 'descending'}>
+                  <button type='button' onClick={() => onSort(sortField)}>
+                    {t(unpaidBills ? 'counties.unpaid_bills.measure' : 'counties.per_person.measure')} <span aria-hidden='true'>{sortDir === 'asc' ? '↑' : '↓'}</span>
+                  </button>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {paged.map((county, index) => {
+                const perPersonAmount = perPerson?.amounts.get(county.id);
+                const unpaidAmount = unpaidBills?.amounts.get(county.id);
+                const hasAmount = perPersonAmount != null || unpaidAmount != null;
+                const displayAmount = unpaidBills
+                  ? unpaidAmount ? formatUnpaidBills(unpaidAmount.value) : t('counties.unpaid_bills.unavailable')
+                  : perPersonAmount ? formatPerPerson(perPersonAmount.value) : t('counties.per_person.unavailable');
+                return (
+                  <tr key={county.id}>
+                    <td>{hasAmount ? (showAll ? 0 : (page - 1) * PAGE_SIZE) + index + 1 : '—'}</td>
+                    <td><Link href={countyRecordHref(county.id, fiscalYear)}>{county.name}</Link></td>
+                    <td>
+                      {displayAmount}
+                      {hasAmount && (
+                        <div className={desktopStyles.sourceIcon}>
+                          <InfoSheet title={t('foundation.evidence_title')} trigger={props => (
+                            <button {...props} type='button' className='audit-receipt'
+                              aria-label={`${t('foundation.sources')} · ${county.name}`}>
+                              <ArrowUpRight size={15} aria-hidden='true' />
+                            </button>
+                          )}>
+                            {unpaidBills
+                              ? <UnpaidBillsSummary measure={unpaidBills} countyId={county.id} />
+                              : <PerPersonSummary amount={perPersonAmount} fiscalYear={fiscalYear} />}
+                          </InfoSheet>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+      ) : (
         <table className='w-full border-collapse' aria-label={t('counties.rankings.title')}>
           <thead>
             <tr className='border-b border-gray-100 dark:border-neutral-border bg-gray-50/60 dark:bg-surface-elevated/70'>
@@ -1452,7 +1642,9 @@ function CountyRankingsTable({
                       className='block text-sm text-gray-700 dark:text-neutral-muted tabular-nums font-medium hover:text-gov-forest dark:text-emerald-100 transition-colors'>
                       {fmtKESorDash(budget)}
                     </Link>
-                    <FigureEvidence label={`${county.name} budget`} labelKey='evidence.label.county_budget_named' labelValues={{ name: county.name }} rows={county.figureQualifications?.budget_lines} table="budget_lines" />
+                    <div className={desktopStyles.sourceIcon}>
+                      <FigureEvidence label={`${county.name} budget`} labelKey='evidence.label.county_budget_named' labelValues={{ name: county.name }} rows={county.figureQualifications?.budget_lines} table='budget_lines' />
+                    </div>
                   </td>
                   <td data-label={t('counties.spending.measure')} className='py-3 px-3'>
                     <Link
@@ -1496,7 +1688,8 @@ function CountyRankingsTable({
             })}
           </tbody>
         </table>
-      </ResponsiveTable>
+      )}
+      </div>
 
       {counties.length === 0 && (
         <div className='text-center py-12 px-4'>
@@ -1555,6 +1748,13 @@ function CountyRankingsTable({
       )}
     </div>
   );
+
+  return (
+    <div className={split ? desktopStyles.split : undefined}>
+      {rankings}
+      {split && desktopMap?.(desktopSelection)}
+    </div>
+  );
 }
 
 /* ══════════════════════════════════════════════════════════════════════════════
@@ -1563,6 +1763,7 @@ function CountyRankingsTable({
 
 export default function CountyExplorerPage() {
   const { t } = useLang();
+  const desktop = useCountyExplorerDesktop();
   // Year dropdown state (must be declared before useCounties which depends on it).
   //
   // This used to seed from generateFiscalYears(4) / getLatestReportedFiscalYear(),
@@ -1597,6 +1798,35 @@ export default function CountyExplorerPage() {
   // county detail page restores the full-list view.
 
   const [view, setView] = useState<'list' | 'map'>('list');
+  const [measure, setMeasure] = useState<'spending' | 'per-person' | 'unpaid-bills'>('spending');
+  const [perPersonDirection, setPerPersonDirection] = useState<SortDir>('desc');
+  const [unpaidBillsDirection, setUnpaidBillsDirection] = useState<SortDir>('desc');
+  const unpaidBills = useMemo(() => measure === 'unpaid-bills'
+    ? countyUnpaidBills(counties ?? []) : undefined, [counties, measure]);
+  const showBudgetPerPerson = measure === 'per-person';
+  const census = useQuery({
+    queryKey: ['counties', 'census', COUNTY_CENSUS_YEAR],
+    queryFn: async ({ signal }) => (await loadCountyCensus(signal)) ?? null,
+    enabled: showBudgetPerPerson,
+    staleTime: Infinity,
+    retry: false,
+  });
+  const perPerson = useMemo<PerPersonMeasure | undefined>(() => {
+    if (!showBudgetPerPerson) return undefined;
+    const amounts = new Map((counties ?? []).flatMap(county => {
+      const amount = publishedBudgetPerPerson({
+        countyName: county.name,
+        fiscalYear: selectedYear,
+        budgetSource: county.budgetSource,
+        financialSummary: county.financialSummary,
+        budgetLines: county.figureQualifications?.budget_lines,
+        census: census.data ?? undefined,
+      });
+      return amount ? [[county.id, amount] as const] : [];
+    }));
+    return { amounts, maximum: Math.max(0, ...Array.from(amounts.values(), amount => amount.value)) };
+  }, [showBudgetPerPerson, census.data, counties, selectedYear]);
+
   const spendingRates = useMemo(
     () => new Map(counties?.map((county) => [county.id, publishedSpendingRate(county, selectedYear)])),
     [counties, selectedYear]
@@ -1638,6 +1868,8 @@ export default function CountyExplorerPage() {
   const handleReset = useCallback(() => {
     setFilters(defaultFilters);
     setSort(defaultSort);
+    setPerPersonDirection('desc');
+    setUnpaidBillsDirection('desc');
   }, []);
 
   const filtered = useMemo(() => {
@@ -1676,6 +1908,12 @@ export default function CountyExplorerPage() {
     }
 
     list.sort((a, b) => {
+      if (unpaidBills) {
+        return compareByPublishedFigure(a, b, county => unpaidBills.amounts.get(county.id)?.value, unpaidBillsDirection);
+      }
+      if (perPerson) {
+        return compareByPublishedFigure(a, b, county => perPerson.amounts.get(county.id)?.value, perPersonDirection);
+      }
       // Handled whole rather than through the direction flip below, so a
       // county with no published figure sinks in BOTH directions.
       const pick = RANKED_FIGURE[sortField];
@@ -1691,12 +1929,17 @@ export default function CountyExplorerPage() {
     });
 
     return list;
-  }, [counties, filters, readSpendingRate, sortField, sortDir]);
+  }, [counties, filters, perPerson, perPersonDirection, readSpendingRate, sortField, sortDir, unpaidBills, unpaidBillsDirection]);
 
   // Export filtered data as CSV
   const handleExport = useCallback(() => {
     if (!filtered.length) return;
-    const headers = [
+    const headers = unpaidBills
+      ? ['Rank', 'County', 'Unpaid bills (KES)', 'Reporting date', 'Source table', 'Source URL']
+      : perPerson ? [
+      'Rank', 'County', 'Budget per person (KES)', 'Budget fiscal period',
+      'Budget source', 'Population census year', 'Census source',
+    ] : [
       'Rank',
       'County',
       'Population',
@@ -1706,25 +1949,40 @@ export default function CountyExplorerPage() {
       'Debt (KES)',
       'Audit Status',
     ];
-    const rows = filtered.map((c, i) => [
-      i + 1,
-      c.name,
-      c.population ?? '',
-      getGrade(c.financial_health_score).letter,
-      countyBudget(c) ?? '',
-      readSpendingRate(c) ?? '',
-      countyDebt(c) ?? '',
-      c.auditStatus ?? 'pending',
-    ]);
-    const csv = [headers, ...rows].map((r) => r.map((v) => `"${v}"`).join(',')).join('\n');
+    const rows = filtered.map((c, i) => {
+      if (unpaidBills) {
+        const row = unpaidBills.amounts.get(c.id);
+        return [row ? i + 1 : '', c.name, row?.value ?? '', unpaidBills.asAt ?? '', row?.sourceTable ?? '', row?.sourceUrl ?? ''];
+      }
+      if (perPerson) {
+        const amount = perPerson.amounts.get(c.id);
+        return [
+          amount ? i + 1 : '', c.name, amount ? Math.round(amount.value) : '', amount?.fiscalPeriod ?? '',
+          amount?.budget.url ?? '', amount?.censusYear ?? '', amount?.censusSource.url ?? '',
+        ];
+      }
+      return [
+        i + 1,
+        c.name,
+        c.population ?? '',
+        getGrade(c.financial_health_score).letter,
+        countyBudget(c) ?? '',
+        readSpendingRate(c) ?? '',
+        countyDebt(c) ?? '',
+        c.auditStatus ?? 'pending',
+      ];
+    });
+    const csv = [headers, ...rows].map(row => row.map(value => `"${String(value).replaceAll('"', '""')}"`).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `county_data_${(selectedYear ?? 'unspecified-fy').replace('/', '-')}.csv`;
+    a.download = unpaidBills
+      ? `county_unpaid_bills_${unpaidBills.asAt ?? 'unspecified-date'}.csv`
+      : `county_data_${(selectedYear ?? 'unspecified-fy').replace('/', '-')}${perPerson ? '_budget_per_person' : ''}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-  }, [filtered, readSpendingRate, selectedYear]);
+  }, [filtered, perPerson, readSpendingRate, selectedYear, unpaidBills]);
 
   if (isLoading || error || !counties) {
     return (
@@ -1755,8 +2013,21 @@ export default function CountyExplorerPage() {
     );
   }
 
+  const renderCountyMap = (selection?: CountyExplorerSelection) => (
+    <CountyPerformanceMap
+      counties={filtered}
+      allCounties={counties}
+      readSpendingRate={readSpendingRate}
+      perPerson={perPerson}
+      unpaidBills={unpaidBills}
+      selectedRegion={filters.region}
+      fiscalYear={selectedYear}
+      desktopSelection={selection}
+    />
+  );
+
   return (
-    <div className={styles.explorer}>
+    <div className={`${styles.explorer} ${unpaidBillsStyles.explorer}`}>
       <div className={styles.container}>
         <header className={styles.explorerHeader}>
           <div>
@@ -1774,7 +2045,7 @@ export default function CountyExplorerPage() {
               className={`${styles.selectField} ${styles.yearField}`}
               style={YEARS.length === 0 ? { visibility: 'hidden' } : undefined}
               aria-hidden={YEARS.length === 0 ? true : undefined}>
-              <span>{t('counties.header.year')}</span>
+              <span>{t(unpaidBills ? 'counties.unpaid_bills.budget_year' : 'counties.header.year')}</span>
               <select
                 disabled={YEARS.length === 0}
                 value={selectedYear ?? ''}
@@ -1799,25 +2070,55 @@ export default function CountyExplorerPage() {
         />
         <KPICards counties={counties} />
         <FiltersSidebar
+          counties={counties}
+          fiscalYear={selectedYear}
           filters={filters}
           setFilters={setFilters}
           collapsed={sidebarCollapsed}
           setCollapsed={setSidebarCollapsed}
           onApply={handleApply}
           onReset={handleReset}
+          hideSort={showBudgetPerPerson || !!unpaidBills}
         />
         <div className={styles.explorerViewBar}>
+          <div className={`${styles.explorerViewToggle} ${unpaidBillsStyles.measureSwitch}`} role='group' aria-label={t('counties.per_person.measure_group')}>
+            <button type='button' aria-pressed={measure === 'spending'} onClick={() => setMeasure('spending')}>
+              {t('counties.spending.measure')}
+            </button>
+            <button type='button' aria-pressed={showBudgetPerPerson} onClick={() => setMeasure('per-person')}>
+              {t('counties.per_person.measure')}
+            </button>
+            <button type='button' aria-pressed={measure === 'unpaid-bills'} onClick={() => setMeasure('unpaid-bills')}>
+              {t('counties.unpaid_bills.measure')}
+            </button>
+          </div>
           <div>
             <p className={styles.spendingMeasure}>
-              {t('counties.spending.measure')}{selectedYear && ` · ${selectedYear}`}
+              {unpaidBills ? <><UnpaidBillsDate asAt={unpaidBills.asAt} /> <InfoTip term='pending-bills' /></> : selectedYear}
+              {perPerson && census.data && (
+                <>{selectedYear && ' · '}<a href={census.data.source.url}>
+                  {t('counties.per_person.census').replace('{year}', String(census.data.year))}
+                </a></>
+              )}
             </p>
-            {hasAnnualSpendingTarget(selectedYear) && (
+            {perPerson ? (
+              <p className={styles.spendingPeriod} role='status'>
+                {census.isFetching ? t('counties.per_person.loading') : census.isError ? (
+                  <>
+                    {t('counties.per_person.load_error')}{' '}
+                    <button type='button' onClick={() => void census.refetch()}>{t('counties.header.retry')}</button>
+                  </>
+                ) : t('counties.per_person.coverage')
+                  .replace('{reported}', String(perPerson.amounts.size))
+                  .replace('{total}', String(counties.length))}
+              </p>
+            ) : !unpaidBills && hasAnnualSpendingTarget(selectedYear) && (
               <p className={styles.spendingPeriod}>
                 {t('counties.spending.target').replace('{target}', String(COUNTY_SPENDING_TARGET))}
               </p>
             )}
           </div>
-          <div className={styles.explorerViewToggle} role='group' aria-label={t('counties.spending.view')}>
+          <div className={`${styles.explorerViewToggle} ${desktopStyles.mobileViewToggle}`} role='group' aria-label={t('counties.spending.view')}>
             {(['list', 'map'] as const).map((mode) => (
               <button key={mode} type='button' aria-pressed={view === mode} onClick={() => setView(mode)}>
                 {t(`counties.spending.${mode}`)}
@@ -1825,25 +2126,21 @@ export default function CountyExplorerPage() {
             ))}
           </div>
         </div>
-        <div hidden={view !== 'list'}>
+        <div hidden={!desktop && view !== 'list'}>
           <CountyRankingsTable
             counties={filtered}
             sortField={sortField}
-            sortDir={sortDir}
-            onSort={handleSort}
+            sortDir={unpaidBills ? unpaidBillsDirection : perPerson ? perPersonDirection : sortDir}
+            onSort={unpaidBills ? () => setUnpaidBillsDirection(current => current === 'asc' ? 'desc' : 'asc')
+              : perPerson ? () => setPerPersonDirection(current => current === 'asc' ? 'desc' : 'asc') : handleSort}
             fiscalYear={selectedYear}
             readSpendingRate={readSpendingRate}
+            perPerson={perPerson}
+            unpaidBills={unpaidBills}
+            desktopMap={desktop ? renderCountyMap : undefined}
           />
         </div>
-        {view === 'map' && (
-          <CountyPerformanceMap
-            counties={filtered}
-            allCounties={counties}
-            readSpendingRate={readSpendingRate}
-            selectedRegion={filters.region}
-            fiscalYear={selectedYear}
-          />
-        )}
+        {!desktop && view === 'map' && renderCountyMap()}
         <CountyInsightsPanel counties={filtered} />
         <DataFreshnessBadge sources='COB' className={styles.sourceFooter} />
       </div>

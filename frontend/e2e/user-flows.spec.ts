@@ -21,8 +21,8 @@ import { waitForAppReady } from './utils/selectors';
 
 test.describe('Back-navigation state preservation', () => {
   test('county list → detail → back restores pagination (?p=N)', async ({ page }) => {
-    // Start on /counties fresh (no query params)
-    await page.goto('/counties');
+    // Open the sortable table without a saved page.
+    await page.goto('/counties?layout=table');
     await waitForAppReady(page);
 
     // Wait for the rankings table to populate
@@ -61,7 +61,7 @@ test.describe('Back-navigation state preservation', () => {
   });
 
   test('?p=N deep link round-trip (reload + share)', async ({ page }) => {
-    await page.goto('/counties?p=3');
+    await page.goto('/counties?layout=table&p=3');
     await waitForAppReady(page);
 
     await expect(page.getByText(/Showing\s+21[–\-]30\s+of/)).toBeVisible({
@@ -94,16 +94,19 @@ test.describe('Back-navigation state preservation', () => {
     // Visit /counties/047?tab=audit
     await page.goto('/counties/047?tab=audit');
     await waitForAppReady(page);
+    const originalHistoryLength = await page.evaluate(() => window.history.length);
 
     // Navigate to a different county tab
     const accountability = page.getByRole('tab', { name: /^Score$/ });
     await accountability.click();
     await expect(page).toHaveURL(/[?&]tab=accountability/, { timeout: 5_000 });
+    expect(await page.evaluate(() => window.history.length)).toBe(originalHistoryLength);
 
     // Tabs intentionally replace history. Reload preserves the selected tab.
     await page.reload();
     await expect(page).toHaveURL(/[?&]tab=accountability/);
-    await expect(page.getByRole('heading', { name: 'How this grade was calculated', exact: true })).toBeVisible();
+    await expect(accountability).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tabpanel', { name: 'Score' })).toBeVisible();
   });
 });
 
@@ -138,7 +141,7 @@ test.describe('URL-driven state', () => {
 
 test.describe('Scroll restoration', () => {
   test('back-navigation restores approximate scroll position', async ({ page }) => {
-    await page.goto('/counties');
+    await page.goto('/counties?layout=table');
     await waitForAppReady(page);
 
     // Scroll down

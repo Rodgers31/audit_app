@@ -28,7 +28,7 @@ os.environ.update(DATABASE_URL=f'sqlite:///{ROOT / "fixture.sqlite"}', REDIS_URL
                   ENVIRONMENT='test', SECRET_BACKEND='env', SECRET_KEY='synthetic-browser-secret',
                   AUTO_SEEDER_ENABLED='false', AUTO_WARMUP_ENABLED='false',
                   ENABLE_SEEDER='false', ENABLE_CACHE_WARMUP='false',
-                  CACHE_GENERATION_FILE=str(ROOT / 'generation'), DISABLE_RATE_LIMIT='true',
+                  CACHE_GENERATION_FILE=str(ROOT / 'generation'),
                   CORS_ORIGINS='http://127.0.0.1:3141', REVALIDATE_SECRET='synthetic-browser-secret')
 from dev_fixtures import block_external_http, seed_local_fixture, FIXTURE_TIMESTAMP
 block_external_http()
@@ -41,10 +41,16 @@ request_database.POOL_SIZE = 32
 import database
 seed_local_fixture(database)
 import main
+from middleware.security import RateLimitMiddleware
 from models import Audit, BudgetLine, Entity, EntityType, FiscalSummary, Severity
 from services.county_identity import official_county_code
 from services.fiscal_framework_qualification import PRECISION_KES, bind_framework_evidence
 from services.fiscal_qualification import MONEY_BASES, VERSION, measure_evidence
+
+# All parallel browser cases and the Next build share this fixture's single
+# loopback peer. Keep request admission active with a budget for that workload.
+rate_guard, = (entry for entry in main.app.user_middleware if entry.cls is RateLimitMiddleware)
+rate_guard.kwargs.update(calls=2400, aggregate_calls=3600)
 
 with database.SessionLocal() as db:
     # The base acceptance fixture deliberately has only two counties. Add the

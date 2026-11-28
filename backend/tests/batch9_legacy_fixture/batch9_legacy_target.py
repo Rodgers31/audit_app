@@ -1,6 +1,8 @@
 """Exact, inert target required before destructive review process controls."""
 import os
-from contextlib import contextmanager
+import re
+import time
+from contextlib import closing, contextmanager
 
 from sqlalchemy.engine import make_url
 
@@ -35,6 +37,21 @@ DEFAULT_URL = f"postgresql+psycopg2://{OWNED_USER}:{OWNED_PASSWORD}@{OWNED_HOST}
 APPROVED_IMAGE = "public.ecr.aws/docker/library/postgres@sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3"
 
 
+def _wait_for_authenticated_postgres():
+    import psycopg2
+
+    # The image's temporary initialization server accepts Unix socket requests
+    # before the published TCP endpoint used by Alembic is ready.
+    deadline = time.monotonic() + 40
+    while time.monotonic() < deadline:
+        try:
+            with closing(psycopg2.connect(**connect_args(), connect_timeout=2)):
+                return
+        except psycopg2.OperationalError:
+            time.sleep(.2)
+    raise RuntimeError("Owned PostgreSQL authenticated TCP readiness timed out")
+
+
 @contextmanager
 def owned_postgres_fixture(override, root, receipt_dir):
     """Prepare one migrated process fixture unless its owner provided the exact target."""
@@ -43,7 +60,6 @@ def owned_postgres_fixture(override, root, receipt_dir):
     import socket
     import subprocess
     import sys
-    import time
     from pathlib import Path
     from uuid import uuid4
     from alembic.config import Config
@@ -53,13 +69,16 @@ def owned_postgres_fixture(override, root, receipt_dir):
     if override:
         yield url
         return
+    from tests.ci_postgres_service import service_image
+
+    image = service_image(APPROVED_IMAGE)
     token = uuid4().hex[:12]
     stem = "batch9-review-596-" + token
     container, network = stem + "-db", stem + "-network"
     receipt = {"generated_by": str(Path(__file__).relative_to(root)),
                "generator_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                "container": container, "network": network, "port": OWNED_PORT,
-               "database": OWNED_DATABASE, "image": APPROVED_IMAGE,
+               "database": OWNED_DATABASE, "image": image,
                "container_removed": False, "network_removed": False}
     receipt_dir.mkdir(parents=True, exist_ok=True)
     receipt_path = receipt_dir / "owned-postgres.json"
@@ -71,7 +90,7 @@ def owned_postgres_fixture(override, root, receipt_dir):
         with socket.socket() as reservation:
             reservation.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             reservation.bind((OWNED_HOST, OWNED_PORT))
-        command(["docker", "image", "inspect", APPROVED_IMAGE])
+        command(["docker", "image", "inspect", image])
         command(["docker", "network", "create", "--label", "audit_app.fixture=" + token, network])
         network_created = True
         result = command(["docker", "run", "--pull", "never", "--detach", "--name", container,
@@ -79,23 +98,16 @@ def owned_postgres_fixture(override, root, receipt_dir):
                           "--publish", f"{OWNED_HOST}:{OWNED_PORT}:5432",
                           "--env", "POSTGRES_USER=" + OWNED_USER,
                           "--env", "POSTGRES_PASSWORD=" + OWNED_PASSWORD,
-                          "--env", "POSTGRES_DB=" + OWNED_DATABASE, APPROVED_IMAGE])
+                          "--env", "POSTGRES_DB=" + OWNED_DATABASE, image])
         container_created = True
         receipt["container_id"] = result.stdout.strip()
         inspection = json.loads(command(["docker", "inspect", container]).stdout)[0]
-        if (inspection["Config"]["Image"] != APPROVED_IMAGE
+        if (inspection["Config"]["Image"] != image
                 or inspection["Config"]["Labels"].get("audit_app.fixture") != token
                 or inspection["NetworkSettings"]["Ports"]["5432/tcp"] != [{"HostIp": OWNED_HOST, "HostPort": str(OWNED_PORT)}]):
             raise RuntimeError("Owned PostgreSQL identity/binding mismatch")
         receipt["image_id"] = inspection["Image"]
-        deadline = time.monotonic() + 40
-        while True:
-            ready = subprocess.run(["docker", "exec", container, "pg_isready", "-U", OWNED_USER, "-d", OWNED_DATABASE], capture_output=True)
-            if ready.returncode == 0:
-                break
-            if time.monotonic() >= deadline:
-                raise RuntimeError("Owned PostgreSQL readiness timed out")
-            time.sleep(.2)
+        _wait_for_authenticated_postgres()
         environment = {"PATH": str(Path(sys.executable).parent) + os.pathsep + os.environ.get("PATH", "/usr/bin:/bin"),
                        "PYTHONDONTWRITEBYTECODE": "1", "PYTHON_DOTENV_DISABLED": "1",
                        "DATABASE_URL": url, "PYTHONPATH": str(root / "backend")}
@@ -111,6 +123,20 @@ def owned_postgres_fixture(override, root, receipt_dir):
         receipt["migration_exit"] = migrated.returncode
         receipt["migration_output"] = migrated.stdout
         if migrated.returncode:
+            # Retain safe diagnostics in the CI log without printing raw
+            # connection strings, SQL, or traceback values.
+            output = migrated.stdout.lower()
+            category = next((label for message, label in (
+                ("connection refused", "connection_refused"),
+                ("timeout expired", "connection_timeout"),
+                ("password authentication failed", "authentication_failed"),
+                ("no space left on device", "disk_full"),
+            ) if message in output), "other")
+            error_types = re.findall(r"^(?:psycopg2(?:\.errors)?|sqlalchemy\.exc|alembic\.util\.exc)\.([A-Za-z][A-Za-z0-9]*):",
+                                     migrated.stdout, flags=re.MULTILINE)
+            error_type = error_types[-1] if error_types else "unclassified"
+            print(f"BATCH9_OWNED_POSTGRES_MIGRATION_FAILURE exit={migrated.returncode} "
+                  f"category={category} error_type={error_type}", flush=True)
             raise RuntimeError("Owned PostgreSQL migration failed")
         import psycopg2
         with psycopg2.connect(**connect_args()) as db:

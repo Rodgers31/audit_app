@@ -1,6 +1,10 @@
 import type { Translation } from '../messages';
 
 export const COUNTY_EXPLORER_MESSAGES = {
+  'counties.desktop.table_view': { en: 'Table view', sw: 'Mwonekano wa jedwali', plain: 'Table view' },
+  'counties.desktop.table_area': { en: 'Sortable county table', sw: 'Jedwali la kupanga kaunti', plain: 'Sortable county table' },
+  'counties.desktop.county_name': { en: '{county} County', sw: 'Kaunti ya {county}', plain: '{county} County' },
+  'counties.desktop.selected': { en: 'Selected county', sw: 'Kaunti iliyochaguliwa', plain: 'Selected county' },
   'counties.rankings.show_all_count': { en: 'Show all {count} counties', sw: 'Onyesha kaunti zote {count}', plain: 'Show all {count} counties' },
   'counties.rankings.rank': { en: 'Rank', sw: 'Nafasi', plain: 'Rank' },
   'counties.rankings.spending_period': { en: 'Spending rate · {period}', sw: 'Kiwango cha matumizi · {period}', plain: 'Share of budget spent · {period}' },
@@ -27,4 +31,28 @@ export const COUNTY_EXPLORER_MESSAGES = {
   'counties.spending.well-below': { en: 'Well below target', sw: 'Chini sana ya lengo', plain: 'Well below target' },
   'counties.spending.reported': { en: 'Reported for this period', sw: 'Imeripotiwa kwa kipindi hiki', plain: 'Reported for this period' },
   'counties.spending.unavailable': { en: 'No published rate', sw: 'Kiwango hakijachapishwa', plain: 'No published rate' },
+  'counties.per_person.measure_group': { en: 'County measure', sw: 'Kipimo cha kaunti', plain: 'What to compare' },
+  'counties.per_person.measure': { en: 'Budget per person', sw: 'Bajeti kwa kila mtu', plain: 'Budget per person' },
+  'counties.per_person.map_title': { en: 'County budget per person map', sw: 'Ramani ya bajeti kwa kila mtu katika kaunti', plain: 'County budget per person map' },
+  'counties.per_person.legend': { en: 'Budget per person colour scale', sw: 'Kipimo cha rangi cha bajeti kwa kila mtu', plain: 'Budget per person colour scale' },
+  'counties.per_person.budget_report': { en: 'Budget report', sw: 'Ripoti ya bajeti', plain: 'Budget report' },
+  'counties.per_person.census': { en: '{year} KNBS Census', sw: 'Sensa ya KNBS ya {year}', plain: '{year} KNBS Census' },
+  'counties.per_person.coverage': { en: '{reported} of {total} counties have a sourced figure.', sw: 'Kaunti {reported} kati ya {total} zina takwimu zenye chanzo.', plain: '{reported} of {total} counties have a figure we can show.' },
+  'counties.per_person.loading': { en: 'Loading census figures…', sw: 'Inapakia takwimu za sensa…', plain: 'Loading census figures…' },
+  'counties.per_person.load_error': { en: 'Census figures could not be loaded.', sw: 'Takwimu za sensa hazikuweza kupakiwa.', plain: 'We could not load the census figures.' },
+  'counties.per_person.unavailable': { en: 'No sourced amount', sw: 'Hakuna kiasi chenye chanzo', plain: 'No sourced amount' },
+  'counties.unpaid_bills.measure': { en: 'Unpaid bills', sw: 'Ankara zilizokwama', plain: 'Unpaid bills' },
+  'counties.unpaid_bills.budget_year': { en: 'Budget year', sw: 'Mwaka wa bajeti', plain: 'Budget year' },
+  'counties.unpaid_bills.date': { en: 'As at {date}', sw: 'Kufikia {date}', plain: 'As at {date}' },
+  'counties.unpaid_bills.no_date': { en: 'No common reporting date available', sw: 'Hakuna tarehe ya pamoja ya taarifa', plain: 'No shared reporting date available' },
+  'counties.unpaid_bills.reported': { en: 'Reported', sw: 'Imeripotiwa', plain: 'Reported' },
+  'counties.unpaid_bills.unavailable': { en: 'No published figure', sw: 'Hakuna kiasi kilichochapishwa', plain: 'No published figure' },
+  'counties.unpaid_bills.map_title': { en: 'County unpaid bills map', sw: 'Ramani ya ankara zilizokwama za kaunti', plain: 'County unpaid bills map' },
+  'counties.unpaid_bills.legend': { en: 'Unpaid bills key', sw: 'Ufafanuzi wa ramani ya ankara zilizokwama', plain: 'Unpaid bills key' },
+  'counties.unpaid_bills.source': { en: 'Controller of Budget report', sw: 'Ripoti ya Mdhibiti wa Bajeti', plain: 'Controller of Budget report' },
+} as const satisfies Record<string, Translation>;
+
+export const COUNTY_PIN_MESSAGES = {
+  label: { en: 'Your county', sw: 'Kaunti yako', plain: 'Your county' },
+  spent: { en: '{rate}% spent', sw: '{rate}% imetumika', plain: '{rate}% of budget spent' },
 } as const satisfies Record<string, Translation>;

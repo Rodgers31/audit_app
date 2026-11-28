@@ -24,7 +24,7 @@ import hashlib as _transport_hashlib
 from pathlib import Path as _TransportPath
 _transport_path = _TransportPath(__file__).resolve().parents[2] / 'tools/ci_postgres_image_transport.py'
 _transport_raw = _transport_path.read_bytes()
-if _transport_hashlib.sha256(_transport_raw).hexdigest() != 'e0b369929fce5a73b907dbfe462f89f6b9d65403fb6218457bb056df65d5337a':
+if _transport_hashlib.sha256(_transport_raw).hexdigest() != 'bca13f9703123f0b8a875abf0618265d5733f6a69508ffe529f90e2c82fab518':
     raise RuntimeError('CI test image transport source changed')
 _CI_IMAGE_TRANSPORT = {'__file__': str(_transport_path)}
 exec(compile(_transport_raw, str(_transport_path), 'exec'), _CI_IMAGE_TRANSPORT)
@@ -91,8 +91,13 @@ def required_images():
 def prepare(*, service_postgres_ref=None):
     # Validate before the caller's input can enter a diagnostic context. Service
     # preparation is opt-in; standalone fixture preparation never touches aliases.
+    try:
+        mode = _CI_IMAGE_TRANSPORT['transport_environment']()
+        expected_service = _CI_IMAGE_TRANSPORT['select_image'](SERVICE_POSTGRES_REF, mode)
+    except RuntimeError:
+        raise Refusal('invalid_ci_test_image_transport') from None
     if service_postgres_ref is not None and (type(service_postgres_ref) is not str
-                                            or service_postgres_ref != SERVICE_POSTGRES_REF):
+                                            or service_postgres_ref != expected_service):
         raise Refusal("unapproved_service_postgres_ref")
     images = required_images()
     deadline = time.monotonic() + MAX_SECONDS
@@ -178,7 +183,7 @@ def prepare(*, service_postgres_ref=None):
     for ref in images:
         raw = run(["image", "inspect", ref], phase="inspect_cached", image=ref, missing=True)
         if raw is None:
-            if _CI_IMAGE_TRANSPORT["transport_environment"]():
+            if mode.get(_CI_IMAGE_TRANSPORT['MODE_KEY']) == _CI_IMAGE_TRANSPORT['MODE']:
                 refuse("selected_ci_image_missing_from_cache")
             run(["pull", "--platform", platform, ref], phase="pull", image=ref, timeout=MAX_SECONDS)
             raw = run(["image", "inspect", ref], phase="inspect_pulled", image=ref)

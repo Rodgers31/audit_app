@@ -1,4 +1,5 @@
 import type { BorrowingCoverage } from '@/lib/countyBorrowingCoverage';
+import type { CountyFinancialSummary } from '@/lib/api/types';
 export interface AuditIssue {
   id: string;
   type: 'financial' | 'compliance' | 'performance' | 'governance';
@@ -353,6 +354,8 @@ export interface CountyComprehensive {
 export type BudgetSource = 'cob_cbirr' | 'cra_model' | 'mixed' | null;
 
 export interface County {
+  financialSummary?: Pick<CountyFinancialSummary, 'total_allocation'> &
+    Partial<Pick<CountyFinancialSummary, 'accounting_basis' | 'currency' | 'fiscal_period' | 'sources'>>;
   figureQualifications?: { budget_lines?: QualificationRows; gdp_data?: QualificationRows };
   id: string;
   name: string;
@@ -386,6 +389,10 @@ export interface County {
   revenueCollection?: number; // Measure described by revenue.local_revenue_basis
   revenue?: CountyRevenue;
   pendingBills?: number; // Outstanding payments
+  pendingBillsAsAt?: CountyComprehensive['debt']['pending_bills_as_at'];
+  pendingBillsReportingDate?: string | null;
+  pendingBillsSource?: CountyComprehensive['debt']['pending_bills_source'];
+  pendingBillsNotes?: CountyComprehensive['debt']['pending_bills_notes'];
   developmentBudget?: number; // Capital/development budget
   recurrentBudget?: number; // Operational budget
   // Provenance of `budget` above — the list and compare pages carry the same
@@ -487,7 +494,9 @@ export interface AccountabilityScorecard {
   critical_findings?: number;
   warning_findings?: number;
   recurring_findings_count: number;
-  unresolved_findings_count: number;
+  /** null when published audit data does not establish resolution status. */
+  unresolved_findings_count: number | null;
+  unresolved_findings_count_reason?: 'resolution_status_not_published' | null;
   absorption_rate: number | null;
   /** Total flagged amount as % of current-FY budget. */
   flagged_pct_of_budget?: number | null;
