@@ -11,6 +11,55 @@ import pytest
 from sqlalchemy.engine import make_url
 
 
+BROWSER_OPERATIONS = {
+    ("authenticated", "profiles"): {"SELECT", "INSERT", "UPDATE"},
+    ("authenticated", "watchlist_items"): {"SELECT", "INSERT", "UPDATE", "DELETE"},
+    ("authenticated", "data_alerts"): {"SELECT", "UPDATE"},
+}
+
+INSPECT_TABLES = """
+WITH public_tables AS (
+    SELECT c.oid, c.relname::text, c.relrowsecurity
+    FROM pg_catalog.pg_class AS c
+    JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p', 'f')
+),
+browser_roles AS (
+    SELECT oid, rolname::text
+    FROM pg_catalog.pg_roles
+    WHERE rolname IN ('anon', 'authenticated')
+)
+SELECT t.relname, 'rls' AS problem, NULL AS role, NULL AS operation
+FROM public_tables AS t
+WHERE NOT t.relrowsecurity
+UNION ALL
+SELECT t.relname, 'privilege', r.rolname, p.operation
+FROM public_tables AS t
+CROSS JOIN browser_roles AS r
+CROSS JOIN unnest(%s::text[]) AS p(operation)
+WHERE pg_catalog.has_table_privilege(r.oid, t.oid, p.operation)
+   OR CASE WHEN p.operation IN ('SELECT', 'INSERT', 'UPDATE', 'REFERENCES',
+                                'SELECT WITH GRANT OPTION', 'INSERT WITH GRANT OPTION',
+                                'UPDATE WITH GRANT OPTION', 'REFERENCES WITH GRANT OPTION')
+           THEN pg_catalog.has_any_column_privilege(r.oid, t.oid, p.operation)
+           ELSE false END
+"""
+
+
+def schema_violations(cursor):
+    cursor.execute("SHOW server_version_num")
+    operations = ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER"]
+    if int(cursor.fetchone()[0]) >= 170000:
+        operations.append("MAINTAIN")
+    cursor.execute(INSPECT_TABLES, (operations + [f"{operation} WITH GRANT OPTION"
+                                                  for operation in operations],))
+    return [
+        (table, problem, role, operation)
+        for table, problem, role, operation in cursor
+        if problem == "rls" or operation not in BROWSER_OPERATIONS.get((role, table), set())
+    ]
+
+
 def fixture_url():
     raw = os.environ.get("PUBLIC_SCHEMA_MIGRATION_TEST_URL")
     if not raw:
@@ -38,12 +87,7 @@ def connect_fixture(url):
 
 
 def assert_protected_schema(cursor, *, allowed_sequence=None):
-    cursor.execute("""
-        SELECT relname FROM pg_class
-        WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p', 'f') AND NOT relrowsecurity
-        ORDER BY relname
-    """)
-    assert cursor.fetchall() == []
+    assert schema_violations(cursor) == []
     cursor.execute("""
         SELECT r.rolname, c.relname
         FROM pg_roles AS r CROSS JOIN pg_class AS c
@@ -179,3 +223,44 @@ def test_upgrade_removes_browser_grants_and_preserves_authorized_writes():
         cursor.execute("RESET ROLE")
         cursor.execute("SELECT count(*) FROM public.debt_instruments")
         assert cursor.fetchone() == (2,)
+
+
+@pytest.mark.parametrize("port", ["", ":5432"])
+def test_schema_guard_refuses_wrong_loopback_port(monkeypatch, port):
+    monkeypatch.setenv("PUBLIC_SCHEMA_MIGRATION_TEST_URL", f"postgresql://postgres@127.0.0.1{port}/auditgava_schema_fresh")
+    with pytest.raises(ValueError, match="dedicated loopback schema migration database"):
+        fixture_url()
+
+
+def test_schema_guard_pins_libpq_address(monkeypatch):
+    monkeypatch.setenv("PUBLIC_SCHEMA_MIGRATION_TEST_URL", "postgresql://postgres@127.0.0.1:55497/auditgava_schema_fresh")
+    # A conflicting libpq environment must not supersede the owned fixture address.
+    monkeypatch.setenv("PGHOSTADDR", "192.0.2.10")
+    monkeypatch.setenv("PGPORT", "5432")
+
+    def check_connection_options(**options):
+        assert options["host"] == options["hostaddr"] == "127.0.0.1"
+        assert options["port"] == 55497
+        assert options["dbname"] == "auditgava_schema_fresh"
+
+    monkeypatch.setattr(psycopg2, "connect", check_connection_options)
+    connect_fixture(fixture_url())
+
+
+def test_schema_guard_detects_disabled_rls_and_inherited_column_privilege():
+    with closing(connect_fixture(fixture_url())) as connection, connection.cursor() as cursor:
+        cursor.execute("""
+            CREATE TABLE public.schema_guard_probe (id integer);
+            CREATE ROLE schema_guard_probe_reader;
+            GRANT SELECT (id) ON public.schema_guard_probe TO schema_guard_probe_reader;
+            GRANT schema_guard_probe_reader TO anon;
+        """)
+        assert set(schema_violations(cursor)) == {
+            ("schema_guard_probe", "rls", None, None),
+            ("schema_guard_probe", "privilege", "anon", "SELECT"),
+        }
+        cursor.execute("""
+            ALTER TABLE public.schema_guard_probe ENABLE ROW LEVEL SECURITY;
+            REVOKE schema_guard_probe_reader FROM anon;
+        """)
+        assert schema_violations(cursor) == []
