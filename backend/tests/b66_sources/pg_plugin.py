@@ -15,7 +15,9 @@ import sys
 import time
 from uuid import uuid4
 
-IMAGE = 'public.ecr.aws/docker/library/postgres@sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3'
+from tests.ci_postgres_service import service_image
+
+IMAGE = service_image('public.ecr.aws/docker/library/postgres@sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3')
 PORT = 56973
 DATABASE = 'batch9-reconciliation-batch11-602-template'
 RESOURCE = None

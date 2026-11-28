@@ -32,7 +32,9 @@ from seeding.source_observations import read_county_budget_record_ids, read_coun
 from seeding.types import DomainRunContext
 from test_cob_publication_producer import acquired
 
-IMAGE = 'sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3'
+from tests.ci_postgres_service import service_image
+
+IMAGE = service_image('sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3')
 PORT = 55424
 URL = 'postgresql+psycopg2://b15_cobq:inert-owned-control@127.0.0.1:55424/b15_cobq'
 

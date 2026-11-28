@@ -1,4 +1,4 @@
-"""Manual CI image selection with inert Docker and genuine isolated Python calls."""
+"""Hosted CI image selection with inert Docker and genuine isolated Python calls."""
 import io
 import json
 import os
@@ -27,6 +27,8 @@ class BackendImageTransportTests(unittest.TestCase):
         self.selector = load('tools/ci_postgres_image_transport.py')
         self.active = {self.selector.MODE_KEY: self.selector.MODE, 'CI': 'true',
                        'GITHUB_ACTIONS': 'true', 'GITHUB_EVENT_NAME': 'workflow_dispatch'}
+        self.pr = {**self.active, self.selector.MODE_KEY: self.selector.PR_MODE,
+                   'GITHUB_EVENT_NAME': 'pull_request'}
 
     def test_default_ecr_and_service_bytes_are_preserved(self):
         s = self.selector
@@ -43,6 +45,22 @@ class BackendImageTransportTests(unittest.TestCase):
         self.assertEqual(s.select_image(s.SUPABASE_ECR, self.active), 'supabase/postgres@' + s.SUPABASE_ECR.split('@')[1])
         supplied = {**self.active, 'DOCKERHUB_TOKEN': 'opaque', 'DOCKER_CONFIG': '/peer', 'PGPASSWORD': 'opaque'}
         self.assertEqual(s.transport_environment(supplied), self.active)
+
+    def test_pr_pulls_pin_equivalent_images_without_exposing_other_environment(self):
+        s = self.selector
+        self.assertEqual(s.transport_environment({**self.pr, 'DOCKER_CONFIG': '/peer'}), self.pr)
+        expected = 'postgres@' + s.SERVICE_ECR.split('@')[1]
+        self.assertEqual(s.select_image(s.SERVICE_ECR, self.pr), expected)
+        self.assertEqual(s.docker_run_arguments(['docker', 'run', expected], self.pr),
+                         ['docker', 'run', '--pull=never', expected])
+        with self.assertRaises(RuntimeError):
+            s.select_image(s.SERVICE_ECR, {**self.pr, 'GITHUB_EVENT_NAME': 'pull_request_target'})
+        with patch.dict(os.environ, self.pr, clear=True):
+            preparation = load('.github/scripts/prepare_postgres_test_images.py')
+            with patch.object(preparation.subprocess, 'run') as docker:
+                with self.assertRaisesRegex(preparation.Refusal, 'unapproved_service_postgres_ref'):
+                    preparation.prepare(service_postgres_ref=s.SERVICE_ECR)
+                docker.assert_not_called()
 
     def test_unknown_mode_event_types_and_mutable_references_refuse(self):
         s = self.selector
@@ -124,7 +142,7 @@ class BackendImageTransportTests(unittest.TestCase):
         code = "import json,types;from pathlib import Path;p=Path(__import__('sys').argv[1]);m=types.ModuleType('b');m.__file__=str(p);exec(compile(p.read_bytes(),str(p),'exec'),m.__dict__);print(json.dumps([m.IMAGE,m.SUPABASE_IMAGE,m.ENV]))"
         base = {'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'PYTHONDONTWRITEBYTECODE': '1',
                 'DOCKERHUB_TOKEN': 'opaque', 'PGPASSWORD': 'opaque', 'PYTHONPATH': '/untrusted'}
-        for mode in ({}, self.active):
+        for mode in ({}, self.active, self.pr):
             result = subprocess.run([sys.executable, '-I', '-B', '-c', code, str(ROOT / 'tools/bounded_pg_backup.py')],
                                     env={**base, **mode}, capture_output=True, timeout=10, check=False)
             self.assertEqual(result.returncode, 0, result.stderr)

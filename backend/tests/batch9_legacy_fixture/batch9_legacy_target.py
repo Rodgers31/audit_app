@@ -69,13 +69,16 @@ def owned_postgres_fixture(override, root, receipt_dir):
     if override:
         yield url
         return
+    from tests.ci_postgres_service import service_image
+
+    image = service_image(APPROVED_IMAGE)
     token = uuid4().hex[:12]
     stem = "batch9-review-596-" + token
     container, network = stem + "-db", stem + "-network"
     receipt = {"generated_by": str(Path(__file__).relative_to(root)),
                "generator_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                "container": container, "network": network, "port": OWNED_PORT,
-               "database": OWNED_DATABASE, "image": APPROVED_IMAGE,
+               "database": OWNED_DATABASE, "image": image,
                "container_removed": False, "network_removed": False}
     receipt_dir.mkdir(parents=True, exist_ok=True)
     receipt_path = receipt_dir / "owned-postgres.json"
@@ -87,7 +90,7 @@ def owned_postgres_fixture(override, root, receipt_dir):
         with socket.socket() as reservation:
             reservation.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             reservation.bind((OWNED_HOST, OWNED_PORT))
-        command(["docker", "image", "inspect", APPROVED_IMAGE])
+        command(["docker", "image", "inspect", image])
         command(["docker", "network", "create", "--label", "audit_app.fixture=" + token, network])
         network_created = True
         result = command(["docker", "run", "--pull", "never", "--detach", "--name", container,
@@ -95,11 +98,11 @@ def owned_postgres_fixture(override, root, receipt_dir):
                           "--publish", f"{OWNED_HOST}:{OWNED_PORT}:5432",
                           "--env", "POSTGRES_USER=" + OWNED_USER,
                           "--env", "POSTGRES_PASSWORD=" + OWNED_PASSWORD,
-                          "--env", "POSTGRES_DB=" + OWNED_DATABASE, APPROVED_IMAGE])
+                          "--env", "POSTGRES_DB=" + OWNED_DATABASE, image])
         container_created = True
         receipt["container_id"] = result.stdout.strip()
         inspection = json.loads(command(["docker", "inspect", container]).stdout)[0]
-        if (inspection["Config"]["Image"] != APPROVED_IMAGE
+        if (inspection["Config"]["Image"] != image
                 or inspection["Config"]["Labels"].get("audit_app.fixture") != token
                 or inspection["NetworkSettings"]["Ports"]["5432/tcp"] != [{"HostIp": OWNED_HOST, "HostPort": str(OWNED_PORT)}]):
             raise RuntimeError("Owned PostgreSQL identity/binding mismatch")

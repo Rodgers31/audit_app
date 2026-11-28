@@ -18,7 +18,7 @@ import hashlib as _transport_hashlib
 from pathlib import Path as _TransportPath
 _transport_path = _TransportPath(__file__).resolve().parents[3] / 'tools/ci_postgres_image_transport.py'
 _transport_raw = _transport_path.read_bytes()
-if _transport_hashlib.sha256(_transport_raw).hexdigest() != 'e0b369929fce5a73b907dbfe462f89f6b9d65403fb6218457bb056df65d5337a':
+if _transport_hashlib.sha256(_transport_raw).hexdigest() != 'bca13f9703123f0b8a875abf0618265d5733f6a69508ffe529f90e2c82fab518':
     raise RuntimeError('CI test image transport source changed')
 _CI_IMAGE_TRANSPORT = {'__file__': str(_transport_path)}
 exec(compile(_transport_raw, str(_transport_path), 'exec'), _CI_IMAGE_TRANSPORT)

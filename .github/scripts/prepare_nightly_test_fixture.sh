@@ -3,7 +3,6 @@
 set -euo pipefail
 
 state="$RUNNER_TEMP/nightly-test-fixture.cid"
-image='public.ecr.aws/docker/library/postgres@sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3'
 if [[ ${1:-} == cleanup ]]; then
   if [[ -f $state ]]; then
     read -r cid < "$state"
@@ -15,6 +14,7 @@ if [[ ${1:-} == cleanup ]]; then
   exit 0
 fi
 [[ ${1:-} == prepare && ! -e $state ]]
+image=$(python -c 'from tools.ci_postgres_image_transport import SERVICE_ECR, select_image; print(select_image(SERVICE_ECR))')
 token=$(python -c 'import secrets; print(secrets.token_hex(16))')
 
 # The test verifies inet_server_addr() and inet_server_port(). Use the

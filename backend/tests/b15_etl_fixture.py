@@ -13,7 +13,9 @@ from sqlalchemy.orm import sessionmaker
 from tests.admin_audit_epoch.ephemeral_database import head
 
 URL = "postgresql+psycopg2://b15_etl:b15-inert-local@127.0.0.1:55396/b15_etl"
-IMAGE = "sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3"
+from tests.ci_postgres_service import service_image
+
+IMAGE = service_image("sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3")
 
 
 @contextmanager

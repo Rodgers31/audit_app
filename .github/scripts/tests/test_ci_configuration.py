@@ -140,14 +140,21 @@ class ConfigurationTests(unittest.TestCase):
                 with self.assertRaises(AssertionError):
                     self.assert_job_deadlines(mutated, backend_minutes)
 
-    def test_services_use_exact_official_ecr_pins_and_preserve_cached_role_fixture(self):
-        postgres = "public.ecr.aws/docker/library/postgres@sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3"
-        redis = "public.ecr.aws/docker/library/redis@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499"
+    def test_services_use_exact_official_pins_and_preserve_cached_role_fixture(self):
+        postgres_digest = "sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3"
+        redis_digest = "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499"
         for name, workflow in self.workflows():
             with self.subTest(workflow=name):
                 job = workflow["jobs"]["test-backend"]
+                is_pr = name == "pr-ci.yml"
+                registry = "" if is_pr else "public.ecr.aws/docker/library/"
+                postgres = registry + "postgres@" + postgres_digest
+                redis = registry + "redis@" + redis_digest
                 self.assertEqual(job["services"]["postgres"]["image"], postgres)
+                self.assertEqual(job["services"]["schema-migration-postgres"]["image"], postgres)
                 self.assertEqual(job["services"]["redis"]["image"], redis)
+                if is_pr:
+                    self.assertEqual(job["env"], {"AUDIT_CI_TEST_POSTGRES_TRANSPORT": "docker-hub-pr-v1"})
                 preparation = next(step for step in job["steps"] if step.get("name") == "Prepare pinned owned PostgreSQL test images")
                 self.assertEqual(preparation["run"], "python .github/scripts/prepare_postgres_test_images.py --service-postgres-ref " + postgres)
 
