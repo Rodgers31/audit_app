@@ -8,12 +8,13 @@ const yearPicker = (page: Page) => page.getByText('Year', { exact: true }).locat
 const countyHeading = (page: Page) => page.getByRole('heading', { level: 1 });
 
 test('search precedes the pin, and opening a county survives Back and reload', async ({ browserName, page }) => {
-  await page.goto('/counties?view=all');
+  await page.goto('/counties?view=all&layout=table');
   const searches = page.getByRole('searchbox', { name: 'Search County' });
   await expect(searches).toBeVisible();
   await expect(yourCounty(page)).toHaveCount(0);
   await searches.fill('Baringo');
-  const countyLink = page.getByRole('link', { name: 'Baringo', exact: true }).first();
+  const countyLink = page.getByRole('table', { name: 'County Rankings' })
+    .getByRole('link', { name: 'Baringo', exact: true });
   await expect(countyLink).toBeVisible();
   expect(await preference(page)).toBeNull();
 
