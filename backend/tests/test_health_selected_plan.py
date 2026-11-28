@@ -69,6 +69,20 @@ def test_selected_component_inventory_includes_actual_fetcher_endpoint(domain,pa
     assert any(url.split('?')[0] == path for url in urls),urls
 
 
+def test_debt_inventory_probes_the_reviewed_archives_only_with_bulletin_discovery():
+    from seeding.config import SeedingSettings
+    from seeding.domains.debt_timeline.fetcher import _CBK_ARCHIVES
+    from seeding.source_plan import SourcePlan, health_source_lines
+
+    plan = SourcePlan(('debt_timeline',), False, False)
+    discovered = health_source_lines(plan, SeedingSettings(cbk_statistical_bulletin_url=None))
+    override = health_source_lines(plan, SeedingSettings(
+        cbk_statistical_bulletin_url='https://www.centralbank.go.ke/configured.pdf'))
+    for url in _CBK_ARCHIVES:
+        assert discovered.count(f'|{url}|') == 1
+        assert url not in override
+
+
 def test_unused_optional_brop_fallback_does_not_block_planning():
     from seeding.source_plan import SourcePlan,health_source_lines
     from seeding.config import SeedingSettings
