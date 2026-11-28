@@ -177,7 +177,7 @@ export default function MapTooltip({
   //   2. Center-top fallback (touch / no-anchor): the legacy placement.
   //      On touch there is no cursor to follow, so anchoring is pointless.
   const anchored = anchor ? placeAnchored(anchor) : null;
-  const positionStyle: React.CSSProperties = anchored
+  const positionStyle = anchored
     ? { left: anchored.left, top: anchored.top }
     : {};
 
