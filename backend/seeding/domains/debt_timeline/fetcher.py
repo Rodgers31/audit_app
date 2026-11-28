@@ -33,6 +33,17 @@ _WB_GDP_URL = (
     "?format=json&per_page=100"
 )
 
+# Reviewed December balances from Table 4.1.3. Later editions overlap the
+# older bulletins, so each historical year has a single preferred edition.
+_CBK_ARCHIVES = {
+    "https://www.centralbank.go.ke/uploads/statistical_bulletin/42832087_December%202022%20.pdf": (
+        "d2dfe3d6d43f8773b4eaa0bb2871fea6c0b7215cae25c54297be8ac7a0582080", 2018, 2022),
+    "https://www.centralbank.go.ke/uploads/statistical_bulletin/2067904522_Statistical%20Bulletin%20Dec1%202018.pdf": (
+        "338708d1ba1ef0f959b0cf96017b8b707a5c97663a7cffb28ffcb2f97fe18a18", 2014, 2017),
+    "https://www.centralbank.go.ke/uploads/statistical_bulletin/1380322640_December%202014.pdf": (
+        "8342affcd7f78be7cbdc94431c8ca75ba5cb3e5b1d9272266c5de84cf7d69d55", 2013, 2013),
+}
+
 
 def _fetch_wb_gdp(client: SeedingHttpClient) -> dict[int, int]:
     """Fetch Kenya GDP by year from World Bank API.
@@ -111,6 +122,27 @@ def _enrich_with_wb_gdp(
     return base
 
 
+def _archived_stock_matches(row, url, digest):
+    from services.response_receipts import receipt_is_sealed
+
+    evidence = row.get("source_evidence") or []
+    if row.get("as_of_month") != 12 or len(evidence) != 3:
+        return False
+    for item in evidence:
+        receipt = item.get("_response_receipt")
+        if not (
+            receipt_is_sealed(receipt)
+            and receipt.get("digest") == digest
+            and receipt.get("request_url") == receipt.get("response_url") == url
+            and receipt.get("status") == 200
+            and receipt.get("byte_check", {}).get("status") == "matched"
+            and all(item.get("checks", {}).get(key) is True
+                    for key in ("identity", "value", "transport", "locator"))
+        ):
+            return False
+    return True
+
+
 def _overlay_cbk_public_debt(
     base: dict[str, Any], client: SeedingHttpClient, settings: SeedingSettings
 ) -> tuple[dict[str, Any], int]:
@@ -141,12 +173,23 @@ def _overlay_cbk_public_debt(
     except Exception as exc:
         logger.warning("CBK public-debt overlay unavailable: %s", exc)
         return base, 0
-    if not by_year:
-        return base, 0
-
     timeline = base.get("timeline", base) if isinstance(base, dict) else base
     if not isinstance(timeline, list):
         return base, 0
+
+    if not settings.cbk_statistical_bulletin_url:
+        missing = {entry["year"] for entry in timeline} - by_year.keys()
+        for url, (digest, first_year, last_year) in _CBK_ARCHIVES.items():
+            needed = missing.intersection(range(first_year, last_year + 1))
+            if not needed:
+                continue
+            archive = settings.model_copy(update={"cbk_statistical_bulletin_url": url})
+            rows = fetch_public_debt_timeline_from_cbk_bulletin(client, archive)
+            for year in sorted(needed):
+                row = rows.get(year)
+                if row is not None and _archived_stock_matches(row, url, digest):
+                    by_year[year] = row
+                    missing.remove(year)
 
     applied = 0
     for entry in timeline:

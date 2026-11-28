@@ -35,7 +35,7 @@ _SOURCE_LITERALS = {
     'domains/population/fetcher.py': {'_WB_BASE':str, '_WB_POPULATION_INDICATORS':dict, '_WB_SUPPLEMENTARY':dict},
     'domains/population/census_counties.py': {'CENSUS_VOLUME_I_URL':str},
     'domains/national_gdp/fetcher.py': {'_WB_GDP_URL':str, '_WB_POVERTY_URL':str, '_POVERTY_INDICATORS':dict},
-    'domains/debt_timeline/fetcher.py': {'_WB_GDP_URL':str},
+    'domains/debt_timeline/fetcher.py': {'_WB_GDP_URL':str, '_CBK_ARCHIVES':dict},
     'domains/imf_weo/fetcher.py': {'_BASE_URL':str, 'INDICATORS':tuple, 'COUNTRIES':tuple,
                                    'WEO_CATALOGUE_URL':str, 'WEO_WORKBOOK_URL':str},
     'domains/revenue_by_source/kra_discovery.py': {'KRA_BASE':str, 'ANNUAL_SLUG':str},
@@ -69,6 +69,14 @@ def _literal_table_schema(name, value):
         elif name=='SERIES':
             if any(type(v) is not tuple or len(v)!=2 or any(type(s) is not str or not s for s in v) for v in value.values()):
                 raise ValueError('Wrong IDS source entry')
+        elif name=='_CBK_ARCHIVES':
+            for url, entry in value.items():
+                if (not url.startswith('https://www.centralbank.go.ke/uploads/statistical_bulletin/')
+                        or type(entry) is not tuple or len(entry)!=3
+                        or type(entry[0]) is not str or not re.fullmatch(r'[a-f0-9]{64}', entry[0])
+                        or any(type(year) is not int for year in entry[1:])
+                        or not 1900<=entry[1]<=entry[2]<=9999):
+                    raise ValueError('Wrong CBK archive source entry')
         elif name in ('_WB_INDICATORS','_WB_REVENUE_INDICATORS'):
             fields = ({'description','divisor','indicator_type','measure','round_digits','unit'}
                       if name=='_WB_INDICATORS' else {'description','revenue_type','wb_name'})
@@ -359,6 +367,10 @@ def health_source_lines(plan, settings=None):
     # switch. A configured edition replaces discovery in the real resolver.
     mapping['debt_timeline'] = ([('configured bulletin',settings.cbk_statistical_bulletin_url)]
         if settings.cbk_statistical_bulletin_url else [('bulletins',settings.cbk_statistical_bulletin_page_url)])
+    if not settings.cbk_statistical_bulletin_url:
+        archives = literals('domains/debt_timeline/fetcher.py')['_CBK_ARCHIVES']
+        mapping['debt_timeline'] += [(f'CBK historical balances {start}-{end}',url)
+                                    for url, (_,start,end) in archives.items()]
     if not settings.counties_budget_prefer_live_source:
         mapping['counties_budget'] = [('live source preference disabled','missing')]
     if settings.enrich_with_worldbank:

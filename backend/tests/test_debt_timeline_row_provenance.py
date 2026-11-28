@@ -96,6 +96,7 @@ def test_the_cbk_overlay_can_add_a_year_the_fixture_does_not_have():
     """
     import pytest
 
+    from seeding.config import SeedingSettings
     from seeding.domains.debt_timeline import fetcher as dt
 
     base = {
@@ -118,7 +119,7 @@ def test_the_cbk_overlay_can_add_a_year_the_fixture_does_not_have():
             "fetch_public_debt_timeline_from_cbk_bulletin",
             lambda client, settings: live,
         )
-        payload, applied = dt._overlay_cbk_public_debt(base, object(), None)
+        payload, applied = dt._overlay_cbk_public_debt(base, object(), SeedingSettings())
 
     years = [e["year"] for e in payload["timeline"]]
     assert 2026 in years, (
