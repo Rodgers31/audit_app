@@ -82,7 +82,8 @@ class ManualWorkflowBoundaryTests(unittest.TestCase):
             job = yaml.safe_load((ROOT / ".github/workflows" / filename).read_text())["jobs"]["test-backend"]
             steps = job["steps"]
             preparation = next(step for step in steps if step.get("name") == "Prepare pinned owned PostgreSQL test images")
-            self.assertEqual(preparation["run"], "python .github/scripts/prepare_postgres_test_images.py --service-postgres-ref public.ecr.aws/docker/library/postgres@sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3")
+            self.assertEqual(preparation["run"], "python .github/scripts/prepare_postgres_test_images.py --service-postgres-ref "
+                             + job["services"]["postgres"]["image"])
             self.assertEqual(preparation["timeout-minutes"], 5)
             self.assertNotIn("continue-on-error", preparation)
             self.assertEqual(job["timeout-minutes"], 120 if filename == "pr-ci.yml" else 60)
@@ -105,12 +106,18 @@ class ManualWorkflowBoundaryTests(unittest.TestCase):
                         actual["if"] = "always()"
                 steps = actual["steps"]
                 if name == "test-backend":
-                    # Normalize only the PR runner's process supervisor and
-                    # bounded job time. Manual dispatch keeps its existing
-                    # contract; both still execute the same test launcher.
+                    # Compare the pinned image digests and shared test launcher
+                    # across the two bounded runner configurations.
                     self.assertEqual(expected["timeout-minutes"], 120)
                     self.assertEqual(actual["timeout-minutes"], 60)
                     expected["timeout-minutes"] = 60
+                    self.assertEqual(expected.pop("env"), {"AUDIT_CI_TEST_POSTGRES_TRANSPORT": "docker-hub-pr-v1"})
+                    for service in expected["services"].values():
+                        service["image"] = "public.ecr.aws/docker/library/" + service["image"]
+                    preparation = next(step for step in expected["steps"]
+                                       if step.get("name") == "Prepare pinned owned PostgreSQL test images")
+                    preparation["run"] = preparation["run"].replace("--service-postgres-ref ",
+                                                                        "--service-postgres-ref public.ecr.aws/docker/library/")
                     tools = next(step for step in expected["steps"]
                                  if step.get("name") == "Install backend acceptance tools")
                     self.assertTrue(tools["run"].endswith(" ffmpeg tini\n"))
@@ -136,7 +143,6 @@ class ManualWorkflowBoundaryTests(unittest.TestCase):
                     self.assertIs(steps[0]["with"].pop("persist-credentials"), False)
                     boundary = next(step for step in steps if step.get("name") == "Test workflow boundaries and optional coverage reporting")
                     self.assertEqual(boundary["run"], "env -u AUDIT_CI_TEST_POSTGRES_TRANSPORT python -m unittest discover -s .github/scripts/tests -p 'test_*.py' -v")
-                    boundary["run"] = "python -m unittest discover -s .github/scripts/tests -p 'test_*.py' -v"
                     steps.remove(validator.RECEIPT)
                 if name == "test-browser-legacy":
                     # The manual gate acquires the identical fixture bytes
