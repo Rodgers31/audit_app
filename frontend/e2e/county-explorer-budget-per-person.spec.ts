@@ -134,8 +134,31 @@ test('desktop keeps per-person ranks on the selected measure and exports the sam
   await routeMeasures(page);
   await page.goto('/counties');
   await page.getByRole('combobox', { name: 'Year' }).selectOption(previousYear);
-  await page.getByRole('button', { name: 'Budget per person', exact: true }).click();
+  const measures = page.getByRole('group', { name: 'County measure' });
+  await measures.getByRole('button', { name: 'Budget per person', exact: true }).press('Enter');
+  const list = page.getByRole('list', { name: 'County Rankings' });
+  await list.getByRole('button', { name: /Nairobi.*KES 20,000/ }).press('Enter');
+  const budgetMap = page.getByRole('region', { name: 'County budget per person map' });
+  await expect(budgetMap.getByRole('heading', { name: 'Nairobi County' })).toBeVisible();
+  await expect(budgetMap.getByRole('link', { name: 'Budget report', exact: true })).toHaveAttribute('href', budgetSource.url);
+
+  await measures.getByRole('button', { name: 'Unpaid bills', exact: true }).press('Enter');
+  const unpaidMap = page.getByRole('region', { name: 'County unpaid bills map' });
+  const selected = unpaidMap.getByRole('button', { name: 'Nairobi, Unpaid bills, KES 0', exact: true });
+  await expect(selected).toHaveAttribute('aria-pressed', 'true');
+  await expect(unpaidMap.locator('#county-map-readout')).toContainText('As at 30 June 2026');
+  await page.getByRole('button', { name: 'Table view', exact: true }).press('Enter');
   const table = page.getByRole('table', { name: 'County Rankings' });
+  const source = table.getByRole('button', { name: /Sources.*Nairobi/ });
+  await source.press('Enter');
+  const receipt = page.getByRole('dialog', { name: 'Where this figure comes from' });
+  await expect(receipt).toHaveCSS('text-align', /^(start|left)$/);
+  await expect(receipt.getByRole('link', { name: 'Controller of Budget report · Table 2.10' }))
+    .toHaveAttribute('href', 'https://cob.go.ke/synthetic-county-payables.pdf');
+  await page.keyboard.press('Escape');
+  await expect(source).toBeFocused();
+
+  await measures.getByRole('button', { name: 'Budget per person', exact: true }).press('Enter');
   await expect(table.locator('tbody tr').first()).toContainText('NairobiKES 20,000');
   await table.getByRole('button', { name: 'Budget per person' }).click();
   await expect(table.locator('tbody tr').first()).toContainText('GarissaKES 6,000');

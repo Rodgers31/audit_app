@@ -113,9 +113,3 @@
   color: var(--county-muted);
   font-size: 0.8125rem;
 }
-
-.tableHeader {
-  position: sticky;
-  top: 0;
-  background: var(--county-paper);
-}

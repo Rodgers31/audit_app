@@ -33,7 +33,7 @@ import {
   type PerPersonMeasure,
 } from './CountyPerPerson';
 import { countyUnpaidBills, formatUnpaidBills, unpaidBillsTone, type UnpaidBillsMeasure } from '@/lib/counties/explorerUnpaidBills';
-import { UnpaidBillsDate, UnpaidBillsLegend, UnpaidBillsSource, UnpaidBillsSummary } from './CountyUnpaidBills';
+import { UnpaidBillsDate, UnpaidBillsLegend, UnpaidBillsSummary } from './CountyUnpaidBills';
 import unpaidBillsStyles from './CountyExplorerUnpaidBills.module.css';
 import { countyDebtRatio } from '@/components/map/MapUtilities';
 import { useCounties, useCountyFiscalYears } from '@/lib/react-query';
@@ -41,6 +41,7 @@ import { resolveExplorerYear } from '@/lib/utils';
 import { County } from '@/types';
 import {
   AlertTriangle,
+  ArrowUpRight,
   ArrowUpDown,
   ChevronDown,
   Download,
@@ -61,10 +62,11 @@ import React, {
   useSyncExternalStore,
 } from 'react';
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
-import ResponsiveTable from '@/components/ui/ResponsiveTable';
 import InfoSheet from '@/components/ui/InfoSheet';
 import MobileCountyRanking, { countyRecordHref, type CountySortField } from './MobileCountyRanking';
 import styles from './CountyExperience.module.css';
+import desktopStyles from './CountyExplorerDesktop.module.css';
+import { useCountyExplorerDesktop, type CountyExplorerSelection } from './CountyExplorerDesktop';
 import { AuditStatusSignal } from './CountySignals';
 import YourCountyPin from './YourCountyPin';
 import { yourCountySpendingRate } from './yourCountySpendingRate';
@@ -632,6 +634,7 @@ function CountyPerformanceMap({
   unpaidBills,
   selectedRegion,
   fiscalYear,
+  desktopSelection,
 }: {
   counties: County[]; // filtered counties (for highlight)
   allCounties: County[]; // all counties (always render all polygons)
@@ -640,6 +643,7 @@ function CountyPerformanceMap({
   perPerson?: PerPersonMeasure;
   unpaidBills?: UnpaidBillsMeasure;
   fiscalYear?: string;
+  desktopSelection?: CountyExplorerSelection;
 }) {
   const { lang, t } = useLang();
   const router = useRouter();
@@ -721,7 +725,8 @@ function CountyPerformanceMap({
   }, [selectedRegion, allLookup]);
 
   // Resolve from the current period and filters; never retain a previous year's figures.
-  const inspected = counties.find((county) => county.id === activeCounty?.id) ?? counties[0] ?? null;
+  const inspectedId = desktopSelection?.selectedId ?? activeCounty?.id;
+  const inspected = counties.find((county) => county.id === inspectedId) ?? counties[0] ?? null;
   const countyHref = (county: County) =>
     `/counties/${county.id}${fiscalYear ? `?fy=${encodeURIComponent(fiscalYear)}` : ''}`;
   const renderSummary = (county: County) => {
@@ -730,10 +735,21 @@ function CountyPerformanceMap({
       ? <PerPersonSummary amount={perPerson.amounts.get(county.id)} fiscalYear={fiscalYear} />
       : <SpendingSummary rate={readSpendingRate(county)} fiscalYear={fiscalYear} />;
   };
+  const measure = inspected && renderSummary(inspected);
   return (
-    <section className={styles.spendingMap} aria-labelledby='county-map-title'>
+    <section
+      className={desktopSelection ? desktopStyles.detailPane : styles.spendingMap}
+      aria-labelledby='county-map-title'>
+      {desktopSelection && inspected && (
+        <header className={desktopStyles.detailHeader}>
+          <p>{t('counties.desktop.selected')}</p>
+          <h2>{t('counties.desktop.county_name').replace('{county}', inspected.name.replace(/\s+County$/i, ''))}</h2>
+        </header>
+      )}
       <header className={styles.sectionHeading}>
-        <h2 id='county-map-title'>{mapTitle}</h2>
+        {desktopSelection
+          ? <h3 id='county-map-title' className={desktopStyles.mapTitle}>{mapTitle}</h3>
+          : <h2 id='county-map-title'>{mapTitle}</h2>}
         <span>{unpaidBills ? <UnpaidBillsDate asAt={unpaidBills.asAt} /> : fiscalYear}</span>
       </header>
       {unpaidBills ? <UnpaidBillsLegend measure={unpaidBills} /> : perPerson ? <PerPersonLegend measure={perPerson} /> : (
@@ -746,7 +762,7 @@ function CountyPerformanceMap({
           ))}
         </ul>
       )}
-      <div className={styles.mapCanvas}>
+      <div className={desktopSelection ? `${styles.mapCanvas} ${desktopStyles.mapCanvas}` : styles.mapCanvas}>
         <svg
           viewBox={regionViewBox}
           className={styles.mapSvg}
@@ -768,7 +784,9 @@ function CountyPerformanceMap({
               : amount == null ? t('counties.per_person.unavailable') : formatPerPerson(amount);
             const dimmed = !filteredNames.has(normalizeCountyName(cp.name));
             const interactive = county != null && !dimmed;
-            const selected = interactive && activeCounty?.id === county.id && activeCounty.selected;
+            const selected = interactive && (desktopSelection
+              ? inspected?.id === county.id
+              : activeCounty?.id === county.id && activeCounty.selected);
             return (
               <path
                 key={cp.name}
@@ -777,14 +795,15 @@ function CountyPerformanceMap({
                 stroke='var(--county-map-boundary)'
                 strokeWidth={0.7}
                 opacity={dimmed ? 0.2 : 1}
-                role={interactive ? 'link' : undefined}
+                role={interactive ? (desktopSelection ? 'button' : 'link') : undefined}
                 tabIndex={interactive ? 0 : undefined}
                 data-spending-band={unpaidBills || perPerson ? undefined : band}
                 data-unpaid-bills-tone={unpaidBills ? unpaidBillsTone(amount, unpaidBills.maximum) : undefined}
                 data-per-person-tone={perPerson ? perPersonTone(amount, perPerson.maximum) : undefined}
                 aria-controls={interactive ? 'county-map-readout' : undefined}
                 aria-hidden={interactive ? undefined : true}
-                aria-current={selected ? 'true' : undefined}
+                aria-current={!desktopSelection && selected ? 'true' : undefined}
+                aria-pressed={interactive && desktopSelection ? Boolean(selected) : undefined}
                 aria-label={
                   interactive
                     ? unpaidBills || perPerson
@@ -798,6 +817,10 @@ function CountyPerformanceMap({
                   const input = pointerType.current;
                   pointerType.current = null;
                   if (!interactive) return;
+                  if (desktopSelection) {
+                    desktopSelection.onSelect(county.id);
+                    return;
+                  }
                   const touchOrCoarse =
                     event.detail > 0 &&
                     (input === 'touch' ||
@@ -811,18 +834,17 @@ function CountyPerformanceMap({
                   }
                 }}
                 onKeyDown={(event) => {
-                  if (!interactive) return;
-                  if (event.key === 'Enter') router.push(countyHref(county));
-                  if (event.key === ' ') {
-                    event.preventDefault();
-                    selectCounty(county.id);
-                  }
+                  if (!interactive || (event.key !== 'Enter' && event.key !== ' ')) return;
+                  event.preventDefault();
+                  if (desktopSelection) desktopSelection.onSelect(county.id);
+                  else if (event.key === 'Enter') router.push(countyHref(county));
+                  else selectCounty(county.id);
                 }}
                 onFocus={() => {
-                  if (interactive) previewCounty(county.id);
+                  if (interactive && !desktopSelection) previewCounty(county.id);
                 }}
                 onPointerEnter={(event) => {
-                  if (interactive && event.pointerType === 'mouse') previewCounty(county.id);
+                  if (interactive && !desktopSelection && event.pointerType === 'mouse') previewCounty(county.id);
                 }}>
                 <title>{county?.name ?? cp.name}</title>
               </path>
@@ -830,17 +852,31 @@ function CountyPerformanceMap({
           })}
         </svg>
       </div>
-      <div id='county-map-readout' className={styles.mapReadout} aria-live='polite' aria-atomic='true'>
+      <div
+        id='county-map-readout'
+        className={desktopSelection ? `${styles.mapReadout} ${desktopStyles.detailReadout}` : styles.mapReadout}
+        aria-live='polite'
+        aria-atomic='true'>
         {inspected && (
           <>
+            {desktopSelection && measure}
             <Link href={countyHref(inspected)}>
               {COUNTY_EXPLORER_MESSAGES['counties.map.open'][lang].replace('{county}', inspected.name)}
               <span aria-hidden='true'>↗</span>
             </Link>
-            {renderSummary(inspected)}
+            {!desktopSelection && measure}
           </>
         )}
       </div>
+      {desktopSelection && !perPerson && !unpaidBills && inspected && (
+        <FigureEvidence
+          label={`${inspected.name} budget`}
+          labelKey='evidence.label.county_budget_named'
+          labelValues={{ name: inspected.name }}
+          rows={inspected.figureQualifications?.budget_lines}
+          table='budget_lines'
+        />
+      )}
       <dialog
         ref={sheetRef}
         className={styles.mapSheet}
@@ -1227,6 +1263,7 @@ function CountyRankingsTable({
   onSort,
   fiscalYear,
   readSpendingRate,
+  desktopMap,
   perPerson,
   unpaidBills,
 }: {
@@ -1242,6 +1279,7 @@ function CountyRankingsTable({
    *  is showing, since both go through the API's own rule. */
   fiscalYear: string | undefined;
   readSpendingRate: (county: County) => number | undefined;
+  desktopMap?: (selection: CountyExplorerSelection) => React.ReactNode;
 }) {
   const { t, lang } = useLang();
   // BOTH pagination (?p=N) and the "View All" toggle (?view=all) are
@@ -1274,6 +1312,11 @@ function CountyRankingsTable({
     return new URLSearchParams(window.location.search).get('view') === 'all';
   }, []);
 
+  const readTableViewFromUrl = useCallback((): boolean => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('layout') === 'table';
+  }, []);
+
   // The prerendered document is built once, with no query string, and served
   // for /counties?p=3 too. While hydrating it, the first render must produce
   // what the server did — page 1, paginated — or React discards the server
@@ -1288,10 +1331,24 @@ function CountyRankingsTable({
     hydrating ? false : readShowAllFromUrl()
   );
 
+  const [tableView, setTableView] = useState(() => !hydrating && readTableViewFromUrl());
+  const [selectedCountyId, setSelectedCountyId] = useState<string>();
+  const showTable = Boolean(desktopMap && tableView);
+  const split = Boolean(desktopMap && !tableView);
+
+  function toggleTableView() {
+    const query = new URLSearchParams(window.location.search);
+    if (tableView) query.delete('layout');
+    else query.set('layout', 'table');
+    replaceListQuery(query);
+    setTableView(!tableView);
+  }
+
   const syncFromUrl = useCallback(() => {
     setPageFromUrl(readPageFromUrl());
     setShowAllLocal(readShowAllFromUrl());
-  }, [readPageFromUrl, readShowAllFromUrl]);
+    setTableView(readTableViewFromUrl());
+  }, [readPageFromUrl, readShowAllFromUrl, readTableViewFromUrl]);
 
   // Keep local mirrors in sync with browser history (back/forward, manual edits).
   useEffect(() => {
@@ -1315,6 +1372,19 @@ function CountyRankingsTable({
     },
     [page, totalPages]
   );
+
+  const desktopSelection: CountyExplorerSelection = {
+    selectedId: paged.find(county => county.id === selectedCountyId)?.id ?? paged[0]?.id,
+    onSelect: (id) => {
+      const index = counties.findIndex(county => county.id === id);
+      if (index < 0) return;
+      setSelectedCountyId(id);
+      if (!showAll) {
+        const selectedPage = Math.floor(index / PAGE_SIZE) + 1;
+        if (selectedPage !== page) setPage(selectedPage);
+      }
+    },
+  };
 
   const setShowAll = useCallback(
     (next: boolean | ((prev: boolean) => boolean)) => {
@@ -1355,8 +1425,8 @@ function CountyRankingsTable({
   }, [page, totalPages]);
   const sortDirection = t(sortDir === 'asc' ? 'counties.sort.ascending' : 'counties.sort.descending');
 
-  return (
-    <div className={styles.rankings}>
+  const rankings = (
+    <div className={split ? `${styles.rankings} ${desktopStyles.rankedPane}` : styles.rankings}>
       {/* Resyncs on mount and whenever a Next.js navigation changes the query.
           Its own boundary keeps the client-only render to this empty leaf. */}
       <Suspense fallback={null}>
@@ -1381,9 +1451,14 @@ function CountyRankingsTable({
                   .replace('{total}', String(counties.length))})`}
           </span>}
         </div>
+        {desktopMap && (
+          <button type='button' className='audit-control' aria-pressed={showTable} onClick={toggleTableView}>
+            {t('counties.desktop.table_view')}
+          </button>
+        )}
       </div>
 
-      <div className={styles.mobileSort}>
+      <div className={split ? `${styles.mobileSort} ${desktopStyles.rankControls}` : styles.mobileSort}>
         {!perPerson && !unpaidBills && (
           <label className={styles.selectField}>
             <span>{t('counties.filter.sort')}</span>
@@ -1416,12 +1491,20 @@ function CountyRankingsTable({
           {sortDirection}
         </button>
       </div>
-      <MobileCountyRanking counties={counties} paged={paged} firstRank={showAll ? 1 : (page - 1) * PAGE_SIZE + 1}
-        sort={sortField} fiscalYear={fiscalYear} formatKes={fmtKES} perPerson={perPerson} unpaidBills={unpaidBills} readSpendingRate={readSpendingRate} />
+      <div hidden={showTable}>
+        <MobileCountyRanking counties={counties} paged={paged} firstRank={showAll ? 1 : (page - 1) * PAGE_SIZE + 1}
+          sort={sortField} fiscalYear={fiscalYear} formatKes={fmtKES} perPerson={perPerson} unpaidBills={unpaidBills} readSpendingRate={readSpendingRate}
+          desktopSelection={split ? desktopSelection : undefined} />
+      </div>
+      <div
+        hidden={split}
+        role='region'
+        tabIndex={0}
+        aria-label={t('counties.desktop.table_area')}
+        className={`${desktopStyles.tableSlot} ${showTable ? desktopStyles.showTable : ''} ${desktopStyles.tableScroll} ${styles.rankingsTable}`}>
       {perPerson || unpaidBills ? (
-        <ResponsiveTable className={styles.rankingsTable}>
           <table className={styles.perPersonTable} aria-label={t('counties.rankings.title')}>
-            <thead className={unpaidBills ? unpaidBillsStyles.tableHeader : undefined}>
+            <thead>
               <tr>
                 <th scope='col'>#</th>
                 <th scope='col'>{t('counties.rankings.col_county')}</th>
@@ -1446,8 +1529,19 @@ function CountyRankingsTable({
                     <td><Link href={countyRecordHref(county.id, fiscalYear)}>{county.name}</Link></td>
                     <td>
                       {displayAmount}
-                      {unpaidAmount && (
-                        <div><UnpaidBillsSource sourceUrl={unpaidAmount.sourceUrl} sourceTable={unpaidAmount.sourceTable} /></div>
+                      {hasAmount && (
+                        <div className={desktopStyles.sourceIcon}>
+                          <InfoSheet title={t('foundation.evidence_title')} trigger={props => (
+                            <button {...props} type='button' className='audit-receipt'
+                              aria-label={`${t('foundation.sources')} · ${county.name}`}>
+                              <ArrowUpRight size={15} aria-hidden='true' />
+                            </button>
+                          )}>
+                            {unpaidBills
+                              ? <UnpaidBillsSummary measure={unpaidBills} countyId={county.id} />
+                              : <PerPersonSummary amount={perPersonAmount} fiscalYear={fiscalYear} />}
+                          </InfoSheet>
+                        </div>
                       )}
                     </td>
                   </tr>
@@ -1455,9 +1549,7 @@ function CountyRankingsTable({
               })}
             </tbody>
           </table>
-        </ResponsiveTable>
       ) : (
-      <ResponsiveTable className={styles.rankingsTable}>
         <table className='w-full border-collapse' aria-label={t('counties.rankings.title')}>
           <thead>
             <tr className='border-b border-gray-100 dark:border-neutral-border bg-gray-50/60 dark:bg-surface-elevated/70'>
@@ -1550,7 +1642,9 @@ function CountyRankingsTable({
                       className='block text-sm text-gray-700 dark:text-neutral-muted tabular-nums font-medium hover:text-gov-forest dark:text-emerald-100 transition-colors'>
                       {fmtKESorDash(budget)}
                     </Link>
-                    <FigureEvidence label={`${county.name} budget`} labelKey='evidence.label.county_budget_named' labelValues={{ name: county.name }} rows={county.figureQualifications?.budget_lines} table="budget_lines" />
+                    <div className={desktopStyles.sourceIcon}>
+                      <FigureEvidence label={`${county.name} budget`} labelKey='evidence.label.county_budget_named' labelValues={{ name: county.name }} rows={county.figureQualifications?.budget_lines} table='budget_lines' />
+                    </div>
                   </td>
                   <td data-label={t('counties.spending.measure')} className='py-3 px-3'>
                     <Link
@@ -1594,8 +1688,8 @@ function CountyRankingsTable({
             })}
           </tbody>
         </table>
-      </ResponsiveTable>
       )}
+      </div>
 
       {counties.length === 0 && (
         <div className='text-center py-12 px-4'>
@@ -1654,6 +1748,13 @@ function CountyRankingsTable({
       )}
     </div>
   );
+
+  return (
+    <div className={split ? desktopStyles.split : undefined}>
+      {rankings}
+      {split && desktopMap?.(desktopSelection)}
+    </div>
+  );
 }
 
 /* ══════════════════════════════════════════════════════════════════════════════
@@ -1662,6 +1763,7 @@ function CountyRankingsTable({
 
 export default function CountyExplorerPage() {
   const { t } = useLang();
+  const desktop = useCountyExplorerDesktop();
   // Year dropdown state (must be declared before useCounties which depends on it).
   //
   // This used to seed from generateFiscalYears(4) / getLatestReportedFiscalYear(),
@@ -1911,6 +2013,19 @@ export default function CountyExplorerPage() {
     );
   }
 
+  const renderCountyMap = (selection?: CountyExplorerSelection) => (
+    <CountyPerformanceMap
+      counties={filtered}
+      allCounties={counties}
+      readSpendingRate={readSpendingRate}
+      perPerson={perPerson}
+      unpaidBills={unpaidBills}
+      selectedRegion={filters.region}
+      fiscalYear={selectedYear}
+      desktopSelection={selection}
+    />
+  );
+
   return (
     <div className={`${styles.explorer} ${unpaidBillsStyles.explorer}`}>
       <div className={styles.container}>
@@ -2003,7 +2118,7 @@ export default function CountyExplorerPage() {
               </p>
             )}
           </div>
-          <div className={styles.explorerViewToggle} role='group' aria-label={t('counties.spending.view')}>
+          <div className={`${styles.explorerViewToggle} ${desktopStyles.mobileViewToggle}`} role='group' aria-label={t('counties.spending.view')}>
             {(['list', 'map'] as const).map((mode) => (
               <button key={mode} type='button' aria-pressed={view === mode} onClick={() => setView(mode)}>
                 {t(`counties.spending.${mode}`)}
@@ -2011,7 +2126,7 @@ export default function CountyExplorerPage() {
             ))}
           </div>
         </div>
-        <div hidden={view !== 'list'}>
+        <div hidden={!desktop && view !== 'list'}>
           <CountyRankingsTable
             counties={filtered}
             sortField={sortField}
@@ -2022,19 +2137,10 @@ export default function CountyExplorerPage() {
             readSpendingRate={readSpendingRate}
             perPerson={perPerson}
             unpaidBills={unpaidBills}
+            desktopMap={desktop ? renderCountyMap : undefined}
           />
         </div>
-        {view === 'map' && (
-          <CountyPerformanceMap
-            counties={filtered}
-            allCounties={counties}
-            readSpendingRate={readSpendingRate}
-            perPerson={perPerson}
-            unpaidBills={unpaidBills}
-            selectedRegion={filters.region}
-            fiscalYear={selectedYear}
-          />
-        )}
+        {!desktop && view === 'map' && renderCountyMap()}
         <CountyInsightsPanel counties={filtered} />
         <DataFreshnessBadge sources='COB' className={styles.sourceFooter} />
       </div>
