@@ -17,16 +17,20 @@ async function mockResults(page: Page) {
   }));
   await page.route(findingsPath, route => {
     const { origin, searchParams } = new URL(route.request().url());
-    expect(Object.fromEntries(searchParams)).toEqual({ page: '1', limit: '100' });
+    const query = searchParams.get('q');
+    expect(query).toBeTruthy();
+    expect(searchParams.get('page')).toBe('1');
+    expect(searchParams.get('limit')).toBe('20');
+    const matches = query === 'procurement';
     return route.fulfill({ json: {
-      items: [
+      items: matches ? [
         { id: 1, finding_title: 'Procurement controls', finding_text: 'Supporting records were absent.',
           audited_entity_name: 'Synthetic public works office', page_ref: 'p. 17',
           source_document_url: origin + reportPath },
         { id: 2, finding_title: 'Procurement Without A Cited Page', finding_text: 'Supporting records were absent.',
           page_ref: 'Annex A', source_document_url: origin + reportPath },
-      ],
-      page: 1, limit: 100, total: 2,
+      ] : [],
+      page: 1, limit: 20, total: matches ? 2 : 0, search_query: query,
     } });
   });
 }

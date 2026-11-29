@@ -19,7 +19,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   mockLang = 'en';
   jest.mocked(findPublicArticles).mockReset().mockResolvedValue({ coverage: 'complete', articles: [] });
-  jest.mocked(getAuditFindings).mockReset().mockResolvedValue(listFindings());
+  jest.mocked(getAuditFindings).mockReset().mockImplementation(async filters => listFindings([], filters?.q));
   jest.mocked(getNationalLoans).mockReset().mockResolvedValue(listLoans());
 });
 afterEach(() => jest.useRealTimers());
@@ -29,8 +29,8 @@ function renderSearch(props: ComponentProps<typeof PublicSearch> = {}) {
   return render(<QueryClientProvider client={client}><PublicSearch {...props} /></QueryClientProvider>);
 }
 
-function listFindings(items: FindingDetailItem[] = []): FindingsListData {
-  return { items, total: items.length, page: 1, limit: 100 };
+function listFindings(items: FindingDetailItem[] = [], query?: string): FindingsListData {
+  return { items, total: items.length, page: 1, limit: 20, search_query: query };
 }
 
 function finding(id: number, overrides: Partial<FindingDetailItem> = {}): FindingDetailItem {
@@ -55,6 +55,7 @@ function listLoans(...lenderNames: string[]): NationalLoansResponse {
 
 async function debounce() {
   await act(async () => { await jest.advanceTimersByTimeAsync(180); });
+  await act(async () => { await jest.advanceTimersByTimeAsync(1); });
 }
 
 test('groups results by their public sources and keeps local results when the article index fails', async () => {
@@ -108,24 +109,33 @@ test('links only audit matches with an exact cited PDF page, even when multiple 
     finding(6, { finding_title: 'Road document only', source_document_url: 'https://example.org/audit.pdf' }),
     finding(7, { finding_title: 'Road unsafe URL', source_document_url: 'javascript:void(0)' }),
     finding(8, { finding_title: 'Road reversed range', page_ref: 'pp. 17–16' }),
-  ]));
+  ], 'road'));
   const onNavigate = jest.fn();
   renderSearch({ onNavigate });
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'road' } });
   await debounce();
 
-  expect(getAuditFindings).toHaveBeenCalledWith({ page: 1, limit: 100 }, expect.any(AbortSignal));
+  expect(getAuditFindings).toHaveBeenCalledWith({ q: 'road', page: 1, limit: 20 }, expect.any(AbortSignal));
   const links = within(screen.getByRole('region', { name: 'Audit findings' })).getAllByRole('link');
   expect(links).toHaveLength(2);
   expect(links[0]).toHaveAccessibleName('Road procurement Synthetic public works office Open cited report page');
   expect(links[1]).toHaveTextContent('Road procurement costs were unsupported.');
   for (const link of links) expect(link).toHaveAttribute('href', 'https://example.org/audit.pdf#page=17');
-  expect(screen.getByText('Audit search checks up to 100 of the newest published findings and shows matches with cited report pages.')).toBeVisible();
+  expect(screen.getByText('Shows up to five published audit findings with cited report pages.')).toBeVisible();
   links[0].addEventListener('click', event => event.preventDefault());
   fireEvent.click(links[0], { ctrlKey: true });
   expect(onNavigate).not.toHaveBeenCalled();
   fireEvent.click(links[0]);
   expect(onNavigate).toHaveBeenCalledTimes(1);
+});
+
+test('does not display findings from a server that has not handled the search query', async () => {
+  jest.mocked(getAuditFindings).mockResolvedValue(listFindings([finding(1)]));
+  renderSearch();
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'water intake' } });
+  await debounce();
+  expect(screen.getByRole('status')).toHaveTextContent('Audit findings search is unavailable.');
+  expect(screen.queryByRole('region', { name: 'Audit findings' })).not.toBeInTheDocument();
 });
 
 test('updates matching over a delayed snapshot, keeping valid lender results when audits fail', async () => {
@@ -151,9 +161,11 @@ test('updates matching over a delayed snapshot, keeping valid lender results whe
 });
 
 test('a ministry label with no public destination does not create a group or result', async () => {
-  jest.mocked(getAuditFindings).mockResolvedValue(listFindings([finding(1, {
-    audited_entity_name: 'Ministry of Synthetic Testing',
-  })]));
+  jest.mocked(getAuditFindings).mockImplementation(async filters => listFindings(
+    filters?.q === 'Ministry of Synthetic Testing' ? [finding(1, {
+      audited_entity_name: 'Ministry of Synthetic Testing',
+    })] : [], filters?.q,
+  ));
   renderSearch();
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Ministry of Synthetic Testing' } });
   await debounce();
@@ -173,7 +185,7 @@ test.each([
   ['plain', 'Search counties, audit findings, terms', 'Audit findings', 'Lenders', 'Read the finding on the cited report page', 'View this lender in the loan register'],
 ])('localizes the compact field and new group actions in %s', async (lang, placeholder, audits, lenders, report, register) => {
   mockLang = lang;
-  jest.mocked(getAuditFindings).mockResolvedValue(listFindings([finding(1)]));
+  jest.mocked(getAuditFindings).mockResolvedValue(listFindings([finding(1)], 'road'));
   jest.mocked(getNationalLoans).mockResolvedValue(listLoans('Synthetic Road Credit Union'));
   renderSearch({ compact: true });
   fireEvent.change(screen.getByPlaceholderText(placeholder), { target: { value: 'road' } });

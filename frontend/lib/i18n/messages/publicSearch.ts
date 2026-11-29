@@ -28,9 +28,14 @@ export const PUBLIC_SEARCH_MESSAGES = {
     plain: 'View this lender in the loan register',
   },
   findingsCoverage: {
-    en: 'Audit search checks up to {limit} of the newest published findings and shows matches with cited report pages.',
-    sw: 'Utafutaji wa ukaguzi hukagua hadi matokeo {limit} yaliyochapishwa karibuni zaidi na kuonyesha yanayolingana yenye kurasa zilizotajwa katika ripoti.',
-    plain: 'We search up to {limit} of the newest published audit findings. A match must have a link to its report page.',
+    en: 'Shows up to five published audit findings with cited report pages.',
+    sw: 'Inaonyesha hadi matokeo matano ya ukaguzi yaliyochapishwa yenye kurasa zilizotajwa katika ripoti.',
+    plain: 'Shows up to five findings that link to the right report page.',
+  },
+  noCitedFindings: {
+    en: 'The returned audit matches have no exact report-page links.',
+    sw: 'Matokeo ya ukaguzi yanayolingana hayana viungo vya kurasa halisi za ripoti.',
+    plain: 'The matching audit results we found do not have links to an exact report page.',
   },
   article: { en: 'Article {number}', sw: 'Ibara ya {number}', plain: 'Article {number}' },
   short: {

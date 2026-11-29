@@ -407,6 +407,7 @@ export interface FindingsListData {
   total: number;
   page: number;
   limit: number;
+  search_query?: string | null;
 }
 
 export interface FindingsFilters {
@@ -416,6 +417,7 @@ export interface FindingsFilters {
   severity?: string;
   audit_opinion?: string;
   status?: string;
+  q?: string;
   page?: number;
   limit?: number;
 }
@@ -452,6 +454,7 @@ export const getAuditFindings = async (filters?: FindingsFilters, signal?: Abort
   if (filters?.severity) qp.severity = filters.severity;
   if (filters?.audit_opinion) qp.audit_opinion = filters.audit_opinion;
   if (filters?.status) qp.status = filters.status;
+  if (filters?.q) qp.q = filters.q;
   if (filters?.page) qp.page = filters.page;
   if (filters?.limit) qp.limit = filters.limit;
   const url = buildUrlWithParams(AUDITS_ENDPOINTS.DASHBOARD_FINDINGS, qp);

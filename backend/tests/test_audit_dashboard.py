@@ -251,6 +251,41 @@ class TestAuditRecurring:
 
 
 class TestAuditFindings:
+    def test_search_reaches_older_published_findings_and_preserves_the_cited_page(
+        self, client, db_session, seed_audit_dashboard, seed_source_doc
+    ):
+        seed_source_doc.url = "https://www.oagkenya.go.ke/wp-content/uploads/search-fixture.pdf"
+        old = seed_audit_dashboard["audits"][0]
+        old.finding_text = "Water intake procurement records"
+        old.status = "published_report"
+        old.publishable = True
+        for index in range(104):
+            db_session.add(Audit(
+                entity_id=old.entity_id,
+                source_document_id=seed_source_doc.id,
+                period_id=old.period_id,
+                audit_year=2024,
+                severity=Severity.INFO,
+                finding_text=f"Water intake excluded case {index}" if index < 3 else f"Newer finding {index}",
+                page_ref=None if index == 1 else "p.25",
+                publishable=index != 2,
+                status="draft" if index == 0 else "published_report",
+            ))
+        db_session.commit()
+
+        path = "/api/v1/audit/findings"
+        assert old.id not in {row["id"] for row in client.get(path, params={"limit": 100}).json()["items"]}
+        response = client.get(path, params={"q": "INTAKE water", "limit": 20})
+        assert response.status_code == 200, response.text
+        data = response.json()
+        assert data["search_query"] == "INTAKE water"
+        assert data["total"] == 1
+        assert data["items"][0]["id"] == old.id
+        assert data["items"][0]["source_document_url"].endswith("#page=409")
+        assert client.get(path, params={"q": "newer finding 1", "limit": 1}).json()["total"] > 0
+        assert client.get(path, params={"q": "phrase absent from the records"}).json()["total"] == 0
+        assert client.get(path, params={"q": "___"}).status_code == 422
+
     def test_warm_unfiltered_page_does_not_mask_any_filter_or_page(
         self, client, seed_audit_dashboard
     ):

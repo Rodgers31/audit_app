@@ -3,7 +3,7 @@ import type { NationalLoansResponse } from '@/lib/api/debt';
 import { displayLenderName } from '@/lib/debt/lenderName';
 import { evidenceUrl } from '@/lib/evidence/qualification';
 
-export const AUDIT_SEARCH_LIMIT = 100;
+export const AUDIT_SEARCH_LIMIT = 20;
 const RESULT_LIMIT = 5;
 const LENDER_NAME_LIMIT = 200;
 const WORD_SEPARATORS = new RegExp('[\\s\\p{P}]+', 'gu');
@@ -48,8 +48,6 @@ export function findPublishedAuditResults(data: FindingsListData, query: string)
     const finding = text(item.finding_text);
     const context = text(item.audited_entity_name) || text(item.county_name);
     const headingMatch = searchText(title).includes(match);
-    if (!headingMatch && !searchText(finding).includes(match) && !searchText(context).includes(match)) continue;
-
     const href = reportPageHref(item.source_document_url, item.page_ref);
     if (!href || (!title && !finding)) continue;
     const excerpt = finding.length > 150
