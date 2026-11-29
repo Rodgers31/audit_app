@@ -62,6 +62,11 @@
   opacity: 0.4;
 }
 
+.ringPortion,
+.segment {
+  cursor: pointer;
+}
+
 .compositionReadout {
   display: grid;
   align-items: center;
@@ -82,8 +87,12 @@
   font-size: 14px;
 }
 
-.typeLegend[data-previewing='true'] {
+.typeLegend[data-previewing='true']:not(:focus-within) {
   opacity: 0;
+}
+
+.typeLegend:focus-within + .pointerReadout {
+  visibility: hidden;
 }
 
 .pointerReadout {
@@ -101,10 +110,19 @@
   color: rgb(var(--c-neutral-text));
 }
 
-.typeLegend li {
+.typeLegend button {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-block-size: 44px;
+  padding-inline: 4px;
+  text-align: start;
+}
+
+.typeLegend button:hover,
+.typeLegend button[aria-pressed='true'] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .swatch {

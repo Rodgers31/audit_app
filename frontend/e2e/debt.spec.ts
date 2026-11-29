@@ -172,6 +172,46 @@ test.describe('debt composition and lender groups', () => {
     await expect(section.getByText(/Shares use the KES 13\.00T total of the lender groups shown/)).toBeVisible();
     await expect(section.getByRole('button', { name: /pending bills/i })).toHaveCount(0);
   });
+
+  test('reads the same slice by tapping the rings or using the keyboard controls', async ({ page }) => {
+    await page.route('**/api/v1/debt/national', route => route.fulfill({ json: {
+      ...nationalObservation,
+      data: { ...nationalObservation.data, categories: lenderGroups },
+    } }));
+    await page.goto('/debt');
+    const section = page.getByRole('region', { name: 'Who Kenya owes' });
+    const donut = section.locator('[data-debt-donut]');
+    const center = donut.locator('[data-donut-center]');
+    await expect(center).toContainText('Total owed');
+    const bounds = (await donut.boundingBox())!;
+    const outer = { x: bounds.width * (0.5 + 124 / 280), y: bounds.height / 2 };
+    const inner = { x: bounds.width * (0.5 + 94 / 280), y: bounds.height / 2 };
+    await donut.tap({ position: outer });
+    await expect(center).toContainText('KES 7.15T');
+    await donut.tap({ position: outer });
+    await expect(center).toContainText('Total owed');
+    const domestic = section.getByRole('button', { name: /^Domestic ·/ });
+    await domestic.focus();
+    await page.keyboard.press('Enter');
+    await expect(domestic).toHaveAttribute('aria-pressed', 'true');
+    await expect(center).toContainText('KES 7.15T');
+    await page.keyboard.press('Escape');
+    await expect(center).toContainText('Total owed');
+
+    const bonds = section.getByRole('button', { name: /^Domestic bonds/ });
+    await donut.tap({ position: inner });
+    await expect(center).toContainText('KES 6.02T');
+    await expect(bonds).toHaveAttribute('aria-expanded', 'true');
+    await donut.tap({ position: inner });
+    await expect(bonds).toHaveAttribute('aria-expanded', 'false');
+    await bonds.focus();
+    await page.keyboard.press('Enter');
+    await expect(center).toContainText('KES 6.02T');
+    await page.keyboard.press('Escape');
+    await expect(center).toContainText('Total owed');
+    await expect(bonds).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  });
 });
 
 test('previews the lender type and keyed instrument when hovering the chart', async ({ page }) => {

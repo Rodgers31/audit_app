@@ -131,6 +131,7 @@ describe('county aging bar — a measured distribution is still drawn', () => {
     for (const bucket of ['0-30d', '31-90d', '91-180d', '180d+']) {
       expect(screen.getByText(new RegExp(bucket.replace('+', '\\+')))).toBeInTheDocument();
     }
+    expect(screen.getByRole('list', { name: 'Aging' })).toHaveTextContent(/180d\+: KES 400\.0M\s*\(40\.0%\)/);
     expect(screen.queryByText(/no source-bound aging observation/i)).not.toBeInTheDocument();
   });
 
