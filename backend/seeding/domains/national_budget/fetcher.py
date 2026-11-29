@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from ...cob_discovery import discover_latest_cob_pdf_url
+from ...cob_cbirr import HTML_HEADERS
 from ...config import SeedingSettings
 from ...native_financial_admission import source_admission_enabled
 from ...http_client import SeedingHttpClient
@@ -39,6 +40,7 @@ from ...freshness import (
 )
 
 logger = logging.getLogger("seeding.national_budget.fetcher")
+NATIONAL_REPORTS_LISTING_URL = "https://cob.go.ke/reports/national-government-budget-implementation-review-reports/"
 
 
 def fetch_national_budget_payload(
@@ -63,21 +65,40 @@ def fetch_national_budget_payload(
         mark_fixture("national_budget", reason="live_pdf_fetch_disabled")
         return _load_fixture(client, settings)
 
-    page_url = settings.cob_birr_page_url
-    try:
-        logger.info("Fetching COB NG-BIRR reports page: %s", page_url)
-        html = client.get(page_url, raise_for_status=True).text
-    except Exception as exc:
-        logger.warning("COB NG-BIRR listing unreachable, falling back to fixture: %s", exc)
+    annual = None
+    latest_url = None
+    received_listing = False
+    last_error = None
+    for page_url in dict.fromkeys((settings.cob_birr_page_url, NATIONAL_REPORTS_LISTING_URL)):
+        try:
+            logger.info("Fetching COB NG-BIRR reports page: %s", page_url)
+            html = client.get(page_url, raise_for_status=True, headers=HTML_HEADERS).text
+        except Exception as exc:
+            last_error = exc
+            logger.warning("COB NG-BIRR listing unavailable at %s: %s", page_url, exc)
+            continue
+        received_listing = True
+        candidate_annual = discover_latest_annual_ng_birr(html, page_url)
+        candidate_latest = _discover_latest_ng_birr_pdf(html, page_url)
+        if page_url == NATIONAL_REPORTS_LISTING_URL:
+            if candidate_annual and not candidate_annual.url.startswith("https://cob.go.ke/download/"):
+                candidate_annual = None
+            if candidate_latest and not candidate_latest.startswith("https://cob.go.ke/"):
+                candidate_latest = None
+        if candidate_annual is not None:
+            annual = candidate_annual
+            latest_url = candidate_latest or latest_url
+            break
+        latest_url = latest_url or candidate_latest
+    if not received_listing:
         mark_fixture(
-            "national_budget", reason="live_fetch_failed", detail=str(exc)[:200]
+            "national_budget", reason="live_fetch_failed", detail=str(last_error)[:200]
         )
         return _load_fixture(client, settings)
 
     records: List[Dict[str, Any]] = []
 
     # ── 1. Annual report -> expenditure by sector ──
-    annual = discover_latest_annual_ng_birr(html, page_url)
     annual_status = "no_annual_report_listed"
     if annual is not None:
         # Recorded BEFORE the download/parse, so a failure below still leaves
@@ -98,7 +119,6 @@ def fetch_national_budget_payload(
             annual_status = f"error({type(exc).__name__}: {str(exc)[:120]})"
 
     # ── 2. Newest report of any period -> exchequer issues ──
-    latest_url = _discover_latest_ng_birr_pdf(html, page_url)
     exchequer_status = "no_report_listed"
     if latest_url and annual is not None and latest_url == annual.url:
         exchequer_status = "skipped_newest_is_annual"
@@ -431,9 +451,12 @@ def build_expenditure_records(result: Any, report: AnnualReport) -> List[Dict[st
     return out
 
 
-_NG_BIRR_KEYWORDS = (
+_NATIONAL_EDITION_KEYWORDS = (
     "ng-birr", "national-government-budget",
-    "national_government_budget", "birr",
+    "national_government_budget",
+)
+_NG_BIRR_KEYWORDS = (
+    *_NATIONAL_EDITION_KEYWORDS, "birr",
     "budget-implementation", "budget_implementation",
 )
 
@@ -448,9 +471,9 @@ def _discover_latest_ng_birr_pdf(
     matching after COB migrated to the WordPress Download Manager
     plugin.
     """
-    return discover_latest_cob_pdf_url(
-        html, base_url, keywords=_NG_BIRR_KEYWORDS
-    )
+    dedicated = base_url == NATIONAL_REPORTS_LISTING_URL
+    keywords = _NATIONAL_EDITION_KEYWORDS if dedicated else _NG_BIRR_KEYWORDS
+    return discover_latest_cob_pdf_url(html, base_url, keywords=keywords, require_keyword_match=dedicated)
 
 
 def _download_and_parse_ng_pdf(

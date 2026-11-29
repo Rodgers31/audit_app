@@ -46,6 +46,39 @@ def _page_handler(request: httpx.Request) -> httpx.Response:
     return httpx.Response(200, text="<html></html>", request=request)
 
 
+@pytest.mark.parametrize(
+    ("primary_status", "primary_has_county_link"),
+    [(200, False), (503, False), (200, True)],
+)
+def test_dedicated_publisher_catalogue_recovers_the_national_annual_report(
+    settings, primary_status, primary_has_county_link
+):
+    annual = "https://cob.go.ke/download/national-government-budget-implementation-review-report-fy-2025-2026/?wpdmdl=16454"
+    unrelated = "https://cob.go.ke/download/county-governments-budget-implementation-review-report/?wpdmdl=16482"
+    calls = []
+
+    def serve(request):
+        url = str(request.url)
+        calls.append(url)
+        if url == settings.cob_birr_page_url:
+            primary_html = (
+                f'<a href="{unrelated}">County</a>' if primary_has_county_link
+                else "<html><title>Under maintenance</title></html>"
+            )
+            return httpx.Response(primary_status, text=primary_html)
+        assert url == nb_fetcher.NATIONAL_REPORTS_LISTING_URL
+        return httpx.Response(200, text=f'<a href="{unrelated}">County</a><a href="{annual}">National</a>')
+
+    expected = [{"synthetic_result": True}]
+    with _make_client(settings, serve) as client, patch.object(
+        nb_fetcher, "_fetch_annual_sector_expenditure", return_value=(expected, "promoted fixture result"),
+    ) as parse_annual, patch.object(nb_fetcher, "_download_and_parse_ng_pdf") as parse_quarterly:
+        assert nb_fetcher.fetch_national_budget_payload(client, settings) == expected
+    assert calls[0] == settings.cob_birr_page_url and calls[-1] == nb_fetcher.NATIONAL_REPORTS_LISTING_URL
+    assert parse_annual.call_args.args[2].url == annual
+    parse_quarterly.assert_not_called()
+
+
 def test_download_timeout_recovers_via_fixture(settings):
     """A wall-clock-capped download raises a plain PdfDownloadError, which
     fetch_national_budget_payload's `except Exception` catches → fixture.
