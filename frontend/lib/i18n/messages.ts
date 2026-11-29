@@ -266,9 +266,9 @@ export const MESSAGES = {
     plain: 'See where Kenya’s money goes',
   },
   'home.hero.subtitle': {
-    en: 'Where your taxes go — updated nightly from official sources',
-    sw: 'Pesa zako za kodi zinakoenda — husasishwa kila usiku kutoka vyanzo rasmi',
-    plain: 'See where your tax money goes — updated every night from official records',
+    en: 'See where your taxes go using official records',
+    sw: 'Angalia pesa zako za kodi zinakoenda kwa kutumia rekodi rasmi',
+    plain: 'See where your tax money goes, based on official records',
   },
 
   // Hero summary strip
