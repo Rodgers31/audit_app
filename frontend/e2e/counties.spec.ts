@@ -2,6 +2,9 @@ import { expect, test } from '@playwright/test';
 
 test('counties explorer renders and interactions', async ({ page }) => {
   await page.goto('/counties?layout=table');
+  await expect(page.getByText('County audit findings', { exact: true })).toBeVisible();
+  await expect(page.getByText('County breakdown · 0 with serious findings, 1 with warnings and 0 with notes only.', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Coverage · 1 of 47 counties\./)).toBeVisible();
   await page.getByPlaceholder('Type to search…').fill('Nairobi');
   const rows = page.locator('table tbody tr');
   await expect(rows).toHaveCount(1);

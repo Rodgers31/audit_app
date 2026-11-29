@@ -280,7 +280,9 @@ function KPICards({ counties }: { counties: County[] }) {
           <p className='text-sm text-neutral-muted'>{t('counties.finding_severity.unavailable')}</p>
         )}
         <p className='mt-2 text-xs leading-snug text-neutral-muted'>
-          {t('counties.finding_severity.scope')}
+          {t('counties.finding_severity.scope')
+            .replace('{reported}', String(stats.totalAudits))
+            .replace('{total}', String(counties.length))}
         </p>
       </div>
 
