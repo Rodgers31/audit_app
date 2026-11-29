@@ -594,6 +594,7 @@ export const MESSAGES = {
   'home.loans.outstanding': { en: 'Outstanding Debt', sw: 'Deni Lililobaki', plain: 'Still Owed' },
   'home.loans.annual_service': { en: 'Debt Service', sw: 'Malipo ya Deni', plain: 'Debt Repayments' },
   'home.loans.see_all_n': { en: 'See all {n} register lines →', sw: 'Tazama mistari yote {n} ya deni →', plain: 'See all {n} register lines →' },
+  'home.loans.open_sources': { en: 'Open Sources for the evidence.', sw: 'Fungua Vyanzo ili kuona ushahidi.', plain: 'Open Sources to see the evidence.' },
   'home.loans.type.multilateral': { en: 'Multilateral', sw: 'Ya Kimataifa', plain: 'Multi-country' },
   'home.loans.type.bilateral': { en: 'Bilateral', sw: 'Baina ya Nchi Mbili', plain: 'Country-to-country' },
   'home.loans.type.commercial': { en: 'Commercial', sw: 'Ya Kibiashara', plain: 'Commercial' },
@@ -659,6 +660,7 @@ export const MESSAGES = {
   },
   'home.map.view_all': { en: 'All', sw: 'Zote', plain: 'All' },
   'home.map.view_focus': { en: 'Focus', sw: 'Lenga', plain: 'Focus' },
+  'home.map.select_county': { en: 'Select a county to see its figures', sw: 'Chagua kaunti ili kuona takwimu zake', plain: 'Choose a county to see its numbers' },
   'home.map.aria_label': {
     en: "Interactive map of Kenya's 47 counties. Hover to see county details, click to select a county. Counties are color-coded by audit status.",
     sw: 'Ramani ya kaunti 47 za Kenya. Weka kipanya kuona maelezo, bonyeza kuchagua kaunti. Kaunti zina rangi kulingana na hali ya ukaguzi.',
@@ -1398,7 +1400,7 @@ export const MESSAGES = {
 
   // Sector spending section
   'county.budget.sector_spending': { en: 'Sector Spending', sw: 'Matumizi kwa Sekta', plain: 'Spending by Area' },
-  'county.budget.sector_explore_hint': { en: 'Top {n} sectors · hover to explore allocation vs. spend', sw: 'Sekta {n} za juu · weka kipanya kuona mipango na matumizi', plain: 'Top {n} areas · hover to see planned vs. spent' },
+  'county.budget.sector_explore_hint': { en: 'Top {n} sectors by allocation and spending', sw: 'Sekta {n} kuu kwa mgao na matumizi', plain: 'Top {n} areas by planned and actual spending' },
   'county.budget.legend_allocated': { en: 'Allocated', sw: 'Iliyotengwa', plain: 'Planned' },
   'county.budget.legend_spent': { en: 'Spent', sw: 'Iliyotumika', plain: 'Spent' },
   'county.budget.top_10_sectors': { en: 'Top 10 Sectors', sw: 'Sekta 10 za Juu', plain: 'Top 10 Areas' },
@@ -1528,7 +1530,7 @@ export const MESSAGES = {
     plain: 'The score is out of 100. It uses the auditor’s opinion, how many findings there were and how serious they were, repeat problems, flagged money, and how much of the budget was spent. Grades: A ≥ 85, B ≥ 70, C ≥ 55, D ≥ 40, else F.',
   },
   'county.acct.how_calculated': { en: 'How this grade was calculated', sw: 'Jinsi alama hii ilihesabiwa', plain: 'How this grade was figured out' },
-  'county.acct.how_calc_intro': { en: 'Starting from 100, we subtract points for each risk factor. Mouse-over each row for the specific threshold triggered.', sw: 'Kuanzia 100, tunapunguza pointi kwa kila sababu ya hatari. Weka kipanya juu ya kila mstari kuona kiwango kilichosababisha.', plain: 'We start at 100 and take away points for each problem. Hover any row to see what triggered it.' },
+  'county.acct.how_calc_intro': { en: 'The score starts at 100. The factors below explain each deduction.', sw: 'Alama huanzia 100. Sababu zilizo hapa chini zinaeleza kila punguzo la pointi.', plain: 'The score starts at 100. Each row explains why points were taken away.' },
   'county.acct.score_label': { en: 'Score', sw: 'Alama', plain: 'Score' },
   'county.acct.no_penalties': { en: 'No deductions based on the published evidence.', sw: 'Hakuna pointi zilizopunguzwa kulingana na ushahidi uliochapishwa.', plain: 'The published records did not lower this score.' },
   'county.acct.calc_footnote': { en: 'Resolution status: not applied. The audit records used here do not say which findings have been resolved.', sw: 'Hali ya utatuzi haikujumuishwa katika alama. Rekodi za ukaguzi zilizotumika hapa hazionyeshi ni matokeo gani yaliyotatuliwa.', plain: 'The score does not count unresolved findings. These audit records do not tell us which problems were fixed.' },

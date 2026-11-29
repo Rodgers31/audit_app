@@ -701,7 +701,7 @@ export default function InteractiveKenyaMap({
 
         {/* Bottom-right hint */}
         <div className='absolute bottom-3 right-3 z-20 text-[11px] text-gray-400 dark:text-neutral-muted/80 bg-white/60 dark:bg-surface-elevated backdrop-blur-sm rounded-md px-2 py-1 border border-gray-200/40 dark:border-neutral-border/40'>
-          Hover to explore &middot; Click to select
+          {t('home.map.select_county')}
         </div>
       </div>
     </div>

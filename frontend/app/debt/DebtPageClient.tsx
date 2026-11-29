@@ -805,15 +805,14 @@ export default function NationalDebtPage() {
                         {financed.map((f) => `${f.label} (${f.val.toFixed(1)})`).join(', ')}.
                       </span>
                     </div>
-                    <div className='flex w-full h-10 rounded-lg overflow-hidden shadow-sm border border-neutral-border/30'>
+                    <div className='flex w-full h-10 rounded-lg overflow-hidden shadow-sm border border-neutral-border/30' aria-hidden='true'>
                       {segs.map((seg) => {
                         const w = (seg.val / b.spendingPerRev) * 100;
                         return (
                           <div
                             key={seg.key}
                             className={`${seg.color} flex items-center justify-center text-white text-[11px] font-bold`}
-                            style={{ width: `${w}%` }}
-                            title={`${seg.label}: KES ${seg.val.toFixed(1)} per 100 of revenue`}>
+                            style={{ width: `${w}%` }}>
                             {w > 10 ? `${seg.val.toFixed(0)}` : ''}
                           </div>
                         );
@@ -990,17 +989,15 @@ export default function NationalDebtPage() {
                   <div className='text-[11px] uppercase tracking-[0.2em] font-semibold text-neutral-muted mb-3'>
                     National vs. counties
                   </div>
-                  {total != null && total > 0 && <div className='flex w-full h-10 rounded-lg overflow-hidden shadow-sm border border-neutral-border/30 mb-3'>
+                  {total != null && total > 0 && <div aria-hidden='true' className='flex w-full h-10 rounded-lg overflow-hidden shadow-sm border border-neutral-border/30 mb-3'>
                     <div
                       className='bg-gov-copper flex items-center justify-center text-white text-xs font-bold'
-                      style={{ width: `${nationalPct}%` }}
-                      title={`National: ${fmtKES(national)} (${nationalPct.toFixed(0)}%)`}>
+                      style={{ width: `${nationalPct}%` }}>
                       {nationalPct > 15 ? `${nationalPct.toFixed(0)}%` : ''}
                     </div>
                     <div
                       className='bg-gov-gold flex items-center justify-center text-white text-xs font-bold'
-                      style={{ width: `${countyPct}%` }}
-                      title={`Counties: ${fmtKES(county)} (${countyPct.toFixed(0)}%)`}>
+                      style={{ width: `${countyPct}%` }}>
                       {countyPct > 15 ? `${countyPct.toFixed(0)}%` : ''}
                     </div>
                   </div>}
@@ -1013,6 +1010,7 @@ export default function NationalDebtPage() {
                         </div>
                         <div className='text-xl font-bold text-gov-dark dark:text-white tabular-nums'>
                           {fmtKES(national)}
+                          {total != null && total > 0 && <span className='ml-2 text-sm font-normal text-neutral-muted'>({nationalPct.toFixed(1)}%)</span>}
                         </div>
                         <PendingBillsSourceLine date={pb.nationalAsAt} source={nationalSource} />
                       </div>
@@ -1025,6 +1023,7 @@ export default function NationalDebtPage() {
                         </div>
                         <div className='text-xl font-bold text-gov-dark dark:text-white tabular-nums'>
                           {fmtKES(county)}
+                          {total != null && total > 0 && <span className='ml-2 text-sm font-normal text-neutral-muted'>({countyPct.toFixed(1)}%)</span>}
                         </div>
                         {county == null && reportedCountySum != null && (
                           <div className='mt-2 text-xs leading-relaxed text-neutral-muted'>
