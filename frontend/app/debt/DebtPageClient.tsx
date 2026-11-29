@@ -818,18 +818,18 @@ export default function NationalDebtPage() {
                         );
                       })}
                     </div>
-                    <div className='grid grid-cols-2 sm:grid-cols-5 gap-x-3 gap-y-1.5 mt-3 text-[11px]'>
+                    <dl className='grid grid-cols-2 sm:grid-cols-5 gap-x-3 gap-y-1.5 mt-3 text-xs'>
                       {segs.map((row) => (
-                        <div key={row.key} className='flex items-center gap-1.5'>
-                          <span className={`w-2.5 h-2.5 rounded-sm ${row.color}`} />
-                          <span className='text-neutral-muted truncate'>{row.label}</span>
-                          <span className='ml-auto font-bold text-gov-dark dark:text-white tabular-nums'>
+                        <div key={row.key} className='flex items-start gap-1.5'>
+                          <span className={`mt-1 w-2.5 h-2.5 shrink-0 rounded-sm ${row.color}`} aria-hidden='true' />
+                          <dt className='min-w-0 text-neutral-muted'>{row.label}</dt>
+                          <dd className='ml-auto font-bold text-gov-dark dark:text-white tabular-nums'>
                             {/* One decimal: the legend must visibly sum to the total above. */}
                             {row.val.toFixed(1)}
-                          </span>
+                          </dd>
                         </div>
                       ))}
-                    </div>
+                    </dl>
                     <p className='mt-3 text-[11px] text-neutral-muted leading-relaxed'>
                       Treasury fiscal framework, {fiscal?.current?.fiscal_framework?.source?.edition ?? 'Budget Summary'},{' '}
                       {fiscal?.current?.fiscal_framework?.source?.page}. Interest is the debt
