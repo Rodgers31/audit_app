@@ -1,7 +1,7 @@
 import type { DebtTimelineEntry } from '@/lib/api/debt';
 import { dsaHref, readDsaRating } from '@/lib/debt/dsaRating';
 import { publishedHeadlineRatio, publishedTimelineRatio } from '@/lib/debt/qualification';
-import { isDebtCategory, summedRegisterRows, type RegisterCategories } from '@/lib/debt/registerScope';
+import { registerEvidence, type RegisterCategories } from '@/lib/debt/registerScope';
 import { evidenceUrl, type QualificationRows } from '@/lib/evidence/qualification';
 import { toRawKES } from '@/lib/utils';
 
@@ -72,19 +72,7 @@ export function homeDebtSummary(overview: (DebtOverview & { data?: DebtOverview 
     && data.reconciliation.primary_value_kes === 0;
   const register = (overview?.status == null || overview.status === 'success') && realAmount(registerAmount)
     && (registerAmount > 0 || zeroDeclared) ? registerAmount : null;
-  const rows = register == null ? null : summedRegisterRows(data?.categories, register);
-  const loanEvidence = register == null ? [] : Object.entries(data?.figure_qualifications?.loans ?? {}).flatMap(([id, measures]) => {
-    const proof = measures?.outstanding;
-    const category = proof?.identity?.dimensions?.debt_category;
-    return /^\d+$/.test(id) && proof && typeof category === 'string' && isDebtCategory(category)
-      ? [{ id, proof }] : [];
-  });
-  const candidateDate = dateStamp(loanEvidence[0]?.proof.identity.period);
-  const registerDate = candidateDate && rows === loanEvidence.length && loanEvidence.every(({ proof }) =>
-    ['verified', 'qualified'].includes(proof.status) && proof.identity.period === candidateDate
-    && proof.identity.measure === 'outstanding' && proof.identity.geography === 'KEN'
-    && proof.identity.unit === 'KES' && proof.identity.basis === 'actual' && !!evidenceUrl(proof.source_url))
-    ? candidateDate : null;
+  const { rows, loanEvidence, registerDate } = registerEvidence(data?.categories, register, data?.figure_qualifications?.loans);
 
   const headline = publishedHeadlineRatio(data);
   const ratioValue = headline ?? publishedTimelineRatio(latest);

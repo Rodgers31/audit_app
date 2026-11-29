@@ -24,6 +24,7 @@ import {
   usePendingBillsSummary,
 } from '@/lib/react-query/useDebt';
 import { buildDebtServiceSeries } from '@/lib/debt/debtServiceSeries';
+import { registerDateLabel, registerEvidence } from '@/lib/debt/registerScope';
 import { useFiscalSummary } from '@/lib/react-query/useFiscal';
 import { apiClient } from '@/lib/api/axios';
 import type { PendingBillsSource } from '@/lib/api/debt';
@@ -114,7 +115,7 @@ function PendingBillsSourceLine({ date, source }: { date: string | null; source?
   );
 }
 
-function DebtHeadline({ amount, source }: { amount: number | null; source: string | null }) {
+function DebtHeadline({ amount, source, date }: { amount: number | null; source: string | null; date: string | null }) {
   const { lang, t } = useLang();
   return (
     <div>
@@ -131,8 +132,9 @@ function DebtHeadline({ amount, source }: { amount: number | null; source: strin
               {fmtT(amount, lang === 'sw' ? 'sw-KE' : 'en-KE')}
             </span>
           </p>
-          {/* The envelope's last_updated is source vintage, not a loan balance date. */}
-          <p className='mt-1 text-sm text-neutral-muted'>{t('debt.headline.date_unavailable')}</p>
+          <p className='mt-1 text-sm text-neutral-muted'>
+            {date ? t('debt.headline.reporting_date').replace('{date}', registerDateLabel(date, lang)) : t('debt.headline.date_unavailable')}
+          </p>
           {source && (
             <p className='mt-1 text-sm text-neutral-muted'>
               {t('foundation.source').replace('{publisher}', () => source)}
@@ -279,6 +281,7 @@ export default function NationalDebtPage() {
       ? reported : null;
     const summary = api.summary || {};
     const categories = api.categories || {};
+    const { registerDate } = registerEvidence(categories, api.total_outstanding == null ? null : totalDebt, api.figure_qualifications?.loans);
     const population = fetchedPopulation || api.population || null;
     const perCapita = totalDebt != null && totalDebt > 0 && population ? totalDebt / population : null;
     const source = sourceText(overview?.source) ?? sourceText(api.source);
@@ -287,6 +290,7 @@ export default function NationalDebtPage() {
     return {
       hasData,
       totalDebt,
+      registerDate,
       summary,
       categories,
       loanCount: api.loan_count ?? null,
@@ -405,7 +409,7 @@ export default function NationalDebtPage() {
   /* ── Loading / Error states ── */
   const isLoading = ovLoading || tlLoading;
   const isError = ovError || tlError;
-  const headline = <DebtHeadline amount={d.totalDebt} source={d.source} />;
+  const headline = <DebtHeadline amount={d.totalDebt} source={d.source} date={d.registerDate} />;
 
   if (isLoading) {
     return (

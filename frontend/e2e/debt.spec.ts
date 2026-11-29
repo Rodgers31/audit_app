@@ -50,6 +50,39 @@ test('a missing outstanding balance does not become the principal or a guessed d
   await expect(page.getByTestId('national-debt-outstanding')).toHaveText('Debt total unavailable');
 });
 
+test('shows the common reporting date only when every outstanding row supports it', async ({ page }) => {
+  let secondPeriod = '2026-06-30';
+  const outstanding = (period: string) => ({
+    status: 'qualified',
+    source_url: 'https://www.treasury.go.ke/synthetic-register.pdf',
+    identity: {
+      measure: 'outstanding', geography: 'KEN', period, unit: 'KES', basis: 'actual',
+      dimensions: { debt_category: 'domestic_bonds' },
+    },
+  });
+  await page.route('**/api/v1/debt/national', route => route.fulfill({ json: {
+    ...nationalObservation,
+    last_updated: '2026-11-20',
+    data: {
+      ...nationalObservation.data,
+      categories: {
+        domestic_bonds: { loan_count: 2, total_outstanding: nationalObservation.data.total_outstanding },
+      },
+      figure_qualifications: { loans: {
+        '1': { outstanding: outstanding('2026-06-30') },
+        '2': { outstanding: outstanding(secondPeriod) },
+      } },
+    },
+  } }));
+  await page.goto('/debt');
+  await expect(page.getByText('Reporting date 30 June 2026', { exact: true })).toBeVisible();
+
+  secondPeriod = '2026-05-31';
+  await page.reload();
+  await expect(page.getByText('Balance date unavailable', { exact: true })).toBeVisible();
+  await expect(page.getByText('Reporting date 30 June 2026', { exact: true })).toHaveCount(0);
+});
+
 test('a failed debt snapshot can be retried without a substitute figure', async ({ page }) => {
   let available = false;
   await page.route('**/api/v1/debt/national', route => available

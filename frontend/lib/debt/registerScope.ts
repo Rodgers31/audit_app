@@ -1,3 +1,7 @@
+import { formatAsAt } from '@/lib/counties/pendingBillsNotes';
+import { evidenceUrl, type QualificationRows } from '@/lib/evidence/qualification';
+import type { Lang } from '@/lib/i18n/messages';
+
 /**
  * Which rows a published debt figure was actually summed over.
  *
@@ -111,4 +115,31 @@ export function registerSourceLabel(rows: number | null): string {
   return rows == null
     ? 'Sum of our loans table, excluding pending bills'
     : `Sum of ${rows} loan rows — pending bills excluded`;
+}
+
+export function registerEvidence(
+  categories: RegisterCategories, amount: number | null, qualifications?: QualificationRows,
+) {
+  const rows = summedRegisterRows(categories, amount);
+  const loanEvidence = amount == null ? [] : Object.entries(qualifications ?? {}).flatMap(([id, measures]) => {
+    const proof = measures?.outstanding;
+    const category = proof?.identity?.dimensions?.debt_category;
+    return /^\d+$/.test(id) && proof && typeof category === 'string' && isDebtCategory(category)
+      ? [{ id, proof }] : [];
+  });
+  const date = loanEvidence[0]?.proof.identity.period;
+  const validDate = date && (/^\d{4}-(0[1-9]|1[0-2])$/.test(date) || formatAsAt(date, 'en') != null);
+  const registerDate = date && validDate && rows === loanEvidence.length && loanEvidence.every(({ proof }) =>
+    ['verified', 'qualified'].includes(proof.status) && proof.identity.period === date
+    && proof.identity.measure === 'outstanding' && proof.identity.geography === 'KEN'
+    && proof.identity.unit === 'KES' && proof.identity.basis === 'actual' && !!evidenceUrl(proof.source_url))
+    ? date : null;
+  return { rows, loanEvidence, registerDate };
+}
+
+export function registerDateLabel(date: string, lang: Lang): string {
+  if (date.length !== 7) return formatAsAt(date, lang) ?? date;
+  return new Intl.DateTimeFormat(lang === 'sw' ? 'sw-KE' : 'en-GB', {
+    month: 'long', year: 'numeric', timeZone: 'UTC',
+  }).format(new Date(`${date}-01T00:00:00Z`));
 }
