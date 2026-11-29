@@ -1,23 +1,26 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import PageShell from '@/components/layout/PageShell';
 import FigureEvidence from '@/components/evidence/FigureEvidence';
-import api from '@/lib/api/axios';
 import { useLang } from '@/lib/i18n/LangProvider';
-import { QUALIFICATION_TABLES } from '@/lib/evidence/qualification';
 import { figureReceipt, type VerificationResponse } from './figureReceipt';
 import { figureReceiptCopy } from './messages';
+import { figureTable, getFigureVerification } from './verification';
 
-export default function FigureEvidencePage({ table, id }: { table: string; id: string }) {
+export default function FigureEvidencePage({ table, id, initialReport }: {
+  table: string;
+  id: string;
+  initialReport?: VerificationResponse;
+}) {
   const { t, lang } = useLang();
   const copy = figureReceiptCopy[lang];
-  const tableName = QUALIFICATION_TABLES.find(name => name === table);
-  const valid = !!tableName && /^[1-9]\d*$/.test(id);
+  const tableName = figureTable(table, id);
+  const valid = tableName !== undefined;
   const query = useQuery({
     queryKey: ['figure-evidence', table, id],
-    queryFn: async ({ signal }) => (await api.get<VerificationResponse>(`/provenance/verify/${table}`, { params: { record_id: id }, signal })).data,
-    enabled: valid,
+    queryFn: tableName ? ({ signal }) => getFigureVerification(tableName, id, signal) : skipToken,
+    initialData: initialReport,
     staleTime: 0,
     retry: false,
   });

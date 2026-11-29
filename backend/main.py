@@ -4807,6 +4807,7 @@ async def get_county_comprehensive(
                 # `audit.findings` directly) so the saving wasn't worth
                 # the correctness cost. Kept shipping the full list.
                 "audit": {
+                    "entity_id": entity.id,
                     "status": audit_status,
                     "signal": _audit_signal,
                     "grade": grade,

@@ -13,13 +13,14 @@ import { HISTORY_BRIDGE_BOOTSTRAP } from '@/lib/navigation/historyBridge';
 import './globals.css';
 import { barlowCondensed, ibmPlexMono, publicSans } from './fonts';
 
+const publicDescription = 'Explore Kenya’s national debt, budgets, county spending and audit findings from official records.';
+
 export const metadata: Metadata = {
   title: {
     default: 'AuditGava — Kenya Public Money Tracker',
     template: '%s | AuditGava',
   },
-  description:
-    'Where your taxes go — Kenya government financial transparency, updated nightly from official sources',
+  description: publicDescription,
   keywords: [
     'government',
     'transparency',
@@ -33,8 +34,7 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://auditgava.com'),
   openGraph: {
     title: 'AuditGava — Kenya Public Money Tracker',
-    description:
-      "Track Kenya's national debt, county budgets, and government spending — updated nightly from official sources.",
+    description: publicDescription,
     url: 'https://auditgava.com',
     siteName: 'AuditGava',
     images: [
@@ -51,8 +51,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'AuditGava — Kenya Public Money Tracker',
-    description:
-      "Track Kenya's national debt, county budgets, and government spending — updated nightly from official sources.",
+    description: publicDescription,
     images: ['/og-image.png'],
   },
 };

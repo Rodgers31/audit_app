@@ -247,6 +247,8 @@ export interface CountyComprehensive {
     }>;
   };
   audit: {
+    /** Audit API entity ID. A county route code is a different identifier. */
+    entity_id?: number;
     status: string;
     grade: string | null;
     health_score: number | null;
