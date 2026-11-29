@@ -1455,6 +1455,7 @@ export const MESSAGES = {
   'county.audit.status.pending': { en: 'Pending', sw: 'Inasubiri', plain: 'Waiting' },
   'county.audit.status.open': { en: 'Open', sw: 'Imefunguliwa', plain: 'Open' },
   'county.audit.all_findings_title': { en: 'All audit findings', sw: 'Matokeo yote ya ukaguzi', plain: 'All audit findings' },
+  'county.audit.open_all_findings': { en: 'Open all findings for this county', sw: 'Fungua matokeo yote ya ukaguzi wa kaunti hii', plain: 'Open all findings for this county' },
   'county.audit.category_findings_title': { en: '{category} findings', sw: 'Matokeo ya kategoria ya {category}', plain: '{category} findings' },
   'county.audit.showing_of': { en: 'Showing {shown} of {total} findings', sw: 'Inaonyesha matokeo {shown} kati ya {total}', plain: 'Showing {shown} of {total} findings' },
   'county.audit.showing_one': { en: 'Showing {shown} of {total} finding', sw: 'Inaonyesha tokeo {shown} kati ya {total}', plain: 'Showing {shown} of {total} finding' },

@@ -153,11 +153,14 @@ class ManualWorkflowBoundaryTests(unittest.TestCase):
                     validator = importlib.util.module_from_spec(spec)
                     spec.loader.exec_module(validator)
                     validator.BrowserAcquisitionWorkflowTests().validate(manual)
+                    pr_pull = next(step for step in expected["steps"]
+                                   if step.get("name") == "Pull the pinned browser PostgreSQL image")
+                    expected["steps"].remove(pr_pull)
                     del steps[:3]
                     self.assertEqual(steps[0].pop("name"), "Check out frozen candidate after credential removal")
                     self.assertIs(steps[0]["with"].pop("persist-credentials"), False)
                     tests = next(step for step in steps if step.get("name") == "Run original cases against built Next.js and synthetic API")
-                    self.assertEqual(tests.pop("env"), {"BROWSER_POSTGRES_TRANSPORT": "preloaded-dockerhub"})
+                    self.assertEqual(tests["env"], {"BROWSER_POSTGRES_TRANSPORT": "preloaded-dockerhub"})
                     receipts = [step for step in steps if step.get("name") == "Preserve original-browser registry authentication receipt"]
                     self.assertEqual(receipts, [{
                         "name": "Preserve original-browser registry authentication receipt",
