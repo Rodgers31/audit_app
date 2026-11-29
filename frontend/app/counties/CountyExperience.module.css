@@ -338,6 +338,10 @@
   color: var(--county-paper);
   font-weight: 700;
 }
+.explorerViewToggle button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
 .explorerViewBar a,
 .perPersonSummary a {
   color: var(--county-accent);

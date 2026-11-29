@@ -1467,7 +1467,7 @@ function CountyRankingsTable({
           </span>}
         </div>
         {desktopMap && (
-          <button type='button' className='audit-control' aria-pressed={showTable} onClick={toggleTableView}>
+          <button type='button' className='audit-control' disabled={hydrating} aria-pressed={showTable} onClick={toggleTableView}>
             {t('counties.desktop.table_view')}
           </button>
         )}
@@ -1796,6 +1796,7 @@ function CountyRankingsTable({
 export default function CountyExplorerPage() {
   const { t } = useLang();
   const desktop = useCountyExplorerDesktop();
+  const hydrating = useIsHydrating();
   // Year dropdown state (must be declared before useCounties which depends on it).
   //
   // This used to seed from generateFiscalYears(4) / getLatestReportedFiscalYear(),
@@ -2136,16 +2137,16 @@ export default function CountyExplorerPage() {
         />
         <div className={styles.explorerViewBar}>
           <div className={`${styles.explorerViewToggle} ${unpaidBillsStyles.measureSwitch}`} role='group' aria-label={t('counties.per_person.measure_group')}>
-            <button type='button' aria-pressed={measure === 'spending'} onClick={() => setMeasure('spending')}>
+            <button type='button' disabled={hydrating} aria-pressed={measure === 'spending'} onClick={() => setMeasure('spending')}>
               {t('counties.spending.measure')}
             </button>
-            <button type='button' aria-pressed={showBudgetPerPerson} onClick={() => setMeasure('per-person')}>
+            <button type='button' disabled={hydrating} aria-pressed={showBudgetPerPerson} onClick={() => setMeasure('per-person')}>
               {t('counties.per_person.measure')}
             </button>
-            <button type='button' aria-pressed={measure === 'unpaid-bills'} onClick={() => setMeasure('unpaid-bills')}>
+            <button type='button' disabled={hydrating} aria-pressed={measure === 'unpaid-bills'} onClick={() => setMeasure('unpaid-bills')}>
               {t('counties.unpaid_bills.measure')}
             </button>
-            <button type='button' aria-pressed={measure === 'audit-record'} onClick={() => setMeasure('audit-record')}>
+            <button type='button' disabled={hydrating} aria-pressed={measure === 'audit-record'} onClick={() => setMeasure('audit-record')}>
               {t('counties.audit_record.measure')}
             </button>
           </div>
@@ -2187,7 +2188,7 @@ export default function CountyExplorerPage() {
           </div>}
           <div className={`${styles.explorerViewToggle} ${desktopStyles.mobileViewToggle}`} role='group' aria-label={t('counties.spending.view')}>
             {(['list', 'map'] as const).map((mode) => (
-              <button key={mode} type='button' aria-pressed={view === mode} onClick={() => setView(mode)}>
+              <button key={mode} type='button' disabled={hydrating} aria-pressed={view === mode} onClick={() => setView(mode)}>
                 {t(`counties.spending.${mode}`)}
               </button>
             ))}

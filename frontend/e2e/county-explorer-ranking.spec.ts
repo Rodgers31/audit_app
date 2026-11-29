@@ -18,6 +18,35 @@ function reportTotal(county: { name: string; id: string }, measure: string, stat
 test.describe('mobile Explorer rankings', () => {
   test.use({ viewport: { width: 360, height: 820 }, hasTouch: true, reducedMotion: 'reduce' });
 
+  test('keeps the server list and accepts the first enabled view and measure selection', async ({ page }) => {
+    let releaseScripts!: () => void;
+    const scriptsReady = new Promise<void>(resolve => { releaseScripts = resolve; });
+    await page.route('**/_next/static/**', async route => {
+      if (route.request().resourceType() === 'script') await scriptsReady;
+      await route.continue();
+    });
+    const list = page.getByRole('button', { name: 'List', exact: true });
+    const map = page.getByRole('button', { name: 'Map', exact: true });
+    const measure = page.getByRole('button', { name: 'Budget per person', exact: true });
+    try {
+      await page.goto('/counties', { waitUntil: 'commit' });
+      await expect(page.getByRole('list', { name: 'County Rankings' })).toBeVisible();
+      await expect(list).toHaveAttribute('aria-pressed', 'true');
+      await expect(map).toBeDisabled();
+      await expect(measure).toBeDisabled();
+    } finally {
+      releaseScripts();
+    }
+    await expect(map).toBeEnabled();
+    await expect(measure).toBeEnabled();
+    await map.tap();
+    await expect(map).toHaveAttribute('aria-pressed', 'true');
+    await list.press('Enter');
+    await expect(list).toHaveAttribute('aria-pressed', 'true');
+    await measure.tap();
+    await expect(measure).toHaveAttribute('aria-pressed', 'true');
+  });
+
   test('opens the actual inventory after the top ten and compares selected counties by touch and keyboard', async ({ page }) => {
     await page.goto('/counties?retained=one&retained=two#county-list-anchor');
     const list = page.getByRole('list', { name: 'County Rankings' });
