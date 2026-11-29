@@ -6322,13 +6322,12 @@ def _audit_period_labels(audits) -> list[str]:
     return sorted({audit.period.label for audit in audits if audit.period is not None})
 
 
-def _county_accountability_audit_inputs(db, entity_ids):
+def _county_accountability_audit_inputs(db, entity_scope):
     from sqlalchemy import func
     from services.publication_gate import retired_audit_fixture_criterion
 
     audits_by_entity = defaultdict(list)
     withheld_by_entity = defaultdict(int)
-    scope = DBAudit.entity_id.in_(entity_ids)
     published = publishable_audit_criterion()
     eligible = (
         db.query(DBAudit)
@@ -6338,7 +6337,7 @@ def _county_accountability_audit_inputs(db, entity_ids):
                       DBAudit.amount, DBAudit.provenance),
             joinedload(DBAudit.period),
         )
-        .filter(scope, published)
+        .filter(entity_scope, published)
         .order_by(DBAudit.id)
     )
     for audit in eligible:
@@ -6349,7 +6348,7 @@ def _county_accountability_audit_inputs(db, entity_ids):
 
     withheld = (
         db.query(DBAudit.entity_id, func.count(DBAudit.id))
-        .filter(scope, ~published, ~retired_audit_fixture_criterion())
+        .filter(entity_scope, ~published, ~retired_audit_fixture_criterion())
         .group_by(DBAudit.entity_id)
     )
     for entity_id, count in withheld:
@@ -6661,7 +6660,7 @@ def _compute_accountability(db, entity, county_id: str) -> Dict[str, Any]:
     # Use the same published budget account as the county Budget tab.
     from services.entity_financials import financial_summary
 
-    audits, withheld = _county_accountability_audit_inputs(db, [entity.id])
+    audits, withheld = _county_accountability_audit_inputs(db, DBAudit.entity_id == entity.id)
     budget_lines = _entity_period_budget_query(db, entity.id).all()
     budget_period = budget_lines[0].period if budget_lines else None
     budget_account = financial_summary(budget_lines, budget_period)
@@ -6905,7 +6904,7 @@ async def get_county_accountability_comparison():
     with next(get_db()) as db:
         entities = official_county_entities(db)
         entity_ids = [entity.id for entity in entities.values()]
-        audits, withheld = _county_accountability_audit_inputs(db, entity_ids)
+        audits, withheld = _county_accountability_audit_inputs(db, DBAudit.entity_id.in_(entity_ids))
         periods = _latest_county_actuals_period_ids(db)
         budget_lines = defaultdict(list)
         if periods:
