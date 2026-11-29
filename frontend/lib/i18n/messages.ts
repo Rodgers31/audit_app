@@ -266,9 +266,9 @@ export const MESSAGES = {
     plain: 'See where Kenya’s money goes',
   },
   'home.hero.subtitle': {
-    en: 'Where your taxes go — updated nightly from official sources',
-    sw: 'Pesa zako za kodi zinakoenda — husasishwa kila usiku kutoka vyanzo rasmi',
-    plain: 'See where your tax money goes — updated every night from official records',
+    en: 'See where your taxes go using official records',
+    sw: 'Angalia pesa zako za kodi zinakoenda kwa kutumia rekodi rasmi',
+    plain: 'See where your tax money goes, based on official records',
   },
 
   // Hero summary strip
@@ -1430,13 +1430,18 @@ export const MESSAGES = {
 
   // Audit tab
   'county.audit.intro_title': { en: 'What are audit findings?', sw: 'Matokeo ya ukaguzi ni nini?', plain: 'What are audit findings?' },
+  'county.audit.amount_coverage': {
+    en: 'From {count} of {total} published findings',
+    sw: 'Kutoka matokeo {count} kati ya {total} yaliyochapishwa',
+    plain: 'From {count} of {total} published findings',
+  },
   'county.audit.intro_body': {
-    en: 'The Office of the Auditor-General examines how your county government spends public money. When they find problems — like missing funds, irregular spending, or poor record-keeping — they report them as "audit findings." Each finding below shows what went wrong, how much money is involved, and the current status of the issue.',
-    sw: 'Ofisi ya Mkaguzi Mkuu huchunguza jinsi serikali ya kaunti inavyotumia pesa za umma. Wanapopata matatizo — kama pesa zilizopotea, matumizi yasiyo sahihi, au rekodi duni — huripoti kama "matokeo ya ukaguzi." Kila matokeo hapa chini yanaonyesha lililoenda vibaya, kiasi cha pesa, na hali ya sasa ya suala.',
-    plain: 'The Auditor-General checks how your county spends public money. When they find problems — missing money, rule-breaking, or bad records — they call these "audit findings." Each one shows what went wrong, how much money is involved, and what\u2019s being done about it.',
+    en: 'The Office of the Auditor-General checks how your county spends public money and reports problems as audit findings. The total adds up the amounts recorded for the published findings below. The findings do not tell us whether a problem has since been resolved.',
+    sw: 'Ofisi ya Mkaguzi Mkuu hukagua matumizi ya pesa za umma katika kaunti na kuripoti matatizo kama matokeo ya ukaguzi. Jumla inajumuisha kiasi kilichorekodiwa katika matokeo yaliyochapishwa hapa chini. Matokeo haya hayaelezi ikiwa tatizo limetatuliwa tangu wakati huo.',
+    plain: 'The Auditor-General checks how your county spends public money. The total adds up the amounts recorded for the findings below. The findings do not tell us whether a problem has been fixed.',
   },
   'county.audit.kpi_total_findings': { en: 'Total Findings', sw: 'Jumla ya Matokeo', plain: 'Total Findings' },
-  'county.audit.kpi_money_questioned': { en: 'Total Money Questioned', sw: 'Jumla ya Pesa Inayohojiwa', plain: 'Money Questioned' },
+  'county.audit.kpi_money_questioned': { en: 'Amounts stated in findings', sw: 'Kiasi kilichotajwa katika matokeo', plain: 'Amounts in findings' },
   'county.audit.kpi_critical_issues': { en: 'Critical Issues', sw: 'Matatizo Muhimu Sana', plain: 'Serious Issues' },
   'county.audit.kpi_resolved': { en: 'Resolved', sw: 'Yaliyoshughulikiwa', plain: 'Fixed' },
   'county.audit.findings_by_category': { en: 'Findings by category', sw: 'Matokeo kwa kategoria', plain: 'Findings by type' },
@@ -1456,6 +1461,7 @@ export const MESSAGES = {
   'county.audit.status.pending': { en: 'Pending', sw: 'Inasubiri', plain: 'Waiting' },
   'county.audit.status.open': { en: 'Open', sw: 'Imefunguliwa', plain: 'Open' },
   'county.audit.all_findings_title': { en: 'All audit findings', sw: 'Matokeo yote ya ukaguzi', plain: 'All audit findings' },
+  'county.audit.open_all_findings': { en: 'Open all findings for this county', sw: 'Fungua matokeo yote ya ukaguzi wa kaunti hii', plain: 'Open all findings for this county' },
   'county.audit.category_findings_title': { en: '{category} findings', sw: 'Matokeo ya kategoria ya {category}', plain: '{category} findings' },
   'county.audit.showing_of': { en: 'Showing {shown} of {total} findings', sw: 'Inaonyesha matokeo {shown} kati ya {total}', plain: 'Showing {shown} of {total} findings' },
   'county.audit.showing_one': { en: 'Showing {shown} of {total} finding', sw: 'Inaonyesha tokeo {shown} kati ya {total}', plain: 'Showing {shown} of {total} finding' },
@@ -1541,7 +1547,16 @@ export const MESSAGES = {
 
   // Accountability key metrics
   'county.acct.kpi.total_flagged': { en: 'Total Flagged', sw: 'Jumla Iliyogunduliwa', plain: 'Total Flagged' },
-  'county.acct.kpi.pct_of_budget': { en: 'of budget', sw: 'ya bajeti', plain: 'of budget' },
+  'county.acct.kpi.period_budget_share': {
+    en: '{period} findings: {share} of the {budget} allocation for that period',
+    sw: 'Matokeo ya {period}: {share} ya mgao wa {budget} kwa kipindi hicho',
+    plain: '{period} findings: {share} of the {budget} planned for that period',
+  },
+  'county.acct.kpi.findings_withheld': {
+    en: 'Some findings did not meet publication requirements',
+    sw: 'Baadhi ya matokeo hayakutimiza masharti ya kuchapishwa',
+    plain: 'Some findings did not meet the rules for publication',
+  },
   'county.acct.kpi.audit_findings': { en: 'Audit Findings', sw: 'Matokeo ya Ukaguzi', plain: 'Audit Findings' },
   'county.acct.kpi.critical_lower': { en: 'critical', sw: 'muhimu', plain: 'serious' },
   'county.acct.kpi.warning_lower': { en: 'warning', sw: 'onyo', plain: 'warning' },

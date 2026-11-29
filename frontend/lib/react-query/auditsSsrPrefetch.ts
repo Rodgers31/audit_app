@@ -21,7 +21,7 @@ import {
   getRecurringFindings,
 } from '../api/audits';
 import {
-  AUDIT_FINDINGS_INITIAL_FILTERS,
+  initialAuditFindingsFilters,
   auditDashboardSummaryKey,
   auditFindingsKey,
   auditRecurringFindingsKey,
@@ -47,14 +47,13 @@ const ssrQuery = <TData,>(
  * close over `queryFn`s, and a server component should not share query state
  * between requests.
  */
-export const auditsSsrQueries = (): AuditsSsrQuery[] => [
-  ssrQuery(auditDashboardSummaryKey(), ({ signal } = {}) => getAuditDashboardSummary(signal)),
-  // `useAuditTrends()` is called with no params by the page.
-  ssrQuery(auditTrendsKey(), ({ signal } = {}) => getAuditTrends(undefined, signal)),
-  ssrQuery(auditRecurringFindingsKey(), ({ signal } = {}) => getRecurringFindings(signal)),
-  // The client seeds `useState` from this same constant, so its first render
-  // asks for exactly the page of findings prefetched here.
-  ssrQuery(auditFindingsKey(AUDIT_FINDINGS_INITIAL_FILTERS), ({ signal } = {}) =>
-    getAuditFindings(AUDIT_FINDINGS_INITIAL_FILTERS, signal)
-  ),
-];
+export const auditsSsrQueries = (countyId?: number): AuditsSsrQuery[] => {
+  const filters = initialAuditFindingsFilters(countyId);
+  return [
+    ssrQuery(auditDashboardSummaryKey(), ({ signal } = {}) => getAuditDashboardSummary(signal)),
+    // Only the findings list is scoped. The dashboard summaries stay national.
+    ssrQuery(auditTrendsKey(), ({ signal } = {}) => getAuditTrends(undefined, signal)),
+    ssrQuery(auditRecurringFindingsKey(), ({ signal } = {}) => getRecurringFindings(signal)),
+    ssrQuery(auditFindingsKey(filters), ({ signal } = {}) => getAuditFindings(filters, signal)),
+  ];
+};

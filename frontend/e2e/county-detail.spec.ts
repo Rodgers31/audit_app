@@ -9,9 +9,42 @@
  */
 import { expect, test } from '@playwright/test';
 import type { AccountabilityScorecard, GradeFactor } from '../types';
+import { fmtKES } from '../app/counties/[id]/shared';
 import { countyTabs, waitForAppReady } from './utils/selectors';
 
 const COUNTY_ID = '001'; // Nairobi — widest data coverage across FYs
+
+test('uses the same audit total on both tabs and labels the matched budget year', async ({ page, request }) => {
+  await page.setViewportSize({ width: 360, height: 820 });
+  const path = `/api/v1/counties/${COUNTY_ID}`;
+  const [countyResponse, scoreResponse] = await Promise.all([
+    request.get(`${path}/comprehensive`), request.get(`${path}/accountability`),
+  ]);
+  expect(countyResponse.ok() && scoreResponse.ok()).toBe(true);
+  const county = await countyResponse.json();
+  const score: AccountabilityScorecard = await scoreResponse.json();
+  expect(score.total_flagged_amount).toBeGreaterThan(0);
+  expect(county.audit.total_amount_involved).toBe(score.total_flagged_amount);
+  expect(score.budget_allocation).toBe(county.budget.total_allocated);
+  expect(score.flagged_budget_period).toBeTruthy();
+  expect(score.flagged_budget_period).toBe(score.budget_period);
+
+  await page.goto(`/counties/${COUNTY_ID}?tab=audit`);
+  const auditTab = page.getByRole('tabpanel', { name: 'Audit', exact: true });
+  const total = fmtKES(score.total_flagged_amount);
+  const auditTotal = auditTab.getByText('Amounts stated in findings', { exact: true }).locator('..');
+  await expect(auditTotal.getByText(total, { exact: true })).toBeVisible();
+  await expect(auditTab.getByText(/^open$/i)).toHaveCount(0);
+  await expect(auditTab.getByRole('group', { name: 'Findings by category' })).toHaveCount(0);
+
+  await countyTabs.accountability(page).click();
+  const scoreTab = page.getByRole('tabpanel', { name: 'Score', exact: true });
+  const scoreTotal = scoreTab.getByText('Total Flagged', { exact: true }).locator('../..');
+  await expect(scoreTotal.getByText(total, { exact: true })).toBeVisible();
+  const share = `${score.flagged_pct_of_budget?.toFixed(2)}%`;
+  const budget = fmtKES(score.budget_allocation);
+  await expect(scoreTotal.getByText(`${score.flagged_budget_period} findings: ${share} of the ${budget} allocation for that period`, { exact: true })).toBeVisible();
+});
 
 test.describe('/counties/[id] — hero', () => {
   test('renders county name, KPIs, and both grade badges', async ({ page }) => {

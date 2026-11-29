@@ -39,7 +39,7 @@ from services.publication_gate import (
 
 try:
     from database import get_db
-    from models import Audit, Entity, Extraction, SourceDocument
+    from models import Audit, Entity, EntityType, Extraction, SourceDocument
 
     DATABASE_AVAILABLE = True
 except Exception:
@@ -801,7 +801,7 @@ def get_audit_findings(
         )
 
         if county_id is not None:
-            query = query.filter(Audit.entity_id == county_id)
+            query = query.filter(Audit.entity_id == county_id, Entity.type == EntityType.COUNTY)
         if year is not None:
             query = query.filter(Audit.audit_year == year)
         if query_type is not None:

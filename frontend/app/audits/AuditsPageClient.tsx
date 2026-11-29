@@ -13,11 +13,11 @@ import { useLang } from '@/lib/i18n/LangProvider';
 import type { Lang } from '@/lib/i18n/messages';
 import { AUDITS_MESSAGES, auditSectionLabel } from '@/lib/i18n/messages/audits';
 import {
-  AUDIT_FINDINGS_INITIAL_FILTERS,
   useAuditDashboardSummary,
   useAuditFindings,
   useAuditTrends,
 } from '@/lib/react-query';
+import { initialAuditFindingsFilters } from '@/lib/react-query/useAudits';
 import {
   ChevronDown,
   ChevronLeft,
@@ -35,19 +35,19 @@ import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from '
    Page Component
    ═══════════════════════════════════════════════════════ */
 
-export default function AuditFindingsPage() {
+export default function AuditFindingsPage({ countyId }: { countyId?: number } = {}) {
   const { lang } = useLang();
   const copy = (key: keyof typeof AUDITS_MESSAGES) => AUDITS_MESSAGES[key][lang];
 
   // --- Filters state ---
-  // Seeded from the shared constant `app/audits/page.tsx` prefetches against,
+  // Seeded from the same filters as the server prefetch,
   // so the first render reads the page the server already put in the HTML.
-  const [filters, setFilters] = useState<FindingsFilters>(AUDIT_FINDINGS_INITIAL_FILTERS);
+  const [filters, setFilters] = useState<FindingsFilters>(() => initialAuditFindingsFilters(countyId));
 
   // --- Data hooks ---
   const { data: summary, isLoading: summaryLoading, refetch: retrySummary } = useAuditDashboardSummary();
   const { data: trends, isLoading: trendsLoading, isError: trendsError, refetch: retryTrends } = useAuditTrends();
-  const { data: findings, isLoading: findingsLoading } = useAuditFindings(filters);
+  const { data: findings, isLoading: findingsLoading, isError: findingsError, refetch: retryFindings } = useAuditFindings(filters);
   const findingsHeading = useRef<HTMLHeadingElement>(null);
   const focusFindingsAfterPaging = useRef(false);
   useLayoutEffect(() => {
@@ -112,11 +112,12 @@ export default function AuditFindingsPage() {
   }
 
   const clearFilters = useCallback(() => {
-    setFilters(AUDIT_FINDINGS_INITIAL_FILTERS);
+    setFilters(initialAuditFindingsFilters(countyId));
     findingsHeading.current?.focus();
-  }, []);
+  }, [countyId]);
 
-  const hasActiveFilters = !!(filters.county_id || filters.year || filters.query_type || filters.severity || filters.audit_opinion || filters.status);
+  const hasActiveFilters = !!(filters.year || filters.query_type || filters.severity || filters.audit_opinion || filters.status);
+  const findingsTitle = copy(countyId === undefined ? 'audits.all_findings' : 'audits.county_findings');
 
   const totalPages = findings ? Math.ceil(findings.total / (filters.limit || 20)) : 0;
   const displayNumber = new Intl.NumberFormat(lang === 'sw' ? 'sw-KE' : 'en-KE');
@@ -260,7 +261,9 @@ export default function AuditFindingsPage() {
       <section aria-labelledby='audit-findings-heading' className='min-w-0 space-y-6' data-audit-findings>
         <div className='space-y-3'>
           <div className='flex items-center justify-between gap-2'>
-            <h2 id='audit-findings-heading' ref={findingsHeading} tabIndex={-1} className='scroll-mt-24 font-display text-xl text-gov-dark dark:text-white'>{copy('audits.all_findings')}</h2>
+            <h2 id='audit-findings-heading' ref={findingsHeading} tabIndex={-1} className='scroll-mt-24 font-display text-xl text-gov-dark dark:text-white'>
+              {findingsTitle}
+            </h2>
             {hasActiveFilters && (
               <button
                 onClick={clearFilters}
@@ -270,6 +273,11 @@ export default function AuditFindingsPage() {
               </button>
             )}
           </div>
+          {countyId !== undefined && (
+            <Link href='/audits#audit-findings-heading' className='audit-control underline'>
+              {copy('audits.view_all_findings')}
+            </Link>
+          )}
 
           <div className='grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5'>
             {/* Year filter */}
@@ -330,6 +338,11 @@ export default function AuditFindingsPage() {
 
         {findingsLoading ? (
           <p role='status' className='py-8 text-sm text-neutral-muted'>{copy('audits.findings_loading')}</p>
+        ) : findingsError && !findings ? (
+          <div className='space-y-2 text-sm text-neutral-muted'>
+            <p role='alert'>{copy('audits.findings_error')}</p>
+            <button type='button' onClick={() => void retryFindings()} className='audit-control underline'>{copy('audits.retry')}</button>
+          </div>
         ) : findings && findings.items.length > 0 ? (
           <div className='space-y-4'>
             <div className='flex flex-wrap justify-between gap-x-3 text-sm text-neutral-muted'>
@@ -342,7 +355,7 @@ export default function AuditFindingsPage() {
               <p className='hidden lg:block'>{copy('audits.sort_current_page')}</p>
             </div>
 
-            <ul role='list' aria-label={copy('audits.all_findings')} className='space-y-2 lg:hidden'>
+            <ul role='list' aria-label={findingsTitle} className='space-y-2 lg:hidden'>
               {findings.items.map((finding) => (
                 <MobileFindingCard key={finding.id} finding={finding} lang={lang} />
               ))}
