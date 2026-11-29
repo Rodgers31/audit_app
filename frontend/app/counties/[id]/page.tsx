@@ -17,7 +17,8 @@
  * Otherwise React Query treats them as cache misses and refetches.
  */
 import type { Metadata, ResolvingMetadata } from 'next';
-import { getCountyComprehensive } from '@/lib/api/counties';
+import { notFound } from 'next/navigation';
+import { getCountyComprehensive, isMissingCounty } from '@/lib/api/counties';
 import { getQueryClient } from '@/lib/react-query/getQueryClient';
 import { prefetchWithTimeout } from '@/lib/react-query/prefetchWithTimeout';
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
@@ -76,6 +77,7 @@ export default async function CountyDetailPage({
   // different numbers. See the note there.
   const fiscalYear = resolvedSearchParams.fy || undefined;
   const queryClient = getQueryClient();
+  const queryKey = ['counties', id, 'comprehensive', fiscalYear ?? null] as const;
 
   // Only prefetch the comprehensive payload on SSR — that's what the
   // page-visible hero needs. Accountability is also heavy but drives
@@ -86,7 +88,7 @@ export default async function CountyDetailPage({
       queryClient,
       queryClient.prefetchQuery({
         // Matches useCountyComprehensive's queryKey shape.
-        queryKey: ['counties', id, 'comprehensive', fiscalYear ?? null] as const,
+        queryKey,
         queryFn: ({ signal }) => getCountyComprehensive(id, fiscalYear, signal),
       }),
       SSR_TIMEOUT_MS
@@ -94,6 +96,7 @@ export default async function CountyDetailPage({
   } catch {
     // Timeout or SSR error — client React Query will handle it
   }
+  if (isMissingCounty(queryClient.getQueryState(queryKey)?.error)) notFound();
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>

@@ -13,6 +13,20 @@ import { countyTabs, waitForAppReady } from './utils/selectors';
 
 const COUNTY_ID = '001'; // Nairobi — widest data coverage across FYs
 
+test('an unknown county link offers the closest county and public navigation', async ({ page, request }) => {
+  await page.setViewportSize({ width: 360, height: 820 });
+  const missing = await request.get('/api/v1/counties/nairoby/comprehensive');
+  expect(missing.status()).toBe(404);
+  await page.goto('/counties/nairoby');
+  await expect(page.getByRole('heading', { name: 'We can’t find that county' })).toBeVisible();
+  await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
+  const suggestion = page.getByRole('link', { name: 'Did you mean Nairobi?' });
+  await expect(suggestion).toHaveAttribute('href', '/counties/nairobi');
+  await suggestion.press('Enter');
+  await expect(page).toHaveURL(/\/counties\/nairobi$/);
+  await expect(page.getByRole('heading', { name: 'Nairobi County', exact: true })).toBeVisible();
+});
+
 test.describe('/counties/[id] — hero', () => {
   test('renders county name, KPIs, and both grade badges', async ({ page }) => {
     await page.goto(`/counties/${COUNTY_ID}`);

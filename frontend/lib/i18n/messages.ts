@@ -1197,6 +1197,8 @@ export const MESSAGES = {
   'county.page.subtitle': { en: 'County government transparency report', sw: 'Ripoti ya uwazi ya serikali ya kaunti', plain: 'County transparency report' },
   'county.page.name_suffix': { en: 'County', sw: 'Kaunti', plain: 'County' },
   'county.page.failed_load': { en: 'Failed to load county data', sw: 'Imeshindwa kupakia data ya kaunti', plain: 'Could not load county data' },
+  'county.page.missing': { en: 'We can’t find that county', sw: 'Hatukuweza kupata kaunti hiyo', plain: 'We can’t find that county' },
+  'county.page.did_you_mean': { en: 'Did you mean {county}?', sw: 'Je, ulimaanisha {county}?', plain: 'Did you mean {county}?' },
   'county.page.back_follow_money': { en: 'Back to Follow the Money', sw: 'Rudi kwa Fuatilia Pesa', plain: 'Back to Follow the Money' },
   'county.page.back_county_explorer': { en: 'Back to County Explorer', sw: 'Rudi kwa Kivinjari cha Kaunti', plain: 'Back to Counties' },
   'county.page.follow_money_short': { en: 'Follow the Money', sw: 'Fuatilia Pesa', plain: 'Follow the Money' },
