@@ -295,9 +295,9 @@ function KPICards({ counties }: { counties: County[] }) {
         </div>
         {stats.totalAudits > 0 ? (
           <div className='flex flex-wrap items-center gap-3'>
-            <div className='w-14 h-14 flex-shrink-0'>
+            <div className='w-14 h-14 flex-shrink-0' aria-hidden='true'>
               <ResponsiveContainer width='100%' height='100%'>
-                <PieChart>
+                <PieChart accessibilityLayer={false}>
                   <Pie
                     data={donutData}
                     dataKey='value'
@@ -305,6 +305,7 @@ function KPICards({ counties }: { counties: County[] }) {
                     cy='50%'
                     innerRadius={16}
                     outerRadius={26}
+                    rootTabIndex={-1}
                     isAnimationActive={false}
                     strokeWidth={0}>
                     {donutData.map((d, i) => (
@@ -1010,7 +1011,7 @@ function CountyInsightsPanel({ counties }: { counties: County[] }) {
         <div className={styles.insightGroups}>
           {/* Best performers */}
           <div>
-            <h4 className='flex items-center gap-1.5 text-xs font-bold text-emerald-700 uppercase tracking-wider mb-2'>
+            <h4 className='flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 uppercase tracking-wider mb-2'>
               <TrendingUp size={13} /> {t('counties.insights.best_performers')}
             </h4>
             <div className='space-y-2'>
@@ -1023,7 +1024,7 @@ function CountyInsightsPanel({ counties }: { counties: County[] }) {
           {/* Needs attention */}
           {worst.length > 0 && (
             <div>
-              <h4 className='flex items-center gap-1.5 text-xs font-bold text-red-700 uppercase tracking-wider mb-2'>
+              <h4 className='flex items-center gap-1.5 text-xs font-bold text-red-700 dark:text-red-300 uppercase tracking-wider mb-2'>
                 <AlertTriangle size={13} /> {t('counties.insights.needs_attention')}
               </h4>
               <div className='space-y-2'>
