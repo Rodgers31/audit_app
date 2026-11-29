@@ -154,7 +154,6 @@ function GradeBadge({
 }) {
   const { t } = useLang();
   const signal = gradeSignal(grade, scale);
-  const verdictId = useId();
   return (
     <button
       type='button'
@@ -164,18 +163,12 @@ function GradeBadge({
         onClick?.();
       }}
       title={title}
-      aria-label={
-        grade == null
-          ? `${label}: not yet assessed — no sourced audit finding for this county`
-          : `${label} grade: ${grade}${score !== null ? `, score ${score.toFixed(0)} out of 100` : ''}`
-      }
       className={`${styles.gradeBadge} ${styles.signal}`}
       data-tone={signal.tone}
-      aria-describedby={grade != null ? verdictId : undefined}
       data-grade={grade ?? 'unavailable'}>
       <div>
         {grade != null && (
-          <span className={styles.gradeLetter} aria-hidden='true'>
+          <span className={styles.gradeLetter}>
             {grade}
           </span>
         )}
@@ -185,18 +178,18 @@ function GradeBadge({
             <Info size={12} aria-hidden='true' />
           </div>
           <div className={styles.gradeScore}>
-            {grade == null ? 'Not assessed' : score !== null ? `${score.toFixed(0)} / 100` : '—'}
+            {grade == null ? t('county.grade.not_assessed') : score !== null ? `${score.toFixed(0)} / 100` : '—'}
           </div>
         </div>
       </div>
       {grade != null && (
-        <span id={verdictId} className={styles.gradeVerdict}>
+        <span className={styles.gradeVerdict}>
           <SignalMark tone={signal.tone} />
           {t(signal.labelKey)}
         </span>
       )}
       {sparklineValues && sparklineValues.length >= 2 && (
-        <div className='pt-1'>
+        <div className='pt-1' aria-hidden='true'>
           <Sparkline
             values={sparklineValues}
             width={72}

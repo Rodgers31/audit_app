@@ -222,7 +222,7 @@ export default function AuditFindingsPage() {
               account balance under discussion rather than a sum being queried.
               Adding them up would produce a number the report does not support,
               so none is published here.
-              <span className='block mt-1.5 text-neutral-muted/80'>
+              <span className='block mt-1.5'>
                 An absent total is not a finding that no public money is at
                 issue. Individual findings below carry their own amounts and
                 page references where the report states them.
@@ -406,10 +406,10 @@ function StatCard({
   subtitle?: string;
 }) {
   const colorMap = {
-    red: 'bg-red-50 text-red-600 border-red-200/50',
-    amber: 'bg-amber-50 text-amber-600 border-amber-200/50',
-    blue: 'bg-blue-50 text-blue-600 border-blue-200/50',
-    green: 'bg-emerald-50 text-emerald-600 border-emerald-200/50',
+    red: 'bg-red-50 text-red-800 border-red-200/50',
+    amber: 'bg-amber-50 text-amber-800 border-amber-200/50',
+    blue: 'bg-blue-50 text-blue-800 border-blue-200/50',
+    green: 'bg-emerald-50 text-emerald-800 border-emerald-200/50',
   };
   const iconBg = {
     red: 'bg-red-100 text-red-500',
@@ -421,11 +421,11 @@ function StatCard({
   return (
     <div className={`rounded-xl p-4 border ${colorMap[color]} transition-shadow hover:shadow-md`}>
       <div className='flex items-start justify-between mb-2'>
-        <span className='text-xs font-medium uppercase tracking-wider opacity-70'>{label}</span>
+        <span className='text-xs font-medium uppercase tracking-wider'>{label}</span>
         <div className={`p-1.5 rounded-lg ${iconBg[color]}`}>{icon}</div>
       </div>
       <div className='font-display text-2xl font-bold tracking-tight'>{value}</div>
-      {subtitle && <p className='text-xs mt-1 opacity-60'>{subtitle}</p>}
+      {subtitle && <p className='mt-1 text-xs'>{subtitle}</p>}
     </div>
   );
 }

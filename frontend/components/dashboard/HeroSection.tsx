@@ -276,10 +276,10 @@ export function KenyanGovCard() {
 
               return (
                 <div className='px-2 py-2.5 rounded-lg bg-white/50 dark:bg-surface-elevated border border-gray-100 dark:border-neutral-border'>
-                  <span className='text-[11px] uppercase tracking-wider text-gray-500 dark:text-neutral-muted/80 font-semibold block mb-2'>
+                  <span className='text-[11px] uppercase tracking-wider text-gray-500 dark:text-neutral-muted font-semibold block mb-2'>
                     {t('home.govcard.where_money_goes')}
                   </span>
-                  <span className='text-[11px] text-gray-500 dark:text-neutral-muted/80 block -mt-1.5 mb-2'>
+                  <span className='text-[11px] text-gray-500 dark:text-neutral-muted block -mt-1.5 mb-2'>
                     {t('home.govcard.framework_total').replace(
                       '{total}',
                       total >= 1000 ? `${(total / 1000).toFixed(2)}T` : `${total.toFixed(0)}B`
@@ -301,7 +301,7 @@ export function KenyanGovCard() {
                     {segments.map((seg) => (
                       <div key={seg.label} className='flex items-center gap-1.5 min-w-0'>
                         <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${seg.dot}`} />
-                        <span className='text-[11px] text-gray-500 dark:text-neutral-muted/80 truncate'>{seg.label}</span>
+                        <span className='text-[11px] text-gray-500 dark:text-neutral-muted truncate'>{seg.label}</span>
                         <span className='text-[11px] font-semibold text-gov-dark dark:text-white tabular-nums ml-auto'>
                           {(seg.value / total) * 100 < 0.1 ? '<0.1' : ((seg.value / total) * 100).toFixed(0)}%
                         </span>
@@ -369,7 +369,7 @@ function StatMiniCard({
         aria-hidden
         className='absolute -right-1.5 -bottom-1.5 w-8 h-8 opacity-[0.10] select-none pointer-events-none'
       />
-      <span className='text-[11px] uppercase tracking-wider text-gray-500 dark:text-neutral-muted/80 font-medium leading-none'>
+      <span className='text-[11px] uppercase tracking-wider text-gray-500 dark:text-neutral-muted font-medium leading-none'>
         {label}
       </span>
       <div className='flex items-baseline gap-1 mt-0.5'>
@@ -382,7 +382,7 @@ function StatMiniCard({
           {value}
         </span>
       </div>
-      <span className='text-[11px] text-gray-400 dark:text-neutral-muted/80 leading-none mt-0.5 block'>{sub}</span>
+      <span className='text-[11px] text-gray-400 dark:text-neutral-muted leading-none mt-0.5 block'>{sub}</span>
     </div>
   );
 }
