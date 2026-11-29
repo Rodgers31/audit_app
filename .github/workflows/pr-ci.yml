@@ -413,6 +413,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Pull the pinned browser PostgreSQL image
+        timeout-minutes: 3
+        run: docker pull --quiet --platform linux/amd64 docker.io/library/postgres@sha256:67f41722b7a8cbdb868a44a4995c846eddfdc2973bccb291ce937dce88ad5675
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24.x'
@@ -434,6 +437,8 @@ jobs:
       - name: Run original cases against built Next.js and synthetic API
         working-directory: frontend
         run: npm run test:e2e:legacy
+        env:
+          BROWSER_POSTGRES_TRANSPORT: preloaded-dockerhub
       - name: Preserve original suite receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
