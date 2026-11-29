@@ -33,6 +33,10 @@ import {
   type PerPersonMeasure,
 } from './CountyPerPerson';
 import { countyUnpaidBills, formatUnpaidBills, unpaidBillsTone, type UnpaidBillsMeasure } from '@/lib/counties/explorerUnpaidBills';
+import {
+  auditStanding, auditStandingGrade, auditStandingLabel, CountyAuditLegend, CountyAuditScope,
+  CountyAuditStandingSummary, useCountyAuditComparison, type CountyAuditMeasure,
+} from './CountyAuditRecord';
 import { UnpaidBillsDate, UnpaidBillsLegend, UnpaidBillsSummary } from './CountyUnpaidBills';
 import unpaidBillsStyles from './CountyExplorerUnpaidBills.module.css';
 import { countyDebtRatio } from '@/components/map/MapUtilities';
@@ -632,6 +636,7 @@ function CountyPerformanceMap({
   readSpendingRate,
   perPerson,
   unpaidBills,
+  auditRecord,
   selectedRegion,
   fiscalYear,
   desktopSelection,
@@ -642,6 +647,7 @@ function CountyPerformanceMap({
   selectedRegion: string;
   perPerson?: PerPersonMeasure;
   unpaidBills?: UnpaidBillsMeasure;
+  auditRecord?: CountyAuditMeasure;
   fiscalYear?: string;
   desktopSelection?: CountyExplorerSelection;
 }) {
@@ -661,7 +667,7 @@ function CountyPerformanceMap({
     if (!sheetCounty && sheet?.open) sheet.close();
   }, [sheetCounty]);
 
-  const mapTitle = t(unpaidBills ? 'counties.unpaid_bills.map_title'
+  const mapTitle = t(auditRecord ? 'counties.audit_record.map_title' : unpaidBills ? 'counties.unpaid_bills.map_title'
     : perPerson ? 'counties.per_person.map_title' : 'counties.spending.map_title');
   const annualTarget = hasAnnualSpendingTarget(fiscalYear);
   const legendBands: SpendingBand[] = annualTarget
@@ -730,6 +736,7 @@ function CountyPerformanceMap({
   const countyHref = (county: County) =>
     `/counties/${county.id}${fiscalYear ? `?fy=${encodeURIComponent(fiscalYear)}` : ''}`;
   const renderSummary = (county: County) => {
+    if (auditRecord) return <CountyAuditStandingSummary standing={auditStanding(auditRecord, county)} />;
     if (unpaidBills) return <UnpaidBillsSummary measure={unpaidBills} countyId={county.id} />;
     return perPerson
       ? <PerPersonSummary amount={perPerson.amounts.get(county.id)} fiscalYear={fiscalYear} />
@@ -752,7 +759,7 @@ function CountyPerformanceMap({
           : <h2 id='county-map-title'>{mapTitle}</h2>}
         <span>{unpaidBills ? <UnpaidBillsDate asAt={unpaidBills.asAt} /> : fiscalYear}</span>
       </header>
-      {unpaidBills ? <UnpaidBillsLegend measure={unpaidBills} /> : perPerson ? <PerPersonLegend measure={perPerson} /> : (
+      {auditRecord ? <CountyAuditLegend /> : unpaidBills ? <UnpaidBillsLegend measure={unpaidBills} /> : perPerson ? <PerPersonLegend measure={perPerson} /> : (
         <ul className={styles.mapLegend} aria-label={t('counties.spending.legend')}>
           {legendBands.map((band) => (
             <li key={band} data-spending-band={band}>
@@ -777,6 +784,7 @@ function CountyPerformanceMap({
             const county = allLookup.get(normalizeCountyName(cp.name));
             const rate = county ? readSpendingRate(county) : undefined;
             const band = spendingBand(rate, fiscalYear);
+            const standing = county && auditStanding(auditRecord, county);
             const amount = county && (unpaidBills ?? perPerson)?.amounts.get(county.id)?.value;
             const amountMeasureLabel = unpaidBills ? t('counties.unpaid_bills.measure') : t('counties.per_person.measure');
             const amountLabel = unpaidBills
@@ -797,7 +805,8 @@ function CountyPerformanceMap({
                 opacity={dimmed ? 0.2 : 1}
                 role={interactive ? (desktopSelection ? 'button' : 'link') : undefined}
                 tabIndex={interactive ? 0 : undefined}
-                data-spending-band={unpaidBills || perPerson ? undefined : band}
+                data-spending-band={auditRecord || unpaidBills || perPerson ? undefined : band}
+                data-audit-grade={auditRecord ? auditStandingGrade(standing) : undefined}
                 data-unpaid-bills-tone={unpaidBills ? unpaidBillsTone(amount, unpaidBills.maximum) : undefined}
                 data-per-person-tone={perPerson ? perPersonTone(amount, perPerson.maximum) : undefined}
                 aria-controls={interactive ? 'county-map-readout' : undefined}
@@ -806,7 +815,10 @@ function CountyPerformanceMap({
                 aria-pressed={interactive && desktopSelection ? Boolean(selected) : undefined}
                 aria-label={
                   interactive
-                    ? unpaidBills || perPerson
+                    ? auditRecord
+                      ? [county.name, t('counties.audit_record.measure'),
+                          auditStandingLabel(standing, t('counties.audit_record.unranked'))].join(', ')
+                      : unpaidBills || perPerson
                       ? [county.name, amountMeasureLabel, amountLabel].join(', ')
                       : [county.name, t('counties.spending.measure'),
                           rate == null ? null : formatSpendingRate(rate),
@@ -1266,12 +1278,14 @@ function CountyRankingsTable({
   desktopMap,
   perPerson,
   unpaidBills,
+  auditRecord,
 }: {
   counties: County[];
   sortField: SortField;
   sortDir: SortDir;
   perPerson?: PerPersonMeasure;
   unpaidBills?: UnpaidBillsMeasure;
+  auditRecord?: CountyAuditMeasure;
   onSort: (f: SortField) => void;
   /** The year the list is showing, or undefined while the API has not said
    *  which one that is. Undefined omits ?fy= from the row links, which leaves
@@ -1494,6 +1508,7 @@ function CountyRankingsTable({
       <div hidden={showTable}>
         <MobileCountyRanking counties={counties} paged={paged} firstRank={showAll ? 1 : (page - 1) * PAGE_SIZE + 1}
           sort={sortField} fiscalYear={fiscalYear} formatKes={fmtKES} perPerson={perPerson} unpaidBills={unpaidBills} readSpendingRate={readSpendingRate}
+          auditRecord={auditRecord}
           desktopSelection={split ? desktopSelection : undefined} />
       </div>
       <div
@@ -1502,7 +1517,23 @@ function CountyRankingsTable({
         tabIndex={0}
         aria-label={t('counties.desktop.table_area')}
         className={`${desktopStyles.tableSlot} ${showTable ? desktopStyles.showTable : ''} ${desktopStyles.tableScroll} ${styles.rankingsTable}`}>
-      {perPerson || unpaidBills ? (
+      {auditRecord ? (
+        <table className={styles.perPersonTable} aria-label={t('counties.rankings.title')}>
+          <thead><tr>
+            <th scope='col'>{t('counties.audit_record.rank_label')}</th>
+            <th scope='col'>{t('counties.rankings.col_county')}</th>
+            <th scope='col' aria-sort='descending'>{t('counties.audit_record.measure')}</th>
+          </tr></thead>
+          <tbody>{paged.map(county => {
+            const standing = auditStanding(auditRecord, county);
+            return <tr key={county.id}>
+              <td>{standing?.rank ?? '—'}</td>
+              <td><Link href={countyRecordHref(county.id)}>{county.name}</Link></td>
+              <td>{auditStandingLabel(standing, t('counties.audit_record.unranked'))}</td>
+            </tr>;
+          })}</tbody>
+        </table>
+      ) : perPerson || unpaidBills ? (
           <table className={styles.perPersonTable} aria-label={t('counties.rankings.title')}>
             <thead>
               <tr>
@@ -1798,12 +1829,17 @@ export default function CountyExplorerPage() {
   // county detail page restores the full-list view.
 
   const [view, setView] = useState<'list' | 'map'>('list');
-  const [measure, setMeasure] = useState<'spending' | 'per-person' | 'unpaid-bills'>('spending');
+  const [measure, setMeasure] = useState<'spending' | 'per-person' | 'unpaid-bills' | 'audit-record'>('spending');
   const [perPersonDirection, setPerPersonDirection] = useState<SortDir>('desc');
   const [unpaidBillsDirection, setUnpaidBillsDirection] = useState<SortDir>('desc');
   const unpaidBills = useMemo(() => measure === 'unpaid-bills'
     ? countyUnpaidBills(counties ?? []) : undefined, [counties, measure]);
   const showBudgetPerPerson = measure === 'per-person';
+  const auditComparison = useCountyAuditComparison(measure === 'audit-record');
+  const auditRecord = useMemo<CountyAuditMeasure | undefined>(() => measure === 'audit-record' ? {
+    comparison: auditComparison.data,
+    byCode: new Map(auditComparison.data?.counties.map(row => [row.county_code, row])),
+  } : undefined, [auditComparison.data, measure]);
   const census = useQuery({
     queryKey: ['counties', 'census', COUNTY_CENSUS_YEAR],
     queryFn: async ({ signal }) => (await loadCountyCensus(signal)) ?? null,
@@ -1908,6 +1944,15 @@ export default function CountyExplorerPage() {
     }
 
     list.sort((a, b) => {
+      if (auditRecord) {
+        const left = auditStanding(auditRecord, a);
+        const right = auditStanding(auditRecord, b);
+        const leftRank = left?.rank ?? Infinity;
+        const rightRank = right?.rank ?? Infinity;
+        if (leftRank !== rightRank) return leftRank - rightRank;
+        return (left?.county_code ?? '').localeCompare(right?.county_code ?? '')
+          || a.name.localeCompare(b.name);
+      }
       if (unpaidBills) {
         return compareByPublishedFigure(a, b, county => unpaidBills.amounts.get(county.id)?.value, unpaidBillsDirection);
       }
@@ -1929,12 +1974,14 @@ export default function CountyExplorerPage() {
     });
 
     return list;
-  }, [counties, filters, perPerson, perPersonDirection, readSpendingRate, sortField, sortDir, unpaidBills, unpaidBillsDirection]);
+  }, [auditRecord, counties, filters, perPerson, perPersonDirection, readSpendingRate, sortField, sortDir, unpaidBills, unpaidBillsDirection]);
 
   // Export filtered data as CSV
   const handleExport = useCallback(() => {
     if (!filtered.length) return;
-    const headers = unpaidBills
+    const headers = auditRecord
+      ? ['Rank', 'County', 'County code', 'Audit grade', 'Audit score', 'Audit periods', 'Budget period', 'Exclusion reason']
+      : unpaidBills
       ? ['Rank', 'County', 'Unpaid bills (KES)', 'Reporting date', 'Source table', 'Source URL']
       : perPerson ? [
       'Rank', 'County', 'Budget per person (KES)', 'Budget fiscal period',
@@ -1950,6 +1997,11 @@ export default function CountyExplorerPage() {
       'Audit Status',
     ];
     const rows = filtered.map((c, i) => {
+      if (auditRecord) {
+        const row = auditStanding(auditRecord, c);
+        return [row?.rank ?? '', c.name, c.code ?? '', row?.grade ?? '', row?.score ?? '',
+          row?.audit_periods.join(', ') ?? '', row?.budget_period ?? '', row?.exclusion_reason ?? ''];
+      }
       if (unpaidBills) {
         const row = unpaidBills.amounts.get(c.id);
         return [row ? i + 1 : '', c.name, row?.value ?? '', unpaidBills.asAt ?? '', row?.sourceTable ?? '', row?.sourceUrl ?? ''];
@@ -1977,12 +2029,12 @@ export default function CountyExplorerPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = unpaidBills
+    a.download = auditRecord ? 'county_audit_record.csv' : unpaidBills
       ? `county_unpaid_bills_${unpaidBills.asAt ?? 'unspecified-date'}.csv`
       : `county_data_${(selectedYear ?? 'unspecified-fy').replace('/', '-')}${perPerson ? '_budget_per_person' : ''}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-  }, [filtered, perPerson, readSpendingRate, selectedYear, unpaidBills]);
+  }, [auditRecord, filtered, perPerson, readSpendingRate, selectedYear, unpaidBills]);
 
   if (isLoading || error || !counties) {
     return (
@@ -2021,7 +2073,8 @@ export default function CountyExplorerPage() {
       perPerson={perPerson}
       unpaidBills={unpaidBills}
       selectedRegion={filters.region}
-      fiscalYear={selectedYear}
+      auditRecord={auditRecord}
+      fiscalYear={auditRecord ? undefined : selectedYear}
       desktopSelection={selection}
     />
   );
@@ -2041,7 +2094,7 @@ export default function CountyExplorerPage() {
             </p>
           </div>
           <div className={styles.headerActions}>
-            <label
+            {!auditRecord && <label
               className={`${styles.selectField} ${styles.yearField}`}
               style={YEARS.length === 0 ? { visibility: 'hidden' } : undefined}
               aria-hidden={YEARS.length === 0 ? true : undefined}>
@@ -2056,8 +2109,8 @@ export default function CountyExplorerPage() {
                   </option>
                 ))}
               </select>
-            </label>
-            <button onClick={handleExport} className={styles.exportButton}>
+            </label>}
+            <button onClick={handleExport} className={styles.exportButton} disabled={!!auditRecord && !auditRecord.comparison}>
               <Download size={16} aria-hidden='true' />
               {t('counties.header.export')}
             </button>
@@ -2078,7 +2131,7 @@ export default function CountyExplorerPage() {
           setCollapsed={setSidebarCollapsed}
           onApply={handleApply}
           onReset={handleReset}
-          hideSort={showBudgetPerPerson || !!unpaidBills}
+          hideSort={showBudgetPerPerson || !!unpaidBills || !!auditRecord}
         />
         <div className={styles.explorerViewBar}>
           <div className={`${styles.explorerViewToggle} ${unpaidBillsStyles.measureSwitch}`} role='group' aria-label={t('counties.per_person.measure_group')}>
@@ -2091,8 +2144,21 @@ export default function CountyExplorerPage() {
             <button type='button' aria-pressed={measure === 'unpaid-bills'} onClick={() => setMeasure('unpaid-bills')}>
               {t('counties.unpaid_bills.measure')}
             </button>
+            <button type='button' aria-pressed={measure === 'audit-record'} onClick={() => setMeasure('audit-record')}>
+              {t('counties.audit_record.measure')}
+            </button>
           </div>
-          <div>
+          {auditRecord ? (
+            <div>
+              {auditRecord.comparison ? <CountyAuditScope comparison={auditRecord.comparison} />
+                : auditComparison.isError ? (
+                  <p role='status' className={styles.spendingPeriod}>
+                    {t('counties.audit_record.load_error')}{' '}
+                    <button type='button' onClick={() => void auditComparison.refetch()}>{t('counties.header.retry')}</button>
+                  </p>
+                ) : <p role='status' className={styles.spendingPeriod}>{t('counties.audit_record.loading')}</p>}
+            </div>
+          ) : <div>
             <p className={styles.spendingMeasure}>
               {unpaidBills ? <><UnpaidBillsDate asAt={unpaidBills.asAt} /> <InfoTip term='pending-bills' /></> : selectedYear}
               {perPerson && census.data && (
@@ -2117,7 +2183,7 @@ export default function CountyExplorerPage() {
                 {t('counties.spending.target').replace('{target}', String(COUNTY_SPENDING_TARGET))}
               </p>
             )}
-          </div>
+          </div>}
           <div className={`${styles.explorerViewToggle} ${desktopStyles.mobileViewToggle}`} role='group' aria-label={t('counties.spending.view')}>
             {(['list', 'map'] as const).map((mode) => (
               <button key={mode} type='button' aria-pressed={view === mode} onClick={() => setView(mode)}>
@@ -2133,16 +2199,17 @@ export default function CountyExplorerPage() {
             sortDir={unpaidBills ? unpaidBillsDirection : perPerson ? perPersonDirection : sortDir}
             onSort={unpaidBills ? () => setUnpaidBillsDirection(current => current === 'asc' ? 'desc' : 'asc')
               : perPerson ? () => setPerPersonDirection(current => current === 'asc' ? 'desc' : 'asc') : handleSort}
-            fiscalYear={selectedYear}
+            fiscalYear={auditRecord ? undefined : selectedYear}
             readSpendingRate={readSpendingRate}
             perPerson={perPerson}
             unpaidBills={unpaidBills}
+            auditRecord={auditRecord}
             desktopMap={desktop ? renderCountyMap : undefined}
           />
         </div>
         {!desktop && view === 'map' && renderCountyMap()}
-        <CountyInsightsPanel counties={filtered} />
-        <DataFreshnessBadge sources='COB' className={styles.sourceFooter} />
+        {!auditRecord && <CountyInsightsPanel counties={filtered} />}
+        <DataFreshnessBadge sources={auditRecord ? 'OAG' : 'COB'} className={styles.sourceFooter} />
       </div>
     </div>
   );

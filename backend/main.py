@@ -14,6 +14,7 @@ import smtplib
 import sys
 import threading
 import time
+from collections import defaultdict
 from decimal import Decimal
 from email.mime.text import MIMEText
 from email.utils import formatdate
@@ -6320,25 +6321,43 @@ def _audit_period_labels(audits) -> list[str]:
     return sorted({audit.period.label for audit in audits if audit.period is not None})
 
 
-def _compute_accountability(db, entity, county_id: str) -> Dict[str, Any]:
-    """Compute accountability scorecard for a county entity.
+def _county_accountability_audit_inputs(db, entity_ids):
+    from sqlalchemy import func
+    from services.publication_gate import retired_audit_fixture_criterion
 
-    Returns dict with opinion history, flagged amounts, recurring findings,
-    absorption rate, grade, and peer comparison.
-    """
-    eligible_rows = (
+    audits_by_entity = defaultdict(list)
+    withheld_by_entity = defaultdict(int)
+    scope = DBAudit.entity_id.in_(entity_ids)
+    published = publishable_audit_criterion()
+    eligible = (
         db.query(DBAudit)
-        .options(joinedload(DBAudit.period))
-        .filter(publishable_audit_criterion())
-        .filter(DBAudit.entity_id == entity.id)
-        .all()
+        .options(
+            load_only(DBAudit.entity_id, DBAudit.period_id, DBAudit.audit_year,
+                      DBAudit.audit_opinion, DBAudit.query_type, DBAudit.severity,
+                      DBAudit.amount, DBAudit.provenance),
+            joinedload(DBAudit.period),
+        )
+        .filter(scope, published)
+        .order_by(DBAudit.id)
     )
-    audits = [audit for audit in eligible_rows if _audit_is_display_grade(audit)]
-    # Findings held back by the publication checks. Counted so the omission
-    # is visible rather than inferred from a suspiciously clean scorecard.
-    withheld_findings = count_withheld_audits(db, entity_id=entity.id)
-    withheld_findings += len(eligible_rows) - len(audits)
+    for audit in eligible:
+        if _audit_is_display_grade(audit):
+            audits_by_entity[audit.entity_id].append(audit)
+        else:
+            withheld_by_entity[audit.entity_id] += 1
 
+    withheld = (
+        db.query(DBAudit.entity_id, func.count(DBAudit.id))
+        .filter(scope, ~published, ~retired_audit_fixture_criterion())
+        .group_by(DBAudit.entity_id)
+    )
+    for entity_id, count in withheld:
+        withheld_by_entity[entity_id] += count
+    return audits_by_entity, withheld_by_entity
+
+
+def _score_county_accountability(audits, withheld_findings, budget_period, budget_account):
+    """Score one county from its published findings and qualified county budget."""
     # --- audit_opinion_history ---
     opinion_by_year: Dict[int, str] = {}
     for a in audits:
@@ -6354,19 +6373,11 @@ def _compute_accountability(db, entity, county_id: str) -> Dict[str, Any]:
     # 0-100 "audit health" proxy. Used only for visual trend — does NOT feed
     # the accountability scoring rubric (opinions there must stay OAG-sourced).
     # Year resolves from audit_year, else the linked fiscal period's start year.
-    period_year_cache: Dict[int, Optional[int]] = {}
     findings_by_year: Dict[int, Dict[str, int]] = {}
     for a in audits:
         year = a.audit_year
-        if not year and a.period_id:
-            if a.period_id not in period_year_cache:
-                fp = (
-                    db.query(DBFiscalPeriod)
-                    .filter(DBFiscalPeriod.id == a.period_id)
-                    .first()
-                )
-                period_year_cache[a.period_id] = fp.start_date.year if fp else None
-            year = period_year_cache[a.period_id]
+        if not year and a.period is not None:
+            year = a.period.start_date.year
         if not year:
             continue
         bucket = findings_by_year.setdefault(
@@ -6418,12 +6429,6 @@ def _compute_accountability(db, entity, county_id: str) -> Dict[str, Any]:
         1 for a in audits if a.severity and a.severity.value == "warning"
     )
 
-    # Use the same published budget account as the county Budget tab.
-    from services.entity_financials import financial_summary
-
-    budget_lines = _entity_period_budget_query(db, entity.id).all()
-    budget_period = budget_lines[0].period if budget_lines else None
-    budget_account = financial_summary(budget_lines, budget_period)
     total_allocated = budget_account["total_allocation"]
     execution_rate = budget_account["execution_rate"]
     absorption_rate = round(execution_rate / 100, 4) if execution_rate is not None else None
@@ -6614,6 +6619,55 @@ def _compute_accountability(db, entity, county_id: str) -> Dict[str, Any]:
             }
         ]
 
+    return {
+        "audit_opinion_history": audit_opinion_history,
+        "audit_severity_history": audit_severity_history,
+        "total_flagged_amount": total_flagged_amount,
+        "total_flagged_amount_reason": total_flagged_amount_reason,
+        "flagged_periods": _audit_period_labels(audits),
+        "flagged_budget_period": flagged_budget_period,
+        "budget_period": budget_period.label if total_allocated is not None and budget_period else None,
+        "budget_allocation": total_allocated,
+        "total_findings": total_findings,
+        "critical_findings": critical_findings,
+        "warning_findings": warning_findings,
+        "recurring_findings_count": recurring_findings_count,
+        # The stored audit status describes publication, not resolution.
+        "unresolved_findings_count": None,
+        "unresolved_findings_count_reason": "resolution_status_not_published",
+        "absorption_rate": absorption_rate,
+        "flagged_pct_of_budget": (
+            round(flagged_pct_of_budget, 2) if flagged_pct_of_budget is not None else None
+        ),
+        "accountability_grade": grade,
+        "accountability_score": round(score, 1) if score is not None else None,
+        "evidence_basis": evidence_basis,
+        "accountability_reason": accountability_reason,
+        "withheld": {
+            "count": withheld_findings,
+            "reason": "publication_requirements_not_met" if withheld_findings else None,
+        },
+        "grade_factors": grade_factors,
+    }
+
+
+def _compute_accountability(db, entity, county_id: str) -> Dict[str, Any]:
+    """Compute accountability scorecard for a county entity.
+
+    Returns dict with opinion history, flagged amounts, recurring findings,
+    absorption rate, grade, and peer comparison.
+    """
+    # Use the same published budget account as the county Budget tab.
+    from services.entity_financials import financial_summary
+
+    audits, withheld = _county_accountability_audit_inputs(db, [entity.id])
+    budget_lines = _entity_period_budget_query(db, entity.id).all()
+    budget_period = budget_lines[0].period if budget_lines else None
+    budget_account = financial_summary(budget_lines, budget_period)
+    scorecard = _score_county_accountability(
+        audits[entity.id], withheld[entity.id], budget_period, budget_account,
+    )
+
     # --- peer_comparison ---
     from services.county_identity import legacy_county_route_id
 
@@ -6689,8 +6743,6 @@ def _compute_accountability(db, entity, county_id: str) -> Dict[str, Any]:
 
     # Pull only the peer fields used by the two comparisons in one query.
     # Full finding text, provenance, and responses are not needed here.
-    from collections import defaultdict
-
     peer_audits_by_entity: Dict[int, List[Any]] = defaultdict(list)
     if peer_entity_ids:
         for pa in (
@@ -6832,36 +6884,50 @@ def _compute_accountability(db, entity, county_id: str) -> Dict[str, Any]:
     return {
         "county_id": county_id,
         "county_name": (entity.canonical_name or "").replace(" County", ""),
-        "audit_opinion_history": audit_opinion_history,
-        "audit_severity_history": audit_severity_history,
-        "total_flagged_amount": total_flagged_amount,
-        "total_flagged_amount_reason": total_flagged_amount_reason,
-        "flagged_periods": _audit_period_labels(audits),
-        "flagged_budget_period": flagged_budget_period,
-        "budget_period": budget_period.label if total_allocated is not None and budget_period else None,
-        "budget_allocation": total_allocated,
-        "total_findings": total_findings,
-        "critical_findings": critical_findings,
-        "warning_findings": warning_findings,
-        "recurring_findings_count": recurring_findings_count,
-        # The stored audit status describes publication, not resolution.
-        "unresolved_findings_count": None,
-        "unresolved_findings_count_reason": "resolution_status_not_published",
-        "absorption_rate": absorption_rate,
-        "flagged_pct_of_budget": (
-            round(flagged_pct_of_budget, 2) if flagged_pct_of_budget is not None else None
-        ),
-        "accountability_grade": grade,
-        "accountability_score": round(score, 1) if score is not None else None,
-        "evidence_basis": evidence_basis,
-        "accountability_reason": accountability_reason,
-        "withheld": {
-            "count": withheld_findings,
-            "reason": "publication_requirements_not_met" if withheld_findings else None,
-        },
-        "grade_factors": grade_factors,
+        "county_code": official_county_code(entity.canonical_name),
+        **scorecard,
         "peer_comparison": peer_comparison,
     }
+
+
+@app.get("/api/v1/counties/accountability/comparison")
+@cached(key_prefix="county:accountability:comparison", ttl=3600)
+async def get_county_accountability_comparison():
+    """Read accountability standing for counties with matching evidence."""
+    from services.county_accountability_comparison import county_accountability_comparison
+    from services.county_identity import official_county_entities
+    from services.entity_financials import financial_summary
+
+    if not DATABASE_AVAILABLE:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    with next(get_db()) as db:
+        entities = official_county_entities(db)
+        entity_ids = [entity.id for entity in entities.values()]
+        audits, withheld = _county_accountability_audit_inputs(db, entity_ids)
+        periods = _latest_county_actuals_period_ids(db)
+        budget_lines = defaultdict(list)
+        if periods:
+            lines = (
+                db.query(DBBudgetLine)
+                .options(joinedload(DBBudgetLine.period), joinedload(DBBudgetLine.source_document))
+                .filter(DBBudgetLine.entity_id.in_(entity_ids), DBBudgetLine.period_id == periods[0],
+                        DBBudgetLine.category != "Total Budget")
+            )
+            for line in lines:
+                budget_lines[line.entity_id].append(line)
+        else:
+            for entity_id in audits:
+                budget_lines[entity_id] = _entity_period_budget_query(db, entity_id).all()
+
+        scorecards = {}
+        for code, entity in entities.items():
+            lines = budget_lines[entity.id]
+            period = lines[0].period if lines else None
+            scorecards[code] = _score_county_accountability(
+                audits[entity.id], withheld[entity.id], period, financial_summary(lines, period),
+            )
+        return county_accountability_comparison(scorecards)
 
 
 @app.get("/api/v1/counties/{county_id}/accountability")
