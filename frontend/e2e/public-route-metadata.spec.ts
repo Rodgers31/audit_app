@@ -16,6 +16,8 @@ function readHead(page: Page, rawHtml: string) {
     return {
       titles: Array.from(head.querySelectorAll('title'), title => title.textContent),
       description: content('description'),
+      openGraphDescription: head.querySelector('meta[property="og:description"]')?.getAttribute('content') ?? null,
+      twitterDescription: content('twitter:description'),
       robots: content('robots'),
       referrer: content('referrer'),
     };
@@ -36,15 +38,31 @@ test('public route titles and descriptions are in the server HTML', async ({ req
   expect(new Set(heads.map(head => head.description)).size).toBe(routes.length);
 });
 
+test('page and link-preview descriptions describe sources without promising a refresh schedule', async ({ request, page }) => {
+  const expected = 'Explore Kenya’s national debt, budgets, county spending and audit findings from official records.';
+  for (const path of ['/', '/reset-password']) {
+    const response = await request.get(path);
+    expect(response.ok(), path).toBe(true);
+    const head = await readHead(page, await response.text());
+    expect(head.description).toBeTruthy();
+    expect(head.description).not.toMatch(/nightly|daily|real.time/i);
+    expect(head.openGraphDescription).toBe(expected);
+    expect(head.twitterDescription).toBe(expected);
+    if (path === '/reset-password') expect(head.description).toBe(expected);
+  }
+});
+
 test('Sources metadata stays separate from the figure receipt', async ({ request, page }) => {
   // Use the crawler response, which places dynamic metadata in the raw head.
   const options = { headers: { 'User-Agent': 'Twitterbot/1.0' } };
   const rootInheriting = await request.get('/reset-password', options);
-  const figure = await request.get('/sources/figures/loans/381', options);
+  const figure = await request.get('/sources/figures/budget_lines/1', options);
+  const unavailable = await request.get('/sources/figures/unknown/1', options);
   expect(figure.ok()).toBe(true);
   const baselineHead = await readHead(page, await rootInheriting.text());
   const figureHead = await readHead(page, await figure.text());
-  expect(figureHead.titles).toEqual(['Figure evidence | AuditGava']);
+  expect(figureHead.titles).toEqual(['Budget allocation: KES 8,000,000,000 allocated (Total · FY2024/25) | AuditGava']);
+  expect((await readHead(page, await unavailable.text())).titles).toEqual(['Figure evidence | AuditGava']);
   expect(figureHead.description).toBeTruthy();
   expect(figureHead.description).toBe(baselineHead.description);
   expect(figureHead.robots).toBe(baselineHead.robots);

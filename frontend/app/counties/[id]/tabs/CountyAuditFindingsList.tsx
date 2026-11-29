@@ -61,8 +61,8 @@ function FindingCard({ finding, sourceCase, focusHeading }: {
     : `${excerpt.slice(0, EXCERPT_LIMIT).replace(/\s+\S*$/, '')}…`;
   const tone = severityTone(finding.severity);
   const severity = SEVERITY_STYLE[finding.severity];
-  const status = STATUS_LABELS.get(finding.status?.toLowerCase());
-  const category = CATEGORY_LABELS.get(finding.category);
+  const status = finding.status ? STATUS_LABELS.get(finding.status.toLowerCase()) : undefined;
+  const category = finding.category ? CATEGORY_LABELS.get(finding.category) : undefined;
   const page = finding.page_ref;
   const pageLabel = page
     ? t('county.audit.source_page').replace('{page}', () => page)
@@ -102,8 +102,8 @@ function FindingCard({ finding, sourceCase, focusHeading }: {
         {citedCase
           ? <span>{t('county.audit.unaccounted_label')}</span>
           : finding.category && finding.category !== 'other' && <span>{category ? t(category) : finding.category}</span>}
-        {finding.status && <span>{status ? t(status) : finding.status}</span>}
-        {finding.amount_involved > 0 && (
+        {status && <span>{t(status)}</span>}
+        {finding.amount_involved !== null && finding.amount_involved > 0 && (
           <span className='font-semibold tabular-nums text-neutral-text'>{fmtKES(finding.amount_involved)}</span>
         )}
         {finding.audit_year && <span className='font-mono'>{t('county.audit.fy_prefix')} {finding.audit_year}</span>}

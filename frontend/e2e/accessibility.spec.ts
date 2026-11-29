@@ -6,6 +6,7 @@
  * build can run in <10 s per page.
  */
 import { expect, test } from '@playwright/test';
+import { source as axeSource } from 'axe-core';
 import { waitForAppReady } from './utils/selectors';
 
 const PAGES = [
@@ -57,6 +58,45 @@ test.describe('A11y smoke', () => {
       }
       expect(missing, `images without alt: ${missing.join(', ')}`).toEqual([]);
     });
+  }
+});
+
+test.describe('Public WCAG 2.1 AA checks', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  const routes = [
+    '/', '/budget', '/debt', '/counties', '/counties/nairobi',
+    '/counties/compare?ids=047,001', '/transparency', '/audits', '/sources',
+    '/accountability/unaccounted-funds', '/learn', '/about', '/privacy', '/terms',
+  ];
+
+  for (const path of routes) {
+    for (const width of [360, 1440]) {
+      for (const colorScheme of ['light', 'dark'] as const) {
+        test(`${path} at ${width}px in ${colorScheme} mode has no detected accessibility violations`, async ({ page }) => {
+          await page.setViewportSize({ width, height: 820 });
+          await page.emulateMedia({ colorScheme });
+          const response = await page.goto(path);
+          expect(response?.ok()).toBe(true);
+          expect(await page.locator('html').evaluate(html => html.classList.contains('dark'))).toBe(colorScheme === 'dark');
+          await waitForAppReady(page);
+          await page.evaluate(() => document.fonts.ready);
+          await page.addScriptTag({ content: axeSource });
+
+          const violations = await page.evaluate(async () => {
+            const axe = (window as Window & { axe?: typeof import('axe-core') }).axe;
+            if (!axe) throw new Error('axe-core did not load');
+            const result = await axe.run(document, {
+              runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+            });
+            return result.violations.map(({ id, nodes }) => ({
+              id, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })),
+            }));
+          });
+          expect(violations).toEqual([]);
+        });
+      }
+    }
   }
 });
 

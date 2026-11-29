@@ -319,6 +319,15 @@ class TestAuditFindings:
         assert data["total"] == 1
         assert data["items"][0]["county_name"] == "Mombasa"
 
+    def test_county_audit_tab_exposes_the_actual_findings_filter_id(self, client, seed_audit_dashboard):
+        county = client.get("/api/v1/counties/mombasa/comprehensive")
+        assert county.status_code == 200, county.text
+        entity_id = county.json()["audit"]["entity_id"]
+        assert entity_id == 101
+        matches = client.get("/api/v1/audit/findings", params={"county_id": entity_id}).json()
+        assert matches["total"] == 1
+        assert all(item["entity_id"] == entity_id and item["county_name"] == "Mombasa" for item in matches["items"])
+
     def test_filter_by_year(self, client, seed_audit_dashboard):
         data = client.get("/api/v1/audit/findings?year=2022").json()
         assert data["total"] == 1

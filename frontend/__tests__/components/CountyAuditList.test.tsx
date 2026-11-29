@@ -55,6 +55,15 @@ it('applies the category before slicing and resets the count when changing categ
   expect(screen.getByRole('status')).toHaveTextContent('Showing 20 of 45 findings');
 });
 
+it('does not guess a category or an open issue when the API omits them', () => {
+  render(<AuditTab data={data([finding(1, {
+    category: null, status: null, amount_involved: null, amount_label: null,
+  })])} />);
+  const card = within(screen.getByRole('article', { name: 'Audit finding 1' }));
+  expect(card.queryByText(/^(?:Other|Open|KES 0)$/)).toBeNull();
+  expect(screen.queryByRole('group', { name: 'Findings by category' })).toBeNull();
+});
+
 it('starts collapsed and keeps the report heading, exact words, recommendation and citation', () => {
   const titled = finding(1, { finding: report, amount_involved: 61e6, recommendation: 'Produce the original payment vouchers.' });
   const inline = finding(2, { finding: 'Lack of Risk Management Policy As previously reported, the county lacked a policy.' });
