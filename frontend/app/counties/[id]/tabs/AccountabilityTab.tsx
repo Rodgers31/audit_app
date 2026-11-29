@@ -344,13 +344,15 @@ export default function AccountabilityTab({ data: countyData }: { data: CountyCo
             sub:
               data.total_flagged_amount == null
                 ? data.withheld?.count
-                  ? `${data.withheld.count} finding${
-                      data.withheld.count === 1 ? '' : 's'
-                    } withheld — no source document`
+                  ? t('county.acct.kpi.findings_withheld')
                   : 'No sourced finding carries an amount'
-                : typeof data.flagged_pct_of_budget === 'number'
-                  ? `${data.flagged_pct_of_budget.toFixed(1)}% ${t('county.acct.kpi.pct_of_budget')}`
-                  : undefined,
+                : data.flagged_periods?.join(', '),
+            context: typeof data.flagged_pct_of_budget === 'number' && data.flagged_budget_period && data.budget_allocation != null
+              ? t('county.acct.kpi.period_budget_share')
+                .replace('{period}', data.flagged_budget_period)
+                .replace('{share}', `${data.flagged_pct_of_budget.toFixed(2)}%`)
+                .replace('{budget}', fmtKES(data.budget_allocation))
+              : undefined,
             Icon: FileWarning,
             tone: 'rose' as const,
           },
@@ -393,7 +395,9 @@ export default function AccountabilityTab({ data: countyData }: { data: CountyCo
                 ? `${(data.absorption_rate * 100).toFixed(1)}%`
                 : t('county.overview.kpi.na'),
             label: t('county.acct.kpi.absorption_rate'),
-            sub: data.absorption_rate !== null ? t('county.acct.kpi.absorption_sub') : undefined,
+            sub: data.absorption_rate !== null
+              ? [data.budget_period, t('county.acct.kpi.absorption_sub')].filter(Boolean).join(' · ')
+              : undefined,
             Icon: TrendingUp,
             tone: 'blue' as const,
           },
@@ -420,6 +424,7 @@ export default function AccountabilityTab({ data: countyData }: { data: CountyCo
                   {m.sub}
                 </div>
               )}
+              {m.context && <p className='mt-1 text-xs text-neutral-muted'>{m.context}</p>}
             </div>
           );
         })}

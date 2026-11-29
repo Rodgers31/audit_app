@@ -63,6 +63,39 @@ def _county(db, country, name, slug, entity_type=EntityType.COUNTY):
     return entity
 
 
+@pytest.mark.parametrize("amount", [None, 0, 1234.5])
+def test_county_audit_and_score_share_stored_amount_scope(client, db_session, seed_country, amount):
+    county = _county(db_session, seed_country, "Nairobi", "nairobi-audit-amount-test")
+    _finding(db_session, seed_country, county, "FY2024/25", amount)
+    stored = db_session.query(Audit).filter_by(entity_id=county.id).one()
+    stored.provenance = []
+    stored.status = "published_report"
+    stored.external_reference = "Synthetic register reference"
+    db_session.add(Audit(
+        entity_id=county.id, period_id=stored.period_id, source_document_id=stored.source_document_id,
+        finding_text="Modelled control with a resolvable citation", severity=Severity.INFO,
+        page_ref="p. 8", amount=90000, provenance=[{"data_quality": "modelled"}],
+    ))
+    db_session.commit()
+
+    detail = client.get("/api/v1/counties/001/comprehensive")
+    score = client.get("/api/v1/counties/001/accountability")
+    assert detail.status_code == 200, detail.text
+    assert score.status_code == 200, score.text
+    audit = detail.json()["audit"]
+    assert audit["total_amount_involved"] == score.json()["total_flagged_amount"] == amount
+    assert audit["findings_count"] == score.json()["total_findings"] == 1
+    assert audit["amount_coverage"]["findings_with_amount"] == int(amount is not None)
+    assert audit["amount_coverage"]["withheld_findings"] == 1
+    finding, = audit["findings"]
+    assert finding["amount_involved"] == amount
+    assert finding["status"] is None and finding["category"] is None
+    assert finding["audit_year"] == 2024
+    assert finding["reference"] == "Synthetic register reference"
+    if amount is None:
+        assert audit["total_amount_involved_reason"] == "no_amounts_recorded"
+
+
 @pytest.mark.parametrize("endpoint", ["accountability", "summary"])
 def test_foreign_namesake_and_wrong_type_never_supply_kenyan_scorecard(
     client,
