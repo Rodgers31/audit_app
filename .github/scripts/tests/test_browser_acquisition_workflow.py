@@ -1,4 +1,4 @@
-"""Credential access ends before frozen candidate checkout and browser execution."""
+"""Only manually approved verification uses registry credentials."""
 from copy import deepcopy
 import hashlib
 import json
@@ -89,9 +89,9 @@ class BrowserAcquisitionWorkflowTests(unittest.TestCase):
         for name in ('pr-ci.yml', 'docker-build-deploy.yml'):
             raw = (paths / name).read_bytes()
             workflow = yaml.safe_load(raw)
-            self.assertNotIn('BROWSER_POSTGRES_TRANSPORT', raw.decode())
             self.assertNotIn('prepare_browser_registry_auth.py', raw.decode())
             if name == 'docker-build-deploy.yml':
+                self.assertNotIn('BROWSER_POSTGRES_TRANSPORT', raw.decode())
                 self.assertEqual(hashlib.sha256(raw).hexdigest(),
                                  '925d0cefb7a4f730bcaeac0472be89e45838db716fcec45434dc3561315a0d89')
                 frontend = workflow['jobs']['test-frontend']
@@ -100,6 +100,21 @@ class BrowserAcquisitionWorkflowTests(unittest.TestCase):
             else:
                 self.assertNotIn('DOCKERHUB_TOKEN', raw.decode())
                 self.assertNotIn('DOCKERHUB_USERNAME', raw.decode())
+                job = workflow['jobs']['test-browser-legacy']
+                self.assertNotIn('secrets', json.dumps(job).casefold())
+                steps = job['steps']
+                pull = next(step for step in steps if step.get('name') == 'Pull the pinned browser PostgreSQL image')
+                tests = next(step for step in steps if step.get('name') == 'Run original cases against built Next.js and synthetic API')
+                self.assertEqual(pull, {
+                    'name': 'Pull the pinned browser PostgreSQL image',
+                    'timeout-minutes': 3,
+                    'run': 'docker pull --quiet --platform linux/amd64 '
+                           'docker.io/library/postgres@sha256:67f41722b7a8cbdb868a44a4995c846eddfdc2973bccb291ce937dce88ad5675',
+                })
+                self.assertLess(steps.index(pull), steps.index(tests))
+                self.assertEqual(tests.get('env'), {'BROWSER_POSTGRES_TRANSPORT': 'preloaded-dockerhub'})
+                self.assertEqual(tests.get('run'), 'npm run test:e2e:legacy')
+                self.assertNotIn('continue-on-error', tests)
 
 
 if __name__ == '__main__':
