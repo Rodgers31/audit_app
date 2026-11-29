@@ -119,7 +119,7 @@ export default function TermsPage() {
         </p>
         <p>
           You may delete your account at any time by contacting{' '}
-          <a href='mailto:auditgava@gmail.com' className='text-gov-sage hover:underline'>
+          <a href='mailto:auditgava@gmail.com' className='text-neutral-text underline underline-offset-2'>
             auditgava@gmail.com
           </a>
           . We will remove all associated personal data within 14 days.

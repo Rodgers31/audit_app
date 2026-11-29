@@ -39,7 +39,7 @@ export default function PrivacyPolicyPage() {
         <p>
           This policy explains what data we collect, why, and how we protect it. If anything is
           unclear, email us at{' '}
-          <a href='mailto:auditgava@gmail.com' className='text-gov-sage hover:underline'>
+          <a href='mailto:auditgava@gmail.com' className='text-neutral-text underline underline-offset-2'>
             auditgava@gmail.com
           </a>
           .
@@ -157,13 +157,13 @@ export default function PrivacyPolicyPage() {
 
       {/* ── Your rights ── */}
       <Section title='5. Your Rights'>
-        <div className='bg-gov-sage/5 rounded-xl p-5 border border-gov-sage/10'>
+        <div className='rounded-xl border border-gov-sage/10 bg-gov-sage/5 p-5 text-neutral-text'>
           <p className='mb-3'>You have the right to:</p>
           <ul className='list-disc list-inside space-y-2'>
             <li>
               <strong>Unsubscribe</strong> from the newsletter at any time using the link in every
               email, or via our{' '}
-              <Link href='/newsletter/unsubscribe' className='text-gov-sage hover:underline'>
+              <Link href='/newsletter/unsubscribe' className='underline underline-offset-2'>
                 unsubscribe page
               </Link>
               .
@@ -171,7 +171,7 @@ export default function PrivacyPolicyPage() {
             <li>
               <strong>Request deletion of your account and associated data</strong> by contacting us
               at{' '}
-              <a href='mailto:auditgava@gmail.com' className='text-gov-sage hover:underline'>
+              <a href='mailto:auditgava@gmail.com' className='underline underline-offset-2'>
                 auditgava@gmail.com
               </a>
               .

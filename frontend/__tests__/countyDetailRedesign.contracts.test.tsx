@@ -106,10 +106,10 @@ it('preserves published zeroes and withholds absent figures and grades', () => {
   expect(metric('Total Debt')).toHaveTextContent('—');
   expect(metric('Audit Issues')).toHaveTextContent('—');
   expect(screen.queryByText(/residents/)).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /AUDIT: not yet assessed/ })).toHaveTextContent(
+  expect(screen.getByRole('button', { name: 'AUDIT Not assessed' })).toHaveTextContent(
     'Not assessed'
   );
-  expect(screen.getByRole('button', { name: /AUDIT: not yet assessed/ })).toHaveAttribute(
+  expect(screen.getByRole('button', { name: 'AUDIT Not assessed' })).toHaveAttribute(
     'data-tone',
     'unavailable'
   );
@@ -157,7 +157,7 @@ it('restores a valid tab on first render and lets the audit grade update the URL
     'aria-selected',
     'true'
   );
-  fireEvent.click(screen.getByRole('button', { name: /AUDIT grade/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^[A-F][+-]? AUDIT / }));
   expect(screen.getByRole('tab', { name: 'Score' })).toHaveAttribute(
     'aria-selected',
     'true'
@@ -179,7 +179,7 @@ it('falls back from unsupported tabs and stale fiscal years', () => {
 
 it('retains health-methodology values and closes on Escape', async () => {
   renderPage();
-  fireEvent.click(screen.getByRole('button', { name: /HEALTH grade/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^[A-F][+-]? HEALTH / }));
   const title = screen.getByRole('heading', { name: 'Financial Health Score' });
   const modal = title.parentElement!.parentElement!.parentElement!;
   await waitFor(() => expect(within(modal).getByText('68.4%')).toBeVisible());
@@ -190,7 +190,7 @@ it('retains health-methodology values and closes on Escape', async () => {
 
 it('explains the site index and its distinct audit signal input', () => {
   renderPage();
-  fireEvent.click(screen.getByRole('button', { name: /HEALTH grade/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^[A-F][+-]? HEALTH / }));
   const modal = screen.getByRole('heading', { name: 'Financial Health Score' }).parentElement!
     .parentElement!.parentElement!;
   expect(modal).toHaveTextContent('budget absorption');
@@ -232,7 +232,7 @@ it('shows the county terms and actual denominator in an accessible dialog', () =
     ],
   };
   renderPage();
-  fireEvent.click(screen.getByRole('button', { name: /HEALTH grade/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^[A-F][+-]? HEALTH / }));
   const dialog = screen.getByRole('dialog', { name: 'Financial Health Score' });
   expect(dialog).toHaveAttribute('aria-modal', 'true');
   expect(within(dialog).getByText(/\(50\.0 × 1 \+ 40\.0 × 1\)/)).toHaveTextContent('/ 2 = 45.0 / 100');
@@ -243,7 +243,7 @@ it('shows the county terms and actual denominator in an accessible dialog', () =
   expect(screen.getByRole('button', { name: 'Close financial health explanation' })).toHaveFocus();
   fireEvent.keyDown(window, { key: 'Escape' });
   expect(screen.queryByRole('dialog', { name: 'Financial Health Score' })).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /HEALTH grade/ })).toHaveFocus();
+  expect(screen.getByRole('button', { name: /^[A-F][+-]? HEALTH / })).toHaveFocus();
 });
 
 it('withholds an unavailable budget execution and health grade', () => {
@@ -252,7 +252,7 @@ it('withholds an unavailable budget execution and health grade', () => {
   renderPage();
   expect(metric('Budget')).toHaveTextContent('—');
   expect(metric('Execution')).toHaveTextContent('—');
-  expect(screen.getByRole('button', { name: /HEALTH: not yet assessed/ })).toHaveTextContent(
+  expect(screen.getByRole('button', { name: 'HEALTH Not assessed' })).toHaveTextContent(
     'Not assessed'
   );
 });
@@ -261,7 +261,7 @@ it('opens methodology with an unassessed health score and unavailable execution'
   Object.assign(mockData.financial_summary, { grade: null, health_score: null });
   Object.assign(mockData.budget, { utilization_rate: null });
   renderPage();
-  fireEvent.click(screen.getByRole('button', { name: /HEALTH: not yet assessed/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'HEALTH Not assessed' }));
   const title = screen.getByRole('heading', { name: 'Financial Health Score' });
   const modal = title.parentElement!.parentElement!.parentElement!;
   await waitFor(() => expect(within(modal).getByText('Not assessed')).toBeVisible());
@@ -276,16 +276,16 @@ it('retains a published zero health score as assessed', () => {
   mockAccountability = { accountability_grade: 'F', accountability_score: 0 };
   renderPage();
   expect(
-    screen.getByRole('button', { name: 'HEALTH grade: C, score 0 out of 100' })
+    screen.getByRole('button', { name: /^C HEALTH 0 \/ 100/ })
   ).toHaveTextContent('0');
   expect(
-    screen.getByRole('button', { name: 'HEALTH grade: C, score 0 out of 100' })
+    screen.getByRole('button', { name: /^C HEALTH 0 \/ 100/ })
   ).toHaveAttribute('data-tone', 'critical');
   expect(
-    screen.queryByRole('button', { name: /HEALTH: not yet assessed/ })
+    screen.queryByRole('button', { name: 'HEALTH Not assessed' })
   ).not.toBeInTheDocument();
   expect(
-    screen.getByRole('button', { name: 'AUDIT grade: F, score 0 out of 100' })
+    screen.getByRole('button', { name: /^F AUDIT 0 \/ 100/ })
   ).toHaveAttribute('data-tone', 'critical');
 });
 
@@ -293,8 +293,8 @@ it('uses the separate health and audit grade meanings in the detail header', () 
   Object.assign(mockData.financial_summary, { grade: 'B', health_score: 60 });
   mockAccountability = { accountability_grade: 'D', accountability_score: 35 };
   renderPage();
-  const health = screen.getByRole('button', { name: 'HEALTH grade: B, score 60 out of 100' });
-  const audit = screen.getByRole('button', { name: 'AUDIT grade: D, score 35 out of 100' });
+  const health = screen.getByRole('button', { name: 'B HEALTH 60 / 100 Fair' });
+  const audit = screen.getByRole('button', { name: 'D AUDIT 35 / 100 Needs Improvement' });
   expect(health).toHaveTextContent('Fair');
   expect(health).toHaveAttribute('data-tone', 'watch');
   expect(audit).toHaveTextContent('Needs Improvement');

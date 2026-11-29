@@ -7,12 +7,11 @@
  * the BudgetFlowHero so the entire narrative re-renders against whichever
  * year the user picks.
  *
- * The "current" year (from fiscal.current) gets a subtle live badge; past
- * years are neutral pills. Everything animates with framer-motion.
+ * The current-year indicator is static so the labels are fully visible
+ * while the selector hydrates.
  */
 
-import { motion } from 'framer-motion';
-import { CalendarRange, Radio } from 'lucide-react';
+import { CalendarRange } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 export interface FiscalYearOption {
@@ -35,10 +34,7 @@ export default function FiscalYearPicker({ years, selected, onSelect }: Props) {
   if (!years || years.length < 2) return null;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35 }}
+    <div
       className='rounded-xl bg-white dark:bg-surface-base border border-neutral-border/40 shadow-surface p-3 sm:p-4 flex flex-wrap items-center gap-2'>
       <div className='flex items-center gap-2 pr-2 sm:border-r border-neutral-border/40'>
         <div className='w-8 h-8 rounded-lg bg-gov-forest/10 text-gov-forest dark:text-emerald-100 flex items-center justify-center'>
@@ -72,19 +68,9 @@ export default function FiscalYearPicker({ years, selected, onSelect }: Props) {
               }`}>
               {isCurrent && (
                 <span
-                  className={`relative flex h-1.5 w-1.5 ${isActive ? '' : 'text-gov-forest dark:text-emerald-100'}`}
-                  aria-hidden='true'>
-                  <span
-                    className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-60 ${
-                      isActive ? 'bg-white dark:bg-surface-base' : 'bg-gov-forest'
-                    }`}
-                  />
-                  <span
-                    className={`relative inline-flex rounded-full h-1.5 w-1.5 ${
-                      isActive ? 'bg-white dark:bg-surface-base' : 'bg-gov-forest'
-                    }`}
-                  />
-                </span>
+                  className={`h-1.5 w-1.5 rounded-full ${isActive ? 'bg-white dark:bg-surface-base' : 'bg-gov-forest dark:bg-emerald-100'}`}
+                  aria-hidden='true'
+                />
               )}
               FY{y.fiscal_year.replace(/^FY\s*/i, '')}
               {isCurrent && (
@@ -99,6 +85,6 @@ export default function FiscalYearPicker({ years, selected, onSelect }: Props) {
           );
         })}
       </div>
-    </motion.div>
+    </div>
   );
 }
