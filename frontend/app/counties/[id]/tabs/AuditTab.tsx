@@ -3,6 +3,7 @@
 import UnaccountedFindings from '@/components/accountability/UnaccountedFindings';
 import { useLang } from '@/lib/i18n/LangProvider';
 import type { CountyComprehensive } from '@/types';
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import styles from '../../CountyExperience.module.css';
 import { fmtKES, hasIngestedAudit } from '../shared';
@@ -39,6 +40,7 @@ export default function AuditTab({ data }: { data: CountyComprehensive }) {
   };
 
   const ingested = hasIngestedAudit(audit);
+  const auditEntityId = audit.entity_id;
 
   const statusCounts = useMemo(() => {
     const map = new Map<string, number>();
@@ -160,6 +162,11 @@ export default function AuditTab({ data }: { data: CountyComprehensive }) {
       {/* ── Missing funds alert ── */}
       <UnaccountedFindings cases={missing_funds.cases} />
 
+      {typeof auditEntityId === 'number' && Number.isSafeInteger(auditEntityId) && auditEntityId > 0 && (
+        <Link href={`/audits/county/${auditEntityId}#audit-findings-heading`} className='audit-control underline'>
+          {t('county.audit.open_all_findings')}
+        </Link>
+      )}
       <CountyAuditFindingsList key={activeCategory} findings={filteredFindings} sourceCases={missing_funds.cases}
         title={activeCategory === 'all'
           ? t('county.audit.all_findings_title')
