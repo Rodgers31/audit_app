@@ -161,7 +161,11 @@ def test_published_executive_opinion_is_independent_of_the_finding_grade(
         db_session.flush()
 
     assert county_signal()["published_executive_opinion"] is None
-    record_opinion(signal, "Qualified Opinion")
+    # Older extracted rows carry the opinion in the exact basis heading.
+    extraction = db_session.get(Extraction, signal.extraction_id)
+    extraction.extracted_json = {
+        **extraction.extracted_json, "heading": "Basis for Qualified Opinion",
+    }
     assembly = finding(db_session, county, periods[2026], doc, role="assemblies")
     record_opinion(assembly, "Adverse Opinion")
     rejected = finding(db_session, county, periods[2026], doc)

@@ -65,6 +65,7 @@ def county_audit_signals(db, entity_ids, *, display_grade):
             FiscalPeriod.start_date,
             FiscalPeriod.end_date,
             SourceDocument.url,
+            Extraction.source_document_id.label("extraction_source_document_id"),
             # Keep document/audit evidence in one statement snapshot, but
             # transfer shared metadata once instead of once per finding.
             case(
@@ -76,6 +77,7 @@ def county_audit_signals(db, entity_ids, *, display_grade):
             Extraction.extracted_json["volume_kind"].as_string().label("volume_kind"),
             Extraction.extracted_json["fiscal_year"].as_string().label("fiscal_year"),
             Extraction.extracted_json["opinion"].as_string().label("extracted_opinion"),
+            Extraction.extracted_json["heading"].as_string().label("extracted_heading"),
         )
         .join(carriers, carriers.c.audit_id == Audit.id)
         .outerjoin(FiscalPeriod, Audit.period_id == FiscalPeriod.id)
@@ -97,6 +99,7 @@ def county_audit_signals(db, entity_ids, *, display_grade):
                 for key in ("entity_name", "auditee", "volume_kind", "fiscal_year")
             })
             fields["extracted_opinion"] = serialized[row.extraction_id].get("opinion")
+            fields["extracted_heading"] = serialized[row.extraction_id].get("heading")
         hydrated.append(SimpleNamespace(**fields))
     rows = hydrated
     from models import Entity
@@ -135,18 +138,23 @@ def _published_executive_opinion(rows, period):
     by_opinion = defaultdict(set)
     for row, _, _ in rows:
         if (getattr(row, "publishable", None) is not True
-                or getattr(row, "quarantine_reason", None)):
-            continue
-        stored = _opinion_code(getattr(row, "audit_opinion", None))
-        extracted = _opinion_code(getattr(row, "extracted_opinion", None))
-        if stored is None or stored != extracted:
+                or getattr(row, "quarantine_reason", None)
+                or row.extraction_source_document_id != row.source_document_id):
             continue
         parsed_url = urlsplit(row.url or "")
-        if (parsed_url.scheme == "https"
+        if not (parsed_url.scheme == "https"
                 and parsed_url.hostname in ("oagkenya.go.ke", "www.oagkenya.go.ke")
                 and parsed_url.netloc == parsed_url.hostname
                 and parsed_url.path.casefold().endswith(".pdf")):
-            by_opinion[stored].add(row.url)
+            continue
+        stored = _opinion_code(row.audit_opinion)
+        extracted = _opinion_code(row.extracted_opinion)
+        heading = modified_opinion_from_heading(row.extracted_heading)
+        direct_opinions = {code for code in (extracted, heading.casefold() if heading else None) if code}
+        if len(direct_opinions) > 1 or (stored and direct_opinions and stored not in direct_opinions):
+            return None
+        for code in direct_opinions:
+            by_opinion[code].add(row.url)
     if len(by_opinion) != 1:
         return None
     code, urls = next(iter(by_opinion.items()))
