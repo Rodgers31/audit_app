@@ -4,6 +4,7 @@
  */
 'use client';
 
+import { useLang } from '@/lib/i18n/LangProvider';
 import { County } from '@/types';
 import { motion } from 'framer-motion';
 import {
@@ -17,7 +18,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
-import { countyDebtRatio, countyFundingGap } from './MapUtilities';
+import { countyDebtRatio, countyFundingGap, mapOpinion } from './MapUtilities';
 
 interface MapTooltipProps {
   county: County;
@@ -153,12 +154,13 @@ export default function MapTooltip({
   onFocusLeave,
   anchor,
 }: MapTooltipProps) {
+  const { t } = useLang();
   const cardRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (focusOnOpen) cardRef.current?.focus({ preventScroll: true });
   }, [focusOnOpen, focusRequest, county.id]);
-  const status = county.auditStatus || 'pending';
-  const cfg = STATUS_CONFIG[status] || STATUS_CONFIG.pending;
+  const status = mapOpinion(county);
+  const cfg = STATUS_CONFIG[status];
 
   const utilization = county.budgetUtilization ?? null;
   // Both null when the API withheld an input. Rendering a derived figure the
@@ -268,11 +270,11 @@ export default function MapTooltip({
                   .join(' · ') || 'County overview'}
               </p>
             </div>
-            <div className='flex items-center gap-1.5 shrink-0'>
+            <div className='flex max-w-[65%] items-center gap-1.5'>
               <span
                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider ring-1 ${cfg.bg} ${cfg.text} ${cfg.ring}`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
-                {status}
+                <span className={`w-1.5 h-1.5 shrink-0 rounded-full ${cfg.dot}`} />
+                {t(`home.map.legend.${status}`)}
               </span>
               {onClose && (
                 // Explicit close button — needed on touch devices where the

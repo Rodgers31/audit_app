@@ -16,7 +16,8 @@
  * that a derived claim is only made when every input it rests on was actually
  * published.
  */
-import { countyDebtRatio, countyFundingGap, getFinancialTrend } from '@/components/map/MapUtilities';
+import { countyDebtRatio, countyFundingGap, getCountyFill, getFinancialTrend, LEGEND_ITEMS } from '@/components/map/MapUtilities';
+import { MESSAGES } from '@/lib/i18n/messages';
 import { County } from '@/types';
 
 /** A county carrying only the fields these helpers read. */
@@ -31,6 +32,25 @@ const county = (over: Partial<County> = {}): County =>
     fiscal_grade: 'B-',
     ...over,
   }) as County;
+
+describe('reported opinion colours', () => {
+  const state = { isSelected: false, isHovered: false, isAutoActive: false, visualMode: 'overview' } as const;
+
+  it('uses the unavailable colour for legacy grades and severity-only signals', () => {
+    const pending = LEGEND_ITEMS.find(item => item.labelKey === 'home.map.legend.pending')?.color;
+    expect(getCountyFill(county({ audit_rating: 'A+', auditStatus: 'adverse' }), state)).toBe(pending);
+    expect(getCountyFill(undefined, state)).toBe(pending);
+  });
+
+  it('uses the published opinion colour even if the legacy fields disagree', () => {
+    const qualified = LEGEND_ITEMS.find(item => item.labelKey === 'home.map.legend.qualified')?.color;
+    expect(getCountyFill(county({ audit_rating: 'A+', auditStatus: 'clean', publishedAuditOpinion: 'qualified' }), state))
+      .toBe(qualified);
+    for (const { labelKey } of LEGEND_ITEMS) {
+      for (const label of Object.values(MESSAGES[labelKey])) expect(label).not.toMatch(/\/ (?:A\+|B|C)$/);
+    }
+  });
+});
 
 describe('countyDebtRatio', () => {
   it('computes the ratio when both figures were published', () => {

@@ -234,17 +234,11 @@ export default function CountyDetailsPanel({ county, className = '' }: CountyDet
                   value={fmtPop(county.population)}
                   iconBg='bg-blue-50 text-blue-500'
                 />
-                {/* Real OAG rating when present; otherwise the derived
-                    fiscal grade, honestly labelled as an estimate — a
-                    modelled number must never read as an audit opinion. */}
                 <StatItem
                   icon={<Landmark className='w-3 h-3' />}
-                  label={
-                    county.audit_rating
-                      ? t('home.county_panel.audit_rating')
-                      : t('home.county_panel.fiscal_grade')
-                  }
-                  value={county.audit_rating || county.fiscal_grade || '—'}
+                  label={county.publishedAuditOpinion ? t('home.county_panel.audit_rating') : t('home.county_panel.fiscal_grade')}
+                  value={county.publishedAuditOpinion
+                    ? t(`home.map.legend.${county.publishedAuditOpinion}`) : county.fiscal_grade ?? '—'}
                   iconBg='bg-gov-forest/10 text-gov-forest dark:text-emerald-100'
                 />
               </div>

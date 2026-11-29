@@ -32,6 +32,7 @@ interface BackendCountyResponse {
   financial_health_score?: number | null;
   audit_rating: string; // severity: info/warning/critical
   audit_status: string; // clean/qualified/adverse/disclaimer/pending
+  audit_signal?: { published_executive_opinion?: { code?: unknown } | null };
   last_audit_date?: string;
   audit_findings_count?: number;
   // Budget
@@ -147,6 +148,7 @@ export const transformCountyData = (value: unknown): County => {
   const auditStatus: County['auditStatus'] = validStatuses.includes(bc.audit_status)
     ? (bc.audit_status as County['auditStatus'])
     : 'pending';
+  const publishedOpinion = bc.audit_signal?.published_executive_opinion?.code;
 
   // Sector breakdown comes as { name: { allocated, spent } } — flatten to allocated amounts
   const sectors = bc.sector_breakdown || {};
@@ -176,6 +178,9 @@ export const transformCountyData = (value: unknown): County => {
     debt,
     population: bc.population,
     auditStatus,
+    publishedAuditOpinion: typeof publishedOpinion === 'string' && validStatuses.includes(publishedOpinion)
+      ? publishedOpinion as County['publishedAuditOpinion']
+      : undefined,
     lastAuditDate: bc.last_audit_date || undefined,
     // The API genuinely returns gdp: null for every county — no county GDP
     // series is ingested. Rendering 0 said each county produces nothing (F2).

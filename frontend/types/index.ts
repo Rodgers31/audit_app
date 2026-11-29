@@ -384,6 +384,7 @@ export interface County {
   fiscal_grade?: string; // From the financial-health composite — NOT an audit opinion; absent when it cannot be computed
   // Legacy frontend fields for compatibility
   auditStatus?: 'clean' | 'qualified' | 'adverse' | 'disclaimer' | 'pending';
+  publishedAuditOpinion?: 'clean' | 'qualified' | 'adverse' | 'disclaimer';
   lastAuditDate?: string;
   gdp?: number;
   // Enhanced financial data
