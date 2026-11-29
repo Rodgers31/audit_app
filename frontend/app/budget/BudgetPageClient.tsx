@@ -457,7 +457,7 @@ export default function BudgetSpendingPage() {
 
       {/* Notice if viewing a historical year without sector-level detail */}
       {!viewingCurrentFY && selectedHasFlow && (
-        <div className='rounded-xl border border-neutral-border/40 bg-gov-sand/30 px-5 py-4 flex items-start gap-3 text-[12px] text-neutral-muted'>
+        <div className='rounded-xl border border-neutral-border bg-surface-elevated px-5 py-4 flex items-start gap-3 text-[12px] text-neutral-text'>
           <Info size={15} className='mt-0.5 text-gov-forest/70 dark:text-emerald-100/70 flex-shrink-0' />
           <span>
             Sector-level execution and county utilisation are only published for
