@@ -15,6 +15,7 @@ async function mockResults(page: Page) {
   await page.route('**/api/v1/debt/loans', route => route.fulfill({
     json: { loans, total_loans: loans.length },
   }));
+  await page.route('**/api/v1/entities?*', route => route.fulfill({ json: [] }));
   await page.route(findingsPath, route => {
     const { origin, searchParams } = new URL(route.request().url());
     const query = searchParams.get('q');
@@ -97,6 +98,17 @@ test('a keyboard user can open the lender link and reaches the filtered register
   await expect(register.getByRole('row', { name: /Separate Fixture Lender/ })).toHaveCount(0);
   await filter.fill('');
   await expect(register.getByRole('row', { name: /Separate Fixture Lender/ })).toBeVisible();
+});
+
+test('a missing ministry opens the public recovery page and its search works', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.goto('/audits/ministry/999999');
+  await expect(page.getByRole('heading', { name: 'We can’t find that page' })).toBeVisible();
+  const search = page.getByRole('main').getByRole('search', { name: 'Search AuditGava' });
+  await search.getByRole('searchbox').fill('Baringo');
+  await expect(search.getByRole('link', { name: 'Baringo', exact: true })).toHaveAttribute('href', '/counties/baringo');
+  expect(pageErrors).toEqual([]);
 });
 
 test.describe('touch search', () => {

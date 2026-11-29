@@ -408,10 +408,12 @@ export interface FindingsListData {
   page: number;
   limit: number;
   search_query?: string | null;
+  ministry_id?: number | null;
 }
 
 export interface FindingsFilters {
   county_id?: number;
+  ministry_id?: number;
   year?: number;
   query_type?: string;
   severity?: string;
@@ -449,6 +451,7 @@ export const getRecurringFindings = async (signal?: AbortSignal): Promise<Recurr
 export const getAuditFindings = async (filters?: FindingsFilters, signal?: AbortSignal): Promise<FindingsListData> => {
   const qp: Record<string, any> = {};
   if (filters?.county_id) qp.county_id = filters.county_id;
+  if (filters?.ministry_id) qp.ministry_id = filters.ministry_id;
   if (filters?.year) qp.year = filters.year;
   if (filters?.query_type) qp.query_type = filters.query_type;
   if (filters?.severity) qp.severity = filters.severity;

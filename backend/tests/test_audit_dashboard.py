@@ -251,6 +251,47 @@ class TestAuditRecurring:
 
 
 class TestAuditFindings:
+    def test_ministry_scope_uses_the_entity_id_and_the_published_evidence_only(
+        self, client, db_session, seed_audit_dashboard, seed_source_doc
+    ):
+        example = seed_audit_dashboard["audits"][0]
+        country_id = seed_audit_dashboard["nairobi"].country_id
+        ministries = [
+            Entity(country_id=country_id, type=EntityType.MINISTRY, canonical_name=name, slug=slug)
+            for name, slug in (
+                ("Synthetic Ministry of Water", "fixture-ministry-water"),
+                ("Synthetic Ministry of Water and Sanitation", "fixture-ministry-sanitation"),
+            )
+        ]
+        db_session.add_all(ministries)
+        db_session.flush()
+        ids = [entity.id for entity in ministries]
+        for index, entity_id in enumerate(ids):
+            db_session.add(Audit(
+                entity_id=entity_id, period_id=example.period_id,
+                source_document_id=seed_source_doc.id, severity=Severity.INFO,
+                finding_text=f"Scope-specific ministry evidence {index}", page_ref=f"p.{20 + index}",
+                status="published_report", publishable=True, audit_year=2025,
+            ))
+        db_session.add(Audit(
+            entity_id=ids[0], period_id=example.period_id, source_document_id=seed_source_doc.id,
+            severity=Severity.INFO, finding_text="A draft ministry finding",
+            page_ref="p.37", status="draft", publishable=True, audit_year=2025,
+        ))
+        db_session.commit()
+
+        for index, entity_id in enumerate(ids):
+            profile = client.get(f"/api/v1/entities/{entity_id}").json()["entity"]
+            assert profile["canonical_name"] == ministries[index].canonical_name
+            assert profile["type"] == "ministry"
+            findings = client.get("/api/v1/audit/findings", params={"ministry_id": entity_id}).json()
+            assert findings["ministry_id"] == entity_id
+            assert findings["total"] == 1
+            assert findings["items"][0]["entity_id"] == entity_id
+            assert findings["items"][0]["finding_text"] == f"Scope-specific ministry evidence {index}"
+        wrong_scope = client.get("/api/v1/audit/findings", params={"ministry_id": example.entity_id}).json()
+        assert wrong_scope["total"] == 0
+
     def test_search_reaches_older_published_findings_and_preserves_the_cited_page(
         self, client, db_session, seed_audit_dashboard, seed_source_doc
     ):

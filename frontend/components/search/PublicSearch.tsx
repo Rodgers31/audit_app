@@ -1,19 +1,21 @@
 'use client';
 
 import { useLang } from '@/lib/i18n/LangProvider';
+import { searchPublicMinistries } from '@/lib/api/ministries';
 import { PUBLIC_SEARCH_MESSAGES as copy } from '@/lib/i18n/messages/publicSearch';
 import { useAuditFindings } from '@/lib/react-query/useAudits';
 import { useNationalLoans } from '@/lib/react-query/useDebt';
 import { AUDIT_SEARCH_LIMIT, findPublishedAuditResults, findPublishedLenderResults } from '@/lib/search/publishedSearch';
 import { findLocalPublicResults, findPublicArticles, hasPublicSearchQuery, type ArticleSearch } from '@/lib/search/publicSearch';
 import { Search, X } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
 
 type SearchState = ArticleSearch & { query: string };
 
 interface ResultGroup {
-  id: 'counties' | 'articles' | 'glossary' | 'findings' | 'lenders';
+  id: 'counties' | 'ministries' | 'articles' | 'glossary' | 'findings' | 'lenders';
   results: Array<{ href: string; title: string; context?: string; key?: number }>;
   action?: string;
 }
@@ -37,10 +39,17 @@ export default function PublicSearch({ autoFocus = false, compact = false, onNav
   const query = value.trim();
   const canSearch = hasPublicSearchQuery(query);
   const searchRecords = query.length >= 3 && SEARCHABLE_CHARACTER.test(query);
-  const searchAudit = searchRecords && publishedQuery === query;
-  const audits = useAuditFindings({ q: publishedQuery, page: 1, limit: AUDIT_SEARCH_LIMIT }, { enabled: searchAudit });
+  const searchPublished = searchRecords && publishedQuery === query;
+  const audits = useAuditFindings({ q: publishedQuery, page: 1, limit: AUDIT_SEARCH_LIMIT }, { enabled: searchPublished });
+  const ministries = useQuery({
+    queryKey: ['public-ministries', publishedQuery],
+    queryFn: ({ signal }) => searchPublicMinistries(publishedQuery, signal),
+    enabled: searchPublished,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
   const loans = useNationalLoans({ enabled: searchRecords });
-  const auditData = searchAudit && !audits.isError && audits.data?.search_query === query
+  const auditData = searchPublished && !audits.isError && audits.data?.search_query === query
     && Array.isArray(audits.data.items) ? audits.data : null;
   const loanData = searchRecords && !loans.isError && Array.isArray(loans.data?.loans) ? loans.data : null;
 
@@ -72,6 +81,9 @@ export default function PublicSearch({ autoFocus = false, compact = false, onNav
   const auditResults = auditData ? findPublishedAuditResults(auditData, query) : [];
   const groups: ResultGroup[] = [
     { id: 'counties', results: local.counties },
+    { id: 'ministries', results: searchPublished && !ministries.isError ? ministries.data?.map(ministry => ({
+      href: `/audits/ministry/${ministry.id}`, title: ministry.canonical_name,
+    })) ?? [] : [] },
     {
       id: 'findings',
       results: auditResults,
@@ -95,10 +107,11 @@ export default function PublicSearch({ autoFocus = false, compact = false, onNav
   let message = '';
   if (query && !canSearch) message = [resultCount, copy.short[lang]].filter(Boolean).join(' ');
   if (canSearch) {
-    const loading = !current || (searchRecords && (!searchAudit || audits.isPending || loans.isPending));
+    const loading = !current || (searchRecords && (!searchPublished || audits.isPending || ministries.isPending || loans.isPending));
     const notices = [
       current && current.coverage !== 'complete' ? copy[current.coverage][lang] : '',
-      searchAudit && !audits.isPending && !auditData ? copy.findingsUnavailable[lang] : '',
+      searchPublished && !audits.isPending && !auditData ? copy.findingsUnavailable[lang] : '',
+      searchPublished && ministries.isError ? copy.ministriesUnavailable[lang] : '',
       auditData && auditData.total > 0 && auditResults.length === 0 ? copy.noCitedFindings[lang] : '',
       searchRecords && !loans.isPending && !loanData ? copy.lendersUnavailable[lang] : '',
     ].filter(Boolean);

@@ -1,6 +1,7 @@
 import PublicSearch from '@/components/search/PublicSearch';
 import { getAuditFindings, type FindingDetailItem, type FindingsListData } from '@/lib/api/audits';
 import { getNationalLoans, type NationalLoan, type NationalLoansResponse } from '@/lib/api/debt';
+import { searchPublicMinistries } from '@/lib/api/ministries';
 import { findPublicArticles, type ArticleSearch } from '@/lib/search/publicSearch';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
@@ -10,6 +11,7 @@ let mockLang = 'en';
 jest.mock('@/lib/i18n/LangProvider', () => ({ useLang: () => ({ lang: mockLang }) }));
 jest.mock('@/lib/api/audits', () => ({ getAuditFindings: jest.fn() }));
 jest.mock('@/lib/api/debt', () => ({ getNationalLoans: jest.fn() }));
+jest.mock('@/lib/api/ministries', () => ({ searchPublicMinistries: jest.fn() }));
 jest.mock('@/lib/search/publicSearch', () => ({
   ...jest.requireActual('@/lib/search/publicSearch'),
   findPublicArticles: jest.fn(),
@@ -21,6 +23,7 @@ beforeEach(() => {
   jest.mocked(findPublicArticles).mockReset().mockResolvedValue({ coverage: 'complete', articles: [] });
   jest.mocked(getAuditFindings).mockReset().mockImplementation(async filters => listFindings([], filters?.q));
   jest.mocked(getNationalLoans).mockReset().mockResolvedValue(listLoans());
+  jest.mocked(searchPublicMinistries).mockReset().mockResolvedValue([]);
 });
 afterEach(() => jest.useRealTimers());
 
@@ -178,6 +181,22 @@ test('a ministry label with no public destination does not create a group or res
   await debounce();
   expect(screen.getByRole('status')).toHaveTextContent('No matches in the sources searched.');
   expect(screen.queryByRole('link')).not.toBeInTheDocument();
+});
+
+test('similarly named ministries use distinct public audit routes', async () => {
+  jest.mocked(searchPublicMinistries).mockResolvedValue([
+    { id: 54, type: 'ministry', country: 'Kenya', canonical_name: 'Synthetic Ministry of Water' },
+    { id: 55, type: 'ministry', country: 'Kenya', canonical_name: 'Synthetic Ministry of Water and Sanitation' },
+  ]);
+  renderSearch();
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'ministry of water' } });
+  await debounce();
+  expect(searchPublicMinistries).toHaveBeenCalledWith('ministry of water', expect.any(AbortSignal));
+  const group = within(screen.getByRole('region', { name: 'Ministries' }));
+  expect(group.getByRole('link', { name: /^Synthetic Ministry of Water$/ }))
+    .toHaveAttribute('href', '/audits/ministry/54');
+  expect(group.getByRole('link', { name: /^Synthetic Ministry of Water and Sanitation$/ }))
+    .toHaveAttribute('href', '/audits/ministry/55');
 });
 
 test.each([
