@@ -1,4 +1,4 @@
-"""Bounded SQL aggregates of stored audit amounts, with explicit coverage.
+"""Aggregate stored audit amounts with explicit coverage.
 
 Amounts on general findings can be balances discussed, not expenditure queried.
 This module never infers an amount from legacy text or a classification.
@@ -74,3 +74,24 @@ def audit_amount_result(row=None, *, reason=None):
         "findings_with_invalid_amount": invalid,
         "withheld_findings": raw - published,
     }
+
+
+def finite_stored_audit_amount(value):
+    """Return a finite ORM amount without losing precision before summation."""
+    if value is None or isinstance(value, bool) or not math.isfinite(value):
+        return None
+    return value
+
+
+def audit_amount_for_rows(audits, withheld=0):
+    """Summarize the same in-memory published rows that the reader sees."""
+    stored = [audit.amount for audit in audits if audit.amount is not None]
+    finite = [value for value in map(finite_stored_audit_amount, stored) if value is not None]
+    published = len(audits)
+    return audit_amount_result((
+        sum(finite) if finite else None,
+        published,
+        len(finite),
+        len(stored),
+        published + withheld,
+    ))

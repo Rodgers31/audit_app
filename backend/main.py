@@ -54,6 +54,7 @@ from services.county_budget import (
     county_cash_refusal,
 )
 from services.audit_citations import audited_institution, citation_page, extraction_payload, report_page_url
+from services.audit_amounts import audit_amount_for_rows, finite_stored_audit_amount
 from services.audit_derived import derive_federal_headline, derive_unaccounted_cases
 from services.trust_guards import (
     check_budget_sectors,
@@ -4328,17 +4329,13 @@ async def get_county_comprehensive(
 
             # --- Audits --- (display-grade only: fabricated/modelled
             # rows must never render as OAG findings)
-            audits = [
-                a
-                for a in (
-                    db.query(DBAudit)
-                    .filter(publishable_audit_criterion())
-                    .filter(DBAudit.entity_id == entity.id)
-                    .order_by(DBAudit.created_at.desc())
-                    .all()
-                )
-                if _audit_is_display_grade(a)
-            ]
+            audit_candidates = (
+                db.query(DBAudit)
+                .filter(publishable_audit_criterion(), DBAudit.entity_id == entity.id)
+                .order_by(DBAudit.created_at.desc())
+                .all()
+            )
+            audits = [audit for audit in audit_candidates if _audit_is_display_grade(audit)]
 
             # The finding's own heading, for the "key challenges" labels.
             _finding_titles: Dict[int, str] = {}
@@ -4364,61 +4361,13 @@ async def get_county_comprehensive(
             }
             audit_findings = []
             by_severity = {"info": 0, "warning": 0, "critical": 0}
-            # `0.0` here reads as "the Auditor-General questioned nothing".
-            # Track whether any published finding actually carried an amount.
-            total_audit_amount = 0.0
-            any_audit_amount = False
+            audit_withheld = count_withheld_audits(db, entity_id=entity.id)
+            audit_withheld += len(audit_candidates) - len(audits)
+            total_audit_amount, amount_coverage = audit_amount_for_rows(audits, audit_withheld)
             for a in audits:
                 sev = a.severity.value if a.severity else "info"
                 by_severity[sev] = by_severity.get(sev, 0) + 1
-
-                prov = a.provenance or []
-                first_prov = prov[0] if prov and isinstance(prov, list) else {}
-                if isinstance(first_prov, dict):
-                    amount_str = first_prov.get(
-                        "amount", first_prov.get("amount_involved", "0")
-                    )
-                    category = first_prov.get("category", "other")
-                    status = first_prov.get("status", "open")
-                    audit_year = first_prov.get("audit_year")
-                    reference = first_prov.get(
-                        "reference", first_prov.get("external_id", "")
-                    )
-                else:
-                    amount_str = "0"
-                    category = "other"
-                    status = "open"
-                    audit_year = None
-                    reference = ""
-
-                # Parse amount
-                amount = 0.0
-                if isinstance(amount_str, (int, float)):
-                    amount = float(amount_str)
-                elif isinstance(amount_str, str):
-                    import re as _re
-
-                    cleaned = (
-                        amount_str.upper().replace("KES", "").replace(",", "").strip()
-                    )
-                    if cleaned.endswith("B"):
-                        try:
-                            amount = float(cleaned[:-1]) * 1e9
-                        except ValueError:
-                            pass
-                    elif cleaned.endswith("M"):
-                        try:
-                            amount = float(cleaned[:-1]) * 1e6
-                        except ValueError:
-                            pass
-                    else:
-                        try:
-                            amount = float(cleaned)
-                        except ValueError:
-                            pass
-                if amount:
-                    any_audit_amount = True
-                total_audit_amount += amount
+                amount = finite_stored_audit_amount(a.amount)
 
                 audit_findings.append(
                     {
@@ -4433,12 +4382,14 @@ async def get_county_comprehensive(
                             _audit_docs[a.source_document_id].url if a.source_document_id in _audit_docs else None, a.page_ref,
                         ),
                         "severity": sev,
-                        "category": category,
-                        "status": status,
-                        "amount_involved": amount,
-                        "amount_label": str(amount_str),
-                        "audit_year": audit_year,
-                        "reference": reference,
+                        # Report sections and publication statuses do not
+                        # establish a finding category or resolution state.
+                        "category": None,
+                        "status": None,
+                        "amount_involved": float(amount) if amount is not None else None,
+                        "amount_label": str(amount) if amount is not None else None,
+                        "audit_year": a.audit_year,
+                        "reference": a.external_reference,
                         "recommendation": a.recommended_action,
                     }
                 )
@@ -4860,12 +4811,11 @@ async def get_county_comprehensive(
                     "grade": grade,
                     "health_score": health_score,
                     "findings_count": len(audits),
-                    "total_amount_involved": (
-                        total_audit_amount if any_audit_amount else None
-                    ),
+                    "total_amount_involved": total_audit_amount,
                     "total_amount_involved_reason": (
-                        None if any_audit_amount else "awaiting_sourced_data"
+                        amount_coverage["reason"] if total_audit_amount is None else None
                     ),
+                    "amount_coverage": amount_coverage,
                     "by_severity": by_severity,
                     "findings": audit_findings,
                 },
@@ -6370,15 +6320,17 @@ def _compute_accountability(db, entity, county_id: str) -> Dict[str, Any]:
     Returns dict with opinion history, flagged amounts, recurring findings,
     absorption rate, grade, and peer comparison.
     """
-    audits = (
+    eligible_rows = (
         db.query(DBAudit)
         .filter(publishable_audit_criterion())
         .filter(DBAudit.entity_id == entity.id)
         .all()
     )
+    audits = [audit for audit in eligible_rows if _audit_is_display_grade(audit)]
     # Findings held back by the publication checks. Counted so the omission
     # is visible rather than inferred from a suspiciously clean scorecard.
     withheld_findings = count_withheld_audits(db, entity_id=entity.id)
+    withheld_findings += len(eligible_rows) - len(audits)
 
     # --- audit_opinion_history ---
     opinion_by_year: Dict[int, str] = {}
@@ -6435,13 +6387,13 @@ def _compute_accountability(db, entity, county_id: str) -> Dict[str, Any]:
     # `0.0` reads as "the OAG flagged nothing", which is itself a finding. When
     # no publishable audit carries an amount we do not know the figure, so the
     # answer is null plus a reason (AUDIT_FINDINGS P1).
-    _amounts = [float(a.amount) for a in audits if a.amount is not None]
-    total_flagged_amount = float(sum(_amounts)) if _amounts else None
-    total_flagged_amount_reason = (
-        None
-        if _amounts
-        else ("awaiting_sourced_data" if withheld_findings else "no_findings_recorded")
-    )
+    total_flagged_amount, amount_coverage = audit_amount_for_rows(audits, withheld_findings)
+    if total_flagged_amount is not None:
+        total_flagged_amount_reason = None
+    elif amount_coverage["reason"] == "no_findings":
+        total_flagged_amount_reason = "no_findings_recorded"
+    else:
+        total_flagged_amount_reason = "awaiting_sourced_data"
 
     # --- recurring_findings_count ---
     qt_years: Dict[str, set] = {}

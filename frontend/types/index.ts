@@ -63,13 +63,13 @@ export interface AuditFinding {
   page_ref?: string | null;
   finding: string;
   severity: 'info' | 'warning' | 'critical';
-  category: string;
-  status: string;
-  amount_involved: number;
-  amount_label: string;
-  audit_year?: string;
-  reference?: string;
-  recommendation?: string;
+  category: string | null;
+  status: string | null;
+  amount_involved: number | null;
+  amount_label: string | null;
+  audit_year?: number | string | null;
+  reference?: string | null;
+  recommendation?: string | null;
 }
 
 /** Each measure keeps the source table's basis and fiscal period. */
@@ -256,6 +256,7 @@ export interface CountyComprehensive {
      *  and collapsing them here re-creates the manufactured zero the backend
      *  removed (review, PR #135). */
     total_amount_involved: number | null;
+    amount_coverage?: AuditAmountCoverage;
     by_severity: Record<string, number>;
     findings: AuditFinding[];
   };

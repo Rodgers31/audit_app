@@ -1429,10 +1429,15 @@ export const MESSAGES = {
 
   // Audit tab
   'county.audit.intro_title': { en: 'What are audit findings?', sw: 'Matokeo ya ukaguzi ni nini?', plain: 'What are audit findings?' },
+  'county.audit.amount_coverage': {
+    en: 'From {count} of {total} published findings',
+    sw: 'Kutoka matokeo {count} kati ya {total} yaliyochapishwa',
+    plain: 'From {count} of {total} published findings',
+  },
   'county.audit.intro_body': {
-    en: 'The Office of the Auditor-General examines how your county government spends public money. When they find problems — like missing funds, irregular spending, or poor record-keeping — they report them as "audit findings." Each finding below shows what went wrong, how much money is involved, and the current status of the issue.',
-    sw: 'Ofisi ya Mkaguzi Mkuu huchunguza jinsi serikali ya kaunti inavyotumia pesa za umma. Wanapopata matatizo — kama pesa zilizopotea, matumizi yasiyo sahihi, au rekodi duni — huripoti kama "matokeo ya ukaguzi." Kila matokeo hapa chini yanaonyesha lililoenda vibaya, kiasi cha pesa, na hali ya sasa ya suala.',
-    plain: 'The Auditor-General checks how your county spends public money. When they find problems — missing money, rule-breaking, or bad records — they call these "audit findings." Each one shows what went wrong, how much money is involved, and what\u2019s being done about it.',
+    en: 'The Office of the Auditor-General checks how your county spends public money and reports problems as audit findings. The total adds up the amounts recorded for the published findings below. The findings do not tell us whether a problem has since been resolved.',
+    sw: 'Ofisi ya Mkaguzi Mkuu hukagua matumizi ya pesa za umma katika kaunti na kuripoti matatizo kama matokeo ya ukaguzi. Jumla inajumuisha kiasi kilichorekodiwa katika matokeo yaliyochapishwa hapa chini. Matokeo haya hayaelezi ikiwa tatizo limetatuliwa tangu wakati huo.',
+    plain: 'The Auditor-General checks how your county spends public money. The total adds up the amounts recorded for the findings below. The findings do not tell us whether a problem has been fixed.',
   },
   'county.audit.kpi_total_findings': { en: 'Total Findings', sw: 'Jumla ya Matokeo', plain: 'Total Findings' },
   'county.audit.kpi_money_questioned': { en: 'Total Money Questioned', sw: 'Jumla ya Pesa Inayohojiwa', plain: 'Money Questioned' },
