@@ -224,6 +224,84 @@ def test_complete_budget_qualification_matches_pre_projection_contract(context, 
     assert output == {1: full}
 
 
+@pytest.mark.parametrize(
+    "case, status",
+    [
+        ("reacquired", "verified"),
+        ("zero", "verified"),
+        ("not_reported", "unavailable"),
+        ("different_cell", "conflicting"),
+        ("reissued_document", "conflicting"),
+        ("different_document", "conflicting"),
+        ("unverified_receipt", "conflicting"),
+        ("receipt_row_mismatch", "conflicting"),
+        ("duplicate_receipt_id", "conflicting"),
+        ("malformed_evidence", "conflicting"),
+    ],
+)
+def test_county_totals_require_every_repeated_pdf_receipt_to_verify(context, case, status):
+    engine, evidence, receipt, digest = context
+    identity = {**IDENTITY, "measure": "actual_spent"}
+    value = "0" if case == "zero" else "100"
+    locator = {"page": 43, "table": "2.5", "cell": "row 3 column 7"}
+    evidence.update(
+        source_kind="pdf", identity=identity, locator=locator, raw_value=value, value=value,
+    )
+    receipt.update(
+        source_kind="pdf", content_type="application/pdf",
+        observations=[
+            {"identity": identity, "locator": locator, "raw_unit": "KES", "raw_value": value}
+        ],
+    )
+    repeated = deepcopy(evidence)
+    repeated_receipt = deepcopy(receipt)
+    repeated_receipt["acquired_at"] = "2026-01-02T00:00:00Z"
+    repeated_receipt["byte_check"]["checked_at"] = "2026-01-02T00:00:01Z"
+    repeated["receipt"]["extraction_id"] = 2
+    if case == "different_cell":
+        repeated["locator"]["cell"] = "row 3 column 8"
+        repeated_receipt["observations"][0]["locator"] = repeated["locator"]
+    elif case == "reissued_document":
+        repeated["receipt"]["digest"] = repeated_receipt["digest"] = "a" * 64
+        repeated_receipt["byte_check"]["sha256"] = "a" * 64
+    elif case == "different_document":
+        repeated["receipt"]["source_document_id"] = 2
+    elif case == "unverified_receipt":
+        repeated_receipt["byte_check"]["status"] = "mismatch"
+    elif case == "duplicate_receipt_id":
+        repeated["receipt"]["extraction_id"] = 1
+
+    with Session(engine) as db:
+        doc = db.get(SourceDocument, 1)
+        doc.meta = {"sha256": digest}
+        doc.content_type = "application/pdf"
+        original = db.get(Extraction, 1)
+        original.extractor = "pdf-receipt-v1"
+        original.extracted_json = {"response_receipt": receipt}
+        db.add(Extraction(
+            id=2,
+            source_document_id=2 if case in ("different_document", "receipt_row_mismatch") else 1,
+            extractor="pdf-receipt-v1",
+            extracted_json={"response_receipt": repeated_receipt},
+        ))
+        row = db.get(BudgetLine, 1)
+        row.actual_spent = None if case == "not_reported" else int(value)
+        row.provenance = [{"source_evidence": [evidence]}, {"source_evidence": [repeated]}]
+        if case == "malformed_evidence":
+            row.provenance.append({"source_evidence": [{"receipt": {}}]})
+        db.commit()
+        result = qualify_rows(db, "budget_lines", [row])[1]["actual_spent"]
+
+    assert result["status"] == status
+    if status == "verified":
+        assert result["receipt_id"] == 1
+        assert result["digest"] == digest
+        assert result["locator"] == locator
+        assert result["value_checked"] and result["document_bytes_checked"]
+    if status == "conflicting":
+        assert result["reason"] == "multiple_observation_evidence"
+
+
 def test_budget_qualification_does_not_transfer_unrelated_context_payloads(context):
     engine, _, receipt, digest = context
     statements, clauses = [], []
