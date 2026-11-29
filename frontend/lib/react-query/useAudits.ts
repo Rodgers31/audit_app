@@ -185,6 +185,11 @@ export const AUDIT_FINDINGS_INITIAL_FILTERS: FindingsFilters = Object.freeze({
   limit: 20,
 });
 
+export function initialAuditFindingsFilters(countyId?: number): FindingsFilters {
+  return countyId === undefined ? AUDIT_FINDINGS_INITIAL_FILTERS
+    : { ...AUDIT_FINDINGS_INITIAL_FILTERS, county_id: countyId };
+}
+
 // Get all audit reports
 export const useAuditReports = (
   filters?: AuditFilters,

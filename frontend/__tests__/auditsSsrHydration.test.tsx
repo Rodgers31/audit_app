@@ -207,6 +207,17 @@ describe('auditsSsrQueries', () => {
     // does not render. Paying for it here bought nothing.
     expect(keys).not.toContain(hashKey(['audits', 'federal']));
   });
+
+  it('prefetches the county filter on the matching key without changing dashboard summaries', async () => {
+    const national = auditsSsrQueries();
+    const county = auditsSsrQueries(101);
+    expect(county.slice(0, 3).map(({ queryKey }) => queryKey)).toEqual(national.slice(0, 3).map(({ queryKey }) => queryKey));
+    const filters = { ...AUDIT_FINDINGS_INITIAL_FILTERS, county_id: 101 };
+    const findings = county[3];
+    expect(findings.queryKey).toEqual(auditFindingsKey(filters));
+    await findings.queryFn();
+    expect(getAuditFindings).toHaveBeenCalledWith(filters, undefined);
+  });
 });
 
 /* ── the key rules the fix rests on ─────────────────────────────────── */
