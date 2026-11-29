@@ -129,7 +129,7 @@ test('desktop View all header and the Health explanation keep the existing Explo
   await health.press('Enter');
   const sheet = page.getByRole('dialog', { name: 'Financial Health Score' });
   await expect(sheet.getByText(/site-made composite score.*separate from the accountability score/)).toBeVisible();
-  await expect(page).toHaveURL('/counties?layout=table&view=all');
+  await expect(page).toHaveURL(`/counties?layout=table&view=all&fy=${encodeURIComponent(period)}`);
   await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
   await expect(health).toBeFocused();

@@ -219,7 +219,7 @@ test.describe('Smart back link — counties list ↔ detail', () => {
         invalidRequests.push(url.href);
       }
     });
-    await page.goto('/counties?fy=FY1900%2F01');
+    await page.goto('/counties?layout=table&fy=FY1900%2F01');
     await expect(yearDropdown).toHaveValue(defaultYear);
     await expect(countyRows(page).first()).toBeVisible();
     expect(invalidRequests).toEqual([]);
