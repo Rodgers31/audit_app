@@ -132,42 +132,30 @@ export default function LearnHero({ onSearchSubmit, onArticleSelect }: LearnHero
       <div className='relative grid gap-6 p-5 sm:p-8 lg:grid-cols-[1.3fr_1fr] lg:items-center lg:p-10'>
         {/* Left — copy + search */}
         <div className='min-w-0 max-w-2xl'>
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
+          <div
             className='mb-4 inline-flex max-w-full items-center gap-2 overflow-hidden rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-gov-gold ring-1 ring-white/10 sm:tracking-widest'>
             <Sparkles size={12} className='shrink-0' />
             <span className='truncate'>Civic learning · plain-language explainers</span>
-          </motion.div>
+          </div>
 
-          <motion.h2
+          <h2
             id='learn-hero-heading'
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.05 }}
             className='font-display text-[1.75rem] leading-[1.12] text-white drop-shadow sm:text-4xl lg:text-[2.9rem]'>
             Understand Kenya&rsquo;s
             <span className='block text-gov-gold'>
               money, law &amp; power
             </span>
-          </motion.h2>
+          </h2>
 
-          <motion.p
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.12 }}
+          <p
             className='mt-4 max-w-xl text-[15.5px] leading-relaxed text-white/80 sm:text-base'>
             Plain-language explainers, a searchable Constitution, and quick quizzes —
             all built from the same audited facts that power the rest of the dashboard.
-          </motion.p>
+          </p>
 
           {/* Search — with live autocomplete */}
-          <motion.div
+          <div
             ref={wrapperRef}
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.2 }}
             className='relative mt-6 w-full max-w-xl'>
             <form
               onSubmit={(e) => {
@@ -175,7 +163,7 @@ export default function LearnHero({ onSearchSubmit, onArticleSelect }: LearnHero
                 submit(value);
               }}
               className='flex items-center gap-2 rounded-2xl bg-white/95 p-1.5 shadow-elevated ring-1 ring-white/20'>
-              <Search size={18} className='ml-3 text-gov-forest/70 dark:text-emerald-100/70' />
+              <Search size={18} className='ml-3 text-gov-forest' />
               <input
                 ref={inputRef}
                 type='search'
@@ -186,12 +174,12 @@ export default function LearnHero({ onSearchSubmit, onArticleSelect }: LearnHero
                 }}
                 onFocus={() => setOpen(true)}
                 placeholder='Try "elections", "Article 229" or "public debt"…'
-                className='min-w-0 flex-1 bg-transparent py-2.5 text-sm text-gov-dark dark:text-white outline-none placeholder:text-neutral-muted sm:text-[15px]'
+                className='min-w-0 flex-1 bg-transparent py-2.5 text-sm text-gov-dark outline-none placeholder:text-gov-forest/80 sm:text-[15px]'
                 aria-label='Search civic topics or the Constitution'
                 autoComplete='off'
               />
               {isLoading && (
-                <Loader2 size={16} className='mr-2 shrink-0 animate-spin text-gov-forest/50 dark:text-emerald-100/50' />
+                <Loader2 size={16} className='mr-2 shrink-0 animate-spin text-gov-forest' />
               )}
               {value && !isLoading && (
                 <button
@@ -202,7 +190,7 @@ export default function LearnHero({ onSearchSubmit, onArticleSelect }: LearnHero
                     setHits([]);
                     inputRef.current?.focus();
                   }}
-                  className='mr-1 rounded-full p-1 text-neutral-muted hover:bg-neutral-border/50 hover:text-gov-dark dark:text-white'
+                  className='mr-1 rounded-full p-1 text-gov-forest hover:bg-neutral-border/50 hover:text-gov-dark'
                   aria-label='Clear search'>
                   <X size={14} />
                 </button>
@@ -288,13 +276,10 @@ export default function LearnHero({ onSearchSubmit, onArticleSelect }: LearnHero
                 </motion.div>
               )}
             </AnimatePresence>
-          </motion.div>
+          </div>
 
           {/* Example chips */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.5, delay: 0.3 }}
+          <div
             className='mt-3 flex flex-wrap items-center gap-1.5 text-xs text-white/60'>
             <span>Try:</span>
             {EXAMPLE_QUERIES.map((q) => (
@@ -309,7 +294,7 @@ export default function LearnHero({ onSearchSubmit, onArticleSelect }: LearnHero
                 {q}
               </button>
             ))}
-          </motion.div>
+          </div>
         </div>
 
         {/* Right — stat cards */}
