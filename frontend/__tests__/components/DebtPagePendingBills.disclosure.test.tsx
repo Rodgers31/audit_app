@@ -284,6 +284,8 @@ describe('debt page pending-bills disclosure (#321)', () => {
     const section = stalledPayments();
     expect(section).toHaveTextContent('KES 805.9B');
     expect(section).toHaveTextContent('KES 280.0B');
+    expect(within(section).getByText('(65.3%)', { exact: true }).parentElement).toHaveTextContent('KES 525.9B');
+    expect(within(section).getByText('(34.7%)', { exact: true }).parentElement).toHaveTextContent('KES 280.0B');
     expect(section).not.toHaveTextContent(/combined total not published/i);
     fireEvent.click(within(section).getByRole('button', { name: 'Counties' }));
     expect(within(section).getByRole('heading', { name: 'Top counties by stalled payments' })).toBeInTheDocument();

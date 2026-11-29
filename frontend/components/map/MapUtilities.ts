@@ -38,46 +38,20 @@ export const getCountyByName = (geoCountyName: string, counties: County[]): Coun
 
 /* ────────────────── audit colour palette (gov tokens) ────────────────── */
 
-const AUDIT_PALETTE: Record<
-  string,
-  { base: string; hover: string; active: string; muted: string }
-> = {
-  // Greens — gov-sage / gov-forest (richer bases so good counties read as a
-  // confident green at a glance, not a washed-out pale wash)
+const AUDIT_PALETTE = {
   clean: { base: '#4A7C5C', hover: '#3d6a4e', active: '#1B3A2A', muted: '#b5d4bf' },
-  'A+': { base: '#2f5940', hover: '#244632', active: '#1B3A2A', muted: '#a6ccb4' },
-  A: { base: '#3d6a4e', hover: '#2f5940', active: '#1B3A2A', muted: '#b5d4bf' },
-  'A-': { base: '#4f8a62', hover: '#427552', active: '#2f5940', muted: '#c4dec9' },
-  // Yellows — gov-gold
   qualified: { base: '#D9A441', hover: '#c49338', active: '#a87a24', muted: '#edd5a2' },
-  'B+': { base: '#89a851', hover: '#6f8e40', active: '#557430', muted: '#c8daa5' },
-  B: { base: '#D9A441', hover: '#c49338', active: '#a87a24', muted: '#edd5a2' },
-  'B-': { base: '#d48c32', hover: '#be7928', active: '#a0651e', muted: '#ecc89a' },
-  // Reds — gov-copper
   adverse: { base: '#C94A4A', hover: '#b03d3d', active: '#8f2e2e', muted: '#e8b3b3' },
-  C: { base: '#C94A4A', hover: '#b03d3d', active: '#8f2e2e', muted: '#e8b3b3' },
-  'C+': { base: '#d46545', hover: '#c0563a', active: '#a84730', muted: '#ecc1b3' },
-  D: { base: '#8f2e2e', hover: '#7a2525', active: '#651c1c', muted: '#daa4a4' },
-  // Violet
   disclaimer: { base: '#7c5cbf', hover: '#6a4aad', active: '#573d94', muted: '#c4b5e0' },
-  // Cool slate — counties whose OAG audit hasn't been ingested yet.
-  // Production currently has audit_status="pending" for all counties;
-  // without this entry they silently hit FALLBACK_PAL and the map's
-  // audit legend looked like a styling accident instead of a data gap.
   pending: { base: '#c3cdd5', hover: '#a9b6c0', active: '#7f909d', muted: '#dfe5ea' },
 };
 
-const FALLBACK_PAL = { base: '#b0b6ba', hover: '#979ea3', active: '#6b7280', muted: '#d5d8db' };
-
-/** Softer fill for counties with no matching data */
-const UNMATCHED_FILL = '#dce1dd';
+export const mapOpinion = (county?: County): keyof typeof AUDIT_PALETTE =>
+  county?.publishedAuditOpinion ?? 'pending';
 
 /* ────────────────── county fill colour ────────────────── */
 
-const paletteFor = (county: County) => {
-  const key = county.auditStatus ?? county.audit_rating ?? 'B';
-  return AUDIT_PALETTE[key] || FALLBACK_PAL;
-};
+const paletteFor = (county?: County) => AUDIT_PALETTE[mapOpinion(county)];
 
 /** Visual state a county can be in, resolved by the caller. */
 export interface CountyFillState {
@@ -95,7 +69,7 @@ export interface CountyFillState {
  * getCountyByName for all 47 geographies on every render.
  */
 export const getCountyFill = (county: County | undefined, state: CountyFillState): string => {
-  if (!county) return UNMATCHED_FILL;
+  if (!county) return AUDIT_PALETTE.pending.base;
   const pal = paletteFor(county);
 
   // Selected or auto-rotating county — deepest shade. Hover anywhere
@@ -115,7 +89,7 @@ export const getCountyFill = (county: County | undefined, state: CountyFillState
 
 /** Hover fill for an already-resolved county (used in Geography hover style) */
 export const getCountyHoverFill = (county: County | undefined): string =>
-  county ? paletteFor(county).hover : '#c8cec9';
+  paletteFor(county).hover;
 
 /* ────────────────── helpers ────────────────── */
 
@@ -173,11 +147,6 @@ export const getFinancialTrend = (
 
 /* ────────────────── legend items (for header bar) ────────────────── */
 
-/** Translation keys for legend labels — the consumer resolves via useLang.t() */
-export const LEGEND_ITEMS = [
-  { labelKey: 'home.map.legend.clean' as const, color: '#4A7C5C' },
-  { labelKey: 'home.map.legend.qualified' as const, color: '#D9A441' },
-  { labelKey: 'home.map.legend.adverse' as const, color: '#C94A4A' },
-  { labelKey: 'home.map.legend.disclaimer' as const, color: '#7c5cbf' },
-  { labelKey: 'home.map.legend.pending' as const, color: '#c3cdd5' },
-] as const;
+/** Keep the legend and the map bound to the same report status colors. */
+export const LEGEND_ITEMS = (['clean', 'qualified', 'adverse', 'disclaimer', 'pending'] as const)
+  .map(opinion => ({ labelKey: `home.map.legend.${opinion}` as const, color: AUDIT_PALETTE[opinion].base }));

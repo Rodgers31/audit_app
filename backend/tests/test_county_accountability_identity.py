@@ -96,6 +96,42 @@ def test_county_audit_and_score_share_stored_amount_scope(client, db_session, se
         assert audit["total_amount_involved_reason"] == "no_amounts_recorded"
 
 
+def test_bulk_comparison_uses_the_same_score_and_excludes_different_periods(client, db_session, seed_country):
+    nairobi = _county(db_session, seed_country, "Nairobi", "ranked-nairobi")
+    mombasa = _county(db_session, seed_country, "Mombasa", "ranked-mombasa")
+    kilifi = _county(db_session, seed_country, "Kilifi", "ranked-kilifi")
+    kwale = _county(db_session, seed_country, "Kwale", "older-kwale")
+    _finding(db_session, seed_country, nairobi, "FY2024/25", 100)
+    current = db_session.query(Audit).filter_by(entity_id=nairobi.id).one()
+    for entity, severity in [(mombasa, Severity.WARNING), (kilifi, Severity.CRITICAL)]:
+        db_session.add(Audit(
+            entity_id=entity.id, period_id=current.period_id, source_document_id=current.source_document_id,
+            finding_text=f"{entity.canonical_name} test finding", severity=severity,
+            page_ref="p. 7", audit_year=2024, amount=100,
+        ))
+    _finding(db_session, seed_country, kwale, "FY2023/24", 100)
+
+    result = client.get("/api/v1/counties/accountability/comparison")
+    assert result.status_code == 200, result.text
+    comparison = result.json()
+    assert comparison["county_count"] == 47
+    assert comparison["counties_ranked"] == 3
+    assert comparison["comparison_scope"]["audit_periods"] == ["FY2024/25"]
+    ranked = [row for row in comparison["counties"] if row["rank"] is not None]
+    assert [(row["county_code"], row["rank"]) for row in ranked] == [("001", 1), ("047", 1), ("003", 3)]
+    for row in ranked:
+        response = client.get(f"/api/v1/counties/code:{row['county_code']}/accountability")
+        assert response.status_code == 200, response.text
+        detail = response.json()
+        assert row["score"] == detail["accountability_score"]
+        assert row["grade"] == detail["accountability_grade"]
+        assert row["audit_periods"] == detail["flagged_periods"]
+    by_code = {row["county_code"]: row for row in comparison["counties"]}
+    assert by_code["002"]["exclusion_reason"] == "different_evidence_scope"
+    assert by_code["002"]["rank"] is None
+    assert by_code["004"]["exclusion_reason"] == "county_identity_unavailable"
+
+
 @pytest.mark.parametrize("endpoint", ["accountability", "summary"])
 def test_foreign_namesake_and_wrong_type_never_supply_kenyan_scorecard(
     client,

@@ -44,7 +44,7 @@ test('stores canonical county identity for aliases and preserves the last valid 
   await expect(countyHeading(page)).toHaveText("Murang'a County");
   await expect.poll(() => preference(page)).toBe('Murang%27a');
   await page.goto('/counties/unknown-county');
-  await expect(page.getByText(/failed to load county/i)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'We can’t find that county' })).toBeVisible();
   expect(await preference(page)).toBe('Murang%27a');
   await page.goto('/counties');
   await expect(yourCounty(page)).toHaveAttribute('href', /\/counties\/Murang%27a(?:\?|$)/);

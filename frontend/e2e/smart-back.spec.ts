@@ -181,15 +181,18 @@ test.describe('Smart back link — counties list ↔ detail', () => {
     await expect(page.getByRole('button', { name: /^<\s*Prev$/ })).toHaveCount(0);
   });
 
-  test('returning from a fiscal-year-filtered table restores the page and table layout', async ({ page }) => {
+  test('returning to the Explorer restores the selected year, figures, page and table layout', async ({ page }) => {
     await gotoPage2OfCountiesList(page);
 
     const yearDropdown = page.getByRole('combobox', { name: 'Year', exact: true });
+    await expect(yearDropdown).toBeEnabled();
+    const defaultYear = await yearDropdown.inputValue();
     const changedPeriod = page.waitForResponse(response =>
       response.ok() && new URL(response.url()).pathname === '/api/v1/counties' &&
       new URL(response.url()).searchParams.get('fiscal_year') === 'FY2024/25');
     await yearDropdown.selectOption('FY2024/25');
     await changedPeriod;
+    expect(new URL(page.url()).searchParams.get('fy')).toBe('FY2024/25');
     await expect(countyRows(page).first()).toContainText('8.0B');
 
     const firstLink = countyRows(page)
@@ -206,7 +209,20 @@ test.describe('Smart back link — counties list ↔ detail', () => {
 
     await expect(page).toHaveURL(/\/counties\?.*p=2/, { timeout: 10_000 });
     await expect(page.getByRole('button', { name: 'Table view', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(yearDropdown).toHaveValue('FY2024/25');
+    await expect(countyRows(page).first()).toContainText('8.0B');
+
+    const invalidRequests: string[] = [];
+    page.on('request', request => {
+      const url = new URL(request.url());
+      if (url.pathname === '/api/v1/counties' && url.searchParams.get('fiscal_year') === 'FY1900/01') {
+        invalidRequests.push(url.href);
+      }
+    });
+    await page.goto('/counties?layout=table&fy=FY1900%2F01');
+    await expect(yearDropdown).toHaveValue(defaultYear);
     await expect(countyRows(page).first()).toBeVisible();
+    expect(invalidRequests).toEqual([]);
   });
 });
 

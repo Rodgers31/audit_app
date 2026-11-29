@@ -2,6 +2,7 @@
 
 import styles from '../../CountyExperience.module.css';
 import { AuditStatusSignal, gradeSignal, SignalMark } from '../../CountySignals';
+import { CountyScoreStanding } from '../../CountyAuditRecord';
 
 /**
  * AccountabilityTab — editorial presentation of the county's
@@ -209,6 +210,7 @@ export default function AccountabilityTab({ data: countyData }: { data: CountyCo
               ungraded ? 'county.acct.grade_ungraded_description' : 'county.acct.grade_description'
             )}
           </p>
+          {!ungraded && data.county_code && <CountyScoreStanding scorecard={data} />}
         </div>
       </section>
 
@@ -537,16 +539,6 @@ export default function AccountabilityTab({ data: countyData }: { data: CountyCo
                     : '—'}
                 </span>
               </div>
-              {peer.region_avg_grade && (
-                <div className='flex justify-between'>
-                  <span className='text-gray-500 dark:text-neutral-muted/80'>
-                    {t('county.acct.peer.region_avg_grade')}
-                  </span>
-                  <span className='font-semibold text-gray-800 dark:text-neutral-text'>
-                    {peer.region_avg_grade}
-                  </span>
-                </div>
-              )}
             </div>
           </div>
 

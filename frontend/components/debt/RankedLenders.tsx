@@ -6,7 +6,7 @@ import { formatLenderShare, type LenderCategory } from '@/lib/debt/lenderBreakdo
 import { fmtKES } from '@/lib/utils';
 import { ChevronDown } from 'lucide-react';
 import { useId, useState } from 'react';
-import DebtComposition, { type LenderType } from './DebtComposition';
+import DebtComposition, { type CompositionSelection, type LenderType } from './DebtComposition';
 import styles from './RankedLenders.module.css';
 
 interface LenderGroup {
@@ -51,7 +51,10 @@ export default function RankedLenders({
 }) {
   const { lang, t } = useLang();
   const headingId = useId();
-  const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const [selection, setSelection] = useState<CompositionSelection | null>(null);
+  const selectPortion = (value: CompositionSelection) => {
+    setSelection(current => current?.kind === value.kind && current.id === value.id ? null : value);
+  };
   const exact = new Intl.NumberFormat(lang === 'sw' ? 'sw-KE' : 'en-KE', { maximumFractionDigits: 2 });
   const formatExact = (amount: number) => `KES ${exact.format(amount)}`;
 
@@ -87,16 +90,18 @@ export default function RankedLenders({
   }
 
   return (
-    <section className='min-w-0 space-y-3' aria-labelledby={headingId}>
+    <section className='min-w-0 space-y-3' aria-labelledby={headingId}
+      onKeyDown={event => { if (event.key === 'Escape') setSelection(null); }}>
       <h2 id={headingId} className='font-display text-2xl font-bold sm:text-3xl'>{t('debt.lenders.title')}</h2>
       {!largest ? <p className='text-sm text-neutral-muted'>{t('debt.lenders.empty')}</p> : (
         <>
           <p className='text-sm text-neutral-muted'>{takeaway}</p>
           {usesPrincipal && <p className='text-sm text-neutral-muted'>{t('debt.lenders.principal_scope')}</p>}
-          <DebtComposition groups={groups} total={totalOutstanding} usesPrincipal={usesPrincipal} active={openGroup} />
+          <DebtComposition groups={groups} total={totalOutstanding} usesPrincipal={usesPrincipal}
+            selection={selection} onSelect={selectPortion} />
           <ol role='list' aria-label={t('debt.lenders.instruments')} className={styles.ranking}>
             {groups.map((group, index) => {
-              const isOpen = openGroup === group.category;
+              const isOpen = selection?.kind === 'group' && selection.id === group.category;
               const detailsId = `${headingId}-group-${index}`;
               const lenders = [...group.lenders].sort(
                 (left, right) => (right.outstanding ?? -1) - (left.outstanding ?? -1)
@@ -104,7 +109,7 @@ export default function RankedLenders({
               return (
                 <li key={group.category} data-key={group.category}>
                   <button type='button' className={styles.row} aria-expanded={isOpen} aria-controls={detailsId}
-                    onClick={() => setOpenGroup(isOpen ? null : group.category)}>
+                    onClick={() => selectPortion({ kind: 'group', id: group.category })}>
                     <span className={styles.key} aria-hidden='true' style={{ backgroundColor: group.color }}>
                       <span>{index + 1}</span>
                     </span>

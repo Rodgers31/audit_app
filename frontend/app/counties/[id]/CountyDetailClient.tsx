@@ -11,6 +11,8 @@
  */
 import PDFExportButton from '@/components/PDFExportButton';
 import WatchButton from '@/components/WatchButton';
+import MissingPage from '@/components/layout/MissingPage';
+import { isMissingCounty } from '@/lib/api/counties';
 import { useLang } from '@/lib/i18n/LangProvider';
 import type { TranslationKey } from '@/lib/i18n/messages';
 import { COUNTY_TAB_LABELS } from '@/lib/i18n/messages/countyDetail';
@@ -692,6 +694,7 @@ export default function CountyDetailClient() {
   }
 
   /* Error */
+  if (isMissingCounty(error)) return <MissingPage countyId={countyId} />;
   if (error || !data) {
     const from = searchParams.get('from');
     const backHref = from === 'transparency' ? '/transparency' : '/counties';

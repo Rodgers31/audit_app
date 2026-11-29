@@ -103,9 +103,10 @@ describe('revalidation paths: workflow and route agree (#231)', () => {
     expect(routes.filter((r) => !sent.has(r))).toEqual([]);
   });
 
-  it('revalidates a dynamic route as a page pattern, so all 47 counties refresh', async () => {
+  it('revalidates county and ministry routes as page patterns', async () => {
     await postSigned(JSON.stringify({ paths: workflowPaths() }));
     expect(revalidatePath).toHaveBeenCalledWith('/counties/[id]', 'page');
+    expect(revalidatePath).toHaveBeenCalledWith('/audits/ministry/[ministryId]', 'page');
     // Static paths go through without a type.
     expect(revalidatePath).toHaveBeenCalledWith('/debt');
   });
