@@ -1235,6 +1235,11 @@ function replaceListQuery(params: URLSearchParams): void {
   window.history.replaceState(null, '', `${current.pathname}${current.search}${current.hash}`);
 }
 
+function readExplorerYear(): string | undefined {
+  return typeof window === 'undefined' ? undefined
+    : new URLSearchParams(window.location.search).get('fy') || undefined;
+}
+
 const subscribeToNothing = () => () => {};
 
 /**
@@ -1815,8 +1820,23 @@ export default function CountyExplorerPage() {
   // figures on screen are always the same period.
   const { data: fiscalYearsMeta } = useCountyFiscalYears();
   const YEARS = fiscalYearsMeta?.years.map((y) => y.label) ?? [];
-  const [pickedYear, setPickedYear] = useState<string | undefined>(undefined);
+  const [requestedYear, setRequestedYear] = useState(() => hydrating ? undefined : readExplorerYear());
+  const pickedYear = requestedYear && YEARS.includes(requestedYear) ? requestedYear : undefined;
   const selectedYear = resolveExplorerYear(pickedYear, fiscalYearsMeta);
+  const syncYearFromUrl = useCallback(() => setRequestedYear(readExplorerYear()), []);
+  const keepYearInSync = <Suspense fallback={null}><SearchParamsChange onChange={syncYearFromUrl} /></Suspense>;
+  useEffect(() => {
+    syncYearFromUrl();
+    window.addEventListener('popstate', syncYearFromUrl);
+    return () => window.removeEventListener('popstate', syncYearFromUrl);
+  }, [syncYearFromUrl]);
+
+  function changeYear(year: string) {
+    const query = new URLSearchParams(window.location.search);
+    query.set('fy', year);
+    replaceListQuery(query);
+    setRequestedYear(year);
+  }
 
   const { data: counties, isLoading, error, refetch } = useCounties({ fiscalYear: pickedYear });
 
@@ -2041,6 +2061,7 @@ export default function CountyExplorerPage() {
   if (isLoading || error || !counties) {
     return (
       <div className={styles.explorer}>
+        {keepYearInSync}
         <div className={styles.container}>
           <header className={styles.explorerHeader}>
             <div>
@@ -2083,6 +2104,7 @@ export default function CountyExplorerPage() {
 
   return (
     <div className={`${styles.explorer} ${unpaidBillsStyles.explorer}`}>
+      {keepYearInSync}
       <div className={styles.container}>
         <header className={styles.explorerHeader}>
           <div>
@@ -2102,9 +2124,9 @@ export default function CountyExplorerPage() {
               aria-hidden={YEARS.length === 0 ? true : undefined}>
               <span>{t(unpaidBills ? 'counties.unpaid_bills.budget_year' : 'counties.header.year')}</span>
               <select
-                disabled={YEARS.length === 0}
+                disabled={hydrating || YEARS.length === 0}
                 value={selectedYear ?? ''}
-                onChange={(e) => setPickedYear(e.target.value)}>
+                onChange={(e) => changeYear(e.target.value)}>
                 {YEARS.map((y) => (
                   <option key={y} value={y}>
                     {y}
