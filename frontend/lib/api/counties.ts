@@ -5,6 +5,7 @@ import { isAxiosError } from 'axios';
  */
 import {
   AccountabilityScorecard,
+  CountyAccountabilityComparison,
   BudgetSource,
   County,
   CountyComprehensive,
@@ -375,3 +376,11 @@ export const getCountyAccountability = async (id: string, signal?: AbortSignal):
   );
   return response.data;
 };
+
+export async function getCountyAccountabilityComparison(signal?: AbortSignal): Promise<CountyAccountabilityComparison> {
+  const response = await apiGet<CountyAccountabilityComparison>(
+    apiClient, COUNTIES_ENDPOINTS.ACCOUNTABILITY_COMPARISON, signal,
+  );
+  if (!Array.isArray(response.data?.counties)) throw new Error('Missing county comparison records');
+  return response.data;
+}

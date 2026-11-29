@@ -470,6 +470,7 @@ export interface GradeFactor {
 export interface AccountabilityScorecard {
   county_id: string;
   county_name: string;
+  county_code?: string | null;
   audit_opinion_history: Array<{ year: number; opinion: string }>;
   /** Per-year audit findings severity score (0-100, higher = fewer/less-severe findings).
    * Used for the hero AUDIT trend sparkline. Separate from opinion_history so we
@@ -524,6 +525,30 @@ export interface AccountabilityScorecard {
     population_bracket: string | null;
     population_bracket_avg: number | null;
   };
+}
+
+export interface CountyAccountabilityStanding {
+  county_code: string;
+  county_name: string;
+  grade: string | null;
+  score: number | null;
+  audit_periods: string[];
+  budget_period: string | null;
+  rank: number | null;
+  exclusion_reason: string | null;
+}
+
+export interface CountyAccountabilityComparison {
+  comparison_scope: {
+    audit_periods: string[];
+    opinion_years: number[];
+    budget_period: string | null;
+    includes_absorption: boolean;
+    includes_flagged_share: boolean;
+  } | null;
+  counties_ranked: number;
+  county_count: number;
+  counties: CountyAccountabilityStanding[];
 }
 
 export interface AuditAmountCoverage {
