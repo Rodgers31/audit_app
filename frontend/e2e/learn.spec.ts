@@ -27,6 +27,17 @@ async function glossary(page: Page) {
   await page.goto('/learn/glossary');
   await expect(page.getByRole('searchbox', { name: 'Search glossary' })).toBeVisible();
 }
+
+test('a glossary reference opens its exact Constitution article', async ({ page }) => {
+  await glossary(page);
+  await page.getByRole('searchbox', { name: 'Search glossary' }).fill('National Debt');
+  await page.getByRole('button', { name: 'National Debt', exact: true }).click();
+  const article = page.getByRole('link', { name: 'Article 214 — Public debt' });
+  await expect(article).toHaveAttribute('href', '/learn?article=214');
+  await article.press('Enter');
+  await expect(page.getByRole('region', { name: 'Constitution of Kenya reader' })
+    .getByRole('heading', { name: 'Public debt', exact: true })).toBeVisible();
+});
 async function quiz(page: Page) {
   await page.goto('/learn/quiz');
   const finance = page.getByRole('button', { name: /Public finance/i });

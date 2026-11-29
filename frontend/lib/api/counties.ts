@@ -1,4 +1,5 @@
 import type { BorrowingCoverage } from '@/lib/countyBorrowingCoverage';
+import { isAxiosError } from 'axios';
 /**
  * Counties API service
  */
@@ -359,6 +360,11 @@ export const getCountyComprehensive = async (
   assertCountyIdentity(response.data);
   return response.data;
 };
+
+export function isMissingCounty(error: unknown): boolean {
+  return isAxiosError<{ detail?: unknown }>(error) &&
+    error.response?.status === 404 && error.response.data?.detail === 'County not found';
+}
 
 // Get county accountability scorecard
 export const getCountyAccountability = async (id: string, signal?: AbortSignal): Promise<AccountabilityScorecard> => {

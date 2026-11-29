@@ -60,6 +60,13 @@ test('home county panel keeps a reported zero balance visible', () => {
   expect(screen.getAllByRole('note').map(node => node.textContent).join(' ')).toContain('dated zero');
 });
 
+test('home county panel uses the county detail’s whole-point health score', () => {
+  const county = { id: '030', name: 'Baringo', financial_health_score: 63.6,
+    auditStatus: 'pending', population: null } as County;
+  render(<LangProvider><CountyDetailsPanel county={county} /></LangProvider>);
+  expect(screen.getByText('64', { exact: true })).toHaveTextContent('64/100');
+});
+
 test('checked source dates distinguish the reporting period from the scope review', () => {
   render(<LangProvider><CountyBorrowingNote balance={null} coverage={{
     status: 'not_reported_in_checked_source', complete_liability_coverage: false,

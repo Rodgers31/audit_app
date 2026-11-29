@@ -196,7 +196,7 @@ export default function CountyDetailsPanel({ county, className = '' }: CountyDet
                   <span className='text-[11px] text-gray-500 dark:text-neutral-muted/80 font-medium'>{t('home.county_panel.financial_health')}</span>
                   <span
                     className={`text-base font-bold tabular-nums ${healthColor(county.financial_health_score ?? null)}`}>
-                    {county.financial_health_score ?? '—'}
+                    {county.financial_health_score?.toFixed(0) ?? '—'}
                     {county.financial_health_score != null && (
                       <span className='text-[11px] font-normal text-gray-400 dark:text-neutral-muted/80'>/100</span>
                     )}
