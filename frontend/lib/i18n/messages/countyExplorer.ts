@@ -1,6 +1,14 @@
 import type { Translation } from '../messages';
 
 export const COUNTY_EXPLORER_MESSAGES = {
+  'counties.finding_severity.filter': { en: 'Audit finding severity', sw: 'Uzito wa matokeo ya ukaguzi', plain: 'How serious are the audit findings?' },
+  'counties.finding_severity.notes': { en: 'Notes only', sw: 'Maelezo tu', plain: 'Notes only' },
+  'counties.finding_severity.warnings': { en: 'Warnings', sw: 'Maonyo', plain: 'Warnings' },
+  'counties.finding_severity.serious': { en: 'Serious findings', sw: 'Matokeo mazito', plain: 'Serious findings' },
+  'counties.finding_severity.unavailable': { en: 'Finding severity unavailable', sw: 'Uzito wa matokeo haupatikani', plain: 'No rating for the findings' },
+  'counties.finding_severity.summary_title': { en: 'County audit findings', sw: 'Matokeo ya ukaguzi wa kaunti', plain: 'County audit findings' },
+  'counties.finding_severity.summary': { en: 'County breakdown · {serious} with serious findings, {warning} with warnings and {notes} with notes only.', sw: 'Mgawanyo wa kaunti · {serious} zina matokeo mazito, {warning} zina maonyo na {notes} zina maelezo tu.', plain: 'Of the counties with a rating, {serious} had serious findings, {warning} had warnings and {notes} had notes only.' },
+  'counties.finding_severity.scope': { en: 'Each county is grouped by its most serious finding in the latest published county executive audit period.', sw: 'Kila kaunti hupangwa kwa uzito wa matokeo ya kipindi cha hivi karibuni cha ukaguzi wa serikali ya kaunti kilichochapishwa.', plain: 'For each county, we use the most serious finding from its latest available county executive audit period.' },
   'counties.desktop.table_view': { en: 'Table view', sw: 'Mwonekano wa jedwali', plain: 'Table view' },
   'counties.desktop.table_area': { en: 'Sortable county table', sw: 'Jedwali la kupanga kaunti', plain: 'Sortable county table' },
   'counties.desktop.county_name': { en: '{county} County', sw: 'Kaunti ya {county}', plain: '{county} County' },
