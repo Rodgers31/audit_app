@@ -18,7 +18,7 @@ import httpx
 import pytest
 
 from seeding.config import SeedingSettings
-from seeding.http_client import SeedingHttpClient
+from seeding.http_client import PdfDownloadError, SeedingHttpClient
 
 FIXTURES = pathlib.Path(__file__).parent / "fixtures" / "cob_cbirr"
 LISTING = (FIXTURES / "listing_2026-09-26.html").read_text(encoding="utf-8")
@@ -49,6 +49,40 @@ def settings(tmp_path) -> SeedingSettings:
 def _client(settings, handler) -> SeedingHttpClient:
     inner = httpx.Client(transport=httpx.MockTransport(handler), headers=settings.default_headers)
     return SeedingHttpClient(settings, cache=None, client=inner)
+
+
+@pytest.mark.parametrize("primary_status", [200, 503])
+def test_county_readers_find_the_same_edition_on_the_dedicated_alternate(settings, monkeypatch, primary_status):
+    from seeding import cob_cbirr
+    from seeding.domains.counties_budget.fetcher import _discover_latest_county_birr_via_html
+    from seeding.domains.pending_bills import fetcher as payables
+
+    def serve(request):
+        url = str(request.url)
+        if url == settings.counties_budget_cob_reports_url:
+            return httpx.Response(primary_status, text="<html><title>Under maintenance</title></html>")
+        assert url == cob_cbirr.REPORTS_LISTING_URL
+        return httpx.Response(200, text=LISTING)
+
+    def stop_before_download(client, url, settings):
+        assert url == EDITION_URL
+        raise PdfDownloadError("Fixture ends at the document acquisition boundary")
+
+    monkeypatch.setattr(cob_cbirr, "download_cbirr", stop_before_download)
+    with _client(settings, serve) as client:
+        catalogue, editions = cob_cbirr.list_cbirr_editions(client, settings)
+        assert catalogue == cob_cbirr.REPORTS_LISTING_URL
+        assert editions[0].url == EDITION_URL
+        assert _discover_latest_county_birr_via_html(client, settings) == EDITION_URL
+        with pytest.raises(payables.CountyPayablesUnavailable, match="Fixture ends at the document acquisition boundary"):
+            payables.fetch_county_payables_payload(client, settings)
+
+
+def test_stalled_projects_receives_an_empty_inventory_when_both_catalogues_lack_editions(settings):
+    from seeding.cob_cbirr import REPORTS_LISTING_URL, list_cbirr_editions
+
+    with _client(settings, lambda request: httpx.Response(200, text="<html>Maintenance</html>")) as client:
+        assert list_cbirr_editions(client, settings) == (REPORTS_LISTING_URL, [])
 
 
 class _Server:

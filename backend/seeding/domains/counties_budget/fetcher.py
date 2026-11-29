@@ -20,6 +20,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from ...cob_cbirr import REPORTS_LISTING_URL, county_report_urls, parse_listing
 from ...cob_discovery import discover_latest_cob_pdf_url
 from ...config import SeedingSettings
 from ...http_client import SeedingHttpClient
@@ -55,9 +56,8 @@ def _birr_amount_to_kes(value: float) -> float:
 # COB migrated from /reports/ to /publications/ paths (2025). Order is
 # significant — the consolidated page publishes the single "all counties"
 # BIRR PDF that covers sectoral + aggregate breakdowns in one artefact,
-# so we try that first. /county-reports/ hosts per-county PDFs (harder
-# to aggregate), and the legacy /reports/ path only survives as a redirect
-# for old search hits.
+# so we try that first. The dedicated official reports catalogue comes before
+# the remaining per-county and legacy discovery paths.
 _COB_COUNTY_BIRR_URLS = [
     "https://cob.go.ke/publications/consolidated-county-budget-implementation-review-reports/",
     "https://cob.go.ke/publications/county-reports/",
@@ -478,17 +478,11 @@ def _discover_latest_county_birr_via_html(
     Uses browser-shaped Accept / User-Agent headers so the CDN does not
     reject us with HTTP 415 the way the default `Accept: */*` triggers.
     """
-    candidate_urls: List[str] = []
-    configured = getattr(settings, "counties_budget_cob_reports_url", None)
-    if configured:
-        candidate_urls.append(configured)
+    candidate_urls = county_report_urls(
+        getattr(settings, "counties_budget_cob_reports_url", None), *_COB_COUNTY_BIRR_URLS,
+    )
     reach_errors: List[Tuple[str, str]] = []
-    for url in _COB_COUNTY_BIRR_URLS:
-        if url not in candidate_urls:
-            candidate_urls.append(url)
-
-    html: Optional[str] = None
-    page_url = candidate_urls[0] if candidate_urls else ""
+    received_listing = False
     for url in candidate_urls:
         try:
             logger.info("Fetching COB county BIRR reports page: %s", url)
@@ -500,14 +494,24 @@ def _discover_latest_county_birr_via_html(
                 headers=_COB_HTML_HEADERS,
                 timeout=60.0,
             )
-            html = response.text
-            page_url = url
-            break
         except Exception as exc:
             reach_errors.append((url, f"{type(exc).__name__}: {exc}"))
             logger.warning("COB county page unavailable at %s: %s", url, exc)
+            continue
+        if not response.text:
+            continue
+        received_listing = True
+        if url == REPORTS_LISTING_URL:
+            editions = parse_listing(response.text)
+            if editions:
+                return editions[0].url
+        else:
+            pdf_url = _discover_latest_county_birr_pdf(response.text, url)
+            if pdf_url:
+                return pdf_url
+        logger.warning("No county BIRR PDF link found on COB reports page %s", url)
 
-    if not html:
+    if not received_listing:
         # NOT a parser problem. On the 2026-09-04 nightly every COB URL failed
         # with "[SSL: CERTIFICATE_VERIFY_FAILED] certificate has expired", the
         # parser never ran, and the run still recorded
@@ -519,11 +523,7 @@ def _discover_latest_county_birr_via_html(
         )
         raise CobSourceUnreachable(detail)
 
-    pdf_url = _discover_latest_county_birr_pdf(html, page_url)
-    if not pdf_url:
-        logger.warning("No county BIRR PDF link found on COB reports page")
-        return None
-    return pdf_url
+    return None
 
 
 _COUNTY_BIRR_KEYWORDS = (
