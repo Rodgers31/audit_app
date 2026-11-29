@@ -79,7 +79,7 @@ const KEEP_LEARNING: {
     eyebrow: 'Reference',
     title: 'Plain-English glossary',
     description:
-      'Every budget, audit and finance term, translated into language that actually makes sense.',
+      'Plain-English explanations of common budget, audit and public finance terms.',
     icon: Library,
     accent:
       'from-gov-sage/15 via-white to-gov-cream dark:from-gov-sage/[0.22] dark:via-surface-base dark:to-surface-elevated',

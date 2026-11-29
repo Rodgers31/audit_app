@@ -38,6 +38,15 @@ test('a glossary reference opens its exact Constitution article', async ({ page 
   await expect(page.getByRole('region', { name: 'Constitution of Kenya reader' })
     .getByRole('heading', { name: 'Public debt', exact: true })).toBeVisible();
 });
+
+test('the Article 206 summary explains both the receipts exceptions and approvals', async ({ page }) => {
+  await page.goto('/learn?article=206');
+  const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });
+  await expect(reader.getByRole('heading', { name: 'Consolidated Fund and other public funds' })).toBeVisible();
+  await expect(reader.getByText(/direct some receipts to a separate public fund/)).toBeVisible();
+  await expect(reader.getByText(/Controller of Budget’s approval.*Articles 222 or 223/)).toBeVisible();
+  await expect(page.getByText('Plain-English explanations of common budget, audit and public finance terms.')).toBeVisible();
+});
 async function quiz(page: Page) {
   await page.goto('/learn/quiz');
   const finance = page.getByRole('button', { name: /Public finance/i });
