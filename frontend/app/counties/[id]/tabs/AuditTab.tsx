@@ -97,6 +97,9 @@ export default function AuditTab({ data }: { data: CountyComprehensive }) {
           <div className='text-[11px] text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
             {t('county.audit.kpi_money_questioned')}
           </div>
+          {(audit.period_labels?.length ?? 0) > 0 && (
+            <p className='mt-1 text-xs text-neutral-muted'>{audit.period_labels?.join(', ')}</p>
+          )}
           {audit.amount_coverage?.status === 'partial' && (
             <p className='mt-1 text-xs text-neutral-muted'>
               {t('county.audit.amount_coverage')

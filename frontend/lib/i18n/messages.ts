@@ -1440,7 +1440,7 @@ export const MESSAGES = {
     plain: 'The Auditor-General checks how your county spends public money. The total adds up the amounts recorded for the findings below. The findings do not tell us whether a problem has been fixed.',
   },
   'county.audit.kpi_total_findings': { en: 'Total Findings', sw: 'Jumla ya Matokeo', plain: 'Total Findings' },
-  'county.audit.kpi_money_questioned': { en: 'Total Money Questioned', sw: 'Jumla ya Pesa Inayohojiwa', plain: 'Money Questioned' },
+  'county.audit.kpi_money_questioned': { en: 'Amounts stated in findings', sw: 'Kiasi kilichotajwa katika matokeo', plain: 'Amounts in findings' },
   'county.audit.kpi_critical_issues': { en: 'Critical Issues', sw: 'Matatizo Muhimu Sana', plain: 'Serious Issues' },
   'county.audit.kpi_resolved': { en: 'Resolved', sw: 'Yaliyoshughulikiwa', plain: 'Fixed' },
   'county.audit.findings_by_category': { en: 'Findings by category', sw: 'Matokeo kwa kategoria', plain: 'Findings by type' },
@@ -1545,7 +1545,16 @@ export const MESSAGES = {
 
   // Accountability key metrics
   'county.acct.kpi.total_flagged': { en: 'Total Flagged', sw: 'Jumla Iliyogunduliwa', plain: 'Total Flagged' },
-  'county.acct.kpi.pct_of_budget': { en: 'of budget', sw: 'ya bajeti', plain: 'of budget' },
+  'county.acct.kpi.period_budget_share': {
+    en: '{period} findings: {share} of the {budget} allocation for that period',
+    sw: 'Matokeo ya {period}: {share} ya mgao wa {budget} kwa kipindi hicho',
+    plain: '{period} findings: {share} of the {budget} planned for that period',
+  },
+  'county.acct.kpi.findings_withheld': {
+    en: 'Some findings did not meet publication requirements',
+    sw: 'Baadhi ya matokeo hayakutimiza masharti ya kuchapishwa',
+    plain: 'Some findings did not meet the rules for publication',
+  },
   'county.acct.kpi.audit_findings': { en: 'Audit Findings', sw: 'Matokeo ya Ukaguzi', plain: 'Audit Findings' },
   'county.acct.kpi.critical_lower': { en: 'critical', sw: 'muhimu', plain: 'serious' },
   'county.acct.kpi.warning_lower': { en: 'warning', sw: 'onyo', plain: 'warning' },

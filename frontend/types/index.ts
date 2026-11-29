@@ -257,6 +257,7 @@ export interface CountyComprehensive {
      *  removed (review, PR #135). */
     total_amount_involved: number | null;
     amount_coverage?: AuditAmountCoverage;
+    period_labels?: string[];
     by_severity: Record<string, number>;
     findings: AuditFinding[];
   };
@@ -499,8 +500,12 @@ export interface AccountabilityScorecard {
   unresolved_findings_count: number | null;
   unresolved_findings_count_reason?: 'resolution_status_not_published' | null;
   absorption_rate: number | null;
-  /** Total flagged amount as % of current-FY budget. */
+  /** Recorded amounts in matching-period findings as a share of that period's budget. */
   flagged_pct_of_budget?: number | null;
+  flagged_periods?: string[];
+  flagged_budget_period?: string | null;
+  budget_period?: string | null;
+  budget_allocation?: number | null;
   /** null when there is no publishable finding to grade — NOT 'F'. */
   accountability_grade: string | null; // A/B/C/D/F
   /** Derived from a 100-point scale: A≥85, B≥70, C≥55, D≥40, else F. */

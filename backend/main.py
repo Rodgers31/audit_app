@@ -4331,6 +4331,7 @@ async def get_county_comprehensive(
             # rows must never render as OAG findings)
             audit_candidates = (
                 db.query(DBAudit)
+                .options(joinedload(DBAudit.period))
                 .filter(publishable_audit_criterion(), DBAudit.entity_id == entity.id)
                 .order_by(DBAudit.created_at.desc())
                 .all()
@@ -4816,6 +4817,7 @@ async def get_county_comprehensive(
                         amount_coverage["reason"] if total_audit_amount is None else None
                     ),
                     "amount_coverage": amount_coverage,
+                    "period_labels": _audit_period_labels(audits),
                     "by_severity": by_severity,
                     "findings": audit_findings,
                 },
@@ -6314,6 +6316,10 @@ async def list_county_audits(
 # ---------------------------------------------------------------------------
 
 
+def _audit_period_labels(audits) -> list[str]:
+    return sorted({audit.period.label for audit in audits if audit.period is not None})
+
+
 def _compute_accountability(db, entity, county_id: str) -> Dict[str, Any]:
     """Compute accountability scorecard for a county entity.
 
@@ -6322,6 +6328,7 @@ def _compute_accountability(db, entity, county_id: str) -> Dict[str, Any]:
     """
     eligible_rows = (
         db.query(DBAudit)
+        .options(joinedload(DBAudit.period))
         .filter(publishable_audit_criterion())
         .filter(DBAudit.entity_id == entity.id)
         .all()
@@ -6411,21 +6418,26 @@ def _compute_accountability(db, entity, county_id: str) -> Dict[str, Any]:
         1 for a in audits if a.severity and a.severity.value == "warning"
     )
 
-    # --- absorption_rate from budget data (latest FY) ---
-    budget_lines = _entity_period_budget_query(db, entity.id).all()
-    total_allocated = sum(float(b.allocated_amount or 0) for b in budget_lines)
-    total_spent = sum(float(b.actual_spent or 0) for b in budget_lines)
-    absorption_rate = (
-        round(total_spent / total_allocated, 4) if total_allocated > 0 else None
-    )
+    # Use the same published budget account as the county Budget tab.
+    from services.entity_financials import financial_summary
 
-    # Flagged amount as % of current-FY budget (signal of audit severity).
-    # None when either side is unknown — never a 0% that reads as "clean".
-    flagged_pct_of_budget = (
-        (total_flagged_amount / total_allocated * 100.0)
-        if (total_flagged_amount is not None and total_allocated > 0)
-        else None
-    )
+    budget_lines = _entity_period_budget_query(db, entity.id).all()
+    budget_period = budget_lines[0].period if budget_lines else None
+    budget_account = financial_summary(budget_lines, budget_period)
+    total_allocated = budget_account["total_allocation"]
+    execution_rate = budget_account["execution_rate"]
+    absorption_rate = round(execution_rate / 100, 4) if execution_rate is not None else None
+
+    # A multi-year total cannot be divided by one year's allocation. Keep
+    # the full total above and compare only amounts for the same period here.
+    flagged_pct_of_budget = None
+    flagged_budget_period = None
+    if budget_period and total_allocated is not None and total_allocated > 0 and budget_account["currency"] == "KES":
+        matching_audits = [audit for audit in audits if audit.period_id == budget_period.id]
+        same_period_amount, _ = audit_amount_for_rows(matching_audits)
+        if same_period_amount is not None:
+            flagged_pct_of_budget = same_period_amount / total_allocated * 100
+            flagged_budget_period = budget_period.label
 
     # --- accountability_score (0-100 point system) ---
     #
@@ -6512,14 +6524,14 @@ def _compute_accountability(db, entity, county_id: str) -> Dict[str, Any]:
             10,
             "moderate",
             f"{flagged_pct_of_budget:.1f}% of budget flagged",
-            ">10% of current-FY allocation",
+            f"Amounts in published {flagged_budget_period} findings exceed 10% of the allocation for that period",
         )
     elif flagged_pct_of_budget is not None and flagged_pct_of_budget > 5:
         _penalise(
             5,
             "minor",
             f"{flagged_pct_of_budget:.1f}% of budget flagged",
-            ">5% of current-FY allocation",
+            f"Amounts in published {flagged_budget_period} findings exceed 5% of the allocation for that period",
         )
 
     # Low absorption = wasted fiscal capacity
@@ -6824,6 +6836,10 @@ def _compute_accountability(db, entity, county_id: str) -> Dict[str, Any]:
         "audit_severity_history": audit_severity_history,
         "total_flagged_amount": total_flagged_amount,
         "total_flagged_amount_reason": total_flagged_amount_reason,
+        "flagged_periods": _audit_period_labels(audits),
+        "flagged_budget_period": flagged_budget_period,
+        "budget_period": budget_period.label if total_allocated is not None and budget_period else None,
+        "budget_allocation": total_allocated,
         "total_findings": total_findings,
         "critical_findings": critical_findings,
         "warning_findings": warning_findings,
