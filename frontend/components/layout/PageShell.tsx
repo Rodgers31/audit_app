@@ -11,6 +11,7 @@ import SectionNavigation, { type PageSection } from './SectionNavigation';
 
 const PARENTS: Readonly<Record<string, { href: string; label: TranslationKey }>> = {
   '/counties/': { href: '/counties', label: 'shell.counties' },
+  '/audits/': { href: '/audits', label: 'shell.audits' },
   '/accountability/': { href: '/audits', label: 'shell.audits' },
   '/learn/': { href: '/learn', label: 'shell.learn' },
   '/sources/': { href: '/sources', label: 'shell.sources' },
