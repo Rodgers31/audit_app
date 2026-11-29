@@ -67,7 +67,7 @@ test.describe('Error States - Empty Data', () => {
     await expect(severity).toBeEnabled();
     const filtered = page.waitForResponse(response => {
       const url = new URL(response.url());
-      return url.pathname === '/api/v1/audit/findings' && url.searchParams.get('severity') === 'Critical';
+      return url.pathname === '/api/v1/audit/findings' && url.searchParams.get('severity') === 'CRITICAL';
     });
     await severity.selectOption({ label: 'Critical' });
     const response = await filtered;
