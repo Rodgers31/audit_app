@@ -9113,12 +9113,19 @@ async def get_budget_enhanced(db: Session = Depends(get_db)):
         rev_by_fy: dict = {}
         for r in rev_rows:
             fy = r.fiscal_year
+            public = revenue_source_row(r)
+            qualifications = revenue_qualifications[r.id]
+            observation_id = r.id if (
+                public["basis"] == "published" and public["amount"] is not None
+                and qualifications["amount_billion_kes"]["status"] in ("verified", "qualified")
+            ) else None
             if fy not in rev_by_fy:
                 rev_by_fy[fy] = []
             rev_by_fy[fy].append(
                 {
-                    **revenue_source_row(r),
-                    "qualifications": revenue_qualifications[r.id],
+                    **public,
+                    "observation_id": observation_id,
+                    "qualifications": qualifications,
                 }
             )
 

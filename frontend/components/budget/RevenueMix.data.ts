@@ -2,6 +2,7 @@ import { evidenceUrl, type Qualifications } from '@/lib/evidence/qualification';
 
 export interface RevSource {
   qualifications?: Qualifications;
+  observation_id?: number | null;
   revenue_type: string;
   category?: string | null;
   amount?: number | null; // KES billions
