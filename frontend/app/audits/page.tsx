@@ -11,19 +11,13 @@
  * See #221 finding #2.
  */
 import { Metadata } from 'next';
-import { getQueryClient } from '@/lib/react-query/getQueryClient';
-import { prefetchWithTimeout } from '@/lib/react-query/prefetchWithTimeout';
-import { auditsSsrQueries } from '@/lib/react-query/auditsSsrPrefetch';
-import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
-import AuditsPageClient from './AuditsPageClient';
+import { renderAuditsDashboard } from './AuditsDashboard';
 
 export const metadata: Metadata = {
   title: 'Audit Findings — AuditGava',
   description:
     'Published Auditor-General findings available in AuditGava, with recorded audit years, recurring issues, source references and finding details.',
 };
-
-const SSR_TIMEOUT_MS = 5000;
 
 /**
  * ISR: regenerate at most once an hour, matching `/` and `/counties`.
@@ -40,21 +34,5 @@ const SSR_TIMEOUT_MS = 5000;
 export const revalidate = 3600;
 
 export default async function AuditsPage() {
-  const queryClient = getQueryClient();
-
-  try {
-    await prefetchWithTimeout(
-      queryClient,
-      Promise.allSettled(auditsSsrQueries().map((q) => queryClient.prefetchQuery(q))),
-      SSR_TIMEOUT_MS
-    );
-  } catch {
-    // Timeout or SSR error — client React Query will handle it
-  }
-
-  return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
-      <AuditsPageClient />
-    </HydrationBoundary>
-  );
+  return renderAuditsDashboard();
 }

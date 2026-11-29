@@ -17,7 +17,7 @@ test('county Audit reveals every matching finding and restores focus to new resu
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.setFixedTime(new Date(Date.now() + 2 * 60 * 60 * 1000));
   await page.route(url => url.pathname === path, route => route.fulfill({ json: {
-    ...county, audit: { ...county.audit, findings_count: 45, findings, by_severity: { warning: 45 } },
+    ...county, audit: { ...county.audit, entity_id: 101, findings_count: 45, findings, by_severity: { warning: 45 } },
     missing_funds: { ...county.missing_funds, cases: [] },
   } }));
   await page.goto('/counties/001?tab=audit');
@@ -51,4 +51,24 @@ test('county Audit reveals every matching finding and restores focus to new resu
   await expect(matching.getByRole('heading', { name: 'Audit finding 41' })).toBeFocused();
   await expect(filter).toHaveAttribute('aria-pressed', 'true');
   await expect(matching.getByRole('article', { name: 'Audit finding 2', exact: true })).toHaveCount(0);
+
+  const scopedListing = page.getByRole('link', { name: 'Open all findings for this county' });
+  await expect(scopedListing).toHaveAttribute('href', '/audits/county/101#audit-findings-heading');
+  await page.route('**/api/v1/audit/findings?*', route => {
+    const params = new URL(route.request().url()).searchParams;
+    if (params.get('county_id') !== '101') return route.continue();
+    return route.fulfill({ json: { items: [{
+      id: 8100, entity_id: 101, finding_title: 'County audit finding', finding_text: excerpt,
+      county_name: county.name, severity: 'warning', source_document_url: source,
+    }], total: 1, page: 1, limit: 20 } });
+  });
+  const scoped = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname === '/api/v1/audit/findings' && url.searchParams.get('county_id') === '101';
+  });
+  await scopedListing.press('Enter');
+  expect((await scoped).ok()).toBe(true);
+  const countyFindings = page.getByRole('region', { name: 'County findings', exact: true });
+  await expect(countyFindings.getByRole('heading', { name: 'County audit finding', exact: true })).toBeVisible();
+  await expect(countyFindings.getByRole('status')).toHaveText('Showing 1–1 of 1 findings');
 });
