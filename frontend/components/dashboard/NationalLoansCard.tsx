@@ -227,7 +227,7 @@ export default function NationalLoansCard() {
             in the year) must not look like the old manufactured zero. */}
         <p className='mt-2 text-[10px] leading-snug text-neutral-muted'>
           Rate: — where no publisher gives one. Interest: paid in the year World Bank IDS
-          reports; * modelled as balance × a published CBK rate. Hover a figure for its source.
+          reports; * modelled as balance × a published CBK rate. {t('home.loans.open_sources')}
         </p>
 
         {data.loans.length > VISIBLE && (

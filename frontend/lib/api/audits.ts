@@ -407,15 +407,19 @@ export interface FindingsListData {
   total: number;
   page: number;
   limit: number;
+  search_query?: string | null;
+  ministry_id?: number | null;
 }
 
 export interface FindingsFilters {
   county_id?: number;
+  ministry_id?: number;
   year?: number;
   query_type?: string;
   severity?: string;
   audit_opinion?: string;
   status?: string;
+  q?: string;
   page?: number;
   limit?: number;
 }
@@ -447,11 +451,13 @@ export const getRecurringFindings = async (signal?: AbortSignal): Promise<Recurr
 export const getAuditFindings = async (filters?: FindingsFilters, signal?: AbortSignal): Promise<FindingsListData> => {
   const qp: Record<string, any> = {};
   if (filters?.county_id) qp.county_id = filters.county_id;
+  if (filters?.ministry_id) qp.ministry_id = filters.ministry_id;
   if (filters?.year) qp.year = filters.year;
   if (filters?.query_type) qp.query_type = filters.query_type;
   if (filters?.severity) qp.severity = filters.severity;
   if (filters?.audit_opinion) qp.audit_opinion = filters.audit_opinion;
   if (filters?.status) qp.status = filters.status;
+  if (filters?.q) qp.q = filters.q;
   if (filters?.page) qp.page = filters.page;
   if (filters?.limit) qp.limit = filters.limit;
   const url = buildUrlWithParams(AUDITS_ENDPOINTS.DASHBOARD_FINDINGS, qp);

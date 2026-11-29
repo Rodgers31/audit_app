@@ -138,6 +138,53 @@ def clear():
     clear_all_caches()
 
 
+def test_published_executive_opinion_is_independent_of_the_finding_grade(
+    client, db_session, evidence
+):
+    counties, periods, doc = evidence
+    county = counties[0]
+    doc.url = "https://www.oagkenya.go.ke/wp-content/uploads/county-opinion-fixture.pdf"
+    signal = finding(db_session, county, periods[2026], doc, severity=Severity.CRITICAL)
+
+    def county_signal():
+        clear()
+        return next(
+            row["audit_signal"] for row in body(client, "/api/v1/counties")
+            if row["code"] == "001"
+        )
+
+    def record_opinion(row, label):
+        db_session.add(row)
+        row.audit_opinion = label
+        extraction = db_session.get(Extraction, row.extraction_id)
+        extraction.extracted_json = {**extraction.extracted_json, "opinion": label}
+        db_session.flush()
+
+    assert county_signal()["published_executive_opinion"] is None
+    # Older extracted rows carry the opinion in the exact basis heading.
+    extraction = db_session.get(Extraction, signal.extraction_id)
+    extraction.extracted_json = {
+        **extraction.extracted_json, "heading": "Basis for Qualified Opinion",
+    }
+    assembly = finding(db_session, county, periods[2026], doc, role="assemblies")
+    record_opinion(assembly, "Adverse Opinion")
+    rejected = finding(db_session, county, periods[2026], doc)
+    record_opinion(rejected, "Disclaimer of Opinion")
+    rejected.publishable = False
+    db_session.flush()
+    current = county_signal()
+    assert current["status"] == "adverse"
+    assert current["official_opinion"] is False
+    assert current["published_executive_opinion"] == {
+        "code": "qualified", "fiscal_period": "FY2025/26", "sources": [doc.url],
+    }
+
+    db_session.add(rejected)
+    rejected.publishable = True
+    db_session.flush()
+    assert county_signal()["published_executive_opinion"] is None
+
+
 def test_current_pending_matches_all_readers_and_retains_history(
     client, db_session, evidence
 ):

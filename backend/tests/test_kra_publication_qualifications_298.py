@@ -96,6 +96,34 @@ def test_partial_zero_and_missing_locator_keep_their_own_qualifications(client, 
     assert all(row["share_pct"] is None for row in rows.values())
 
 
+def test_budget_uses_the_observation_id_and_exact_evidence_preserves_withholding(client, db_session, seed_country):
+    source = _source(db_session, seed_country)
+    published = RevenueBySource(
+        id=801, fiscal_year="FY 2024/25", revenue_type="PAYE", category="tax",
+        amount_billion_kes=Decimal("10.25"), source_document_id=source.id,
+        meta={"basis": "published", "source": {"url": source.url}},
+    )
+    withheld = RevenueBySource(
+        id=802, fiscal_year="FY 2024/25", revenue_type="Other Tax Revenue", category="tax",
+        amount_billion_kes=Decimal("3.75"), source_document_id=source.id, meta={"basis": "residual"},
+    )
+    db_session.add_all([published, withheld])
+    db_session.flush()
+    budget = client.get("/api/v1/budget/enhanced").json()
+    year, = budget["revenue_by_source"]
+    rows = {row["revenue_type"]: row for row in year["sources"]}
+    assert rows["PAYE"]["observation_id"] == published.id != source.id
+    assert rows["PAYE"]["source_document_id"] == source.id
+    assert rows["Other Tax Revenue"]["observation_id"] is None
+
+    endpoint = "/api/v1/provenance/verify/revenue_by_source"
+    receipt = client.get(endpoint, params={"record_id": published.id}).json()
+    assert receipt["value"] == "KES 10.25 billion collected (PAYE · FY 2024/25)"
+    refused = client.get(endpoint, params={"record_id": withheld.id}).json()
+    assert refused["value"] is None
+    assert "Other Tax Revenue is unavailable" in refused["reason"]
+
+
 @pytest.mark.parametrize("locator", [{}, {"data_url": "https://example.invalid/captured-bundle.js"}])
 def test_missing_publisher_url_does_not_deny_recorded_version_or_date(client, db_session, seed_country, locator):
     source = _source(db_session, seed_country)

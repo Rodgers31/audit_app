@@ -338,6 +338,10 @@
   color: var(--county-paper);
   font-weight: 700;
 }
+.explorerViewToggle button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
 .explorerViewBar a,
 .perPersonSummary a {
   color: var(--county-accent);
@@ -482,6 +486,12 @@
   --county-spending-fill: #a6ada6;
   --county-spending-ink: var(--county-muted);
 }
+.explorer [data-audit-grade='A'] { --county-spending-fill: #176b49; }
+.explorer [data-audit-grade='B'] { --county-spending-fill: #619b76; }
+.explorer [data-audit-grade='C'] { --county-spending-fill: #c98a2b; }
+.explorer [data-audit-grade='D'] { --county-spending-fill: #a0602e; }
+.explorer [data-audit-grade='F'] { --county-spending-fill: #9e2f26; }
+.explorer [data-audit-grade='unranked'] { --county-spending-fill: #a6ada6; }
 .sectionHeading {
   display: flex;
   flex-wrap: wrap;

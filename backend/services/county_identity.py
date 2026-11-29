@@ -81,18 +81,26 @@ def legacy_county_route_id(name):
     return {"001": "047", "047": "001"}.get(code, code)
 
 
-def resolve_official_county_entity(db, code):
-    """Resolve an official code, never through the app's legacy URL mapping."""
+def official_county_entities(db):
+    """Map official codes to uniquely identified Kenyan county entities."""
     from models import Country, Entity, EntityType
 
-    if code not in OFFICIAL_COUNTY_CODES:
-        return None
-    matches = [
-        entity
-        for entity in db.query(Entity)
+    candidates = {}
+    entities = (
+        db.query(Entity)
         .join(Country, Entity.country_id == Country.id)
         .filter(Entity.type == EntityType.COUNTY, Country.iso_code == "KEN")
         .all()
-        if official_county_code(entity.canonical_name) == code
-    ]
-    return matches[0] if len(matches) == 1 else None
+    )
+    for entity in entities:
+        code = official_county_code(entity.canonical_name)
+        if code is not None:
+            candidates.setdefault(code, []).append(entity)
+    return {code: matches[0] for code, matches in candidates.items() if len(matches) == 1}
+
+
+def resolve_official_county_entity(db, code):
+    """Resolve an official code, never through the app's legacy URL mapping."""
+    if code not in OFFICIAL_COUNTY_CODES:
+        return None
+    return official_county_entities(db).get(code)

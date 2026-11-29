@@ -27,6 +27,26 @@ async function glossary(page: Page) {
   await page.goto('/learn/glossary');
   await expect(page.getByRole('searchbox', { name: 'Search glossary' })).toBeVisible();
 }
+
+test('a glossary reference opens its exact Constitution article', async ({ page }) => {
+  await glossary(page);
+  await page.getByRole('searchbox', { name: 'Search glossary' }).fill('National Debt');
+  await page.getByRole('button', { name: 'National Debt', exact: true }).click();
+  const article = page.getByRole('link', { name: 'Article 214 — Public debt' });
+  await expect(article).toHaveAttribute('href', '/learn?article=214');
+  await article.press('Enter');
+  await expect(page.getByRole('region', { name: 'Constitution of Kenya reader' })
+    .getByRole('heading', { name: 'Public debt', exact: true })).toBeVisible();
+});
+
+test('the Article 206 summary explains both the receipts exceptions and approvals', async ({ page }) => {
+  await page.goto('/learn?article=206');
+  const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });
+  await expect(reader.getByRole('heading', { name: 'Consolidated Fund and other public funds' })).toBeVisible();
+  await expect(reader.getByText(/direct some receipts to a separate public fund/)).toBeVisible();
+  await expect(reader.getByText(/Controller of Budget’s approval.*Articles 222 or 223/)).toBeVisible();
+  await expect(page.getByText('Plain-English explanations of common budget, audit and public finance terms.')).toBeVisible();
+});
 async function quiz(page: Page) {
   await page.goto('/learn/quiz');
   const finance = page.getByRole('button', { name: /Public finance/i });
