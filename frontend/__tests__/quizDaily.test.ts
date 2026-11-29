@@ -1,4 +1,4 @@
-import { quizArticleReferences } from '@/components/learn/quizArticleReferences';
+import { quizReferences } from '@/components/learn/quizReferences';
 import {
   DAILY_QUIZ_STORAGE_KEY, dailyQuizDay, dailyQuizQuestions, readDailyQuizScore, saveDailyQuizScore,
 } from '@/components/learn/quizDaily';
@@ -12,10 +12,11 @@ it('rotates the same three sourced questions at midnight in Kenya', () => {
   expect(after).toBe('2026-11-22');
 
   const questions = dailyQuizQuestions(before);
+  expect(questions.map(question => question.id)).toEqual(['gov-5', 'rights-1', 'const-6']);
   expect(questions).toEqual(dailyQuizQuestions(before));
   expect(questions).not.toEqual(dailyQuizQuestions(after));
   expect(new Set(questions.map(question => question.id)).size).toBe(3);
-  expect(questions.every(question => quizArticleReferences.has(question.id))).toBe(true);
+  expect(questions.every(question => quizReferences.has(question.id))).toBe(true);
 });
 
 it('stores only the current day and completed score', () => {

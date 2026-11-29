@@ -4,6 +4,7 @@ import QuizGame from '@/components/learn/QuizGame';
 import { DAILY_QUIZ_STORAGE_KEY, dailyQuizDay, dailyQuizQuestions } from '@/components/learn/quizDaily';
 import type { QuizDebtQuestion } from '@/components/learn/quizDebtQuestion';
 import { getAllQuestions } from '@/data/quizData';
+import { quizReferences } from '@/components/learn/quizReferences';
 import { LangProvider } from '@/lib/i18n/LangProvider';
 
 jest.mock('next/navigation', () => ({
@@ -37,7 +38,9 @@ it('retains the question count, marks one answer, and restores the category focu
   fireEvent.click(option);
   fireEvent.click(option);
   expect(within(round).getByRole('heading', { name: 'Correct.' })).toHaveFocus();
-  expect(within(round).queryByRole('link')).not.toBeInTheDocument();
+  expect(within(round).getByRole('link', { name: /Kenya Revenue Authority.*Mandate/ })).toHaveAttribute(
+    'href', 'https://www.kra.go.ke/about-kra?lang=en',
+  );
 
   fireEvent.click(within(round).getByRole('button', { name: 'Next question' }));
   expect(within(round).getByRole('progressbar')).toHaveAttribute('aria-valuetext', '2 of 6');
@@ -46,6 +49,14 @@ it('retains the question count, marks one answer, and restores the category focu
   fireEvent.click(within(round).getByRole('button', { name: 'Quit quiz' }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: /Public Finance/i })).toHaveFocus();
+});
+
+it('provides a source for every permanent question', () => {
+  const questions = getAllQuestions();
+  expect(Array.from(quizReferences.keys()).sort()).toEqual(questions.map(({ id }) => id).sort());
+  for (const question of questions) {
+    expect(quizReferences.get(question.id)?.length).toBeGreaterThan(0);
+  }
 });
 
 it('uses Kiswahili for the controls and preserves the English source text', () => {

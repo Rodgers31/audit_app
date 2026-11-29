@@ -59,16 +59,16 @@ export const quizCategories: QuizCategory[] = [
       {
         id: 'const-3',
         question:
-          'What percentage of votes was required to pass the 2010 Constitution in the referendum?',
+          'What share of votes must support an amendment that goes to a referendum under Article 255?',
         options: [
-          '50% + 1',
+          'A simple majority',
           'Two-thirds majority',
           '75% majority',
-          'Simple majority in 5 of 8 provinces',
+          'A majority in every county',
         ],
         correctIndex: 0,
         explanation:
-          'A simple majority (50% + 1) was required. The Constitution was approved by 67% of voters.',
+          'Article 255(2) requires a simple majority of citizens voting. It also requires turnout of at least 20% of registered voters in each of at least half the counties.',
         difficulty: 'medium',
       },
       {
@@ -77,7 +77,7 @@ export const quizCategories: QuizCategory[] = [
         options: ['Chapter 2', 'Chapter 4', 'Chapter 6', 'Chapter 10'],
         correctIndex: 1,
         explanation:
-          'Chapter 4 is the Bill of Rights (Articles 19-59), one of the most progressive in Africa, covering civil, political, economic, social, and cultural rights.',
+          'Chapter 4 is the Bill of Rights. It runs from Article 19 through Article 59 and covers civil, political, economic, social and cultural rights.',
         difficulty: 'hard',
       },
       {
@@ -127,7 +127,7 @@ export const quizCategories: QuizCategory[] = [
       },
       {
         id: 'gov-2',
-        question: 'How many members does the National Assembly have?',
+        question: 'Including the Speaker, how many members does the Constitution provide for in the National Assembly?',
         options: ['290', '349', '350', '416'],
         correctIndex: 2,
         explanation:
@@ -136,7 +136,7 @@ export const quizCategories: QuizCategory[] = [
       },
       {
         id: 'gov-3',
-        question: 'How many members does the Senate have?',
+        question: 'Including the Speaker, how many members does the Constitution provide for in the Senate?',
         options: ['47', '67', '68', '97'],
         correctIndex: 2,
         explanation:
@@ -169,11 +169,11 @@ export const quizCategories: QuizCategory[] = [
       {
         id: 'gov-6',
         question:
-          'Which body has the power to remove the President from office through impeachment?',
+          'Which house votes on the charges at the final stage of presidential impeachment?',
         options: ['Supreme Court', 'Senate', 'National Assembly', 'Both Houses of Parliament'],
-        correctIndex: 3,
+        correctIndex: 1,
         explanation:
-          'Article 145: Impeachment is initiated by the National Assembly (by at least a third), then tried by the Senate which needs a two-thirds vote to remove.',
+          'The National Assembly initiates the process. Under Article 145, the President ceases to hold office if at least two-thirds of all senators vote to uphold any charge.',
         difficulty: 'hard',
       },
     ],
@@ -205,7 +205,7 @@ export const quizCategories: QuizCategory[] = [
         options: ['10%', '15%', '20%', '25%'],
         correctIndex: 1,
         explanation:
-          'Article 203(2) states that county governments collectively receive not less than 15% of all revenue collected by the national government.',
+          'Article 203 sets the minimum equitable share for counties at 15%. The calculation uses the most recent audited revenue accounts that the National Assembly has approved.',
         difficulty: 'medium',
       },
       {
@@ -234,7 +234,7 @@ export const quizCategories: QuizCategory[] = [
       },
       {
         id: 'dev-5',
-        question: 'What fund was established to provide extra resources to marginalized counties?',
+        question: 'Which fund helps provide basic services in marginalised areas?',
         options: [
           'County Emergency Fund',
           'Equalisation Fund',
@@ -243,7 +243,7 @@ export const quizCategories: QuizCategory[] = [
         ],
         correctIndex: 1,
         explanation:
-          'Article 204 establishes the Equalisation Fund (0.5% of revenue) for basic services in marginalized areas identified by the CRA.',
+          'Article 204 sets aside 0.5% of national revenue for the Equalisation Fund. It helps bring basic services in marginalised areas closer to the level in the rest of the country.',
         difficulty: 'hard',
       },
       {
@@ -252,7 +252,7 @@ export const quizCategories: QuizCategory[] = [
         options: ['County Commissioner', 'Governor', 'Senator', 'Speaker of the county assembly'],
         correctIndex: 1,
         explanation:
-          'Article 179: The county executive committee consists of the county governor, deputy governor, and members appointed by the governor.',
+          'Article 179 makes the governor the county’s chief executive. The governor and deputy governor serve on the county executive committee.',
         difficulty: 'easy',
       },
     ],
@@ -308,16 +308,16 @@ export const quizCategories: QuizCategory[] = [
         ],
         correctIndex: 1,
         explanation:
-          "VAT (Value Added Tax) is an indirect consumption tax charged at 16% on most goods and services in Kenya. It's paid by the final consumer.",
+          'VAT is an indirect tax on taxable goods and services. The person who consumes them generally bears the tax.',
         difficulty: 'easy',
       },
       {
         id: 'fin-4',
-        question: "Approximately what percentage of Kenya's GDP is the national debt?",
-        options: ['About 30%', 'About 50%', 'About 70%', 'About 90%'],
+        question: 'What does the debt-to-GDP ratio compare?',
+        options: ['Tax revenue and imports', 'Interest and exports', 'Public debt and the size of the economy', 'Spending and population'],
         correctIndex: 2,
         explanation:
-          "Kenya's debt-to-GDP ratio has been around 65-70%, exceeding the East African Community convergence criterion of 50%.",
+          'The ratio shows debt as a percentage of gross domestic product. The IMF publishes a Kenya series using its general government gross debt measure.',
         difficulty: 'medium',
       },
       {
@@ -339,13 +339,13 @@ export const quizCategories: QuizCategory[] = [
         question: 'What is the Consolidated Fund?',
         options: [
           'A private investment fund',
-          'The main government revenue account into which all taxes are paid',
+          'The main fund for money the national government raises or receives',
           'A county emergency fund',
           'The pension fund for civil servants',
         ],
         correctIndex: 1,
         explanation:
-          'Article 206: The Consolidated Fund receives all money raised or received by the national government (except where an Act of Parliament provides otherwise).',
+          'Article 206 directs national government receipts into the Consolidated Fund, with exceptions for money that an Act earmarks for another fund or allows an agency to retain for its expenses.',
         difficulty: 'hard',
       },
     ],
@@ -377,7 +377,7 @@ export const quizCategories: QuizCategory[] = [
         options: ['16', '18', '21', '25'],
         correctIndex: 1,
         explanation:
-          'Article 83(1): A citizen who has attained the age of 18 years is entitled to be registered as a voter.',
+          'The minimum age is 18. Article 83 sets the voter registration conditions, and Article 260 defines an adult as someone who has reached 18.',
         difficulty: 'easy',
       },
       {
@@ -392,7 +392,7 @@ export const quizCategories: QuizCategory[] = [
         ],
         correctIndex: 2,
         explanation:
-          'Article 27(8) establishes the two-thirds gender rule, requiring both genders to be represented at all levels of elective and appointive bodies.',
+          'Article 27(8) requires the State to take measures so that no more than two-thirds of members of elective or appointive bodies are of the same gender.',
         difficulty: 'medium',
       },
       {
@@ -457,7 +457,7 @@ export const quizCategories: QuizCategory[] = [
         ],
         correctIndex: 1,
         explanation:
-          'Chapter 6 sets ethical standards for state officers: no conflict of interest, full financial disclosure, no bank accounts outside Kenya, and servant leadership.',
+          'Chapter 6 sets standards for State officers. Article 73 describes public office as a public trust and sets out the principles of leadership and integrity.',
         difficulty: 'medium',
       },
       {
@@ -477,11 +477,11 @@ export const quizCategories: QuizCategory[] = [
       {
         id: 'acc-3',
         question:
-          'Citizens can recall their Member of Parliament if they are dissatisfied. What percentage of registered voters must petition for recall?',
-        options: ['10%', '20%', '30%', '50%'],
+          'Under Article 104, what sets the grounds and procedure for recalling a Member of Parliament?',
+        options: ['A party manifesto', 'A Cabinet decision', 'Legislation enacted by Parliament', 'A county assembly motion'],
         correctIndex: 2,
         explanation:
-          'Article 104: A member of Parliament may be removed by petition of 30% of registered voters in the constituency.',
+          'Article 104 gives the electorate a right to recall its member of Parliament. It requires Parliament to enact legislation setting the grounds and procedure.',
         difficulty: 'hard',
       },
       {
@@ -495,12 +495,12 @@ export const quizCategories: QuizCategory[] = [
         ],
         correctIndex: 1,
         explanation:
-          'Article 59(4): The Ombudsman investigates complaints about government services, abuse of power, and maladministration at both levels of government.',
+          'Section 8 of the Commission on Administrative Justice Act gives the Ombudsman powers to investigate complaints about public administration, including abuse of power and unfair treatment.',
         difficulty: 'medium',
       },
       {
         id: 'acc-5',
-        question: 'Which type of audit opinion means the government books are clean and accurate?',
+        question: 'Which audit opinion says the financial statements meet the reporting framework in all material respects?',
         options: [
           'Qualified opinion',
           'Unqualified (clean) opinion',
@@ -509,12 +509,12 @@ export const quizCategories: QuizCategory[] = [
         ],
         correctIndex: 1,
         explanation:
-          'An unqualified opinion means the financial statements present a true and fair view. Unfortunately, many Kenyan public entities receive qualified or adverse opinions.',
+          'An unmodified, or unqualified, opinion describes the financial statements. Under ISSAI 200 it means the audit evidence supports compliance with the applicable reporting framework in all material respects.',
         difficulty: 'medium',
       },
       {
         id: 'acc-6',
-        question: 'Public participation is a constitutional requirement for which processes?',
+        question: 'Where do Kenya’s Constitution and laws require public participation?',
         options: [
           'Only budget-making',
           'Only law-making',
@@ -523,7 +523,7 @@ export const quizCategories: QuizCategory[] = [
         ],
         correctIndex: 2,
         explanation:
-          'Articles 10, 118, 196, and 201 require public participation in legislative processes, budget-making, and county planning as a core national value.',
+          'The Constitution provides for public participation in Parliament, county assemblies and public finance. Section 115 of the County Governments Act applies it to county planning.',
         difficulty: 'medium',
       },
     ],
