@@ -44,6 +44,8 @@ _SOURCE_LITERALS = {
     'domains/audits/fetcher.py': {'_WP_MEDIA_SEARCHES':tuple},
     'oag_discovery.py': {'OAG_ORIGIN':str},
     'domains/counties_budget/fetcher.py': {'_COB_COUNTY_BIRR_URLS':list},
+    'cob_cbirr.py': {'REPORTS_LISTING_URL':str},
+    'domains/national_budget/fetcher.py': {'NATIONAL_REPORTS_LISTING_URL':str},
     'domains/national_debt/wb_ids.py': {'_WB_BASE':str, 'WB_IDS_CREDITORS':list},
     'domains/national_debt/wb_ids_creditors.py': {'_IDS_BASE':str, 'SERIES':dict, 'TOTAL_SERIES':str, 'EXTERNAL_TOTAL_SERIES':str},
     'domains/national_debt/fx.py': {'_WB_BASE':str, 'FX_SERIES':str},
@@ -328,8 +330,15 @@ def health_source_lines(plan, settings=None):
     live = settings.live_pdf_fetch_enabled
     cob = settings.counties_budget_cob_wp_api_url
     county_urls = literals('domains/counties_budget/fetcher.py')['_COB_COUNTY_BIRR_URLS']
-    county_listings = [('county listing',settings.counties_budget_cob_reports_url)]
-    county_listings += [('county fallback '+str(i),url,False) for i,url in enumerate(county_urls,1)
+    county_reports = literals('cob_cbirr.py')['REPORTS_LISTING_URL']
+    national_reports = literals('domains/national_budget/fetcher.py')['NATIONAL_REPORTS_LISTING_URL']
+    county_catalogues = [('county listing',settings.counties_budget_cob_reports_url)]
+    if county_urls[0] != settings.counties_budget_cob_reports_url:
+        county_catalogues.append(('county publications catalogue',county_urls[0],False))
+    if county_reports != settings.counties_budget_cob_reports_url:
+        county_catalogues.append(('county reports catalogue',county_reports,False))
+    county_listings = county_catalogues+[
+        ('county fallback '+str(i),url,False) for i,url in enumerate(county_urls[1:],2)
                         if url != settings.counties_budget_cob_reports_url]
     if live:
         oag = literals('oag_discovery.py')['OAG_ORIGIN']
@@ -340,7 +349,7 @@ def health_source_lines(plan, settings=None):
                        ('media '+term,oag+'/wp-json/wp/v2/media?per_page=100&search='+quote_plus(term)) for term in searches],
             'counties_budget': [('media',cob)]+[(label,url,False) for label,url,*_ in county_listings],
             'national_budget': [('national listing',settings.cob_birr_page_url)],
-            'stalled_projects': [('county listing',settings.counties_budget_cob_reports_url)],
+            'stalled_projects': county_catalogues,
             'fiscal_summary': [('COB national listing',settings.cob_birr_page_url),
                 ('budget books',settings.treasury_budget_books_page_url),
                 ('revenue and framework editions',settings.treasury_budget_summary_page_url,'treasury_editions')],
@@ -349,6 +358,8 @@ def health_source_lines(plan, settings=None):
                 ('configured bulletin',settings.cbk_statistical_bulletin_url) if settings.cbk_statistical_bulletin_url
                 else ('bulletins',settings.cbk_statistical_bulletin_page_url)],
         })
+        if national_reports != settings.cob_birr_page_url:
+            mapping['national_budget'].append(('national reports catalogue',national_reports,False))
         if settings.treasury_brop_url:
             mapping['pending_bills'].append(('Treasury fallback edition',settings.treasury_brop_url,False))
         # These are reachability diagnostics for the exact native source URLs.

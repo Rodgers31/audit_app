@@ -29,6 +29,11 @@ LISTING_URL = (
     "https://cob.go.ke/publications/"
     "consolidated-county-budget-implementation-review-reports/"
 )
+REPORTS_LISTING_URL = "https://cob.go.ke/reports/consolidated-county-budget-implementation-review-reports/"
+
+
+def county_report_urls(preferred: Optional[str] = None, *other: str) -> tuple[str, ...]:
+    return tuple(dict.fromkeys(url for url in (preferred, LISTING_URL, REPORTS_LISTING_URL, *other) if url))
 
 _BROWSER_UA = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -92,9 +97,24 @@ def list_cbirr_editions(
     client: SeedingHttpClient, settings: SeedingSettings
 ) -> Tuple[str, List[CbirrEdition]]:
     """``(listing_url, editions newest first)``. Raises if unreachable."""
-    url = getattr(settings, "counties_budget_cob_reports_url", None) or LISTING_URL
-    response = client.get(url, raise_for_status=True, headers=HTML_HEADERS, timeout=60.0)
-    return url, parse_listing(response.text)
+    last_error = None
+    empty_listing = None
+    for url in county_report_urls(getattr(settings, "counties_budget_cob_reports_url", None)):
+        try:
+            response = client.get(url, raise_for_status=True, headers=HTML_HEADERS, timeout=60.0)
+        except Exception as exc:
+            last_error = exc
+            logger.warning("COB county catalogue unavailable at %s: %s", url, exc)
+            continue
+        editions = parse_listing(response.text)
+        if editions:
+            return url, editions
+        empty_listing = url
+        logger.warning("COB county catalogue contained no consolidated editions at %s", url)
+    if empty_listing is not None:
+        return empty_listing, []
+    assert last_error is not None
+    raise last_error
 
 
 #: One probe per URL per process. Two domains share one cache entry only if
