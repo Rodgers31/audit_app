@@ -3,7 +3,9 @@
 import { skipToken, useQuery } from '@tanstack/react-query';
 import PageShell from '@/components/layout/PageShell';
 import FigureEvidence from '@/components/evidence/FigureEvidence';
+import FigureShareCard from '@/components/sharing/FigureShareCard';
 import { useLang } from '@/lib/i18n/LangProvider';
+import { FIGURE_SHARE_MESSAGES } from '@/lib/i18n/messages/figureShare';
 import { figureReceipt, type VerificationResponse } from './figureReceipt';
 import { figureReceiptCopy } from './messages';
 import { figureTable, getFigureVerification } from './verification';
@@ -67,6 +69,14 @@ export default function FigureEvidencePage({ table, id, initialReport }: {
             </dl>
             {report.reason && <p className='break-words text-neutral-muted'>{report.reason.replace(/_/g, ' ')}</p>}
             <FigureEvidence label='this observation' labelKey='evidence.label.this_observation' qualifications={report.qualifications} />
+            {receipt.shareFigure && (
+              <details className='border-y border-neutral-border'>
+                <summary className='min-h-11 cursor-pointer py-3 font-semibold'>
+                  {FIGURE_SHARE_MESSAGES.open[lang]}
+                </summary>
+                <FigureShareCard figure={receipt.shareFigure} />
+              </details>
+            )}
           </>
         ) : (
           <p role='status'>{t('evidence.page.loading')}</p>
