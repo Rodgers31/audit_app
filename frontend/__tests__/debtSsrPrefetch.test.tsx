@@ -62,6 +62,10 @@ jest.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
+// The component tests exercise the data rendered after entering the request context.
+jest.mock('next/server', () => ({ connection: () => Promise.resolve() }));
+jest.mock('next/cache', () => ({ unstable_cache: (read: () => Promise<DehydratedState>) => read }));
+
 /**
  * The smallest bodies that take `DebtPageClient` past its loading and error
  * returns into the full page, so every child that could read a query mounts.
