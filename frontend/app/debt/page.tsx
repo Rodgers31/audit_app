@@ -82,7 +82,12 @@ const getDebtSnapshot = unstable_cache(async () => {
   );
 
   const snapshot = dehydrate(queryClient);
-  if (queryClient.getQueryData(nationalDebtKey) == null) {
+  const overview = queryClient.getQueryData<{
+    status?: unknown;
+    data?: { total_outstanding?: unknown } | null;
+  }>(nationalDebtKey);
+  const headline = overview?.data?.total_outstanding;
+  if (overview?.status !== 'success' || typeof headline !== 'number' || !Number.isFinite(headline) || headline < 0) {
     // Keep useful fallback data on the first visit while allowing fresher
     // client observations to survive navigation from another page.
     snapshot.queries = snapshot.queries.map(query => ({

@@ -86,7 +86,7 @@ test('the debt server render recovers after a failed source read and accepts sig
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, userAgent: 'Twitterbot/1.0' });
   const page = await context.newPage();
   const headline = page.getByTestId('national-debt-outstanding');
-  async function setSource(state: 'unavailable' | 'initial' | 'updated') {
+  async function setSource(state: 'unavailable' | 'no-data' | 'initial' | 'updated' | 'zero') {
     expect((await request.post(`http://127.0.0.1:8125/__fixture/debt/${state}`)).ok()).toBeTruthy();
   }
   async function revalidateDebt() {
@@ -107,6 +107,11 @@ test('the debt server render recovers after a failed source read and accepts sig
   try {
     await page.goto('/debt');
     await expect(headline).toHaveCount(0);
+
+    await setSource('no-data');
+    await page.reload();
+    await expect(headline).toHaveText('Debt total unavailable');
+
     await setSource('initial');
     await page.reload();
     await expect(headline).toHaveText('KES 12.00T');
@@ -117,6 +122,14 @@ test('the debt server render recovers after a failed source read and accepts sig
     await revalidateDebt();
     await page.reload();
     await expect(headline).toHaveText('KES 13.00T');
+
+    await setSource('zero');
+    await revalidateDebt();
+    await page.reload();
+    await expect(headline).toHaveText('KES 0.00T');
+    await setSource('updated');
+    await page.reload();
+    await expect(headline).toHaveText('KES 0.00T');
   } finally {
     await setSource('unavailable');
     await revalidateDebt();

@@ -95,16 +95,19 @@ const FY = 'FY 2024/25';
 
 /** Server phase: answer everything, so every prefetch lands in the state. */
 function serveEverything() {
-  mockGet.mockImplementation((url: string) =>
-    Promise.resolve({
-      data: String(url).includes('fiscal-years')
+  mockGet.mockImplementation((url: string) => {
+    if (url === '/debt/national') {
+      return Promise.resolve({ data: { status: 'success', data: { total_outstanding: 12_000_000_000_000 } } });
+    }
+    return Promise.resolve({
+      data: url.includes('fiscal-years')
         ? { years: [{ label: FY }], default: FY }
         : // `getCounties` maps over the body; every other fetcher passes it through.
-          /^\/counties(\?|$)/.test(String(url))
+          /^\/counties(\?|$)/.test(url)
           ? []
-          : { data: [], placeholder: String(url) },
-    })
-  );
+          : { data: [], placeholder: url },
+    });
+  });
 }
 
 /** Client phase: record, never answer — we only care whether it was asked. */

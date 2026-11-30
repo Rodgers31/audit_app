@@ -93,7 +93,11 @@ beforeEach(() => {
   getQueryClient().clear();
   mockGet.mockReset();
   mockGet.mockImplementation((url: string) =>
-    Promise.resolve({ data: BODIES[String(url)] ?? { placeholder: String(url) } })
+    Promise.resolve({
+      data: url === '/debt/national'
+        ? { status: 'success', data: BODIES[url] }
+        : BODIES[url] ?? { placeholder: url },
+    })
   );
 });
 
@@ -136,6 +140,7 @@ describe('/debt SSR prefetch', () => {
     mockGet.mockImplementation((url: string) => {
       if (url === '/debt/loans') return Promise.reject(new Error('register temporarily unavailable'));
       return Promise.resolve({ data: url === '/debt/national' ? {
+        status: 'success',
         data: BODIES['/debt/national'],
         source: 'Synthetic Debt Office',
         last_updated: '2026-08-15T00:00:00',
