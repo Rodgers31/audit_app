@@ -10,16 +10,46 @@ jest.mock('@/app/counties/[id]/CountyDetailClient', () => ({
   __esModule: true,
   default: () => null,
 }));
-jest.mock('@/lib/api/counties', () => ({ getCountyComprehensive: jest.fn() }));
-jest.mock('@/lib/react-query/getQueryClient', () => ({ getQueryClient: jest.fn() }));
+jest.mock('@/lib/api/counties', () => ({ ...jest.requireActual('@/lib/api/counties'), getCountyComprehensive: jest.fn() }));
+jest.mock('@/lib/react-query/getQueryClient', () => ({
+  getQueryClient: () => new (jest.requireActual('@tanstack/react-query').QueryClient)({ defaultOptions: { queries: { retry: false } } }),
+}));
+
+function metadataFor(id: string) {
+  const parent = Promise.resolve({}) as ResolvingMetadata;
+  return generateMetadata({ params: Promise.resolve({ id }), searchParams: Promise.resolve({}) }, parent);
+}
 
 it('describes county accountability without fetching data or advertising withdrawn projects', async () => {
-  const parent = Promise.resolve({}) as ResolvingMetadata;
-  const metadata = await generateMetadata({ params: Promise.resolve({ id: '001' }) }, parent);
+  const metadata = await metadataFor('001');
   expect(metadata.description).toMatch(/Nairobi County’s.*accountability/i);
   expect(metadata.description).not.toMatch(/stalled projects/i);
   const { getCountyComprehensive } = jest.requireMock('@/lib/api/counties');
   expect(getCountyComprehensive).not.toHaveBeenCalled();
+});
+
+it('names the county recovery page when the API confirms the route is missing', async () => {
+  const { getCountyComprehensive } = jest.requireMock('@/lib/api/counties');
+  getCountyComprehensive.mockRejectedValueOnce({ isAxiosError: true, response: { status: 404, data: { detail: 'County not found' } } });
+  const metadata = await metadataFor('nairoby');
+  expect(metadata.title).toEqual({ absolute: 'We can’t find that county | AuditGava' });
+  expect(metadata.robots).toEqual({ index: false, follow: true });
+});
+
+it('retains generic metadata when a county lookup fails without confirming its absence', async () => {
+  const { getCountyComprehensive } = jest.requireMock('@/lib/api/counties');
+  getCountyComprehensive.mockRejectedValueOnce(new Error('Unavailable'));
+  const metadata = await metadataFor('nairoby');
+  expect(metadata.title).toEqual({ absolute: 'County detail — AuditGava' });
+  expect(metadata.robots).toBeUndefined();
+});
+
+it('uses the confirmed county name for an existing link with an unpadded database ID', async () => {
+  const { getCountyComprehensive } = jest.requireMock('@/lib/api/counties');
+  getCountyComprehensive.mockResolvedValueOnce({ name: 'Mombasa' });
+  const metadata = await metadataFor('4');
+  expect(metadata.title).toEqual({ absolute: 'Mombasa County: budget, debt and audits — AuditGava' });
+  expect(metadata.alternates?.canonical).toMatch(/\/counties\/mombasa$/);
 });
 
 function readCountyCodes(path: string, variable: string): [string, string][] {
