@@ -38,6 +38,15 @@ const SSR_TIMEOUT_MS = 5000;
 const nationalDebtKey = ['debt', 'national'] as const;
 const emptySnapshot: DehydratedState = { mutations: [], queries: [] };
 
+class MissingDebtOverview extends Error {
+  declare readonly snapshot: DehydratedState;
+
+  constructor(snapshot: DehydratedState) {
+    super('No national debt response was available for server rendering');
+    Object.defineProperty(this, 'snapshot', { value: snapshot });
+  }
+}
+
 const getDebtSnapshot = unstable_cache(async () => {
   const queryClient = getQueryClient();
 
@@ -72,10 +81,17 @@ const getDebtSnapshot = unstable_cache(async () => {
     SSR_TIMEOUT_MS
   );
 
+  const snapshot = dehydrate(queryClient);
   if (queryClient.getQueryData(nationalDebtKey) == null) {
-    throw new Error('No national debt response was available for server rendering');
+    // Keep useful fallback data on the first visit while allowing fresher
+    // client observations to survive navigation from another page.
+    snapshot.queries = snapshot.queries.map(query => ({
+      ...query,
+      state: { ...query.state, dataUpdatedAt: 0 },
+    }));
+    throw new MissingDebtOverview(snapshot);
   }
-  return dehydrate(queryClient);
+  return snapshot;
 }, ['debt-page-snapshot', process.env.VERCEL_GIT_COMMIT_SHA ?? 'local'], {
   revalidate: ISR_REVALIDATE_SECONDS,
 });
@@ -87,8 +103,9 @@ export default async function DebtPage() {
   let snapshot = emptySnapshot;
   try {
     snapshot = await getDebtSnapshot();
-  } catch {
-    // The client retains its existing bounded retry and unavailable states.
+  } catch (error) {
+    // Render the successful prefetches without caching the failed headline.
+    if (error instanceof MissingDebtOverview) snapshot = error.snapshot;
   }
 
   return (
