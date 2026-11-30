@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 const routes = [
   { path: '/sources', title: 'Where the data comes from', description: /who publishes the records/i },
   { path: '/learn/government', title: 'How Kenya is governed', description: /national and county governments/i },
-  { path: '/learn/why-it-matters', title: 'Why public spending figures matter', description: /health, education and roads/i },
+  { path: '/learn/why-it-matters', title: 'Why public spending figures matter', description: /county reports.*follow up on public spending/i },
   { path: '/accountability/unaccounted-funds', title: 'Unaccounted funds', description: /Office of the Auditor-General/ },
 ] as const;
 
