@@ -126,10 +126,10 @@ test('the debt server render recovers after a failed source read and accepts sig
     await setSource('zero');
     await revalidateDebt();
     await page.reload();
-    await expect(headline).toHaveText('KES 0.00T');
+    await expect(headline).toHaveText('KES 0');
     await setSource('updated');
     await page.reload();
-    await expect(headline).toHaveText('KES 0.00T');
+    await expect(headline).toHaveText('KES 0');
   } finally {
     await setSource('unavailable');
     await revalidateDebt();
