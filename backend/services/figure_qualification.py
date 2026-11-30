@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP, ROUND_HALF_EVEN
 from typing import Any, Literal
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -222,8 +223,6 @@ def evaluate_qualification(
         or not receipt.get("parser_version")
     ):
         return result("qualified", "incomplete_receipt", **detail)
-    from urllib.parse import urlsplit
-
     try:
         request = urlsplit(receipt["request_url"])
         registered = urlsplit(url or "")
@@ -610,6 +609,63 @@ def row_identities(table, row, entities=None, periods=None):
     }
 
 
+def _repeated_county_pdf_observation(identity, value, source, candidates, receipts, origin):
+    """Return one proof only if every acquisition verifies the same CoB cell."""
+    if source is None or source.publisher != "Controller of Budget":
+        return None
+    try:
+        url = urlsplit(source.url)
+        if (
+            url.scheme != "https"
+            or url.hostname not in ("cob.go.ke", "www.cob.go.ke")
+            or url.username is not None
+            or url.password is not None
+            or url.port not in (None, 443)
+        ):
+            return None
+    except (TypeError, ValueError):
+        return None
+    digest = source.meta.get("sha256") if isinstance(source.meta, dict) else None
+    first = candidates[0]
+    first_ref = first.get("receipt")
+    if (
+        not digest
+        or not isinstance(first_ref, dict)
+        or type(first_ref.get("source_document_id")) is not int
+        or first_ref["source_document_id"] != source.id
+        or first_ref.get("digest") != digest
+    ):
+        return None
+    seen = set()
+    result = None
+    for candidate in candidates:
+        ref = candidate.get("receipt")
+        receipt_id = ref.get("extraction_id") if isinstance(ref, dict) else None
+        if (
+            type(receipt_id) is not int
+            or receipt_id in seen
+            or candidate != {**first, "receipt": {**first_ref, "extraction_id": receipt_id}}
+        ):
+            return None
+        seen.add(receipt_id)
+        extraction = receipts.get(receipt_id)
+        if (
+            extraction is None
+            or extraction.extractor != "pdf-receipt-v1"
+            or extraction.source_document_id != source.id
+        ):
+            return None
+        proof = evaluate_qualification(
+            identity, value, source=source, evidence=candidate,
+            receipt=extraction.response_receipt, origin=origin,
+        )
+        if proof.status != "verified" or proof.source_kind != "pdf":
+            return None
+        if result is None:
+            result = proof
+    return result
+
+
 def qualify_rows(db, table, rows, *, refresh_identity_map=False):
     """Bounded context loads, independent of row count (at most five queries).
 
@@ -822,15 +878,28 @@ def qualify_rows(db, table, rows, *, refresh_identity_map=False):
                 elif public["absent_reason"]:
                     refusal = public["absent_reason"]
                     value = None
+            origin = explicit_origin(row, doc)
             q = evaluate_qualification(
                 identity,
                 value,
                 source=evidence_doc,
                 evidence=evidence,
                 receipt=receipt,
-                origin=explicit_origin(row, doc),
+                origin=origin,
                 refusal=refusal,
             )
+            if (
+                budget
+                and refusal == "multiple_observation_evidence"
+                and not malformed
+                and _enum(getattr(entity, "type", None)) == "county"
+                and row.category == "Total"
+                and row.subcategory is None
+                and measure in ("allocated_amount", "actual_spent")
+            ):
+                q = _repeated_county_pdf_observation(
+                    identity, value, doc, matching, receipts, origin
+                ) or q
             if (
                 table == "loans"
                 and identity.period == "unreported_reporting_date"

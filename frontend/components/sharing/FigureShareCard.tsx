@@ -31,9 +31,14 @@ function FigureImage({ figure }: { figure: PublicFigureShareData }) {
   const value = useRef<HTMLParagraphElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [image, setImage] = useState<{ file: File; url: string; native: boolean } | null>(null);
+  const [interactive, setInteractive] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [error, setError] = useState<'prepareFailed' | 'shareFailed' | null>(null);
+
+  // The native disclosure can open before hydration. Enable this action when
+  // the browser has attached its image preparation handler.
+  useEffect(() => { setInteractive(true); }, []);
 
   useEffect(() => {
     if (!file) return;
@@ -101,7 +106,7 @@ function FigureImage({ figure }: { figure: PublicFigureShareData }) {
         </figcaption>
       </figure>
       <div className='flex flex-wrap items-center gap-2'>
-        <button type='button' className={control} disabled={preparing || sharing} onClick={() => void prepareImage()}>
+        <button type='button' className={control} disabled={!interactive || preparing || sharing} onClick={() => void prepareImage()}>
           {copy(ready ? 'prepareAgain' : 'prepare')}
         </button>
         {ready?.native && (
