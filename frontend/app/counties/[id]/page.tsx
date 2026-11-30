@@ -65,32 +65,29 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const [{ id }, { openGraph, twitter }] = await Promise.all([params, parent]);
   let county = resolveCountyMetadataRoute(id);
+  let missing = false;
   if (!county) {
     const { fy } = await searchParams;
     const state = await readCountyPage(id, fy || undefined);
-    if (state.missing) {
-      return {
-        title: { absolute: 'We can’t find that county | AuditGava' },
-        description: 'Find the county you were looking for on AuditGava.',
-        robots: { index: false, follow: true },
-        alternates: { canonical: null },
-      };
-    }
+    missing = state.missing;
     if (state.countyName) county = resolveCountyMetadataRoute(state.countyName);
   }
-  const title = county
-    ? `${county.name} County: budget, debt and audits — AuditGava`
-    : 'County detail — AuditGava';
-  const description = county
-    ? `Explore ${county.name} County’s budget execution, debt, audit findings and accountability.`
-    : 'Explore budget execution, debt, audit findings and accountability for Kenya’s counties.';
+  const title = missing ? 'We can’t find that county | AuditGava' : (
+    county ? `${county.name} County: budget, debt and audits — AuditGava` : 'County detail — AuditGava'
+  );
+  const description = missing ? 'Find the county you were looking for on AuditGava.' : (
+    county
+      ? `Explore ${county.name} County’s budget execution, debt, audit findings and accountability.`
+      : 'Explore budget execution, debt, audit findings and accountability for Kenya’s counties.'
+  );
   const site = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.auditgava.com';
   const canonical = county ? new URL(`/counties/${county.slug}`, site).href : undefined;
 
   return {
     title: { absolute: title },
     description,
-    ...(canonical && { alternates: { canonical } }),
+    ...(missing && { robots: { index: false, follow: true } }),
+    ...((canonical || missing) && { alternates: { canonical: canonical ?? null } }),
     openGraph: {
       type: 'website',
       title,

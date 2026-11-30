@@ -33,6 +33,8 @@ it('names the county recovery page when the API confirms the route is missing', 
   getCountyComprehensive.mockRejectedValueOnce({ isAxiosError: true, response: { status: 404, data: { detail: 'County not found' } } });
   const metadata = await metadataFor('nairoby');
   expect(metadata.title).toEqual({ absolute: 'We can’t find that county | AuditGava' });
+  expect(metadata.openGraph).toMatchObject({ title: 'We can’t find that county | AuditGava' });
+  expect(metadata.twitter).toMatchObject({ title: 'We can’t find that county | AuditGava' });
   expect(metadata.robots).toEqual({ index: false, follow: true });
 });
 
