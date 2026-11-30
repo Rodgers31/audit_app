@@ -2,14 +2,14 @@ import { expect, test as base, type Page } from '@playwright/test';
 
 // Crawler requests receive completed server metadata in the original HTML head.
 const test = base.extend<{ crawlerPage: Page }>({
-  crawlerPage: async ({ browser, baseURL }, use) => {
+  crawlerPage: async ({ browser, baseURL }, provide) => {
     const context = await browser.newContext({
       baseURL,
       javaScriptEnabled: false,
       userAgent: 'Twitterbot/1.0',
     });
     try {
-      await use(await context.newPage());
+      await provide(await context.newPage());
     } finally {
       await context.close();
     }
@@ -52,13 +52,20 @@ for (const { alias, name, slug } of [
   });
 }
 
+// These IDs are absent in the public fixture. A legacy database ID can have
+// a named title when the API resolves it to an official county.
 for (const id of ['unknown-county', '4', 'muranga', 'Murang%2527a']) {
-  test(`uses generic metadata for unidentified county route /counties/${id}`, async ({ crawlerPage: page }) => {
+  test(`serves recovery metadata for confirmed missing county /counties/${id}`, async ({ crawlerPage: page }) => {
     await page.goto(`/counties/${id}`);
     const head = page.locator('head');
-    await expect(page).toHaveTitle('County detail — AuditGava');
-    await expect(head.locator('meta[name="description"]')).toHaveAttribute('content', /Kenya’s counties/);
-    await expect(head.locator('meta[property="og:title"]')).toHaveAttribute('content', 'County detail — AuditGava');
+    const title = 'We can’t find that county | AuditGava';
+    const description = 'Find the county you were looking for on AuditGava.';
+    await expect(page).toHaveTitle(title);
+    await expect(head.locator('meta[name="description"]')).toHaveAttribute('content', description);
+    await expect(head.locator('meta[property="og:title"]')).toHaveAttribute('content', title);
+    await expect(head.locator('meta[property="og:description"]')).toHaveAttribute('content', description);
+    await expect(head.locator('meta[name="twitter:title"]')).toHaveAttribute('content', title);
+    await expect(head.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
     await expect(head.locator('link[rel="canonical"]')).toHaveCount(0);
     await expect(head.locator('meta[property="og:url"]')).toHaveCount(0);
   });

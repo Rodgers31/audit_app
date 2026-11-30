@@ -18,9 +18,11 @@
  */
 import type { Metadata, ResolvingMetadata } from 'next';
 import { notFound } from 'next/navigation';
+import { cache } from 'react';
 import { getCountyComprehensive, isMissingCounty } from '@/lib/api/counties';
 import { getQueryClient } from '@/lib/react-query/getQueryClient';
 import { prefetchWithTimeout } from '@/lib/react-query/prefetchWithTimeout';
+import type { CountyComprehensive } from '@/types';
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import CountyDetailClient from './CountyDetailClient';
 import { resolveCountyMetadataRoute } from './countyMetadata';
@@ -31,25 +33,61 @@ import { resolveCountyMetadataRoute } from './countyMetadata';
 // the rest client-side (which is <5 ms once the cache is warm).
 const SSR_TIMEOUT_MS = 1500;
 
+type CountyPageProps = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ fy?: string }>;
+};
+
+const readCountyPage = cache(async (id: string, fiscalYear: string | undefined) => {
+  // The page and the metadata fallback share the same bounded, request-local read.
+  // This key must match CountyDetailClient so the browser can use the SSR result.
+  const queryClient = getQueryClient();
+  const queryKey = ['counties', id, 'comprehensive', fiscalYear ?? null] as const;
+  try {
+    await prefetchWithTimeout(
+      queryClient,
+      queryClient.prefetchQuery({
+        queryKey,
+        queryFn: ({ signal }) => getCountyComprehensive(id, fiscalYear, signal),
+      }),
+      SSR_TIMEOUT_MS
+    );
+  } catch {
+    // On timeout or SSR error the client still owns the normal retry path.
+  }
+  const state = queryClient.getQueryState<CountyComprehensive>(queryKey);
+  return { queryClient, countyName: state?.data?.name, missing: isMissingCounty(state?.error) };
+});
+
 export async function generateMetadata(
-  { params }: { params: Promise<{ id: string }> },
+  { params, searchParams }: CountyPageProps,
   parent: ResolvingMetadata,
 ): Promise<Metadata> {
   const [{ id }, { openGraph, twitter }] = await Promise.all([params, parent]);
-  const county = resolveCountyMetadataRoute(id);
-  const title = county
-    ? `${county.name} County: budget, debt and audits — AuditGava`
-    : 'County detail — AuditGava';
-  const description = county
-    ? `Explore ${county.name} County’s budget execution, debt, audit findings and accountability.`
-    : 'Explore budget execution, debt, audit findings and accountability for Kenya’s counties.';
+  let county = resolveCountyMetadataRoute(id);
+  let missing = false;
+  if (!county) {
+    const { fy } = await searchParams;
+    const state = await readCountyPage(id, fy || undefined);
+    missing = state.missing;
+    if (state.countyName) county = resolveCountyMetadataRoute(state.countyName);
+  }
+  const title = missing ? 'We can’t find that county | AuditGava' : (
+    county ? `${county.name} County: budget, debt and audits — AuditGava` : 'County detail — AuditGava'
+  );
+  const description = missing ? 'Find the county you were looking for on AuditGava.' : (
+    county
+      ? `Explore ${county.name} County’s budget execution, debt, audit findings and accountability.`
+      : 'Explore budget execution, debt, audit findings and accountability for Kenya’s counties.'
+  );
   const site = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.auditgava.com';
   const canonical = county ? new URL(`/counties/${county.slug}`, site).href : undefined;
 
   return {
     title: { absolute: title },
     description,
-    ...(canonical && { alternates: { canonical } }),
+    ...(missing && { robots: { index: false, follow: true } }),
+    ...((canonical || missing) && { alternates: { canonical: canonical ?? null } }),
     openGraph: {
       type: 'website',
       title,
@@ -66,37 +104,10 @@ export async function generateMetadata(
 export default async function CountyDetailPage({
   params,
   searchParams,
-}: {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ fy?: string }>;
-}) {
-  const { id } = await params;
-  const resolvedSearchParams = await searchParams;
-  // Must match CountyDetailClient exactly, or the SSR prefetch populates a
-  // different query key than the client reads and the page refetches with
-  // different numbers. See the note there.
-  const fiscalYear = resolvedSearchParams.fy || undefined;
-  const queryClient = getQueryClient();
-  const queryKey = ['counties', id, 'comprehensive', fiscalYear ?? null] as const;
-
-  // Only prefetch the comprehensive payload on SSR — that's what the
-  // page-visible hero needs. Accountability is also heavy but drives
-  // only the small AUDIT badge, which appears cleanly after hydrate.
-  // If we had it here too, a cold backend would double the SSR wait.
-  try {
-    await prefetchWithTimeout(
-      queryClient,
-      queryClient.prefetchQuery({
-        // Matches useCountyComprehensive's queryKey shape.
-        queryKey,
-        queryFn: ({ signal }) => getCountyComprehensive(id, fiscalYear, signal),
-      }),
-      SSR_TIMEOUT_MS
-    );
-  } catch {
-    // Timeout or SSR error — client React Query will handle it
-  }
-  if (isMissingCounty(queryClient.getQueryState(queryKey)?.error)) notFound();
+}: CountyPageProps) {
+  const [{ id }, { fy }] = await Promise.all([params, searchParams]);
+  const { queryClient, missing } = await readCountyPage(id, fy || undefined);
+  if (missing) notFound();
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
