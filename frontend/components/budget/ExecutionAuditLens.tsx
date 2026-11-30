@@ -8,18 +8,13 @@
  * how much sits UNSPENT at year-end?
  *
  * Sorted by unspent amount DESCENDING so the sector with the biggest
- * absorption gap appears first. Budget-bar-graph with a strong underscore
- * on the gap — unspent money is a governance failure that doesn't show up
- * in headline numbers.
- *
- * Click a row to reveal a plain-English commentary interpreting whether
- * low execution is a capacity issue (procurement delays) or a deliberate
- * in-year funding squeeze (cash rationing by Treasury).
+ * gap appears first. Open a row for the basis of the spending measure.
  */
 
 import FigureEvidence from '@/components/evidence/FigureEvidence';
+import { useLang } from '@/lib/i18n/LangProvider';
 import { fmtKES } from '@/lib/utils';
-import { AlertTriangle, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 
 import type { Qualifications } from '@/lib/evidence/qualification';
@@ -69,50 +64,6 @@ interface Props {
   excludes?: ExecutionExcludes | null;
 }
 
-const SECTOR_TONE: Record<string, { start: string; end: string; base: string }> = {
-  Health: { start: '#D96868', end: '#8C2E2E', base: '#B94040' },
-  Education: { start: '#4B8564', end: '#1F4A30', base: '#2F6343' },
-  Infrastructure: { start: '#B38628', end: '#7D591A', base: '#A6781F' },
-  'Water & Sanitation': { start: '#5088A8', end: '#2F5A70', base: '#3E6B84' },
-  Agriculture: { start: '#6AA38B', end: '#3A7058', base: '#4E8770' },
-  Administration: { start: '#7B8591', end: '#3F4754', base: '#5B6672' },
-  'Trade & Enterprise': { start: '#B66F4B', end: '#7B4628', base: '#96593B' },
-  Environment: { start: '#5B9774', end: '#2F6B4A', base: '#417F5E' },
-  'Social Protection': { start: '#C37A94', end: '#8A4B62', base: '#A46278' },
-  'Defense & Security': { start: '#576573', end: '#303944', base: '#414D59' },
-  Energy: { start: '#C99641', end: '#8C6621', base: '#AC7E31' },
-  Other: { start: '#9AA3AE', end: '#6B7280', base: '#838C99' },
-  // COB's ten national sectors, as the annual NG-BIRR names them (#241).
-  'Agriculture, Rural and Urban Development': { start: '#6AA38B', end: '#3A7058', base: '#4E8770' },
-  'Energy, Infrastructure and ICT': { start: '#C99641', end: '#8C6621', base: '#AC7E31' },
-  'Environment Protection, Water, and Natural Resources': { start: '#5B9774', end: '#2F6B4A', base: '#417F5E' },
-  'General Economic and Commercial Affairs': { start: '#B66F4B', end: '#7B4628', base: '#96593B' },
-  'Governance, Justice, Law and Order': { start: '#7B8591', end: '#3F4754', base: '#5B6672' },
-  'National Security': { start: '#576573', end: '#303944', base: '#414D59' },
-  'Public Administration and International Relations': { start: '#5088A8', end: '#2F5A70', base: '#3E6B84' },
-  'Social Protection, Culture and Recreation': { start: '#C37A94', end: '#8A4B62', base: '#A46278' },
-};
-
-const FALLBACK = { start: '#6B7280', end: '#3F4754', base: '#4B5563' };
-
-function toneFor(name: string) {
-  return SECTOR_TONE[name] ?? FALLBACK;
-}
-
-/* plain-English commentary per execution-rate band */
-function commentary(rate: number, sector: string): string {
-  if (rate >= 85) {
-    return `Strong absorption — ${sector} ministries deployed almost all of their ceiling. Often a sign of mature procurement pipelines or fixed recurrent commitments (salaries, utilities).`;
-  }
-  if (rate >= 70) {
-    return `Typical absorption — within normal Kenyan public-sector range. The unspent residual usually reflects development projects that started late in the fiscal year.`;
-  }
-  if (rate >= 50) {
-    return `Weak absorption. The residual is large enough to be structural — common causes are delayed Treasury exchequer releases, stalled procurement, or AIE delays.`;
-  }
-  return `Critical under-execution. This is money Parliament approved that did not reach citizens. Typically indicates chronic procurement failure, litigation-blocked projects, or severe in-year funding cuts by the National Treasury.`;
-}
-
 /** Format KSh-billion strings from the API as a currency amount. */
 function fmtBn(bn?: string | null): string | null {
   if (bn == null) return null;
@@ -122,6 +73,7 @@ function fmtBn(bn?: string | null): string | null {
 }
 
 export default function ExecutionAuditLens({ rows, fiscalYear, source, coverage, excludes }: Props) {
+  const { t } = useLang();
   const [expanded, setExpanded] = useState<string | null>(null);
   const detailIdPrefix = useId();
 
@@ -151,18 +103,15 @@ export default function ExecutionAuditLens({ rows, fiscalYear, source, coverage,
     <section className='min-w-0 sm:rounded-2xl sm:border sm:border-neutral-border/40 sm:bg-surface-base sm:p-7 sm:shadow-surface'>
       <div className='flex items-start justify-between gap-4 flex-wrap mb-5'>
         <div>
-          <div className='text-[11px] font-semibold uppercase tracking-[0.18em] text-gov-copper/90'>
+          <div className='text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-muted'>
             The audit lens · execution{fiscalYear ? ` · ${fiscalYear}` : ''}
           </div>
           <h3 className='font-display text-xl sm:text-[22px] text-gov-dark dark:text-white leading-tight mt-0.5'>
             Where approved money went unspent
           </h3>
-          <p className='text-[12.5px] text-neutral-muted mt-1 max-w-2xl'>
-            Sectors sorted by the biggest <span className='font-semibold text-gov-dark dark:text-white'>absorption gap</span>{' '}
-            first. Unspent money is not savings — it&apos;s approvals by Parliament that failed to reach citizens.
-          </p>
+          <p className='text-[12.5px] text-neutral-muted mt-1 max-w-2xl'>{t('budget.execution.unspent_explanation')}</p>
           {fiscalYear && (
-            <p className='text-[11px] text-gov-copper/90 mt-1.5 font-medium'>
+            <p className='text-[11px] text-neutral-muted mt-1.5 font-medium'>
               Actual expenditure against revised gross estimates for the whole of {fiscalYear} —
               the latest full-year report from the Controller of Budget — and may lag the fiscal
               year selected above.
@@ -199,12 +148,12 @@ export default function ExecutionAuditLens({ rows, fiscalYear, source, coverage,
             </p>
           )}
         </div>
-        <div className='rounded-lg border border-gov-copper/30 bg-gov-copper/5 px-4 py-2 text-right'>
-          <div className='text-[11px] uppercase tracking-wider font-semibold text-gov-copper'>
-            Total unspent
+        <div className='rounded-lg border border-neutral-border bg-surface-elevated px-4 py-2 text-right'>
+          <div className='text-[11px] uppercase tracking-wider font-semibold text-neutral-muted'>
+            {t(totals.unspent < 0 ? 'budget.execution.total_above' : 'budget.execution.total_unspent')}
           </div>
-          <div className='font-display text-xl text-gov-dark dark:text-white leading-tight tabular-nums'>
-            {fmtKES(totals.unspent)}
+          <div className={`font-display text-xl leading-tight tabular-nums ${totals.unspent > 0 ? 'text-signal-caution' : 'text-neutral-text'}`}>
+            {fmtKES(Math.abs(totals.unspent))}
           </div>
           <div className='text-[11px] text-neutral-muted leading-tight tabular-nums'>
             across {sorted.length} sectors · {totals.rate.toFixed(1)}% overall execution
@@ -215,13 +164,10 @@ export default function ExecutionAuditLens({ rows, fiscalYear, source, coverage,
       {/* Rows */}
       <div className='space-y-2'>
         {sorted.map((r, i) => {
-          const tone = toneFor(r.sector);
           const execPct = r.allocated > 0 ? (r.spent / r.allocated) * 100 : 0;
-          const allocBarW = Math.max((r.allocated / maxAlloc) * 100, 20);
+          const allocBarW = (r.allocated / maxAlloc) * 100;
           const isOpen = expanded === r.sector;
           const detailId = `${detailIdPrefix}-${i}`;
-          const severity =
-            execPct >= 80 ? 'ok' : execPct >= 60 ? 'warn' : 'bad';
           return (
             <div key={r.sector} className='rounded-md border border-neutral-border/30 bg-surface-base'>
               <button
@@ -234,10 +180,7 @@ export default function ExecutionAuditLens({ rows, fiscalYear, source, coverage,
                 }}
                 className='grid min-h-11 w-full grid-cols-[minmax(0,2.1fr)_minmax(0,.8fr)_auto] items-center gap-x-2 gap-y-1.5 rounded-md px-2 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-forest sm:px-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,.75fr)_minmax(0,.55fr)_auto] lg:gap-x-3'>
                 {/* Label */}
-                <span className='col-start-1 row-start-1 flex min-w-0 items-center gap-1.5'>
-                  <span aria-hidden='true' className='h-5 w-1.5 shrink-0 rounded-sm' style={{ background: tone.base }} />
-                  <span className='min-w-0 break-words text-xs font-semibold text-neutral-text sm:text-[13px]'>{r.sector}</span>
-                </span>
+                <span className='col-start-1 row-start-1 min-w-0 break-words text-xs font-semibold text-neutral-text sm:text-[13px]'>{r.sector}</span>
                 {/* Bar */}
                 <span className='col-start-2 row-start-1 grid min-w-0 gap-0.5'>
                   <span className='block text-xs font-semibold text-neutral-text tabular-nums'>{execPct.toFixed(0)}% spent</span>
@@ -246,11 +189,8 @@ export default function ExecutionAuditLens({ rows, fiscalYear, source, coverage,
                     className='h-2 overflow-hidden rounded-sm bg-neutral-border/40'
                     style={{ width: `${allocBarW}%` }}>
                     <span
-                      className='block h-full rounded-sm'
-                      style={{
-                        width: `${execPct}%`,
-                        background: `linear-gradient(90deg, ${tone.start}, ${tone.end})`,
-                      }}
+                      className='block h-full rounded-sm bg-[var(--chart-teal)]'
+                      style={{ width: `${execPct}%` }}
                     />
                   </span>
                 </span>
@@ -265,19 +205,11 @@ export default function ExecutionAuditLens({ rows, fiscalYear, source, coverage,
                 </span>
                 {/* Gap chip */}
                 <span className='col-span-2 col-start-2 row-start-2 text-right lg:col-span-1 lg:col-start-4 lg:row-start-1'>
-                  <span
-                    className={`inline-flex items-center gap-0.5 text-[11px] font-semibold px-2 py-0.5 rounded-full tabular-nums ${
-                      severity === 'ok'
-                        ? 'bg-green-50 text-green-700'
-                        : severity === 'warn'
-                          ? 'bg-amber-50 text-amber-700'
-                          : 'bg-red-50 text-red-600'
-                    }`}>
-                    {severity !== 'ok' && <AlertTriangle size={10} aria-hidden='true' />}
-                    {fmtKES(r.unspent)}
+                  <span className={`text-xs font-semibold tabular-nums ${r.unspent > 0 ? 'text-signal-caution' : 'text-neutral-text'}`}>
+                    {fmtKES(Math.abs(r.unspent))}
                   </span>
                   <span className='mt-0.5 block text-xs text-neutral-muted tabular-nums'>
-                    unspent
+                    {t(r.unspent < 0 ? 'budget.execution.above' : 'budget.execution.unspent')}
                   </span>
                 </span>
                 <ChevronDown
@@ -290,14 +222,14 @@ export default function ExecutionAuditLens({ rows, fiscalYear, source, coverage,
               </button>
               <div className='px-4'><FigureEvidence label={`${r.sector} allocation and expenditure`} labelKey='evidence.label.sector_allocation' labelValues={{ sector: r.sector }} qualifications={r.qualifications} /></div>
               <div id={detailId} hidden={!isOpen} className='border-t border-neutral-border/30 px-4 py-3'>
-                <p className='text-xs leading-relaxed text-neutral-muted'>{commentary(execPct, r.sector)}</p>
+                <p className='text-xs leading-relaxed text-neutral-muted'>{t('budget.execution.readout')}</p>
               </div>
             </div>
           );
         })}
       </div>
 
-      <div className='mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-border/30 pt-3 text-xs text-neutral-muted'>
+      <div className='mt-4 border-t border-neutral-border/30 pt-3 text-xs text-neutral-muted'>
         <span data-testid='execution-source'>
           Source:{' '}
           {source?.url ? (
@@ -309,17 +241,6 @@ export default function ExecutionAuditLens({ rows, fiscalYear, source, coverage,
           )}
           {' '}· sector summaries, Section 4
         </span>
-        <div className='flex items-center gap-3'>
-          <span className='inline-flex items-center gap-1'>
-            <span className='w-2 h-2 rounded-sm bg-green-500' /> ≥80%
-          </span>
-          <span className='inline-flex items-center gap-1'>
-            <span className='w-2 h-2 rounded-sm bg-amber-500' /> 60–80%
-          </span>
-          <span className='inline-flex items-center gap-1'>
-            <span className='w-2 h-2 rounded-sm bg-red-500' /> &lt;60%
-          </span>
-        </div>
       </div>
     </section>
   );
