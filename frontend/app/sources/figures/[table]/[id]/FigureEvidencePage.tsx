@@ -31,7 +31,7 @@ export default function FigureEvidencePage({ table, id, initialReport }: {
   const title = receipt?.title ?? copy.title;
 
   return (
-    <PageShell title={title} back={{ href: '/sources', label: t('evidence.page.all_sources') }} breadcrumbs={false}>
+    <PageShell title={title} back={{ href: '/sources', label: t('evidence.page.all_sources') }}>
       <title>{`${title} | AuditGava`}</title>
       <div className='max-w-3xl space-y-4 text-sm text-neutral-text'>
         {!valid ? (

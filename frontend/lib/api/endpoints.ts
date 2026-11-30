@@ -35,6 +35,7 @@ export const COUNTIES_ENDPOINTS = {
   // API resolves to by default. Replaces the calendar-derived year the
   // explorer used to seed its picker with.
   FISCAL_YEARS: '/counties/fiscal-years',
+  ACCOUNTABILITY_COMPARISON: '/counties/accountability/comparison',
 
   // County-specific data
   COMPREHENSIVE: (id: string) => `/counties/${id}/comprehensive`,

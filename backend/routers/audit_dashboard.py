@@ -9,10 +9,12 @@ Provides endpoints for:
 """
 
 import logging
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
 from typing import Dict, List, Optional
+from unicodedata import normalize
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -39,7 +41,7 @@ from services.publication_gate import (
 
 try:
     from database import get_db
-    from models import Audit, Entity, EntityType, Extraction, SourceDocument
+    from models import Audit, Country, Entity, EntityType, Extraction, SourceDocument
 
     DATABASE_AVAILABLE = True
 except Exception:
@@ -214,6 +216,8 @@ class FindingsListResponse(BaseModel):
     total: int
     page: int
     limit: int
+    search_query: Optional[str] = None
+    ministry_id: Optional[int] = None
 
 
 # ===== Helpers =====
@@ -734,17 +738,22 @@ async def get_recurring_findings(db: Session = Depends(get_db)):
 @cached(ttl=300, key_prefix="audit_findings")
 def get_audit_findings(
     county_id: Optional[int] = Query(None, description="Filter by county entity ID"),
+    ministry_id: Optional[int] = Query(None, gt=0, le=2_147_483_647, description="Filter by Kenyan ministry entity ID"),
     year: Optional[int] = Query(None, description="Filter by audit year"),
     query_type: Optional[str] = Query(None, description="Filter by query type"),
     severity: Optional[str] = Query(None, description="Filter by severity"),
     audit_opinion: Optional[str] = Query(None, description="Filter by audit opinion"),
     status: Optional[str] = Query(None, description="Filter by status"),
+    q: Optional[str] = Query(None, min_length=3, max_length=120, description="Search published reports"),
     page: int = Query(1, ge=1, description="Page number"),
     limit: int = Query(20, ge=1, le=100, description="Items per page"),
     db: Session = Depends(get_db),
 ):
     """Return paginated list of audit findings with filters."""
     _check_db(db)
+    terms = re.findall(r"[^\W_]+", normalize("NFKC", q)) if q is not None else []
+    if q is not None and not terms:
+        raise HTTPException(status_code=422, detail="Search requires text or a number")
     try:
         # Subquery: average confidence per source_document from extractions
         confidence_sub = (
@@ -802,6 +811,10 @@ def get_audit_findings(
 
         if county_id is not None:
             query = query.filter(Audit.entity_id == county_id, Entity.type == EntityType.COUNTY)
+        if ministry_id is not None:
+            query = query.join(Country, Entity.country_id == Country.id).filter(
+                Audit.entity_id == ministry_id, Entity.type == EntityType.MINISTRY, Country.iso_code == "KEN",
+            )
         if year is not None:
             query = query.filter(Audit.audit_year == year)
         if query_type is not None:
@@ -812,6 +825,25 @@ def get_audit_findings(
             query = query.filter(Audit.audit_opinion == audit_opinion)
         if status is not None:
             query = query.filter(Audit.status == status)
+        if terms or ministry_id is not None:
+            query = query.filter(
+                Audit.publishable.is_(True),
+                Audit.quarantine_reason.is_(None),
+                Audit.status == "published_report",
+            )
+        if terms:
+            attached_extraction = Extraction.source_document_id == Audit.source_document_id
+            for term in dict.fromkeys(terms):
+                pattern = f"%{term}%"
+                query = query.filter(or_(
+                    Audit.finding_text.ilike(pattern),
+                    Entity.canonical_name.ilike(pattern),
+                    and_(attached_extraction, or_(
+                        Extraction.extracted_json["title"].as_string().ilike(pattern),
+                        Extraction.extracted_json["auditee"].as_string().ilike(pattern),
+                        Extraction.extracted_json["entity_name"].as_string().ilike(pattern),
+                    )),
+                ))
 
         total = query.with_entities(func.count(Audit.id)).scalar()
         offset = (page - 1) * limit
@@ -884,6 +916,8 @@ def get_audit_findings(
             total=total,
             page=page,
             limit=limit,
+            search_query=q,
+            ministry_id=ministry_id,
         )
 
     except OperationalError as e:

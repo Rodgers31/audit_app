@@ -1,9 +1,11 @@
 import type { BorrowingCoverage } from '@/lib/countyBorrowingCoverage';
+import { isAxiosError } from 'axios';
 /**
  * Counties API service
  */
 import {
   AccountabilityScorecard,
+  CountyAccountabilityComparison,
   BudgetSource,
   County,
   CountyComprehensive,
@@ -30,6 +32,7 @@ interface BackendCountyResponse {
   financial_health_score?: number | null;
   audit_rating: string; // severity: info/warning/critical
   audit_status: string; // clean/qualified/adverse/disclaimer/pending
+  audit_signal?: { published_executive_opinion?: { code?: unknown } | null };
   last_audit_date?: string;
   audit_findings_count?: number;
   // Budget
@@ -145,6 +148,7 @@ export const transformCountyData = (value: unknown): County => {
   const auditStatus: County['auditStatus'] = validStatuses.includes(bc.audit_status)
     ? (bc.audit_status as County['auditStatus'])
     : 'pending';
+  const publishedOpinion = bc.audit_signal?.published_executive_opinion?.code;
 
   // Sector breakdown comes as { name: { allocated, spent } } — flatten to allocated amounts
   const sectors = bc.sector_breakdown || {};
@@ -174,6 +178,9 @@ export const transformCountyData = (value: unknown): County => {
     debt,
     population: bc.population,
     auditStatus,
+    publishedAuditOpinion: typeof publishedOpinion === 'string' && validStatuses.includes(publishedOpinion)
+      ? publishedOpinion as County['publishedAuditOpinion']
+      : undefined,
     lastAuditDate: bc.last_audit_date || undefined,
     // The API genuinely returns gdp: null for every county — no county GDP
     // series is ingested. Rendering 0 said each county produces nothing (F2).
@@ -360,6 +367,11 @@ export const getCountyComprehensive = async (
   return response.data;
 };
 
+export function isMissingCounty(error: unknown): boolean {
+  return isAxiosError<{ detail?: unknown }>(error) &&
+    error.response?.status === 404 && error.response.data?.detail === 'County not found';
+}
+
 // Get county accountability scorecard
 export const getCountyAccountability = async (id: string, signal?: AbortSignal): Promise<AccountabilityScorecard> => {
   const response = await apiGet<AccountabilityScorecard>(
@@ -369,3 +381,11 @@ export const getCountyAccountability = async (id: string, signal?: AbortSignal):
   );
   return response.data;
 };
+
+export async function getCountyAccountabilityComparison(signal?: AbortSignal): Promise<CountyAccountabilityComparison> {
+  const response = await apiGet<CountyAccountabilityComparison>(
+    apiClient, COUNTIES_ENDPOINTS.ACCOUNTABILITY_COMPARISON, signal,
+  );
+  if (!Array.isArray(response.data?.counties)) throw new Error('Missing county comparison records');
+  return response.data;
+}

@@ -1,19 +1,21 @@
 'use client';
 
 import { useLang } from '@/lib/i18n/LangProvider';
+import { searchPublicMinistries } from '@/lib/api/ministries';
 import { PUBLIC_SEARCH_MESSAGES as copy } from '@/lib/i18n/messages/publicSearch';
 import { useAuditFindings } from '@/lib/react-query/useAudits';
 import { useNationalLoans } from '@/lib/react-query/useDebt';
 import { AUDIT_SEARCH_LIMIT, findPublishedAuditResults, findPublishedLenderResults } from '@/lib/search/publishedSearch';
 import { findLocalPublicResults, findPublicArticles, hasPublicSearchQuery, type ArticleSearch } from '@/lib/search/publicSearch';
 import { Search, X } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
 
 type SearchState = ArticleSearch & { query: string };
 
 interface ResultGroup {
-  id: 'counties' | 'articles' | 'glossary' | 'findings' | 'lenders';
+  id: 'counties' | 'ministries' | 'articles' | 'glossary' | 'findings' | 'lenders';
   results: Array<{ href: string; title: string; context?: string; key?: number }>;
   action?: string;
 }
@@ -33,14 +35,22 @@ export default function PublicSearch({ autoFocus = false, compact = false, onNav
   const input = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState('');
   const [state, setState] = useState<SearchState | null>(null);
+  const [publishedQuery, setPublishedQuery] = useState('');
   const query = value.trim();
   const canSearch = hasPublicSearchQuery(query);
   const searchRecords = query.length >= 3 && SEARCHABLE_CHARACTER.test(query);
-  // These endpoints return public collections, so every query filters the same
-  // cached response locally. A late response can only match the current input.
-  const audits = useAuditFindings({ page: 1, limit: AUDIT_SEARCH_LIMIT }, { enabled: searchRecords });
+  const searchPublished = searchRecords && publishedQuery === query;
+  const audits = useAuditFindings({ q: publishedQuery, page: 1, limit: AUDIT_SEARCH_LIMIT }, { enabled: searchPublished });
+  const ministries = useQuery({
+    queryKey: ['public-ministries', publishedQuery],
+    queryFn: ({ signal }) => searchPublicMinistries(publishedQuery, signal),
+    enabled: searchPublished,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
   const loans = useNationalLoans({ enabled: searchRecords });
-  const auditData = searchRecords && !audits.isError && Array.isArray(audits.data?.items) ? audits.data : null;
+  const auditData = searchPublished && !audits.isError && audits.data?.search_query === query
+    && Array.isArray(audits.data.items) ? audits.data : null;
   const loanData = searchRecords && !loans.isError && Array.isArray(loans.data?.loans) ? loans.data : null;
 
   useEffect(() => {
@@ -51,6 +61,7 @@ export default function PublicSearch({ autoFocus = false, compact = false, onNav
     if (!canSearch) return;
     let active = true;
     const timer = window.setTimeout(async () => {
+      setPublishedQuery(query);
       try {
         const result = await findPublicArticles(query);
         if (active) setState({ query, ...result });
@@ -67,11 +78,15 @@ export default function PublicSearch({ autoFocus = false, compact = false, onNav
 
   const current = state?.query === query ? state : null;
   const local = findLocalPublicResults(query);
+  const auditResults = auditData ? findPublishedAuditResults(auditData, query) : [];
   const groups: ResultGroup[] = [
     { id: 'counties', results: local.counties },
+    { id: 'ministries', results: searchPublished && !ministries.isError ? ministries.data?.map(ministry => ({
+      href: `/audits/ministry/${ministry.id}`, title: ministry.canonical_name,
+    })) ?? [] : [] },
     {
       id: 'findings',
-      results: auditData ? findPublishedAuditResults(auditData, query) : [],
+      results: auditResults,
       action: copy.openReportPage[lang],
     },
     { id: 'articles', results: current?.articles.map(result => ({
@@ -92,10 +107,12 @@ export default function PublicSearch({ autoFocus = false, compact = false, onNav
   let message = '';
   if (query && !canSearch) message = [resultCount, copy.short[lang]].filter(Boolean).join(' ');
   if (canSearch) {
-    const loading = !current || (searchRecords && (audits.isPending || loans.isPending));
+    const loading = !current || (searchRecords && (!searchPublished || audits.isPending || ministries.isPending || loans.isPending));
     const notices = [
       current && current.coverage !== 'complete' ? copy[current.coverage][lang] : '',
-      searchRecords && !audits.isPending && !auditData ? copy.findingsUnavailable[lang] : '',
+      searchPublished && !audits.isPending && !auditData ? copy.findingsUnavailable[lang] : '',
+      searchPublished && ministries.isError ? copy.ministriesUnavailable[lang] : '',
+      auditData && auditData.total > 0 && auditResults.length === 0 ? copy.noCitedFindings[lang] : '',
       searchRecords && !loans.isPending && !loanData ? copy.lendersUnavailable[lang] : '',
     ].filter(Boolean);
     const empty = !loading && notices.length === 0 && !resultCount;
@@ -126,6 +143,7 @@ export default function PublicSearch({ autoFocus = false, compact = false, onNav
           type='search'
           value={value}
           autoComplete='off'
+          maxLength={120}
           spellCheck={false}
           placeholder={compact ? copy.placeholder[lang] : undefined}
           onChange={(event) => updateValue(event.target.value)}
@@ -146,8 +164,8 @@ export default function PublicSearch({ autoFocus = false, compact = false, onNav
         )}
       </div>
       <p role='status' className={message ? 'text-sm text-neutral-muted' : 'sr-only'}>{message}</p>
-      {auditData && (
-        <p className='text-sm text-neutral-muted'>{copy.findingsCoverage[lang].replace('{limit}', String(AUDIT_SEARCH_LIMIT))}</p>
+      {auditResults.length > 0 && (
+        <p className='text-sm text-neutral-muted'>{copy.findingsCoverage[lang]}</p>
       )}
       {visibleCount > 0 && (
         <div className='overflow-hidden rounded border border-neutral-border bg-surface-base'>

@@ -72,6 +72,7 @@ export default function BudgetTab({ data }: { data: CountyComprehensive }) {
       }
     | undefined;
   const totalPending = raw?.total_pending ?? null;
+  const hasReportedTotal = typeof totalPending === 'number' && Number.isFinite(totalPending) && totalPending > 0;
   const agingBuckets = useMemo(
     () => normalizeAgingBuckets(raw?.aging_buckets, totalPending),
     [raw?.aging_buckets, totalPending]
@@ -288,7 +289,7 @@ export default function BudgetTab({ data }: { data: CountyComprehensive }) {
               <h4 className='text-xs font-semibold text-gray-500 dark:text-neutral-muted/80 uppercase tracking-wider mb-2'>
                 {t('county.budget.pending_aging')}
               </h4>
-              <div className='flex h-4 rounded-full overflow-hidden'>
+              <div className='flex h-4 rounded-full overflow-hidden' aria-hidden='true'>
                 {agingBuckets.map((bucket) => (
                   <div
                     key={bucket.bucket}
@@ -297,15 +298,15 @@ export default function BudgetTab({ data }: { data: CountyComprehensive }) {
                       width: `${bucket.percentage}%`,
                       backgroundColor: AGING_COLORS[bucket.bucket] || '#94a3b8',
                     }}
-                    title={`${bucket.bucket}: ${fmtKES(bucket.amount)} (${bucket.percentage.toFixed(1)}%)`}
                   />
                 ))}
               </div>
-              <div className='flex items-center gap-3 mt-2 text-[11px] text-gray-400 dark:text-neutral-muted/80 flex-wrap'>
+              <ul aria-label={t('county.budget.pending_aging')}
+                className='mt-2 flex flex-wrap items-center gap-3 text-xs text-neutral-muted'>
                 {agingBuckets.map((bucket) => (
-                  <div key={bucket.bucket} className='flex items-center gap-1'>
-                    <div
-                      className='w-2 h-2 rounded-full'
+                  <li key={bucket.bucket} className='flex flex-wrap items-center gap-1'>
+                    <span aria-hidden='true'
+                      className='h-2 w-2 shrink-0 rounded-full'
                       style={{
                         backgroundColor: AGING_COLORS[bucket.bucket] || '#94a3b8',
                       }}
@@ -313,9 +314,12 @@ export default function BudgetTab({ data }: { data: CountyComprehensive }) {
                     <span>
                       {bucket.bucket}: {fmtKES(bucket.amount)}
                     </span>
-                  </div>
+                    {hasReportedTotal && Number.isFinite(bucket.percentage) && (
+                      <span className='tabular-nums'>({bucket.percentage.toFixed(1)}%)</span>
+                    )}
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
           ) : (
             agingSupport.reason !== 'no-data' && (

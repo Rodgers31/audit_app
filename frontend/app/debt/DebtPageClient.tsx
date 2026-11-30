@@ -24,6 +24,7 @@ import {
   usePendingBillsSummary,
 } from '@/lib/react-query/useDebt';
 import { buildDebtServiceSeries } from '@/lib/debt/debtServiceSeries';
+import { registerDateLabel, registerEvidence } from '@/lib/debt/registerScope';
 import { useFiscalSummary } from '@/lib/react-query/useFiscal';
 import { apiClient } from '@/lib/api/axios';
 import type { PendingBillsSource } from '@/lib/api/debt';
@@ -114,7 +115,7 @@ function PendingBillsSourceLine({ date, source }: { date: string | null; source?
   );
 }
 
-function DebtHeadline({ amount, source }: { amount: number | null; source: string | null }) {
+function DebtHeadline({ amount, source, date }: { amount: number | null; source: string | null; date: string | null }) {
   const { lang, t } = useLang();
   return (
     <div>
@@ -131,8 +132,9 @@ function DebtHeadline({ amount, source }: { amount: number | null; source: strin
               {fmtT(amount, lang === 'sw' ? 'sw-KE' : 'en-KE')}
             </span>
           </p>
-          {/* The envelope's last_updated is source vintage, not a loan balance date. */}
-          <p className='mt-1 text-sm text-neutral-muted'>{t('debt.headline.date_unavailable')}</p>
+          <p className='mt-1 text-sm text-neutral-muted'>
+            {date ? t('debt.headline.reporting_date').replace('{date}', registerDateLabel(date, lang)) : t('debt.headline.date_unavailable')}
+          </p>
           {source && (
             <p className='mt-1 text-sm text-neutral-muted'>
               {t('foundation.source').replace('{publisher}', () => source)}
@@ -279,6 +281,7 @@ export default function NationalDebtPage() {
       ? reported : null;
     const summary = api.summary || {};
     const categories = api.categories || {};
+    const { registerDate } = registerEvidence(categories, api.total_outstanding == null ? null : totalDebt, api.figure_qualifications?.loans);
     const population = fetchedPopulation || api.population || null;
     const perCapita = totalDebt != null && totalDebt > 0 && population ? totalDebt / population : null;
     const source = sourceText(overview?.source) ?? sourceText(api.source);
@@ -287,6 +290,7 @@ export default function NationalDebtPage() {
     return {
       hasData,
       totalDebt,
+      registerDate,
       summary,
       categories,
       loanCount: api.loan_count ?? null,
@@ -405,7 +409,7 @@ export default function NationalDebtPage() {
   /* ── Loading / Error states ── */
   const isLoading = ovLoading || tlLoading;
   const isError = ovError || tlError;
-  const headline = <DebtHeadline amount={d.totalDebt} source={d.source} />;
+  const headline = <DebtHeadline amount={d.totalDebt} source={d.source} date={d.registerDate} />;
 
   if (isLoading) {
     return (
@@ -805,32 +809,31 @@ export default function NationalDebtPage() {
                         {financed.map((f) => `${f.label} (${f.val.toFixed(1)})`).join(', ')}.
                       </span>
                     </div>
-                    <div className='flex w-full h-10 rounded-lg overflow-hidden shadow-sm border border-neutral-border/30'>
+                    <div className='flex w-full h-10 rounded-lg overflow-hidden shadow-sm border border-neutral-border/30' aria-hidden='true'>
                       {segs.map((seg) => {
                         const w = (seg.val / b.spendingPerRev) * 100;
                         return (
                           <div
                             key={seg.key}
                             className={`${seg.color} flex items-center justify-center text-white text-[11px] font-bold`}
-                            style={{ width: `${w}%` }}
-                            title={`${seg.label}: KES ${seg.val.toFixed(1)} per 100 of revenue`}>
+                            style={{ width: `${w}%` }}>
                             {w > 10 ? `${seg.val.toFixed(0)}` : ''}
                           </div>
                         );
                       })}
                     </div>
-                    <div className='grid grid-cols-2 sm:grid-cols-5 gap-x-3 gap-y-1.5 mt-3 text-[11px]'>
+                    <dl className='grid grid-cols-2 sm:grid-cols-5 gap-x-3 gap-y-1.5 mt-3 text-xs'>
                       {segs.map((row) => (
-                        <div key={row.key} className='flex items-center gap-1.5'>
-                          <span className={`w-2.5 h-2.5 rounded-sm ${row.color}`} />
-                          <span className='text-neutral-muted truncate'>{row.label}</span>
-                          <span className='ml-auto font-bold text-gov-dark dark:text-white tabular-nums'>
+                        <div key={row.key} className='flex items-start gap-1.5'>
+                          <span className={`mt-1 w-2.5 h-2.5 shrink-0 rounded-sm ${row.color}`} aria-hidden='true' />
+                          <dt className='min-w-0 text-neutral-muted'>{row.label}</dt>
+                          <dd className='ml-auto font-bold text-gov-dark dark:text-white tabular-nums'>
                             {/* One decimal: the legend must visibly sum to the total above. */}
                             {row.val.toFixed(1)}
-                          </span>
+                          </dd>
                         </div>
                       ))}
-                    </div>
+                    </dl>
                     <p className='mt-3 text-[11px] text-neutral-muted leading-relaxed'>
                       Treasury fiscal framework, {fiscal?.current?.fiscal_framework?.source?.edition ?? 'Budget Summary'},{' '}
                       {fiscal?.current?.fiscal_framework?.source?.page}. Interest is the debt
@@ -990,17 +993,15 @@ export default function NationalDebtPage() {
                   <div className='text-[11px] uppercase tracking-[0.2em] font-semibold text-neutral-muted mb-3'>
                     National vs. counties
                   </div>
-                  {total != null && total > 0 && <div className='flex w-full h-10 rounded-lg overflow-hidden shadow-sm border border-neutral-border/30 mb-3'>
+                  {total != null && total > 0 && <div aria-hidden='true' className='flex w-full h-10 rounded-lg overflow-hidden shadow-sm border border-neutral-border/30 mb-3'>
                     <div
                       className='bg-gov-copper flex items-center justify-center text-white text-xs font-bold'
-                      style={{ width: `${nationalPct}%` }}
-                      title={`National: ${fmtKES(national)} (${nationalPct.toFixed(0)}%)`}>
+                      style={{ width: `${nationalPct}%` }}>
                       {nationalPct > 15 ? `${nationalPct.toFixed(0)}%` : ''}
                     </div>
                     <div
                       className='bg-gov-gold flex items-center justify-center text-white text-xs font-bold'
-                      style={{ width: `${countyPct}%` }}
-                      title={`Counties: ${fmtKES(county)} (${countyPct.toFixed(0)}%)`}>
+                      style={{ width: `${countyPct}%` }}>
                       {countyPct > 15 ? `${countyPct.toFixed(0)}%` : ''}
                     </div>
                   </div>}
@@ -1013,6 +1014,7 @@ export default function NationalDebtPage() {
                         </div>
                         <div className='text-xl font-bold text-gov-dark dark:text-white tabular-nums'>
                           {fmtKES(national)}
+                          {total != null && total > 0 && <span className='ml-2 text-sm font-normal text-neutral-muted'>({nationalPct.toFixed(1)}%)</span>}
                         </div>
                         <PendingBillsSourceLine date={pb.nationalAsAt} source={nationalSource} />
                       </div>
@@ -1025,6 +1027,7 @@ export default function NationalDebtPage() {
                         </div>
                         <div className='text-xl font-bold text-gov-dark dark:text-white tabular-nums'>
                           {fmtKES(county)}
+                          {total != null && total > 0 && <span className='ml-2 text-sm font-normal text-neutral-muted'>({countyPct.toFixed(1)}%)</span>}
                         </div>
                         {county == null && reportedCountySum != null && (
                           <div className='mt-2 text-xs leading-relaxed text-neutral-muted'>

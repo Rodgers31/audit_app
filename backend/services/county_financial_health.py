@@ -6,6 +6,7 @@ as compatibility inputs to the unchanged site score's numeric mapping.
 import re
 from collections import defaultdict
 from datetime import date
+from urllib.parse import urlsplit
 
 from sqlalchemy import case, func
 
@@ -16,6 +17,7 @@ from services.audit_citations import (
     extraction_json_type,
     string_extraction_payloads,
 )
+from services.audit_derived import is_unmodified_label, modified_opinion_from_heading
 from services.publication_gate import (
     annual_fiscal_year as fiscal_year,
     publishable_audit_criterion,
@@ -54,12 +56,16 @@ def county_audit_signals(db, entity_ids, *, display_grade):
             Audit.entity_id,
             Audit.severity,
             Audit.provenance,
+            Audit.audit_opinion,
+            Audit.publishable,
+            Audit.quarantine_reason,
             Audit.source_document_id,
             Audit.page_ref,
             FiscalPeriod.label,
             FiscalPeriod.start_date,
             FiscalPeriod.end_date,
             SourceDocument.url,
+            Extraction.source_document_id.label("extraction_source_document_id"),
             # Keep document/audit evidence in one statement snapshot, but
             # transfer shared metadata once instead of once per finding.
             case(
@@ -70,6 +76,8 @@ def county_audit_signals(db, entity_ids, *, display_grade):
             Extraction.extracted_json["auditee"].as_string().label("auditee"),
             Extraction.extracted_json["volume_kind"].as_string().label("volume_kind"),
             Extraction.extracted_json["fiscal_year"].as_string().label("fiscal_year"),
+            Extraction.extracted_json["opinion"].as_string().label("extracted_opinion"),
+            Extraction.extracted_json["heading"].as_string().label("extracted_heading"),
         )
         .join(carriers, carriers.c.audit_id == Audit.id)
         .outerjoin(FiscalPeriod, Audit.period_id == FiscalPeriod.id)
@@ -90,6 +98,8 @@ def county_audit_signals(db, entity_ids, *, display_grade):
                 key: serialized[row.extraction_id].get(key)
                 for key in ("entity_name", "auditee", "volume_kind", "fiscal_year")
             })
+            fields["extracted_opinion"] = serialized[row.extraction_id].get("opinion")
+            fields["extracted_heading"] = serialized[row.extraction_id].get("heading")
         hydrated.append(SimpleNamespace(**fields))
     rows = hydrated
     from models import Entity
@@ -102,6 +112,53 @@ def county_audit_signals(db, entity_ids, *, display_grade):
         if display_grade(row):
             grouped[row.entity_id].append(row)
     return {eid: select_audit_signal(grouped[eid], names[eid]) for eid in entity_ids}
+
+
+def _opinion_code(label):
+    if not isinstance(label, str):
+        return None
+    label = " ".join(label.casefold().split())
+    if is_unmodified_label(label) or label in ("unmodified", "unqualified"):
+        return "clean"
+    basis = modified_opinion_from_heading(label)
+    if basis:
+        return basis.casefold()
+    return {
+        "qualified": "qualified",
+        "qualified opinion": "qualified",
+        "adverse": "adverse",
+        "adverse opinion": "adverse",
+        "disclaimer": "disclaimer",
+        "disclaimer of opinion": "disclaimer",
+    }.get(label)
+
+
+def _published_executive_opinion(rows, period):
+    """Require a single explicit opinion in the cited executive report material."""
+    by_opinion = defaultdict(set)
+    for row, _, _ in rows:
+        if (getattr(row, "publishable", None) is not True
+                or getattr(row, "quarantine_reason", None)
+                or row.extraction_source_document_id != row.source_document_id):
+            continue
+        parsed_url = urlsplit(row.url or "")
+        if not (parsed_url.scheme == "https"
+                and parsed_url.hostname in ("oagkenya.go.ke", "www.oagkenya.go.ke")
+                and parsed_url.netloc == parsed_url.hostname
+                and parsed_url.path.casefold().endswith(".pdf")):
+            continue
+        stored = _opinion_code(row.audit_opinion)
+        extracted = _opinion_code(row.extracted_opinion)
+        heading = modified_opinion_from_heading(row.extracted_heading)
+        direct_opinions = {code for code in (extracted, heading.casefold() if heading else None) if code}
+        if len(direct_opinions) > 1 or (stored and direct_opinions and stored not in direct_opinions):
+            return None
+        for code in direct_opinions:
+            by_opinion[code].add(row.url)
+    if len(by_opinion) != 1:
+        return None
+    code, urls = next(iter(by_opinion.items()))
+    return {"code": code, "fiscal_period": period, "sources": sorted(urls)}
 
 
 def select_audit_signal(rows, county_name):
@@ -167,6 +224,7 @@ def select_audit_signal(rows, county_name):
         "institution": None,
         "measurement_basis": "finding_severity",
         "official_opinion": False,
+        "published_executive_opinion": None,
         "selection_policy": "latest_executive_fiscal_year_maximum_severity",
         "excluded": dict(sorted(excluded.items())),
         "absent_reason": "no_publishable_audit_signal",
@@ -195,6 +253,7 @@ def select_audit_signal(rows, county_name):
     if reasons:
         result["absent_reason"] = reasons[0]
         return result
+    result["published_executive_opinion"] = _published_executive_opinion(chosen, result["source_period"])
     ranks = {"info": 0, "warning": 1, "critical": 2}
     severities = {getattr(r.severity, "value", r.severity) for r, _, _ in chosen}
     if not severities or not severities <= ranks.keys():

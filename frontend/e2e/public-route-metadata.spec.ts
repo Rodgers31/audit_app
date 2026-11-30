@@ -89,3 +89,21 @@ test('Sources keeps its title when the client loads the publisher list', async (
   await expect(page.getByText('National Treasury', { exact: true })).toBeVisible();
   await expect(page).toHaveTitle('Where the data comes from | AuditGava');
 });
+
+test('breadcrumbs name public pages and leave room for the back link on phones', async ({ page }) => {
+  const trails = [
+    ['/accountability/unaccounted-funds', 'Audit findings', '/audits', 'Unaccounted funds', 'Audit findings'],
+    ['/learn/why-it-matters', 'Learn', '/learn', 'Why this matters', 'Learn'],
+    ['/sources/figures/budget_lines/1', 'Sources', '/sources', /Budget allocation:.*FY2024\/25/, 'All data sources'],
+  ] as const;
+  for (const [path, parent, parentHref, title, back] of trails) {
+    await page.setViewportSize({ width: 1280, height: 850 });
+    await page.goto(path);
+    const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
+    await expect(breadcrumb.getByRole('link', { name: parent, exact: true })).toHaveAttribute('href', parentHref);
+    await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText(title);
+    await page.setViewportSize({ width: 360, height: 820 });
+    await expect(breadcrumb).toBeHidden();
+    await expect(page.getByRole('main').locator('header').getByRole('link', { name: back, exact: true })).toBeVisible();
+  }
+});

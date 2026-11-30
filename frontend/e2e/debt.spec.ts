@@ -50,6 +50,39 @@ test('a missing outstanding balance does not become the principal or a guessed d
   await expect(page.getByTestId('national-debt-outstanding')).toHaveText('Debt total unavailable');
 });
 
+test('shows the common reporting date only when every outstanding row supports it', async ({ page }) => {
+  let secondPeriod = '2026-06-30';
+  const outstanding = (period: string) => ({
+    status: 'qualified',
+    source_url: 'https://www.treasury.go.ke/synthetic-register.pdf',
+    identity: {
+      measure: 'outstanding', geography: 'KEN', period, unit: 'KES', basis: 'actual',
+      dimensions: { debt_category: 'domestic_bonds' },
+    },
+  });
+  await page.route('**/api/v1/debt/national', route => route.fulfill({ json: {
+    ...nationalObservation,
+    last_updated: '2026-11-20',
+    data: {
+      ...nationalObservation.data,
+      categories: {
+        domestic_bonds: { loan_count: 2, total_outstanding: nationalObservation.data.total_outstanding },
+      },
+      figure_qualifications: { loans: {
+        '1': { outstanding: outstanding('2026-06-30') },
+        '2': { outstanding: outstanding(secondPeriod) },
+      } },
+    },
+  } }));
+  await page.goto('/debt');
+  await expect(page.getByText('Reporting date 30 June 2026', { exact: true })).toBeVisible();
+
+  secondPeriod = '2026-05-31';
+  await page.reload();
+  await expect(page.getByText('Balance date unavailable', { exact: true })).toBeVisible();
+  await expect(page.getByText('Reporting date 30 June 2026', { exact: true })).toHaveCount(0);
+});
+
 test('a failed debt snapshot can be retried without a substitute figure', async ({ page }) => {
   let available = false;
   await page.route('**/api/v1/debt/national', route => available
@@ -171,6 +204,46 @@ test.describe('debt composition and lender groups', () => {
     await expect(section.getByText('Individual lenders are unavailable for this group.')).toBeVisible();
     await expect(section.getByText(/Shares use the KES 13\.00T total of the lender groups shown/)).toBeVisible();
     await expect(section.getByRole('button', { name: /pending bills/i })).toHaveCount(0);
+  });
+
+  test('reads the same slice by tapping the rings or using the keyboard controls', async ({ page }) => {
+    await page.route('**/api/v1/debt/national', route => route.fulfill({ json: {
+      ...nationalObservation,
+      data: { ...nationalObservation.data, categories: lenderGroups },
+    } }));
+    await page.goto('/debt');
+    const section = page.getByRole('region', { name: 'Who Kenya owes' });
+    const donut = section.locator('[data-debt-donut]');
+    const center = donut.locator('[data-donut-center]');
+    await expect(center).toContainText('Total owed');
+    const bounds = (await donut.boundingBox())!;
+    const outer = { x: bounds.width * (0.5 + 124 / 280), y: bounds.height / 2 };
+    const inner = { x: bounds.width * (0.5 + 94 / 280), y: bounds.height / 2 };
+    await donut.tap({ position: outer });
+    await expect(center).toContainText('KES 7.15T');
+    await donut.tap({ position: outer });
+    await expect(center).toContainText('Total owed');
+    const domestic = section.getByRole('button', { name: /^Domestic ·/ });
+    await domestic.focus();
+    await page.keyboard.press('Enter');
+    await expect(domestic).toHaveAttribute('aria-pressed', 'true');
+    await expect(center).toContainText('KES 7.15T');
+    await page.keyboard.press('Escape');
+    await expect(center).toContainText('Total owed');
+
+    const bonds = section.getByRole('button', { name: /^Domestic bonds/ });
+    await donut.tap({ position: inner });
+    await expect(center).toContainText('KES 6.02T');
+    await expect(bonds).toHaveAttribute('aria-expanded', 'true');
+    await donut.tap({ position: inner });
+    await expect(bonds).toHaveAttribute('aria-expanded', 'false');
+    await bonds.focus();
+    await page.keyboard.press('Enter');
+    await expect(center).toContainText('KES 6.02T');
+    await page.keyboard.press('Escape');
+    await expect(center).toContainText('Total owed');
+    await expect(bonds).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   });
 });
 

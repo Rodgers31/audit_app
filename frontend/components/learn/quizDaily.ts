@@ -1,10 +1,14 @@
 import { getAllQuestions } from '@/data/quizData';
-import { quizArticleReferences } from './quizArticleReferences';
 
 export const DAILY_QUIZ_COUNT = 3;
 export const DAILY_QUIZ_STORAGE_KEY = 'auditgava.quiz.daily';
 
-const reviewedQuestions = getAllQuestions().filter(question => quizArticleReferences.has(question.id));
+// Keep the dated round stable for readers who already played and saved a score.
+const dailyQuestionIds = new Set([
+  'const-5', 'const-6', 'gov-2', 'gov-3', 'gov-5', 'dev-1', 'dev-3', 'dev-6',
+  'fin-2', 'fin-5', 'fin-6', 'rights-1', 'rights-4', 'rights-5', 'rights-6',
+]);
+const reviewedQuestions = getAllQuestions().filter(question => dailyQuestionIds.has(question.id));
 const kenyaDate = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Africa/Nairobi', year: 'numeric', month: '2-digit', day: '2-digit',
 });
