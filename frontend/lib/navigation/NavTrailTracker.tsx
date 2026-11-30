@@ -11,9 +11,19 @@
 import { useTrackNavTrail } from './trail';
 import { useEffect } from 'react';
 import { retainHistoryTracking } from './historyGuard';
+import { historyBridge } from './historyBridge';
 
 export default function NavTrailTracker(): null {
-  useEffect(() => retainHistoryTracking(), []);
+  useEffect(() => {
+    try {
+      historyBridge();
+    } catch {
+      // Next's 404 response can hydrate without the root bootstrap. Public
+      // recovery still works, and draft editors still require their guard.
+      return;
+    }
+    return retainHistoryTracking();
+  }, []);
   useTrackNavTrail();
   return null;
 }

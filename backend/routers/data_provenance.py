@@ -1810,16 +1810,16 @@ async def verify_data_point(
             if record is None:
                 verification.reason = "no_rows_for_year" if year else "no_rows"
             else:
+                from services.revenue_publication import revenue_source_row
+
                 _rev_id = f"{record.revenue_type} · {record.fiscal_year}"
-                # amount_billion_kes is nullable BY DESIGN — the column holds
-                # NULL for projection rows that have a target but no actual.
-                # A zero would say the tax head collected nothing.
-                if record.amount_billion_kes is None:
-                    verification.value = None
-                    verification.reason = f"no collection recorded for {_rev_id}"
+                public = revenue_source_row(record)
+                # Apply the same withholding as the Budget page to exact links.
+                if public["amount"] is None:
+                    verification.reason = public["absent_reason"] or f"no collection recorded for {_rev_id}"
                 else:
                     verification.value = (
-                        f"KES {float(record.amount_billion_kes):,.2f} billion "
+                        f"KES {public['amount']:,.2f} billion "
                         f"collected ({_rev_id})"
                     )
                 _attach_source_document(verification, db, record.source_document_id)
@@ -1975,7 +1975,8 @@ async def verify_data_point(
             else q["status"]
         )
         if q["status"] != "qualified":
-            verification.reason = q["reason"]
+            if table_name != "revenue_by_source" or verification.value is not None or not verification.reason:
+                verification.reason = q["reason"]
         elif (
             verification.reason is None
             or "round-number" in verification.reason

@@ -15,18 +15,23 @@ async function mockResults(page: Page) {
   await page.route('**/api/v1/debt/loans', route => route.fulfill({
     json: { loans, total_loans: loans.length },
   }));
+  await page.route('**/api/v1/entities?*', route => route.fulfill({ json: [] }));
   await page.route(findingsPath, route => {
     const { origin, searchParams } = new URL(route.request().url());
-    expect(Object.fromEntries(searchParams)).toEqual({ page: '1', limit: '100' });
+    const query = searchParams.get('q');
+    expect(query).toBeTruthy();
+    expect(searchParams.get('page')).toBe('1');
+    expect(searchParams.get('limit')).toBe('20');
+    const matches = query === 'procurement';
     return route.fulfill({ json: {
-      items: [
+      items: matches ? [
         { id: 1, finding_title: 'Procurement controls', finding_text: 'Supporting records were absent.',
           audited_entity_name: 'Synthetic public works office', page_ref: 'p. 17',
           source_document_url: origin + reportPath },
         { id: 2, finding_title: 'Procurement Without A Cited Page', finding_text: 'Supporting records were absent.',
           page_ref: 'Annex A', source_document_url: origin + reportPath },
-      ],
-      page: 1, limit: 100, total: 2,
+      ] : [],
+      page: 1, limit: 20, total: matches ? 2 : 0, search_query: query,
     } });
   });
 }
@@ -93,6 +98,17 @@ test('a keyboard user can open the lender link and reaches the filtered register
   await expect(register.getByRole('row', { name: /Separate Fixture Lender/ })).toHaveCount(0);
   await filter.fill('');
   await expect(register.getByRole('row', { name: /Separate Fixture Lender/ })).toBeVisible();
+});
+
+test('a missing ministry opens the public recovery page and its search works', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.goto('/audits/ministry/999999');
+  await expect(page.getByRole('heading', { name: 'We can’t find that page' })).toBeVisible();
+  const search = page.getByRole('main').getByRole('search', { name: 'Search AuditGava' });
+  await search.getByRole('searchbox').fill('Baringo');
+  await expect(search.getByRole('link', { name: 'Baringo', exact: true })).toHaveAttribute('href', '/counties/baringo');
+  expect(pageErrors).toEqual([]);
 });
 
 test.describe('touch search', () => {

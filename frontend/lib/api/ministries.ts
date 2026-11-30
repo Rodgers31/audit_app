@@ -1,0 +1,31 @@
+import { apiClient } from './axios';
+import { buildUrlWithParams } from './endpoints';
+import { apiGet } from './request';
+
+export interface PublicMinistry {
+  id: number;
+  canonical_name: string;
+  type: 'ministry';
+  country: 'Kenya';
+}
+
+function isPublicMinistry(value: unknown): value is PublicMinistry {
+  if (typeof value !== 'object' || value === null) return false;
+  const entity = value as Partial<PublicMinistry>;
+  return entity.type === 'ministry' && entity.country === 'Kenya'
+    && typeof entity.id === 'number' && Number.isInteger(entity.id)
+    && entity.id > 0 && entity.id <= 2_147_483_647
+    && typeof entity.canonical_name === 'string' && entity.canonical_name.trim().length > 0;
+}
+
+export async function searchPublicMinistries(query: string, signal?: AbortSignal): Promise<PublicMinistry[]> {
+  const url = buildUrlWithParams('/entities', { country: 'KEN', entity_type: 'ministry', search: query, limit: 5 });
+  const { data } = await apiGet<unknown>(apiClient, url, signal);
+  if (!Array.isArray(data) || !data.every(isPublicMinistry)) throw new Error('Invalid public ministry search response');
+  return data;
+}
+
+export async function getPublicMinistry(id: number, signal?: AbortSignal): Promise<PublicMinistry | null> {
+  const { data } = await apiGet<{ entity?: unknown }>(apiClient, `/entities/${id}`, signal);
+  return isPublicMinistry(data?.entity) && data.entity.id === id ? data.entity : null;
+}

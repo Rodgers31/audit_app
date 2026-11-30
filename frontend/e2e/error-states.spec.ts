@@ -13,9 +13,9 @@ test.describe('Error States - API Failures', () => {
   });
   test('handles 404 not found error', async ({ page, request }) => {
     const res = await request.get('/api/v1/counties/999');
-    expect(res.ok()).toBe(false);
+    expect(res.status()).toBe(404);
     await page.goto('/counties/999');
-    await expect(page.getByText(/County not found|Unable to load county|Failed to load county data/i).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'We can’t find that county' })).toBeVisible();
   });
   test('handles network timeout gracefully', async ({ page }) => {
     await countyResponse(page, r => r.abort('timedout'));
@@ -49,8 +49,31 @@ test.describe('Error States - Empty Data', () => {
     await expect(page.getByText(/No counties|No results/i).first()).toBeVisible();
   });
   test('shows empty state when no reports available', async ({ page }) => {
-    await page.goto('/audits');
-    await page.getByRole('combobox', { name: 'Severity', exact: true }).selectOption({ label: 'Critical' });
+    await page.setViewportSize({ width: 360, height: 820 });
+    let releaseBundle: () => void = () => {};
+    const bundle = new Promise<void>(resolve => { releaseBundle = resolve; });
+    await page.route(/\/_next\/static\/chunks\/app\/audits\/page-.*\.js$/, async route => {
+      await bundle;
+      await route.continue();
+    });
+    const severity = page.getByRole('combobox', { name: 'Severity', exact: true });
+    try {
+      await page.goto('/audits', { waitUntil: 'commit' });
+      await expect(severity).toBeVisible();
+      await expect(severity).toBeDisabled();
+    } finally {
+      releaseBundle();
+    }
+    await expect(severity).toBeEnabled();
+    const filtered = page.waitForResponse(response => {
+      const url = new URL(response.url());
+      return url.pathname === '/api/v1/audit/findings' && url.searchParams.get('severity') === 'CRITICAL';
+    });
+    await severity.selectOption({ label: 'Critical' });
+    const response = await filtered;
+    expect(response.ok()).toBe(true);
+    expect(await response.json()).toMatchObject({ total: 0, items: [] });
+    await expect(severity.locator('option:checked')).toHaveText('Critical');
     await expect(page.getByText('No findings match your filters.', { exact: true })).toBeVisible();
     await expect(page.getByRole('table', { name: 'All findings', exact: true })).toHaveCount(0);
   });

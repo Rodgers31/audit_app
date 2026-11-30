@@ -29,7 +29,7 @@ import {
   X,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 /* ═══════════════════════════════════════════════════════
    Page Component
@@ -43,6 +43,9 @@ export default function AuditFindingsPage({ countyId }: { countyId?: number } = 
   // Seeded from the same filters as the server prefetch,
   // so the first render reads the page the server already put in the HTML.
   const [filters, setFilters] = useState<FindingsFilters>(() => initialAuditFindingsFilters(countyId));
+  // Server-rendered selects are visible before React can apply their changes.
+  const [filtersHydrated, setFiltersHydrated] = useState(false);
+  useEffect(() => { setFiltersHydrated(true); }, []);
 
   // --- Data hooks ---
   const { data: summary, isLoading: summaryLoading, refetch: retrySummary } = useAuditDashboardSummary();
@@ -279,7 +282,10 @@ export default function AuditFindingsPage({ countyId }: { countyId?: number } = 
             </Link>
           )}
 
-          <div className='grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5'>
+          <fieldset
+            aria-labelledby='audit-findings-heading'
+            disabled={!filtersHydrated}
+            className='grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5'>
             {/* Year filter */}
             <FilterSelect
               label={copy('audits.year')}
@@ -333,7 +339,7 @@ export default function AuditFindingsPage({ countyId }: { countyId?: number } = 
                 { value: 'Partially Resolved', label: 'Partially Resolved' },
               ]}
             />
-          </div>
+          </fieldset>
         </div>
 
         {findingsLoading ? (

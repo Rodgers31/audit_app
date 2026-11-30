@@ -63,6 +63,11 @@ export const DEBT_MESSAGES = {
     sw: 'Jumla ya deni haipatikani',
     plain: 'The total amount owed is not available',
   },
+  'debt.headline.reporting_date': {
+    en: 'Reporting date {date}',
+    sw: 'Tarehe ya taarifa ni {date}',
+    plain: 'Reported for {date}',
+  },
   'debt.headline.date_unavailable': {
     en: 'Balance date unavailable',
     sw: 'Tarehe ya salio la deni haipatikani',

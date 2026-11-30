@@ -1,6 +1,7 @@
 import RevenueMix, { type RevSource } from '@/components/budget/RevenueMix';
 import { render, screen, within } from '@testing-library/react';
 import React from 'react';
+import fixture from '@/__tests__/fixtures/figure-qualifications.json';
 
 import { publishedObservation, revenueDetails } from '@/tests/revenueMixTestUtils';
 
@@ -55,6 +56,33 @@ describe.each(['head', 'total'] as const)('RevenueMix %s observation qualificati
     expect(row.getByText(/retrieved 2026-09-27/i)).toBeInTheDocument();
     expect(row.queryByText(/observation date unavailable/i)).not.toBeInTheDocument();
   });
+});
+
+it('links a qualified tax observation by its own ID and keeps the recorded version as fallback', () => {
+  const qualified = {
+    ...fixture.budget_lines.qualifications.allocated_amount,
+    status: 'qualified' as const,
+    source_kind: 'web' as const,
+    identity: {
+      ...fixture.budget_lines.qualifications.allocated_amount.identity,
+      measure: 'amount_billion_kes', period: 'FY 2025/26', unit: 'billion_KES',
+      dimensions: { revenue_type: 'PAYE' },
+    },
+  };
+  render(<RevenueMix revenueBySource={[{ fiscal_year: 'FY 2025/26', sources: [
+    { revenue_type: 'PAYE', amount: 2, basis: 'published', source: SOURCE,
+      observation_id: 801, qualifications: { amount_billion_kes: qualified } },
+    { revenue_type: 'VAT', amount: 1, basis: 'published', source: SOURCE,
+      observation_id: null, qualifications: { amount_billion_kes: qualified } },
+    { revenue_type: 'Excise Duty', amount: 1, basis: 'published', source: SOURCE,
+      observation_id: 803, qualifications: { amount_billion_kes: qualified } },
+  ] }]} />);
+  expect(publishedObservation('PAYE').getByRole('link', { name: 'Observation evidence details' }))
+    .toHaveAttribute('href', '/sources/figures/revenue_by_source/801');
+  const vat = publishedObservation('VAT');
+  expect(vat.queryByRole('link', { name: 'Observation evidence details' })).toBeNull();
+  expect(vat.getByRole('link', { name: 'Source version' })).toHaveAttribute('href', SOURCE.data_url);
+  expect(publishedObservation('Excise Duty').queryByRole('link', { name: 'Observation evidence details' })).toBeNull();
 });
 
 it('keeps a partial current release distinct from historical values and withholds residual/shares', () => {

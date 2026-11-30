@@ -3,6 +3,7 @@
 import InfoSheet from '@/components/ui/InfoSheet';
 import { evidenceUrl, qualificationMessageKey } from '@/lib/evidence/qualification';
 import { useLang } from '@/lib/i18n/LangProvider';
+import Link from 'next/link';
 import { hasAmount, isTotal, revenuePublisher, sourceLocator, withheldResidual, type RevFy, type RevSource } from './RevenueMix.data';
 
 const STATUS_LABELS = {
@@ -88,6 +89,14 @@ export default function RevenueSourceSheet({ latest, releases, label, basis, exa
               {release.sources.map(row => {
                 const source = row.source;
                 const url = sourceLocator(source);
+                const id = row.observation_id;
+                const observation = row.qualifications?.amount_billion_kes;
+                const figureHref = typeof id === 'number' && Number.isSafeInteger(id) && id > 0
+                  && hasAmount(row) && row.basis === 'published'
+                  && (observation?.status === 'verified' || observation?.status === 'qualified')
+                  && observation.identity?.period === release.fiscal_year
+                  && observation.identity.dimensions?.revenue_type === row.revenue_type
+                  ? `/sources/figures/revenue_by_source/${id}` : null;
                 const version = recorded(source?.version);
                 const period = recorded(source?.period);
                 const publication = recorded(source?.publication_date);
@@ -100,7 +109,8 @@ export default function RevenueSourceSheet({ latest, releases, label, basis, exa
                     <p className='font-semibold'>{label(row)} · {hasAmount(row) ? exact(row.amount) : t('foundation.no_chart_value')} · {basis(row)}</p>
                     {row.absent_reason && <p>{row.absent_reason}</p>}
                     {row.basis && !withheldResidual(row) && row.basis_note && <p>{row.basis_note}</p>}
-                    {url ? <a className={sourceLinkClass} href={url}>{t('budget.revenue.source_version')}</a>
+                    {figureHref ? <Link className={sourceLinkClass} href={figureHref}>{t('evidence.details')}</Link>
+                      : url ? <a className={sourceLinkClass} href={url}>{t('budget.revenue.source_version')}</a>
                       : <p>{row.source_absent_reason || t('budget.revenue.url_unavailable')}</p>}
                     {version && <p>{t('budget.revenue.edition').replace('{value}', () => version)}</p>}
                     {period && <p>{t('budget.revenue.source_period').replace('{value}', () => period)}</p>}
