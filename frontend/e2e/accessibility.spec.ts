@@ -101,15 +101,12 @@ test.describe('Public WCAG 2.1 AA checks', () => {
 });
 
 test.describe('Keyboard navigation', () => {
-  test('Tab reaches the first nav link from the document start', async ({ page }) => {
+  test('keyboard link navigation reaches the skip link from the document start', async ({ browserName, page }) => {
     await page.goto('/');
     await waitForAppReady(page);
 
-    await page.keyboard.press('Tab');
-    // First tab may land on a skip link, address bar input, or the
-    // brand logo. Accept any focusable element as long as *something*
-    // received focus (regression: no focusable elements at all).
-    const focused = await page.evaluate(() => document.activeElement?.tagName);
-    expect(['A', 'BUTTON', 'INPUT', 'SELECT'].includes(focused ?? '')).toBe(true);
+    // With macOS WebKit's default keyboard settings, Option+Tab includes links.
+    await page.keyboard.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+    await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
   });
 });
