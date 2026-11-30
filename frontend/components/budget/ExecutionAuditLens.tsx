@@ -232,7 +232,7 @@ export default function ExecutionAuditLens({ rows, fiscalYear, source, coverage,
                 onKeyDown={event => {
                   if (event.key === 'Escape' && isOpen) setExpanded(null);
                 }}
-                className='grid min-h-11 w-full grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 rounded-md px-2 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-forest sm:px-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,.75fr)_minmax(0,.55fr)_auto] lg:gap-x-3'>
+                className='grid min-h-11 w-full grid-cols-[minmax(0,2.1fr)_minmax(0,.8fr)_auto] items-center gap-x-2 gap-y-1.5 rounded-md px-2 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-forest sm:px-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,.75fr)_minmax(0,.55fr)_auto] lg:gap-x-3'>
                 {/* Label */}
                 <span className='col-start-1 row-start-1 flex min-w-0 items-center gap-1.5'>
                   <span aria-hidden='true' className='h-5 w-1.5 shrink-0 rounded-sm' style={{ background: tone.base }} />
@@ -264,7 +264,7 @@ export default function ExecutionAuditLens({ rows, fiscalYear, source, coverage,
                   </span>
                 </span>
                 {/* Gap chip */}
-                <span className='col-start-2 row-start-2 text-right lg:col-start-4 lg:row-start-1'>
+                <span className='col-span-2 col-start-2 row-start-2 text-right lg:col-span-1 lg:col-start-4 lg:row-start-1'>
                   <span
                     className={`inline-flex items-center gap-0.5 text-[11px] font-semibold px-2 py-0.5 rounded-full tabular-nums ${
                       severity === 'ok'
