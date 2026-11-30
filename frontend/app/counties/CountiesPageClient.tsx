@@ -65,7 +65,6 @@ import React, {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
 import InfoSheet from '@/components/ui/InfoSheet';
 import MobileCountyRanking, { countyRecordHref, type CountySortField } from './MobileCountyRanking';
 import styles from './CountyExperience.module.css';
@@ -122,34 +121,26 @@ function rankedHealthScore(county: County): number | undefined {
   return typeof score === 'number' && financialHealthBand(score) ? score : undefined;
 }
 
-const AUDIT_STATUS_CFG: Record<
-  string,
-  {
-    label: string;
-    labelKey: TranslationKey;
-  }
-> = {
-  clean: {
-    label: 'Clean',
-    labelKey: 'counties.audit_status.clean',
-  },
-  qualified: {
-    label: 'Qualified',
-    labelKey: 'counties.audit_status.qualified',
-  },
-  adverse: {
-    label: 'Adverse',
-    labelKey: 'counties.audit_status.adverse',
-  },
-  disclaimer: {
-    label: 'Disclaimer',
-    labelKey: 'counties.audit_status.disclaimer',
-  },
-  pending: {
-    label: 'Pending',
-    labelKey: 'counties.audit_status.pending',
-  },
-};
+// The county list uses legacy keys for max finding severity in the latest
+// eligible executive audit period. Formal opinions are a separate source.
+const AUDIT_FINDING_LABELS = {
+  clean: 'counties.finding_severity.notes',
+  qualified: 'counties.finding_severity.warnings',
+  adverse: 'counties.finding_severity.serious',
+  disclaimer: 'counties.finding_severity.unavailable',
+  pending: 'counties.finding_severity.unavailable',
+} satisfies Record<NonNullable<County['auditStatus']>, TranslationKey>;
+
+function CountyFindingSignal({ status, className }: { status: County['auditStatus']; className?: string }) {
+  const { t } = useLang();
+  return (
+    <AuditStatusSignal
+      status={status === 'disclaimer' ? undefined : status}
+      label={t(AUDIT_FINDING_LABELS[status ?? 'pending'])}
+      className={className}
+    />
+  );
+}
 
 type SortField = CountySortField;
 type SortDir = 'asc' | 'desc';
@@ -214,24 +205,6 @@ function KPICards({ counties }: { counties: County[] }) {
     };
   }, [counties]);
 
-  const donutData = [
-    {
-      name: t('counties.audit_status.clean'),
-      value: stats.auditCounts.clean,
-      color: '#42765d',
-    },
-    {
-      name: t('counties.audit_status.qualified'),
-      value: stats.auditCounts.qualified,
-      color: '#ad8346',
-    },
-    {
-      name: t('counties.audit_status.adverse'),
-      value: stats.auditCounts.adverse,
-      color: '#a85d53',
-    },
-  ];
-
   return (
     <div className={styles.summaryStrip}>
       {/* Card 1: Total Budget */}
@@ -292,52 +265,24 @@ function KPICards({ counties }: { counties: County[] }) {
         </div>
       </div>
 
-      {/* Card 4: Audit Summary */}
       <div className={styles.summaryMetric}>
         <div className='text-xs font-medium text-gray-500 dark:text-neutral-muted/80 mb-2'>
-          {t('counties.kpi.audit_summary')}
+          {t('counties.finding_severity.summary_title')}
         </div>
         {stats.totalAudits > 0 ? (
-          <div className='flex flex-wrap items-center gap-3'>
-            <div className='w-14 h-14 flex-shrink-0' aria-hidden='true'>
-              <ResponsiveContainer width='100%' height='100%'>
-                <PieChart accessibilityLayer={false}>
-                  <Pie
-                    data={donutData}
-                    dataKey='value'
-                    cx='50%'
-                    cy='50%'
-                    innerRadius={16}
-                    outerRadius={26}
-                    rootTabIndex={-1}
-                    isAnimationActive={false}
-                    strokeWidth={0}>
-                    {donutData.map((d, i) => (
-                      <Cell key={i} fill={d.color} />
-                    ))}
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <div className='space-y-1'>
-              {donutData.map((d) => (
-                <div key={d.name} className='flex items-center gap-1.5 text-xs'>
-                  <div className='w-2 h-2 rounded-full' style={{ background: d.color }} />
-                  <span className='text-gray-600 dark:text-neutral-muted'>{d.name}</span>
-                  <span className='font-semibold text-gray-800 dark:text-neutral-text'>
-                    {d.value}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
+          <p className='text-sm leading-snug text-neutral-text'>
+            {t('counties.finding_severity.summary')
+              .replace('{serious}', String(stats.auditCounts.adverse))
+              .replace('{warning}', String(stats.auditCounts.qualified))
+              .replace('{notes}', String(stats.auditCounts.clean))}
+          </p>
         ) : (
-          <div className='flex items-center h-14 text-xs text-gray-400 dark:text-neutral-muted/80'>
-            {t('counties.kpi.no_audits_year')}
-          </div>
+          <p className='text-sm text-neutral-muted'>{t('counties.finding_severity.unavailable')}</p>
         )}
-        <p className='mt-2 text-[11px] leading-snug text-gray-400 dark:text-neutral-muted/80 italic'>
-          {t('counties.kpi.audit_status_derived')}
+        <p className='mt-2 text-xs leading-snug text-neutral-muted'>
+          {t('counties.finding_severity.scope')
+            .replace('{reported}', String(stats.totalAudits))
+            .replace('{total}', String(counties.length))}
         </p>
       </div>
 
@@ -354,7 +299,6 @@ function KPICards({ counties }: { counties: County[] }) {
             const debt = countyDebt(c);
             const budget = countyBudget(c);
             const topDebt = countyDebt(stats.byDebt[0]);
-            const auditCfg = AUDIT_STATUS_CFG[c.auditStatus ?? 'pending'];
             return (
               <Link
                 key={c.id}
@@ -368,7 +312,7 @@ function KPICards({ counties }: { counties: County[] }) {
                     <span className='text-xs font-semibold text-gray-800 dark:text-neutral-text truncate'>
                       {c.name}
                     </span>
-                    <AuditStatusSignal status={c.auditStatus} label={t(auditCfg.labelKey)} />
+                    <CountyFindingSignal status={c.auditStatus} />
                   </div>
                   <div className='flex items-center gap-2 mt-0.5'>
                     <span className='text-[11px] text-gray-600 dark:text-neutral-muted tabular-nums'>
@@ -529,7 +473,7 @@ function FiltersSidebar({
           </fieldset>
           <fieldset>
             <legend>
-              {t('counties.filters.audit_status')} <InfoTip term='audit-clean' size={11} />
+              {t('counties.finding_severity.filter')}
             </legend>
             <div className={styles.auditChoices}>
               {(['clean', 'qualified', 'adverse'] as const).map((status) => (
@@ -539,7 +483,7 @@ function FiltersSidebar({
                     checked={filters.auditStatuses.includes(status)}
                     onChange={() => toggleAudit(status)}
                   />
-                  {t(AUDIT_STATUS_CFG[status].labelKey)}
+                  {t(AUDIT_FINDING_LABELS[status])}
                 </label>
               ))}
             </div>
@@ -1069,7 +1013,6 @@ function InsightRow({
   const grade = getGrade(health);
   const ratio = countyDebtRatio(c);
   const debtRatio = ratio != null ? ratio.toFixed(0) : null;
-  const auditCfg = AUDIT_STATUS_CFG[c.auditStatus ?? 'pending'];
 
   return (
     <Link href={`/counties/${c.id}`} className={styles.insightRow}>
@@ -1084,11 +1027,7 @@ function InsightRow({
           <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded ${grade.cls}`}>
             {grade.letter}
           </span>
-          <AuditStatusSignal
-            status={c.auditStatus}
-            label={t(auditCfg.labelKey)}
-            className='ml-auto'
-          />
+          <CountyFindingSignal status={c.auditStatus} className='ml-auto' />
         </div>
         <div className='flex items-center gap-3'>
           {/* Utilization bar */}
@@ -1623,7 +1562,6 @@ function CountyRankingsTable({
               const util = readSpendingRate(county);
               const grade = getGrade(county.financial_health_score);
               const issues = county.auditIssues?.length ?? 0;
-              const auditCfg = AUDIT_STATUS_CFG[county.auditStatus ?? 'pending'];
               // No ?fy= when the year is not yet known: pinning a period we
               // cannot name would be a guess, and the detail page resolves the
               // same one on its own.
@@ -1712,7 +1650,7 @@ function CountyRankingsTable({
                     <Link
                       href={`${base}${base.includes('?') ? '&' : '?'}tab=audit`}
                       className='flex items-center gap-1.5'>
-                      <AuditStatusSignal status={county.auditStatus} label={t(auditCfg.labelKey)} />
+                      <CountyFindingSignal status={county.auditStatus} />
                       {issues > 0 && (
                         <span className='text-[11px] text-gray-500 dark:text-neutral-muted/80 font-medium'>
                           ({issues})
