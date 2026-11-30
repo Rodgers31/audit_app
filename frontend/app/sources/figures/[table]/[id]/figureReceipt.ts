@@ -1,5 +1,6 @@
-import { evidenceUrl, type FigureQualification, type Qualifications, type QualificationTable } from '@/lib/evidence/qualification';
+import { evidenceUrl, qualificationMessageKey, type FigureQualification, type Qualifications, type QualificationTable } from '@/lib/evidence/qualification';
 import type { Lang } from '@/lib/i18n/messages';
+import { preparePublicFigure, type PublicFigureShareInput } from '@/lib/sharing/figureShare';
 import { figureLabels, figureReceiptCopy } from './messages';
 
 export interface VerificationResponse {
@@ -99,13 +100,32 @@ export function figureReceipt(table: QualificationTable, response: VerificationR
     page && copy.page.replace('{number}', String(page)),
   ].filter(Boolean).join(' · ');
   const retrieved = useResponseSource && text(response.fetch_date)?.match(/^(\d{4}-\d{2}-\d{2})(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?)?$/)?.[1];
+  const period = observationPeriod(text(primary?.identity.period), lang);
+  const geography = text(primary?.identity.geography);
+  const category = table === 'budget_lines' ? text(primary?.identity.dimensions?.category) : undefined;
+  const shareLabel = [
+    label,
+    geography !== 'KEN' ? geography : undefined,
+    category !== 'Total' ? category : undefined,
+  ].filter(Boolean).join(' · ');
+  const shareFigure: PublicFigureShareInput | null =
+    qualificationMessageKey(primary) === 'evidence.status.verified' &&
+    measureUrl && sourceUrl && ![copy.noPeriod, copy.invalidDates, copy.conflictingDates].includes(period)
+      ? {
+          visibility: 'public',
+          metric: shareLabel,
+          value: amount ?? null,
+          source: { publisher: text(primary?.publisher) ?? null, period, url: sourceUrl },
+        }
+      : null;
 
   return {
     title: amount ? `${label}: ${amount}` : label,
     hasValue: !!amount,
     source: source || copy.noSource,
     sourceUrl,
-    period: observationPeriod(text(primary?.identity.period), lang),
+    period,
     retrieved: (retrieved && calendarDate(retrieved, lang)) || copy.noRetrieval,
+    shareFigure: preparePublicFigure(shareFigure).status === 'ready' ? shareFigure : null,
   };
 }
