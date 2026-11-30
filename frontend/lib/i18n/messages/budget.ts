@@ -1,6 +1,20 @@
 import type { Translation } from '../messages';
 
 export const budgetMessages = {
+  'budget.execution.unspent_explanation': {
+    en: 'Sectors with the largest unspent allocations appear first. Unspent means money left in the allocation at the report date. Audits report unaccounted funds separately.',
+    sw: 'Sekta zenye kiasi kikubwa zaidi ambacho hakikutumika zimeorodheshwa kwanza. Kiasi hicho ni salio la bajeti kufikia tarehe ya ripoti. Fedha ambazo matumizi yake hayajathibitishwa huripotiwa kando katika ukaguzi.',
+    plain: 'Sectors with the most money left in their budgets come first. The chart shows what was left at the date of the report. Audits report missing money separately.',
+  },
+  'budget.execution.total_unspent': { en: 'Total unspent', sw: 'Jumla ambayo haikutumika', plain: 'Total left in the budget' },
+  'budget.execution.total_above': { en: 'Total above revised allocations', sw: 'Jumla iliyozidi mgao uliorekebishwa', plain: 'Total spent above the revised budget' },
+  'budget.execution.unspent': { en: 'unspent', sw: 'haikutumika', plain: 'left to spend' },
+  'budget.execution.above': { en: 'above revised allocation', sw: 'zaidi ya mgao uliorekebishwa', plain: 'above the revised budget' },
+  'budget.execution.readout': {
+    en: 'The spending percentage divides actual expenditure by the revised gross estimate for this sector.',
+    sw: 'Asilimia ya matumizi hupatikana kwa kugawanya matumizi halisi kwa makadirio ya jumla yaliyorekebishwa ya sekta hii.',
+    plain: 'To get the percentage, divide the amount spent by the revised budget for this sector.',
+  },
   'budget.context.title': { en: 'Economic context', sw: 'Hali ya uchumi', plain: 'The wider economy' },
   'budget.context.gdp': { en: 'GDP', sw: 'Pato la taifa (GDP)', plain: 'Size of Kenya’s economy (GDP)' },
   'budget.context.gdp_period': { en: 'At current prices in calendar year {year}.', sw: 'Kwa bei za mwaka wa kalenda {year}.', plain: 'Value at prices for calendar year {year}.' },
