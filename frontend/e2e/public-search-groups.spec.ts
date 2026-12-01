@@ -61,7 +61,8 @@ test('compact search result groups reflow in light and dark across the six appro
         expect(box?.width).toBeGreaterThanOrEqual(44);
         expect(box?.height).toBeGreaterThanOrEqual(44);
       }
-      expect(await search.evaluate(node => node.scrollWidth)).toBe(await search.evaluate(node => node.clientWidth));
+      // Sample both dimensions from the same layout after the viewport change.
+      await expect.poll(() => search.evaluate(node => node.scrollWidth - node.clientWidth)).toBe(0);
       if ([360, 768, 1440].includes(width)) {
         await search.screenshot({ path: testInfo.outputPath(`compact-search-${colorScheme}-${width}.png`) });
       }
