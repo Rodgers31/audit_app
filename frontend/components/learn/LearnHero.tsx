@@ -19,7 +19,6 @@ import { POPULAR_QUESTIONS } from '@/data/popularQuestions';
 import { TOTAL_QUESTIONS } from '@/data/quizData';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { learnCopy } from '@/lib/i18n/messages/learn';
-import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   BookOpen,
@@ -29,7 +28,6 @@ import {
   HelpCircle,
   Loader2,
   Search,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -89,15 +87,15 @@ export default function LearnHero({ onSearchSubmit, onArticleSelect }: LearnHero
     };
   }, [debounced]);
 
-  /* ── Close dropdown on outside click ── */
+  /* ── Close the suggestions on outside pointer interaction ── */
   useEffect(() => {
-    const onDown = (e: MouseEvent) => {
+    const onDown = (e: PointerEvent) => {
       if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
         setOpen(false);
       }
     };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
   }, []);
 
   const submit = (q: string) => {
@@ -120,35 +118,18 @@ export default function LearnHero({ onSearchSubmit, onArticleSelect }: LearnHero
   return (
     <section
       aria-labelledby='learn-hero-heading'
-      className='relative rounded-3xl border border-white/60 text-white shadow-elevated'>
-      {/* Clipped background layer — holds the gradient + decorative rings so the
-          content layer above can overflow (e.g. the autocomplete dropdown). */}
-      <div className='pointer-events-none absolute inset-0 overflow-hidden rounded-3xl bg-gradient-to-br from-gov-forest via-gov-dark to-gov-forest'>
-        <div className='absolute -right-16 -top-16 h-64 w-64 rounded-full border border-white/10' />
-        <div className='absolute -right-2 bottom-10 h-24 w-24 rounded-full border border-white/5' />
-        <div className='absolute -left-12 -bottom-12 h-48 w-48 rounded-full bg-gov-gold/10 blur-2xl' />
-      </div>
-
+      className='audit-panel text-neutral-text'>
       <div className='relative grid gap-6 p-5 sm:p-8 lg:grid-cols-[1.3fr_1fr] lg:items-center lg:p-10'>
         {/* Left — copy + search */}
         <div className='min-w-0 max-w-2xl'>
-          <div
-            className='mb-4 inline-flex max-w-full items-center gap-2 overflow-hidden rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-gov-gold ring-1 ring-white/10 sm:tracking-widest'>
-            <Sparkles size={12} className='shrink-0' />
-            <span className='truncate'>Civic learning · plain-language explainers</span>
-          </div>
-
           <h2
             id='learn-hero-heading'
-            className='font-display text-[1.75rem] leading-[1.12] text-white drop-shadow sm:text-4xl lg:text-[2.9rem]'>
-            Understand Kenya&rsquo;s
-            <span className='block text-gov-gold'>
-              money, law &amp; power
-            </span>
+            className='font-display text-audit-stat font-semibold text-neutral-text sm:text-audit-title'>
+            Understand Kenya&rsquo;s money, law &amp; power
           </h2>
 
           <p
-            className='mt-4 max-w-xl text-[15.5px] leading-relaxed text-white/80 sm:text-base'>
+            className='mt-3 max-w-xl text-base leading-relaxed text-neutral-muted'>
             Plain-language explainers, a searchable Constitution, and quick quizzes —
             all built from the same audited facts that power the rest of the dashboard.
           </p>
@@ -156,14 +137,23 @@ export default function LearnHero({ onSearchSubmit, onArticleSelect }: LearnHero
           {/* Search — with live autocomplete */}
           <div
             ref={wrapperRef}
+            onKeyDown={e => {
+              if (e.key !== 'Escape' || !showDropdown) return;
+              e.preventDefault();
+              inputRef.current?.focus();
+              setOpen(false);
+            }}
+            onBlur={e => {
+              if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+            }}
             className='relative mt-6 w-full max-w-xl'>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 submit(value);
               }}
-              className='flex items-center gap-2 rounded-2xl bg-white/95 p-1.5 shadow-elevated ring-1 ring-white/20'>
-              <Search size={18} className='ml-3 text-gov-forest' />
+              className='flex min-w-0 items-center gap-1 rounded border border-neutral-border bg-surface-base p-1 focus-within:border-neutral-text'>
+              <Search size={18} aria-hidden='true' className='ml-1.5 shrink-0 text-neutral-muted' />
               <input
                 ref={inputRef}
                 type='search'
@@ -173,13 +163,13 @@ export default function LearnHero({ onSearchSubmit, onArticleSelect }: LearnHero
                   setOpen(true);
                 }}
                 onFocus={() => setOpen(true)}
-                placeholder='Try "elections", "Article 229" or "public debt"…'
-                className='min-w-0 flex-1 bg-transparent py-2.5 text-sm text-gov-dark outline-none placeholder:text-gov-forest/80 sm:text-[15px]'
-                aria-label='Search civic topics or the Constitution'
+                placeholder={learnCopy(lang, 'heroSearchPlaceholder')}
+                className='min-h-11 min-w-0 flex-1 rounded bg-transparent px-1 text-base text-neutral-text placeholder:text-neutral-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal-good [&::-webkit-search-cancel-button]:appearance-none'
+                aria-label={learnCopy(lang, 'heroSearchLabel')}
                 autoComplete='off'
               />
               {isLoading && (
-                <Loader2 size={16} className='mr-2 shrink-0 animate-spin text-gov-forest' />
+                <Loader2 size={16} aria-hidden='true' className='shrink-0 text-neutral-muted motion-safe:animate-spin' />
               )}
               {value && !isLoading && (
                 <button
@@ -190,98 +180,86 @@ export default function LearnHero({ onSearchSubmit, onArticleSelect }: LearnHero
                     setHits([]);
                     inputRef.current?.focus();
                   }}
-                  className='mr-1 rounded-full p-1 text-gov-forest hover:bg-neutral-border/50 hover:text-gov-dark'
-                  aria-label='Clear search'>
-                  <X size={14} />
+                  className='audit-control min-w-11 shrink-0 px-2'
+                  aria-label={learnCopy(lang, 'heroSearchClear')}>
+                  <X size={14} aria-hidden='true' />
                 </button>
               )}
               <button
                 type='submit'
-                className='inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-xl bg-gov-forest px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-gov-dark'>
+                className='inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded bg-gov-forest px-2 text-sm font-semibold text-white hover:underline sm:px-4'>
                 <span className='sr-only sm:not-sr-only'>{learnCopy(lang, 'search')}</span>
                 <ArrowRight aria-hidden='true' size={15} />
               </button>
             </form>
 
-            {/* Autocomplete dropdown */}
-            <AnimatePresence>
-              {showDropdown && (showHits || showSearchAll) && (
-                <motion.div
-                  initial={{ opacity: 0, y: -6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.18 }}
-                  className='absolute left-0 right-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border border-neutral-border bg-white dark:bg-surface-base text-gov-dark dark:text-white shadow-elevated'>
-                  {showHits && (
-                    <>
-                      <div className='border-b border-neutral-border/60 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-neutral-muted'>
-                        Matching articles
-                      </div>
-                      <ul className='max-h-[320px] overflow-y-auto py-1'>
-                        {hits.map((h, i) => (
-                          <li key={`${h.chapter.number}-${h.article.number}-${i}`}>
-                            <button
-                              type='button'
-                              onClick={() => pickHit(h)}
-                              className='group flex w-full items-start gap-3 px-3 py-2.5 text-left transition-colors hover:bg-gov-forest/5'>
-                              <span className='mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gov-gold/20 font-display text-sm font-bold text-gov-dark dark:text-white'>
-                                {h.article.number}
-                              </span>
-                              <div className='min-w-0 flex-1'>
-                                <div className='flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-gov-forest/70 dark:text-emerald-100/70'>
-                                  <span>Ch {h.chapter.number}</span>
-                                  <span>·</span>
-                                  <span className='truncate text-neutral-muted normal-case tracking-normal'>
-                                    {h.chapter.title}
-                                  </span>
-                                </div>
-                                <div className='truncate text-sm font-semibold text-neutral-text'>
-                                  {h.article.title}
-                                </div>
-                                {h.excerpt && (
-                                  <div className='mt-0.5 line-clamp-2 text-[12px] text-neutral-muted'>
-                                    {h.excerpt}
-                                  </div>
-                                )}
-                              </div>
-                              <ChevronRight
-                                size={14}
-                                className='mt-2 shrink-0 text-neutral-muted group-hover:text-gov-forest dark:text-emerald-100'
-                              />
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </>
-                  )}
-
-                  {showSearchAll && (
-                    <button
-                      type='button'
-                      onClick={() => submit(value)}
-                      className='flex w-full items-center justify-between gap-3 border-t border-neutral-border/60 bg-gov-cream/40 dark:bg-surface-sunken px-3 py-2.5 text-left text-sm font-semibold text-gov-forest dark:text-emerald-100 transition-colors hover:bg-gov-forest/5'>
-                      <span className='inline-flex items-center gap-2'>
-                        <Search size={14} />
-                        Search Constitution for &ldquo;{query}&rdquo;
-                      </span>
-                      <ArrowRight size={14} />
-                    </button>
-                  )}
-
-                  {!showHits && showSearchAll && !isLoading && (
-                    <div className='border-t border-neutral-border/60 px-3 py-2 text-[11.5px] text-neutral-muted'>
-                      No direct matches — submit the search to browse in context.
+            {showDropdown && (showHits || showSearchAll) && (
+              <div className='audit-panel absolute inset-x-0 top-full z-30 mt-2 overflow-hidden text-neutral-text'>
+                {showHits && (
+                  <>
+                    <div className='border-b border-neutral-border px-3 py-2 text-xs font-semibold text-neutral-muted'>
+                      {learnCopy(lang, 'heroSearchMatching')}
                     </div>
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
+                    <ul className='max-h-[min(20rem,50dvh)] overflow-y-auto p-1'>
+                      {hits.map((h, i) => (
+                        <li key={`${h.chapter.number}-${h.article.number}-${i}`}>
+                          <button
+                            type='button'
+                            onClick={() => pickHit(h)}
+                            className='flex min-h-11 w-full items-start gap-3 rounded px-2 py-2 text-left hover:bg-surface-sunken focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal-good'>
+                            <span className='mt-1 shrink-0 font-mono text-xs text-neutral-muted'>
+                              {learnCopy(lang, 'article', { number: h.article.number })}
+                            </span>
+                            <div className='min-w-0 flex-1'>
+                              <div className='break-words text-xs text-neutral-muted'>
+                                {learnCopy(lang, 'readerSearchChapter', { chapter: h.chapter.number })} ·{' '}
+                                <span lang='en'>{h.chapter.title}</span>
+                              </div>
+                              <div lang='en' className='break-words text-sm font-semibold text-neutral-text'>
+                                {h.article.title}
+                              </div>
+                              {h.excerpt && (
+                                <div lang='en' className='mt-0.5 line-clamp-2 text-xs text-neutral-muted'>
+                                  {h.excerpt}
+                                </div>
+                              )}
+                            </div>
+                            <ChevronRight
+                              size={14}
+                              aria-hidden='true'
+                              className='mt-2 shrink-0 text-neutral-muted'
+                            />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+
+                {showSearchAll && (
+                  <button
+                    type='button'
+                    onClick={() => submit(value)}
+                    className='flex min-h-11 w-full items-center justify-between gap-3 border-t border-neutral-border bg-surface-sunken px-3 py-2 text-left text-sm font-semibold text-neutral-text hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-signal-good'>
+                    <span className='min-w-0 break-words'>
+                      {learnCopy(lang, 'heroSearchAll', { query })}
+                    </span>
+                    <ArrowRight size={14} aria-hidden='true' className='shrink-0' />
+                  </button>
+                )}
+
+                {!showHits && showSearchAll && !isLoading && (
+                  <div role='status' className='border-t border-neutral-border px-3 py-2 text-sm text-neutral-muted'>
+                    {learnCopy(lang, 'readerSearchEmpty')}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Example chips */}
-          <div
-            className='mt-3 flex flex-wrap items-center gap-1.5 text-xs text-white/60'>
-            <span>Try:</span>
+          <div className='mt-3 flex flex-wrap items-center gap-1.5 text-sm text-neutral-muted'>
+            <span>{learnCopy(lang, 'heroSearchTry')}</span>
             {EXAMPLE_QUERIES.map((q) => (
               <button
                 key={q}
@@ -290,7 +268,7 @@ export default function LearnHero({ onSearchSubmit, onArticleSelect }: LearnHero
                   setValue(q);
                   submit(q);
                 }}
-                className='rounded-full bg-white/10 px-2.5 py-1 text-[11.5px] font-medium text-white/85 hover:bg-white/20'>
+                className='audit-control px-2.5 font-medium'>
                 {q}
               </button>
             ))}
@@ -302,26 +280,22 @@ export default function LearnHero({ onSearchSubmit, onArticleSelect }: LearnHero
           <StatCard
             icon={BookOpen}
             value={CONSTITUTION_META.length}
-            label='Chapters published'
-            accent='text-gov-gold'
+            label={learnCopy(lang, 'heroChapters')}
           />
           <StatCard
             icon={GraduationCap}
             value={TOTAL_ARTICLES}
-            label='Articles to read'
-            accent='text-white'
+            label={learnCopy(lang, 'heroArticles')}
           />
           <StatCard
             icon={Brain}
             value={TOTAL_QUESTIONS}
-            label='Quiz questions'
-            accent='text-gov-gold'
+            label={learnCopy(lang, 'heroQuiz')}
           />
           <StatCard
             icon={HelpCircle}
             value={POPULAR_QUESTIONS.length}
-            label='Popular Q&As'
-            accent='text-white'
+            label={learnCopy(lang, 'heroPopular')}
           />
         </div>
       </div>
@@ -329,24 +303,16 @@ export default function LearnHero({ onSearchSubmit, onArticleSelect }: LearnHero
   );
 }
 
-function StatCard({
-  icon: Icon,
-  value,
-  label,
-  accent,
-}: {
+function StatCard({ icon: Icon, value, label }: {
   icon: React.ElementType;
   value: number;
   label: string;
-  accent: string;
 }) {
   return (
-    <motion.div
-      whileHover={{ y: -3 }}
-      className='rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur transition-colors hover:bg-white/15'>
-      <Icon size={16} className={`mb-1.5 ${accent}`} />
-      <div className={`font-display text-2xl font-bold ${accent}`}>{value}</div>
-      <div className='text-[11px] text-white/70 sm:text-xs'>{label}</div>
-    </motion.div>
+    <div className='audit-panel bg-surface-elevated p-4'>
+      <Icon size={16} aria-hidden='true' className='mb-1.5 text-neutral-muted' />
+      <div className='audit-figure text-audit-stat text-neutral-text'>{value}</div>
+      <div className='text-xs text-neutral-muted'>{label}</div>
+    </div>
   );
 }

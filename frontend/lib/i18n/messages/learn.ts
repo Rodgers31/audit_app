@@ -2,6 +2,16 @@ import type { Lang, Translation } from '../messages';
 
 const LEARN_MESSAGES = {
   search: { en: 'Search', sw: 'Tafuta', plain: 'Search' },
+  heroSearchLabel: { en: 'Search civic topics or the Constitution', sw: 'Tafuta mada za uraia au vifungu vya Katiba', plain: 'Search civic topics or the Constitution' },
+  heroSearchPlaceholder: { en: 'Try “Article 229” or “public debt”', sw: 'Jaribu “229” au “public debt”', plain: 'Try “Article 229” or “public debt”' },
+  heroSearchClear: { en: 'Clear search', sw: 'Futa utafutaji', plain: 'Clear search' },
+  heroSearchMatching: { en: 'Matching articles', sw: 'Vifungu vinavyolingana', plain: 'Matching articles' },
+  heroSearchAll: { en: 'Search Constitution for “{query}”', sw: 'Tafuta “{query}” katika Katiba', plain: 'Search Constitution for “{query}”' },
+  heroSearchTry: { en: 'Try', sw: 'Jaribu', plain: 'Try' },
+  heroChapters: { en: 'Chapters published', sw: 'Sura zilizochapishwa', plain: 'Chapters published' },
+  heroArticles: { en: 'Articles to read', sw: 'Vifungu vya kusoma', plain: 'Articles to read' },
+  heroQuiz: { en: 'Quiz questions', sw: 'Maswali ya jaribio', plain: 'Quiz questions' },
+  heroPopular: { en: 'Popular questions', sw: 'Maswali maarufu', plain: 'Popular questions' },
   readerSearch: { en: 'Search the reader', sw: 'Tafuta katika kisomaji', plain: 'Search the reader' },
   readerSearchLabel: { en: 'Search Constitution articles', sw: 'Tafuta vifungu vya Katiba', plain: 'Search Constitution articles' },
   readerSearchPlaceholder: { en: 'Public debt or Article 214', sw: 'Mfano: public debt au 214', plain: 'Public debt or Article 214' },
