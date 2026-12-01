@@ -170,28 +170,24 @@ test.describe('Scroll restoration', () => {
 });
 
 test.describe('Keyboard navigation', () => {
-  test('skip-to-main link is reachable with a single Tab', async ({ page }) => {
+  test('skip-to-main link is the first link in the keyboard order', async ({ page, browserName }) => {
     await page.goto('/');
     await waitForAppReady(page);
 
-    await page.keyboard.press('Tab');
-    const focusedHref = await page.evaluate(() => {
-      const el = document.activeElement as HTMLAnchorElement | null;
-      return el && el.tagName === 'A' ? el.getAttribute('href') : null;
-    });
-    expect(focusedHref).toBe('#main-content');
+    await page.keyboard.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+    await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
   });
 
-  test('Enter on the skip link scrolls the main content into view', async ({ page }) => {
+  test('Enter on the skip link focuses the main content', async ({ page, browserName }) => {
     await page.goto('/counties');
     await waitForAppReady(page);
 
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+    await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
     await page.keyboard.press('Enter');
 
-    // The hash should be #main-content; the page should scroll so that
-    // #main-content is near the top.
-    await expect(page).toHaveURL(/#main-content/);
+    await expect(page).toHaveURL(/#main-content$/);
+    await expect(page.getByRole('main')).toBeFocused();
   });
 
   test('ESC closes the mobile menu and restores focus to the toggle', async ({ page }) => {

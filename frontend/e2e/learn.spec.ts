@@ -442,10 +442,17 @@ test.describe('Engagement Quiz', () => {
 });
 
 test.describe('Learn Page Accessibility', () => {
-  test('learn page is keyboard navigable', async ({ page, browserName }) => {
+  test('the Learn skip link moves keyboard focus to the main content', async ({ page, browserName }) => {
     await page.goto('/learn');
-    await page.keyboard.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+    const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+    await page.keyboard.press(tab);
     await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/#main-content$/);
+    const main = page.getByRole('main');
+    await expect(main).toBeFocused();
+    await page.keyboard.press(tab);
+    await expect(main.locator(':focus')).toBeVisible();
   });
   test('learn page has proper headings structure', async ({ page }) => {
     await page.goto('/learn');
