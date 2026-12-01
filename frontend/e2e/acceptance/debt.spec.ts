@@ -1,4 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
+import { createHmac } from 'node:crypto';
 
 // The acceptance fixture API refuses the server's national-debt prefetch.
 // Each test can therefore supply a browser observation without SSR caching
@@ -79,4 +80,59 @@ test('a published zero remains zero without a risk band', async ({ page }) => {
   await expect(ratio.getByRole('img')).toHaveCount(0);
   await expect(ratio.locator('[style*="background"]')).toHaveCount(0);
   await expect(page.getByText('Not assessed', { exact: true })).toBeVisible();
+});
+
+test('the debt server render recovers after a failed source read and accepts signed revalidation', async ({ browser, baseURL, request }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, userAgent: 'Twitterbot/1.0' });
+  const page = await context.newPage();
+  const headline = page.getByTestId('national-debt-outstanding');
+  async function setSource(state: 'unavailable' | 'no-data' | 'initial' | 'updated' | 'zero') {
+    expect((await request.post(`http://127.0.0.1:8125/__fixture/debt/${state}`)).ok()).toBeTruthy();
+  }
+  async function revalidateDebt() {
+    const body = JSON.stringify({
+      protocol: 'nightly-refresh-v2', ts: Math.floor(Date.now() / 1000), nonce: 'a'.repeat(32),
+      context: { source_sha: 'a'.repeat(40), plan_sha256: 'b'.repeat(64), run_id: '1', run_attempt: '1', schema_head: 'b953a11e0001' },
+      paths: ['/debt'], backend_adoption_sha256: 'c'.repeat(64),
+    });
+    const sign = (value: string) => createHmac('sha256', 'browser-test-only-secret').update(value).digest('hex');
+    const response = await request.post('/api/revalidate', {
+      data: body, headers: { 'content-type': 'application/json', 'x-revalidate-signature': sign(body) },
+    });
+    expect(response.ok()).toBeTruthy();
+    expect(response.headers()['x-revalidate-response-signature']).toBe(sign(await response.text()));
+    expect((await response.json()).result.revalidated).toEqual(['/debt']);
+  }
+
+  try {
+    await page.goto('/debt');
+    await expect(headline).toHaveCount(0);
+
+    await setSource('no-data');
+    await page.reload();
+    await expect(headline).toHaveText('Debt total unavailable');
+
+    await setSource('initial');
+    await page.reload();
+    await expect(headline).toHaveText('KES 12.00T');
+
+    await setSource('updated');
+    await page.reload();
+    await expect(headline).toHaveText('KES 12.00T');
+    await revalidateDebt();
+    await page.reload();
+    await expect(headline).toHaveText('KES 13.00T');
+
+    await setSource('zero');
+    await revalidateDebt();
+    await page.reload();
+    await expect(headline).toHaveText('KES 0');
+    await setSource('updated');
+    await page.reload();
+    await expect(headline).toHaveText('KES 0');
+  } finally {
+    await setSource('unavailable');
+    await revalidateDebt();
+    await context.close();
+  }
 });

@@ -1,17 +1,15 @@
 /**
  * National Debt — Server Component with SSR data prefetching.
  *
- * Pre-fetches the 6 queries `DebtPageClient` reads, in parallel on the
- * server, then passes the dehydrated cache to the client component via
- * HydrationBoundary. Result: zero loading spinners on first paint.
+ * Pre-fetches the queries `DebtPageClient` reads and renders a snapshot
+ * at request time. A build-time backend timeout must not publish a
+ * loading-only document for the hourly revalidation window.
  *
  * Only what the client reads: every key here is serialised into the HTML.
  * `['debt','debt-sustainability']` used to be prefetched too, after its only
  * reader went in #148, so it rode in every /debt document unread.
  * `__tests__/debtSsrPrefetch.test.tsx` fails if a prefetched key has no
  * mounted reader.
- *
- * Mirrors the homepage SSR pattern, including its hourly ISR window below.
  */
 import {
   getDebtTimeline,
@@ -22,9 +20,12 @@ import {
 } from '@/lib/api/debt';
 import { getFiscalSummary } from '@/lib/api/fiscal';
 import { getQueryClient } from '@/lib/react-query/getQueryClient';
+import { ISR_REVALIDATE_SECONDS } from '@/lib/react-query/isr';
 import { prefetchWithTimeout } from '@/lib/react-query/prefetchWithTimeout';
-import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
+import { dehydrate, HydrationBoundary, type DehydratedState } from '@tanstack/react-query';
 import { Metadata } from 'next';
+import { unstable_cache } from 'next/cache';
+import { connection } from 'next/server';
 import NationalDebtPage from './DebtPageClient';
 
 export const metadata: Metadata = {
@@ -34,67 +35,86 @@ export const metadata: Metadata = {
 };
 
 const SSR_TIMEOUT_MS = 5000;
+const nationalDebtKey = ['debt', 'national'] as const;
+const emptySnapshot: DehydratedState = { mutations: [], queries: [] };
 
-// Keep the prefetched headline in the visible initial HTML. A route-level
-// loading.tsx puts the debt snapshot in a hidden segment until JavaScript runs.
+class MissingDebtOverview extends Error {
+  declare readonly snapshot: DehydratedState;
 
-/**
- * ISR: regenerate at most once an hour, matching every other route that
- * server-prefetches (`/`, `/counties`, `/audits`, `/transparency`,
- * `/counties/compare`).
- *
- * Without it this page was static: rendered once at deploy and served until
- * the next one. OBSERVED on production 2026-09-27: `x-vercel-cache: HIT` at
- * `age: 400532` (4.6 days). The figures baked into that HTML were as old as the
- * deploy, and because each hydrated query was older than its hook's
- * `staleTime`, every visit re-requested all six of them after hydration and
- * swapped the numbers in. With a window, the document is at most an hour old,
- * which is also what `SSR_HYDRATED_STALE_TIME_MS` (lib/react-query/isr.ts)
- * assumes when it lets the hooks trust hydrated data for that long.
- */
-export const revalidate = 3600;
+  constructor(snapshot: DehydratedState) {
+    super('No national debt response was available for server rendering');
+    Object.defineProperty(this, 'snapshot', { value: snapshot });
+  }
+}
 
-
-export default async function DebtPage() {
+const getDebtSnapshot = unstable_cache(async () => {
   const queryClient = getQueryClient();
 
+  await prefetchWithTimeout(
+    queryClient,
+    Promise.allSettled([
+      queryClient.prefetchQuery({
+        queryKey: nationalDebtKey,
+        queryFn: ({ signal }) => getNationalDebtOverview(signal),
+      }),
+      queryClient.prefetchQuery({
+        queryKey: ['debt', 'national-loans'],
+        queryFn: ({ signal }) => getNationalLoans(signal),
+      }),
+      queryClient.prefetchQuery({
+        queryKey: ['debt', 'national-timeline'],
+        queryFn: ({ signal }) => getDebtTimeline(signal),
+      }),
+      queryClient.prefetchQuery({
+        queryKey: ['fiscal', 'summary'],
+        queryFn: ({ signal }) => getFiscalSummary(signal),
+      }),
+      queryClient.prefetchQuery({
+        queryKey: ['debt', 'pending-bills'],
+        queryFn: ({ signal }) => getPendingBills(signal),
+      }),
+      queryClient.prefetchQuery({
+        queryKey: ['debt', 'pending-bills-summary'],
+        queryFn: ({ signal }) => getPendingBillsSummary(signal),
+      }),
+    ]),
+    SSR_TIMEOUT_MS
+  );
+
+  const snapshot = dehydrate(queryClient);
+  const overview = queryClient.getQueryData<{
+    status?: unknown;
+    data?: { total_outstanding?: unknown } | null;
+  }>(nationalDebtKey);
+  const headline = overview?.data?.total_outstanding;
+  if (overview?.status !== 'success' || typeof headline !== 'number' || !Number.isFinite(headline) || headline < 0) {
+    // Keep useful fallback data on the first visit while allowing fresher
+    // client observations to survive navigation from another page.
+    snapshot.queries = snapshot.queries.map(query => ({
+      ...query,
+      state: { ...query.state, dataUpdatedAt: 0 },
+    }));
+    throw new MissingDebtOverview(snapshot);
+  }
+  return snapshot;
+}, ['debt-page-snapshot', process.env.VERCEL_GIT_COMMIT_SHA ?? 'local'], {
+  revalidate: ISR_REVALIDATE_SECONDS,
+});
+
+export default async function DebtPage() {
+  // Cache successful public data within this release. A failed request can
+  // recover on the next visit without first expiring a prerendered page.
+  await connection();
+  let snapshot = emptySnapshot;
   try {
-    await prefetchWithTimeout(
-      queryClient,
-      Promise.allSettled([
-        queryClient.prefetchQuery({
-          queryKey: ['debt', 'national'],
-          queryFn: ({ signal }) => getNationalDebtOverview(signal),
-        }),
-        queryClient.prefetchQuery({
-          queryKey: ['debt', 'national-loans'],
-          queryFn: ({ signal }) => getNationalLoans(signal),
-        }),
-        queryClient.prefetchQuery({
-          queryKey: ['debt', 'national-timeline'],
-          queryFn: ({ signal }) => getDebtTimeline(signal),
-        }),
-        queryClient.prefetchQuery({
-          queryKey: ['fiscal', 'summary'],
-          queryFn: ({ signal }) => getFiscalSummary(signal),
-        }),
-        queryClient.prefetchQuery({
-          queryKey: ['debt', 'pending-bills'],
-          queryFn: ({ signal }) => getPendingBills(signal),
-        }),
-        queryClient.prefetchQuery({
-          queryKey: ['debt', 'pending-bills-summary'],
-          queryFn: ({ signal }) => getPendingBillsSummary(signal),
-        }),
-      ]),
-      SSR_TIMEOUT_MS
-    );
-  } catch {
-    // Timeout or SSR error — client React Query will handle it
+    snapshot = await getDebtSnapshot();
+  } catch (error) {
+    // Render the successful prefetches without caching the failed headline.
+    if (error instanceof MissingDebtOverview) snapshot = error.snapshot;
   }
 
   return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
+    <HydrationBoundary state={snapshot}>
       <NationalDebtPage />
     </HydrationBoundary>
   );
