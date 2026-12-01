@@ -4,7 +4,7 @@ import CountyMoneyGuide from './CountyMoneyGuide';
 import { findCountyMoneyGuideStep } from './countyMoneyGuideData';
 
 export const metadata: Metadata = {
-  title: { absolute: `${COUNTY_MONEY_GUIDE_MESSAGES.title.en} — AuditGava` },
+  title: { absolute: `${COUNTY_MONEY_GUIDE_MESSAGES.title.en} | AuditGava` },
   description: COUNTY_MONEY_GUIDE_MESSAGES.metadataDescription.en,
 };
 

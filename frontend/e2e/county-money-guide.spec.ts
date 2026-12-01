@@ -45,6 +45,7 @@ test.beforeEach(async ({ page }) => {
 test('step links open a specific lesson and move keyboard focus', async ({ page }) => {
   await page.goto('/learn');
   await page.getByRole('link', { name: title }).click();
+  await expect(page).toHaveTitle(`${title} | AuditGava`);
   await expect(card(page).getByText('Step 1 of 4')).toBeVisible();
   await expect(card(page).getByRole('link', { name: 'Previous' })).toHaveCount(0);
   await expect(card(page).getByRole('link', { name: 'Read Article 218' })).toHaveAttribute('href', '/learn?article=218');
