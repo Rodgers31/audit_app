@@ -43,7 +43,7 @@ export function nationalShare(figure?: CivicFigure) {
   const citation = figure?.citation;
   const href = sourceHref(citation?.url, citation?.page);
   const title = citation?.edition ?? citation?.title;
-  if (!figure?.available || !publishedAmount(figure.value) || figure.unit?.toLowerCase() !== 'kes' ||
+  if (!figure?.available || !publishedAmount(figure.value) || typeof figure.unit !== 'string' || figure.unit.toLowerCase() !== 'kes' ||
       figure.data_quality !== 'official' || !figure.period || citation?.column !== 'Approved' ||
       !citation.publisher || !title || !citation.page || !href) return null;
 

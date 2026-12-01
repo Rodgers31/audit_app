@@ -88,7 +88,7 @@ it('interpolates live GDP (trillion) and equitable share (billion) figures', asy
   fireEvent.click(screen.getByText('Equitable Share'));
   expect(
     await screen.findByText(
-      /For FY2025\/26, counties were allocated about KES 405 billion/
+      /For FY2025\/26, the source records about KES 405 billion/
     )
   ).toBeInTheDocument();
 });
@@ -141,7 +141,22 @@ it('keeps the projected basis and only links a supplied live-example receipt', a
   fireEvent.click(screen.getByText('Equitable Share'));
   expect(await screen.findByText('FY2025/26 projection: about KES 405 billion.')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Open source' })).toHaveAttribute('href', 'https://www.treasury.go.ke/source.pdf');
-  expect(screen.queryByText(/counties were allocated about KES 405 billion/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/the source records about KES 405 billion/)).not.toBeInTheDocument();
+});
+
+it('labels the Treasury approved column when an equitable share comes from the Budget Summary', async () => {
+  mockGetCivicFigures.mockResolvedValue({
+    ...FIGURES,
+    figures: { ...FIGURES.figures, equitable_share: {
+      ...FIGURES.figures.equitable_share,
+      source: 'National Treasury fiscal framework',
+      citation: { column: 'Approved', url: 'https://www.treasury.go.ke/source.pdf' },
+    } },
+  });
+  renderGlossary();
+  fireEvent.click(screen.getByText('Equitable Share'));
+  expect(await screen.findByText('The approved column in Treasury’s Budget Summary shows an equitable share of about KES 405 billion for FY2025/26.')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Open source' })).toHaveAttribute('href', 'https://www.treasury.go.ke/source.pdf');
 });
 
 it('keeps constitutional context separate from the definition source', () => {

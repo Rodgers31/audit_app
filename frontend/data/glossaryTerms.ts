@@ -316,7 +316,7 @@ export const glossaryTerms: GlossaryTerm[] = [
       {
         figure: 'equitable_share',
         template:
-          'For {period}, counties were allocated about KES {value} as their equitable share.',
+          'For {period}, the source records about KES {value} as the counties’ equitable share.',
         fallback:
           'For FY2024/25, counties were allocated around KES 400B as their equitable share.',
       },
