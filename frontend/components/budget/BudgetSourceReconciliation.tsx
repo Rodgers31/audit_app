@@ -179,7 +179,7 @@ export default function BudgetSourceReconciliation({
       </div>
 
       {/* APDMR per-FY source strip — makes the debt-service headline traceable */}
-      <div className='border-t border-neutral-border/40 bg-white/60 dark:bg-surface-elevated px-5 sm:px-7 py-4'>
+      <div className='border-t border-neutral-border/40 bg-surface-base px-5 py-4 dark:bg-surface-elevated sm:px-7'>
         <div className='flex items-start gap-3'>
           <div className='rounded-lg bg-gov-copper/10 text-gov-copper p-2 mt-0.5 flex-shrink-0'>
             <Landmark size={16} />
@@ -189,16 +189,16 @@ export default function BudgetSourceReconciliation({
               <span className='text-sm font-semibold text-gov-dark dark:text-white'>
                 Annual Public Debt Reports
               </span>
-              <span className='text-[11px] uppercase tracking-wider text-gov-copper/80 font-semibold'>
+              <span className='text-xs font-semibold text-neutral-muted'>
                 National Treasury
               </span>
             </div>
-            <p className='text-[11.5px] text-neutral-muted mt-1 leading-relaxed'>
+            <p className='mt-1 text-sm leading-relaxed text-neutral-muted'>
               Treasury&rsquo;s yearly account of public debt and its cost, listed as Treasury
               publishes them. Each links to the report on treasury.go.ke.
             </p>
             {apdrLoading ? (
-              <p className='mt-2.5 text-[11px] text-neutral-muted'>Reading Treasury&rsquo;s listing…</p>
+              <p className='mt-2.5 text-sm text-neutral-muted'>Reading Treasury&rsquo;s listing…</p>
             ) : apdrReports.length > 0 ? (
               <ul className='mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-1.5' data-testid='apdr-links'>
                 {apdrReports.slice(0, REPORTS_SHOWN).map((r) => (
@@ -207,12 +207,12 @@ export default function BudgetSourceReconciliation({
                       href={r.url}
                       target='_blank'
                       rel='noopener noreferrer'
-                      className='group flex items-center justify-between gap-2 rounded-md border border-neutral-border/40 bg-white dark:bg-surface-base px-2.5 py-1.5 text-[11px] hover:border-gov-copper/50 hover:bg-gov-copper/5 transition-colors'>
+                      className='group flex min-h-11 items-center justify-between gap-2 rounded-md border border-neutral-border/40 bg-surface-base px-2.5 py-1.5 text-xs hover:border-gov-copper/50 hover:bg-gov-copper/5 transition-colors'>
                       <span className='flex items-center gap-2 min-w-0'>
                         <span className='font-semibold text-gov-dark dark:text-white tabular-nums flex-shrink-0'>
                           {r.fiscal_year.replace('FY ', '')}
                         </span>
-                        <span className='text-neutral-muted truncate'>{r.title}</span>
+                        <span className='min-w-0 break-words text-neutral-muted'>{r.title}</span>
                       </span>
                       <ExternalLink
                         size={11}
@@ -225,7 +225,7 @@ export default function BudgetSourceReconciliation({
             ) : (
               // Unavailable is said, not hidden, and the reader still gets the
               // one link that cannot go stale.
-              <p className='mt-2.5 text-[11px] text-neutral-muted' data-testid='apdr-unavailable'>
+              <p className='mt-2.5 text-sm text-neutral-muted' data-testid='apdr-unavailable'>
                 Treasury&rsquo;s report listing could not be read just now
                 {apdrError ? '' : apdr?.reason ? ` (${apdr.reason.split(':')[0]})` : ''}.
               </p>
@@ -234,11 +234,11 @@ export default function BudgetSourceReconciliation({
               href={apdr?.listing_url ?? 'https://www.treasury.go.ke/annual-debt-management-reports-0'}
               target='_blank'
               rel='noopener noreferrer'
-              className='mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-gov-forest dark:text-emerald-300 hover:underline'>
+              className='mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-gov-forest dark:text-emerald-300 hover:underline'>
               {apdrReports.length > REPORTS_SHOWN
                 ? `All ${apdrReports.length} reports on treasury.go.ke`
                 : 'Treasury’s list of Annual Public Debt Reports'}
-              <ExternalLink size={11} />
+              <ExternalLink size={11} aria-hidden='true' className='shrink-0' />
             </a>
           </div>
         </div>

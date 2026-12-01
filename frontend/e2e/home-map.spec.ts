@@ -14,6 +14,23 @@ test.describe('Interactive Kenya Map', () => {
     await expect(page.locator('#home-map').getByRole('group')).toBeVisible();
     await expect(page.locator('#home-map')).toContainText('47 counties');
   });
+  test('home keeps the same county preview while the reader is idle', async ({ page }) => {
+    // Exercise standard motion preferences. The old rotation already paused
+    // under reduced motion, so this context must let the old timer fire.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.clock.install();
+    await page.goto('/');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.mouse.move(0, 0);
+    const map = page.locator('#home-map');
+    await expect(map.locator('path.rsm-geography')).toHaveCount(47);
+    await expect(map).toHaveCSS('opacity', '1');
+    const profile = map.getByRole('link', { name: /^Explore / });
+    await expect(profile).toHaveAttribute('href', /^\/counties\//);
+    const initialProfile = await profile.getAttribute('href');
+    await page.clock.runFor(10_000);
+    await expect(profile).toHaveAttribute('href', initialProfile!);
+  });
   test('clicking county on map updates county details', async ({ page }) => {
     await page.locator('#home-map path.rsm-geography').first().click();
     const link = page.locator('#home-map').getByRole('link', { name: 'Explore Baringo', exact: true });
@@ -29,9 +46,12 @@ test.describe('Interactive Kenya Map', () => {
   test('map visualization mode toggle works', async ({ page }) => {
     const focus = page.locator('#home-map').getByRole('button', { name: 'Focus', exact: true });
     await focus.click();
+    await expect(focus).toHaveAttribute('aria-pressed', 'true');
     await expect(focus).toHaveClass(/bg-gov-forest/);
     const all = page.locator('#home-map').getByRole('button', { name: 'All', exact: true });
     await all.click();
+    await expect(focus).toHaveAttribute('aria-pressed', 'false');
+    await expect(all).toHaveAttribute('aria-pressed', 'true');
     await expect(all).toHaveClass(/bg-gov-forest/);
     await expect(focus).not.toHaveClass(/bg-gov-forest/);
   });
@@ -50,6 +70,17 @@ test.describe('Interactive Kenya Map', () => {
     const before = await path.evaluate(el => getComputedStyle(el).fill);
     await path.hover();
     await expect.poll(() => path.evaluate(el => getComputedStyle(el).fill)).not.toBe(before);
+  });
+});
+
+test.describe('Home map on a phone', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 780 } });
+
+  test('tapping a county updates its preview', async ({ page }) => {
+    const map = page.locator('#home-map');
+    await map.getByRole('button', { name: 'Baringo', exact: true }).tap();
+    await expect(map.getByRole('link', { name: 'Explore Baringo', exact: true })).toHaveAttribute('href', '/counties/baringo');
+    await expect(map.getByRole('region', { name: 'Baringo', exact: true })).toBeVisible();
   });
 });
 

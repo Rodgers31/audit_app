@@ -5,6 +5,7 @@ const routes = [
   { path: '/sources', title: 'Where the data comes from', description: /who publishes the records/i },
   { path: '/learn/government', title: 'How Kenya is governed', description: /national and county governments/i },
   { path: '/learn/why-it-matters', title: 'Why public spending figures matter', description: /county reports.*follow up on public spending/i },
+  { path: '/learn/county-money-guide', title: 'How your county gets its money', description: /county funding.*transfers and local collections/i, streamed: true },
   { path: '/accountability/unaccounted-funds', title: 'Unaccounted funds', description: /Office of the Auditor-General/ },
 ] as const;
 
@@ -25,9 +26,11 @@ function readHead(page: Page, rawHtml: string) {
 }
 
 test('public route titles and descriptions are in the server HTML', async ({ request, page }) => {
-  const heads = await Promise.all(routes.map(async ({ path }) => {
-    const response = await request.get(path);
-    expect(response.ok(), path).toBe(true);
+  const heads = await Promise.all(routes.map(async (route) => {
+    // Next includes streamed metadata in the raw head for social crawlers.
+    const options = 'streamed' in route ? { headers: { 'User-Agent': 'Twitterbot/1.0' } } : undefined;
+    const response = await request.get(route.path, options);
+    expect(response.ok(), route.path).toBe(true);
     return readHead(page, await response.text());
   }));
 
