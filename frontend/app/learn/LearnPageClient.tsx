@@ -27,7 +27,9 @@ import {
 import { useLang } from '@/lib/i18n/LangProvider';
 import { learnCopy } from '@/lib/i18n/messages/learn';
 import { BUDGET_GUIDE_MESSAGES } from '@/lib/i18n/messages/budgetGuide';
+import { COUNTY_MONEY_GUIDE_MESSAGES } from '@/lib/i18n/messages/countyMoneyGuide';
 import { BUDGET_GUIDE_PATH } from './budget-guide/budgetGuideData';
+import { COUNTY_MONEY_GUIDE_PATH } from './county-money-guide/countyMoneyGuideData';
 import {
   ArrowRight,
   ChevronRight,
@@ -172,6 +174,11 @@ export default function LearningHubPage() {
         <Link href={BUDGET_GUIDE_PATH}
           className='audit-panel flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-sm font-semibold text-neutral-text hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal-good sm:w-fit'>
           <span className='min-w-0 break-words'>{BUDGET_GUIDE_MESSAGES.title[lang]}</span>
+          <ChevronRight size={16} aria-hidden='true' className='shrink-0' />
+        </Link>
+        <Link href={COUNTY_MONEY_GUIDE_PATH}
+          className='audit-panel flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-sm font-semibold text-neutral-text hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal-good sm:w-fit'>
+          <span className='min-w-0 break-words'>{COUNTY_MONEY_GUIDE_MESSAGES.title[lang]}</span>
           <ChevronRight size={16} aria-hidden='true' className='shrink-0' />
         </Link>
       </section>
