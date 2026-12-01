@@ -95,7 +95,8 @@ jobs:
           python -m pytest --noconftest -q tests/test_public_schema_rls_migration.py
 
       - name: Install backend acceptance tools
-        timeout-minutes: 5
+        # Hosted Ubuntu mirrors sometimes need longer to deliver FFmpeg dependencies.
+        timeout-minutes: 15
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg tini
