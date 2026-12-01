@@ -62,6 +62,10 @@ jest.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
+// The component tests exercise the data rendered after entering the request context.
+jest.mock('next/server', () => ({ connection: () => Promise.resolve() }));
+jest.mock('next/cache', () => ({ unstable_cache: (read: () => Promise<DehydratedState>) => read }));
+
 /**
  * The smallest bodies that take `DebtPageClient` past its loading and error
  * returns into the full page, so every child that could read a query mounts.
@@ -89,7 +93,11 @@ beforeEach(() => {
   getQueryClient().clear();
   mockGet.mockReset();
   mockGet.mockImplementation((url: string) =>
-    Promise.resolve({ data: BODIES[String(url)] ?? { placeholder: String(url) } })
+    Promise.resolve({
+      data: url === '/debt/national'
+        ? { status: 'success', data: BODIES[url] }
+        : BODIES[url] ?? { placeholder: url },
+    })
   );
 });
 
@@ -132,6 +140,7 @@ describe('/debt SSR prefetch', () => {
     mockGet.mockImplementation((url: string) => {
       if (url === '/debt/loans') return Promise.reject(new Error('register temporarily unavailable'));
       return Promise.resolve({ data: url === '/debt/national' ? {
+        status: 'success',
         data: BODIES['/debt/national'],
         source: 'Synthetic Debt Office',
         last_updated: '2026-08-15T00:00:00',

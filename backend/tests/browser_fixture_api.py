@@ -9,6 +9,7 @@ import secrets
 import sys
 import tempfile
 from pathlib import Path
+from typing import Literal
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 PERSISTENT_DB = os.environ.get("AUDIT_BROWSER_FIXTURE_DB")
@@ -61,19 +62,37 @@ main.app.router.on_startup.clear()
 main.app.router.on_shutdown.clear()
 block_external_http()
 
+debt_fixture_state = "unavailable"
+debt_fixture_amounts = {"initial": 12_000_000_000_000, "updated": 13_000_000_000_000, "zero": 0}
+
 
 @main.app.middleware("http")
-async def unavailable_debt_fixture(request, call_next):
-    # Keep national prefetch absent so per-test browser fixtures are not hidden
-    # by a successful hydrated no-data query with a one-hour staleTime.
+async def national_debt_fixture(request, call_next):
+    # Default to absence so browser-only observations can use their own data.
     if request.url.path == "/api/v1/debt/national":
         from fastapi.responses import JSONResponse
 
+        amount = debt_fixture_amounts.get(debt_fixture_state)
+        if amount is not None:
+            return JSONResponse({"status": "success", "data": {"total_outstanding": amount}})
+        if debt_fixture_state == "no-data":
+            return JSONResponse({
+                "status": "no_data",
+                "reason": "not_yet_seeded",
+                "data": {"total_debt": None, "total_outstanding": None},
+            })
         return JSONResponse(
             {"status": "unavailable", "reason": "browser_fixture_absence"},
             status_code=503,
         )
     return await call_next(request)
+
+
+@main.app.post("/__fixture/debt/{state}")
+def change_debt(state: Literal["unavailable", "no-data", "initial", "updated", "zero"]):
+    global debt_fixture_state
+    debt_fixture_state = state
+    return {"state": state}
 
 
 @main.app.post("/__fixture/budget/{amount}")
