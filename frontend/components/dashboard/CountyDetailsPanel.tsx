@@ -157,7 +157,7 @@ export default function CountyDetailsPanel({ county, className = '' }: CountyDet
   return (
     <div
       className={`rounded-xl bg-white dark:bg-surface-base border border-gray-200/60 dark:border-neutral-border/60 shadow-sm overflow-hidden flex flex-col ${className}`}>
-      <AnimatePresence mode='wait'>
+      <AnimatePresence mode='wait' initial={false}>
         {county ? (
           <motion.div
             key={county.id}
@@ -334,7 +334,7 @@ export default function CountyDetailsPanel({ county, className = '' }: CountyDet
               <MapPin className='w-5 h-5 text-gray-400 dark:text-neutral-muted/80' />
             </div>
             <p className='text-sm font-medium text-gray-500 dark:text-neutral-muted/80'>{t('home.county_panel.empty_title')}</p>
-            <p className='text-[11px] text-gray-400 dark:text-neutral-muted/80 mt-1'>
+            <p className='mt-1 text-sm text-neutral-muted'>
               {t('home.county_panel.empty_body')}
             </p>
           </motion.div>

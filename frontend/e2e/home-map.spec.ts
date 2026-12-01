@@ -14,6 +14,23 @@ test.describe('Interactive Kenya Map', () => {
     await expect(page.locator('#home-map').getByRole('group')).toBeVisible();
     await expect(page.locator('#home-map')).toContainText('47 counties');
   });
+  test('home keeps the same county preview while the reader is idle', async ({ page }) => {
+    // Exercise standard motion preferences. The old rotation already paused
+    // under reduced motion, so this context must let the old timer fire.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.clock.install();
+    await page.goto('/');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.mouse.move(0, 0);
+    const map = page.locator('#home-map');
+    await expect(map.locator('path.rsm-geography')).toHaveCount(47);
+    await expect(map).toHaveCSS('opacity', '1');
+    const profile = map.getByRole('link', { name: /^Explore / });
+    await expect(profile).toHaveAttribute('href', /^\/counties\//);
+    const initialProfile = await profile.getAttribute('href');
+    await page.clock.runFor(10_000);
+    await expect(profile).toHaveAttribute('href', initialProfile!);
+  });
   test('clicking county on map updates county details', async ({ page }) => {
     await page.locator('#home-map path.rsm-geography').first().click();
     const link = page.locator('#home-map').getByRole('link', { name: 'Explore Baringo', exact: true });

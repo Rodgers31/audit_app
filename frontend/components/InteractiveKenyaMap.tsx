@@ -8,7 +8,7 @@
 import { KENYA_COUNTIES_GEOJSON } from '@/data/kenya-counties.geojson';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { County } from '@/types';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { Eye, Layers, MapPin } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ComposableMap, Geographies } from 'react-simple-maps';
@@ -37,13 +37,8 @@ interface CountyShapeProps {
 }
 
 /**
- * One county path, memoised so a hover / auto-rotate state change only
- * re-renders the counties whose props actually changed (typically 2 of
- * 47) instead of reconciling every path. The previous implementation
- * wrapped each county in a framer-motion spring (`motion.g`), which ran
- * 47 JS-driven animations per state change — a multi-second main-thread
- * block on low-end phones. The scale-up is now a plain CSS transition,
- * which the browser composites off the main thread.
+ * One county path, memoised so a hover or selection only re-renders
+ * the counties whose props actually changed.
  */
 const CountyShape = memo(function CountyShape({
   geo,
@@ -59,13 +54,7 @@ const CountyShape = memo(function CountyShape({
   onKeyboardSelect,
 }: CountyShapeProps) {
   return (
-    <g
-      style={{
-        transformBox: 'fill-box',
-        transformOrigin: 'center',
-        transform: isActive ? 'scale(1.02)' : 'scale(1)',
-        transition: 'transform 300ms cubic-bezier(0.34, 1.3, 0.64, 1)',
-      }}>
+    <g>
       <Geography
         geography={geo}
         className='home-county-shape'
@@ -122,9 +111,6 @@ interface InteractiveKenyaMapProps {
   onCountySelect: (county: County) => void;
   onCountyHover?: (county: County | null) => void;
   selectedCounty: County | null;
-  currentCountyIndex: number;
-  onCountyIndexChange: (index: number) => void;
-  isInteractingWithDetails?: boolean;
   className?: string;
 }
 
@@ -133,9 +119,6 @@ export default function InteractiveKenyaMap({
   onCountySelect,
   onCountyHover,
   selectedCounty,
-  currentCountyIndex,
-  onCountyIndexChange,
-  isInteractingWithDetails = false,
   className = '',
 }: InteractiveKenyaMapProps) {
   const { t } = useLang();
@@ -152,8 +135,6 @@ export default function InteractiveKenyaMap({
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const [showTooltip, setShowTooltip] = useState(false);
   const [visualMode, setVisualMode] = useState<'focus' | 'overview'>('overview');
-  const [isMapHovered, setIsMapHovered] = useState(false);
-  const [isMapFocused, setIsMapFocused] = useState(false);
   const [keyboardTooltip, setKeyboardTooltip] = useState(false);
   const [keyboardFocusRequest, setKeyboardFocusRequest] = useState(0);
   const keyboardTooltipRef = useRef(false);
@@ -176,9 +157,7 @@ export default function InteractiveKenyaMap({
   // render after a mouseleave's `setHideTimeoutId(tid)`, the closure
   // sees the stale null ID, can't cancel the pending timer, and the
   // timer fires 800ms later clearing `hoveredCounty` even though the
-  // cursor is still on a county. Visually that flips the map back to
-  // showing the auto-rotate county as "active" while the user's mouse
-  // is hovering something else.
+  // cursor is still on a county.
   const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Mirror selectedCounty + counties in refs so the 800ms hide-timer's
   // closure always sees the latest values (the closure was captured at
@@ -230,8 +209,7 @@ export default function InteractiveKenyaMap({
    * Promote the current `hoveredCounty` to a selection on touch
    * devices. Called from BOTH hover-linger timers (county leave + tooltip
    * overlay leave) since on iOS a tap can fire mouseenter but not click,
-   * and whichever leave-timer fires last would otherwise clear the hover
-   * state and snap the map back to the auto-rotate county.
+   * and whichever leave timer fires last could clear the county preview.
    *
    * Reads the latest selectedCounty and counties via refs so a trailing
    * click that DID land doesn't get clobbered by a stale-closure promote.
@@ -245,10 +223,8 @@ export default function InteractiveKenyaMap({
       const c = getCountyByName(hoveredName, countiesRef.current ?? []);
       if (!c) return;
       onCountySelect(c);
-      const idx = (countiesRef.current ?? []).findIndex((cc) => cc.id === c.id);
-      if (idx >= 0) onCountyIndexChange(idx);
     },
-    [onCountySelect, onCountyIndexChange]
+    [onCountySelect]
   );
 
   /** Convert a DOM MouseEvent to map-container-local coordinates for
@@ -369,30 +345,6 @@ export default function InteractiveKenyaMap({
     }
   };
 
-  /* ── auto-rotate ──
-   * Desktop-only. On coarse-pointer devices the 8s tick re-rendered the
-   * map + details panel forever; a tap landing mid-render on a low-end
-   * phone was a major INP contributor. Touch users drive the panel by
-   * tapping counties instead. Also disabled under prefers-reduced-motion. */
-  useEffect(() => {
-    if (selectedCounty || isInteractingWithDetails || isMapHovered || isMapFocused || !counties?.length) return;
-    if (isTouch) return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    const id = setInterval(() => {
-      onCountyIndexChange(currentCountyIndex === 0 ? counties.length - 1 : currentCountyIndex - 1);
-    }, 8000);
-    return () => clearInterval(id);
-  }, [
-    selectedCounty,
-    isInteractingWithDetails,
-    isMapHovered,
-    isMapFocused,
-    currentCountyIndex,
-    onCountyIndexChange,
-    counties,
-    isTouch,
-  ]);
-
   useEffect(
     () => () => {
       if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
@@ -414,10 +366,8 @@ export default function InteractiveKenyaMap({
       setShowTooltip(true);
       onCountyHover?.(county);
       onCountySelect(county);
-      const idx = (countiesRef.current ?? []).findIndex((c) => c.id === county.id);
-      if (idx >= 0) onCountyIndexChange(idx);
     },
-    [onCountySelect, onCountyIndexChange, onCountyHover]
+    [onCountySelect, onCountyHover]
   );
 
   const handleKeyboardSelect = useCallback(
@@ -443,7 +393,7 @@ export default function InteractiveKenyaMap({
    * getCountyByName normalises with regexes and linear-scans the county
    * list; calling it for every geography on every render (as the colour
    * helpers used to) burned tens of thousands of regex executions per
-   * hover/tick on the main thread. */
+   * hover on the main thread. */
   const resolveCounty = useMemo(() => {
     const cache = new Map<string, County | undefined>();
     return (geoName: string): County | undefined => {
@@ -454,16 +404,10 @@ export default function InteractiveKenyaMap({
     };
   }, [counties]);
 
-  const currentAutoCounty =
-    !selectedCounty && counties?.length ? counties[currentCountyIndex] : null;
-
-  // Label pill priority: hover > click > auto-rotate. Without this the
-  // pill kept showing the auto-rotate target even while the user was
-  // hovering a different county, so the map felt like it was "fighting"
-  // the cursor.
+  const initialCounty = selectedCounty ? null : counties[0] ?? null;
   const activeLabel = hoveredCounty
     ? resolveCounty(hoveredCounty)?.name ?? null
-    : selectedCounty?.name ?? currentAutoCounty?.name ?? null;
+    : selectedCounty?.name ?? initialCounty?.name ?? null;
 
   /* ── matched county count for header ── */
   const matchedCount = useMemo(() => counties?.length ?? 0, [counties]);
@@ -472,13 +416,7 @@ export default function InteractiveKenyaMap({
   return (
     <div
       className={`relative w-full h-full flex flex-col ${className}`}
-      style={{ minHeight: '620px' }}
-      onMouseEnter={() => setIsMapHovered(true)}
-      onMouseLeave={() => setIsMapHovered(false)}
-      onFocusCapture={() => setIsMapFocused(true)}
-      onBlurCapture={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setIsMapFocused(false);
-      }}>
+      style={{ minHeight: '620px' }}>
       <style jsx global>{`
         .home-county-shape:focus-visible {
           outline: 2px solid #0f1a12 !important;
@@ -558,21 +496,11 @@ export default function InteractiveKenyaMap({
           }}
         />
 
-        {/* Active county label pill */}
-        <AnimatePresence mode='wait'>
-          {activeLabel && (
-            <motion.div
-              key={activeLabel}
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.3 }}
-              className='absolute top-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-gov-dark/80 backdrop-blur-md text-white text-xs font-semibold px-3 py-1.5 rounded-full shadow-lg border border-white/10'>
-              <span className='w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse' />
-              {activeLabel}
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {activeLabel && (
+          <div className='audit-panel absolute left-1/2 top-3 z-20 -translate-x-1/2 px-3 py-1.5 text-xs font-semibold text-neutral-text'>
+            {activeLabel}
+          </div>
+        )}
 
         {/* SVG Map */}
         <ComposableMap
@@ -622,21 +550,10 @@ export default function InteractiveKenyaMap({
                 // fallback (every string includes the empty string).
                 const matchedCounty = geoCountyName.trim() ? resolveCounty(geoCountyName) : undefined;
                 const county = matchedCounty?.name?.trim() ? matchedCounty : undefined;
-                // The auto-rotate county only counts as "active" (scale-up +
-                // glow + thick stroke) when nothing else is taking focus.
-                // Hovering any county suppresses it so we never have two
-                // counties reading as active at once. The `!!county` guards
-                // matter: before county data loads every geography resolves
-                // to undefined, and `undefined === undefined` used to mark
-                // ALL 47 counties active — 47 Gaussian-blur glow filters
-                // during the hydration window.
+                // Suppress the initial preview when an actual target is active.
                 const isSelected = !!county && selectedCounty?.id === county.id;
-                const isAutoActive =
-                  !!county &&
-                  !selectedCounty &&
-                  !hoveredCounty &&
-                  currentAutoCounty?.id === county.id;
-                const isActive = isSelected || isAutoActive;
+                const isPreviewed = !!county && !hoveredCounty && initialCounty?.id === county.id;
+                const isActive = isSelected || isPreviewed;
 
                 return (
                   <CountyShape
@@ -646,7 +563,7 @@ export default function InteractiveKenyaMap({
                     county={county}
                     fill={getCountyFill(county, {
                       isSelected,
-                      isAutoActive,
+                      isPreviewed,
                       isHovered: hoveredCounty === geoCountyName,
                       visualMode,
                     })}
@@ -665,7 +582,7 @@ export default function InteractiveKenyaMap({
 
           {/* Active County Marker — hidden while hovering so it doesn't
               compete with the cursor's target for attention. */}
-          {currentAutoCounty && !hoveredCounty && <CountyMarker county={currentAutoCounty} />}
+          {initialCounty && !hoveredCounty && <CountyMarker county={initialCounty} />}
         </ComposableMap>
 
         {/* Hover Tooltip */}
