@@ -70,6 +70,17 @@ test.describe('Interactive Kenya Map', () => {
   });
 });
 
+test.describe('Home map on a phone', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 780 } });
+
+  test('tapping a county updates its preview', async ({ page }) => {
+    const map = page.locator('#home-map');
+    await map.getByRole('button', { name: 'Baringo', exact: true }).tap();
+    await expect(map.getByRole('link', { name: 'Explore Baringo', exact: true })).toHaveAttribute('href', '/counties/baringo');
+    await expect(map.getByRole('region', { name: 'Baringo', exact: true })).toBeVisible();
+  });
+});
+
 test.describe('Map Accessibility', () => {
   for (const key of ['Enter', 'Space']) {
     test(`${key} opens the county action without a pointer`, async ({ page }) => {
