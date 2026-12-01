@@ -9,6 +9,9 @@ test('budget page filter toggles and chart renders', async ({ page }) => {
   await page.getByRole('button', { name: 'FY2024/25', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'KES 150B approved for FY 2024/25' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'KES 180B approved for FY 2025/26' })).toHaveCount(0);
+  await expect(page.getByText('County utilisation is shown for FY2025/26 9M.', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'View county utilisation' }).click();
+  await expect(page.getByRole('heading', { name: 'KES 180B approved for FY 2025/26' })).toBeVisible();
 });
 
 test.describe('Budget segmented flow', () => {

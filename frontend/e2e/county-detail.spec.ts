@@ -50,8 +50,11 @@ test('an unknown county link offers the closest county and public navigation', a
   await page.setViewportSize({ width: 360, height: 820 });
   const missing = await request.get('/api/v1/counties/nairoby/comprehensive');
   expect(missing.status()).toBe(404);
+  const metadata = await request.get('/counties/nairoby', { headers: { 'User-Agent': 'Twitterbot/1.0' } });
+  expect(await metadata.text()).toMatch(/<title>We can’t find that county \| AuditGava<\/title>/);
   await page.goto('/counties/nairoby');
   await expect(page.getByRole('heading', { name: 'We can’t find that county' })).toBeVisible();
+  await expect(page).toHaveTitle('We can’t find that county | AuditGava');
   await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
   const suggestion = page.getByRole('link', { name: 'Did you mean Nairobi?' });
   await expect(suggestion).toHaveAttribute('href', '/counties/nairobi');

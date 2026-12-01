@@ -31,6 +31,7 @@ import {
   QueryClientProvider,
 } from '@tanstack/react-query';
 import React, { isValidElement, ReactElement, ReactNode } from 'react';
+import { unstable_cache } from 'next/cache';
 
 import { useCompareCounties } from '@/app/counties/compare/ComparePageClient';
 import { getQueryClient } from '@/lib/react-query/getQueryClient';
@@ -87,20 +88,26 @@ jest.mock('@/lib/supabase/client', () => ({
   createClient: () => ({}),
 }));
 
+jest.mock('next/server', () => ({ connection: () => Promise.resolve() }));
+jest.mock('next/cache', () => ({ unstable_cache: jest.fn((read: () => Promise<DehydratedState>) => read) }));
+
 const FY = 'FY 2024/25';
 
 /** Server phase: answer everything, so every prefetch lands in the state. */
 function serveEverything() {
-  mockGet.mockImplementation((url: string) =>
-    Promise.resolve({
-      data: String(url).includes('fiscal-years')
+  mockGet.mockImplementation((url: string) => {
+    if (url === '/debt/national') {
+      return Promise.resolve({ data: { status: 'success', data: { total_outstanding: 12_000_000_000_000 } } });
+    }
+    return Promise.resolve({
+      data: url.includes('fiscal-years')
         ? { years: [{ label: FY }], default: FY }
         : // `getCounties` maps over the body; every other fetcher passes it through.
-          /^\/counties(\?|$)/.test(String(url))
+          /^\/counties(\?|$)/.test(url)
           ? []
-          : { data: [], placeholder: String(url) },
-    })
-  );
+          : { data: [], placeholder: url },
+    });
+  });
 }
 
 /** Client phase: record, never answer — we only care whether it was asked. */
@@ -124,6 +131,7 @@ interface Route {
     default: () => Promise<ReactElement>;
     revalidate?: number;
   }>;
+  snapshotRevalidate?: () => number | false | undefined;
   /**
    * The hooks the page's client tree calls on first render, keyed by the
    * serialised query key each one reads. A dehydrated key with no entry here
@@ -204,6 +212,9 @@ const ROUTES: Route[] = [
   {
     path: '/debt',
     load: () => import('@/app/debt/page') as never,
+    snapshotRevalidate: () => jest.mocked(unstable_cache).mock.calls.find(
+      ([, key]) => key?.[0] === 'debt-page-snapshot'
+    )?.[2]?.revalidate,
     readers: {
       '["debt","national"]': { useReader: () => useNationalDebtOverview() },
       // `DebtPageClient` gates these on `backendReady = !!overview`, which is
@@ -255,7 +266,7 @@ async function renderServerState(route: Route) {
   const mod = await route.load();
   const state = findHydrationState(await mod.default());
   if (!state) throw new Error(`${route.path}: no HydrationBoundary state`);
-  return { state, revalidate: mod.revalidate };
+  return { state, revalidate: route.snapshotRevalidate?.() ?? mod.revalidate };
 }
 
 /** The document as it is served `ageMs` after it was rendered. */
@@ -321,24 +332,17 @@ describe.each(ROUTES)('$path', (route) => {
 
   /* ── 3. the defect ────────────────────────────────────────────────── */
 
-  it('declares an ISR window, so the document it hydrates from has a bounded age', async () => {
-    // Without `revalidate`, the page is static: rendered once at build and
-    // served until the next deploy. OBSERVED on production 2026-09-27:
-    // `/debt` at `age: 400136` (4.6 days), `/budget` at `age: 510573`.
+  it('declares the shared window for its server-rendered data', async () => {
     const { revalidate } = await renderServerState(route);
-    expect(typeof revalidate).toBe('number');
-    // Next needs the export to be a literal, so the pages cannot import the
-    // constant the hooks' staleTime is built from. This is the link instead.
     expect(revalidate).toBe(ISR_REVALIDATE_SECONDS);
   });
 
-  it('a document served inside its ISR window hydrates with no request', async () => {
+  it('data served inside the revalidation window hydrates with no request', async () => {
     const { state, revalidate } = await renderServerState(route);
     // The oldest a document can be while still inside the window. (Past it,
     // Vercel serves it STALE while regenerating — the day-old control covers
     // that the client then does refetch.)
-    const ageMs = (revalidate ?? Number.POSITIVE_INFINITY) * 1000 - MIN;
-    const probe = Number.isFinite(ageMs) ? ageMs : 24 * 60 * MIN;
-    expect(await refetchesOnMount(route, aged(state, probe))).toEqual([]);
+    expect(revalidate).toBe(ISR_REVALIDATE_SECONDS);
+    expect(await refetchesOnMount(route, aged(state, ISR_REVALIDATE_SECONDS * 1000 - MIN))).toEqual([]);
   });
 });

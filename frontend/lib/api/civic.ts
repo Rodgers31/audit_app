@@ -31,6 +31,14 @@ export interface CivicFigure {
   as_of: string | null;
   /** "official" | "estimated" | "projected". */
   data_quality: string;
+  citation?: {
+    url?: string;
+    page?: string | number;
+    title?: string;
+    edition?: string;
+    publisher?: string;
+    column?: string;
+  } | null;
 }
 
 export interface CivicFiguresResponse {

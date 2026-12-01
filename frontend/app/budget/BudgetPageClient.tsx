@@ -315,6 +315,9 @@ export default function BudgetSpendingPage() {
     (overview as any)?._meta?.fiscal_period ?? (overview as any)?.fiscal_period ?? null;
   const viewingCurrentFY =
     !selectedFY || !overviewFY || fyKey(selectedFY) === fyKey(overviewFY);
+  const countyOverviewYear = availableYears.find(
+    ({ fiscal_year }) => fyKey(fiscal_year) === fyKey(overviewFY)
+  )?.fiscal_year;
 
   // The execution-by-sector panel is NOT from the overview: it carries its own
   // fiscal year — the newest ANNUAL COB report (#241). Gate it on that. The
@@ -327,6 +330,7 @@ export default function BudgetSpendingPage() {
     !selectedFY || !executionFY || fyKey(selectedFY) === fyKey(executionFY);
 
   const countyUtil = overview?.county_utilization ?? {};
+  const hasCountyUtilization = Boolean(countyUtil.top_5?.length || countyUtil.bottom_5?.length);
   const executionBySector = enhanced?.execution_by_sector ?? [];
   const revenueBySource = enhanced?.revenue_by_source ?? [];
   const economicContext = enhanced?.economic_context ?? null;
@@ -455,20 +459,22 @@ export default function BudgetSpendingPage() {
         </div>
       )}
 
-      {/* Notice if viewing a historical year without sector-level detail */}
-      {!viewingCurrentFY && selectedHasFlow && (
-        <div className='rounded-xl border border-neutral-border/40 bg-gov-sand/30 px-5 py-4 flex items-start gap-3 text-[12px] text-neutral-muted'>
+      {/* County utilisation and national sector execution use different periods. */}
+      {!viewingCurrentFY && selectedHasFlow && hasCountyUtilization && (
+        <div className='rounded-xl border border-neutral-border bg-surface-elevated px-5 py-4 flex items-start gap-3 text-[12px] text-neutral-text'>
           <Info size={15} className='mt-0.5 text-gov-forest/70 dark:text-emerald-100/70 flex-shrink-0' />
           <span>
-            Sector-level execution and county utilisation are only published for
-            the current fiscal period by the Controller of Budget. Switch back
-            to{' '}
-            <button
-              onClick={() => newestFYWithFlow && setSelectedFY(newestFYWithFlow)}
-              className='font-semibold text-gov-forest dark:text-emerald-100 hover:underline'>
-              {newestFYWithFlow ?? 'the reported FY'}
-            </button>{' '}
-            to see those panels.
+            County utilisation is shown for {overviewFY}.
+            {countyOverviewYear && (
+              <>
+                {' '}
+                <button
+                  onClick={() => setSelectedFY(countyOverviewYear)}
+                  className='font-semibold text-gov-forest dark:text-emerald-100 hover:underline'>
+                  View county utilisation
+                </button>
+              </>
+            )}
           </span>
         </div>
       )}

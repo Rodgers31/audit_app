@@ -34,7 +34,7 @@ const county = (over: Partial<County> = {}): County =>
   }) as County;
 
 describe('reported opinion colours', () => {
-  const state = { isSelected: false, isHovered: false, isAutoActive: false, visualMode: 'overview' } as const;
+  const state = { isSelected: false, isHovered: false, isPreviewed: false, visualMode: 'overview' } as const;
 
   it('uses the unavailable colour for legacy grades and severity-only signals', () => {
     const pending = LEGEND_ITEMS.find(item => item.labelKey === 'home.map.legend.pending')?.color;

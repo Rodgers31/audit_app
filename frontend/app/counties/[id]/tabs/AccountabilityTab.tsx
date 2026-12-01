@@ -233,8 +233,8 @@ export default function AccountabilityTab({ data: countyData }: { data: CountyCo
           <div className='divide-y divide-gray-50'>
             {/* Score bar summary */}
             <div className='px-5 py-3'>
-              <div className='flex items-center justify-between text-[11px] text-gray-500 dark:text-neutral-muted/80 mb-1.5'>
-                <span className='font-semibold uppercase tracking-widest'>
+              <div className='mb-1.5 flex items-center justify-between text-xs text-neutral-muted'>
+                <span className='font-semibold'>
                   {t('county.acct.score_label')}
                 </span>
                 <span className='tabular-nums font-semibold text-gray-800 dark:text-neutral-text'>
@@ -259,7 +259,7 @@ export default function AccountabilityTab({ data: countyData }: { data: CountyCo
                   />
                 ))}
               </div>
-              <div className='flex justify-between text-[11px] text-gray-400 dark:text-neutral-muted/80 mt-1 tabular-nums'>
+              <div className='mt-1 flex justify-between text-xs tabular-nums text-neutral-muted'>
                 <span>F</span>
                 <span className='ml-[28%]'>D</span>
                 <span className='ml-[10%]'>C</span>
@@ -324,13 +324,10 @@ export default function AccountabilityTab({ data: countyData }: { data: CountyCo
               </div>
             )}
           </div>
-          <div className='px-5 py-3 bg-gray-50/60 dark:bg-surface-elevated/70 border-t border-gray-100 dark:border-neutral-border text-[11px] text-gray-500 dark:text-neutral-muted/80 flex items-start gap-2'>
-            <Info
-              size={12}
-              className='mt-0.5 flex-shrink-0 text-gray-400 dark:text-neutral-muted/80'
-            />
+          <p className='flex items-start gap-2 border-t border-neutral-border bg-surface-elevated px-5 py-3 text-sm leading-relaxed text-neutral-muted'>
+            <Info size={14} aria-hidden='true' className='mt-1 shrink-0' />
             <span>{t('county.acct.calc_footnote')}</span>
-          </div>
+          </p>
         </div>
       )}
 

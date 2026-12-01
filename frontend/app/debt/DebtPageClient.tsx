@@ -1117,7 +1117,7 @@ export default function NationalDebtPage() {
       />
 
       {/* ═══════════ FOOTER / SOURCES ═══════════ */}
-      <div className='rounded-xl bg-gov-dark/5 border border-gov-dark/10 p-5 text-xs text-neutral-muted'>
+      <div className='rounded-xl bg-gov-dark/5 border border-gov-dark/10 p-5 text-xs text-neutral-text'>
         <p className='font-semibold text-gov-dark dark:text-white mb-1'>Sources</p>
         <ul className='space-y-0.5'>
           <li>• Central Bank of Kenya — Monthly Statistical Bulletin &amp; Public Debt Register</li>

@@ -56,8 +56,8 @@ const paletteFor = (county?: County) => AUDIT_PALETTE[mapOpinion(county)];
 /** Visual state a county can be in, resolved by the caller. */
 export interface CountyFillState {
   isSelected: boolean;
-  /** Auto-rotate target while nothing is selected or hovered. */
-  isAutoActive: boolean;
+  /** Initial preview while nothing is selected or hovered. */
+  isPreviewed: boolean;
   isHovered: boolean;
   visualMode: 'focus' | 'overview';
 }
@@ -72,10 +72,7 @@ export const getCountyFill = (county: County | undefined, state: CountyFillState
   if (!county) return AUDIT_PALETTE.pending.base;
   const pal = paletteFor(county);
 
-  // Selected or auto-rotating county — deepest shade. Hover anywhere
-  // suppresses the auto-rotate shade (caller clears isAutoActive) so we
-  // never have two counties reading as "active" at once.
-  if (state.isSelected || state.isAutoActive) return pal.active;
+  if (state.isSelected || state.isPreviewed) return pal.active;
 
   // Hovered county — mid shade
   if (state.isHovered) return pal.hover;

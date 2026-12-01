@@ -98,8 +98,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         suppressHydrationWarning>
         {/* Skip-to-main link. Sighted users never see this (sr-only
             until focused); keyboard users can jump past the fixed
-            header in one Tab press. Lands on #main-content which
-            PageShell and the home dashboard mark up. */}
+            header in one Tab press. The main landmark can receive focus
+            when the skip link is activated. */}
         <a
           href='#main-content'
           className='sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:bg-gov-forest focus:text-white focus:px-4 focus:py-2 focus:rounded-lg focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-white'>
@@ -116,7 +116,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   <NavTrailTracker />
                 </Suspense>
                 <Navigation />
-                <main id='main-content' className='relative z-[1]'>
+                <main id='main-content' tabIndex={-1} className='relative z-[1]'>
                   {children}
                 </main>
                 <Footer />
