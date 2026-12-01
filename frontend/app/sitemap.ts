@@ -71,6 +71,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE_URL}/counties/compare` },
     { url: `${BASE_URL}/accountability/unaccounted-funds` },
     { url: `${BASE_URL}/learn/why-it-matters` },
+    { url: `${BASE_URL}/learn/county-money-guide` },
     ...COUNTY_LINKS.map(({ slug }) => ({ url: `${BASE_URL}/counties/${slug}` })),
   ];
 }

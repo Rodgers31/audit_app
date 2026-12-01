@@ -186,11 +186,11 @@ export default function BudgetFlowHero({ data }: Props) {
               wall of text, and native so it needs no modal machinery.
             */}
             {budget != null && (<details className='group mt-2 max-w-2xl'>
-              <summary className='inline-flex cursor-pointer list-none items-center gap-1.5 text-[12px] font-medium text-gov-forest hover:underline dark:text-emerald-100'>
-                <Info size={13} />
+              <summary className='inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-gov-forest hover:underline dark:text-emerald-100'>
+                <Info size={13} aria-hidden='true' className='shrink-0' />
                 Why this figure, and why you may have seen a different one
               </summary>
-              <div className='mt-2 space-y-2 rounded-xl border border-neutral-border/40 bg-gov-sand/25 px-4 py-3 text-[12.5px] leading-relaxed text-neutral-muted'>
+              <div className='audit-panel mt-2 space-y-2 px-4 py-3 text-sm leading-relaxed text-neutral-text'>
                 <p>
                   This is the <strong>gross</strong> budget: everything Parliament
                   votes for ministries, plus Consolidated Fund Services — debt

@@ -16,7 +16,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 type Theme = GlossaryCategoryId | 'all';
-type CivicFigures = Partial<Record<CivicFigureKey, CivicFigure & { citation?: { url?: string } | null }>>;
+type CivicFigures = Partial<Record<CivicFigureKey, CivicFigure>>;
 
 const LETTERS = Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
 const sampleOrder = ['pending-bills', 'budget-execution', 'audit-qualified'];
@@ -61,13 +61,17 @@ function GlossaryExampleRow({ example, figures }: { example: GlossaryExample; fi
 
   const value = formatKesWords(fig.value);
   const official = fig.data_quality === 'official';
+  const treasuryBudget = official && example.figure === 'equitable_share' &&
+    fig.source === 'National Treasury fiscal framework' && fig.citation?.column === 'Approved';
   const text = official
-    ? example.template.replace('{value}', value).replace('{period}', period)
+    ? treasuryBudget
+      ? learnCopy(lang, 'glossaryTreasuryShare', { value, period })
+      : example.template.replace('{value}', value).replace('{period}', period)
     : learnCopy(lang, fig.data_quality === 'projected' ? 'glossaryForecast' : 'glossaryEstimate', { value, period });
   const sourceLink = evidenceUrl(fig.citation?.url);
   return (
     <li>
-      <p lang={official ? 'en' : undefined}>{text}</p>
+      <p lang={official && !treasuryBudget ? 'en' : undefined}>{text}</p>
       {typeof fig.source === 'string' && fig.source.trim() && (
         <p className='mt-0.5 text-neutral-muted'>
           {learnCopy(lang, 'glossaryExampleSource')}{' '}<span lang='en'>{fig.source}</span>

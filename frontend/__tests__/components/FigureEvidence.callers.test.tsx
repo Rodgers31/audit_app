@@ -53,7 +53,7 @@ it.each([
   subject(<ExecutionAuditLens fiscalYear='FY2024/25' rows={[{ sector: 'Health $&', allocated: 100, spent: 0, unspent: 100, execution_rate: 0, qualifications: fixture.budget_lines.qualifications as any }]} />);
   fireEvent.click(screen.getByRole('button', { name: lang }));
   expect(evidence('Health $& allocation and expenditure').getByRole('button', { name: name => name.endsWith(expected) })).toBeInTheDocument();
-  expect(screen.getByTitle('Health $&')).toBeInTheDocument();
+  expect(screen.getByText('Health $&', { exact: true })).toBeVisible();
 });
 
 it.each([
