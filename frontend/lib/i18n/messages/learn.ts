@@ -122,6 +122,11 @@ const LEARN_MESSAGES = {
   glossaryOpenSource: { en: 'Open source', sw: 'Fungua chanzo', plain: 'Open source' },
   glossaryForecast: { en: '{period} projection: about KES {value}.', sw: 'Kadirio la {period}: karibu KES {value}.', plain: 'Projected for {period}: about KES {value}.' },
   glossaryEstimate: { en: '{period} estimate: about KES {value}.', sw: 'Makadirio ya {period}: karibu KES {value}.', plain: 'Estimated for {period}: about KES {value}.' },
+  glossaryTreasuryShare: {
+    en: 'The approved column in Treasury’s Budget Summary shows an equitable share of about KES {value} for {period}.',
+    sw: 'Safu iliyoidhinishwa katika Muhtasari wa Bajeti wa Hazina inaonyesha mgao wa haki wa karibu KES {value} kwa {period}.',
+    plain: 'Treasury’s approved budget column shows about KES {value} for the counties’ equitable share in {period}.',
+  },
   glossaryDebt: { en: 'Debt', sw: 'Deni', plain: 'Debt' },
   glossaryCounties: { en: 'Counties', sw: 'Kaunti', plain: 'Counties' },
   glossaryMoneyFlow: { en: 'Follow the money', sw: 'Fuatilia fedha', plain: 'Follow the money' },

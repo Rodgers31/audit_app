@@ -27,8 +27,9 @@ import {
 import { useLang } from '@/lib/i18n/LangProvider';
 import { learnCopy } from '@/lib/i18n/messages/learn';
 import { BUDGET_GUIDE_MESSAGES } from '@/lib/i18n/messages/budgetGuide';
+import { COUNTY_MONEY_GUIDE_MESSAGES } from '@/lib/i18n/messages/countyMoneyGuide';
 import { BUDGET_GUIDE_PATH } from './budget-guide/budgetGuideData';
-import { motion } from 'framer-motion';
+import { COUNTY_MONEY_GUIDE_PATH } from './county-money-guide/countyMoneyGuideData';
 import {
   ArrowRight,
   ChevronRight,
@@ -36,7 +37,6 @@ import {
   Heart,
   Landmark,
   Library,
-  Sparkles,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -49,8 +49,6 @@ const KEEP_LEARNING: {
   title: string;
   description: string;
   icon: React.ElementType;
-  accent: string;
-  iconTint: string;
 }[] = [
   {
     href: '/learn/quiz',
@@ -59,9 +57,6 @@ const KEEP_LEARNING: {
     description:
       'Short, playful questions that turn what you just read into recall you can use.',
     icon: Gamepad2,
-    accent:
-      'from-gov-forest/10 via-white to-gov-sage/20 dark:from-gov-forest/[0.18] dark:via-surface-base dark:to-surface-elevated',
-    iconTint: 'bg-gov-forest text-white',
   },
   {
     href: '/learn/government',
@@ -70,9 +65,6 @@ const KEEP_LEARNING: {
     description:
       'Walk through the three arms of government and the commissions that keep them honest.',
     icon: Landmark,
-    accent:
-      'from-gov-gold/15 via-white to-gov-sand dark:from-gov-gold/[0.18] dark:via-surface-base dark:to-surface-elevated',
-    iconTint: 'bg-gov-gold text-gov-dark dark:text-white',
   },
   {
     href: '/learn/glossary',
@@ -81,9 +73,6 @@ const KEEP_LEARNING: {
     description:
       'Plain-English explanations of common budget, audit and public finance terms.',
     icon: Library,
-    accent:
-      'from-gov-sage/15 via-white to-gov-cream dark:from-gov-sage/[0.22] dark:via-surface-base dark:to-surface-elevated',
-    iconTint: 'bg-gov-sage text-white',
   },
   {
     href: '/learn/why-it-matters',
@@ -92,9 +81,6 @@ const KEEP_LEARNING: {
     description:
       'The stories behind each clause — how constitutional rights touch your day-to-day.',
     icon: Heart,
-    accent:
-      'from-rose-100 via-white to-gov-cream dark:from-rose-500/20 dark:via-surface-base dark:to-surface-elevated',
-    iconTint: 'bg-rose-500 text-white',
   },
 ];
 
@@ -190,6 +176,11 @@ export default function LearningHubPage() {
           <span className='min-w-0 break-words'>{BUDGET_GUIDE_MESSAGES.title[lang]}</span>
           <ChevronRight size={16} aria-hidden='true' className='shrink-0' />
         </Link>
+        <Link href={COUNTY_MONEY_GUIDE_PATH}
+          className='audit-panel flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-sm font-semibold text-neutral-text hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal-good sm:w-fit'>
+          <span className='min-w-0 break-words'>{COUNTY_MONEY_GUIDE_MESSAGES.title[lang]}</span>
+          <ChevronRight size={16} aria-hidden='true' className='shrink-0' />
+        </Link>
       </section>
 
       {/* 2 ── Constitution book ───────────────────── */}
@@ -237,37 +228,24 @@ export default function LearningHubPage() {
         </Link>
 
         <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4'>
-          {KEEP_LEARNING.map((card, i) => {
+          {KEEP_LEARNING.map((card) => {
             const Icon = card.icon;
             return (
-              <motion.div
+              <Link
                 key={card.href}
-                initial={{ opacity: 0, y: 14 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.4 }}
-                transition={{ duration: 0.4, delay: i * 0.06 }}>
-                <Link
-                  href={card.href}
-                  className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/70 dark:border-neutral-border bg-gradient-to-br ${card.accent} p-5 shadow-surface transition-shadow hover:shadow-elevated`}>
-                  <span
-                    className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${card.iconTint} shadow-surface`}>
-                    <Icon size={18} />
-                  </span>
-                  <div className='mt-4 text-[11px] font-semibold uppercase tracking-wider text-gov-forest/70 dark:text-emerald-100/70'>
-                    {card.eyebrow}
-                  </div>
-                  <h3 className='mt-0.5 font-display text-lg text-gov-dark dark:text-white'>
-                    {card.title}
-                  </h3>
-                  <p className='mt-1 flex-1 text-[13.5px] leading-relaxed text-neutral-text'>
-                    {card.description}
-                  </p>
-                  <span className='mt-4 inline-flex items-center gap-1 text-sm font-semibold text-gov-forest dark:text-emerald-100 transition-transform group-hover:translate-x-0.5'>
-                    Open
-                    <ArrowRight size={14} />
-                  </span>
-                </Link>
-              </motion.div>
+                href={card.href}
+                className='audit-panel group flex h-full flex-col p-5 text-neutral-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal-good'>
+                <span className='flex items-center gap-2 text-audit-label font-semibold text-neutral-muted'>
+                  <Icon size={16} aria-hidden='true' className='shrink-0' />
+                  {card.eyebrow}
+                </span>
+                <h3 className='mt-2 font-display text-audit-heading font-semibold group-hover:underline'>
+                  {card.title}
+                </h3>
+                <p className='mt-1 flex-1 text-sm leading-relaxed text-neutral-muted'>
+                  {card.description}
+                </p>
+              </Link>
             );
           })}
         </div>
@@ -277,29 +255,23 @@ export default function LearningHubPage() {
       <PopularQuestions onOpenArticle={openArticle} />
 
       {/* 5 ── CTA ─────────────────────────────────── */}
-      <motion.div
-        initial={{ opacity: 0, y: 22 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.5 }}
-        className='relative overflow-hidden rounded-3xl bg-gradient-to-br from-gov-forest via-gov-dark to-gov-forest p-8 text-center text-white sm:p-10'>
-        <div className='pointer-events-none absolute -left-10 -top-10 h-32 w-32 rounded-full bg-gov-gold/10' />
-        <div className='pointer-events-none absolute -right-8 -bottom-8 h-24 w-24 rounded-full bg-white/5' />
-        <Sparkles size={26} className='mx-auto mb-3 text-gov-gold' />
-        <h2 className='font-display text-2xl sm:text-3xl'>
+      <section
+        aria-labelledby='learn-dashboard-title'
+        className='audit-panel p-6 text-center text-neutral-text sm:p-8'>
+        <h2 id='learn-dashboard-title' className='font-display text-audit-stat font-semibold'>
           Ready to put your knowledge to use?
         </h2>
-        <p className='mx-auto mt-2 max-w-lg text-white/75'>
+        <p className='mx-auto mt-2 max-w-lg text-neutral-muted'>
           Explore live government data — audits, budgets, debt and county spending — powered by the
           same constitutional rules you just read.
         </p>
         <Link
           href='/'
-          className='mt-6 inline-flex items-center gap-2 rounded-xl bg-gov-gold px-6 py-3 font-semibold text-gov-dark dark:text-white shadow-elevated transition-colors hover:bg-gov-gold/90'>
+          className='mt-6 inline-flex min-h-11 items-center gap-2 rounded bg-gov-gold px-6 py-3 font-semibold text-gov-dark hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal-good'>
           Go to dashboard
-          <ArrowRight size={16} />
+          <ArrowRight size={16} aria-hidden='true' className='shrink-0' />
         </Link>
-      </motion.div>
+      </section>
     </PageShell>
   );
 }

@@ -4,7 +4,7 @@ import { COUNTY_LINKS } from '@/lib/counties/lookup';
 const publicPaths = [
   '/', '/debt', '/budget', '/counties', '/transparency', '/learn', '/learn/glossary',
   '/learn/government', '/learn/quiz', '/about', '/privacy', '/terms', '/audits', '/sources',
-  '/counties/compare', '/accountability/unaccounted-funds', '/learn/why-it-matters',
+  '/counties/compare', '/accountability/unaccounted-funds', '/learn/why-it-matters', '/learn/county-money-guide',
 ];
 
 it('lists the existing pages and the newly indexed public routes once', () => {
@@ -12,7 +12,6 @@ it('lists the existing pages and the newly indexed public routes once', () => {
   const paths = urls.map(url => url.pathname);
   const countyPaths = COUNTY_LINKS.map(({ slug }) => `/counties/${slug}`);
 
-  expect(paths).toHaveLength(64);
   expect(new Set(paths).size).toBe(paths.length);
   expect(paths.sort()).toEqual([...publicPaths, ...countyPaths].sort());
   expect(urls.every(url => url.origin === urls[0].origin && !url.search && !url.hash)).toBe(true);

@@ -71,7 +71,7 @@ function auditColor(status?: string) {
     case 'disclaimer':
       return 'bg-red-100 text-red-800 border-red-300';
     default:
-      return 'bg-gray-50 dark:bg-surface-elevated text-gray-500 dark:text-neutral-muted/80 border-gray-200 dark:border-neutral-border';
+      return 'border-neutral-border bg-surface-elevated text-neutral-muted';
   }
 }
 
@@ -92,17 +92,17 @@ function auditLabelKey(status?: string): TranslationKey {
 
 function healthColor(score: number | null | undefined) {
   // Absent scores get a neutral colour, not the red of a bad one.
-  if (typeof score !== 'number' || !Number.isFinite(score)) return 'text-gray-400';
-  if (score >= 70) return 'text-emerald-600';
-  if (score >= 55) return 'text-amber-600';
-  return 'text-red-600';
+  if (typeof score !== 'number' || !Number.isFinite(score)) return 'text-neutral-muted';
+  if (score >= 70) return 'text-signal-good';
+  if (score >= 55) return 'text-signal-caution';
+  return 'text-signal-alarm';
 }
 
 function healthBarColor(score: number | null | undefined) {
-  if (typeof score !== 'number' || !Number.isFinite(score)) return 'from-gray-200 to-gray-300';
-  if (score >= 70) return 'from-emerald-400 to-emerald-600';
-  if (score >= 55) return 'from-amber-400 to-amber-500';
-  return 'from-red-400 to-red-600';
+  if (typeof score !== 'number' || !Number.isFinite(score)) return 'bg-neutral-border';
+  if (score >= 70) return 'bg-signal-good';
+  if (score >= 55) return 'bg-signal-caution-fill';
+  return 'bg-signal-alarm';
 }
 
 function utilizationBarColor(pct: number) {
@@ -114,37 +114,32 @@ function utilizationBarColor(pct: number) {
 function severityConfig(sev: string): {
   dot: string;
   text: string;
-  bg: string;
   labelKey: TranslationKey;
 } {
   switch (sev) {
     case 'critical':
       return {
         dot: 'bg-red-500',
-        text: 'text-red-700',
-        bg: 'bg-red-50',
+        text: 'text-signal-alarm',
         labelKey: 'home.county_panel.sev_critical',
       };
     case 'high':
       return {
         dot: 'bg-red-500',
-        text: 'text-red-700',
-        bg: 'bg-red-50',
+        text: 'text-signal-alarm',
         labelKey: 'home.county_panel.sev_high',
       };
     case 'warning':
     case 'medium':
       return {
         dot: 'bg-amber-500',
-        text: 'text-amber-700',
-        bg: 'bg-amber-50',
+        text: 'text-signal-caution',
         labelKey: 'home.county_panel.sev_warning',
       };
     default:
       return {
         dot: 'bg-blue-400',
-        text: 'text-blue-600',
-        bg: 'bg-blue-50',
+        text: 'text-neutral-text',
         labelKey: 'home.county_panel.sev_info',
       };
   }
@@ -157,7 +152,7 @@ export default function CountyDetailsPanel({ county, className = '' }: CountyDet
   return (
     <div
       className={`rounded-xl bg-white dark:bg-surface-base border border-gray-200/60 dark:border-neutral-border/60 shadow-sm overflow-hidden flex flex-col ${className}`}>
-      <AnimatePresence mode='wait'>
+      <AnimatePresence mode='wait' initial={false}>
         {county ? (
           <motion.div
             key={county.id}
@@ -181,7 +176,7 @@ export default function CountyDetailsPanel({ county, className = '' }: CountyDet
                   </div>
                 </div>
                 <span
-                  className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full border ${auditColor(county.auditStatus)}`}>
+                  className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs font-semibold ${auditColor(county.auditStatus)}`}>
                   <Shield className='w-2.5 h-2.5' />
                   {t(auditLabelKey(county.auditStatus))}
                 </span>
@@ -193,22 +188,19 @@ export default function CountyDetailsPanel({ county, className = '' }: CountyDet
               {/* Financial Health Score */}
               <div>
                 <div className='flex items-center justify-between mb-1'>
-                  <span className='text-[11px] text-gray-500 dark:text-neutral-muted/80 font-medium'>{t('home.county_panel.financial_health')}</span>
+                  <span className='text-xs font-medium text-neutral-muted'>{t('home.county_panel.financial_health')}</span>
                   <span
                     className={`text-base font-bold tabular-nums ${healthColor(county.financial_health_score ?? null)}`}>
                     {county.financial_health_score?.toFixed(0) ?? '—'}
                     {county.financial_health_score != null && (
-                      <span className='text-[11px] font-normal text-gray-400 dark:text-neutral-muted/80'>/100</span>
+                      <span className='text-xs font-normal text-neutral-muted'>/100</span>
                     )}
                   </span>
                 </div>
                 <div className='h-1.5 rounded-full bg-gray-100 dark:bg-surface-elevated overflow-hidden'>
-                  <motion.div
-                    key={`health-${county.id}`}
-                    initial={{ width: 0 }}
-                    animate={{ width: `${county.financial_health_score ?? 0}%` }}
-                    transition={{ duration: 0.5, ease: 'easeOut', delay: 0.1 }}
-                    className={`h-full rounded-full bg-gradient-to-r ${healthBarColor(county.financial_health_score)}`}
+                  <div
+                    style={{ width: `${county.financial_health_score ?? 0}%` }}
+                    className={`h-full rounded-full ${healthBarColor(county.financial_health_score)}`}
                   />
                 </div>
               </div>
@@ -247,7 +239,7 @@ export default function CountyDetailsPanel({ county, className = '' }: CountyDet
               {county.budgetUtilization != null && (
                 <div className='rounded-lg bg-gray-50 dark:bg-surface-elevated border border-gray-100 dark:border-neutral-border p-2.5'>
                   <div className='flex items-center justify-between mb-1'>
-                    <span className='text-[11px] text-gray-500 dark:text-neutral-muted/80 font-medium'>
+                    <span className='text-xs font-medium text-neutral-muted'>
                       {t('home.county_panel.utilization')}
                     </span>
                     <span className='text-xs font-bold text-gov-dark dark:text-white tabular-nums'>
@@ -255,11 +247,8 @@ export default function CountyDetailsPanel({ county, className = '' }: CountyDet
                     </span>
                   </div>
                   <div className='h-1.5 rounded-full bg-gray-200 dark:bg-surface-sunken overflow-hidden'>
-                    <motion.div
-                      key={`util-${county.id}`}
-                      initial={{ width: 0 }}
-                      animate={{ width: `${Math.min(county.budgetUtilization, 100)}%` }}
-                      transition={{ duration: 0.4, delay: 0.15 }}
+                    <div
+                      style={{ width: `${Math.min(county.budgetUtilization, 100)}%` }}
                       className={`h-full rounded-full ${utilizationBarColor(county.budgetUtilization)}`}
                     />
                   </div>
@@ -334,7 +323,7 @@ export default function CountyDetailsPanel({ county, className = '' }: CountyDet
               <MapPin className='w-5 h-5 text-gray-400 dark:text-neutral-muted/80' />
             </div>
             <p className='text-sm font-medium text-gray-500 dark:text-neutral-muted/80'>{t('home.county_panel.empty_title')}</p>
-            <p className='text-[11px] text-gray-400 dark:text-neutral-muted/80 mt-1'>
+            <p className='mt-1 text-sm text-neutral-muted'>
               {t('home.county_panel.empty_body')}
             </p>
           </motion.div>
@@ -427,31 +416,26 @@ function AuditFindings({ county }: { county: County }) {
         {issues.map((issue, idx) => {
           const cfg = severityConfig(issue.severity);
           return (
-            <motion.div
-              key={issue.id || idx}
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.05 * idx, duration: 0.2 }}
-              className={`rounded-md ${cfg.bg} border border-gray-100 dark:border-neutral-border p-2`}>
+            <div key={issue.id || idx} className='audit-panel p-2'>
               <div className='flex items-start gap-1.5'>
                 <div className={`w-1.5 h-1.5 rounded-full mt-1 flex-shrink-0 ${cfg.dot}`} />
                 <div className='min-w-0 flex-1'>
                   <div className='flex items-center gap-1.5 mb-0.5'>
-                    <span className={`text-[11px] font-bold uppercase tracking-wider ${cfg.text}`}>
+                    <span className={`text-xs font-semibold ${cfg.text}`}>
                       {t(cfg.labelKey)}
                     </span>
                     {issue.amount && (
-                      <span className='text-[11px] text-gray-500 dark:text-neutral-muted/80 tabular-nums'>
+                      <span className='text-xs tabular-nums text-neutral-muted'>
                         {fmtKES(issue.amount)}
                       </span>
                     )}
                   </div>
-                  <p className='text-[11px] text-gray-600 dark:text-neutral-muted leading-relaxed line-clamp-2'>
+                  <p className='line-clamp-2 text-sm leading-relaxed text-neutral-text'>
                     {issue.description}
                   </p>
                 </div>
               </div>
-            </motion.div>
+            </div>
           );
         })}
       </div>

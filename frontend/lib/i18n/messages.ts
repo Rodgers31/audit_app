@@ -631,9 +631,9 @@ export const MESSAGES = {
   'home.county_panel.explore_name': { en: 'Explore {name}', sw: 'Chunguza {name}', plain: 'Open {name}' },
   'home.county_panel.empty_title': { en: 'Select a county', sw: 'Chagua kaunti', plain: 'Pick a county' },
   'home.county_panel.empty_body': {
-    en: 'Hover over or click a county on the map to view its financial details and audit findings.',
-    sw: 'Weka kipanya juu au bonyeza kaunti kwenye ramani kuona maelezo ya kifedha na matokeo ya ukaguzi.',
-    plain: 'Hover or click a county on the map to see its money and audit info.',
+    en: 'Select a county on the map to see its finances and audit findings.',
+    sw: 'Chagua kaunti kwenye ramani ili kuona taarifa zake za fedha na matokeo ya ukaguzi.',
+    plain: 'Pick a county on the map to see its money and audit information.',
   },
   'home.county_panel.audit_clean': { en: 'Clean', sw: 'Safi', plain: 'Clean' },
   'home.county_panel.audit_qualified': { en: 'Qualified', sw: 'Qualified opinion', plain: 'Opinion with specific exceptions' },
