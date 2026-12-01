@@ -46,9 +46,12 @@ test.describe('Interactive Kenya Map', () => {
   test('map visualization mode toggle works', async ({ page }) => {
     const focus = page.locator('#home-map').getByRole('button', { name: 'Focus', exact: true });
     await focus.click();
+    await expect(focus).toHaveAttribute('aria-pressed', 'true');
     await expect(focus).toHaveClass(/bg-gov-forest/);
     const all = page.locator('#home-map').getByRole('button', { name: 'All', exact: true });
     await all.click();
+    await expect(focus).toHaveAttribute('aria-pressed', 'false');
+    await expect(all).toHaveAttribute('aria-pressed', 'true');
     await expect(all).toHaveClass(/bg-gov-forest/);
     await expect(focus).not.toHaveClass(/bg-gov-forest/);
   });

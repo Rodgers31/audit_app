@@ -434,20 +434,21 @@ export default function InteractiveKenyaMap({
           </div>
           <div>
             <h3 className='text-sm font-semibold text-gov-dark dark:text-white leading-tight'>{t('home.map.title')}</h3>
-            <p className='text-[11px] text-gray-500 dark:text-neutral-muted/80 leading-tight'>
+            <p className='text-xs leading-tight text-neutral-muted'>
               {matchedCount} {t('home.map.subtitle_prefix')} &middot; {t('home.map.subtitle_suffix')}
             </p>
           </div>
         </div>
 
-        {/* Legend pills */}
+        {/* Audit opinion legend */}
         <div className='flex flex-wrap items-center gap-1.5'>
           {LEGEND_ITEMS.map((item) => (
             <span
               key={item.labelKey}
-              className='inline-flex items-center gap-1 text-[11px] font-medium text-gray-600 dark:text-neutral-muted bg-white/70 dark:bg-surface-elevated rounded-full px-2 py-0.5 border border-gray-200/60 dark:border-neutral-border/60'>
+              className='inline-flex items-center gap-1 text-xs font-medium text-neutral-muted'>
               <span
-                className='w-2 h-2 rounded-full ring-1 ring-black/10'
+                className='size-2 shrink-0 rounded-sm ring-1 ring-neutral-border'
+                aria-hidden='true'
                 style={{ backgroundColor: item.color }}
               />
               {t(item.labelKey)}
@@ -456,25 +457,29 @@ export default function InteractiveKenyaMap({
         </div>
 
         {/* View mode toggle */}
-        <div className='flex items-center bg-white/60 dark:bg-surface-elevated rounded-lg border border-gray-200/60 dark:border-neutral-border/60 p-0.5'>
+        <div className='audit-panel flex items-center gap-0.5 p-0.5'>
           <button
+            type='button'
+            aria-pressed={visualMode === 'overview'}
             onClick={() => setVisualMode('overview')}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium transition-all ${
+            className={`flex min-h-11 min-w-11 items-center gap-1 rounded px-2.5 text-xs font-medium ${
               visualMode === 'overview'
-                ? 'bg-gov-forest text-white shadow-sm'
-                : 'text-gray-500 dark:text-neutral-muted/80 hover:text-gray-700 dark:text-neutral-muted'
+                ? 'bg-gov-forest text-white'
+                : 'text-neutral-text hover:bg-surface-sunken'
             }`}>
-            <Layers className='w-3 h-3' />
+            <Layers className='size-3' aria-hidden='true' />
             {t('home.map.view_all')}
           </button>
           <button
+            type='button'
+            aria-pressed={visualMode === 'focus'}
             onClick={() => setVisualMode('focus')}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium transition-all ${
+            className={`flex min-h-11 min-w-11 items-center gap-1 rounded px-2.5 text-xs font-medium ${
               visualMode === 'focus'
-                ? 'bg-gov-forest text-white shadow-sm'
-                : 'text-gray-500 dark:text-neutral-muted/80 hover:text-gray-700 dark:text-neutral-muted'
+                ? 'bg-gov-forest text-white'
+                : 'text-neutral-text hover:bg-surface-sunken'
             }`}>
-            <Eye className='w-3 h-3' />
+            <Eye className='size-3' aria-hidden='true' />
             {t('home.map.view_focus')}
           </button>
         </div>
@@ -497,7 +502,7 @@ export default function InteractiveKenyaMap({
         />
 
         {activeLabel && (
-          <div className='audit-panel absolute left-1/2 top-3 z-20 -translate-x-1/2 px-3 py-1.5 text-xs font-semibold text-neutral-text'>
+          <div className='audit-panel pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2 px-3 py-1.5 text-xs font-semibold text-neutral-text'>
             {activeLabel}
           </div>
         )}
@@ -617,7 +622,7 @@ export default function InteractiveKenyaMap({
         </AnimatePresence>
 
         {/* Bottom-right hint */}
-        <div className='absolute bottom-3 right-3 z-20 text-[11px] text-gray-400 dark:text-neutral-muted/80 bg-white/60 dark:bg-surface-elevated backdrop-blur-sm rounded-md px-2 py-1 border border-gray-200/40 dark:border-neutral-border/40'>
+        <div className='audit-panel pointer-events-none absolute bottom-3 left-3 right-3 z-20 px-2 py-1 text-xs text-neutral-text sm:left-auto'>
           {t('home.map.select_county')}
         </div>
       </div>
