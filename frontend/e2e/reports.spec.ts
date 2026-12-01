@@ -31,17 +31,17 @@ test('long audit section values fit narrow viewports and keep their accessible f
   const unmappedSection = 'A future report section for which the API has not supplied a short display name';
   // Simulate an expired SSR payload so the real hook reads the synthetic section options in the browser.
   await page.clock.setFixedTime(new Date(Date.now() + 2 * 60 * 60 * 1000));
-  await page.route('**/api/v1/audit/summary', async (route) => {
-    const response = await route.fetch();
-    const summary = await response.json();
-    await route.fulfill({
-      response,
-      json: {
-        ...summary,
-        findings_by_type: { [controlsSection]: 1, [unmappedSection]: 1 },
-      },
-    });
-  });
+  // This layout case owns the summary fixture. Fetching a backing response
+  // first can carry its admission status into the synthetic browser reply.
+  await page.route('**/api/v1/audit/summary', route => route.fulfill({
+    status: 200,
+    json: {
+      total_findings: 2,
+      findings_by_type: { [controlsSection]: 1, [unmappedSection]: 1 },
+      findings_by_opinion: { 'Qualified Opinion': 1, 'Adverse Opinion': 1 },
+      year_range: { min_year: 2024, max_year: 2024 },
+    },
+  }));
   await page.setViewportSize({ width: 360, height: 780 });
   await page.goto('/audits');
 
