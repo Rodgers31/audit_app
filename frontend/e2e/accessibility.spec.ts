@@ -67,7 +67,7 @@ test.describe('Public WCAG 2.1 AA checks', () => {
   const routes = [
     '/', '/budget', '/debt', '/counties', '/counties/nairobi',
     '/counties/compare?ids=047,001', '/transparency', '/audits', '/sources',
-    '/accountability/unaccounted-funds', '/learn', '/about', '/privacy', '/terms',
+    '/accountability/unaccounted-funds', '/learn', '/about', '/privacy', '/terms', '/accessibility',
   ];
 
   for (const path of routes) {
@@ -101,6 +101,16 @@ test.describe('Public WCAG 2.1 AA checks', () => {
 });
 
 test.describe('Keyboard navigation', () => {
+  test('the footer links to the statement and the public feedback address', async ({ page }) => {
+    await page.goto('/');
+    const link = page.getByRole('contentinfo').getByRole('link', { name: 'Accessibility', exact: true });
+    await link.press('Enter');
+    await expect(page).toHaveTitle('Accessibility statement | AuditGava');
+    const statement = page.getByRole('main');
+    await expect(statement.getByRole('heading', { name: 'Accessibility statement', level: 1 })).toBeVisible();
+    await expect(statement.getByRole('link', { name: 'auditgava@gmail.com' })).toHaveAttribute('href', 'mailto:auditgava@gmail.com');
+  });
+
   test('keyboard link navigation reaches the skip link from the document start', async ({ browserName, page }) => {
     await page.goto('/');
     await waitForAppReady(page);
