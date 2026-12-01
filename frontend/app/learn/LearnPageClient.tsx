@@ -295,7 +295,7 @@ export default function LearningHubPage() {
         </p>
         <Link
           href='/'
-          className='mt-6 inline-flex items-center gap-2 rounded-xl bg-gov-gold px-6 py-3 font-semibold text-gov-dark dark:text-white shadow-elevated transition-colors hover:bg-gov-gold/90'>
+          className='mt-6 inline-flex min-h-11 items-center gap-2 rounded bg-gov-gold px-6 py-3 font-semibold text-gov-dark hover:bg-gov-gold/90'>
           Go to dashboard
           <ArrowRight size={16} />
         </Link>
