@@ -118,7 +118,7 @@ jobs:
         SQL
         python -m pytest --noconftest -q tests/test_public_schema_rls_migration.py
     - name: Install media acceptance tools
-      timeout-minutes: 5
+      timeout-minutes: 15
       run: |
         sudo apt-get update
         sudo apt-get install -y --no-install-recommends ffmpeg

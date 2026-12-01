@@ -1,6 +1,6 @@
 pandas==3.1.1
-pdfplumber==0.11.10
-camelot-py==2.0.0
+pdfplumber==0.11.11
+camelot-py==2.2.0
 pypdf==6.21.4
 tabula-py==2.11.0
 requests==2.34.2
@@ -11,12 +11,12 @@ sqlalchemy==2.1.9
 psycopg2-binary==2.9.13
 python-dotenv==1.2.4
 schedule==1.2.2
-PyYAML==6.0.3
+PyYAML==6.0.4
 fuzzywuzzy==0.18.0
 python-Levenshtein==0.27.5
-boto3==1.44.7
+boto3==1.44.12
 playwright==1.65.2
 
 # Used directly by pending-bills extraction and the resilient source reader.
-httpx==0.28.1
+httpx==0.29.0
 tenacity==9.2.1
