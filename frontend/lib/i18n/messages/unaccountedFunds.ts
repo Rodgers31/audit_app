@@ -9,11 +9,26 @@ export const UNACCOUNTED_MESSAGES = {
   findings: { en: 'Findings', sw: 'Hoja', plain: 'Findings' },
   amount: { en: 'Amount questioned', sw: 'Kiasi kinachohojiwa', plain: 'Amount questioned' },
   reviewedTotal: { en: 'Reviewed total unavailable', sw: 'Jumla iliyokaguliwa haipatikani', plain: 'Checked total unavailable' },
-  reviewedAmount: { en: 'Reviewed amount unavailable', sw: 'Kiasi kilichokaguliwa hakipatikani', plain: 'Checked amount unavailable' },
+  amountUnavailable: { en: 'Reviewed amount unavailable', sw: 'Kiasi kilichohakikiwa hakipatikani', plain: 'Checked amount unavailable' },
+  reviewedAmount: {
+    en: 'Amount review pending',
+    sw: 'Uhakiki wa kiasi unasubiriwa',
+    plain: 'Amount still to be checked',
+  },
+  amountNotStated: {
+    en: 'No amount stated in the report',
+    sw: 'Ripoti haikutaja kiasi',
+    plain: 'No amount stated in the report',
+  },
+  amountWithheld: {
+    en: 'Reviewed amount withheld',
+    sw: 'Kiasi kilichohakikiwa hakijachapishwa',
+    plain: 'Checked amount withheld',
+  },
   amountCoverage: {
-    en: 'A total requires amounts checked against the report pages.',
-    sw: 'Jumla inahitaji kiasi kilichothibitishwa kwa kulinganisha na kurasa za ripoti.',
-    plain: 'The total needs amounts checked against the reports.',
+    en: 'Reviewed amounts in {reviewed} of {findings} findings',
+    sw: 'Kiasi kimehakikiwa katika hoja {reviewed} kati ya {findings}',
+    plain: 'Amounts checked in {reviewed} of {findings} findings',
   },
   periods: { en: 'Reports for {periods}', sw: 'Ripoti za {periods}', plain: 'Reports for {periods}' },
   entityCoverage: {
