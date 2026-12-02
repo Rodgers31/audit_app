@@ -171,7 +171,7 @@ function PublicNavigation({ pathname }: { pathname: string }) {
     <>
       <header className={`${styles.header} fixed inset-x-0 top-0 z-50 isolate border-b border-neutral-border bg-surface-base`}>
         <div className={`${styles.bar} mx-auto flex h-16 max-w-[80rem] items-stretch justify-between gap-2 px-4 sm:px-6`}>
-          <Link href='/' aria-label='AuditGava' className='flex shrink-0 items-center gap-2'>
+          <Link href='/' className='flex shrink-0 items-center gap-2'>
             <span aria-hidden='true' className='grid h-9 w-9 shrink-0 place-items-center rounded border-l-[3px] border-gov-copper bg-gov-dark font-display text-xl font-semibold text-white'>AG</span>
             <span className={`${styles.wordmark} leading-none`}>
               <span className='block font-display text-[22px] font-semibold uppercase'>AuditGava</span>

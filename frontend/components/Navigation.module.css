@@ -18,7 +18,7 @@
   }
 
   .wordmark {
-    display: none;
+    @apply sr-only;
   }
 }
 
