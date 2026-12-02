@@ -54,7 +54,7 @@ import {
   lenderCategoryTotal,
 } from '@/lib/debt/lenderBreakdown';
 import { formatAsAt } from '@/lib/counties/pendingBillsNotes';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Area,
   AreaChart,
@@ -412,6 +412,18 @@ export default function NationalDebtPage() {
   /* ── Loading / Error states ── */
   const isLoading = ovLoading || tlLoading;
   const isError = ovError || tlError;
+  const positionedLoanRegister = useRef(false);
+  useEffect(() => {
+    if (isLoading || positionedLoanRegister.current || window.location.hash !== '#loan-register') return;
+    // The overview can change height when its first request settles. WebKit
+    // does not consistently reposition an initial fragment after that change.
+    const frame = window.requestAnimationFrame(() => {
+      if (window.location.hash !== '#loan-register') return;
+      document.getElementById('loan-register')?.scrollIntoView({ block: 'start' });
+      positionedLoanRegister.current = true;
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [isLoading]);
   const headline = <DebtHeadline amount={d.totalDebt} source={d.source} date={d.registerDate} />;
   // The register has its own published records and retry state. Keep its
   // fragment target mounted while the overview is busy or unavailable.

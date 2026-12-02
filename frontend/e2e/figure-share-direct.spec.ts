@@ -48,7 +48,7 @@ test.describe('Share public figures without leaving the page', () => {
   test.use({ hasTouch: true, reducedMotion: 'reduce' });
 
   for (const device of [{ width: 360, dark: true, keyboard: false }, { width: 1440, dark: false, keyboard: true }]) {
-    test(`downloads a cited StatCard and chart observation at ${device.width}px`, async ({ page }, testInfo) => {
+    test(`downloads a cited StatCard and chart observation at ${device.width}px`, async ({ page, browserName }, testInfo) => {
       await page.setViewportSize({ width: device.width, height: 900 });
       await page.emulateMedia({ colorScheme: device.dark ? 'dark' : 'light' });
       await page.addInitScript(dark => {
@@ -96,8 +96,11 @@ test.describe('Share public figures without leaving the page', () => {
       await expect(dialog.getByText('KES 12,345,678,000,000', { exact: true })).toBeVisible();
       await expect(dialog.getByRole('link', { name: 'World Bank · 2025', exact: true })).toHaveAttribute('href', syntheticEconomicContext.qualifications.gdp.total_national_gdp.source_url!);
       await downloadPng(page, dialog, device.keyboard, testInfo.outputPath('gdp.png'));
-      await expect.poll(() => page.evaluate(() => Array.from(document.fonts)
-        .find(face => face.family.includes('Unavailable share image fallback'))?.status)).toBe('error');
+      if (browserName === 'chromium') {
+        // WebKit may leave the optional face unloaded once a bundled face resolves.
+        await expect.poll(() => page.evaluate(() => Array.from(document.fonts)
+          .find(face => face.family.includes('Unavailable share image fallback'))?.status)).toBe('error');
+      }
       await page.keyboard.press('Escape');
       await expect(gdp).toBeFocused();
       await expect(page.getByRole('button', { name: 'Share this figure · Budget / GDP', exact: true })).toHaveCount(0);

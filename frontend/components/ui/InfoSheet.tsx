@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useLang } from '@/lib/i18n/LangProvider';
@@ -25,7 +25,7 @@ export default function InfoSheet({ title, children, trigger, inline = false, on
   const opener = useRef<HTMLButtonElement>(null);
   const gestureStart = useRef<number | null>(null);
   const [portal, setPortal] = useState<HTMLElement | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (inline) setPortal(document.body);
   }, [inline]);
 
