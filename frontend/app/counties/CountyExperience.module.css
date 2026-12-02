@@ -1154,6 +1154,15 @@
 }
 /* Each mobile record exposes every existing column without a sideways scroll. */
 @media (max-width: 959px) {
+  .explorer {
+    padding-top: 84px;
+  }
+  .filters {
+    margin-block: 16px;
+  }
+  .filterToolbar {
+    gap: 12px;
+  }
   .rankings {
     margin-top: 8px;
   }
