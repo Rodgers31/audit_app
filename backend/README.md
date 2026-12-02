@@ -366,7 +366,9 @@ Set the backend in `config/settings.py` or via environment variables.
   out-of-range sampling, or SDK initialization failure. No configuration values
   or underlying exception text appear in that message. The rollout collects
   redacted errors by default. Render supplies its commit SHA as the release.
-  Set `SENTRY_ENVIRONMENT=production` for production issue alerts.
+  Set `SENTRY_ENVIRONMENT=production` for production issue alerts. The API
+  Docker images use the Sentry SDK version tested in CI. For a manual Python
+  install, pin `sentry-sdk[fastapi]==2.75.0` before enabling it.
 - **Structured logging** — JSON logs via `python-json-logger` (output to `main_backend.log`)
 
 ## Troubleshooting

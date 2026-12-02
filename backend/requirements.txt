@@ -45,8 +45,7 @@ httpx>=0.25.2
 # Direct network-backend API for bounded, DNS-pinned issuer retrieval.
 httpcore>=1.0.9,<2
 python-dotenv>=1.2.4,<2
-# Upgrade alongside the actual-app and serialized-envelope privacy tests.
-sentry-sdk[fastapi]==2.75.0
+sentry-sdk[fastapi]>=1.38.0
 fuzzywuzzy>=0.18.0
 requests>=2.34.2,<3
 beautifulsoup4>=4.12.2
