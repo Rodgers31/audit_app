@@ -218,7 +218,7 @@ def unsubscribe_transport(monkeypatch):
     monkeypatch.setattr(email_service.settings, "SMTP_FROM", "digest@example.com")
     monkeypatch.setattr(email_service.settings, "FRONTEND_URL", "https://example.com")
     monkeypatch.setattr(email_service, "_send_message", transport)
-    monkeypatch.setattr(user_features, "_unsubscribe_dispatch", user_features._UnsubscribeDispatch())
+    monkeypatch.setattr(user_features, "_unsubscribe_dispatch", user_features._NewsletterDispatch())
     yield transport
     blocked_smtp.assert_not_called()
 
@@ -293,11 +293,11 @@ def test_unavailable_delivery_is_generic_for_all_addresses(client, db_session, u
 def test_resend_admission_caps_recipient_and_aggregate_until_their_windows_expire(monkeypatch):
     from types import SimpleNamespace
     from middleware import security
-    from routers.user_features import _UnsubscribeDispatch
+    from routers.user_features import _NewsletterDispatch
 
     now = 0
     monkeypatch.setattr(security, "time", SimpleNamespace(monotonic=lambda: now))
-    dispatch = _UnsubscribeDispatch()
+    dispatch = _NewsletterDispatch()
     assert all(dispatch.reserve(f"owner{index}@example.com") for index in range(12))
     assert not dispatch.reserve("additional@example.com")
     now = 60
@@ -310,7 +310,7 @@ def test_resend_admission_caps_recipient_and_aggregate_until_their_windows_expir
 def test_resend_dispatch_drops_work_when_all_transport_slots_are_in_use(monkeypatch):
     from concurrent.futures import ThreadPoolExecutor
     from threading import Barrier, Event
-    from routers.user_features import _UnsubscribeDispatch
+    from routers.user_features import _NewsletterDispatch
 
     entered = Barrier(4)
     release = Event()
@@ -323,7 +323,7 @@ def test_resend_dispatch_drops_work_when_all_transport_slots_are_in_use(monkeypa
             assert release.wait(timeout=5)
 
     monkeypatch.setattr(email_service, "send_unsubscribe_link_email", send)
-    dispatch = _UnsubscribeDispatch()
+    dispatch = _NewsletterDispatch()
     with ThreadPoolExecutor(max_workers=3) as pool:
         pending = [pool.submit(dispatch.deliver, f"wait{index}@example.com") for index in range(3)]
         try:

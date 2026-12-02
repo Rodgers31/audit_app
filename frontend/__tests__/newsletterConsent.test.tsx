@@ -9,15 +9,29 @@ jest.mock('@/lib/api/axios', () => ({ apiClient: { post: jest.fn() } }));
 jest.mock('@/lib/supabase/client', () => ({ createClient: () => ({}) }));
 jest.mock('@/lib/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
 
+const actualFetch = global.fetch;
+const consentFetch = jest.fn();
+const notice = {
+  language: 'en', version: 'test-v1', wording: 'Synthetic confirmation notice.',
+  privacy_version: 'test-p1', privacy_label: 'Test privacy policy', privacy_path: '/privacy/test-p1',
+  sha256: 'a'.repeat(64),
+};
+
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   HTMLDialogElement.prototype.close = function () { this.open = false; };
 });
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  consentFetch.mockReset().mockResolvedValue({ ok: true, json: async () => ({ active: false, notice: null }) });
+  global.fetch = consentFetch;
+});
+afterAll(() => { global.fetch = actualFetch; });
 
 async function subscribe() {
   render(<NewsletterBanner />);
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'reader@example.test' } });
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Subscribe' })).toBeEnabled());
   fireEvent.click(screen.getByRole('button', { name: 'Subscribe' }));
 }
 
@@ -46,6 +60,33 @@ it('offers the signed-link recovery on refusal and keeps the form usable', async
   await subscribe();
   expect(await screen.findByRole('alert')).toHaveTextContent('Use the signed link');
   expect(screen.getByRole('button', { name: 'Subscribe' })).toBeEnabled();
+});
+
+it('shows the reviewed offer and submits only its exact language and fingerprint', async () => {
+  consentFetch
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ active: true, notice }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ status: 'pending' }) });
+  await subscribe();
+  expect(await screen.findByRole('link', { name: 'Test privacy policy' })).toHaveAttribute('href', '/privacy/test-p1');
+  expect(screen.getByText(notice.wording)).toBeVisible();
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('check your inbox to confirm'));
+  expect(apiClient.post).not.toHaveBeenCalled();
+  expect(consentFetch.mock.calls[1][0]).toMatch(/\/api\/v1\/newsletter\/subscribe$/);
+  expect(consentFetch.mock.calls[1][1]).toMatchObject({
+    credentials: 'omit', referrerPolicy: 'no-referrer',
+    body: JSON.stringify({
+      email: 'reader@example.test', notice_version: notice.version, notice_language: notice.language,
+      notice_sha256: notice.sha256,
+    }),
+  });
+});
+
+it('does not use the legacy endpoint when the active notice is unavailable', async () => {
+  consentFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ active: true, notice: null }) });
+  render(<NewsletterBanner />);
+  expect(await screen.findByText('The newsletter notice is unavailable in this language.')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Subscribe' })).toBeDisabled();
+  expect(apiClient.post).not.toHaveBeenCalled();
 });
 
 it('preserves the existing signup call shape and links both policies', async () => {

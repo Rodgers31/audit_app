@@ -13,8 +13,15 @@ async function startFixture() {
     res.setHeader('Content-Type', 'application/json');
     res.setHeader('Cache-Control', 'no-store');
     const send = (status, body = {}) => { res.statusCode = status; res.end(JSON.stringify(body)); };
-    if (req.headers.host !== new URL(api).host || req.headers.origin !== site) return send(403);
-    res.setHeader('Access-Control-Allow-Origin', site);
+    if (req.headers.host !== new URL(api).host) return send(403);
+    const origin = req.headers.origin;
+    if (req.method === 'GET' && req.url.startsWith('/api/v1/newsletter/consent-notice')) {
+      if (origin && ![site, 'http://localhost:3265'].includes(origin)) return send(403);
+      if (origin) res.setHeader('Access-Control-Allow-Origin', origin);
+      return send(200, { active: false, notice: null });
+    }
+    if (origin !== site) return send(403);
+    res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
     res.setHeader('Access-Control-Allow-Methods', 'OPTIONS, POST');
     if (req.method === 'OPTIONS') return send(204);

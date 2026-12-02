@@ -74,7 +74,9 @@ export default function AccountDataActions({ accountId }: { accountId: string })
         </button>
       </div>
       {downloadState === 'error' && <p role='alert' className='text-sm text-signal-alarm'>{copy.downloadError[lang]}</p>}
-      <p id='account-delete-scope' className='text-sm text-neutral-muted'>{copy.deleteScope[lang]}</p>
+      <p id='account-delete-scope' className='text-sm text-neutral-muted'>
+        {copy.deleteScope[lang]} {copy.deleteBackups[lang]}
+      </p>
       <p role='status' className={deleteState === 'deleted' ? 'text-sm' : 'sr-only'}>
         {deleteState === 'deleted' && copy.deleted[lang]}
       </p>
@@ -93,7 +95,9 @@ export default function AccountDataActions({ accountId }: { accountId: string })
           void handleDelete();
         }}>
           <h2 id='account-delete-title' className='font-display text-audit-heading font-semibold'>{copy.delete[lang]}</h2>
-          <p id='account-delete-dialog-scope' className='text-sm text-neutral-muted'>{copy.deleteScope[lang]}</p>
+          <p id='account-delete-dialog-scope' className='text-sm text-neutral-muted'>
+            {copy.deleteScope[lang]} {copy.deleteBackups[lang]}
+          </p>
           <label className='block text-sm font-semibold'>
             {copy.confirmDelete[lang]}
             <input ref={deleteInput} value={typed} onChange={event => setTyped(event.target.value)}

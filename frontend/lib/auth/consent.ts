@@ -1,4 +1,70 @@
 import type { Lang } from '@/lib/i18n/messages';
+import { validateHttpBaseUrl } from '@/lib/config/public-config.cjs';
+
+export type NewsletterNotice = {
+  version: string;
+  language: Lang;
+  wording: string;
+  privacy_version: string;
+  privacy_label: string;
+  privacy_path: string;
+  sha256: string;
+};
+
+export type NewsletterOffer =
+  | { active: false }
+  | { active: true; notice: NewsletterNotice | null };
+
+export function publicNewsletterApi(): string {
+  const base = validateHttpBaseUrl(
+    process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000', 'NEXT_PUBLIC_API_URL',
+  );
+  return `${base}/api/${process.env.NEXT_PUBLIC_API_VERSION || 'v1'}/newsletter`;
+}
+
+const privateRequest = {
+  credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', cache: 'no-store',
+} as const;
+
+export async function loadNewsletterOffer(lang: Lang, signal: AbortSignal): Promise<NewsletterOffer> {
+  const response = await fetch(`${publicNewsletterApi()}/consent-notice?language=${lang}`, {
+    ...privateRequest, signal,
+  });
+  // Support a new frontend deployed before the code-first backend.
+  if (response.status === 404) return { active: false };
+  if (!response.ok) throw new Error('Newsletter notice unavailable');
+  const offer = await response.json();
+  if (offer?.active === false && offer.notice === null) return { active: false };
+  if (offer?.active === true) {
+    const notice = offer.notice;
+    if (notice === null) return { active: true, notice };
+    if (notice?.language === lang && typeof notice.version === 'string' &&
+      /^[A-Za-z0-9._-]{1,80}$/.test(notice.version) &&
+      typeof notice.wording === 'string' && notice.wording.length > 0 &&
+      typeof notice.privacy_version === 'string' && /^[A-Za-z0-9._-]{1,80}$/.test(notice.privacy_version) &&
+      typeof notice.privacy_label === 'string' && notice.privacy_label.length > 0 &&
+      typeof notice.privacy_path === 'string' && /^\/privacy\/[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(notice.privacy_path) &&
+      typeof notice.sha256 === 'string' && /^[a-f0-9]{64}$/.test(notice.sha256)) {
+      return { active: true, notice };
+    }
+  }
+  throw new Error('Invalid newsletter notice');
+}
+
+export async function requestNewsletterConfirmation(
+  email: string, notice: NewsletterNotice,
+): Promise<'confirmation_requested'> {
+  const response = await fetch(`${publicNewsletterApi()}/subscribe`, {
+    ...privateRequest, method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email, notice_version: notice.version, notice_language: notice.language, notice_sha256: notice.sha256,
+    }),
+  });
+  if (!response.ok || (await response.json())?.status !== 'pending') {
+    throw new Error('Newsletter confirmation unavailable');
+  }
+  return 'confirmation_requested';
+}
 
 // Identifies only the local draft wording. Neither version identifies approved policy.
 export const signupWording = 'signup-draft-2026-11-22';

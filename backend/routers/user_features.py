@@ -5,7 +5,9 @@ Endpoints:
   GET              /api/v1/user/alerts        — Get data alerts
   PATCH            /api/v1/user/alerts/:id    — Mark alert as read
   GET              /api/v1/user/export        — Download personal data
+  GET              /api/v1/newsletter/consent-notice — Get the active notice
   POST             /api/v1/newsletter/subscribe   — Subscribe (no auth)
+  POST             /api/v1/newsletter/confirm — Confirm a request
   POST             /api/v1/newsletter/unsubscribe-request — Request a signed link
   POST              /api/v1/newsletter/unsubscribe-verify — Verify token & unsubscribe
 """
@@ -16,8 +18,9 @@ import hashlib
 import logging
 import secrets
 from collections import OrderedDict
+from datetime import datetime, timezone
 from threading import BoundedSemaphore, Lock
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from database import get_db
 from supabase_admin import SupabaseAdminError
@@ -26,8 +29,11 @@ from supabase_auth import get_current_db_user as get_current_user
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
 from middleware.security import _memory_allows
 from models import DataAlert, NewsletterSubscriber, User, WatchlistItem
-from pydantic import ConfigDict, BaseModel, EmailStr, Field, ValidationError
+from pydantic import ConfigDict, BaseModel, EmailStr, Field, SecretStr, ValidationError
 from services.account_export import AccountExport, export_account
+from services.newsletter_consent import (
+    ConsentNotice, Language, Version, begin_confirmation, confirm_subscription, reviewed_newsletter_notices,
+)
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -73,6 +79,9 @@ class AlertOut(BaseModel):
 class NewsletterRequest(BaseModel):
     email: EmailStr
     token: Optional[str] = None
+    notice_version: Version | None = None
+    notice_language: Language | None = None
+    notice_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
 
 
 class NewsletterResponse(BaseModel):
@@ -248,7 +257,7 @@ def mark_all_read(
 # ── Newsletter ──────────────────────────────────────────────────────
 
 
-class _UnsubscribeDispatch:
+class _NewsletterDispatch:
     """Bound the newsletter email operation within the admitted single worker."""
 
     def __init__(self):
@@ -261,11 +270,11 @@ class _UnsubscribeDispatch:
     def reserve(self, email: str) -> bool:
         recipient = hashlib.blake2b(email.encode(), key=self._key, digest_size=16).digest()
         with self._lock:
-            if not _memory_allows(self._outbound, "unsubscribe", 12, 60, 1, record=False):
+            if not _memory_allows(self._outbound, "newsletter", 12, 60, 1, record=False):
                 return False
             if not _memory_allows(self._recipients, recipient, 1, 900, 256):
                 return False
-            return _memory_allows(self._outbound, "unsubscribe", 12, 60, 1)
+            return _memory_allows(self._outbound, "newsletter", 12, 60, 1)
 
     def deliver(self, email: str) -> None:
         from services.email_service import send_unsubscribe_link_email
@@ -279,9 +288,82 @@ class _UnsubscribeDispatch:
         finally:
             self._slots.release()
 
+    def request_confirmation(
+        self, db: Session, email: str, notice: ConsentNotice, background_tasks: BackgroundTasks,
+    ) -> None:
+        if not self.reserve(email) or not self._slots.acquire(blocking=False):
+            return
+        handed_off = False
+        try:
+            token = begin_confirmation(db, email, notice, datetime.now(timezone.utc))
+            db.commit()
+            if token is not None:
+                background_tasks.add_task(self._deliver_confirmation, email, token)
+                handed_off = True
+        finally:
+            if not handed_off:
+                self._slots.release()
 
-_unsubscribe_dispatch = _UnsubscribeDispatch()
+    def _deliver_confirmation(self, email: str, token: str) -> None:
+        from services.email_service import send_newsletter_confirmation
+
+        try:
+            # An unconfirmed SMTP outcome can still mean the receiver got the
+            # link. Keep its reservation valid and let it expire normally.
+            send_newsletter_confirmation(email, token)
+        finally:
+            self._slots.release()
+
+
+_unsubscribe_dispatch = _NewsletterDispatch()
+_confirmation_dispatch = _NewsletterDispatch()
+_CONFIRMATION_REQUEST_MESSAGE = "If this address can subscribe, check your inbox to confirm."
 _UNSUBSCRIBE_REQUEST_MESSAGE = "If this address is subscribed, check your inbox for an unsubscribe link."
+
+
+class NewsletterConsentOffer(BaseModel):
+    active: bool
+    notice: ConsentNotice | None
+
+
+class NewsletterConfirmation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    token: SecretStr
+
+
+class NewsletterConfirmationReceipt(BaseModel):
+    purpose: Literal["newsletter-confirm"] = "newsletter-confirm"
+    status: Literal["confirmed", "already_confirmed"]
+
+
+def _notice_for_language(notices: tuple[ConsentNotice, ...], language: Language) -> ConsentNotice | None:
+    return next((notice for notice in notices if notice.language == language), None)
+
+
+@router.get("/api/v1/newsletter/consent-notice", response_model=NewsletterConsentOffer)
+def get_newsletter_consent_notice(response: Response, language: Language = "en"):
+    notices = reviewed_newsletter_notices()
+    response.headers["Cache-Control"] = "no-store"
+    return NewsletterConsentOffer(
+        active=bool(notices),
+        notice=_notice_for_language(notices, language),
+    )
+
+
+@router.post("/api/v1/newsletter/confirm", response_model=NewsletterConfirmationReceipt)
+def confirm_newsletter(
+    body: NewsletterConfirmation, response: Response, db: Session = Depends(get_db),
+):
+    headers = {"Cache-Control": "no-store"}
+    if not reviewed_newsletter_notices():
+        raise HTTPException(503, "Newsletter confirmation is unavailable.", headers=headers)
+    _newsletter_key_ready()
+    disposition = confirm_subscription(db, body.token.get_secret_value(), datetime.now(timezone.utc))
+    if disposition is None:
+        raise HTTPException(403, "Invalid or expired confirmation link.", headers=headers)
+    db.commit()
+    response.headers.update(headers)
+    return NewsletterConfirmationReceipt(status=disposition)
 
 
 def _newsletter_key_ready():
@@ -303,10 +385,23 @@ def subscribe_newsletter(
     db: Session = Depends(get_db),
 ):
     """Create one subscription. Retries never enqueue another welcome email."""
-    from services.email_service import send_welcome_email, verify_unsubscribe_token
+    from services.email_service import send_welcome_email, unsubscribe_email_ready, verify_unsubscribe_token
+
+    email = body.email.lower()
+    notices = reviewed_newsletter_notices()
+    if notices or body.notice_version is not None or body.notice_language is not None or body.notice_sha256 is not None:
+        notice = _notice_for_language(notices, body.notice_language) if body.notice_language else None
+        if (
+            notice is None or body.notice_version != notice.version
+            or body.notice_sha256 != notice.sha256 or body.token is not None
+        ):
+            raise HTTPException(409, "Refresh the page and review the current newsletter notice.")
+        if not unsubscribe_email_ready():
+            raise HTTPException(503, "Newsletter confirmation is temporarily unavailable.")
+        _confirmation_dispatch.request_confirmation(db, email, notice, background_tasks)
+        return NewsletterResponse(status="pending", message=_CONFIRMATION_REQUEST_MESSAGE)
 
     _newsletter_key_ready()
-    email = body.email.lower()
     existing = (
         db.query(NewsletterSubscriber)
         .filter(func.lower(NewsletterSubscriber.email) == email)

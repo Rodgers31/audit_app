@@ -1,13 +1,12 @@
 """Run the registered export route with synthetic provider users and subscriptions."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import httpx
+import jwt
 import pytest
-from fastapi import HTTPException
 
-import supabase_auth
 from models import NewsletterSubscriber, User
 
 
@@ -16,10 +15,15 @@ SECOND = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
 CREATED = "2025-04-01T04:17:00Z"
 ENDPOINT = "/api/v1/user/export"
 EMAILS = {FIRST: "Wanjiku@example.test", SECOND: "Musa@example.test"}
+SIGNING_KEY = "synthetic-local-account-export-key"
 
 
-def authorization(account):
-    return {"Authorization": f"Bearer {account}"}
+def authorization(account, *, key=SIGNING_KEY, audience="authenticated"):
+    token = jwt.encode({
+        "sub": account, "email": EMAILS[SECOND], "aud": audience,
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
+    }, key, algorithm="HS256")
+    return {"Authorization": f"Bearer {token}"}
 
 
 @pytest.fixture
@@ -34,12 +38,6 @@ def provider(client, db_session, monkeypatch):
         ),
     ])
     db_session.flush()
-
-    def claims(token):
-        if token not in EMAILS:
-            raise HTTPException(401, "Invalid token")
-        # The provider, rather than this potentially stale claim, owns the email.
-        return {"sub": token, "email": EMAILS[SECOND]}
 
     def respond(request):
         state.requests.append(request)
@@ -90,7 +88,7 @@ def provider(client, db_session, monkeypatch):
     actual_client = httpx.Client
     monkeypatch.setenv("SUPABASE_URL", "https://account-export.test")
     monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "inert-test-provider-key")
-    monkeypatch.setattr(supabase_auth, "_decode_supabase_jwt", claims)
+    monkeypatch.setenv("SUPABASE_JWT_SECRET", SIGNING_KEY)
     monkeypatch.setattr(
         httpx, "Client",
         lambda **kwargs: actual_client(transport=httpx.MockTransport(respond), **kwargs),
@@ -131,7 +129,8 @@ def test_newsletter_status_requires_verified_current_email(client, provider):
 
 def test_absent_or_invalid_session_reads_no_data(client, provider):
     assert client.get(ENDPOINT).status_code == 401
-    assert client.get(ENDPOINT, headers=authorization("invalid")).status_code == 401
+    assert client.get(ENDPOINT, headers=authorization(FIRST, key="synthetic-untrusted-account-export-key")).status_code == 401
+    assert client.get(ENDPOINT, headers=authorization(FIRST, audience="anon")).status_code == 401
     assert provider.requests == []
 
 

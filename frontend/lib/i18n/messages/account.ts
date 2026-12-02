@@ -41,6 +41,7 @@ export const ACCOUNT_MESSAGES = {
   downloadError: { en: 'Could not download your data. Try again.', sw: 'Data yako haikuweza kupakuliwa. Jaribu tena.', plain: 'We could not download your data. Try again.' },
   delete: { en: 'Delete my account', sw: 'Futa akaunti yangu', plain: 'Delete my account' },
   deleteScope: { en: 'Deletes your account, watchlist and alerts now. Your newsletter subscription stays as it is.', sw: 'Akaunti yako, orodha unayofuatilia na arifa zitafutwa sasa. Usajili wako wa jarida hautabadilika.', plain: 'Your account, watchlist and alerts are deleted now. Your newsletter subscription stays as it is.' },
+  deleteBackups: { en: 'Backup copies may remain until they expire.', sw: 'Nakala za akiba zinaweza kubaki hadi muda wake uishe.', plain: 'Backup copies may still exist until they expire.' },
   confirmDelete: { en: 'Type DELETE to confirm', sw: 'Andika DELETE ili kuthibitisha', plain: 'Type DELETE to confirm' },
   deletePending: { en: 'Deleting account…', sw: 'Inafuta akaunti…', plain: 'Deleting account…' },
   deleteError: { en: 'Could not delete your account. Try again.', sw: 'Akaunti yako haikuweza kufutwa. Jaribu tena.', plain: 'We could not delete your account. Try again.' },

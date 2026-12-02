@@ -1,5 +1,6 @@
 // Standalone document: the link secret never enters the client router, analytics or auth SDK.
-import { consentFixtureOrigin } from '@/lib/auth/consent';
+import { getApiBase } from '@/lib/api/base';
+import { consentFixtureOrigin, publicNewsletterApi } from '@/lib/auth/consent';
 import { confirmation } from '@/lib/i18n/messages/consent';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -30,13 +31,33 @@ function digest(value: string) {
   return `'sha256-${createHash('sha256').update(value).digest('base64')}'`;
 }
 
-export function GET(request: Request) {
+async function confirmationEndpoint() {
+  try {
+    const version = process.env.NEXT_PUBLIC_API_VERSION || 'v1';
+    const response = await fetch(`${getApiBase()}/api/${version}/newsletter/consent-notice`, {
+      cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(3000),
+    });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error('Unavailable');
+    const result = await response.json();
+    if (result?.active === false) return null;
+    if (result?.active === true) return publicNewsletterApi() + '/confirm';
+    throw new Error('Invalid offer');
+  } catch {
+    return undefined;
+  }
+}
+
+export async function GET(request: Request) {
   const page = new URL(request.url);
   const fixture = consentFixtureOrigin(page.protocol + '//' + request.headers.get('host'));
+  const endpoint = fixture ? fixture + '/consent-draft/confirm' : await confirmationEndpoint();
+  const unavailable = endpoint === undefined ? 'failed' : 'unavailable';
   const script = `(() => {
     let token, revision = 0;
-    const fixture = ${JSON.stringify(fixture)};
-    const enabled = fixture && location.protocol === 'http:' && location.hostname === '127.0.0.1';
+    const fixture = ${JSON.stringify(Boolean(fixture))};
+    const endpoint = ${JSON.stringify(endpoint ?? null).replace(/</g, '\\u003c')};
+    const enabled = endpoint && (!fixture || (location.protocol === 'http:' && location.hostname === '127.0.0.1'));
     const words = ${JSON.stringify(confirmation).replace(/</g, '\\u003c')};
     let language = 'en', theme;
     try {
@@ -58,7 +79,7 @@ export function GET(request: Request) {
       revision++;
       token = enabled && !location.search && /^#confirm=([A-Za-z0-9_-]{43})$/.exec(location.hash)?.[1];
       history.replaceState(null, '', location.pathname);
-      message.textContent = text(enabled ? (token ? 'prompt' : 'invalid') : 'unavailable');
+      message.textContent = text(enabled ? (token ? (fixture ? 'fixturePrompt' : 'prompt') : 'invalid') : '${unavailable}');
       button.hidden = !token;
       button.disabled = false;
       button.textContent = text('confirm');
@@ -71,7 +92,7 @@ export function GET(request: Request) {
       button.disabled = true;
       message.textContent = text('sending');
       try {
-        const response = await fetch(fixture + '/consent-draft/confirm', {
+        const response = await fetch(endpoint, {
           method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', cache: 'no-store',
           headers: {'Content-Type': 'application/json'}, body: JSON.stringify({token})
         });
@@ -84,7 +105,8 @@ export function GET(request: Request) {
           if (submitted !== revision) return;
           if (receipt.purpose !== 'newsletter-confirm' ||
             (receipt.status !== 'confirmed' && receipt.status !== 'already_confirmed')) throw Error();
-          message.textContent = text(receipt.status);
+          message.textContent = text(fixture ?
+            (receipt.status === 'confirmed' ? 'fixtureConfirmed' : 'fixtureAlreadyConfirmed') : receipt.status);
         }
         token = undefined;
         button.hidden = true;
@@ -98,7 +120,7 @@ export function GET(request: Request) {
     };
   })();`;
 
-  const fallback = fixture ? confirmation.invalid.en : confirmation.unavailable.en;
+  const fallback = endpoint ? confirmation.invalid.en : confirmation[unavailable].en;
   return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${confirmation.title.en} | AuditGava</title><style>${style}</style></head>
 <body><main><h1>${confirmation.title.en}</h1><p role="status">${fallback}</p><button hidden type="button"></button>
@@ -109,7 +131,7 @@ export function GET(request: Request) {
       'Referrer-Policy': 'no-referrer',
       'X-Robots-Tag': 'noindex, nofollow',
       'X-Content-Type-Options': 'nosniff',
-      'Content-Security-Policy': `default-src 'none'; script-src ${digest(script)}; style-src ${digest(style)}; font-src data:; connect-src ${fixture ?? "'none'"}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+      'Content-Security-Policy': `default-src 'none'; script-src ${digest(script)}; style-src ${digest(style)}; font-src data:; connect-src ${endpoint ? new URL(endpoint).origin : "'none'"}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
     },
   });
 }
