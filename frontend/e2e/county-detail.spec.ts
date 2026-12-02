@@ -11,6 +11,7 @@ import { expect, test } from '@playwright/test';
 import type { AccountabilityScorecard, GradeFactor } from '../types';
 import { fmtKES } from '../app/counties/[id]/shared';
 import { countyTabs, waitForAppReady } from './utils/selectors';
+import { fetchBrowserFixture } from './utils/browserFixtureResponse';
 
 const COUNTY_ID = '001'; // Nairobi — widest data coverage across FYs
 
@@ -18,9 +19,9 @@ test('uses the same audit total on both tabs and labels the matched budget year'
   await page.setViewportSize({ width: 360, height: 820 });
   const path = `/api/v1/counties/${COUNTY_ID}`;
   const [countyResponse, scoreResponse] = await Promise.all([
-    request.get(`${path}/comprehensive`), request.get(`${path}/accountability`),
+    fetchBrowserFixture(() => request.get(`${path}/comprehensive`)),
+    fetchBrowserFixture(() => request.get(`${path}/accountability`)),
   ]);
-  expect(countyResponse.ok() && scoreResponse.ok()).toBe(true);
   const county = await countyResponse.json();
   const score: AccountabilityScorecard = await scoreResponse.json();
   expect(score.total_flagged_amount).toBeGreaterThan(0);

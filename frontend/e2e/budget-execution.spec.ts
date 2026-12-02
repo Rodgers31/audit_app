@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
+import { fetchBrowserFixture } from './utils/browserFixtureResponse';
 
 async function expectUnclippedText(locator: Locator) {
   await expect(locator).toBeVisible();
@@ -12,7 +13,7 @@ test('sector execution keeps the complete label and percentage readable and expo
   // Age the SSR fixture in this browser so the execution panel reads the rows below.
   await page.clock.setFixedTime(Date.now() + 2 * 60 * 60 * 1000);
   await page.route('**/api/v1/budget/enhanced', async route => {
-    const response = await route.fetch();
+    const response = await fetchBrowserFixture(() => route.fetch());
     await route.fulfill({ response, json: {
       ...await response.json(),
       execution_fiscal_year: 'FY2025/26',

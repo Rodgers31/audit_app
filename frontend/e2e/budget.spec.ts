@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { fetchBrowserFixture } from './utils/browserFixtureResponse';
 
 test('budget page filter toggles and chart renders', async ({ page }) => {
   await page.goto('/budget');
@@ -85,16 +86,7 @@ test('Budget trend cards and Treasury callout fit their content boxes', async ({
   // cache so the fiscal query fetches the longer history below.
   await page.clock.setFixedTime(Date.now() + 2 * 60 * 60 * 1000);
   await page.route('**/api/v1/fiscal/summary', async route => {
-    let response = await route.fetch();
-    // Parallel browser and SSR requests can briefly fill the local fixture's
-    // database admission queue. Keep the real fiscal fixture for this test.
-    if (response.status() === 503) {
-      await expect.poll(async () => {
-        response = await route.fetch();
-        return response.status();
-      }, { timeout: 5_000, intervals: [100, 250, 500] }).not.toBe(503);
-    }
-    expect(response.ok()).toBe(true);
+    const response = await fetchBrowserFixture(() => route.fetch());
     const json = await response.json();
     const older = ([
       ['FY 2019/20', 72, 'Actual'],
