@@ -19,7 +19,8 @@ export default function SectionNavigation({ sections, children }: { sections: re
     let frame = 0;
     const update = () => {
       frame = 0;
-      const edge = 120;
+      // Give the 120px anchor inset one CSS pixel for fractional layout.
+      const edge = 121;
       setSticky(Boolean(overview.current && overview.current.getBoundingClientRect().bottom <= 64));
       const lastReached = sections.findLastIndex(({ id }) => {
         const target = document.getElementById(id);
