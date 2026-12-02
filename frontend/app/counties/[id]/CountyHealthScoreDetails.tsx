@@ -57,7 +57,7 @@ export default function CountyHealthScoreDetails({ data }: { data: CountyCompreh
               {t('county.healthmodal.rule_4_body')}
             </p>
           </div>
-          <p className='text-xs text-neutral-muted italic'>
+          <p className='text-xs text-neutral-text italic'>
             {t('county.healthmodal.max_note')}
           </p>
         </div>
