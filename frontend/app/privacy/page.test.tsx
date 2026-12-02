@@ -1,0 +1,43 @@
+import { render, screen, within } from '@testing-library/react';
+import ArchivedPrivacyPage from './2026-10-22/page';
+import PrivacyPage from './page';
+import { PrivacyDraft } from './PrivacyDraft';
+
+test('serves the published Privacy Policy until the review draft is approved', () => {
+  render(<PrivacyPage />);
+  expect(screen.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeVisible();
+  expect(screen.getByText('October 22, 2026')).toBeVisible();
+  expect(screen.queryByText('Draft for review')).not.toBeInTheDocument();
+});
+
+test('lists all twelve draft sections and keeps unconfirmed details visible', () => {
+  render(<PrivacyDraft />);
+  expect(screen.getByText('Draft for review')).toBeVisible();
+  expect(screen.getByText('[last updated date]')).toBeVisible();
+  expect(screen.getByText('[date]')).toBeVisible();
+  expect(screen.getByText('[2.0]')).toBeVisible();
+  const contact = screen.getAllByText('[privacy@domain]');
+  expect(contact.every(element => element.closest('a') == null)).toBe(true);
+
+  const summary = screen.getByRole('region', { name: 'The short version' });
+  expect(within(summary).getAllByRole('listitem')).toHaveLength(5);
+  const contents = screen.getByRole('navigation', { name: 'Contents' });
+  const article = screen.getByRole('article', { name: 'Full draft of the Privacy Policy' });
+  const headings = within(article).getAllByRole('heading', { level: 3 });
+  expect(headings).toHaveLength(12);
+  expect(within(contents).getAllByRole('link')).toHaveLength(12);
+  for (const heading of headings) {
+    expect(within(contents).getByRole('link', { name: heading.textContent ?? '' }))
+      .toHaveAttribute('href', `#${heading.id}`);
+    expect(heading).toHaveAttribute('tabindex', '-1');
+  }
+  expect(screen.getByRole('link', { name: 'Previous version' })).toHaveAttribute('href', '/privacy/2026-10-22');
+});
+
+test('archives the original dated policy with a link to the current document', () => {
+  render(<ArchivedPrivacyPage />);
+  expect(screen.getByRole('heading', { level: 1, name: 'Privacy Policy archive' })).toBeVisible();
+  expect(screen.getByText('22 October 2026')).toHaveAttribute('datetime', '2026-10-22');
+  expect(screen.getByRole('link', { name: 'See the current Privacy Policy' })).toHaveAttribute('href', '/privacy');
+  expect(screen.getByText('October 22, 2026')).toBeVisible();
+});
