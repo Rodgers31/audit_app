@@ -9,6 +9,7 @@ import { FIGURE_SHARE_MESSAGES } from '@/lib/i18n/messages/figureShare';
 import { figureReceipt, type VerificationResponse } from './figureReceipt';
 import { figureReceiptCopy } from './messages';
 import { figureTable, getFigureVerification } from './verification';
+import styles from './FigureEvidencePage.module.css';
 
 export default function FigureEvidencePage({ table, id, initialReport }: {
   table: string;
@@ -46,10 +47,10 @@ export default function FigureEvidencePage({ table, id, initialReport }: {
         ) : receipt && report ? (
           <>
             {!receipt.hasValue && <p className='text-neutral-muted'>{t('evidence.page.not_published')}</p>}
-            <dl aria-label={copy.receipt} className='divide-y divide-neutral-border border-y border-neutral-border'>
-              <div className='grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-center gap-3 py-2'>
+            <dl aria-label={copy.receipt} className={`${styles.receipt} divide-y divide-neutral-border border-y border-neutral-border`}>
+              <div className={`${styles.row} items-center py-2`}>
                 <dt className='text-neutral-muted'>{copy.publishedIn}</dt>
-                <dd className='min-w-0 break-words font-semibold'>
+                <dd className='font-semibold'>
                   {receipt.sourceUrl ? (
                     <a href={receipt.sourceUrl} className='audit-receipt break-words'>
                       <span className='min-w-0'>{receipt.source}</span>
@@ -58,13 +59,13 @@ export default function FigureEvidencePage({ table, id, initialReport }: {
                   ) : receipt.source}
                 </dd>
               </div>
-              <div className='grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-3 py-2'>
+              <div className={`${styles.row} py-2`}>
                 <dt className='text-neutral-muted'>{copy.describes}</dt>
-                <dd className='min-w-0 break-words font-semibold'>{receipt.period}</dd>
+                <dd className='font-semibold'>{receipt.period}</dd>
               </div>
-              <div className='grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-3 py-2'>
+              <div className={`${styles.row} py-2`}>
                 <dt className='text-neutral-muted'>{copy.sourceRetrieved}</dt>
-                <dd className='min-w-0 break-words font-semibold'>{receipt.retrieved}</dd>
+                <dd className='font-semibold'>{receipt.retrieved}</dd>
               </div>
             </dl>
             {receipt.comparisonUnavailable ? (

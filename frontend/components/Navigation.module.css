@@ -1,0 +1,46 @@
+.header {
+  container: public-header / inline-size;
+}
+
+.desktop,
+.brandLine {
+  display: none;
+}
+
+.primary {
+  column-gap: 0.125rem;
+}
+
+/* Keep the brand mark and the full menu target when enlarged text needs the space. */
+@container public-header (width < 19rem) {
+  .header .bar {
+    padding-inline: 0.5rem;
+  }
+
+  .wordmark {
+    display: none;
+  }
+}
+
+@container public-header (width >= 40rem) {
+  .brandLine {
+    display: block;
+  }
+}
+
+/* These match the existing 1024px and 1280px breakpoints at default text size. */
+@container public-header (width >= 64rem) {
+  .desktop {
+    display: flex;
+  }
+
+  .header .mobileToggle {
+    display: none;
+  }
+}
+
+@container public-header (width >= 80rem) {
+  .primary {
+    column-gap: 0.5rem;
+  }
+}

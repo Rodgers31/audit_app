@@ -79,6 +79,42 @@ test('names the exact balance and links to the cited PDF page without inventing 
   await expect(page.getByRole('button', { name: 'Refresh evidence' })).toHaveCount(0);
 });
 
+test('receipt rows stack when enlarged text leaves insufficient space for two columns', async ({ page }) => {
+  await page.route('**/api/v1/provenance/verify/loans?record_id=8', route => route.fulfill({
+    json: { ...fixture.loans, fetch_date: null },
+  }));
+  await page.setViewportSize({ width: 360, height: 850 });
+  await page.goto('/sources/figures/loans/8');
+  const receipt = page.locator('dl[aria-label="Source receipt"]');
+  await expect(receipt.getByText('Retrieval date not recorded')).toBeVisible();
+  const pageFits = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+  await expect.poll(pageFits).toBe(true);
+  const footer = page.getByRole('contentinfo');
+  const footerColumns = () => footer.getByRole('link', { name: 'Accessibility', exact: true }).evaluate(link =>
+    getComputedStyle(link.closest('nav')!).gridTemplateColumns.split(' ').length,
+  );
+  expect(await footerColumns()).toBe(2);
+
+  const rows = () => receipt.locator(':scope > div').evaluateAll(elements => elements.map(row => {
+    const label = row.querySelector('dt')!.getBoundingClientRect();
+    const value = row.querySelector('dd')!.getBoundingClientRect();
+    return { labelRight: label.right, labelBottom: label.bottom, valueLeft: value.left, valueTop: value.top };
+  }));
+  expect((await rows()).every(row => row.labelRight < row.valueLeft)).toBe(true);
+  const normal = await receipt.evaluate(element => parseFloat(getComputedStyle(element).fontSize));
+
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await expect.poll(() => receipt.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBe(normal * 2);
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 850 });
+    const measurements = await rows();
+    expect(measurements).toHaveLength(3);
+    expect(measurements.every(row => row.labelBottom < row.valueTop)).toBe(true);
+    await expect.poll(pageFits).toBe(true);
+    expect(await footerColumns()).toBe(1);
+  }
+});
+
 test('shows the recorded dates without inventing two figures or borrowing another source', async ({ page }) => {
   await page.route('**/api/v1/provenance/verify/loans?record_id=9', route => route.fulfill({
     json: {

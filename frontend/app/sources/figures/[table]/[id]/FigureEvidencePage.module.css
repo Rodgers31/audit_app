@@ -1,0 +1,21 @@
+.receipt {
+  container-type: inline-size;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 0.75rem;
+}
+
+.row > * {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+@container (width < 17rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.25rem;
+  }
+}
