@@ -74,7 +74,7 @@ test.describe('/counties/[id] — hero', () => {
     );
 
     const heading = page.getByRole('heading', { level: 1 });
-    await expect(heading).toHaveCSS('font-family', /Barlow/);
+    await expect(heading).toHaveCSS('font-family', /barlow/i);
     const header = heading.locator('xpath=ancestor::header[1]');
     const kpiLabels = ['Budget', 'Execution', 'Total Debt', 'Pending Bills', 'Audit Issues'];
     for (const label of kpiLabels) {

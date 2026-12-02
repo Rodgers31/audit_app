@@ -585,6 +585,7 @@ export const MESSAGES = {
   'home.budget.allocation_by_sector': { en: 'National budget allocation by sector', sw: 'Mgao wa bajeti ya taifa kwa sekta', plain: 'Budget by area' },
   'home.budget.unavailable': { en: 'Budget data unavailable', sw: 'Data ya bajeti haipatikani', plain: 'Budget data unavailable' },
   'home.budget.total_label': { en: 'Total Budget', sw: 'Bajeti Jumla', plain: 'Total Budget' },
+  'home.budget.execution_unavailable': { en: 'Unavailable', sw: 'Haipatikani', plain: 'Not available' },
   'home.budget.execution_label': { en: 'Budget Execution', sw: 'Utekelezaji wa Bajeti', plain: 'How much was spent' },
   'home.budget.controller': { en: 'Controller of Budget', sw: 'Mdhibiti wa Bajeti', plain: 'Controller of Budget' },
   'home.budget.source_title': { en: 'Sources for the budget figures', sw: 'Vyanzo vya takwimu za bajeti', plain: 'Where these budget figures come from' },

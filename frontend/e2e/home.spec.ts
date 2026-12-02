@@ -23,7 +23,7 @@ test('Home Budget cites the accepted period and distinguishes observed zero from
     route.fulfill({ json: { status: 'success', _meta: meta, data } }));
   await page.goto('/');
   const card = page.locator('section[aria-labelledby="home-budget-heading"]');
-  await expect(card.getByText('Not published yet', { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(card.getByText('Unavailable', { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(card.getByText('Health', { exact: true })).toBeVisible();
   await expect(card.getByRole('link', { name: 'View Full Budget Breakdown →' })).toHaveAttribute('href', '/budget');
 
@@ -45,7 +45,7 @@ test('Home Budget cites the accepted period and distinguishes observed zero from
   data = { ...measured, execution_rate_has_spending_observation: undefined, total_label: undefined };
   meta = undefined;
   await page.reload();
-  await expect(card.getByText('Not published yet', { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(card.getByText('Unavailable', { exact: true }).filter({ visible: true })).toBeVisible();
   await card.getByRole('button', { name: 'Sources · Sources for the budget figures' }).press('Enter');
   await expect(receipt.getByText('The fiscal period is unavailable for these figures.')).toBeVisible();
   await page.keyboard.press('Escape');

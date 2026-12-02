@@ -84,7 +84,7 @@ export default function BudgetSnapshotCard() {
     ? t('foundation.source').replace('{publisher}', t('home.budget.controller'))
     : t('foundation.sources');
   const number = new Intl.NumberFormat(lang === 'sw' ? 'sw-KE' : 'en-KE', { maximumFractionDigits: 20 });
-  const executionValue = executionRate == null ? t('foundation.not_published') : `${number.format(executionRate)}%`;
+  const executionValue = executionRate == null ? t('home.budget.execution_unavailable') : `${number.format(executionRate)}%`;
 
   // Consolidate duplicate/variant sector names into canonical buckets
   const merged = new Map<
