@@ -2,7 +2,28 @@
 
 const schedules = new Set(['0 2 * * 1-6', '0 3 * * 0']);
 
-module.exports = async function dispatchApprovedNightly(github, context, approved) {
+// Read the immutable writer revision before sending an input older releases
+// would reject. The compact declaration is the versioned dispatch contract.
+async function supportsMonitoring(github, owner, repo, approved) {
+  const path = '.github/workflows/seed.yml';
+  try {
+    const { data } = await github.rest.repos.getContent({
+      owner, repo, path, ref: approved, request: { signal: AbortSignal.timeout(5000) },
+    });
+    if (data.type !== 'file' || data.path !== path || data.encoding !== 'base64' ||
+        typeof data.content !== 'string' || data.content.length > 512 * 1024) return false;
+    const source = Buffer.from(data.content, 'base64').toString('utf8');
+    const block = source.match(/^  workflow_dispatch:\n    inputs:\n((?:      [^\n]*\n)+)/m);
+    return !!block && block[1].split('\n').includes(
+      '      approved_monitor: {type: boolean, required: false, default: false}'
+    );
+  } catch {
+    console.warn('Nightly monitor capability unavailable. Dispatching the existing writer inputs.');
+    return false;
+  }
+}
+
+module.exports = async function dispatchApprovedNightly(github, context, approved, dispatcherAttempt) {
   const { owner, repo } = context.repo;
   const schedule = context.payload.schedule;
   if (owner !== 'Rodgers31' || repo !== 'audit_app' ||
@@ -21,12 +42,16 @@ module.exports = async function dispatchApprovedNightly(github, context, approve
     throw new Error('The release tag does not point directly at the approved release');
   }
 
+  const inputs = { approved_schedule: schedule };
+  if (dispatcherAttempt === '1' && await supportsMonitoring(github, owner, repo, approved)) {
+    inputs.approved_monitor = 'true';
+  }
   const response = await github.request('POST /repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches', {
     owner,
     repo,
     workflow_id: 'seed.yml',
     ref: tag,
-    inputs: { approved_schedule: schedule },
+    inputs,
     return_run_details: true,
     headers: { 'x-github-api-version': '2022-11-28' },
   });

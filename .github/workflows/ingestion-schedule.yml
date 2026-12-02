@@ -33,7 +33,7 @@ jobs:
         with:
           script: |
             const dispatch = require('./.github/scripts/dispatch-approved-nightly.cjs');
-            const run = await dispatch(github, context, process.env.APPROVED_SHA);
+            const run = await dispatch(github, context, process.env.APPROVED_SHA, process.env.GITHUB_RUN_ATTEMPT);
             const url = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${run}`;
             core.notice(`Writer captured ${process.env.APPROVED_SHA}. Follow the writer outcome at ${url}`);
             await core.summary.addLink('Open the exact writer run', url).write();

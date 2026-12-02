@@ -15,7 +15,7 @@ RUN apt-get update && apt-get install -y \
 # Copy and install requirements
 COPY requirements.txt security-constraints.txt ./
 RUN python -m pip install --no-cache-dir --upgrade "pip==26.2.2" \
-    && python -m pip wheel --no-cache-dir --no-deps --wheel-dir /app/wheels -r requirements.txt
+    && python -m pip wheel --no-cache-dir --no-deps --wheel-dir /app/wheels -r requirements.txt 'sentry-sdk[fastapi]==2.75.0'
 
 
 # Production image

@@ -9,7 +9,7 @@ const summary = [
   'Request a copy of any personal data we hold about you.',
 ];
 
-const sections: readonly PolicySection[] = [
+const sections = (archived: boolean): readonly PolicySection[] => [
   {
     id: 'overview',
     label: 'Overview',
@@ -149,6 +149,12 @@ const sections: readonly PolicySection[] = [
         </p>
         <p>
           We use hosting, database, and private media-storage providers to operate the platform.
+          {!archived && <>
+            {' '}We use Sentry to receive technical error reports, such as the app version and the code
+            location of a failure. We configure those reports to exclude account details, credentials,
+            and request bodies.
+          </>}
+          {' '}
           Connected Facebook and Instagram accounts also involve processing by Meta under its own
           policies. Provider-held records and copies must be considered separately from records
           in our application; removing a local connection does not confirm their deletion.
@@ -277,7 +283,7 @@ export default function PrivacyPolicy20261022({ archived = false }: { archived?:
       archive={{ href: '/privacy/2026-10-22', dateLabel: '22 October 2026', currentHref: '/privacy' }}
       archived={archived}
       summary={summary}
-      sections={sections}
+      sections={sections(archived)}
       related={{ href: '/terms', label: 'Terms of Use' }}
     />
   );

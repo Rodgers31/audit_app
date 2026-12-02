@@ -46,11 +46,15 @@ test('lists all twelve draft sections and keeps unconfirmed details visible', ()
 
 test('archives the original dated policy with a link to the current document', () => {
   const { rerender } = render(<PrivacyPage />);
-  const publishedBody = screen.getByRole('article', { name: 'Full Privacy Policy' }).textContent;
+  const normalize = (text: string | null) => text?.replace(/\s+/g, ' ').trim();
+  const sentryDisclosure = 'We use Sentry to receive technical error reports, such as the app version and the code location of a failure. We configure those reports to exclude account details, credentials, and request bodies.';
+  const publishedBody = normalize(screen.getByRole('article', { name: 'Full Privacy Policy' }).textContent);
+  expect(publishedBody).toContain(sentryDisclosure);
   rerender(<ArchivedPrivacyPage />);
   expect(screen.getByRole('heading', { level: 1, name: 'Privacy Policy archive' })).toBeVisible();
   expect(screen.getByText('22 October 2026')).toHaveAttribute('datetime', '2026-10-22');
   expect(screen.getByRole('link', { name: 'See the current Privacy Policy' })).toHaveAttribute('href', '/privacy');
   expect(screen.getByText('October 22, 2026')).toBeVisible();
-  expect(screen.getByRole('article', { name: 'Full Privacy Policy' }).textContent).toBe(publishedBody);
+  const archivedBody = normalize(screen.getByRole('article', { name: 'Full Privacy Policy' }).textContent);
+  expect(archivedBody).toBe(publishedBody?.replace(sentryDisclosure + ' ', ''));
 });
