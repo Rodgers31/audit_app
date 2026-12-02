@@ -45,18 +45,26 @@ export default function SectionNavigation({ sections, children }: { sections: re
 
   function followSheetLink(event: MouseEvent<HTMLAnchorElement>, id: string) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const dialog = event.currentTarget.closest('dialog');
+    if (!dialog) return;
+    event.preventDefault();
     sheetTarget.current = id;
-    event.currentTarget.closest('dialog')?.close();
+    dialog.close();
   }
 
   function focusLinkedSection() {
     const id = sheetTarget.current;
     sheetTarget.current = null;
     if (!id) return;
+    const page = window.location.pathname + window.location.search;
     window.requestAnimationFrame(() => {
-      if (window.location.hash !== `#${id}`) return;
+      if (window.location.pathname + window.location.search !== page) return;
       const target = document.getElementById(id);
       if (!target) return;
+      // A resize can reflow the destination while the dialog is closing.
+      // Resolve the fragment after that layout pass.
+      if (window.location.hash !== `#${id}`) window.location.hash = id;
+      target.scrollIntoView({ block: 'start', behavior: 'instant' });
       if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
       target.focus({ preventScroll: true });
     });
