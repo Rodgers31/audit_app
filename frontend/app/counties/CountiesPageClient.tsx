@@ -2159,7 +2159,7 @@ export default function CountyExplorerPage() {
             ))}
           </div>
         </div>
-        <ModelledDataNote className={styles.provenance} budgetSource={filtered.map(c => c.budgetSource)} />
+        <ModelledDataNote budgetSource={filtered.map(c => c.budgetSource)} />
         <div hidden={!desktop && view !== 'list'}>
           <CountyRankingsTable
             counties={filtered}

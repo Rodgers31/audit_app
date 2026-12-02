@@ -1,26 +1,8 @@
-/**
- * The standing amber note on the county pages must name the source of the
- * figures the reader is actually looking at.
- *
- * Its first clause read, unconditionally:
- *
- *   "County budget allocations are a modelled estimate — not official
- *    Controller of Budget figures — using the Commission on Revenue
- *    Allocation (CRA) equitable-share formula."
- *
- * County budgets now come from the Controller of Budget's County Budget
- * Implementation Review Report for all 47 counties, reconciling to the printed
- * 633,303.87m total. Baringo's page prints KES 9.54B off that parse under a
- * banner calling it a CRA model.
- *
- * Both kinds of period still exist — CBIRR-reported ones and CRA
- * equitable-share PROJECTION ones, which a reader reaches via ?fy= — so the
- * note is conditional on the provenance the API reports, not reworded.
- */
+/* The complete note keeps the provenance of the figures the reader opens. */
 import ModelledDataNote from '@/components/ModelledDataNote';
 import { LangProvider } from '@/lib/i18n/LangProvider';
 import { MESSAGES } from '@/lib/i18n/messages';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 const renderNote = (props: React.ComponentProps<typeof ModelledDataNote> = {}) =>
   render(
@@ -29,7 +11,16 @@ const renderNote = (props: React.ComponentProps<typeof ModelledDataNote> = {}) =
     </LangProvider>
   );
 
-const noteText = () => screen.getByRole('note').textContent ?? '';
+function noteText() {
+  const trigger = screen.getByRole('button', { name: 'What counts as county debt?' });
+  const sheet = document.getElementById(trigger.getAttribute('aria-controls')!);
+  expect(sheet).not.toBeNull();
+  if (!sheet!.hasAttribute('open')) {
+    Object.defineProperty(sheet, 'showModal', { value: () => sheet!.setAttribute('open', '') });
+    fireEvent.click(trigger);
+  }
+  return screen.getByRole('dialog', { name: 'What counts as county debt?' }).textContent ?? '';
+}
 
 /** The budget clauses, verbatim. Since #238 the pending-bills clause names the
  *  Controller of Budget too, so "mentions the CoB" no longer tells a budget
@@ -45,6 +36,19 @@ const MODELLED_CLAIM = /modelled estimate/i;
 const NOT_OFFICIAL_CLAIM = /not official Controller of Budget figures/i;
 
 describe('ModelledDataNote — budget provenance', () => {
+  it.each([
+    [null, 'missing', 'text-neutral-muted'],
+    ['cob_cbirr', 'missing', 'text-neutral-muted'],
+    ['cra_model', 'projection', 'text-signal-caution'],
+    ['mixed', 'mixed_projection', 'text-signal-caution'],
+  ] as const)('leads with a short %s note and leaves the explanation closed', (budgetSource, key, color) => {
+    renderNote({ budgetSource });
+    const summary = screen.getByText(MESSAGES[`counties.provenance.${key}`].en);
+    expect(summary).toHaveClass(color);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('note')).not.toHaveTextContent('trade payables');
+  });
+
   it('does not call CBIRR figures a modelled estimate', () => {
     renderNote({ budgetSource: 'cob_cbirr' });
     const text = noteText();

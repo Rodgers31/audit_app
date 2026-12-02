@@ -763,6 +763,26 @@ export const MESSAGES = {
   // is now false for all 47 counties: the CBIRR parse reconciles to the
   // report's printed total of 633,303.87m, and Baringo's page printed KES
   // 9.54B straight off it under a banner calling it a CRA model.
+  'counties.provenance.missing': {
+    en: '— means no verified figure is published yet, not zero.',
+    sw: 'Alama — inaonyesha kuwa bado hakuna takwimu iliyothibitishwa iliyochapishwa. Haimaanishi sifuri.',
+    plain: 'A dash means there is no verified number yet. It does not mean zero.',
+  },
+  'counties.provenance.projection': {
+    en: 'Budget figures are modelled CRA projections.',
+    sw: 'Takwimu za bajeti ni makadirio yanayotumia fomula ya CRA.',
+    plain: 'The budget figures are estimates based on the CRA sharing formula.',
+  },
+  'counties.provenance.mixed_projection': {
+    en: 'Some budget figures are modelled CRA projections.',
+    sw: 'Baadhi ya takwimu za bajeti ni makadirio yanayotumia fomula ya CRA.',
+    plain: 'Some budget figures are estimates based on the CRA sharing formula.',
+  },
+  'counties.provenance.explanation': {
+    en: 'What counts as county debt?',
+    sw: 'Ni nini kinachohesabiwa kama deni la kaunti?',
+    plain: 'What do we count as county debt?',
+  },
   'counties.provenance.budget_cbirr': {
     en: 'County budget figures are the Controller of Budget\'s own, read from the County Budget Implementation Review Report (CBIRR) — the total, development and recurrent aggregates. The per-sector split is modelled from the Commission on Revenue Allocation (CRA) equitable-share formula, not read from the CBIRR.',
     sw: 'Takwimu za bajeti ya kaunti ni za Mdhibiti wa Bajeti mwenyewe, zilizosomwa kutoka Ripoti ya Mapitio ya Utekelezaji wa Bajeti za Kaunti (CBIRR) — jumla, maendeleo na matumizi ya kawaida. Mgawanyo wa kisekta umekadiriwa kwa fomula ya mgao sawa ya Tume ya Ugawaji wa Mapato (CRA), si kutoka CBIRR.',

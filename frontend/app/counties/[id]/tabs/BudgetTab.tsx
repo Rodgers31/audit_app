@@ -108,7 +108,6 @@ export default function BudgetTab({ data }: { data: CountyComprehensive }) {
 
   return (
     <div className='space-y-5'>
-      <ModelledDataNote className={styles.provenance} budgetSource={budget.source} />
       <FigureEvidence label='county budget observations' labelKey='evidence.label.county_budget' rows={budget.figure_qualifications} table='budget_lines' />
       {/* Top-level budget stats */}
       <div className={styles.section}>
@@ -149,6 +148,8 @@ export default function BudgetTab({ data }: { data: CountyComprehensive }) {
           />
         </div>
       </div>
+
+      <ModelledDataNote budgetSource={budget.source} />
 
       <CountyDevelopmentMeter share={development} />
 
