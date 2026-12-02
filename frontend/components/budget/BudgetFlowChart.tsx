@@ -1,6 +1,7 @@
 'use client';
 
 import ChartReadout from '@/components/charts/ChartReadout';
+import type { ShareableObservation } from '@/components/sharing/FigureShareAction';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import styles from './BudgetFlowChart.module.css';
@@ -31,7 +32,7 @@ export function formatBudgetShare(amount: number, total: number): string {
 }
 
 export default function BudgetFlowChart({
-  heading, takeaway, basis, total, segments, notes,
+  heading, takeaway, basis, total, segments, notes, shareObservations,
 }: {
   heading: string;
   takeaway: string;
@@ -39,6 +40,7 @@ export default function BudgetFlowChart({
   total: number;
   segments: BudgetFlowSegment[];
   notes?: string[];
+  shareObservations?: readonly ShareableObservation[];
 }) {
   const { lang, t } = useLang();
   const headingId = useId();
@@ -135,6 +137,7 @@ export default function BudgetFlowChart({
         activeId={selected}
         columns={[t('budget.flow.component'), t(canPlot ? 'budget.flow.amount_share' : 'budget.flow.amount')]}
         data={parts}
+        sharing={shareObservations && { label: heading, observations: shareObservations }}
         takeaway={canPlot ? takeaway : t(hasSigned ? 'budget.flow.signed' : 'budget.flow.zero_total')}>
         {plotted.length > 0 && (
           <>

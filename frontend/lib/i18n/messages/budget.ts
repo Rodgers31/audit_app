@@ -1,6 +1,9 @@
 import type { Translation } from '../messages';
 
 export const budgetMessages = {
+  'budget.execution.heading': { en: 'Where approved money went unspent', sw: 'Fedha zilizoidhinishwa ambazo hazikutumika', plain: 'Where approved money went unspent' },
+  'budget.execution.actual_expenditure': { en: 'Actual expenditure', sw: 'Matumizi halisi', plain: 'Amount spent' },
+  'budget.execution.revised_gross': { en: 'Revised gross estimates', sw: 'Makadirio ghafi yaliyorekebishwa', plain: 'Revised gross budget' },
   'budget.execution.unspent_explanation': {
     en: 'Sectors with the largest unspent allocations appear first. Unspent means money left in the allocation at the report date. Audits report unaccounted funds separately.',
     sw: 'Sekta zenye kiasi kikubwa zaidi ambacho hakikutumika zimeorodheshwa kwanza. Kiasi hicho ni salio la bajeti kufikia tarehe ya ripoti. Fedha ambazo matumizi yake hayajathibitishwa huripotiwa kando katika ukaguzi.',
@@ -74,12 +77,17 @@ export const budgetMessages = {
   'budget.flow.aia': { en: 'Ministry receipts (A-i-A)', sw: 'Mapato yanayotumiwa na wizara (A-i-A)', plain: 'Money ministries collect directly' },
   'budget.flow.grants': { en: 'Grants', sw: 'Ruzuku', plain: 'Grants' },
   'budget.flow.borrowing': { en: 'Net borrowing', sw: 'Mikopo baada ya marejesho', plain: 'Borrowing after repayments' },
+  'budget.flow.total_financing': { en: 'Total financing', sw: 'Jumla ya ufadhili', plain: 'Total financing' },
   'budget.flow.cashAdjustment': { en: 'Cash-basis adjustment', sw: 'Marekebisho kwa msingi wa fedha taslimu', plain: 'Cash adjustment' },
   'budget.flow.interest': { en: 'Interest on debt', sw: 'Riba ya deni', plain: 'Interest on debt' },
   'budget.flow.recurrent': { en: 'Salaries and running costs', sw: 'Mishahara na gharama za uendeshaji', plain: 'Salaries and running costs' },
   'budget.flow.development': { en: 'Development', sw: 'Maendeleo', plain: 'Development' },
+  'budget.flow.development_and_net_lending': { en: 'Development and net lending', sw: 'Maendeleo na mikopo halisi', plain: 'Development and net lending' },
+  'budget.flow.spending_and_net_lending': { en: 'Spending and net lending', sw: 'Matumizi na mikopo halisi', plain: 'Spending and net lending' },
   'budget.flow.equitable_share': { en: 'The reported county equitable share is {amount}.', sw: 'Mgao sawa wa kaunti ulioripotiwa ni {amount}.', plain: 'Counties’ equitable share, as reported, is {amount}.' },
+  'budget.flow.county_equitable_amount': { en: 'County equitable share', sw: 'Mgao sawa wa kaunti', plain: 'Counties’ equitable share' },
   'budget.flow.counties': { en: 'Counties', sw: 'Kaunti', plain: 'Counties' },
+  'budget.flow.county_transfers': { en: 'County transfers', sw: 'Uhamisho wa fedha kwa kaunti', plain: 'Money transferred to counties' },
   'budget.flow.contingency': { en: 'Contingency fund', sw: 'Hazina ya dharura', plain: 'Money for emergencies' },
   'budget.flow.component': { en: 'Component', sw: 'Sehemu', plain: 'Part' },
   'budget.flow.amount_share': { en: 'Amount and share', sw: 'Kiasi na asilimia', plain: 'Amount and share' },

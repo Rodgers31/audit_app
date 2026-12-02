@@ -12,7 +12,9 @@
  */
 
 import FigureEvidence from '@/components/evidence/FigureEvidence';
+import FigureShareAction from '@/components/sharing/FigureShareAction';
 import { useLang } from '@/lib/i18n/LangProvider';
+import { shareQualifiedFigure } from '@/lib/sharing/shareQualifiedFigure';
 import { fmtKES } from '@/lib/utils';
 import { ChevronDown } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
@@ -64,6 +66,11 @@ interface Props {
   excludes?: ExecutionExcludes | null;
 }
 
+const EXECUTION_SHARE_CELLS = [
+  { measure: 'actual_spent', field: 'spent', column: 'Expenditure', label: 'budget.execution.actual_expenditure' },
+  { measure: 'allocated_amount', field: 'allocated', column: 'Revised Gross', label: 'budget.execution.revised_gross' },
+] as const;
+
 /** Format KSh-billion strings from the API as a currency amount. */
 function fmtBn(bn?: string | null): string | null {
   if (bn == null) return null;
@@ -73,7 +80,7 @@ function fmtBn(bn?: string | null): string | null {
 }
 
 export default function ExecutionAuditLens({ rows, fiscalYear, source, coverage, excludes }: Props) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [expanded, setExpanded] = useState<string | null>(null);
   const detailIdPrefix = useId();
 
@@ -98,6 +105,27 @@ export default function ExecutionAuditLens({ rows, fiscalYear, source, coverage,
   // which is the largest UNSPENT row — those differ whenever a well-funded
   // sector also absorbs well). Using sorted[0] produced >100% widths.
   const maxAlloc = Math.max(...sorted.map((r) => r.allocated), 1);
+  const exactKes = new Intl.NumberFormat(lang === 'sw' ? 'sw-KE' : 'en-KE', { maximumFractionDigits: 2 });
+  const observations = sorted.flatMap(row => EXECUTION_SHARE_CELLS.map(({ measure, field, column, label }) => {
+    const id = `${row.sector}-${measure}`;
+    // The annual budget endpoint verifies this cell against the amount on this row.
+    const q = row.qualifications?.[measure];
+    const entity = q?.identity?.entity_id;
+    const value = row[field];
+    if (!fiscalYear || !q || !Number.isSafeInteger(entity) || !entity || entity < 1
+        || !Number.isFinite(value) || value < 0 || q.source_kind !== 'pdf'
+        || q.publisher !== 'Controller of Budget'
+        || !/^https:\/\/(www\.)?cob\.go\.ke\//i.test(q.source_url ?? '')
+        || q.locator?.cell !== `Sector Summary / Total / ${column}`) return { id, figure: null };
+    return {
+      id,
+      figure: shareQualifiedFigure(q, {
+        measure, entity_id: entity, geography: 'KEN', period: fiscalYear, unit: 'KES', basis: 'actual',
+        dimensions: { category: row.sector, subcategory: 'Recurrent & Development', line_type: null },
+      }, { metric: `Kenya · ${row.sector} · ${t(label)}`, value: `KES ${exactKes.format(value)}` }, lang),
+    };
+  }));
+  const heading = t('budget.execution.heading');
 
   return (
     <section className='min-w-0 sm:rounded-2xl sm:border sm:border-neutral-border/40 sm:bg-surface-base sm:p-7 sm:shadow-surface'>
@@ -107,7 +135,7 @@ export default function ExecutionAuditLens({ rows, fiscalYear, source, coverage,
             The audit lens · execution{fiscalYear ? ` · ${fiscalYear}` : ''}
           </div>
           <h3 className='font-display text-xl sm:text-[22px] text-gov-dark dark:text-white leading-tight mt-0.5'>
-            Where approved money went unspent
+            {heading}
           </h3>
           <p className='text-[12.5px] text-neutral-muted mt-1 max-w-2xl'>{t('budget.execution.unspent_explanation')}</p>
           {fiscalYear && (
@@ -229,7 +257,8 @@ export default function ExecutionAuditLens({ rows, fiscalYear, source, coverage,
         })}
       </div>
 
-      <div className='mt-4 border-t border-neutral-border/30 pt-3 text-xs text-neutral-muted'>
+      <div className='mt-4 flex flex-wrap items-center gap-x-4 border-t border-neutral-border/30 pt-3 text-xs text-neutral-muted'>
+        <FigureShareAction label={heading} observations={observations} />
         <span data-testid='execution-source'>
           Source:{' '}
           {source?.url ? (
