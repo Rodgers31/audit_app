@@ -74,6 +74,11 @@ PUBLIC_WRITE_ROUTES = {
     ("OPTIONS", "/api/v1/counties"): (
         "CORS probe: returns an empty 204 and does no work."
     ),
+    ("POST", "/api/v1/corrections/submissions"): (
+        "The corrections form accepts reports without an account. The gated route bounds, "
+        "validates, and rate-limits intake, persists only privately, and requires an administrator "
+        "to publish through a separate route. The corrections tests exercise those boundaries."
+    ),
     ("POST", "/api/v1/newsletter/subscribe"): (
         "Newsletter sign-up needs no account by design (NewsletterBanner). "
         "Creates at most one subscriber and welcome email per normalized address; signed proof is required to reverse an opt-out."

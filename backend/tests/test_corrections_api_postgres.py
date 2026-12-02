@@ -13,6 +13,7 @@ from sqlalchemy import create_engine, delete, func, select
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
+from config.settings import settings
 from database import get_db
 from models import Audit, Country, DocumentType, Entity, EntityType, Extraction, FiscalPeriod, Severity, SourceDocument
 from routers.corrections import router
@@ -83,7 +84,7 @@ def corrections_database():
 def api(corrections_database, monkeypatch):
     engine, slug, ids = corrections_database
     monkeypatch.setenv("AUDITGAVA_CORRECTIONS_ENABLED", "true")
-    monkeypatch.setenv("SECRET_KEY", "corrections-local-synthetic-secret-used-only-in-testing")
+    monkeypatch.setitem(settings.__dict__, "SECRET_KEY", "synthetic-corrections-test-key")
     with engine.begin() as conn:
         conn.execute(delete(corrections.corrections))
         conn.execute(delete(corrections.rate_buckets))
