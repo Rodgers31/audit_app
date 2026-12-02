@@ -16,6 +16,48 @@ test.describe('/sources', () => {
     await expect(page.getByText('Document inventory', { exact: true })).toHaveCount(0);
   });
 
+  test('puts the exact accepted edition link in the mobile keyboard order', async ({ page, browserName }) => {
+    const edition = {
+      source_document_id: 42,
+      title: 'County Governments Budget Implementation Review Report for the Financial Year 2024/25',
+      url: 'https://cob.go.ke/reports/full-year-2024-25.pdf',
+      coverage_period: 'FY2024/25',
+    };
+    await page.route('**/api/v1/sources/summary', (route) => route.fulfill({ json: {
+      sources: [{
+        publisher: 'Controller of Budget', website: 'https://cob.go.ke',
+        document_count: 3, last_fetched: null, doc_types: { report: 3 },
+      }],
+      total_documents: 3,
+    } }));
+    await page.route('**/api/v1/data/freshness', (route) => route.fulfill({ json: {
+      sources: [{
+        source: 'COB', covers_through: edition.coverage_period, last_updated: null,
+        last_checked: '2025-10-01', update_frequency: 'Quarterly', status: 'unknown',
+        latest_accepted_edition: edition,
+      }],
+    } }));
+
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/sources');
+    const publishers = page.getByRole('region', { name: 'Publishers' });
+    const publisher = publishers.getByRole('link', { name: 'Controller of Budget', exact: true });
+    const editionLink = publishers.getByRole('link', { name: edition.title, exact: true });
+    await expect(editionLink).toHaveAttribute('href', edition.url);
+    await expect(publishers.getByText('Latest accepted edition for FY2024/25')).toBeVisible();
+    await expect(publishers).not.toContainText('Latest recorded publication date');
+
+    await publisher.focus();
+    // Safari uses Option-Tab to include links in sequential focus.
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+    await expect(editionLink).toBeFocused();
+    const box = await editionLink.boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(320);
+    await page.keyboard.press('Tab');
+    await expect(page.locator('summary').filter({ hasText: researcher })).toBeFocused();
+  });
+
   test('opens researcher data health by keyboard and recovers from a failed health read', async ({ page }) => {
     await page.route('**/api/v1/sources/summary', (route) => route.fulfill({ json: {
       sources: [{
