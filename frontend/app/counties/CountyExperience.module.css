@@ -1154,12 +1154,18 @@
 }
 /* Each mobile record exposes every existing column without a sideways scroll. */
 @media (max-width: 959px) {
+  .rankings {
+    margin-top: 8px;
+  }
+  .rankings > div:first-of-type {
+    padding-bottom: 4px;
+  }
   .mobileSort {
     display: flex;
     flex-wrap: wrap;
     align-items: end;
     gap: 12px;
-    margin-block: 12px 24px;
+    margin-block: 4px 6px;
   }
   .rankingsTable,
   .desktopPagination {

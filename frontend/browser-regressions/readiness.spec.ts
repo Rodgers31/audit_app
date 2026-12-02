@@ -87,8 +87,11 @@ test('county rankings and budget figures lead the optional explanation on a phon
   await page.goto('/counties');
   const rankings = page.getByRole('list', { name: 'County Rankings' });
   const firstCounty = rankings.getByRole('listitem').first();
+  await expect(firstCounty.getByRole('link')).toBeVisible();
+  expect((await firstCounty.boundingBox())!.y).toBeLessThan(800);
   await expect(firstCounty).toBeInViewport();
-  await expect(firstCounty.getByRole('link')).toContainText('No published rate');
+  const explorerTrigger = page.getByRole('button', { name: 'What counts as county debt?' });
+  expect((await firstCounty.boundingBox())!.y).toBeLessThan((await explorerTrigger.boundingBox())!.y);
   const wording = /Pending bills are each county['’]s trade payables/;
   await expect(page.getByText(wording)).not.toBeVisible();
 

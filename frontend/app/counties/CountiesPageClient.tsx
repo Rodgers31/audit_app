@@ -2159,7 +2159,6 @@ export default function CountyExplorerPage() {
             ))}
           </div>
         </div>
-        <ModelledDataNote budgetSource={filtered.map(c => c.budgetSource)} />
         <div hidden={!desktop && view !== 'list'}>
           <CountyRankingsTable
             counties={filtered}
@@ -2176,6 +2175,7 @@ export default function CountyExplorerPage() {
           />
         </div>
         {!desktop && view === 'map' && renderCountyMap()}
+        <ModelledDataNote budgetSource={filtered.map(c => c.budgetSource)} />
         {!auditRecord && <CountyInsightsPanel counties={filtered} />}
         <details className='audit-panel px-4 py-2'>
           <summary className='min-h-11 cursor-pointer py-3 text-sm font-semibold'>
