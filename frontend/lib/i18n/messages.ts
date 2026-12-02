@@ -731,20 +731,16 @@ export const MESSAGES = {
 
   // Newsletter
   'home.newsletter.title': { en: 'Stay informed', sw: 'Endelea Kufahamu', plain: 'Stay in the loop' },
-  'home.newsletter.subtitle': {
-    en: 'Monthly round-up of what changed in Kenya’s public finances.',
-    sw: 'Muhtasari wa kila mwezi wa mabadiliko katika fedha za umma za Kenya.',
-    plain: 'One email a month. What’s new with Kenya’s money.',
-  },
   'home.newsletter.email_placeholder': { en: 'Your email', sw: 'Barua pepe yako', plain: 'Your email' },
   'home.newsletter.subscribe': { en: 'Subscribe', sw: 'Jiandikishe', plain: 'Sign up' },
   'home.newsletter.body': {
-    en: 'Get a concise weekly summary of new audits, budget changes, and county data — straight to your inbox. No account required.',
-    sw: 'Pata muhtasari wa wiki wa ukaguzi mpya, mabadiliko ya bajeti, na data ya kaunti — moja kwa moja kwenye barua pepe yako. Hakuna akaunti inayohitajika.',
-    plain: 'Get a weekly email with new audits, budget changes, and county news. No sign-up needed.',
+    en: 'Sign up for email updates about audits, budget changes and county data. No account required.',
+    sw: 'Jiandikishe kupokea taarifa kwa barua pepe kuhusu ukaguzi, mabadiliko ya bajeti na data ya kaunti. Huhitaji akaunti.',
+    plain: 'Get email updates about audits, budgets and county data. You do not need an account.',
   },
   'home.newsletter.placeholder': { en: 'your@email.com', sw: 'yako@barua.com', plain: 'your@email.com' },
-  'home.newsletter.subscribed': { en: "You're subscribed! Check your email to confirm.", sw: 'Umejiandikisha! Angalia barua pepe yako kuthibitisha.', plain: 'You’re in! Check your email to confirm.' },
+  'home.newsletter.subscribed': { en: 'You’re subscribed.', sw: 'Umejiandikisha.', plain: 'You’re subscribed.' },
+  'home.newsletter.privacy': { en: 'Privacy policy', sw: 'Sera ya faragha', plain: 'Privacy policy' },
   'home.newsletter.resubscribed': { en: 'Welcome back! Your subscription has been reactivated.', sw: 'Karibu tena! Usajili wako umewashwa tena.', plain: 'Welcome back! You’re subscribed again.' },
   'home.newsletter.already': { en: 'This email is already subscribed to our newsletter.', sw: 'Barua pepe hii tayari imejiandikisha.', plain: 'This email is already signed up.' },
   'home.newsletter.generic_error': { en: 'Something went wrong. Please try again.', sw: 'Hitilafu imetokea. Jaribu tena.', plain: 'Something went wrong. Please try again.' },

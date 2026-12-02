@@ -5,7 +5,6 @@ import { SkeletonCard } from '@/components/ui/Skeleton';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { useNationalBudgetSummary } from '@/lib/react-query/useBudget';
 import { fmtKES } from '@/lib/utils';
-import { motion } from 'framer-motion';
 import { Banknote, TrendingUp } from 'lucide-react';
 import Link from 'next/link';
 
@@ -127,11 +126,7 @@ export default function BudgetSnapshotCard() {
   const maxAmt = sectors.length > 0 ? sectors[0].amount : 1;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-60px' }}
-      transition={{ duration: 0.6, delay: 0.1 }}
+    <div
       className='glass-card overflow-hidden flex flex-col'>
       {/* Header */}
       <div className='bg-gradient-to-r from-gov-sand/60 via-gov-cream/40 to-transparent dark:from-surface-elevated/40 dark:via-surface-base/20 dark:to-transparent px-6 sm:px-8 pt-5 pb-4 border-b border-neutral-border/20'>
@@ -164,7 +159,7 @@ export default function BudgetSnapshotCard() {
               {fmtKES(total)}
             </span>
             {budget.scope_detail && (
-              <p className='mt-1.5 text-[11px] leading-snug text-neutral-muted/75'>
+              <p className='mt-1.5 text-xs leading-snug text-neutral-muted'>
                 {budget.scope_detail}
               </p>
             )}
@@ -213,11 +208,8 @@ export default function BudgetSnapshotCard() {
                   </div>
                 </div>
                 <div className='h-1.5 rounded-full bg-neutral-border/25 overflow-hidden'>
-                  <motion.div
-                    initial={{ width: 0 }}
-                    whileInView={{ width: `${pct}%` }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.7, delay: 0.15 + i * 0.05 }}
+                  <div
+                    style={{ width: `${pct}%` }}
                     className='h-full rounded-full bg-gradient-to-r from-gov-forest to-gov-sage'
                   />
                 </div>
@@ -249,7 +241,7 @@ export default function BudgetSnapshotCard() {
         {/* Restate the denominator at the point of use, because the
             percentages above are the part a reader quotes. */}
         {budget?.total_label && (
-          <p className='text-[11px] leading-snug text-neutral-muted/80 pt-2'>
+          <p className='text-xs leading-snug text-neutral-muted pt-2'>
             Percentages are shares of the {budget.total_label} ({fmtKES(total)}) —
             not of Kenya&apos;s gross budget or of total public spending, both of
             which are larger.
@@ -262,6 +254,6 @@ export default function BudgetSnapshotCard() {
           {t('home.budget.view_full')}
         </Link>
       </div>
-    </motion.div>
+    </div>
   );
 }

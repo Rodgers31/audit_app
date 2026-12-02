@@ -31,7 +31,7 @@ const partialRanking: PendingBillsSummaryResponse = {
   breakdown_by_type: {}, aging_buckets: null,
   aging_buckets_absent_reason: 'loans_table_carries_no_aging_data', trend: [],
   top_counties_by_amount: [
-    { county_id: '1', county_name: 'Mombasa', amount: 12_000_000_000, per_capita: 0, population: 0 },
+    { county_id: '28', county_name: 'Elgeyo Marakwet', amount: 12_000_000_000, per_capita: 0, population: 0 },
   ],
 };
 
@@ -81,6 +81,14 @@ for (const viewport of [
     await section.getByRole('button', { name: 'Counties' }).click();
     await expect(section.getByRole('heading', { name: 'Reported counties by stalled payments' })).toBeVisible();
     await expect(section).toContainText('Ranking covers 46 of 47 counties with reported amounts.');
+    const ranked = section.getByRole('list', { name: 'Reported counties by stalled payments' });
+    await expect(ranked.getByRole('listitem')).toHaveText(/Elgeyo Marakwet.*KES 12\.0B/);
+    const exact = section.getByText('Read exact county amounts', { exact: true });
+    await expect(exact).toBeVisible();
+    const box = await exact.boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+    await exact.press('Enter');
+    await expect(section.getByRole('row', { name: /Elgeyo Marakwet.*KES 12,000,000,000/ })).toBeVisible();
     expect(await section.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
     if (viewport.name === 'narrow mobile') {
       await section.screenshot({ path: testInfo.outputPath('partial-mobile-section.png') });

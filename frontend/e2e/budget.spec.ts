@@ -3,6 +3,8 @@ import { expect, test } from '@playwright/test';
 test('budget page filter toggles and chart renders', async ({ page }) => {
   await page.goto('/budget');
   await expect(page.getByRole('heading', { name: 'KES 180B approved for FY 2025/26' })).toBeVisible();
+  const attribution = page.getByText(/^Data: National Treasury Budget Policy Statement/);
+  await expect(attribution).toHaveCSS('opacity', '1');
   await expect(page.getByText('Spending & net lending KES 150B', { exact: true })).toBeVisible();
   await expect(page.getByText('Tax revenue', { exact: true }).first().locator('..')).toContainText('80B');
   await expect(page.getByRole('button', { name: 'Explore Where it goes', exact: true })).toBeVisible();

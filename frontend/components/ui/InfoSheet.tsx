@@ -1,10 +1,11 @@
 'use client';
 
-import { useId, useRef, type PointerEvent, type ReactNode } from 'react';
+import { useId, useRef, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { X } from 'lucide-react';
 import { useLang } from '@/lib/i18n/LangProvider';
 
 type SheetTrigger = {
+  ref: RefObject<HTMLButtonElement | null>;
   onClick: () => void;
   'aria-haspopup': 'dialog';
   'aria-controls': string;
@@ -18,7 +19,16 @@ export default function InfoSheet({ title, children, trigger }: {
   const { t } = useLang();
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
   const gestureStart = useRef<number | null>(null);
+
+  function open() {
+    const sheet = dialog.current;
+    if (!sheet || sheet.open) return;
+    // A touch tap does not always focus a button before opening a dialog.
+    opener.current?.focus({ preventScroll: true });
+    sheet.showModal();
+  }
 
   function endGesture(event: PointerEvent<HTMLElement>) {
     if (gestureStart.current != null && event.clientY - gestureStart.current > 72) {
@@ -29,12 +39,15 @@ export default function InfoSheet({ title, children, trigger }: {
 
   return (
     <>
-      {trigger({ onClick: () => dialog.current?.showModal(), 'aria-haspopup': 'dialog', 'aria-controls': id })}
+      {trigger({ ref: opener, onClick: open, 'aria-haspopup': 'dialog', 'aria-controls': id })}
       <dialog
         ref={dialog}
         id={id}
         aria-labelledby={`${id}-heading`}
         className='audit-sheet fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t border border-neutral-border bg-surface-base p-0 text-neutral-text shadow-elevated md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[min(30rem,95vw)] md:rounded-none'
+        onClose={event => {
+          if (!event.currentTarget.open) opener.current?.focus({ preventScroll: true });
+        }}
         onClick={(event) => {
           if (event.target !== event.currentTarget) return;
           const rect = event.currentTarget.getBoundingClientRect();
