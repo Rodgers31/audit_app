@@ -1,5 +1,7 @@
 'use client';
 
+import { correctionsUiEnabled } from '@/lib/api/corrections';
+import { correctionsHref } from '@/lib/corrections/contracts';
 import { evidenceUrl } from '@/lib/evidence/qualification';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { fmtKES } from '@/lib/utils';
@@ -24,7 +26,11 @@ const actions = [
   { title: 'readAudit', label: 'choose', href: '/counties' },
   { title: 'budgetMeeting', label: 'article', href: '/learn?article=201#constitution-book' },
   { title: 'askMca', label: 'findings', href: '/audits' },
-  { title: 'correct', label: 'email', href: 'mailto:auditgava@gmail.com' },
+  {
+    title: 'correct',
+    label: correctionsUiEnabled ? 'corrections' : 'email',
+    href: correctionsUiEnabled ? correctionsHref('/learn/why-it-matters') : 'mailto:auditgava@gmail.com',
+  },
 ] as const;
 
 function sourceLink(observation?: CountyServiceObservation) {

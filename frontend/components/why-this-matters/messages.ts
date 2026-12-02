@@ -33,5 +33,6 @@ export const whyMoneyMatters = {
   },
   findings: { en: 'Find an audit finding', sw: 'Tafuta hoja ya ukaguzi', plain: 'See audit findings' },
   correct: { en: 'Tell us about an error', sw: 'Tuambie kuhusu kosa', plain: 'Tell us about an error' },
+  corrections: { en: 'Corrections', sw: 'Masahihisho', plain: 'Corrections' },
   email: { en: 'Email AuditGava', sw: 'Tuma barua pepe kwa AuditGava', plain: 'Email AuditGava' },
 } as const;

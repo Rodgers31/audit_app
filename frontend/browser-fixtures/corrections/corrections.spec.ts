@@ -186,6 +186,14 @@ test('the About contact section opens intake with the page prefilled', async ({ 
   await expect(page.getByRole('textbox', { name: 'Page URL' })).toHaveValue('/about');
 });
 
+test('the Learn correction action links to intake with the guide prefilled', async ({ page }) => {
+  await bind(page);
+  await page.goto('/learn/why-it-matters');
+  const actions = page.getByRole('region', { name: 'What you can do' });
+  await actions.getByRole('link', { name: 'Tell us about an error Corrections' }).click();
+  await expect(page.getByRole('textbox', { name: 'Page URL' })).toHaveValue('/learn/why-it-matters');
+});
+
 test('anonymous and non-admin visitors cannot mount the private queue', async ({ page, context }) => {
   let calls = 0;
   await bind(page);
