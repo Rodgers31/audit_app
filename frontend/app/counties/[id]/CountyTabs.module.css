@@ -82,7 +82,8 @@
   }
 
   .rail {
-    display: block;
+    display: flex;
+    flex-direction: column;
     grid-area: 1 / 1;
     position: sticky;
     top: var(--county-tab-offset);
@@ -97,7 +98,11 @@
   }
 
   .rail .header {
+    min-height: 0;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
     padding-bottom: 0;
+    scroll-padding-block: 4px;
   }
 
   .rail .header h1 {
@@ -199,6 +204,7 @@
 
   .sticky {
     position: static;
+    flex: none;
     background: transparent;
   }
 

@@ -84,10 +84,12 @@ test('uses a qualified spending value only for the active fiscal period', async 
   const pin = yourCounty(page);
   await expect(pin).toContainText('76% spent');
   await expect(pin).toHaveAttribute('href', '/counties/baringo?fy=FY2024%2F25');
-  await expect(pin).not.toContainText(/audit record|qualified/i);
+  await expect(pin).toContainText('Audit record A (FY2025/26 9M)');
+  await expect(pin).not.toContainText(/qualified/i);
   await yearPicker(page).selectOption('FY2025/26 9M');
   await expect(pin).toHaveAttribute('href', '/counties/baringo?fy=FY2025%2F26%209M');
   await expect(pin).not.toContainText(/spent/i);
+  await expect(pin).toContainText('Audit record A (FY2025/26 9M)');
 });
 
 test('blocked browser storage leaves search and county detail available without a pin', async ({ page }) => {
