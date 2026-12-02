@@ -1,6 +1,7 @@
 'use client';
 
 import DataFreshnessBadge from '@/components/DataFreshnessBadge';
+import ConstitutionLinks from '@/components/learn/constitution/ConstitutionLinks';
 import InfoSheet from '@/components/ui/InfoSheet';
 import AuditFindingsDesktop from './AuditFindingsDesktop';
 import AuditRecurringFindings from './AuditRecurringFindings';
@@ -403,6 +404,7 @@ export default function AuditFindingsPage({ countyId }: { countyId?: number } = 
 
       {/* Data freshness badge */}
       <DataFreshnessBadge sources="OAG" className="mt-6 justify-center" />
+      <ConstitutionLinks articles={[229]} />
     </PageShell>
   );
 }

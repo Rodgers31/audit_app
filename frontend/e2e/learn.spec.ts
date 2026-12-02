@@ -39,6 +39,30 @@ test('a glossary reference opens its exact Constitution article', async ({ page 
     .getByRole('heading', { name: 'Public debt', exact: true })).toBeVisible();
 });
 
+test('a Constitution glossary phrase opens the shared definition and restores focus', async ({ page }) => {
+  await page.goto('/learn?article=214');
+  const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });
+  await reader.getByText('Official text', { exact: true }).click();
+  const term = reader.getByRole('button', { name: 'public debt', exact: true });
+  await term.press('Enter');
+  const sheet = page.getByRole('dialog', { name: 'National Debt' });
+  await expect(sheet.getByText('Money the state has borrowed and must pay back with interest.')).toBeVisible();
+  await expect(sheet.getByRole('link', { name: 'Open the glossary' })).toHaveAttribute('href', '/learn/glossary#term-debt');
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  await expect(term).toBeFocused();
+});
+
+test('Budget links the exact Constitution article and the reader links back', async ({ page }) => {
+  await page.goto('/budget');
+  const article = page.getByRole('link', { name: 'Article 201', exact: true });
+  await expect(article).toHaveAttribute('href', '/learn?article=201#constitution-book');
+  await article.click();
+  const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });
+  await expect(reader.getByRole('heading', { name: 'Principles of public finance', exact: true })).toBeVisible();
+  await expect(reader.getByRole('link', { name: 'Budget', exact: true })).toHaveAttribute('href', '/budget');
+});
+
 test('the Article 206 summary explains both the receipts exceptions and approvals', async ({ page }) => {
   await page.goto('/learn?article=206');
   const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });
@@ -285,7 +309,7 @@ test.describe('Learn Page', () => {
 test.describe('Interactive Glossary', () => {
   test('glossary terms are visible', async ({ page }) => {
     await glossary(page);
-    await expect(page.getByText('15 terms across 6 themes', { exact: true })).toBeVisible();
+    await expect(page.getByText('30 terms across 6 themes', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /^National Debt/ })).toBeVisible();
   });
   test('glossary term cards are clickable', async ({ page }) => {
@@ -301,7 +325,7 @@ test.describe('Interactive Glossary', () => {
     await page.getByRole('combobox', { name: 'Category' }).selectOption('accountability');
     await expect(page.getByRole('button', { name: /^Government Audit/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /^National Debt/ })).toHaveCount(0);
-    await expect(page.getByText('4 terms', { exact: true })).toBeVisible();
+    await expect(page.getByText('5 terms', { exact: true })).toBeVisible();
   });
   test('glossary search filters terms', async ({ page }) => {
     await glossary(page);

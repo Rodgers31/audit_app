@@ -1,4 +1,6 @@
 'use client';
+
+import ConstitutionLinks from '@/components/learn/constitution/ConstitutionLinks';
 import DebtGdpContext from './DebtGdpContext';
 import DebtRevenueComparison from './DebtRevenueComparison';
 import PendingBillsAgingPanel from './PendingBillsAgingPanel';
@@ -457,6 +459,7 @@ export default function NationalDebtPage() {
 
       <div className='flex flex-wrap items-center justify-between gap-3'>
         <DataFreshnessBadge sources='CBK/Treasury' variant='inline' />
+        <ConstitutionLinks articles={[214]} />
         <PDFExportButton />
       </div>
 

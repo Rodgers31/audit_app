@@ -3,11 +3,10 @@
 import { Info } from 'lucide-react';
 import Link from 'next/link';
 import InfoSheet from '@/components/ui/InfoSheet';
-import { glossaryTerms } from '@/data/glossaryTerms';
-import { useState, useRef, useEffect, useCallback, useId } from 'react';
+import { glossaryById, glossaryTranslations } from '@/data/glossaryTerms';
+import { useState, useRef, useEffect, useCallback, useId, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useLang } from '@/lib/i18n/LangProvider';
-import type { TranslationKey } from '@/lib/i18n/messages';
 
 /**
  * InfoTip — a small (i) icon that shows a plain-language explanation on hover/tap.
@@ -127,25 +126,6 @@ const GLOSSARY: Record<string, { title: string; body: string }> = {
   },
 };
 
-const TRANSLATED_GLOSSARY: Record<string, { title: TranslationKey; body: TranslationKey }> = {
-  'debt-to-gdp': { title: 'glossary.debt_to_gdp.title', body: 'glossary.debt_to_gdp.body' },
-  'external-debt': { title: 'glossary.external_debt.title', body: 'glossary.external_debt.body' },
-  'domestic-debt': { title: 'glossary.domestic_debt.title', body: 'glossary.domestic_debt.body' },
-  'pending-bills': { title: 'glossary.pending_bills.title', body: 'glossary.pending_bills.body' },
-  'budget-execution': { title: 'glossary.budget_execution.title', body: 'glossary.budget_execution.body' },
-  'audit-clean': { title: 'glossary.audit_clean.title', body: 'glossary.audit_clean.body' },
-  'outstanding': { title: 'glossary.outstanding.title', body: 'glossary.outstanding.body' },
-  'multilateral': { title: 'glossary.multilateral.title', body: 'glossary.multilateral.body' },
-  'bilateral': { title: 'glossary.bilateral.title', body: 'glossary.bilateral.body' },
-  'commercial': { title: 'glossary.commercial.title', body: 'glossary.commercial.body' },
-  'development-spending': { title: 'glossary.development_spending.title', body: 'glossary.development_spending.body' },
-  'recurrent-spending': { title: 'glossary.recurrent_spending.title', body: 'glossary.recurrent_spending.body' },
-
-  'financial-health': {
-    title: 'county.healthmodal.title',
-    body: 'glossary.financial_health.body',
-  },
-};
 
 interface InfoTipProps {
   /** Key from the English or translated glossary above */
@@ -173,10 +153,10 @@ export default function InfoTip({ term, size = 14, className = '' }: InfoTipProp
   const btnRef = useRef<HTMLButtonElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const translatedKeys = Object.prototype.hasOwnProperty.call(TRANSLATED_GLOSSARY, term)
-    ? TRANSLATED_GLOSSARY[term]
+  const translatedKeys = Object.prototype.hasOwnProperty.call(glossaryTranslations, term)
+    ? glossaryTranslations[term]
     : undefined;
-  const termRecord = glossaryTerms.find(record => record.id === term);
+  const termRecord = glossaryById.get(term);
   const entry = translatedKeys
     ? { title: t(translatedKeys.title), body: t(translatedKeys.body) }
     : Object.prototype.hasOwnProperty.call(GLOSSARY, term)
@@ -224,11 +204,17 @@ export default function InfoTip({ term, size = 14, className = '' }: InfoTipProp
   // Unknown terms have no explanation to offer; omit the optional help control.
   if (!entry) return null;
   const label = translatedKeys ? t('glossary.info_label').replace('{title}', () => entry.title) : `What is ${entry.title}?`;
+  const sheetBody = (
+    <>
+      <p className='text-base' lang={translatedKeys ? undefined : 'en'}>{entry.body}</p>
+      {termRecord && <Link href={`/learn/glossary#term-${termRecord.id}`} className='audit-receipt'>{t('foundation.glossary_link')}</Link>}
+    </>
+  );
 
   if (touch) {
     return (
       <span className={`inline-flex align-middle ${className}`}>
-        <InfoSheet title={entry.title} trigger={props => (
+        <InfoSheet inline title={entry.title} trigger={props => (
           <button {...props} type='button' aria-label={label} onClick={event => {
             event.preventDefault();
             event.stopPropagation();
@@ -237,8 +223,7 @@ export default function InfoTip({ term, size = 14, className = '' }: InfoTipProp
             <Info size={24} aria-hidden='true' />
           </button>
         )}>
-          <p className='text-base'>{entry.body}</p>
-          {termRecord && <Link href={`/learn/glossary#term-${termRecord.id}`} className='audit-receipt'>{t('foundation.glossary_link')}</Link>}
+          {sheetBody}
         </InfoSheet>
       </span>
     );
@@ -266,17 +251,30 @@ export default function InfoTip({ term, size = 14, className = '' }: InfoTipProp
     };
   };
 
-  return (
-    <span className={`inline-flex items-center ${className}`}>
+  function desktopButton(control?: {
+    ref: RefObject<HTMLButtonElement | null>;
+    onClick: () => boolean;
+    'aria-haspopup': 'dialog';
+    'aria-controls': string;
+  }) {
+    const { ref, onClick, ...attributes } = control ?? {};
+    return (
       <button
-        ref={btnRef}
+        {...attributes}
+        ref={element => {
+          btnRef.current = element;
+          if (ref) ref.current = element;
+        }}
         type='button'
         aria-label={label}
         aria-describedby={tooltipVisible ? tooltipId : undefined}
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
-          if (open) {
+          if (onClick?.()) {
+            clearClose();
+            setOpen(false);
+          } else if (open) {
             setOpen(false);
           } else {
             show();
@@ -290,6 +288,14 @@ export default function InfoTip({ term, size = 14, className = '' }: InfoTipProp
       >
         <Info size={Math.max(size, 20)} aria-hidden='true' />
       </button>
+    );
+  }
+
+  return (
+    <span className={`inline-flex items-center ${className}`}>
+      {termRecord ? (
+        <InfoSheet inline title={entry.title} trigger={desktopButton}>{sheetBody}</InfoSheet>
+      ) : desktopButton()}
       {tooltipVisible && createPortal(
         <div
           ref={tooltipRef}
@@ -310,4 +316,4 @@ export default function InfoTip({ term, size = 14, className = '' }: InfoTipProp
 }
 
 /** Re-export glossary keys for discoverability */
-export type GlossaryTerm = keyof typeof GLOSSARY | keyof typeof TRANSLATED_GLOSSARY;
+export type GlossaryTerm = keyof typeof GLOSSARY | keyof typeof glossaryTranslations;

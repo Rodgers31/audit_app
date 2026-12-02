@@ -51,6 +51,8 @@ const LEARN_MESSAGES = {
   chapterProgress: { en: '{count} articles left in Chapter {chapter}', sw: 'Vifungu {count} vimebaki katika Sura ya {chapter}', plain: '{count} articles left in Chapter {chapter}' },
   chapterProgressOne: { en: '1 article left in Chapter {chapter}', sw: 'Kifungu 1 kimebaki katika Sura ya {chapter}', plain: '1 article left in Chapter {chapter}' },
   article: { en: 'Art. {number}', sw: 'Kif. {number}', plain: 'Art. {number}' },
+  constitutionArticle: { en: 'Article {number}', sw: 'Ibara ya {number}', plain: 'Article {number}' },
+  lawBehindThis: { en: 'The law behind this', sw: 'Sheria inayohusika', plain: 'What the Constitution says' },
   articleRange: { en: 'Articles {first}–{last}', sw: 'Vifungu {first}–{last}', plain: 'Articles {first}–{last}' },
   backTo: { en: 'Back to Article {number}', sw: 'Rudi kwenye Kifungu cha {number}', plain: 'Back to Article {number}' },
   loading: { en: 'Loading chapter…', sw: 'Inapakia sura…', plain: 'Loading chapter…' },

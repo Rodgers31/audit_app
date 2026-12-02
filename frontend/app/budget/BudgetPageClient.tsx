@@ -24,6 +24,7 @@ import { toRawKES } from '@/lib/utils';
 import DataFreshnessBadge from '@/components/DataFreshnessBadge';
 import DataIntegrityBanner from '@/components/DataIntegrityBanner';
 import PageShell from '@/components/layout/PageShell';
+import ConstitutionLinks from '@/components/learn/constitution/ConstitutionLinks';
 import { PageSkeleton } from '@/components/ui/Skeleton';
 import PDFExportButton from '@/components/PDFExportButton';
 import BudgetFlowHero, {
@@ -375,6 +376,7 @@ export default function BudgetSpendingPage() {
       subtitle='How public funds are raised, allocated, and spent — with the audit lens on what actually reached citizens.'>
       {/* Freshness + toolbar */}
       <DataFreshnessBadge sources='COB/Treasury' variant='banner' />
+      <ConstitutionLinks articles={[201]} />
 
       {!overview && !fiscal && (
         <DataIntegrityBanner

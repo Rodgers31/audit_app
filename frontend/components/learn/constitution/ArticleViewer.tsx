@@ -90,7 +90,7 @@ export default function ArticleViewer({
   const [textSize, setTextSize] = useState<TextSize>('articleSizeDefault');
   const proseClass = `${TEXT_SIZES[textSize]} leading-relaxed text-neutral-text`;
   const currentMode = article.summary ? mode : 'official';
-  const proseOptions = { query, queryTerms, onRefClick: onReferenceClick };
+  const proseOptions = { query, queryTerms, onRefClick: onReferenceClick, glossarySeen: new Set<string>() };
   const links = LINKS_BY_ARTICLE[article.number];
 
   useEffect(() => {
