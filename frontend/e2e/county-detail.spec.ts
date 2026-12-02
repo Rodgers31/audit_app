@@ -77,7 +77,7 @@ test.describe('/counties/[id] — hero', () => {
     const kpiLabels = ['Budget', 'Execution', 'Total Debt', 'Pending Bills', 'Audit Issues'];
     for (const label of kpiLabels) {
       await expect(
-        header.getByText(label, { exact: true })
+        header.getByText(label, { exact: true }).filter({ visible: true })
       ).toBeVisible({ timeout: 15_000 });
     }
 

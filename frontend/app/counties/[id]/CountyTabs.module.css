@@ -88,7 +88,8 @@
     position: sticky;
     top: var(--county-tab-offset);
     z-index: 20;
-    max-height: calc(100dvh - var(--county-tab-offset));
+    /* Leave room for the county page's lead-in and back link before the rail sticks. */
+    max-height: calc(100dvh - var(--county-tab-offset) - 104px);
     overflow: auto;
     overscroll-behavior-y: contain;
     border: 1px solid var(--county-line);
