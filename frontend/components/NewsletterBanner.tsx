@@ -3,9 +3,9 @@
 import { subscribeNewsletter } from '@/lib/api/auth';
 import { useLang } from '@/lib/i18n/LangProvider';
 import type { TranslationKey } from '@/lib/i18n/messages';
-import { CheckCircle2, Info, Loader2, Mail, Send } from 'lucide-react';
+import { CheckCircle2, Info } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 type Status =
   | 'idle'
@@ -66,61 +66,50 @@ export default function NewsletterBanner() {
   );
 
   const statusInfo = STATUS_MESSAGES[status];
+  const result = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (statusInfo) result.current?.focus();
+  }, [statusInfo]);
 
   return (
-    <section className='relative overflow-hidden py-10 sm:py-14'>
-      <div className='max-w-xl mx-auto px-6'>
-        <div className='rounded-xl border border-gov-sage/30 bg-gov-forest p-6 text-center sm:p-8'>
-          <div className='w-12 h-12 rounded-2xl bg-gov-sage/20 flex items-center justify-center mx-auto mb-4 border border-gov-sage/30'>
-            <Mail className='w-6 h-6 text-gov-sage' />
-          </div>
-          <h3 className='font-display text-xl sm:text-2xl text-white mb-2'>{t('home.newsletter.title')}</h3>
-          <p className='mb-6 text-sm text-gov-cream'>{t('home.newsletter.body')}</p>
+    <section aria-labelledby='newsletter-title' className='mx-auto w-full max-w-xl px-4 py-4 sm:px-6'>
+      <div className='rounded border border-neutral-border bg-gov-dark p-4 text-gov-cream sm:p-5'>
+        <h2 id='newsletter-title' className='font-display text-audit-heading font-semibold'>
+          {t('home.newsletter.title')}
+        </h2>
+        <p className='mt-1 text-sm'>{t('home.newsletter.body')}</p>
 
-          {statusInfo ? (
-            <p role='status'
-              className={`flex items-center justify-center gap-2 ${statusInfo.color} font-semibold text-sm`}>
-              <statusInfo.icon className='w-5 h-5' />
-              {t(statusInfo.textKey)}
-            </p>
-          ) : (
-            <form onSubmit={handleSubmit} className='flex flex-col sm:flex-row gap-3'>
-              <div className='relative flex-1'>
-                <Mail className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30' />
-                <input
-                  type='email'
-                  aria-label={t('home.newsletter.email_placeholder')}
-                  autoComplete='email'
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={t('home.newsletter.placeholder')}
-                  className='w-full pl-10 pr-4 py-3 rounded-xl bg-white/10 border border-white/15 text-white placeholder:text-white/75 focus:outline-none focus:ring-2 focus:ring-gov-sage/50 transition-all'
-                />
-              </div>
-              <button
-                type='submit'
-                disabled={status === 'submitting'}
-                className='flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gov-cream text-gov-forest font-semibold hover:bg-white active:scale-[0.98] transition-all disabled:opacity-60 shadow-lg whitespace-nowrap'>
-                {status === 'submitting' ? (
-                  <Loader2 className='w-4 h-4 animate-spin' />
-                ) : (
-                  <>
-                    <Send className='w-4 h-4' />
-                    {t('home.newsletter.subscribe')}
-                  </>
-                )}
-              </button>
-            </form>
-          )}
+        {statusInfo ? (
+          <p ref={result} role='status' tabIndex={-1} className={`mt-3 flex items-center gap-2 text-sm font-semibold ${statusInfo.color}`}>
+            <statusInfo.icon className='size-4 shrink-0' aria-hidden='true' />
+            {t(statusInfo.textKey)}
+          </p>
+        ) : (
+          <form onSubmit={handleSubmit} aria-busy={status === 'submitting'}
+            className='mt-3 flex min-w-0 flex-wrap items-start gap-2'>
+            <input
+              type='email'
+              aria-label={t('home.newsletter.email_placeholder')}
+              autoComplete='email'
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder={t('home.newsletter.placeholder')}
+              className='min-h-11 min-w-0 flex-[1_1_8rem] rounded border border-gov-cream/60 bg-gov-dark px-3 text-base text-gov-cream placeholder:text-gov-cream/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
+            />
+            <button type='submit' disabled={status === 'submitting'}
+              className='min-h-11 rounded bg-gov-cream px-3 text-sm font-semibold text-gov-dark hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-70'>
+              {t(status === 'submitting' ? 'home.newsletter.submitting' : 'home.newsletter.subscribe')}
+            </button>
+          </form>
+        )}
 
-          {status === 'error' && errorMsg && (
-            <p role='alert' className='mt-3 text-sm text-red-200'>{errorMsg}</p>
-          )}
-          <Link href='/privacy' className='mt-1 inline-flex min-h-11 items-center text-sm text-gov-cream underline'>
-            {t('home.newsletter.privacy')}
-          </Link>
-        </div>
+        {status === 'error' && errorMsg && (
+          <p role='alert' className='mt-2 text-sm text-red-200'>{errorMsg}</p>
+        )}
+        <Link href='/privacy' className='inline-flex min-h-11 items-center text-sm underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'>
+          {t('home.newsletter.privacy')}
+        </Link>
       </div>
     </section>
   );

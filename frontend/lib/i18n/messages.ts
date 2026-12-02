@@ -730,13 +730,14 @@ export const MESSAGES = {
   'home.learning.visit': { en: 'Visit Learning Hub', sw: 'Tembelea Kituo cha Kujifunza', plain: 'Go to Learning Hub' },
 
   // Newsletter
-  'home.newsletter.title': { en: 'Stay informed', sw: 'Endelea Kufahamu', plain: 'Stay in the loop' },
+  'home.newsletter.title': { en: 'Audit and budget updates by email', sw: 'Taarifa za ukaguzi na bajeti kwa barua pepe', plain: 'Get audit and budget updates by email' },
+  'home.newsletter.submitting': { en: 'Subscribing…', sw: 'Inakuandikisha…', plain: 'Signing up…' },
   'home.newsletter.email_placeholder': { en: 'Your email', sw: 'Barua pepe yako', plain: 'Your email' },
   'home.newsletter.subscribe': { en: 'Subscribe', sw: 'Jiandikishe', plain: 'Sign up' },
   'home.newsletter.body': {
-    en: 'Sign up for email updates about audits, budget changes and county data. No account required.',
-    sw: 'Jiandikishe kupokea taarifa kwa barua pepe kuhusu ukaguzi, mabadiliko ya bajeti na data ya kaunti. Huhitaji akaunti.',
-    plain: 'Get email updates about audits, budgets and county data. You do not need an account.',
+    en: 'No account required.',
+    sw: 'Huhitaji akaunti.',
+    plain: 'You do not need an account.',
   },
   'home.newsletter.placeholder': { en: 'your@email.com', sw: 'yako@barua.com', plain: 'your@email.com' },
   'home.newsletter.subscribed': { en: 'You’re subscribed.', sw: 'Umejiandikisha.', plain: 'You’re subscribed.' },
