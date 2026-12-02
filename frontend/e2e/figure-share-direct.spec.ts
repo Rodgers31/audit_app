@@ -67,6 +67,16 @@ test.describe('Share public figures without leaving the page', () => {
       }));
       await page.clock.setFixedTime(Date.now() + 2 * 60 * 60 * 1_000);
       await page.goto('/budget');
+      // The bundled font may be ready even when a matched local fallback is missing.
+      await page.addStyleTag({ content: `
+        @font-face {
+          font-family: 'Unavailable share image fallback';
+          src: local('Unavailable share image fallback');
+        }
+        dialog figure p:first-child {
+          font-family: var(--font-audit-sans), 'Unavailable share image fallback', system-ui, sans-serif;
+        }
+      ` });
       await expect(page.locator('html')).toHaveClass(device.dark ? /\bdark\b/ : /^(?!.*\bdark\b).*$/);
 
       const gdp = page.getByRole('button', { name: 'Share this figure · GDP', exact: true });
@@ -86,6 +96,8 @@ test.describe('Share public figures without leaving the page', () => {
       await expect(dialog.getByText('KES 12,345,678,000,000', { exact: true })).toBeVisible();
       await expect(dialog.getByRole('link', { name: 'World Bank · 2025', exact: true })).toHaveAttribute('href', syntheticEconomicContext.qualifications.gdp.total_national_gdp.source_url!);
       await downloadPng(page, dialog, device.keyboard, testInfo.outputPath('gdp.png'));
+      await expect.poll(() => page.evaluate(() => Array.from(document.fonts)
+        .find(face => face.family.includes('Unavailable share image fallback'))?.status)).toBe('error');
       await page.keyboard.press('Escape');
       await expect(gdp).toBeFocused();
       await expect(page.getByRole('button', { name: 'Share this figure · Budget / GDP', exact: true })).toHaveCount(0);
