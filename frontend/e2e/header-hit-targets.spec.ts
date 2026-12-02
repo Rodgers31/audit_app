@@ -132,27 +132,28 @@ for (const [lang, choice] of Object.entries(choices)) {
   });
 }
 
-test('wrapped desktop navigation retains keyboard order and control actions', async ({ page }) => {
+test('wrapped desktop navigation retains keyboard order and control actions', async ({ browserName, page }) => {
+  const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
   await page.addInitScript(() => localStorage.setItem('auditgava-lang', 'en'));
   await page.route(/fonts\.(?:googleapis|gstatic)\.com/, (route) => route.abort());
   await page.goto('/learn');
   await useFallbackTextSpacing(page);
   const header = page.locator('header').first();
   await expect(header.getByRole('button', { name: /Switch to .* theme/ })).toBeVisible();
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(tab);
   await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(tab);
   await expect(header.getByRole('link', { name: 'AuditGava', exact: true })).toBeFocused();
   for (const link of await header.getByRole('navigation', { name: 'Primary navigation', exact: true }).getByRole('link').all()) {
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tab);
     await expect(link).toBeFocused();
     await expectOwnedHitTarget(link);
   }
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(tab);
   const chooser = header.locator('summary').first();
   await expect(chooser).toBeFocused();
   await page.keyboard.press('Enter');
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(tab);
   await expect(header.getByRole('radio', { name: 'English', exact: true })).toBeFocused();
   await page.keyboard.press('ArrowRight');
   await expect(header.getByRole('radio', { name: 'Kiswahili', exact: true })).toBeChecked();
@@ -160,13 +161,13 @@ test('wrapped desktop navigation retains keyboard order and control actions', as
   await expect(header.getByRole('radio', { name: 'English', exact: true })).toBeChecked();
   await page.keyboard.press('Escape');
   await expect(chooser).toBeFocused();
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(tab);
   const theme = header.getByRole('button', { name: /Switch to .* theme/ });
   await expect(theme).toBeFocused();
   const before = await theme.getAttribute('aria-label');
   await page.keyboard.press('Enter');
   await expect(theme).not.toHaveAttribute('aria-label', before!);
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(tab);
   await expect(header.getByRole('button', { name: 'Sign in', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Welcome back', exact: true })).toBeVisible();

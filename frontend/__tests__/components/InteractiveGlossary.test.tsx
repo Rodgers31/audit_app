@@ -110,12 +110,12 @@ it('falls back to the dated example when the API fails', async () => {
 });
 
 
-it('indexes the 15 actual terms, keeps search aliases and disables empty letters', () => {
+it('indexes the glossary and data-page terms, keeps search aliases and disables empty letters', () => {
   mockGetCivicFigures.mockResolvedValue({ status: 'success', data_source: 'empty', figures: {} });
   renderGlossary();
-  expect(screen.getByText('15 terms across 6 themes')).toBeInTheDocument();
+  expect(screen.getByText('30 terms across 6 themes')).toBeInTheDocument();
   const search = screen.getByRole('searchbox', { name: 'Search glossary' });
-  expect(search).toHaveAttribute('placeholder', 'Search 15 terms');
+  expect(search).toHaveAttribute('placeholder', 'Search 30 terms');
   expect(screen.getByRole('button', { name: 'Z' })).toBeDisabled();
   fireEvent.click(screen.getByRole('button', { name: 'A' }));
   expect(screen.getByRole('button', { name: 'Absorption rate' })).toBeInTheDocument();
@@ -166,7 +166,8 @@ it('keeps constitutional context separate from the definition source', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Qualified opinion' }));
   expect(screen.getByRole('heading', { name: 'Definition source' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Office of the Auditor-General/ })).toHaveAttribute('href', expect.stringContaining('libraryir.parliament.go.ke'));
-  expect(screen.getByRole('link', { name: 'Audit findings' })).toHaveAttribute('href', '/audits');
+  const qualified = screen.getByRole('button', { name: 'Qualified opinion' }).closest('li');
+  expect(qualified?.querySelector('a[href="/audits"]')).toHaveTextContent('Audit findings');
 });
 
 it('explains who receives and acts on government audit reports', () => {

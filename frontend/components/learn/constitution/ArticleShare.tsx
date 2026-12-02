@@ -72,9 +72,9 @@ export default function ArticleShare({ articleNumber, articleTitle }: {
   }
 
   return (
-    <div className='min-w-0 space-y-2'>
+    <div className='min-w-[90px] grow space-y-2'>
       <InfoSheet title={title} trigger={props => (
-        <button {...props} type='button' className='audit-control gap-2'
+        <button {...props} type='button' className='audit-control w-full justify-center gap-2'
           onClick={event => { void share(event.currentTarget, props.onClick); }}>
           <ArrowUpRight size={16} aria-hidden='true' />
           {learnCopy(lang, 'share')}

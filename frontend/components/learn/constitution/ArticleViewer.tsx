@@ -1,19 +1,28 @@
 'use client';
 
+import InfoSheet from '@/components/ui/InfoSheet';
 import type { ConstitutionArticle } from '@/data/constitution/types';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { learnCopy } from '@/lib/i18n/messages/learn';
-import { ArrowLeft, ArrowRight, ChevronRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronRight, Star } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useId, useRef, type Ref } from 'react';
+import { useEffect, useId, useRef, useState, type Ref } from 'react';
 
 import ArticleShare from './ArticleShare';
 import { highlightSearch, renderProse, type ReferenceTarget } from './prose';
 
 export type ReadingMode = 'plain' | 'official';
+const TEXT_SIZES = {
+  articleSizeDefault: 'text-[15px]',
+  articleSizeLarge: 'text-lg',
+  articleSizeLarger: 'text-xl',
+} as const;
+type TextSize = keyof typeof TEXT_SIZES;
 
 interface ArticleViewerProps {
   article: ConstitutionArticle;
+  saved: boolean;
+  onToggleSave: () => boolean;
   titleRef: Ref<HTMLHeadingElement>;
   query?: string;
   queryTerms?: string[];
@@ -54,6 +63,8 @@ const CONSTITUTION_SOURCE = 'https://new.kenyalaw.org/akn/ke/act/2010/constituti
 
 export default function ArticleViewer({
   article,
+  saved,
+  onToggleSave,
   titleRef,
   query = '',
   queryTerms,
@@ -73,9 +84,13 @@ export default function ArticleViewer({
 }: ArticleViewerProps) {
   const { lang } = useLang();
   const modeId = useId();
+  const sizeId = useId();
   const clauseRef = useRef<HTMLParagraphElement>(null);
+  const [saveFailedArticle, setSaveFailedArticle] = useState<number | null>(null);
+  const [textSize, setTextSize] = useState<TextSize>('articleSizeDefault');
+  const proseClass = `${TEXT_SIZES[textSize]} leading-relaxed text-neutral-text`;
   const currentMode = article.summary ? mode : 'official';
-  const proseOptions = { query, queryTerms, onRefClick: onReferenceClick };
+  const proseOptions = { query, queryTerms, onRefClick: onReferenceClick, glossarySeen: new Set<string>() };
   const links = LINKS_BY_ARTICLE[article.number];
 
   useEffect(() => {
@@ -122,9 +137,9 @@ export default function ArticleViewer({
       </fieldset>
 
       {currentMode === 'plain' && article.summary ? (
-        <p lang='en' className='text-[15px] leading-relaxed text-neutral-text'>{renderProse(article.summary, proseOptions)}</p>
+        <p lang='en' className={proseClass}>{renderProse(article.summary, proseOptions)}</p>
       ) : (
-        <div className='space-y-3 text-[15px] leading-relaxed text-neutral-text'>
+        <div className={`space-y-3 ${proseClass}`}>
           {!article.summary && <p className='text-sm text-neutral-text'>{learnCopy(lang, 'plainUnavailable')}</p>}
           <p className='text-xs text-neutral-muted'>
             {learnCopy(lang, 'transcript')}{' '}
@@ -176,13 +191,42 @@ export default function ArticleViewer({
           <summary className='min-h-11 cursor-pointer py-3 text-sm font-semibold text-gov-sage'>
             {learnCopy(lang, 'why')}
           </summary>
-          <p lang='en' className='text-[15px] leading-relaxed text-neutral-text'>
+          <p lang='en' className={proseClass}>
             {renderProse(article.explanation, proseOptions)}
           </p>
         </details>
       )}
 
-      <ArticleShare key={article.number} articleNumber={article.number} articleTitle={article.title} />
+      <div className='flex flex-wrap items-start gap-2'>
+        <ArticleShare key={article.number} articleNumber={article.number} articleTitle={article.title} />
+        <button
+          type='button'
+          className='audit-control min-w-[90px] grow justify-center gap-2'
+          aria-pressed={saved}
+          onClick={() => setSaveFailedArticle(onToggleSave() ? null : article.number)}>
+          <Star aria-hidden='true' size={16} fill={saved ? 'currentColor' : 'none'} />
+          {learnCopy(lang, 'saveArticle')}
+        </button>
+        <InfoSheet title={learnCopy(lang, 'articleTextSize')} trigger={props => (
+          <button {...props} type='button' className='audit-control min-w-11 justify-center'
+            aria-label={learnCopy(lang, 'articleTextSize')}>
+            Aa
+          </button>
+        )}>
+          <fieldset className='space-y-1'>
+            <legend className='sr-only'>{learnCopy(lang, 'articleTextSize')}</legend>
+            {(Object.keys(TEXT_SIZES) as TextSize[]).map(size => (
+              <label key={size} className='flex min-h-11 cursor-pointer items-center gap-3 text-neutral-text'>
+                <input type='radio' name={sizeId} checked={textSize === size} onChange={() => setTextSize(size)} />
+                <span className={TEXT_SIZES[size]}>{learnCopy(lang, size)}</span>
+              </label>
+            ))}
+          </fieldset>
+        </InfoSheet>
+      </div>
+      <p role='status' className='text-sm text-neutral-text empty:m-0'>
+        {saveFailedArticle === article.number && learnCopy(lang, 'saveArticleFailed')}
+      </p>
 
       <footer className='flex items-center justify-between gap-3 border-t border-neutral-border pt-1 text-sm font-semibold text-gov-sage'>
         {prevArticle != null && (

@@ -520,3 +520,61 @@ test('the loan register refreshes and retries independently of the debt headline
   await expect(page.getByTestId('national-debt-outstanding')).toHaveText('KES 12.00T');
   expect(requests).toEqual(before);
 });
+
+test('a direct loan-register link works while the debt overview is unavailable', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 840 });
+  await page.clock.setFixedTime(Date.now() + 2 * 60 * 60 * 1000);
+  await page.route('**/api/v1/debt/national', route =>
+    route.fulfill({ status: 503, json: { status: 'unavailable' } })
+  );
+  await page.route('**/api/v1/debt/loans', route =>
+    route.fulfill({ json: { loans: loanRows.slice(0, 2), total_loans: 2 } })
+  );
+
+  await page.goto('/debt#loan-register');
+  const register = page.getByRole('region', { name: 'The full loan register' });
+  const title = register.getByRole('heading', { name: 'The full loan register' });
+  await expect(page.getByText('Failed to load debt data')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Retry fetch' })).toBeEnabled();
+  await expect(page.getByTestId('national-debt-outstanding')).toHaveCount(0);
+  await expect(title).toBeInViewport();
+  const cards = register.getByRole('list', { name: 'The full loan register' });
+  await expect(cards.getByText(longLender, { exact: true })).toBeVisible();
+  await expect(cards.getByText('KES 500.0B')).toBeVisible();
+
+  await register.getByRole('button', { name: /Synthetic Central Bank.*Domestic Treasury Bonds/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Where this figure comes from' });
+  await expect(dialog.getByRole('link', { name: 'Observation evidence details' })).toHaveAttribute('href', '/sources/figures/loans/201');
+  await dialog.press('Escape');
+
+  for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 840 });
+    await expect(register).toBeVisible();
+    expect(await register.evaluate(element => element.scrollWidth)).toBe(await register.evaluate(element => element.clientWidth));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+});
+
+test('register data missing from a successful HTTP body is unavailable and can be retried independently', async ({ page }) => {
+  await page.clock.setFixedTime(Date.now() + 2 * 60 * 60 * 1000);
+  let registerRecovered = false;
+  await page.route('**/api/v1/debt/national', route =>
+    route.fulfill({ status: 503, json: { status: 'unavailable' } })
+  );
+  await page.route('**/api/v1/debt/loans', route =>
+    route.fulfill({ json: registerRecovered ? { loans: [] } : { loans: null } })
+  );
+
+  await page.goto('/debt#loan-register');
+  const register = page.getByRole('region', { name: 'The full loan register' });
+  await expect(page.getByText('Failed to load debt data')).toBeVisible();
+  await expect(register.getByRole('alert')).toHaveText('The loan register could not be loaded.');
+  await expect(register.getByRole('searchbox')).toHaveCount(0);
+
+  registerRecovered = true;
+  await register.getByRole('button', { name: 'Try again' }).click();
+  await expect(register.getByText('No loan register records are available.')).toBeVisible();
+  await expect(register.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByText('Failed to load debt data')).toBeVisible();
+  await expect(page.getByTestId('national-debt-outstanding')).toHaveCount(0);
+});

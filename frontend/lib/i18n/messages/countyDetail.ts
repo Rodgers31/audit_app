@@ -81,3 +81,46 @@ export const COUNTY_OVERVIEW_MESSAGES = {
   audit_example: { en: 'Open a cited finding', sw: 'Fungua tokeo lenye rejea', plain: 'Open a cited finding' },
   auditor_general: { en: 'Auditor-General', sw: 'Mkaguzi Mkuu wa Hesabu', plain: 'Auditor-General' },
 } as const;
+
+export const COUNTY_AUDIT_SUMMARY_MESSAGES = {
+  title: { en: 'Published findings at a glance', sw: 'Muhtasari wa matokeo yaliyochapishwa', plain: 'A quick look at published findings' },
+  collection: {
+    en: 'This summary uses the {count} published findings listed here.',
+    sw: 'Muhtasari huu unatumia matokeo {count} yaliyochapishwa na kuorodheshwa hapa.',
+    plain: 'This summary uses the {count} findings listed on this page.',
+  },
+  incompleteCollection: {
+    en: 'The listed findings do not match the reported total. The breakdowns cover the listed findings only.',
+    sw: 'Matokeo yaliyoorodheshwa hayalingani na jumla iliyoripotiwa. Uchanganuzi unahusu matokeo yaliyoorodheshwa pekee.',
+    plain: 'The number of findings listed here differs from the reported total. This summary uses only the list.',
+  },
+  empty: {
+    en: 'No published finding details are available to summarise here.',
+    sw: 'Hakuna maelezo ya matokeo yaliyochapishwa ya kufupisha hapa.',
+    plain: 'No published findings are available to summarise here.',
+  },
+  year: { en: 'Findings by audit year', sw: 'Matokeo kwa mwaka wa ukaguzi', plain: 'Findings by audit year' },
+  offices: { en: 'Which office was audited', sw: 'Ofisi iliyokaguliwa', plain: 'Which office was audited' },
+  executive: { en: 'County Executive', sw: 'Serikali ya kaunti', plain: 'County Executive' },
+  assembly: { en: 'County Assembly', sw: 'Bunge la kaunti', plain: 'County Assembly' },
+  missingYear: {
+    en: 'Cited audit year available for {known} of {total} findings.',
+    sw: 'Mwaka wa ukaguzi wenye chanzo unapatikana kwa matokeo {known} kati ya {total}.',
+    plain: 'For {known} of {total} findings we have an audit year and its source.',
+  },
+  severityBasis: {
+    en: 'Serious, warning and note are AuditGava’s finding categories.',
+    sw: 'Mazito, onyo na taarifa ni makundi ya matokeo yanayotumiwa na AuditGava.',
+    plain: 'AuditGava groups the findings as serious, warning or note.',
+  },
+  missingSeverity: {
+    en: 'Cited severity available for {known} of {total} findings.',
+    sw: 'Uzito wa tatizo wenye chanzo unapatikana kwa matokeo {known} kati ya {total}.',
+    plain: 'For {known} of {total} findings we have a severity label and its source.',
+  },
+  missingOffice: {
+    en: 'A cited county office is identified for {known} of {total} findings.',
+    sw: 'Ofisi ya kaunti yenye chanzo imetambuliwa kwa matokeo {known} kati ya {total}.',
+    plain: 'For {known} of {total} findings we have a source that identifies the county office.',
+  },
+} as const;

@@ -48,6 +48,29 @@ it('keeps the sourced partial-period spending and year-end payables separate', (
   expect(screen.getByText('A comparable annual budget share is unavailable.')).toBeVisible();
 });
 
+it('offers the exact county stock with a verified page and withholds caveated or sparse amounts', () => {
+  const citation = {
+    ...base.debt.pending_bills_source,
+    url: 'https://www.cob.go.ke/synthetic-payables.pdf',
+    source_document_id: 5, page: 32,
+  };
+  const fixed = { ...base.debt, pending_bills_source: citation };
+  const { rerender } = render(<OverviewHighlights data={data({ name: 'Baringo', debt: fixed })} />);
+  const share = () => screen.queryByRole('button', { name: 'Share this figure · Unpaid bills' });
+  expect(share()).toBeVisible();
+  expect(screen.getAllByRole('button', { name: /Share this figure/ })).toHaveLength(1);
+
+  for (const overrides of [
+    { pending_bills_notes: [{ code: 'chapter_table_differs' }] },
+    { pending_bills_notes: [{ code: 'assembly_not_printed' }] },
+    { pending_bills_source: { ...citation, page: null } },
+    { pending_bills_source: { ...citation, source_document_id: null } },
+  ]) {
+    rerender(<OverviewHighlights data={data({ name: 'Baringo', debt: { ...fixed, ...overrides } })} />);
+    expect(share()).toBeNull();
+  }
+});
+
 it('uses only the published compatible bills ratio and safe report links', () => {
   expect(countyOverviewFacts(data({ financial_summary: { pending_bills_ratio: null } })).pendingShare).toBeNull();
   expect(countyOverviewFacts(data({ financial_summary: { pending_bills_ratio: 8.4 } })).pendingShare).toBeNull();

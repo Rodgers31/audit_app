@@ -17,7 +17,7 @@ export default function FiscalMeasureDisclosure({ qualifications, absentReasons,
   if (!qualifications && !absentReasons && !taxObservation) return null;
   return (
     <details className='mt-3 text-xs leading-relaxed text-neutral-muted'>
-      <summary className='cursor-pointer font-medium text-gov-forest dark:text-emerald-100'>
+      <summary className='min-h-11 cursor-pointer py-2 font-medium text-gov-forest dark:text-emerald-100'>
         Sources and withheld figures
       </summary>
       <ul className='mt-2 space-y-2'>

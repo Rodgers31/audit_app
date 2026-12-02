@@ -5,6 +5,7 @@ import StatCard, { type Signal } from '@/components/ui/StatCard';
 import { formatAsAt, pendingBillsAbsenceLine, pendingBillsNoteLines } from '@/lib/counties/pendingBillsNotes';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { COUNTY_OVERVIEW_MESSAGES, COUNTY_TAB_LABELS } from '@/lib/i18n/messages/countyDetail';
+import { pdfShareSource } from '@/lib/sharing/shareQualifiedFigure';
 import type { CountyComprehensive } from '@/types';
 import type { ReactNode } from 'react';
 import { fmtKES } from '../shared';
@@ -81,6 +82,21 @@ export default function OverviewHighlights({ data, onOpenTab }: {
       : percent(spending.rate, spending.annual ? 0 : 1)
     : null;
   const { debt } = data;
+  const pendingCitation = debt.pending_bills_source;
+  const sourcePage = pendingCitation?.page;
+  const sourceId = pendingCitation?.source_document_id;
+  const pendingShareFigure = pending && date && !debt.pending_bills_notes?.length && !debt.pending_bills_absence
+    && pendingCitation?.publisher === 'Controller of Budget' && typeof pendingCitation.table === 'string' && pendingCitation.table.trim()
+    && /^https:\/\/(?:www\.)?cob\.go\.ke\//.test(pending.source.href)
+    && typeof sourceId === 'number' && Number.isSafeInteger(sourceId) && sourceId > 0
+    && typeof sourcePage === 'number' && Number.isSafeInteger(sourcePage) && sourcePage > 0
+    ? {
+        visibility: 'public' as const,
+        metric: `${data.name} · ${copy('pending')}`,
+        value: exactCurrency(pending.amount),
+        source: { publisher: pendingCitation.publisher, period: date, ...pdfShareSource(pending.source.href, sourcePage, lang) },
+      }
+    : null;
   const pendingNotes = pendingBillsNoteLines(debt.pending_bills_notes, t, fmtKES);
   const pendingAbsent = pendingBillsAbsenceLine(debt.pending_bills_absence, lang, t);
   const auditPeriod = findingCounts?.period
@@ -123,6 +139,7 @@ export default function OverviewHighlights({ data, onOpenTab }: {
       <StatCard
         label={copy('pending')}
         value={pending && date ? fmtKES(pending.amount) : null}
+        shareFigure={pendingShareFigure}
         missingReason={copy('pending_missing')}
         comparison={pending && date
           ? pendingShare

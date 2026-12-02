@@ -57,6 +57,7 @@ from services.county_budget import (
 from services.audit_citations import audited_institution, citation_page, extraction_payload, report_page_url
 from services.audit_amounts import audit_amount_for_rows, finite_stored_audit_amount
 from services.audit_derived import derive_federal_headline, derive_unaccounted_cases
+from services.reviewed_questioned_amounts import attach_reviewed_questioned_amounts
 from services.trust_guards import (
     check_budget_sectors,
     check_coverage_staleness,
@@ -5228,8 +5229,9 @@ async def get_audit_statistics():
             by_severity = {(s.value if s else "unknown"): c for s, c in severity_rows}
 
             # Counties with most critical findings
-            top_flagged = (
+            ranked_counties = (
                 db.query(
+                    DBEntity.id,
                     DBEntity.canonical_name,
                     func.count(DBAudit.id).label("finding_count"),
                 )
@@ -5243,8 +5245,17 @@ async def get_audit_statistics():
                 )
                 .group_by(DBEntity.id, DBEntity.canonical_name)
                 .order_by(func.count(DBAudit.id).desc(), DBEntity.id.asc())
-                .limit(5)
                 .all()
+            )
+            # Keep the legacy tie order for existing readers. Equal counts in
+            # the full list are easier to find alphabetically.
+            county_critical_ranking = sorted(
+                ranked_counties,
+                key=lambda row: (
+                    -row.finding_count,
+                    row.canonical_name.removesuffix(" County").casefold(),
+                    row.id,
+                ),
             )
 
             # Recent critical findings (most recent 6)
@@ -5440,7 +5451,15 @@ async def get_audit_statistics():
                 "by_severity": by_severity,
                 "top_flagged_counties": [
                     {"county": name.replace(" County", ""), "critical_count": count}
-                    for name, count in top_flagged
+                    for _entity_id, name, count in ranked_counties[:5]
+                ],
+                "county_critical_ranking": [
+                    {
+                        "entity_id": entity_id,
+                        "county": name.removesuffix(" County"),
+                        "critical_count": count,
+                    }
+                    for entity_id, name, count in county_critical_ranking
                 ],
                 "recent_critical": recent_items,
                 "report_title": "Office of the Auditor General — Institution-wide Audit Findings",
@@ -5456,7 +5475,7 @@ async def get_audit_statistics():
                     scope_detail=(
                         "Findings, severity, finite amount totals and recent critical items "
                         "include all institution types and all countries across all covered fiscal periods. "
-                        "County coverage and top_flagged_counties include eligible Kenyan COUNTY entities only. "
+                        "County coverage and rankings include eligible Kenyan COUNTY entities only. "
                         "Fiscal year identifies the latest covered period; amount coverage is reported separately."
                     ),
                     fiscal_period=latest_period_label,
@@ -7019,8 +7038,21 @@ async def get_county_summary(county_id: str):
 
 
 @app.get("/api/v1/accountability/missing-funds")
+async def get_national_missing_funds(response: Response):
+    if os.getenv("AUDITGAVA_REVIEWED_AMOUNTS_ENABLED") != "true":
+        return await _cached_missing_funds()
+    # Reviewed statements can be withdrawn. Never replay their values from
+    # an older server or browser cache generation.
+    response.headers["Cache-Control"] = "no-store"
+    return await asyncio.to_thread(_read_missing_funds, reviewed=True)
+
+
 @cached(key_prefix="accountability:missing-funds", ttl=600)
-async def get_national_missing_funds():
+async def _cached_missing_funds():
+    return await asyncio.to_thread(_read_missing_funds, reviewed=False)
+
+
+def _read_missing_funds(*, reviewed: bool):
     """Findings the Auditor-General titled "Unaccounted …" or "Loss of Funds".
 
     Derived from extracted OAG findings (issue #233), in the report's own
@@ -7038,8 +7070,9 @@ async def get_national_missing_funds():
     if not DATABASE_AVAILABLE:
         raise HTTPException(status_code=503, detail="Database unavailable")
 
-    with next(get_db()) as db:
+    with contextlib.contextmanager(get_db)() as db:
         derived = derive_unaccounted_cases(db)
+        reviewed_amount_summary = attach_reviewed_questioned_amounts(db, derived["cases"]) if reviewed else None
 
     cases = derived["cases"]
     withheld_by_reason = derived["withheld"]
@@ -7065,6 +7098,7 @@ async def get_national_missing_funds():
         "cases": cases,
         "reason": None if cases else "no_matching_findings",
         "withheld": {"count": withheld_total, "by_reason": withheld_by_reason},
+        **({"reviewed_amount_summary": reviewed_amount_summary} if reviewed_amount_summary is not None else {}),
     }
 
 
@@ -11506,6 +11540,7 @@ def _pending_bills_summary_from_loans(db: Session) -> dict:
             "breakdown_by_type": {},
             "breakdown_by_type_absent_reason": reason,
             "top_counties_by_amount": [],
+            "county_ranking_by_amount": [],
             "aging_buckets": None,
             "aging_observations": aging,
             "aging_buckets_absent_reason": reason,
@@ -11532,9 +11567,9 @@ def _pending_bills_summary_from_loans(db: Session) -> dict:
             }
         county_totals[eid]["amount"] += amount
 
-    top_counties = sorted(
+    county_ranking = sorted(
         county_totals.values(), key=lambda x: x["amount"], reverse=True
-    )[:15]
+    )
 
     # Bill type, inferred from the lender string where the lender string
     # actually says something. Rows it does not are ``unclassified``, not
@@ -11604,7 +11639,8 @@ def _pending_bills_summary_from_loans(db: Session) -> dict:
         "ineligible_total": _split_total("ineligible_pending"),
         "breakdown_by_type": breakdown_by_type,
         "breakdown_by_type_absent_reason": breakdown_by_type_absent_reason,
-        "top_counties_by_amount": top_counties,
+        "top_counties_by_amount": county_ranking[:15],
+        "county_ranking_by_amount": county_ranking,
         # Withheld, not asserted.
         #
         # This was ``{"0-30d": 0, "31-90d": 0, "91-180d": 0, "180d+": total}``:

@@ -1,10 +1,12 @@
 'use client';
 
 import { useLang } from '@/lib/i18n/LangProvider';
+import FigureShareAction, { type ShareableObservation } from '@/components/sharing/FigureShareAction';
 import type { TranslationKey } from '@/lib/i18n/messages';
 import type { Qualifications } from '@/lib/evidence/qualification';
+import type { PublicFigureShareInput } from '@/lib/sharing/figureShare';
 import { ChevronDown } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId, useState, type PointerEvent, type ReactNode } from 'react';
 
 export interface ChartEntry {
   year: string;
@@ -15,11 +17,13 @@ export interface ChartEntry {
   modelled: boolean;
   qualifications?: Qualifications;
   stockMonth?: string | null;
+  stockShare?: PublicFigureShareInput | null;
   gdpYear?: number;
 }
 
 type PlotKey = 'total' | 'gdpRatio';
-type PlotRow = Pick<ChartEntry, 'year' | 'total' | 'gdpRatio' | 'domestic' | 'external' | 'stockMonth' | 'gdpYear'>;
+type PlotRow = Pick<ChartEntry, 'year' | 'total' | 'gdpRatio' | 'domestic' | 'external' | 'stockMonth' | 'stockShare' | 'gdpYear'>;
+type PlotObservation = Pick<PlotRow, 'year' | 'total'> & Partial<Pick<PlotRow, 'gdpRatio'>>;
 type Format = (value: number) => string;
 
 function reportedAmount(row: ChartEntry, field: 'total' | 'external' | 'domestic') {
@@ -30,8 +34,14 @@ function reportedAmount(row: ChartEntry, field: 'total' | 'external' | 'domestic
 }
 
 function timelineYears(data: ChartEntry[]): PlotRow[] {
-  const byYear = new Map(data.filter(row => /^\d{4}$/.test(row.year) && Number(row.year) >= 1900 &&
-    Number(row.year) <= new Date().getUTCFullYear()).map(row => [Number(row.year), row]));
+  const byYear = new Map<number, ChartEntry>();
+  const duplicates = new Set<number>();
+  for (const row of data) {
+    const year = Number(row.year);
+    if (!/^\d{4}$/.test(row.year) || year < 1900 || year > new Date().getUTCFullYear()) continue;
+    if (byYear.has(year)) duplicates.add(year);
+    byYear.set(year, row);
+  }
   const years = Array.from(byYear.keys()).sort((a, b) => a - b);
   if (years.length === 0) return [];
   return Array.from({ length: years[years.length - 1] - years[0] + 1 }, (_, index) => {
@@ -42,6 +52,7 @@ function timelineYears(data: ChartEntry[]): PlotRow[] {
       year: String(year), total,
       gdpRatio: row?.gdpRatio ?? null,
       stockMonth: total != null ? row?.stockMonth : undefined,
+      stockShare: total != null && !row?.modelled && !duplicates.has(year) ? row?.stockShare : null,
       gdpYear: row?.gdpYear,
       external: row ? reportedAmount(row, 'external') : null,
       domestic: row ? reportedAmount(row, 'domestic') : null,
@@ -56,7 +67,7 @@ function scaleTicks(highest: number) {
   return Array.from({ length: Math.ceil(highest / step) + 1 }, (_, index) => index * step);
 }
 
-function plotSegments(rows: PlotRow[], key: PlotKey, ceiling: number) {
+function plotSegments(rows: PlotObservation[], key: PlotKey, ceiling: number) {
   const segments: Array<Array<{ x: number; y: number; index: number }>> = [];
   let segment: (typeof segments)[number] = [];
   for (const [index, row] of Array.from(rows.entries())) {
@@ -77,9 +88,13 @@ function yearX(index: number, length: number) {
   return length === 1 ? 50 : edges + (100 - 2 * edges) * index / (length - 1);
 }
 
-function TimelinePlot({ rows, metric, selected, select, title, empty, format, axisFormat }: {
-  rows: PlotRow[]; metric: PlotKey; selected: number; select: (year: string) => void;
+export function TimelinePlot({ rows, metric, selected, select, title, empty, format, axisFormat, sharing, dates, scrub = false, children }: {
+  rows: PlotObservation[]; metric: PlotKey; selected: number; select: (year: string) => void;
   title: TranslationKey; empty: TranslationKey; format: Format; axisFormat: Format;
+  sharing?: readonly ShareableObservation[];
+  dates?: ReadonlyMap<string, string>;
+  scrub?: boolean;
+  children?: ReactNode;
 }) {
   const { t } = useLang();
   const heading = useId();
@@ -94,28 +109,35 @@ function TimelinePlot({ rows, metric, selected, select, title, empty, format, ax
   const yearMarks = Array.from({ length: markCount }, (_, index) =>
     Math.round(index * (rows.length - 1) / Math.max(1, markCount - 1)));
 
+  const dateLabel = (row: PlotObservation) => dates?.get(row.year) ?? row.year;
+  function selectPoint(event: PointerEvent<HTMLDivElement>) {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const fraction = ((event.clientX - bounds.left) / bounds.width * 100 - 5) / 90;
+    const next = Math.min(rows.length - 1, Math.max(0, Math.round(fraction * (rows.length - 1))));
+    select(rows[next].year);
+  }
+
   return (
-    <figure aria-labelledby={heading} className='min-w-0 space-y-2' data-home-debt-plot={metric}>
+    <figure aria-labelledby={heading} className='min-w-0 space-y-2' data-home-debt-plot={scrub ? undefined : metric}>
       <figcaption id={heading} className='font-display text-xl font-semibold text-neutral-text'>{t(title)}</figcaption>
       {available.length === 0 ? <p className='text-sm text-neutral-muted'>{t(empty)}</p> : <>
         <p className='text-sm text-neutral-muted'>
           {first === last
-            ? t('home.debt.chart_single').replace('{year}', last.year).replace('{value}', format(last[metric]!))
-            : t('home.debt.chart_range').replace('{first_year}', first.year).replace('{first_value}', format(first[metric]!))
-                .replace('{last_year}', last.year).replace('{last_value}', format(last[metric]!))}
+            ? t('home.debt.chart_single').replace('{year}', dateLabel(last)).replace('{value}', format(last[metric]!))
+            : t('home.debt.chart_range').replace('{first_year}', dateLabel(first)).replace('{first_value}', format(first[metric]!))
+                .replace('{last_year}', dateLabel(last)).replace('{last_value}', format(last[metric]!))}
         </p>
-        <div className='grid min-w-0 grid-cols-[4rem_minmax(0,1fr)] pb-2 pt-2' aria-hidden='true'>
+        {children}
+        <div className={`grid min-w-0 pb-2 pt-2 ${scrub ? 'grid-cols-[3rem_minmax(0,1fr)]' : 'grid-cols-[4rem_minmax(0,1fr)]'}`} aria-hidden='true'>
           <div className='relative text-right text-xs tabular-nums text-neutral-muted'>
             {ticks.map(tick => <span key={tick} className='absolute right-2 -translate-y-1/2'
               style={{ top: `${100 - 100 * tick / ceiling}%` }}>{axisFormat(tick)}</span>)}
           </div>
-          <div className={`relative cursor-crosshair border-x border-neutral-border ${metric === 'total' ? 'h-[clamp(8rem,30vw,14rem)]' : 'h-[clamp(6.5rem,22vw,10.5rem)]'}`}
-            data-debt-plot-target onPointerUp={event => {
-              const bounds = event.currentTarget.getBoundingClientRect();
-              const fraction = ((event.clientX - bounds.left) / bounds.width * 100 - 5) / 90;
-              const next = Math.min(rows.length - 1, Math.max(0, Math.round(fraction * (rows.length - 1))));
-              select(rows[next].year);
-            }}>
+          <div className={`relative cursor-crosshair border-x border-neutral-border ${scrub
+            ? 'h-[clamp(10rem,28vw,12.5rem)] touch-pan-y' : metric === 'total'
+            ? 'h-[clamp(8rem,30vw,14rem)]' : 'h-[clamp(6.5rem,22vw,10.5rem)]'}`}
+            data-debt-plot-target onPointerUp={selectPoint}
+            onPointerMove={scrub ? selectPoint : undefined}>
             <svg viewBox='0 0 100 100' preserveAspectRatio='none' className='pointer-events-none absolute inset-0 h-full w-full' focusable='false'>
               {ticks.map(tick => <line key={tick} x1={0} x2={100} y1={100 - 100 * tick / ceiling} y2={100 - 100 * tick / ceiling}
                 vectorEffect='non-scaling-stroke' stroke='rgb(var(--c-neutral-border))' />)}
@@ -142,6 +164,7 @@ function TimelinePlot({ rows, metric, selected, select, title, empty, format, ax
               style={{ left: `${yearX(index, rows.length)}%` }}>{rows[index].year}</span>)}
           </div>
         </div>
+        {sharing && <FigureShareAction label={t(title)} observations={sharing} />}
       </>}
     </figure>
   );
@@ -156,6 +179,8 @@ export default function NationalDebtChart({ data }: { data: ChartEntry[] }) {
   const selected = rows.findIndex(row => row.year === year);
   const selection = selected < 0 ? rows.length - 1 : selected;
   const row = rows[selection];
+  const stockObservations = (selected < 0 ? [...rows].reverse() : [row])
+    .flatMap(({ year, stockShare }) => stockShare ? [{ id: year, figure: stockShare }] : []);
   const numbers = new Intl.NumberFormat(lang === 'sw' ? 'sw-KE' : 'en-KE', { maximumFractionDigits: 2 });
   const ratio: Format = value => `${numbers.format(value)}%`;
   const axisMoney: Format = value => value >= 1000 ? `${numbers.format(value / 1000)}T` : `${numbers.format(value)}B`;
@@ -171,7 +196,7 @@ export default function NationalDebtChart({ data }: { data: ChartEntry[] }) {
   return (
     <div className='min-w-0 space-y-4' data-home-debt-charts>
       <TimelinePlot rows={rows} metric='total' selected={selection} select={selectYear}
-        title='home.debt.chart_nominal' empty='home.debt.chart_no_nominal' format={money} axisFormat={axisMoney} />
+        title='home.debt.chart_nominal' empty='home.debt.chart_no_nominal' format={money} axisFormat={axisMoney} sharing={stockObservations} />
       <TimelinePlot rows={rows} metric='gdpRatio' selected={selection} select={selectYear}
         title='home.debt.chart_gdp' empty='home.debt.chart_no_ratio' format={ratio} axisFormat={ratio} />
       <div className='flex flex-wrap items-center gap-2'>

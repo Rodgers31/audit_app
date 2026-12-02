@@ -193,7 +193,7 @@ export default function BudgetTab({ data }: { data: CountyComprehensive }) {
                       style={{ width: `${Math.min(pctOfTotal, 100)}%` }}
                     />
                   </div>}
-                  <div className='text-[11px] text-gray-400 dark:text-neutral-muted/80 mt-0.5'>
+                  <div className='text-xs text-gray-400 dark:text-neutral-muted/80 mt-0.5'>
                     {pct(pctOfTotal)} {t('county.budget.of_total_debt')}
                   </div>
                 </div>
@@ -327,7 +327,7 @@ export default function BudgetTab({ data }: { data: CountyComprehensive }) {
                 <h4 className='text-xs font-semibold text-gray-500 dark:text-neutral-muted/80 uppercase tracking-wider mb-1.5'>
                   {t('county.budget.pending_aging')}
                 </h4>
-                <p className='text-[11px] leading-snug text-gray-500 dark:text-neutral-muted/80'>
+                <p className='text-xs leading-snug text-gray-500 dark:text-neutral-muted/80'>
                   {agingUnsupportedNote(agingSupport.reason)}
                 </p>
               </div>

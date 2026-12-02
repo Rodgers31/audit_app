@@ -162,7 +162,7 @@ export default function CountyDetailsPanel({ county, className = '' }: CountyDet
             transition={{ duration: 0.55, ease: [0.25, 0.1, 0.25, 1] }}
             className='flex flex-col flex-1 min-h-0'>
             {/* ── Header ── */}
-            <div className='px-4 py-3 border-b border-gray-100 dark:border-neutral-border bg-gradient-to-r from-gov-forest/5 to-transparent dark:from-surface-elevated/40 dark:to-transparent'>
+            <div className='px-4 py-3 border-b border-neutral-border bg-surface-elevated'>
               <div className='flex items-center justify-between'>
                 <div className='flex items-center gap-2'>
                   <div className='w-7 h-7 rounded-lg bg-gov-forest/10 flex items-center justify-center'>
@@ -172,7 +172,7 @@ export default function CountyDetailsPanel({ county, className = '' }: CountyDet
                     <h3 className='text-base font-bold text-gov-dark dark:text-white leading-tight'>
                       {county.name}
                     </h3>
-                    <p className='text-[11px] text-gray-400 dark:text-neutral-muted/80 font-medium'>{t('home.county_panel.county_govt')}</p>
+                    <p className='text-xs font-medium text-neutral-muted'>{t('home.county_panel.county_govt')}</p>
                   </div>
                 </div>
                 <span
@@ -278,7 +278,7 @@ export default function CountyDetailsPanel({ county, className = '' }: CountyDet
               </div>
 
               {/* Per-capita budget */}
-              <div className='flex items-center justify-between text-[11px] px-0.5'>
+              <div className='flex items-center justify-between text-xs px-0.5'>
                 <span className='text-gray-500 dark:text-neutral-muted/80'>{t('home.county_panel.per_capita')}</span>
                 <span className='font-semibold text-gov-dark dark:text-white tabular-nums'>
                   {county.budget_2025 && county.population
@@ -304,11 +304,11 @@ export default function CountyDetailsPanel({ county, className = '' }: CountyDet
 
             {/* ── CTA ── */}
             <div className='px-4 py-3 border-t border-gray-100 dark:border-neutral-border flex-shrink-0'>
-              <Link href={`/counties/${county.name.toLowerCase().replace(/\s+/g, '-')}`}>
-                <button className='w-full py-2 rounded-full bg-gov-forest text-white text-xs font-medium hover:bg-gov-forest/90 transition-colors shadow-sm flex items-center justify-center gap-1.5'>
-                  {t('home.county_panel.explore_name').replace('{name}', county.name)}
-                  <TrendingUp className='w-3 h-3' />
-                </button>
+              <Link
+                href={`/counties/${county.name.toLowerCase().replace(/\s+/g, '-')}`}
+                className='flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full bg-gov-forest px-3 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-gov-forest/90'>
+                {t('home.county_panel.explore_name').replace('{name}', county.name)}
+                <TrendingUp aria-hidden='true' className='size-3' />
               </Link>
             </div>
           </motion.div>
@@ -356,7 +356,7 @@ function StatItem({
         {icon}
       </div>
       <div className='min-w-0'>
-        <span className='text-[11px] text-gray-400 dark:text-neutral-muted/80 font-medium block leading-tight'>{label}</span>
+        <span className='text-xs text-gray-400 dark:text-neutral-muted/80 font-medium block leading-tight'>{label}</span>
         <span
           className={`text-[13px] font-bold tabular-nums leading-tight ${alert ? 'text-gov-copper' : 'text-gov-dark dark:text-white'}`}>
           {value}
@@ -390,7 +390,7 @@ function MiniMetric({
         className={`text-xs font-bold tabular-nums ${alert ? 'text-gov-copper' : 'text-gov-dark dark:text-white'}`}>
         {value}
       </span>
-      {sub && <span className='block text-[11px] text-gray-400 dark:text-neutral-muted/80 mt-0.5'>{sub}</span>}
+      {sub && <span className='block text-xs text-gray-400 dark:text-neutral-muted/80 mt-0.5'>{sub}</span>}
     </div>
   );
 }
@@ -406,7 +406,7 @@ function AuditFindings({ county }: { county: County }) {
       <div className='flex items-center justify-between mb-2'>
         <div className='flex items-center gap-1.5'>
           <FileWarning className='w-3 h-3 text-gray-400 dark:text-neutral-muted/80' />
-          <span className='text-[11px] font-semibold text-gray-600 dark:text-neutral-muted'>{t('home.county_panel.oag_findings')}</span>
+          <span className='text-xs font-semibold text-gray-600 dark:text-neutral-muted'>{t('home.county_panel.oag_findings')}</span>
         </div>
         <span className='text-xs font-bold text-neutral-muted bg-surface-sunken rounded-full px-1.5 py-0.5'>
           {issues.length}
@@ -443,7 +443,7 @@ function AuditFindings({ county }: { county: County }) {
         <div className='flex items-center justify-center mt-1.5'>
           <Link
             href={`/counties/${county.name.toLowerCase().replace(/\s+/g, '-')}`}
-            className='text-[11px] font-medium text-gov-forest dark:text-emerald-100 hover:text-gov-forest/80 dark:text-emerald-100/80 flex items-center gap-1'>
+            className='text-xs font-medium text-gov-forest dark:text-emerald-100 hover:text-gov-forest/80 dark:text-emerald-100/80 flex items-center gap-1'>
             <BookOpen className='w-3 h-3' />
             {t('home.county_panel.view_all_findings').replace('{n}', String(issues.length))}
           </Link>

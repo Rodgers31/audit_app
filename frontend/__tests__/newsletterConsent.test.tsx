@@ -90,7 +90,7 @@ it('does not use the legacy endpoint when the active notice is unavailable', asy
 });
 
 it('preserves the existing signup call shape and links both policies', async () => {
-  const register = jest.fn().mockResolvedValue({});
+  const register = jest.fn().mockResolvedValue({ status: 'signed_in' });
   jest.mocked(useAuth).mockReturnValue({ register } as unknown as ReturnType<typeof useAuth>);
   const onClose = jest.fn();
   render(<AuthModal isOpen onClose={onClose} initialMode='register' />);

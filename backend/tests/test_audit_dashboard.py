@@ -8,11 +8,12 @@ Covers:
   GET /api/v1/audit/findings
 """
 
-from datetime import datetime
+import json
+from datetime import datetime, timezone
 from decimal import Decimal
 
 import pytest
-from models import Audit, Entity, EntityType, FiscalPeriod, Severity
+from models import Audit, DocumentType, Entity, EntityType, Extraction, FiscalPeriod, Severity, SourceDocument
 
 
 @pytest.fixture()
@@ -245,6 +246,92 @@ class TestAuditRecurring:
         assert len(nairobi_fi) == 1
         assert sorted(nairobi_fi[0]["years_appeared"]) == [2022, 2023]
         assert nairobi_fi[0]["total_amount"] == 80_000_000
+        assert nairobi_fi[0]["entity_id"] == seed_audit_dashboard["nairobi"].id
+        assert nairobi_fi[0]["reporting_scopes"] == [{
+            "kind": "county", "years_appeared": [2022, 2023], "sources": [],
+            "source_status": "unavailable", "more_sources": False,
+        }]
+
+    def test_reporting_identity_and_bounded_exact_page_links(
+        self, client, db_session, seed_audit_dashboard, seed_source_doc,
+    ):
+        county = seed_audit_dashboard["nairobi"]
+        national = Entity(
+            country_id=county.country_id, type=EntityType.MINISTRY,
+            canonical_name=county.canonical_name, slug="nairobi-national-body",
+        )
+        report = SourceDocument(
+            id=seed_source_doc.id + 1,
+            country_id=county.country_id, publisher="Office of the Auditor-General",
+            title="Audited report", url="https://example.test/report.pdf#page=99",
+            fetch_date=datetime(2024, 1, 1, tzinfo=timezone.utc), doc_type=DocumentType.AUDIT,
+        )
+        db_session.add_all([national, report])
+        db_session.flush()
+
+        def finding(entity, year, page, *, auditee=None, extraction_page=None,
+                    status="published_report", quarantine_reason=None, string_payload=False,
+                    extraction_document_id=None):
+            payload = {"auditee": auditee} if auditee else {}
+            extraction = Extraction(
+                source_document_id=extraction_document_id or report.id,
+                page_number=extraction_page or page,
+                extracted_json=json.dumps(payload) if string_payload else payload,
+                extractor="test",
+            )
+            db_session.add(extraction)
+            db_session.flush()
+            row = Audit(
+                entity_id=entity.id, period_id=100 if year == 2022 else 101,
+                source_document_id=report.id, extraction_id=extraction.id,
+                finding_text="A recorded procurement finding.",
+                severity=Severity.WARNING, query_type="Exact scope",
+                audit_year=year, page_ref=f"p.{page}", status=status,
+                publishable=True, quarantine_reason=quarantine_reason,
+            )
+            db_session.add(row)
+            return row
+
+        assembly = "County Assembly of Nairobi"
+        finding(county, 2022, 2, auditee=assembly, string_payload=True)
+        for page in [3, 3, 4, 5, 6]:
+            finding(county, 2023, page, auditee=assembly)
+        finding(county, 2023, 7, auditee="Nairobi County Executive", extraction_page=8)
+        finding(county, 2023, 8, auditee="Nairobi County Executive")
+        finding(county, 2023, 9, auditee="County Executive of Mombasa")
+        finding(national, 2022, 10)
+        finding(national, 2023, 11, extraction_document_id=seed_source_doc.id)
+        draft = finding(county, 2023, 12, auditee=assembly, status="draft")
+        held = finding(county, 2023, 13, auditee=assembly, quarantine_reason="review")
+        db_session.commit()
+        response = client.get("/api/v1/audit/recurring")
+        assert response.status_code == 200
+        rows = {
+            row["entity_id"]: row for row in response.json()["recurring_findings"]
+            if row["query_type"] == "Exact scope"
+        }
+        assert set(rows) == {county.id, national.id}
+        assert rows[county.id]["county_name"] == rows[national.id]["entity_name"] == "Nairobi"
+        assert draft.id not in rows[county.id]["finding_ids"]
+        assert held.id not in rows[county.id]["finding_ids"]
+        scopes = {scope["kind"]: scope for scope in rows[county.id]["reporting_scopes"]}
+        assert set(scopes) == {"county_assembly", "county_executive", "county"}
+        assert scopes["county_assembly"]["years_appeared"] == [2022, 2023]
+        assert scopes["county_executive"]["years_appeared"] == [2023]
+        assert scopes["county_assembly"]["more_sources"] is True
+        assert [source["page"] for source in scopes["county_assembly"]["sources"]] == [3, 2, 4, 5]
+        assert scopes["county_executive"]["source_status"] == "partial"
+        assert scopes["county_executive"]["sources"] == [{
+            "document_id": report.id, "title": "Audited report",
+            "publisher": "Office of the Auditor-General", "page": 8,
+            "url": "https://example.test/report.pdf#page=8",
+        }]
+        assert [source["page"] for source in scopes["county"]["sources"]] == [9]
+        national_scopes = rows[national.id]["reporting_scopes"]
+        assert len(national_scopes) == 1
+        assert national_scopes[0]["kind"] == "national"
+        assert national_scopes[0]["source_status"] == "partial"
+        assert [source["page"] for source in national_scopes[0]["sources"]] == [10]
 
 
 # ── Findings List ────────────────────────────────────────────────────────

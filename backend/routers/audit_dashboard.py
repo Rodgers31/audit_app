@@ -13,8 +13,9 @@ import re
 import sys
 from collections import defaultdict
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Literal, Optional
 from unicodedata import normalize
+from urllib.parse import parse_qs, urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -31,6 +32,7 @@ from services.oag_report_sections import canonical_section
 from services.audit_citations import (
     audited_institution,
     extraction_json_type,
+    page_number,
     report_page_url,
     string_extraction_payloads,
 )
@@ -41,7 +43,7 @@ from services.publication_gate import (
 
 try:
     from database import get_db
-    from models import Audit, Country, Entity, EntityType, Extraction, SourceDocument
+    from models import Audit, Country, DocumentType, Entity, EntityType, Extraction, SourceDocument
 
     DATABASE_AVAILABLE = True
 except Exception:
@@ -166,12 +168,35 @@ class AuditTrendsResponse(BaseModel):
     )
 
 
+RecurringScopeKind = Literal["county_assembly", "county_executive", "county", "national", "unclassified"]
+_RECURRING_SOURCE_LIMIT = 4
+
+
+class RecurringSourcePage(BaseModel):
+    document_id: int
+    title: str
+    publisher: str
+    page: int
+    url: str
+
+
+class RecurringReportingScope(BaseModel):
+    kind: RecurringScopeKind
+    years_appeared: List[int]
+    sources: List[RecurringSourcePage]
+    source_status: Literal["available", "partial", "unavailable"]
+    more_sources: bool
+
+
 class RecurringFinding(BaseModel):
     county_name: str
     query_type: str
     years_appeared: List[int]
     total_amount: float
     finding_ids: List[int]
+    entity_id: Optional[int] = None
+    entity_name: Optional[str] = None
+    reporting_scopes: List[RecurringReportingScope] = Field(default_factory=list)
 
 
 class RecurringFindingsResponse(BaseModel):
@@ -604,12 +629,87 @@ async def get_audit_trends(
         raise HTTPException(status_code=500, detail="Database query failed")
 
 
+def _recurring_scope_kind(row, string_payloads) -> RecurringScopeKind:
+    if row.entity_type == EntityType.COUNTY:
+        if row.report_published and row.extraction_id is not None:
+            extracted = string_payloads.get(row.extraction_id, {
+                "entity_name": row.extracted_entity_name,
+                "auditee": row.extracted_auditee,
+                "volume_kind": row.extracted_volume_kind,
+            })
+            institution = audited_institution(
+                extracted,
+                county_name=row.canonical_name,
+                document_meta={"extraction_stats": row.extraction_stats},
+            )
+            if institution:
+                # audited_institution has already checked that this role
+                # belongs to the canonical county and that declarations agree.
+                role = re.search(r"\bcounty\s+(assembly|executive)\b", institution, re.I)
+                if role:
+                    return "county_assembly" if role[1].lower() == "assembly" else "county_executive"
+        return "county"
+    if row.entity_type in (EntityType.NATIONAL, EntityType.MINISTRY):
+        return "national"
+    return "unclassified"
+
+
+def _recurring_source_page(row) -> Optional[RecurringSourcePage]:
+    page = page_number(row.page_ref)
+    if (
+        not row.report_published or row.document_type != DocumentType.AUDIT
+        or page is None or row.extraction_page != page
+        or not row.document_title.strip() or not row.document_publisher.strip()
+    ):
+        return None
+    url = report_page_url(row.document_url, page, clear_stale_page=True)
+    if url is None or parse_qs(urlsplit(url).fragment).get("page") != [str(page)]:
+        return None
+    return RecurringSourcePage(
+        document_id=row.source_document_id, title=row.document_title,
+        publisher=row.document_publisher, page=page, url=url,
+    )
+
+
+def _recurring_reporting_scopes(rows, string_payloads) -> List[RecurringReportingScope]:
+    scopes = defaultdict(list)
+    for row in rows:
+        scopes[_recurring_scope_kind(row, string_payloads)].append(row)
+    results = []
+    for kind, scoped_rows in sorted(scopes.items()):
+        pages = {}
+        first_page_by_year = {}
+        missing = False
+        for row in scoped_rows:
+            receipt = _recurring_source_page(row)
+            if receipt is None:
+                missing = True
+                continue
+            key = (receipt.document_id, receipt.page)
+            pages.setdefault(key, receipt)
+            if row.audit_year is not None:
+                first_page_by_year.setdefault(row.audit_year, key)
+        # Reserve a page per year before adding more pages from a busy report.
+        page_order = dict.fromkeys([*first_page_by_year.values(), *pages])
+        sources = [pages[key] for key in list(page_order)[:_RECURRING_SOURCE_LIMIT]]
+        results.append(RecurringReportingScope(
+            kind=kind,
+            years_appeared=sorted({
+                row.audit_year for row in scoped_rows if row.audit_year is not None
+            }),
+            sources=sources,
+            source_status="unavailable" if not sources else "partial" if missing else "available",
+            more_sources=len(pages) > _RECURRING_SOURCE_LIMIT,
+        ))
+    return results
+
+
 @router.get("/recurring", response_model=RecurringFindingsResponse)
-async def get_recurring_findings(db: Session = Depends(get_db)):
+def get_recurring_findings(db: Session = Depends(get_db)):
     """Return findings flagged as recurring or appearing in 2+ years.
 
-    Optimised: uses JOINs to fetch entity names and SQL aggregation to
-    avoid N+1 per-row entity lookups.
+    Read canonical entity identity and citation columns with the findings,
+    then fold the canonical report sections before classifying recurrence.
     """
     _check_db(db)
     try:
@@ -630,8 +730,7 @@ async def get_recurring_findings(db: Session = Depends(get_db)):
         #     recurrence was missed entirely.
         #
         # So fold to the canonical section BEFORE deciding recurrence, and
-        # merge years, amounts and ids across the variants. One query rather
-        # than the previous 2 + N.
+        # merge years, amounts and ids across the variants.
         rows = (
             db.query(
                 Audit.id,
@@ -640,24 +739,53 @@ async def get_recurring_findings(db: Session = Depends(get_db)):
                 Audit.audit_year,
                 Audit.amount,
                 Audit.follow_up_status,
+                Audit.page_ref,
+                Audit.source_document_id,
+                and_(Audit.publishable.is_(True), Audit.status == "published_report").label("report_published"),
+                Entity.type.label("entity_type"),
+                Entity.canonical_name,
+                SourceDocument.title.label("document_title"),
+                SourceDocument.publisher.label("document_publisher"),
+                SourceDocument.url.label("document_url"),
+                SourceDocument.doc_type.label("document_type"),
+                SourceDocument.meta["extraction_stats"].label("extraction_stats"),
+                Extraction.id.label("extraction_id"),
+                Extraction.page_number.label("extraction_page"),
+                Extraction.extracted_json["entity_name"].label("extracted_entity_name"),
+                Extraction.extracted_json["auditee"].label("extracted_auditee"),
+                Extraction.extracted_json["volume_kind"].label("extracted_volume_kind"),
+                extraction_json_type(
+                    Extraction.extracted_json, db.get_bind().dialect.name,
+                ).label("extraction_payload_type"),
             )
-            .filter(publishable_audit_criterion())
+            .outerjoin(Entity, Audit.entity_id == Entity.id)
+            .join(SourceDocument, Audit.source_document_id == SourceDocument.id)
+            .outerjoin(Extraction, and_(
+                Audit.extraction_id == Extraction.id,
+                Audit.source_document_id == Extraction.source_document_id,
+            ))
+            .filter(
+                publishable_audit_criterion(),
+                Audit.quarantine_reason.is_(None),
+                or_(Audit.status.is_(None), func.lower(Audit.status) != "draft"),
+            )
+            .order_by(Audit.audit_year.is_(None), desc(Audit.audit_year), Audit.id)
             .all()
         )
 
         groups: Dict[tuple, dict] = {}
-        for fid, eid, qt, yr, amt, follow_up in rows:
-            label = canonical_section(qt) or qt or "Unknown"
+        for row in rows:
+            label = canonical_section(row.query_type) or row.query_type or "Unknown"
             g = groups.setdefault(
-                (eid, label),
-                {"years": set(), "amount": 0.0, "ids": [], "flagged": False},
+                (row.entity_id, label),
+                {"years": set(), "amount": 0.0, "rows": [], "flagged": False},
             )
-            if yr is not None:
-                g["years"].add(yr)
-            if amt is not None:
-                g["amount"] += float(amt)
-            g["ids"].append(fid)
-            if follow_up == "Recurring":
+            if row.audit_year is not None:
+                g["years"].add(row.audit_year)
+            if row.amount is not None:
+                g["amount"] += float(row.amount)
+            g["rows"].append(row)
+            if row.follow_up_status == "Recurring":
                 g["flagged"] = True
 
         # A group is recurring if explicitly flagged OR it spans 2+ years.
@@ -671,7 +799,7 @@ async def get_recurring_findings(db: Session = Depends(get_db)):
             # Say which absence this is. The published rows may span one audit
             # year, in which case nothing CAN recur; or several, in which case
             # nothing did. Those are different facts and the count is the same.
-            years = sorted({yr for _, _, _, yr, _, _ in rows if yr is not None})
+            years = sorted({row.audit_year for row in rows if row.audit_year is not None})
             if not rows:
                 reason = (
                     "No audit findings are published, so recurrence cannot be "
@@ -697,28 +825,21 @@ async def get_recurring_findings(db: Session = Depends(get_db)):
                 recurring_findings=[], total=0, absent_reason=reason
             )
 
-        entity_name_map: Dict[int, str] = {}
-        _entity_ids = list({eid for eid, _ in result_map})
-        if _entity_ids:
-            for eid, name in (
-                db.query(Entity.id, Entity.canonical_name)
-                .filter(Entity.id.in_(_entity_ids))
-                .all()
-            ):
-                entity_name_map[eid] = name
-
-        for (eid, label), value in result_map.items():
-            value["county_name"] = entity_name_map.get(eid, "Unknown")
-            value["query_type"] = label
-
+        string_payloads = string_extraction_payloads(
+            db, (row for group in result_map.values() for row in group["rows"]),
+        )
         recurring = []
-        for v in result_map.values():
+        for (entity_id, label), group in result_map.items():
+            name = group["rows"][0].canonical_name
             recurring.append(RecurringFinding(
-                county_name=v["county_name"],
-                query_type=v["query_type"],
-                years_appeared=sorted(v["years"]),
-                total_amount=v["amount"],
-                finding_ids=sorted(set(v["ids"])),
+                county_name=name or "Unknown",
+                query_type=label,
+                years_appeared=sorted(group["years"]),
+                total_amount=group["amount"],
+                finding_ids=sorted(row.id for row in group["rows"]),
+                entity_id=entity_id if name else None,
+                entity_name=name,
+                reporting_scopes=_recurring_reporting_scopes(group["rows"], string_payloads),
             ))
 
         return RecurringFindingsResponse(

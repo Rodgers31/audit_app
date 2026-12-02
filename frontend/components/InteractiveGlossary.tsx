@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  filterTerms, getCategoryCounts, GLOSSARY_CATEGORIES, glossaryTerms,
+  filterTerms, getCategoryCounts, GLOSSARY_CATEGORIES, glossaryById, glossaryTerms, glossaryTranslations,
   type GlossaryCategoryId, type GlossaryExample, type GlossaryTerm,
 } from '@/data/glossaryTerms';
 import { type CivicFigure, type CivicFigureKey, getCivicFigures } from '@/lib/api/civic';
@@ -20,7 +20,7 @@ type CivicFigures = Partial<Record<CivicFigureKey, CivicFigure>>;
 
 const LETTERS = Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
 const sampleOrder = ['pending-bills', 'budget-execution', 'audit-qualified'];
-const byId = new Map(glossaryTerms.map(term => [term.id, term]));
+const byId = glossaryById;
 const counts = getCategoryCounts();
 const availableCategories = GLOSSARY_CATEGORIES.filter(({ id }) => counts[id] > 0);
 const categories = {
@@ -87,8 +87,10 @@ function GlossaryExampleRow({ example, figures }: { example: GlossaryExample; fi
 function GlossaryCard({ term, open, onToggle, figures }: {
   term: GlossaryTerm; open: boolean; onToggle: () => void; figures?: CivicFigures;
 }) {
-  const { lang } = useLang();
+  const { lang, t } = useLang();
   const detail = `term-detail-${term.id}`;
+  const localizedBody = glossaryTranslations[term.id]?.body;
+  const body = localizedBody && lang !== 'en' ? t(localizedBody) : term.longDef;
   return (
     <li id={`term-${term.id}`} className='scroll-mt-20 border-b border-neutral-border'>
       <h2>
@@ -120,13 +122,15 @@ function GlossaryCard({ term, open, onToggle, figures }: {
       <div id={detail} hidden={!open} className='space-y-3 pb-4 text-sm leading-relaxed'>
         {open && (
           <>
-            <p lang='en'>{term.longDef}</p>
-            <div>
-              <h3 className='mb-1 font-semibold'>{learnCopy(lang, 'glossaryExamples')}</h3>
-              <ul className='list-disc space-y-2 pl-5'>
-                {term.examples.map((example, i) => <GlossaryExampleRow key={i} example={example} figures={figures} />)}
-              </ul>
-            </div>
+            {body !== term.shortDef && <p lang={localizedBody ? undefined : 'en'}>{body}</p>}
+            {term.examples.length > 0 && (
+              <div>
+                <h3 className='mb-1 font-semibold'>{learnCopy(lang, 'glossaryExamples')}</h3>
+                <ul className='list-disc space-y-2 pl-5'>
+                  {term.examples.map((example, i) => <GlossaryExampleRow key={i} example={example} figures={figures} />)}
+                </ul>
+              </div>
+            )}
             {term.definitionSource && (
               <div>
                 <h3 className='font-semibold'>{learnCopy(lang, 'glossarySource')}</h3>

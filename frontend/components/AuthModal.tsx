@@ -2,6 +2,7 @@
 
 import { browserConsentFixture, submitConsentDraft } from '@/lib/auth/consent';
 import { useLang } from '@/lib/i18n/LangProvider';
+import { ACCOUNT_MESSAGES as accountCopy } from '@/lib/i18n/messages/account';
 import { consent } from '@/lib/i18n/messages/consent';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -28,6 +29,7 @@ interface AuthModalProps {
 
 export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: AuthModalProps) {
   const { login, resetPassword } = useAuth();
+  const { t } = useLang();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -122,21 +124,16 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
       {mode === 'register' ? (
         <SignupForm onClose={closeDialog} signIn={() => { setMode('login'); setError(''); }} />
       ) : (
-            <div className='min-h-full bg-gradient-to-b from-gov-dark via-gov-forest to-gov-dark p-8 flex flex-col'>
+            <div className='min-h-full bg-gov-dark p-8 flex flex-col'>
               {/* Close */}
               <button
-                onClick={closeDialog} aria-label='Close'
-                className='self-end p-2 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition-colors'>
-                <X className='w-5 h-5' />
+                type='button' onClick={closeDialog} aria-label={t('foundation.close')}
+                className='inline-flex min-h-11 min-w-11 items-center justify-center self-end rounded border border-white/25 text-white transition-colors hover:bg-white/10'>
+                <X className='w-5 h-5' aria-hidden='true' />
               </button>
 
               {/* Header */}
               <div className='mt-8 mb-10'>
-                <div className='w-14 h-14 rounded-2xl bg-gov-sage/30 flex items-center justify-center mb-6 border border-gov-sage/40'>
-                  <span className='text-2xl' suppressHydrationWarning>
-                    🇰🇪
-                  </span>
-                </div>
                 <h2 id='auth-heading' tabIndex={-1} className='text-2xl font-bold text-white'>
                   {mode === 'login'
                     ? 'Welcome back'
@@ -367,7 +364,7 @@ function SignupForm({ onClose, signIn }: { onClose: () => void; signIn: () => vo
   const [agreed, setAgreed] = useState(false);
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [received, setReceived] = useState(false);
+  const [received, setReceived] = useState<'draft_received' | 'confirmation_pending' | null>(null);
   const [error, setError] = useState<'rateLimited' | 'existingAccount' | 'failed' | null>(null);
   const receipt = useRef<HTMLParagraphElement>(null);
   useEffect(() => { if (received) receipt.current?.focus(); }, [received]);
@@ -388,11 +385,13 @@ function SignupForm({ onClose, signIn }: { onClose: () => void; signIn: () => vo
     setError(null);
     try {
       if (fixture) {
-        await submitConsentDraft('signup', email, lang, agreed);
-        if (alive.current) setReceived(true);
+        const result = await submitConsentDraft('signup', email, lang, agreed);
+        if (alive.current) setReceived(result);
       } else {
-        await register(email, String(fields.get('password')), String(fields.get('name') || '') || undefined);
-        if (alive.current) onClose();
+        const result = await register(email, String(fields.get('password')), String(fields.get('name') || '') || undefined);
+        if (!alive.current) return;
+        if (result.status === 'confirmation_pending') setReceived(result.status);
+        else onClose();
       }
     } catch (reason) {
       if (alive.current) {
@@ -450,7 +449,9 @@ function SignupForm({ onClose, signIn }: { onClose: () => void; signIn: () => vo
           {(busy ? consent.sending : consent.signup)[lang]}
         </button>
       </form>}
-      <p ref={receipt} tabIndex={-1} role='status' className='mt-4'>{received && consent.draftReceived[lang]}</p>
+      {received && <p ref={receipt} tabIndex={-1} role='status' className='mt-4'>
+        {received === 'confirmation_pending' ? accountCopy.signupPending[lang] : consent.draftReceived[lang]}
+      </p>}
       <button type='button' onClick={signIn} className='min-h-11 text-sm underline underline-offset-2'>{consent.signIn[lang]}</button>
     </section>
   );

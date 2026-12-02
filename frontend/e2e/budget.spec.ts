@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { fetchBrowserFixture } from './utils/browserFixtureResponse';
 
 test('budget page filter toggles and chart renders', async ({ page }) => {
   await page.goto('/budget');
@@ -14,6 +15,21 @@ test('budget page filter toggles and chart renders', async ({ page }) => {
   await expect(page.getByText('County utilisation is shown for FY2025/26 9M.', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'View county utilisation' }).click();
   await expect(page.getByRole('heading', { name: 'KES 180B approved for FY 2025/26' })).toBeVisible();
+});
+
+test('Budget sources uses the shared receipt sheet and restores keyboard focus', async ({ page }) => {
+  await page.goto('/budget');
+  const sources = page.getByRole('button', { name: 'Data & sources', exact: true });
+  await sources.press('Enter');
+  const sheet = page.getByRole('dialog', { name: 'Data & sources', exact: true });
+  await expect(sheet.getByRole('heading', { name: 'Revenue by Source' })).toBeVisible();
+  await expect(sheet.getByRole('link', { name: 'CoB Annual NG-BIRR Reports' })).toHaveAttribute('href',
+    'https://cob.go.ke/publications/annual-national-government-budget-implementation-review-reports/');
+  const target = await sources.boundingBox();
+  expect(target?.height).toBeGreaterThanOrEqual(44);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  await expect(sources).toBeFocused();
 });
 
 test.describe('Budget segmented flow', () => {
@@ -70,7 +86,7 @@ test('Budget trend cards and Treasury callout fit their content boxes', async ({
   // cache so the fiscal query fetches the longer history below.
   await page.clock.setFixedTime(Date.now() + 2 * 60 * 60 * 1000);
   await page.route('**/api/v1/fiscal/summary', async route => {
-    const response = await route.fetch();
+    const response = await fetchBrowserFixture(() => route.fetch());
     const json = await response.json();
     const older = ([
       ['FY 2019/20', 72, 'Actual'],

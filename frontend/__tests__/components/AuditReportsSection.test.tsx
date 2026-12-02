@@ -203,14 +203,24 @@ describe('AuditReportsSection with published findings', () => {
     // Expand the Treasury finding (it carries extraction provenance).
     // shortMinistry() strips the "The " prefix; the name also appears in
     // the ministries panel, so scope to the findings-list button.
-    fireEvent.click(
-      screen.getByRole('button', { name: /pending accounts payable/i })
-    );
+    const disclosure = screen.getByRole('button', { name: /pending accounts payable/i });
+    const details = document.getElementById(disclosure.getAttribute('aria-controls') ?? '');
+    expect(disclosure).toHaveAttribute('aria-expanded', 'false');
+    expect(details).not.toBeVisible();
+
+    fireEvent.click(disclosure);
+    expect(disclosure).toHaveAttribute('aria-expanded', 'true');
     const link = screen.getByRole('link', { name: /source.*p\.14/i });
+    expect(details).toContainElement(link);
+    expect(disclosure).not.toContainElement(link);
     expect(link).toHaveAttribute(
       'href',
       'https://www.oagkenya.go.ke/wp-content/uploads/2026/05/R.pdf#zoom=100&page=14'
     );
+
+    fireEvent.click(disclosure);
+    expect(disclosure).toHaveAttribute('aria-expanded', 'false');
+    expect(link).not.toBeVisible();
   });
 
   describe('the partial questioned amount', () => {

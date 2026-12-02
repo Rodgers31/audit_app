@@ -10,6 +10,7 @@
  */
 
 import type { CivicFigureKey } from '@/lib/api/civic';
+import { MESSAGES, type TranslationKey } from '@/lib/i18n/messages';
 import {
   AlertTriangle,
   BookOpen,
@@ -74,7 +75,7 @@ export interface GlossaryTerm {
   relatedArticle?: RelatedArticleLink;
   articleContext?: boolean;
   relatedTerms?: string[];
-  seenOn?: Array<{ href: string; label: 'glossaryDebt' | 'glossaryCounties' | 'glossaryMoneyFlow' | 'audits' }>;
+  seenOn?: Array<{ href: string; label: 'glossaryDebt' | 'glossaryCounties' | 'glossaryMoneyFlow' | 'audits' | 'budget' }>;
   definitionSource?: { href: string; label: string };
 }
 
@@ -230,7 +231,7 @@ export const glossaryTerms: GlossaryTerm[] = [
     icon: TrendingUp,
     shortDef: 'Money the state has borrowed and must pay back with interest.',
     longDef:
-      'National (or public) debt is the running total of money government owes — to domestic lenders (holders of T-bills and bonds) and foreign lenders (World Bank, IMF, China Exim, Eurobond investors). Parliament sets the ceiling and the Auditor-General confirms the figure.',
+      'Public debt covers obligations from national government loans and securities, including guarantees. The Constitution charges it to the Consolidated Fund unless Parliament provides for another public fund.',
     examples: [
       {
         figure: 'public_debt',
@@ -424,7 +425,133 @@ export const glossaryTerms: GlossaryTerm[] = [
       label: 'Office of the Auditor-General · County Assemblies 2024/25, volume 2, section 1.5(b)',
     },
   },
+  {
+    id: 'appropriations-in-aid',
+    term: 'Appropriations in aid',
+    abbreviation: 'A-i-A',
+    aliases: ['AIA', 'Gross and net estimates'],
+    category: 'planning',
+    icon: Calculator,
+    shortDef: 'Receipts budgeted to help finance spending for a particular vote.',
+    longDef: 'Treasury budget estimates show gross expenditure, the portion financed through appropriations in aid, and the net amount after subtracting that portion.',
+    examples: [],
+    relatedTerms: ['budget', 'revenue'],
+    seenOn: [{ href: '/budget', label: 'budget' }],
+    definitionSource: {
+      href: 'https://www.treasury.go.ke/sites/default/files/Budget%20Books/Recurrent-Vol.-1.pdf#page=8',
+      label: 'National Treasury · Summary of Recurrent Expenditure',
+    },
+  },
+  {
+    id: 'consolidated-fund-services',
+    term: 'Consolidated Fund Services',
+    abbreviation: 'CFS',
+    category: 'planning',
+    icon: Landmark,
+    shortDef: 'Obligations charged to the Consolidated Fund under the Constitution or law.',
+    longDef: 'Treasury shows Consolidated Fund Services separately from ministry votes. Public debt is one of the items in that schedule.',
+    examples: [],
+    relatedTerms: ['consolidated-fund', 'debt-service'],
+    relatedArticle: { chapter: 12, article: 214, label: 'Article 214 — Public debt' },
+    seenOn: [{ href: '/budget', label: 'budget' }],
+    definitionSource: {
+      href: 'https://www.treasury.go.ke/sites/default/files/Budget%20Books/Recurrent-Vol.-1.pdf#page=8',
+      label: 'National Treasury · Summary of Recurrent Expenditure',
+    },
+  },
+  {
+    id: 'eurobond',
+    term: 'Eurobond',
+    aliases: ['International sovereign bond'],
+    category: 'finance',
+    icon: TrendingUp,
+    shortDef: 'A government bond sold to international investors.',
+    longDef: 'Treasury raises part of the national government’s borrowing through international sovereign bonds. The terms of each issue set the currency and repayment schedule.',
+    examples: [],
+    relatedTerms: ['debt', 'external-debt'],
+    seenOn: [{ href: '/debt', label: 'glossaryDebt' }],
+    definitionSource: {
+      href: 'https://www.treasury.go.ke/directorate-public-debt-management',
+      label: 'National Treasury · Directorate of Public Debt Management',
+    },
+  },
+  {
+    id: 'debt-service',
+    term: 'Debt service',
+    category: 'finance',
+    icon: Calculator,
+    shortDef: 'Payments due on existing borrowing, including interest and principal repayments.',
+    longDef: 'Debt service is measured over a period. Different tables may show interest alone, or separate principal and interest. Check the source before comparing the amounts.',
+    examples: [],
+    relatedTerms: ['debt', 'consolidated-fund-services'],
+    relatedArticle: { chapter: 12, article: 214, label: 'Article 214 — Public debt' },
+    seenOn: [{ href: '/debt', label: 'glossaryDebt' }],
+    definitionSource: {
+      href: 'https://www.treasury.go.ke/wp-content/uploads/2024/11/Annual-Public-Debt-Management-Report-.pdf#page=50',
+      label: 'National Treasury · Annual Public Debt Management Report',
+    },
+  },
 ];
+
+
+/** Terms used by the data pages' glossary controls. The same translated
+ * catalogue supplies their definitions and the visible glossary entries. */
+export const glossaryTranslations: Record<string, { title: TranslationKey; body: TranslationKey }> = {
+  'debt-to-gdp': { title: 'glossary.debt_to_gdp.title', body: 'glossary.debt_to_gdp.body' },
+  'external-debt': { title: 'glossary.external_debt.title', body: 'glossary.external_debt.body' },
+  'domestic-debt': { title: 'glossary.domestic_debt.title', body: 'glossary.domestic_debt.body' },
+  'pending-bills': { title: 'glossary.pending_bills.title', body: 'glossary.pending_bills.body' },
+  'budget-execution': { title: 'glossary.budget_execution.title', body: 'glossary.budget_execution.body' },
+  'audit-clean': { title: 'glossary.audit_clean.title', body: 'glossary.audit_clean.body' },
+  'outstanding': { title: 'glossary.outstanding.title', body: 'glossary.outstanding.body' },
+  'multilateral': { title: 'glossary.multilateral.title', body: 'glossary.multilateral.body' },
+  'bilateral': { title: 'glossary.bilateral.title', body: 'glossary.bilateral.body' },
+  'commercial': { title: 'glossary.commercial.title', body: 'glossary.commercial.body' },
+  'development-spending': { title: 'glossary.development_spending.title', body: 'glossary.development_spending.body' },
+  'recurrent-spending': { title: 'glossary.recurrent_spending.title', body: 'glossary.recurrent_spending.body' },
+
+  'financial-health': {
+    title: 'county.healthmodal.title',
+    body: 'glossary.financial_health.body',
+  },
+};
+
+const tipCategories = new Map<string, GlossaryCategoryId>([
+  ['debt-to-gdp', 'economy'], ['financial-health', 'devolution'],
+  ['audit-clean', 'accountability'], ['budget-execution', 'spending'],
+  ['pending-bills', 'spending'], ['development-spending', 'spending'],
+  ['recurrent-spending', 'spending'],
+]);
+const tipLocations = {
+  debt: { href: '/debt', label: 'glossaryDebt' },
+  counties: { href: '/counties', label: 'glossaryCounties' },
+  flow: { href: '/transparency', label: 'glossaryMoneyFlow' },
+  audits: { href: '/audits', label: 'audits' },
+} as const;
+const locationsByTerm: Record<string, GlossaryTerm['seenOn']> = {
+  'financial-health': [tipLocations.counties],
+  'audit-clean': [tipLocations.counties, tipLocations.audits],
+  'budget-execution': [tipLocations.counties, tipLocations.flow],
+  'pending-bills': [tipLocations.counties, tipLocations.debt],
+  'development-spending': [tipLocations.flow],
+  'recurrent-spending': [tipLocations.flow],
+};
+const glossaryIds = new Set(glossaryTerms.map(term => term.id));
+for (const [id, keys] of Object.entries(glossaryTranslations)) {
+  if (glossaryIds.has(id)) continue;
+  const definition = MESSAGES[keys.body].en;
+  glossaryTerms.push({
+    id,
+    term: MESSAGES[keys.title].en,
+    category: tipCategories.get(id) ?? 'finance',
+    icon: BookOpen,
+    shortDef: definition,
+    longDef: definition,
+    examples: [],
+    seenOn: locationsByTerm[id] ?? [tipLocations.debt],
+  });
+}
+export const glossaryById = new Map(glossaryTerms.map(term => [term.id, term]));
 
 /** Counts per category id, computed once. */
 export function getCategoryCounts(): Record<GlossaryCategoryId | 'all', number> {

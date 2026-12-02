@@ -45,11 +45,14 @@ export async function createPublicFigurePng(figure: PublicFigureShareData, fonts
   const receiptFont = `400 34px ${fonts.body}`;
   const receipt = `${figureSourceText(figure)} · ${SHARE_CARD_SITE}`;
   if (document.fonts) {
-    await Promise.all([
+    // FontFaceSet.load can reject for an unavailable local fallback even when
+    // the bundled face is usable. Let the canvas use the normal CSS fallback.
+    await Promise.allSettled([
       document.fonts.load(metricFont, figure.metric),
       document.fonts.load(preferredValueFont, figure.value),
       document.fonts.load(receiptFont, receipt),
     ]);
+    await document.fonts.ready;
   }
 
   context.font = metricFont;

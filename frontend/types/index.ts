@@ -219,6 +219,8 @@ export interface CountyComprehensive {
       title: string;
       table: string | null;
       url: string | null;
+      source_document_id?: number | null;
+      page?: number | null;
     } | null;
     /** What the report says about the figure, as codes the page words. */
     pending_bills_notes?: Array<{ code: string } & Record<string, unknown>>;

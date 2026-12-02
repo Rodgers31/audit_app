@@ -11,7 +11,8 @@
  * unless the page says otherwise.
  */
 import ExecutionAuditLens, { type ExecutionRow } from '@/components/budget/ExecutionAuditLens';
-import { render, screen } from '@testing-library/react';
+import type { FigureQualification } from '@/lib/evidence/qualification';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
 
 jest.mock('framer-motion', () => ({
@@ -111,4 +112,46 @@ it('says so when the sectors do not add up to the report’s own total', () => {
   expect(screen.getByTestId('execution-coverage')).toHaveTextContent(
     "the sectors sum to KES 2212.41B against the report's ministerial total of KES 2215.18B"
   );
+});
+
+it('offers only the exact verified annual expenditure and revised gross cells', () => {
+  const receipt: FigureQualification = {
+    status: 'verified', reason: 'retained_source_and_observation_matched', source_kind: 'pdf',
+    identity: { entity_id: 1, geography: 'KEN', period: 'FY2025/26', measure: 'actual_spent', unit: 'KES',
+      basis: 'actual', dimensions: { category: 'Health', subcategory: 'Recurrent & Development', line_type: null } },
+    source_document_id: 8, receipt_id: 9, digest: 'a'.repeat(64),
+    publisher: SOURCE.publisher, source_url: SOURCE.url,
+    locator: { page: 268, table: 'Table 4.149', cell: 'Sector Summary / Total / Expenditure' },
+    document_bytes_checked: true, value_checked: true,
+  };
+  const health: ExecutionRow = {
+    ...ROWS[1], qualifications: {
+      actual_spent: receipt,
+      allocated_amount: { ...receipt, identity: { ...receipt.identity, measure: 'allocated_amount' },
+        locator: { ...receipt.locator, cell: 'Sector Summary / Total / Revised Gross' } },
+      execution_rate: { ...receipt, identity: { ...receipt.identity, measure: 'execution_rate', unit: 'percent', basis: 'derived' } },
+    },
+  };
+  const { rerender } = render(<ExecutionAuditLens rows={[ROWS[0], health]} fiscalYear='FY2025/26' source={SOURCE} />);
+  const trigger = screen.getByRole('button', { name: 'Share this figure · Where approved money went unspent' });
+  const sheet = document.getElementById(trigger.getAttribute('aria-controls')!)!;
+  Object.defineProperty(sheet, 'showModal', { value: () => sheet.setAttribute('open', '') });
+  fireEvent.click(trigger);
+  const preview = within(sheet);
+  expect(preview.getAllByRole('option')).toHaveLength(2);
+  expect(preview.getByText('Kenya · Health · Actual expenditure')).toBeVisible();
+  expect(preview.getByText('KES 157,200,000,000')).toBeVisible();
+  expect(preview.getByRole('link', { name: 'Controller of Budget · FY2025/26 · PDF p. 268' }))
+    .toHaveAttribute('href', `${SOURCE.url}#page=268`);
+  fireEvent.change(preview.getByLabelText('Figure to share'), { target: { value: 'Health-allocated_amount' } });
+  expect(preview.getByText('KES 164,920,000,000')).toBeVisible();
+
+  rerender(<ExecutionAuditLens rows={[health]} fiscalYear='FY2024/25' source={SOURCE} />);
+  expect(screen.queryByRole('button', { name: /Share this figure/ })).toBeNull();
+  rerender(<ExecutionAuditLens rows={[{
+    ...health, qualifications: {
+      actual_spent: { ...receipt, locator: { ...receipt.locator, cell: 'Exchequer Issues' } },
+    },
+  }]} fiscalYear='FY2025/26' source={SOURCE} />);
+  expect(screen.queryByRole('button', { name: /Share this figure/ })).toBeNull();
 });

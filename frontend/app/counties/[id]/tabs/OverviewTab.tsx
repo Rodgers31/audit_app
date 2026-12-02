@@ -61,7 +61,7 @@ function OfficialsCard({ data }: { data: CountyComprehensive }) {
             key={r.role}
             title={t(`county.officials.desc.${r.role}` as TranslationKey)}
             className={styles.official}>
-            <div className='text-[11px] uppercase tracking-wider text-gray-500 dark:text-neutral-muted/80 font-semibold'>
+            <div className='text-xs uppercase tracking-wider text-gray-500 dark:text-neutral-muted/80 font-semibold'>
               {t(`county.officials.title.${r.role}` as TranslationKey)}
             </div>
             <div
@@ -72,7 +72,7 @@ function OfficialsCard({ data }: { data: CountyComprehensive }) {
         ))}
       </div>
       {cited.length > 0 && (
-        <p className='text-[11px] text-gray-500 dark:text-neutral-muted/80 mt-3'>
+        <p className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-3'>
           {t('county.officials.source')}:{' '}
           {cited.map(({ role, src: s }, i) => (
             <React.Fragment key={s.source_url}>
@@ -199,7 +199,7 @@ function AdditionalCountyDetails({ data }: { data: CountyComprehensive }) {
                 </span>
               ))}
             </div>
-            <p className='mt-2 text-[11px] text-gray-400 dark:text-neutral-muted/80 italic'>
+            <p className='mt-2 text-xs text-gray-400 dark:text-neutral-muted/80 italic'>
               {economic_profile.major_issues_source
                 ? t('county.overview.challenges_oag_note')
                 : t('county.overview.challenges_generic_note')}

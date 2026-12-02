@@ -12,7 +12,9 @@
  */
 
 import FigureEvidence from '@/components/evidence/FigureEvidence';
+import FigureShareAction from '@/components/sharing/FigureShareAction';
 import { useLang } from '@/lib/i18n/LangProvider';
+import { shareQualifiedFigure } from '@/lib/sharing/shareQualifiedFigure';
 import { fmtKES } from '@/lib/utils';
 import { ChevronDown } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
@@ -64,6 +66,11 @@ interface Props {
   excludes?: ExecutionExcludes | null;
 }
 
+const EXECUTION_SHARE_CELLS = [
+  { measure: 'actual_spent', field: 'spent', column: 'Expenditure', label: 'budget.execution.actual_expenditure' },
+  { measure: 'allocated_amount', field: 'allocated', column: 'Revised Gross', label: 'budget.execution.revised_gross' },
+] as const;
+
 /** Format KSh-billion strings from the API as a currency amount. */
 function fmtBn(bn?: string | null): string | null {
   if (bn == null) return null;
@@ -73,7 +80,7 @@ function fmtBn(bn?: string | null): string | null {
 }
 
 export default function ExecutionAuditLens({ rows, fiscalYear, source, coverage, excludes }: Props) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [expanded, setExpanded] = useState<string | null>(null);
   const detailIdPrefix = useId();
 
@@ -98,20 +105,41 @@ export default function ExecutionAuditLens({ rows, fiscalYear, source, coverage,
   // which is the largest UNSPENT row — those differ whenever a well-funded
   // sector also absorbs well). Using sorted[0] produced >100% widths.
   const maxAlloc = Math.max(...sorted.map((r) => r.allocated), 1);
+  const exactKes = new Intl.NumberFormat(lang === 'sw' ? 'sw-KE' : 'en-KE', { maximumFractionDigits: 2 });
+  const observations = sorted.flatMap(row => EXECUTION_SHARE_CELLS.map(({ measure, field, column, label }) => {
+    const id = `${row.sector}-${measure}`;
+    // The annual budget endpoint verifies this cell against the amount on this row.
+    const q = row.qualifications?.[measure];
+    const entity = q?.identity?.entity_id;
+    const value = row[field];
+    if (!fiscalYear || !q || !Number.isSafeInteger(entity) || !entity || entity < 1
+        || !Number.isFinite(value) || value < 0 || q.source_kind !== 'pdf'
+        || q.publisher !== 'Controller of Budget'
+        || !/^https:\/\/(www\.)?cob\.go\.ke\//i.test(q.source_url ?? '')
+        || q.locator?.cell !== `Sector Summary / Total / ${column}`) return { id, figure: null };
+    return {
+      id,
+      figure: shareQualifiedFigure(q, {
+        measure, entity_id: entity, geography: 'KEN', period: fiscalYear, unit: 'KES', basis: 'actual',
+        dimensions: { category: row.sector, subcategory: 'Recurrent & Development', line_type: null },
+      }, { metric: `Kenya · ${row.sector} · ${t(label)}`, value: `KES ${exactKes.format(value)}` }, lang),
+    };
+  }));
+  const heading = t('budget.execution.heading');
 
   return (
     <section className='min-w-0 sm:rounded-2xl sm:border sm:border-neutral-border/40 sm:bg-surface-base sm:p-7 sm:shadow-surface'>
       <div className='flex items-start justify-between gap-4 flex-wrap mb-5'>
         <div>
-          <div className='text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-muted'>
+          <div className='text-xs font-semibold uppercase tracking-[0.18em] text-neutral-muted'>
             The audit lens · execution{fiscalYear ? ` · ${fiscalYear}` : ''}
           </div>
           <h3 className='font-display text-xl sm:text-[22px] text-gov-dark dark:text-white leading-tight mt-0.5'>
-            Where approved money went unspent
+            {heading}
           </h3>
           <p className='text-[12.5px] text-neutral-muted mt-1 max-w-2xl'>{t('budget.execution.unspent_explanation')}</p>
           {fiscalYear && (
-            <p className='text-[11px] text-neutral-muted mt-1.5 font-medium'>
+            <p className='text-xs text-neutral-muted mt-1.5 font-medium'>
               Actual expenditure against revised gross estimates for the whole of {fiscalYear} —
               the latest full-year report from the Controller of Budget — and may lag the fiscal
               year selected above.
@@ -120,7 +148,7 @@ export default function ExecutionAuditLens({ rows, fiscalYear, source, coverage,
           {/* What the rows cover and what they leave out. Stated, because a
               total over ministries alone reads as the whole budget otherwise. */}
           {(coverage || excludes) && (
-            <p className='text-[11px] text-neutral-muted mt-1 max-w-2xl' data-testid='execution-coverage'>
+            <p className='text-xs text-neutral-muted mt-1 max-w-2xl' data-testid='execution-coverage'>
               {coverage?.sectors_reported != null && coverage?.sectors_expected != null && (
                 <>
                   Ministerial spending, {coverage.sectors_reported} of {coverage.sectors_expected}{' '}
@@ -149,13 +177,13 @@ export default function ExecutionAuditLens({ rows, fiscalYear, source, coverage,
           )}
         </div>
         <div className='rounded-lg border border-neutral-border bg-surface-elevated px-4 py-2 text-right'>
-          <div className='text-[11px] uppercase tracking-wider font-semibold text-neutral-muted'>
+          <div className='text-xs uppercase tracking-wider font-semibold text-neutral-muted'>
             {t(totals.unspent < 0 ? 'budget.execution.total_above' : 'budget.execution.total_unspent')}
           </div>
           <div className={`font-display text-xl leading-tight tabular-nums ${totals.unspent > 0 ? 'text-signal-caution' : 'text-neutral-text'}`}>
             {fmtKES(Math.abs(totals.unspent))}
           </div>
-          <div className='text-[11px] text-neutral-muted leading-tight tabular-nums'>
+          <div className='text-xs text-neutral-muted leading-tight tabular-nums'>
             across {sorted.length} sectors · {totals.rate.toFixed(1)}% overall execution
           </div>
         </div>
@@ -229,7 +257,8 @@ export default function ExecutionAuditLens({ rows, fiscalYear, source, coverage,
         })}
       </div>
 
-      <div className='mt-4 border-t border-neutral-border/30 pt-3 text-xs text-neutral-muted'>
+      <div className='mt-4 flex flex-wrap items-center gap-x-4 border-t border-neutral-border/30 pt-3 text-xs text-neutral-muted'>
+        <FigureShareAction label={heading} observations={observations} />
         <span data-testid='execution-source'>
           Source:{' '}
           {source?.url ? (

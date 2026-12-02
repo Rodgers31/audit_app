@@ -62,8 +62,8 @@ describe('KenyanGovCard — Where the Money Goes', () => {
     const t = text(container);
     expect(t).toMatch(/Of KES 4\.79T spending/);
     // 1,254.2 / 4,785.2 = 26%; recurrent ex-interest 2,284.5 / 4,785.2 = 48%.
-    expect(t).toMatch(/Interest on Debt26%/);
-    expect(t).toMatch(/Recurrent48%/);
+    expect(t).toMatch(/Interest on Debt26% · KES 1\.25T/);
+    expect(t).toMatch(/Recurrent48% · KES 2\.28T/);
     expect(t).not.toMatch(/Other\d/);
   });
 

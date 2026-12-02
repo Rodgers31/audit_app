@@ -164,7 +164,10 @@ describe('Follow the Money presentation contracts', () => {
     render(<TransparencyPage />);
 
     const verdict = screen.getByRole('region', { name: /^Counties spent 60%/ });
-    expect(verdict.nextElementSibling).toBe(screen.getByRole('region', { name: 'County spending' }));
+    const flowSection = verdict.closest('#transparency-flow');
+    const countyComparison = screen.getByRole('region', { name: 'County spending' });
+    expect(flowSection?.lastElementChild).toBe(verdict);
+    expect(flowSection?.nextElementSibling).toBe(countyComparison);
     expect(screen.queryByRole('region', { name: 'At a glance' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'National audit finding amounts' })).not.toBeInTheDocument();
     expect(screen.getAllByText(/Audit amounts are unavailable for FY 2025\/26 9M/)).toHaveLength(1);

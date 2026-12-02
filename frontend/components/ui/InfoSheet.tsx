@@ -1,33 +1,42 @@
 'use client';
 
-import { useId, useRef, type PointerEvent, type ReactNode, type RefObject } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useLang } from '@/lib/i18n/LangProvider';
 
 type SheetTrigger = {
   ref: RefObject<HTMLButtonElement | null>;
-  onClick: () => void;
+  onClick: () => boolean;
   'aria-haspopup': 'dialog';
   'aria-controls': string;
 };
 
-export default function InfoSheet({ title, children, trigger }: {
+export default function InfoSheet({ title, children, trigger, inline = false, onDismiss }: {
   title: string;
   children: ReactNode;
   trigger: (props: SheetTrigger) => ReactNode;
+  inline?: boolean;
+  onDismiss?: () => void;
 }) {
   const { t } = useLang();
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const gestureStart = useRef<number | null>(null);
+  const [portal, setPortal] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (inline) setPortal(document.body);
+  }, [inline]);
 
   function open() {
     const sheet = dialog.current;
-    if (!sheet || sheet.open) return;
+    if (!sheet || typeof sheet.showModal !== 'function') return false;
+    if (sheet.open) return true;
     // A touch tap does not always focus a button before opening a dialog.
     opener.current?.focus({ preventScroll: true });
     sheet.showModal();
+    return true;
   }
 
   function endGesture(event: PointerEvent<HTMLElement>) {
@@ -37,16 +46,16 @@ export default function InfoSheet({ title, children, trigger }: {
     gestureStart.current = null;
   }
 
-  return (
-    <>
-      {trigger({ ref: opener, onClick: open, 'aria-haspopup': 'dialog', 'aria-controls': id })}
+  const sheet = (
       <dialog
         ref={dialog}
         id={id}
         aria-labelledby={`${id}-heading`}
         className='audit-sheet fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t border border-neutral-border bg-surface-base p-0 text-neutral-text shadow-elevated md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[min(30rem,95vw)] md:rounded-none'
         onClose={event => {
-          if (!event.currentTarget.open) opener.current?.focus({ preventScroll: true });
+          if (event.currentTarget.open) return;
+          opener.current?.focus({ preventScroll: true });
+          onDismiss?.();
         }}
         onClick={(event) => {
           if (event.target !== event.currentTarget) return;
@@ -73,6 +82,11 @@ export default function InfoSheet({ title, children, trigger }: {
         </header>
         <div className='min-w-0 space-y-3 break-words px-4 pb-6 pt-4 text-sm leading-relaxed'>{children}</div>
       </dialog>
+  );
+  return (
+    <>
+      {trigger({ ref: opener, onClick: open, 'aria-haspopup': 'dialog', 'aria-controls': id })}
+      {inline ? (portal && createPortal(sheet, portal)) : sheet}
     </>
   );
 }

@@ -31,6 +31,7 @@ it('explains current deletion and backup scope before requesting an explicit con
   fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'DELETE' } });
   fireEvent.click(confirm);
   expect(mockDeleteAccount).toHaveBeenCalledTimes(1);
+  expect(mockDeleteAccount).toHaveBeenCalledWith('synthetic-account');
   completed();
   await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Account deleted'));
 });

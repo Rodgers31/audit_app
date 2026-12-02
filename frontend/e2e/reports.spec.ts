@@ -356,6 +356,7 @@ test('recurring findings group exact institution names and distinguish recorded 
   await page.setViewportSize({ width: 360, height: 800 });
   await page.clock.setFixedTime(new Date(Date.now() + 2 * 60 * 60 * 1000));
   const entry = {
+    entity_id: 41,
     county_name: 'County Assembly of Nairobi',
     query_type: 'Report on the Financial Statements',
     years_appeared: [2025, 2023, 2023],
@@ -365,11 +366,12 @@ test('recurring findings group exact institution names and distinguish recorded 
   const recurring_findings = [
     entry,
     { ...entry, query_type: 'Report on Lawfulness and Effectiveness in the Use of Public Resources', years_appeared: [2022, 2023] },
-    { ...entry, county_name: 'County Executive of Nairobi' },
-    { ...entry, county_name: 'National Research Institute', years_appeared: [2022, 2022] },
-    { ...entry, county_name: 'Public Reading Commission', years_appeared: [] },
+    { ...entry, entity_id: 42, county_name: 'County Executive of Nairobi' },
+    { ...entry, entity_id: 43, county_name: 'National Research Institute', years_appeared: [2022, 2022] },
+    { ...entry, entity_id: 44, county_name: 'Public Reading Commission', years_appeared: [] },
     ...Array.from({ length: 18 }, (_, i) => ({
       ...entry,
+      entity_id: undefined,
       county_name: `Synthetic entity ${String(i + 1).padStart(2, '0')}`,
       query_type: `UnusuallyLongPublishedHeading${'x'.repeat(90)}`,
     })),
@@ -408,6 +410,63 @@ test('recurring findings group exact institution names and distinguish recorded 
   await expect(page.getByRole('heading', { name: 'All findings', exact: true })).toBeInViewport();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
+
+for (const width of [360, 1440]) {
+  test.describe(`recurring report links at ${width}px`, () => {
+    test.use({ viewport: { width, height: 880 }, hasTouch: width === 360 });
+
+    test(`keeps identical entity names separate and opens exact page links at ${width}px`, async ({ page }) => {
+      await page.clock.setFixedTime(new Date(Date.now() + 2 * 60 * 60 * 1000));
+      const entry = {
+        county_name: 'Example public body',
+        entity_name: 'Example public body',
+        query_type: 'Report on the Financial Statements',
+        years_appeared: [2022, 2023],
+        total_amount: 0,
+        finding_ids: [101, 102],
+      };
+      const url = 'https://example.test/reports/assembly.pdf#page=6';
+      const source = { document_id: 7, title: 'Assembly FY2022/23', publisher: 'Auditor-General', page: 6, url };
+      const scope = {
+        years_appeared: [2022, 2023],
+        sources: [],
+        source_status: 'unavailable',
+        more_sources: false,
+      };
+      const recurring_findings = [
+        { ...entry, entity_id: 51, reporting_scopes: [
+          { ...scope, kind: 'county_assembly', sources: [source], source_status: 'partial', more_sources: true },
+          { ...scope, kind: 'county_executive', years_appeared: [2023] },
+        ] },
+        { ...entry, entity_id: 52, reporting_scopes: [{ ...scope, kind: 'national' }] },
+        { ...entry, county_name: 'Legacy only', entity_name: undefined },
+      ];
+      await page.route('**/api/v1/audit/recurring', route => route.fulfill({
+        json: { recurring_findings, total: recurring_findings.length },
+      }));
+      await page.goto('/audits');
+      const region = page.getByRole('region', { name: 'Problems reported in more than one year' });
+      const sameNames = region.getByText('Example public body', { exact: true });
+      await expect(sameNames).toHaveCount(2);
+      await expect(sameNames.locator('..').filter({ hasText: 'County assembly' })).not.toContainText('National body');
+      const executive = region.getByText('County executive', { exact: true }).locator('..');
+      await expect(executive.getByText('2022 No record in this group', { exact: true })).toBeVisible();
+      await expect(executive.getByText('Report page links are unavailable.')).toBeVisible();
+      await expect(region.getByText('Legacy only', { exact: true }).locator('..')).toContainText('Report page links are unavailable.');
+      const disclosure = region.getByText('Selected report pages', { exact: true });
+      expect((await disclosure.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      if (width === 360) await disclosure.tap();
+      else await disclosure.press('Enter');
+      const citation = region.getByRole('link', { name: 'Auditor-General · Assembly FY2022/23 · p. 6' });
+      await expect(citation).toBeVisible();
+      await expect(citation).toHaveAttribute('href', url);
+      expect((await citation.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      await expect(region.getByText('Some records in this group have no available report page link.')).toBeVisible();
+      await expect(region.getByText('More report pages are recorded than shown here.')).toBeVisible();
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    });
+  });
+}
 
 test('recurring findings offer retry and preserve the server’s scope for an empty list', async ({ page }) => {
   await page.clock.setFixedTime(new Date(Date.now() + 2 * 60 * 60 * 1000));

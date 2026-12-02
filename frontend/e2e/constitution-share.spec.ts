@@ -24,9 +24,10 @@ test('copies the active canonical article link and preserves the reader mode and
   const reader = await openReader(page);
   await reader.getByRole('radio', { name: 'Official text' }).press('Space');
   const share = reader.getByRole('button', { name: 'Share', exact: true });
+  const shareStatus = share.locator('..').getByRole('status');
   await share.press('Enter');
   const origin = new URL(page.url()).origin;
-  await expect(reader.getByRole('status')).toHaveText('Link copied');
+  await expect(shareStatus).toHaveText('Link copied');
   expect(copied).toEqual([`${origin}/learn?article=229`]);
   await expect(share).toBeFocused();
   await expect(reader.getByRole('dialog')).toHaveCount(0);
@@ -34,9 +35,9 @@ test('copies the active canonical article link and preserves the reader mode and
   await expect(page).toHaveURL(/article=229&from=budget#constitution-book$/);
 
   await reader.getByRole('button', { name: 'Art. 230', exact: true }).click();
-  await expect(reader.getByRole('status')).toBeEmpty();
+  await expect(shareStatus).toBeEmpty();
   await share.click();
-  await expect(reader.getByRole('status')).toHaveText('Link copied');
+  await expect(shareStatus).toHaveText('Link copied');
   expect(copied.at(-1)).toBe(`${origin}/learn?article=230`);
   await page.goBack();
   await expect(reader.getByRole('heading', { name: 'Auditor-General', exact: true })).toBeVisible();
@@ -61,6 +62,7 @@ test.describe('touch reader sharing', () => {
     });
     const reader = await openReader(page);
     const share = reader.getByRole('button', { name: 'Share', exact: true });
+    const shareStatus = share.locator('..').getByRole('status');
     const expected = {
       title: 'Art. 229 · Auditor-General',
       url: `${new URL(page.url()).origin}/learn?article=229`,
@@ -68,7 +70,7 @@ test.describe('touch reader sharing', () => {
     await share.tap();
     await expect.poll(() => shares).toEqual([expected]);
     await expect(reader.getByRole('dialog')).toHaveCount(0);
-    await expect(reader.getByRole('status')).toBeEmpty();
+    await expect(shareStatus).toBeEmpty();
     await expect(share).toBeFocused();
     await share.tap();
     await expect.poll(() => shares).toEqual([expected, expected]);
