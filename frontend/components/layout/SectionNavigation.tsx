@@ -11,6 +11,7 @@ export default function SectionNavigation({ sections, children }: { sections: re
   const { t } = useLang();
   const overview = useRef<HTMLElement>(null);
   const sheetTarget = useRef<string | null>(null);
+  const landingFrame = useRef(0);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [sticky, setSticky] = useState(false);
   const current = Math.min(currentIndex, Math.max(0, sections.length - 1));
@@ -39,6 +40,8 @@ export default function SectionNavigation({ sections, children }: { sections: re
     };
   }, [sections]);
 
+  useEffect(() => () => window.cancelAnimationFrame(landingFrame.current), []);
+
   if (sections.length === 0) return children;
   const heading = t('foundation.on_this_page');
   const location = t('foundation.section_position').replace('{position}', String(current + 1)).replace('{total}', String(sections.length));
@@ -57,15 +60,20 @@ export default function SectionNavigation({ sections, children }: { sections: re
 
   function navigateToSection(id: string) {
     const page = window.location.pathname + window.location.search;
-    window.requestAnimationFrame(() => {
+    window.cancelAnimationFrame(landingFrame.current);
+    const land = () => {
       if (window.location.pathname + window.location.search !== page) return;
       const target = document.getElementById(id);
       if (!target) return;
-      // Resolve the fragment after any responsive layout change.
       if (window.location.hash !== `#${id}`) window.location.hash = id;
       target.scrollIntoView({ block: 'start', behavior: 'instant' });
       if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
       target.focus({ preventScroll: true });
+    };
+    // Let the media-query layout paint before jumping on a resize and click
+    // delivered together. The first frame can still have the old geometry.
+    landingFrame.current = window.requestAnimationFrame(() => {
+      landingFrame.current = window.requestAnimationFrame(land);
     });
   }
 
