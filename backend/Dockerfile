@@ -22,7 +22,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Copy requirements and install Python dependencies
 COPY requirements.txt security-constraints.txt ./
 RUN python -m pip install --no-cache-dir --upgrade "pip==26.2.2" \
-    && python -m pip install --no-cache-dir -r requirements.txt
+    && python -m pip install --no-cache-dir -r requirements.txt 'sentry-sdk[fastapi]==2.75.0'
 
 # Copy application code
 COPY . .

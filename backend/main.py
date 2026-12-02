@@ -1792,6 +1792,7 @@ app = FastAPI(
 
 # Install the accepted privacy policy before middleware/request capture. A DSN
 # alone leaves monitoring dormant; server enablement requires an explicit opt-in.
+from sentry_sdk import capture_exception
 from monitoring.startup import install_sentry
 
 install_sentry(app, settings)
@@ -2115,7 +2116,7 @@ async def log_requests(request: Request, call_next):
         return response
     except Exception as exc:
         process_time = time.perf_counter() - start_time
-        logger.error(
+        logging.getLogger("auditgava.http_completion").error(
             "%s",
             json.dumps(
                 {
@@ -2327,6 +2328,17 @@ async def health() -> JSONResponse:
     return JSONResponse(
         {"status": "ok", "timestamp": datetime.datetime.now().isoformat()}
     )
+
+
+@app.get("/health/db", response_class=Response, responses={503: {"description": "Database unavailable"}})
+@app.head("/health/db", response_class=Response)
+def health_db(db: Session = Depends(get_db)) -> Response:
+    """Probe the serving pool without querying application data or upstreams."""
+    try:
+        db.execute(text("SELECT 1")).scalar_one()
+    except SQLAlchemyError:
+        return Response(status_code=503, headers={"Cache-Control": "no-store"})
+    return Response(status_code=200, headers={"Cache-Control": "no-store"})
 
 
 @app.api_route("/health/live", methods=["GET", "HEAD"])
@@ -13101,8 +13113,9 @@ async def dashboard_debt_mix():
                                 unit="percentage", entity_scope="national"
                             ),
                         }
-        except Exception as e:
-            logging.error(f"DB debt-mix query failed: {e}")
+        except Exception as exc:
+            capture_exception(exc, tags={"failure_code": "debt_mix_read"})
+            logger.warning("DB debt-mix query failed (%s)", type(exc).__name__)
             _db_unreachable = True
 
     # Absent is not zero — see /api/v1/debt/national. A 0/0 external/domestic
@@ -13178,8 +13191,9 @@ async def dashboard_fiscal_outturns():
                                 unit="billion_kes", entity_scope="national"
                             ),
                         }
-        except Exception as e:
-            logging.error(f"DB fiscal outturns failed: {e}")
+        except Exception as exc:
+            capture_exception(exc, tags={"failure_code": "fiscal_outturns_read"})
+            logger.warning("DB fiscal outturns query failed (%s)", type(exc).__name__)
 
     # Fallback from ETL manifest
     manifest = _read_etl_manifest()

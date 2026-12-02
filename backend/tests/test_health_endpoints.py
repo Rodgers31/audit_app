@@ -4,6 +4,7 @@ Tests for health check and root endpoints.
 Covers:
   GET /
   GET /health
+  GET /health/db
   GET /health/detailed
   GET /health/ready
   GET /health/live
@@ -53,6 +54,26 @@ class TestHealthEndpoint:
     def test_health_has_timestamp(self, client):
         data = client.get("/health").json()
         assert "timestamp" in data
+
+
+@pytest.mark.parametrize("method", ["GET", "HEAD"])
+def test_db_probe_tracks_the_serving_database(client, db_session, monkeypatch, method):
+    from sqlalchemy.exc import OperationalError
+
+    healthy = client.request(method, "/health/db")
+    assert healthy.status_code == 200
+    assert healthy.content == b""
+    assert healthy.headers["cache-control"] == "no-store"
+
+    def offline(*args, **kwargs):
+        raise OperationalError("private SQL", {}, OSError("private server"))
+
+    monkeypatch.setattr(db_session, "execute", offline)
+    failed = client.request(method, "/health/db")
+    assert failed.status_code == 503
+    assert failed.content == b""
+    assert failed.headers["cache-control"] == "no-store"
+    assert client.head("/health/live").status_code == 200
 
 
 class TestLivenessEndpoint:
