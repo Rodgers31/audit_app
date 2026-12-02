@@ -113,12 +113,16 @@ describe('NationalLoansCard', () => {
     expect(container.textContent).not.toMatch(/KES 0(?![.\d])/);
   });
 
-  it('an absent figure is a dash that says why', () => {
+  it('keeps the absent value and puts its row-specific reasons in the existing evidence sheet', () => {
     render(<NationalLoansCard />);
-    const dash = screen
-      .getAllByText('—')
-      .find((el) => el.getAttribute('title')?.startsWith('World Bank IDS reports the interest'));
-    expect(dash).toBeDefined();
+    const row = screen.getByText('Finland').closest('li')!;
+    const visibleDashes = within(row).getAllByText('—');
+    expect(visibleDashes).toHaveLength(2);
+    for (const dash of visibleDashes) expect(dash).not.toHaveAttribute('title');
+    const sheet = row.querySelector('dialog')!;
+    expect(within(sheet).getByText(absent.interest_rate_absent_reason)).toBeInTheDocument();
+    expect(within(sheet).getByText(absent.annual_service_absent_reason)).toBeInTheDocument();
+    expect(within(sheet).queryByText('Interest paid in 2024')).toBeNull();
   });
 
   it('names the creditor, not just its class', () => {

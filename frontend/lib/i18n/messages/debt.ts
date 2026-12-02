@@ -262,6 +262,7 @@ export const DEBT_MESSAGES = {
   'debt.register.maturity': { en: 'Maturity', sw: 'Tarehe ya ukomavu', plain: 'Due date' },
   'debt.register.maturity_unavailable': { en: 'Date unavailable', sw: 'Tarehe haipatikani', plain: 'Date unavailable' },
   'debt.register.not_published': { en: 'Not published', sw: 'Haijachapishwa', plain: 'Not published' },
+  'debt.register.basis_not_stated': { en: 'Basis not stated', sw: 'Msingi wa hesabu haujatajwa', plain: 'How it was calculated is unavailable' },
   'debt.register.rate_coupon': { en: 'Weighted coupon average', sw: 'Wastani wa riba uliopimwa kwa thamani ya hati', plain: 'Average bond rate, weighted by bond size' },
   'debt.register.rate_yield': { en: '91-day Treasury bill yield', sw: 'Mavuno ya hati ya Hazina ya siku 91', plain: 'Return on 91-day Treasury bills' },
   'debt.register.rate_as_of': { en: 'Rate source date {date}.', sw: 'Tarehe ya chanzo cha kiwango ni {date}.', plain: 'Rate source date {date}.' },

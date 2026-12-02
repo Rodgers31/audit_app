@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
+import type { ReactNode } from 'react';
 import FigureShareAction, { type ShareableObservation } from '@/components/sharing/FigureShareAction';
 import InfoSheet from '@/components/ui/InfoSheet';
 import { useLang } from '@/lib/i18n/LangProvider';
@@ -22,12 +23,13 @@ export interface FigureEvidenceProps {
   note?: { status: string; reason: string } | null;
   /** Plain-language reading of this figure supplied by its caller. */
   explanation?: string;
+  children?: ReactNode;
   publisher?: string;
   shareObservations?: readonly ShareableObservation[];
 }
 
 /** A disclosure describes individual observations; it never verifies their sum. */
-export default function FigureEvidence({ label, labelKey, labelValues, qualifications, rows, table, recordId, note, explanation, publisher, shareObservations }: FigureEvidenceProps) {
+export default function FigureEvidence({ label, labelKey, labelValues, qualifications, rows, table, recordId, note, explanation, children, publisher, shareObservations }: FigureEvidenceProps) {
   const { t } = useLang();
   const displayLabel = labelKey ? t(labelKey).replace(/\{(\w+)\}/g, (token, key: string) => labelValues?.[key] ?? token) : label;
   const words = (value: unknown) => typeof value === 'string' ? value.replace(/_/g, ' ') : t('evidence.unavailable');
@@ -64,6 +66,7 @@ export default function FigureEvidence({ label, labelKey, labelValues, qualifica
         </button>
       )}>
         {explanation && <p>{explanation}</p>}
+        {children}
         <ul className='space-y-1 border-y border-neutral-border py-2'>
           {Array.from(statuses, key => <li key={key}>{t(statusKeys[key] ?? key)}</li>)}
         </ul>

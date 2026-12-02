@@ -261,6 +261,54 @@ test('the Home loan card shows the five largest balances and full creditor names
   await expect(page.locator('#loan-register')).toBeVisible();
 });
 
+test.describe('Home loan evidence on a phone', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 820 } });
+
+  test('opens the original receipt with rate basis and modelled or missing interest for that lender', async ({ page }) => {
+    await registerApiMocks(page);
+    await page.clock.setFixedTime(Date.now() + 2 * 60 * 60 * 1000);
+    const loans = [{
+      lender: 'Synthetic bond lender', lender_type: 'domestic_bond', outstanding_numeric: 2e9,
+      interest_rate_pct: 13.46, interest_rate_basis: 'coupon_weighted_average',
+      interest_rate_label: 'Published reference applies to the named bond series.',
+      interest_rate_source: { as_of: '2026-10-15' },
+      annual_service_cost: 260e6, annual_service_basis: 'modelled',
+      annual_service_label: 'Estimated from this lender’s outstanding balance and rate.',
+    }, {
+      lender: 'Synthetic lender without an interest observation', lender_type: 'external_bilateral', outstanding_numeric: 1e9,
+      interest_rate_pct: null, interest_rate_absent_reason: 'The publisher supplies no rate for this lender.',
+      annual_service_cost: null, annual_service_absent_reason: 'The publisher supplies no interest paid for this lender.',
+    }];
+    await page.route('**/api/v1/debt/loans', route => route.fulfill({ json: {
+      loans, total_loans: loans.length, total_outstanding: 3e9, source: 'Synthetic loan register',
+    } }));
+    await page.goto('/');
+    const rows = page.getByRole('list', { name: 'Highest outstanding balance' }).getByRole('listitem');
+    await expect(rows.first().getByText('13.46%', { exact: true })).toBeVisible();
+    await expect(rows.first().getByText('KES 260.0M*', { exact: true })).toBeVisible();
+    const sheet = page.getByRole('dialog', { name: 'Where this figure comes from' });
+    const modelled = rows.first().getByRole('button', { name: /Evidence for Synthetic bond lender/ });
+    await modelled.press('Enter');
+    await expect(sheet.getByText('Weighted coupon average')).toBeVisible();
+    await expect(sheet.getByText('Published reference applies to the named bond series.')).toBeVisible();
+    await expect(sheet.getByText('Rate source date 2026-10-15.')).toBeVisible();
+    await expect(sheet.getByText('Modelled', { exact: true })).toBeVisible();
+    await expect(sheet.getByText('Estimated from this lender’s outstanding balance and rate.')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(modelled).toBeFocused();
+
+    const missing = rows.last().getByRole('button', { name: /Evidence for Synthetic lender without an interest observation/ });
+    await missing.tap();
+    await expect(sheet.getByText('Not published', { exact: true })).toHaveCount(2);
+    await expect(sheet.getByText('The publisher supplies no rate for this lender.')).toBeVisible();
+    await expect(sheet.getByText('The publisher supplies no interest paid for this lender.')).toBeVisible();
+    await expect(sheet.getByText('Rate source date 2026-10-15.')).toHaveCount(0);
+    await sheet.getByRole('button', { name: 'Close' }).tap();
+    await expect(missing).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  });
+});
+
 test.describe('Home finding disclosure', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 780 } });
 

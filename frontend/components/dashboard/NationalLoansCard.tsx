@@ -1,6 +1,7 @@
 'use client';
 
 import FigureEvidence from '@/components/evidence/FigureEvidence';
+import LoanInterestNotes from '@/components/debt/LoanInterestNotes';
 import InfoTip from '@/components/InfoTip';
 import { SkeletonTable } from '@/components/ui/Skeleton';
 import { NationalLoan } from '@/lib/api/debt';
@@ -137,7 +138,7 @@ export default function NationalLoansCard() {
             const external = loan.lender_type.startsWith('external_');
             const category = domestic ? 'debt.lenders.domestic' : external ? 'debt.lenders.external' : null;
             const lender = creditorName(loan.lender);
-            // Absent is "—" with the reason on hover, never 0.00% / KES 0.
+            // The receipt gives the basis or reason for an absent figure.
             const rate = rateCell(loan);
             const cost = annualCostCell(loan);
             return (
@@ -180,17 +181,17 @@ export default function NationalLoansCard() {
                       />
                     )}
                   </div>
-                  <span className='text-xs text-neutral-muted tabular-nums' title={rate.title}>
+                  <span className='text-xs text-neutral-muted tabular-nums'>
                     {rate.value != null ? `${rate.value.toFixed(2)}%` : '—'}
                   </span>
-                  <span
-                    className='text-xs font-semibold text-neutral-text tabular-nums'
-                    title={cost.tag ? `${cost.tag}: ${cost.title}` : cost.title}>
+                  <span className='text-xs font-semibold text-neutral-text tabular-nums'>
                     {cost.value != null ? fmtKES(cost.value) : '—'}
                     {cost.tag === 'modelled' ? '*' : ''}
                   </span>
                 </div>
-                <FigureEvidence label={lender} qualifications={loan.qualifications} table='loans' recordId={loan.record_id ?? loan.id} />
+                <FigureEvidence label={lender} qualifications={loan.qualifications} table='loans' recordId={loan.record_id ?? loan.id}>
+                  <LoanInterestNotes loan={loan} />
+                </FigureEvidence>
               </li>
             );
           })}
