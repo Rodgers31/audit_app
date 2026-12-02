@@ -177,7 +177,12 @@ def _latest_period_label_for_budget(
         )
         .filter(_publisher_criterion(publisher_pattern))
         .filter(BudgetLine.publishable.is_(True))
-        .order_by(FiscalPeriod.start_date.desc())
+        # A full fiscal year and its interim report can share a start date.
+        .order_by(
+            FiscalPeriod.start_date.desc(),
+            FiscalPeriod.end_date.desc(),
+            FiscalPeriod.id.desc(),
+        )
         .limit(1)
         .scalar()
     )
@@ -193,7 +198,11 @@ def _latest_period_label_for_audit(
         .join(SourceDocument, Audit.source_document_id == SourceDocument.id)
         .filter(publishable_audit_criterion())
         .filter(_publisher_criterion(publisher_pattern))
-        .order_by(FiscalPeriod.start_date.desc())
+        .order_by(
+            FiscalPeriod.start_date.desc(),
+            FiscalPeriod.end_date.desc(),
+            FiscalPeriod.id.desc(),
+        )
         .limit(1)
         .scalar()
     )

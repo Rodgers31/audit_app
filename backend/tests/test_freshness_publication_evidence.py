@@ -3,7 +3,14 @@
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
-from models import DocumentType, SourceDocument, BudgetLine
+from models import (
+    Audit,
+    BudgetLine,
+    DocumentType,
+    FiscalPeriod,
+    Severity,
+    SourceDocument,
+)
 
 
 def document(db, country, **kw):
@@ -82,6 +89,94 @@ def test_download_is_reported_separately_from_publication(
     assert result["status"] == "unknown"
     assert result["last_checked"] is not None
     assert result["last_updated"] is None
+
+
+@pytest.mark.parametrize(
+    "code,publisher,doc_type",
+    [
+        ("COB", "Office of the Controller of Budget (OCOB)", DocumentType.BUDGET),
+        ("OAG", "Office of the Auditor-General", DocumentType.AUDIT),
+    ],
+    ids=["budget", "audit"],
+)
+@pytest.mark.parametrize(
+    "period_ids,annual_accepted,new_interim_accepted,expected_period",
+    [
+        ((100, 101), True, False, "FY2024/25"),
+        ((101, 100), True, False, "FY2024/25"),
+        ((100, 101), False, False, "FY2024/25 9M"),
+        ((100, 101), True, True, "FY2025/26 9M"),
+    ],
+    ids=["interim-first", "annual-lower-id", "annual-withheld", "later-interim"],
+)
+def test_coverage_uses_the_latest_accepted_period(
+    client,
+    db_session,
+    seed_country,
+    seed_entity,
+    code,
+    publisher,
+    doc_type,
+    period_ids,
+    annual_accepted,
+    new_interim_accepted,
+    expected_period,
+):
+    published = (datetime.now(timezone.utc) - timedelta(days=1)).date().isoformat()
+    interim_id, annual_id = period_ids
+    periods = [
+        (interim_id, "FY2024/25 9M", 2024, 3, 31, publisher, True, {}),
+        (annual_id, "FY2024/25", 2024, 6, 30, publisher, annual_accepted, {}),
+        (102, "FY2025/26 9M", 2025, 3, 31, publisher, new_interim_accepted, {}),
+        (103, "FY2025/26", 2025, 6, 30, publisher, False, {"publication_date": published}),
+        (
+            104, "FY2026/27", 2026, 6, 30, f"Copy of {publisher}", True,
+            {"publication_date": published},
+        ),
+    ]
+    for period_id, label, year, month, day, source_publisher, accepted, meta in periods:
+        db_session.add(
+            FiscalPeriod(
+                id=period_id,
+                country_id=seed_country.id,
+                label=label,
+                start_date=datetime(year, 7, 1),
+                end_date=datetime(year + 1, month, day),
+            )
+        )
+        doc = document(
+            db_session,
+            seed_country,
+            publisher=source_publisher,
+            doc_type=doc_type,
+            url=f"https://publisher.example/{period_id}/report.pdf",
+            meta=meta,
+        )
+        observation = dict(
+            entity_id=seed_entity.id, period_id=period_id, source_document_id=doc.id
+        )
+        if doc_type == DocumentType.BUDGET:
+            row = BudgetLine(
+                category="Total",
+                allocated_amount=100,
+                currency="KES",
+                publishable=accepted,
+                **observation,
+            )
+        else:
+            row = Audit(
+                finding_text="Sufficiently readable text for a published audit finding.",
+                severity=Severity.WARNING,
+                page_ref="5" if accepted else None,
+                **observation,
+            )
+        db_session.add(row)
+        db_session.commit()
+
+    result = source(client, code)
+    assert result["covers_through"] == expected_period
+    assert result["last_updated"] is None
+    assert result["status"] == "unknown"
 
 
 def test_summary_does_not_call_registration_a_download(
