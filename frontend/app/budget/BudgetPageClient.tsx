@@ -36,10 +36,12 @@ import BudgetSourceReconciliation, {
 } from '@/components/budget/BudgetSourceReconciliation';
 import CountyUtilizationStrip from '@/components/budget/CountyUtilizationStrip';
 import EconomicContextStrip from '@/components/budget/EconomicContextStrip';
-import ExecutionAuditLens from '@/components/budget/ExecutionAuditLens';
+import ExecutionAuditLens, { type ExecutionRow } from '@/components/budget/ExecutionAuditLens';
 import FiscalTrendStrip from '@/components/budget/FiscalTrendStrip';
 import FiscalYearPicker from '@/components/budget/FiscalYearPicker';
 import RevenueMix from '@/components/budget/RevenueMix';
+import { revenueRanking, type RevFy } from '@/components/budget/RevenueMix.data';
+import { historyPeriods } from '@/components/budget/fiscalHistory';
 import { useBudgetEnhanced, useBudgetOverview } from '@/lib/react-query';
 import { useFiscalSummary } from '@/lib/react-query/useFiscal';
 import { useLang } from '@/lib/i18n/LangProvider';
@@ -83,6 +85,7 @@ function BudgetSources() {
 const fyKeyOf = (v?: string | null) => (v ?? '').replace(/\D/g, '').slice(0, 6);
 
 export default function BudgetSpendingPage() {
+  const { t } = useLang();
   const {
     data: overview,
     isLoading: loadingOverview,
@@ -263,8 +266,8 @@ export default function BudgetSpendingPage() {
 
   const countyUtil = overview?.county_utilization ?? {};
   const hasCountyUtilization = Boolean(countyUtil.top_5?.length || countyUtil.bottom_5?.length);
-  const executionBySector = enhanced?.execution_by_sector ?? [];
-  const revenueBySource = enhanced?.revenue_by_source ?? [];
+  const executionBySector: ExecutionRow[] = enhanced?.execution_by_sector ?? [];
+  const revenueBySource: RevFy[] = enhanced?.revenue_by_source ?? [];
   const economicContext = enhanced?.economic_context ?? null;
 
   const meta: BudgetMeta | undefined = (overview as any)?._meta;
@@ -301,10 +304,30 @@ export default function BudgetSpendingPage() {
     );
   }
 
+  const showHistory = historyPeriods(fiscalHistoryRaw).length > 1;
+  const showRevenue = revenueRanking(revenueBySource) != null;
+  const showSectorExecution = viewingExecutionFY && executionBySector.some(row => row.allocated > 0);
+  const showCountyUtilization = viewingCurrentFY && hasCountyUtilization;
+  const showExecution = showSectorExecution || showCountyUtilization;
+  const sections = [
+    { id: 'budget-flow', label: t('budget.sections.flow'), hint: t('budget.sections.flow_hint'), visible: !!selectedFiscal },
+    { id: 'budget-history', label: t('budget.history.title'), hint: t('budget.sections.history_hint'), visible: showHistory },
+    { id: 'budget-revenue', label: t('budget.sections.revenue'), hint: t('budget.sections.revenue_hint'), visible: showRevenue },
+    {
+      id: 'budget-execution', label: t('budget.sections.execution'), visible: showExecution,
+      hint: t(showCountyUtilization
+        ? (showSectorExecution ? 'budget.sections.execution_both' : 'budget.sections.execution_counties')
+        : 'budget.sections.execution_sectors'),
+    },
+    { id: 'budget-economy', label: t('budget.context.title'), hint: t('budget.sections.context_hint'), visible: !!economicContext },
+    { id: 'budget-sources', label: t('shell.footer_sources'), hint: t('budget.sections.sources_hint'), visible: true },
+  ].filter(({ visible }) => visible);
+
   return (
     <PageShell
       title="Kenya's Budget & Spending"
-      subtitle='How public funds are raised, allocated, and spent — with the audit lens on what actually reached citizens.'>
+      subtitle='How public funds are raised, allocated, and spent — with the audit lens on what actually reached citizens.'
+      sections={sections.length > 1 ? sections : undefined}>
       {/* Freshness + toolbar */}
       <DataFreshnessBadge sources='COB/Treasury' variant='banner' />
       <ConstitutionLinks articles={[201]} />
@@ -328,33 +351,31 @@ export default function BudgetSpendingPage() {
         onSelect={setSelectedFY}
       />
 
-      {/* ─── 1. Hero flow ─── */}
-      <BudgetFlowHero data={selectedFiscal} />
+      {selectedFiscal && <div id='budget-flow' className='min-w-0'><BudgetFlowHero data={selectedFiscal} /></div>}
 
-      {/* ─── 2. Multi-year trend strip ─── */}
-      <FiscalTrendStrip history={fiscalHistoryRaw} />
+      {showHistory && <div id='budget-history' className='min-w-0'><FiscalTrendStrip history={fiscalHistoryRaw} /></div>}
 
-      {/* ─── 3. Where revenue comes from ─── */}
-      <RevenueMix revenueBySource={revenueBySource as any} />
+      {showRevenue && <div id='budget-revenue' className='min-w-0'><RevenueMix revenueBySource={revenueBySource} /></div>}
 
-      {/* ─── 4. The audit lens: execution by sector ─── */}
-      {viewingExecutionFY && (
-        <ExecutionAuditLens
-          rows={executionBySector as any}
-          fiscalYear={executionFY ?? undefined}
-          source={(enhanced as any)?.execution_source ?? null}
-          coverage={(enhanced as any)?.execution_coverage ?? null}
-          excludes={(enhanced as any)?.execution_excludes ?? null}
-        />
-      )}
-
-      {/* ─── 5. County best/worst absorbers ─── */}
-      {viewingCurrentFY && (
-        <CountyUtilizationStrip
-          top={countyUtil?.top_5 ?? []}
-          bottom={countyUtil?.bottom_5 ?? []}
-          average={countyUtil?.average}
-        />
+      {showExecution && (
+        <div id='budget-execution' className='min-w-0 space-y-6'>
+          {showSectorExecution && (
+            <ExecutionAuditLens
+              rows={executionBySector}
+              fiscalYear={executionFY ?? undefined}
+              source={(enhanced as any)?.execution_source ?? null}
+              coverage={(enhanced as any)?.execution_coverage ?? null}
+              excludes={(enhanced as any)?.execution_excludes ?? null}
+            />
+          )}
+          {showCountyUtilization && (
+            <CountyUtilizationStrip
+              top={countyUtil?.top_5 ?? []}
+              bottom={countyUtil?.bottom_5 ?? []}
+              average={countyUtil?.average}
+            />
+          )}
+        </div>
       )}
 
       {/* Help readers find a year with both qualified breakdowns. */}
@@ -404,15 +425,11 @@ export default function BudgetSpendingPage() {
         </div>
       )}
 
-      {/* ─── 6. Economic context ─── */}
-      <EconomicContextStrip ctx={economicContext} />
+      {economicContext && <div id='budget-economy' className='min-w-0'><EconomicContextStrip ctx={economicContext} /></div>}
 
-      {/* ─── 7. Sources & reconciliation ─── */}
-      <BudgetSourceReconciliation
-        meta={meta}
-        lastUpdated={overview?.last_updated}
-        fiscalPeriod={fiscalPeriod}
-      />
+      <div id='budget-sources' className='min-w-0'>
+        <BudgetSourceReconciliation meta={meta} lastUpdated={overview?.last_updated} fiscalPeriod={fiscalPeriod} />
+      </div>
 
       {/* Attribution footer */}
       <p className='pt-2 text-center text-xs text-neutral-muted'>

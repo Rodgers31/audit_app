@@ -1,6 +1,17 @@
 import type { Translation } from '../messages';
 
 export const budgetMessages = {
+  'budget.sections.flow': { en: 'Budget flow', sw: 'Mtiririko wa bajeti', plain: 'Budget flow' },
+  'budget.sections.flow_hint': { en: 'Funding and spending plans', sw: 'Mapato na mipango ya matumizi', plain: 'Where money comes from and goes' },
+  'budget.sections.history_hint': { en: 'Past fiscal years', sw: 'Miaka ya fedha iliyopita', plain: 'Figures from past years' },
+  'budget.sections.revenue': { en: 'Revenue', sw: 'Mapato', plain: 'Revenue' },
+  'budget.sections.revenue_hint': { en: 'Reported tax collections', sw: 'Makusanyo ya kodi yaliyoripotiwa', plain: 'Taxes collected' },
+  'budget.sections.execution': { en: 'Budget execution', sw: 'Utekelezaji wa bajeti', plain: 'What was spent' },
+  'budget.sections.execution_sectors': { en: 'Spending by sector', sw: 'Matumizi kwa sekta', plain: 'Spending by sector' },
+  'budget.sections.execution_counties': { en: 'County spending rates', sw: 'Asilimia za matumizi za kaunti', plain: 'Share spent by counties' },
+  'budget.sections.execution_both': { en: 'Sector and county spending', sw: 'Matumizi ya sekta na kaunti', plain: 'Spending by sector and county' },
+  'budget.sections.context_hint': { en: 'GDP and inflation', sw: 'Pato la taifa na mfumuko wa bei', plain: 'The economy and price changes' },
+  'budget.sections.sources_hint': { en: 'Reports and comparisons', sw: 'Ripoti na ulinganisho', plain: 'Reports and comparisons' },
   'budget.execution.heading': { en: 'Where approved money went unspent', sw: 'Fedha zilizoidhinishwa ambazo hazikutumika', plain: 'Where approved money went unspent' },
   'budget.execution.actual_expenditure': { en: 'Actual expenditure', sw: 'Matumizi halisi', plain: 'Amount spent' },
   'budget.execution.revised_gross': { en: 'Revised gross estimates', sw: 'Makadirio ghafi yaliyorekebishwa', plain: 'Revised gross budget' },
