@@ -63,7 +63,8 @@ test('opens each existing AuditGava context from its guide step', async ({ page 
     await page.getByRole('link', { name: link, exact: true }).click();
     await expect(page).toHaveURL(href);
     if (key === 'office') {
-      await expect(page.getByRole('button', { name: 'Government Audit', exact: true })).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.getByRole('button', { name: 'Government Audit', exact: true })).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('#glossary-detail').getByRole('heading', { name: 'Government Audit', exact: true })).toBeVisible();
     } else if (key === 'reporting') {
       await expect(page.getByRole('heading', { name: 'How this works', exact: true })).toBeVisible();
     } else if (key === 'opinion') {
