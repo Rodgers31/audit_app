@@ -26,8 +26,11 @@ socket.socket.connect = lambda *a, **kw: (_ for _ in ()).throw(AssertionError('E
 import sentry_sdk
 from sentry_sdk.transport import Transport
 sent = []; calls = []; startup_error = None
+wire_has_marker = False
 class MemoryTransport(Transport):
     def capture_envelope(self, envelope):
+        global wire_has_marker
+        wire_has_marker |= b'INERT-549-PRIVATE-MARKER' in envelope.serialize()
         for item in envelope.items:
             if item.type in ('event', 'transaction'):
                 sent.append((item.type, item.payload.json))
@@ -80,13 +83,41 @@ if startup_error is None:
     assert not hasattr(main.app.state, 'social_privacy_registration')
     assert main.app.state.social_privacy_deletion_ledger is None
     assert client.post('/_runtime-fixture/error', data={'signed_request':'INERT-549-PRIVATE-MARKER'}).status_code == 500
+    if os.environ.get('CI_SENTRY_ROLLOUT') == 'true':
+        from sqlalchemy import create_engine
+        from sqlalchemy.orm import Session
+        # Missing tables in this actual SQLite connection trigger each handled
+        # database fallback. Neither route should expose the original failure.
+        engine = create_engine('sqlite://')
+        def local_database():
+            yield Session(engine)
+        main.get_db = local_database
+        client.headers.update({
+            'sentry-trace': 'a' * 32 + '-' + 'b' * 16 + '-1',
+            'baggage': 'sentry-transaction=INERT-549-PRIVATE-MARKER',
+        })
+        for resource in ('debt-mix', 'fiscal-outturns'):
+            assert client.get('/api/v1/dashboards/national/' + resource).status_code == 200
+        # Attachments bypass event serialization unless explicitly removed.
+        with sentry_sdk.new_scope() as scope:
+            scope.add_attachment(bytes=b'INERT-549-PRIVATE-MARKER', filename='fixture.txt')
+            sentry_sdk.capture_event({'level':'error', 'message':'fixture',
+                'release':'INERT-549-PRIVATE-MARKER', 'environment':'INERT-549-PRIVATE-MARKER',
+                'tags':{'failure_code':'INERT-549-PRIVATE-MARKER'}})
 sentry_sdk.flush()
 transactions = [e for kind,e in sent if kind == 'transaction']
 events = [e for kind,e in sent if kind == 'event']
 print(json.dumps(dict(init_calls=len(calls), startup_error=startup_error,
     events=len(events), transactions=len(transactions),
     status_codes=[e.get('contexts',{}).get('response',{}).get('status_code') for e in transactions],
-    marker_present='INERT-549-PRIVATE-MARKER' in json.dumps(sent),
+    marker_present=wire_has_marker,
+    item_types=[kind for kind,_ in sent],
+    environments=[e.get('environment') for e in events],
+    releases=[e.get('release') for e in events],
+    handled=[e['exception']['values'][-1].get('mechanism',{}).get('handled')
+             for e in events if 'exception' in e],
+    fallbacks=[(e['tags']['failure_code'], e.get('transaction'),
+                e['exception']['values'][-1]['type']) for e in events if 'failure_code' in e.get('tags',{})],
     profiles=sum(kind=='profile' for kind,_ in sent),
     private_options_disabled=all(o['include_local_variables'] is False and o['include_source_context'] is False
         and o['profiles_sample_rate']==0 and o['max_request_body_size']=='never' for o in calls))))
@@ -119,11 +150,37 @@ def test_explicit_actual_app_startup_preserves_healthy_and_failed_captures():
     result = capture(SENTRY_ENABLED='true', SENTRY_DSN='https://fixture@example.invalid/1',
                      SENTRY_TRACES_SAMPLE_RATE='1', SENTRY_PROFILES_SAMPLE_RATE='1')
     assert result['init_calls'] == 1
-    # The app logger and automatic exception integration each emit one event.
-    assert result['transactions'] == 4 and result['events'] == 2
+    # The middleware logs locally and FastAPI captures the rethrown error once.
+    assert result['transactions'] == 4 and result['events'] == 1
     assert result['status_codes'] == [200,500,401,500]
     assert result['marker_present'] is False and result['profiles'] == 0
     assert result['private_options_disabled']
+
+
+def test_error_only_rollout_sends_one_original_per_failure_and_no_private_envelope_items():
+    commit = 'ecc42a36' * 5
+    result = capture(SENTRY_ENABLED='true', SENTRY_DSN='https://fixture@example.invalid/1',
+                     SENTRY_ENVIRONMENT='smoke', RENDER_GIT_COMMIT=commit, CI_SENTRY_ROLLOUT='true')
+    assert result['startup_error'] is None
+    assert result['item_types'] == ['event'] * 4
+    assert result['environments'] == ['smoke'] * 4
+    assert result['releases'] == [commit] * 4
+    assert result['handled'] == [False, True, True]
+    assert result['fallbacks'] == [
+        ['debt_mix_read', '/api/v1/dashboards/national/debt-mix', 'OperationalError'],
+        ['fiscal_outturns_read', '/api/v1/dashboards/national/fiscal-outturns', 'OperationalError'],
+    ]
+    assert not result['marker_present']
+
+
+def test_release_and_environment_configuration_cannot_escape_the_privacy_projection():
+    marker = 'INERT-549-PRIVATE-MARKER'
+    result = capture(SENTRY_ENABLED='true', SENTRY_DSN='https://fixture@example.invalid/1',
+                     SENTRY_ENVIRONMENT=marker, SENTRY_RELEASE=marker)
+    assert result['item_types'] == ['event']
+    assert result['environments'] == ['unknown']
+    assert result['releases'] == ['unversioned']
+    assert not result['marker_present']
 
 
 def test_duplicate_actual_social_router_registration_is_detected():

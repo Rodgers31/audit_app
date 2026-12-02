@@ -149,6 +149,9 @@ export default function PrivacyPolicyPage() {
         </p>
         <p>
           We use hosting, database, and private media-storage providers to operate the platform.
+          We use Sentry to receive technical error reports, such as the app version and the code
+          location of a failure. We configure those reports to exclude account details, credentials,
+          and request bodies.
           Connected Facebook and Instagram accounts also involve processing by Meta under its own
           policies. Provider-held records and copies must be considered separately from records
           in our application; removing a local connection does not confirm their deletion.
