@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { fetchBrowserFixture } from './utils/browserFixtureResponse';
 import { countyResponse } from './utils/countyResponse';
 
 const countyError = /Error loading counties|Failed to load counties|Unable to load/i;
@@ -12,8 +13,7 @@ test.describe('Error States - API Failures', () => {
     expect(errors).toEqual([]);
   });
   test('handles 404 not found error', async ({ page, request }) => {
-    const res = await request.get('/api/v1/counties/999');
-    expect(res.status()).toBe(404);
+    await fetchBrowserFixture(() => request.get('/api/v1/counties/999'), 404);
     await page.goto('/counties/999');
     await expect(page.getByRole('heading', { name: 'We can’t find that county' })).toBeVisible();
   });
