@@ -1,10 +1,16 @@
+.anchor,
+.sticky {
+  /* The fixed public header has a 1px border below its content height. */
+  --county-tab-offset: calc(var(--public-header-height) + 1px);
+}
+
 .anchor {
-  scroll-margin-top: var(--public-header-height);
+  scroll-margin-top: var(--county-tab-offset);
 }
 
 .sticky {
   position: sticky;
-  top: var(--public-header-height);
+  top: var(--county-tab-offset);
   z-index: 20;
   background: rgb(var(--c-surface-base));
 }
