@@ -188,6 +188,7 @@ test.describe('Follow the Money — national page (/transparency)', () => {
       expect(label).not.toMatch(/FY\s*FY/);
     }
     await expect(page.getByText(`Counties · FY ${defaultYear}`, { exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'What can you do?' })).toHaveCSS('opacity', '1');
   });
 
   test('selecting another period refreshes the national spending verdict and county cards', async ({

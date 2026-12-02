@@ -1,6 +1,37 @@
 import type { Translation } from '../messages';
 
 export const DEBT_MESSAGES = {
+  'debt.revenue.title': { en: 'For every KES 100 collected', sw: 'Kwa kila KES 100 zinazokusanywa', plain: 'For every KES 100 collected' },
+  'debt.revenue.comparison': { en: 'Collected, spent and financed', sw: 'Makusanyo, matumizi na ufadhili', plain: 'What the government collects and spends' },
+  'debt.revenue.collected': { en: 'Collected in taxes and fees', sw: 'Zilizokusanywa kwa kodi na ada', plain: 'Collected in taxes and fees' },
+  'debt.revenue.spent': { en: 'Spending', sw: 'Matumizi', plain: 'Spending' },
+  'debt.revenue.spending': { en: 'Spending per KES 100 of revenue: {amount}', sw: 'Matumizi kwa kila KES 100 za mapato: {amount}', plain: 'Spending per KES 100 of revenue: {amount}' },
+  'debt.revenue.interest': { en: 'Interest on debt', sw: 'Riba ya deni', plain: 'Interest on debt' },
+  'debt.revenue.recurrent': { en: 'Recurrent spending excluding interest', sw: 'Matumizi ya kawaida bila riba', plain: 'Running costs excluding interest' },
+  'debt.revenue.development': { en: 'Development', sw: 'Maendeleo', plain: 'Development' },
+  'debt.revenue.counties': { en: 'Counties', sw: 'Kaunti', plain: 'Counties' },
+  'debt.revenue.contingency': { en: 'Contingency fund', sw: 'Mfuko wa dharura', plain: 'Emergency fund' },
+  'debt.revenue.fees': { en: 'A-i-A', sw: 'A-i-A', plain: 'fees retained by departments' },
+  'debt.revenue.grants': { en: 'grants', sw: 'ruzuku', plain: 'grants' },
+  'debt.revenue.borrowing': { en: 'net borrowing', sw: 'mikopo halisi', plain: 'net borrowing' },
+  'debt.revenue.cash_adjustment': { en: 'cash-basis adjustment and statistical discrepancy', sw: 'marekebisho ya msingi wa fedha taslimu na tofauti ya kitakwimu', plain: 'cash adjustment and statistical difference' },
+  'debt.revenue.financing': {
+    en: 'The {gap} above 100 is financed by {sources}.',
+    sw: 'Kiasi cha {gap} kinachozidi 100 kinafadhiliwa na {sources}.',
+    plain: 'The {gap} above 100 is financed by {sources}.',
+  },
+  'debt.revenue.issuer': { en: 'Treasury fiscal framework', sw: 'Mfumo wa fedha wa Hazina', plain: 'Treasury fiscal framework' },
+  'debt.revenue.edition': { en: 'Budget Summary', sw: 'Muhtasari wa Bajeti', plain: 'Budget Summary' },
+  'debt.revenue.basis': {
+    en: 'Spending includes interest. Total debt service above also includes principal repayments.',
+    sw: 'Matumizi yanajumuisha riba. Jumla ya malipo ya deni iliyo hapo juu inajumuisha pia marejesho ya kiasi kilichokopwa.',
+    plain: 'Spending includes interest. The debt payments above also include paying back the original loans.',
+  },
+  'debt.pending.national_government': { en: 'National government', sw: 'Serikali ya kitaifa', plain: 'National government' },
+  'debt.pending.combined_total': { en: 'Combined total', sw: 'Jumla ya pamoja', plain: 'Combined total' },
+  'debt.pending.exact_counties': { en: 'Read exact county amounts', sw: 'Soma kiasi kamili kwa kila kaunti', plain: 'Read exact county amounts' },
+  'debt.pending.county': { en: 'County', sw: 'Kaunti', plain: 'County' },
+  'debt.pending.amount': { en: 'Amount (KES)', sw: 'Kiasi (KES)', plain: 'Amount (KES)' },
   'debt.cost.title': { en: 'The cost of debt over time', sw: 'Gharama ya deni kwa miaka', plain: 'What debt repayments cost over time' },
   'debt.cost.description': {
     en: 'Annual debt service covers interest and principal repayments. The second chart shows its share of revenue, using ordinary revenue excluding appropriations-in-aid and grants. Read chart data for exact amounts and sources.',

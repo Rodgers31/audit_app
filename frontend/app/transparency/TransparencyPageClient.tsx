@@ -22,7 +22,6 @@ import { SSR_HYDRATED_STALE_TIME_MS } from '@/lib/react-query/isr';
 import { useAllCountiesMoneyFlow, useNationalMoneyFlow } from '@/lib/react-query/useMoneyFlow';
 import { transparencyYearOptions } from '@/lib/utils';
 import { MoneyFlowData } from '@/types';
-import { motion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowRight,
@@ -110,29 +109,6 @@ function projectedFYMilestones(label: string) {
     annual: `Annual CBIRR — expected Oct ${startYr + 1}`,
     audit: `OAG audit — expected Dec ${startYr + 2}`,
   };
-}
-
-/* ═══════════ Animation Wrapper ═══════════ */
-
-function Section({
-  children,
-  delay = 0,
-  className = '',
-}: {
-  children: React.ReactNode;
-  delay?: number;
-  className?: string;
-}) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.4, delay }}
-      className={className}>
-      {children}
-    </motion.div>
-  );
 }
 
 /* ═══════════ Projected-FY banner ═══════════ */
@@ -428,9 +404,7 @@ export default function TransparencyPage() {
 
       {/* ═══ 4b. Projected-FY explainer (shown when no execution data yet) ═══ */}
       {isProjectedFY && fiscalStartYear(selectedYear) === currentFiscalStartYear() && (
-        <Section delay={0.14}>
-          <ProjectedFYBanner yearLabel={selectedYear} />
-        </Section>
+        <ProjectedFYBanner yearLabel={selectedYear} />
       )}
 
       {/* ═══ 5. County comparison ═══ */}
@@ -461,49 +435,45 @@ export default function TransparencyPage() {
       {nationalSpendingShare != null && nationalOverview}
 
       {/* ═══ 6. Source reconciliation ═══ */}
-      <Section delay={0.18}>
-        <MoneyFlowSourceReconciliation
-          fiscalYear={selectedYear}
-          data={nationalPeriodFlow}
-        />
-      </Section>
+      <MoneyFlowSourceReconciliation
+        fiscalYear={selectedYear}
+        data={nationalPeriodFlow}
+      />
 
       {/* ═══ 7. What can you do? ═══ */}
-      <Section delay={0.22}>
-        <div className='rounded-2xl bg-gradient-to-br from-gov-forest/5 to-gov-sage/5 border border-gov-forest/10 p-6 sm:p-8'>
-          <h2 className='font-display text-xl text-gov-dark dark:text-white mb-2'>
-            What can you do?
-          </h2>
-          <p className='text-sm text-gov-dark/60 dark:text-white/60 mb-5 max-w-2xl'>
-            Public-money transparency isn&apos;t just data — it&apos;s accountability. Here&apos;s
-            how to turn these numbers into action.
-          </p>
-          <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
-            <ActionCard
-              icon={<Users size={20} />}
-              title='Explore your county'
-              description='See how your county spends public money — budget, audit findings, and accountability grade.'
-              href='/counties'
-              linkText='County Explorer'
-            />
-            <ActionCard
-              icon={<AlertTriangle size={20} />}
-              title='Read the audit reports'
-              description='The Office of the Auditor General publishes a full report for every county each year.'
-              href='https://www.oagkenya.go.ke'
-              linkText='OAG website'
-              external
-            />
-            <ActionCard
-              icon={<GraduationCap size={20} />}
-              title='Learn how it works'
-              description='Understand how public finance works in Kenya — budgets, audits, and devolution.'
-              href='/learn'
-              linkText='Learning Hub'
-            />
-          </div>
+      <section aria-labelledby='transparency-actions' className='rounded-2xl bg-gradient-to-br from-gov-forest/5 to-gov-sage/5 border border-gov-forest/10 p-6 sm:p-8'>
+        <h2 id='transparency-actions' className='font-display text-xl text-gov-dark dark:text-white mb-2'>
+          What can you do?
+        </h2>
+        <p className='text-sm text-gov-dark/60 dark:text-white/60 mb-5 max-w-2xl'>
+          Public-money transparency isn&apos;t just data — it&apos;s accountability. Here&apos;s
+          how to turn these numbers into action.
+        </p>
+        <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
+          <ActionCard
+            icon={<Users size={20} />}
+            title='Explore your county'
+            description='See how your county spends public money — budget, audit findings, and accountability grade.'
+            href='/counties'
+            linkText='County Explorer'
+          />
+          <ActionCard
+            icon={<AlertTriangle size={20} />}
+            title='Read the audit reports'
+            description='The Office of the Auditor General publishes a full report for every county each year.'
+            href='https://www.oagkenya.go.ke'
+            linkText='OAG website'
+            external
+          />
+          <ActionCard
+            icon={<GraduationCap size={20} />}
+            title='Learn how it works'
+            description='Understand how public finance works in Kenya — budgets, audits, and devolution.'
+            href='/learn'
+            linkText='Learning Hub'
+          />
         </div>
-      </Section>
+      </section>
     </PageShell>
   );
 }
