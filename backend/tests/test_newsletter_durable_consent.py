@@ -25,6 +25,13 @@ NOTICE = ConsentNotice(
 SUBSCRIBERS = NewsletterSubscriber.__table__
 
 
+@pytest.fixture(autouse=True)
+def newsletter_signing_key(monkeypatch):
+    monkeypatch.setitem(
+        email_service.settings.__dict__, "SECRET_KEY", "synthetic-newsletter-confirmation-test-key",
+    )
+
+
 @pytest.fixture
 def consent_engine(tmp_path):
     local_url = os.getenv("W11_TEST_POSTGRES_URL")
