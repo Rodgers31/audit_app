@@ -764,9 +764,9 @@ export const MESSAGES = {
   // report's printed total of 633,303.87m, and Baringo's page printed KES
   // 9.54B straight off it under a banner calling it a CRA model.
   'counties.provenance.missing': {
-    en: '— means no verified figure is published yet, not zero.',
-    sw: 'Alama — inaonyesha kuwa bado hakuna takwimu iliyothibitishwa iliyochapishwa. Haimaanishi sifuri.',
-    plain: 'A dash means there is no verified number yet. It does not mean zero.',
+    en: 'A dash marks an unavailable verified figure.',
+    sw: 'Alama — inaonyesha kuwa takwimu iliyothibitishwa bado haipatikani.',
+    plain: 'A dash means we don’t have a verified number.',
   },
   'counties.provenance.projection': {
     en: 'Budget figures are modelled CRA projections.',

@@ -4,7 +4,7 @@ import { LangProvider } from '@/lib/i18n/LangProvider';
 
 test('county source note describes application coverage without claiming counties have no debt', () => {
   render(<LangProvider><ModelledDataNote /></LangProvider>);
-  expect(screen.getByRole('note')).toHaveTextContent('no verified figure is published yet, not zero.');
+  expect(screen.getByRole('note')).toHaveTextContent('A dash marks an unavailable verified figure.');
   expect(screen.getByRole('note')).not.toHaveTextContent('most counties have none');
 });
 
