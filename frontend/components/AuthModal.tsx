@@ -1,6 +1,8 @@
 'use client';
 
 import { useAuth } from '@/lib/auth/AuthProvider';
+import { useLang } from '@/lib/i18n/LangProvider';
+import { ACCOUNT_MESSAGES as accountCopy } from '@/lib/i18n/messages/account';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
@@ -14,7 +16,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 type Mode = 'login' | 'register' | 'forgot';
 
@@ -26,6 +28,7 @@ interface AuthModalProps {
 
 export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: AuthModalProps) {
   const { login, register, resetPassword } = useAuth();
+  const { lang } = useLang();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -34,7 +37,10 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [resetSent, setResetSent] = useState(false);
+  const [signupPending, setSignupPending] = useState(false);
   const [errorHint, setErrorHint] = useState<'login-failed' | 'generic' | null>(null);
+  const signupStatus = useRef<HTMLParagraphElement>(null);
+  const signupView = useRef(0);
 
   // Reset form when modal opens/closes
   useEffect(() => {
@@ -46,9 +52,18 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
       setError('');
       setShowPassword(false);
       setResetSent(false);
+      setSignupPending(false);
       setErrorHint(null);
     }
   }, [isOpen, initialMode]);
+
+  useEffect(() => {
+    signupView.current += 1;
+  }, [isOpen, initialMode, mode]);
+
+  useEffect(() => {
+    if (isOpen && mode === 'register' && signupPending) signupStatus.current?.focus();
+  }, [isOpen, mode, signupPending]);
 
   // Close on ESC
   useEffect(() => {
@@ -73,8 +88,16 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
           await login(email, password);
           onClose();
         } else {
-          await register(email, password, displayName || undefined);
-          onClose();
+          const submittedView = signupView.current;
+          const result = await register(email, password, displayName || undefined);
+          if (submittedView !== signupView.current) return;
+          if (result.status === 'confirmation_pending') {
+            setPassword('');
+            setShowPassword(false);
+            setSignupPending(true);
+          } else {
+            onClose();
+          }
         }
       } catch (err: any) {
         const raw = err?.message || err?.code || '';
@@ -161,8 +184,24 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
                 </p>
               </div>
 
-              {/* ── Forgot-password success state ── */}
-              {mode === 'forgot' && resetSent ? (
+              {mode === 'register' && signupPending ? (
+                <div className='flex-1'>
+                  <p ref={signupStatus} role='status' tabIndex={-1}
+                    className='rounded-2xl border border-gov-sage/30 bg-gov-sage/15 p-6 text-sm text-white'>
+                    {accountCopy.signupPending[lang]}
+                  </p>
+                  <button
+                    type='button'
+                    onClick={() => {
+                      setSignupPending(false);
+                      setMode('login');
+                    }}
+                    className='mt-6 flex min-h-11 items-center gap-2 text-sm text-white/80 hover:text-white'>
+                    <ArrowLeft className='h-4 w-4' aria-hidden='true' />
+                    {accountCopy.signupBackToSignIn[lang]}
+                  </button>
+                </div>
+              ) : mode === 'forgot' && resetSent ? (
                 <motion.div
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}

@@ -25,6 +25,10 @@ export interface UserProfile {
   roles: string[];
 }
 
+type RegistrationResult =
+  | { status: 'confirmation_pending' }
+  | { status: 'signed_in'; profile: UserProfile };
+
 /* ───── Context shape ───── */
 interface AuthContextValue {
   /** Raw Supabase auth user (null when signed out) */
@@ -34,7 +38,7 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<UserProfile>;
-  register: (email: string, password: string, displayName?: string) => Promise<UserProfile>;
+  register: (email: string, password: string, displayName?: string) => Promise<RegistrationResult>;
   logout: () => Promise<void>;
   /** Re-fetch the profile from the profiles table */
   refreshUser: () => Promise<void>;
@@ -45,7 +49,7 @@ interface AuthContextValue {
   /** Send a confirmation link to the new email; email changes once user clicks it */
   changeEmail: (newEmail: string) => Promise<void>;
   /** Permanently delete the authenticated user's account */
-  deleteAccount: () => Promise<void>;
+  deleteAccount: (accountId: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -189,7 +193,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [changeSession, isCurrent]);
 
   const register = useCallback(
-    async (email: string, password: string, displayName?: string): Promise<UserProfile> => {
+    async (email: string, password: string, displayName?: string): Promise<RegistrationResult> => {
       const started = generation.current;
       let ticket: number | null = null;
       let registeringId: string | null = null;
@@ -205,10 +209,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
         if (error) throw error;
         if (!data.user) throw new Error('Registration failed');
-        const registeredUser = data.user;
-        registeringId = data.user.id;
-        ticket = generation.current === started || identity.current === data.user.id
-          ? changeSession(data.user) : null;
+        // Supabase can return a user before email confirmation or a masked
+        // duplicate. Only a session authorizes local account access.
+        if (!data.session) return { status: 'confirmation_pending' };
+        const registeredUser = data.session.user;
+        if (registeredUser.id !== data.user.id) throw new Error('Registration failed');
+        registeringId = registeredUser.id;
+        ticket = generation.current === started || identity.current === registeredUser.id
+          ? changeSession(registeredUser) : null;
         const lifetime = identityLifetime.current;
         const readRegistrationProfile = () => {
           // A retry after a same-identity refresh is a fresh observation, but
@@ -237,8 +245,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Fallback: create the profile client-side if the trigger was too slow
         if (!profile) {
           const { error: insertErr } = await supabase.from('profiles').insert({
-            id: data.user.id,
-            email: data.user.email ?? email,
+            id: registeredUser.id,
+            email: registeredUser.email ?? email,
             display_name: displayName || null,
             roles: ['citizen'],
           });
@@ -249,17 +257,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         // Build a guaranteed profile object
         const finalProfile: UserProfile = profile ?? {
-          id: data.user.id,
-          email: data.user.email ?? email,
+          id: registeredUser.id,
+          email: registeredUser.email ?? email,
           display_name: displayName || null,
           roles: ['citizen'],
         };
 
         // Registration completion cannot resurrect an identity after a newer
         // sign-out/sign-in event, or overwrite a newer profile observation.
-        if (ticket !== null && isCurrent(ticket, data.user.id)) setUser(finalProfile);
+        if (ticket !== null && isCurrent(ticket, registeredUser.id)) setUser(finalProfile);
 
-        return finalProfile;
+        return { status: 'signed_in', profile: finalProfile };
       } finally {
         if (ticket !== null && registeringId !== null && isCurrent(ticket, registeringId)) setIsLoading(false);
       }
@@ -313,8 +321,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (error) throw error;
   }, []);
 
-  const deleteAccount = useCallback(async () => {
-    const res = await fetch('/api/account/delete', { method: 'DELETE' });
+  const deleteAccount = useCallback(async (accountId: string) => {
+    const res = await fetch('/api/account/delete', {
+      method: 'DELETE',
+      headers: { 'X-AuditGava-Account-Id': accountId },
+    });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
       throw new Error(body.error || 'Failed to delete account');
