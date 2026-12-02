@@ -36,7 +36,7 @@ test('reads dates and exact stock through the keyboard without mixing GDP or une
 test.describe('on a phone', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 820 }, reducedMotion: 'reduce' });
 
-  test('taps the plot and keeps the current date readable above it at phone widths', async ({ page, browserName }) => {
+  test('taps the plot and keeps the current date readable above it at phone widths', async ({ page }) => {
     await page.goto('/debt');
     const history = page.getByRole('region', { name: 'Public debt over time' });
     const plot = history.locator('[data-debt-plot-target]');
@@ -46,16 +46,6 @@ test.describe('on a phone', () => {
     await plot.tap({ position: { x: Math.round(bounds.width * 0.05), y: Math.round(bounds.height / 2) } });
     await expect(readout).toHaveText('December 2013 · KES 2.11T');
     await expect(history.getByRole('link')).toHaveAttribute('href', 'https://www.centralbank.go.ke/synthetic-stock-2013.pdf#page=56');
-    if (browserName === 'chromium') {
-      const touch = await page.context().newCDPSession(page);
-      const box = (await plot.boundingBox())!;
-      const y = box.y + box.height / 2;
-      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + box.width * 0.05, y }] });
-      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: box.x + box.width * 0.5, y }] });
-      await expect(readout).toHaveText('2019 · Unavailable');
-      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      await touch.detach();
-    }
     expect((await readout.boundingBox())!.y).toBeLessThan((await plot.boundingBox())!.y);
     expect((await history.getByRole('combobox').boundingBox())!.height).toBeGreaterThanOrEqual(44);
     const table = history.getByRole('table', { name: 'Debt figures by year' });
@@ -67,6 +57,30 @@ test.describe('on a phone', () => {
       await page.setViewportSize({ width, height: 820 });
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       await expect(table).toBeVisible();
+    }
+  });
+
+  test('updates the chart readout while scrubbing across a missing year', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'This test uses Chromium’s raw touch input');
+    await page.goto('/debt');
+    const history = page.getByRole('region', { name: 'Public debt over time' });
+    const plot = history.locator('[data-debt-plot-target]');
+    const readout = history.locator('[aria-live=polite]');
+    await expect(readout).toHaveText('June 2025 · KES 11.10T');
+    await plot.scrollIntoViewIfNeeded();
+    const box = (await plot.boundingBox())!;
+    const y = box.y + box.height / 2;
+    const touch = await page.context().newCDPSession(page);
+    try {
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + box.width * 0.05, y }] });
+      try {
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: box.x + box.width * 0.5, y }] });
+        await expect(readout).toHaveText('2019 · Unavailable');
+      } finally {
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      }
+    } finally {
+      await touch.detach();
     }
   });
 });
