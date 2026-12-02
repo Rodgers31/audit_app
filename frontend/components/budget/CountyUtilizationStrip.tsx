@@ -44,7 +44,7 @@ export default function CountyUtilizationStrip({ top, bottom, average }: Props) 
       className='space-y-3'>
       <div className='flex items-baseline justify-between gap-3 flex-wrap'>
         <div>
-          <div className='text-[11px] font-semibold uppercase tracking-[0.18em] text-gov-forest/80 dark:text-emerald-100/80'>
+          <div className='text-xs font-semibold uppercase tracking-[0.18em] text-gov-forest/80 dark:text-emerald-100/80'>
             County execution
           </div>
           <h3 className='font-display text-xl sm:text-[22px] text-gov-dark dark:text-white leading-tight mt-0.5'>
@@ -52,7 +52,7 @@ export default function CountyUtilizationStrip({ top, bottom, average }: Props) 
           </h3>
         </div>
         {average != null && average > 0 && (
-          <div className='text-[11px] text-neutral-muted'>
+          <div className='text-xs text-neutral-muted'>
             National average{' '}
             <span className='text-gov-dark dark:text-white font-bold tabular-nums'>{average.toFixed(1)}%</span>
           </div>
@@ -63,12 +63,9 @@ export default function CountyUtilizationStrip({ top, bottom, average }: Props) 
         {/* Top performers */}
         {hasTop && (
           <div className='rounded-2xl bg-white dark:bg-surface-base border border-gov-sage/25 shadow-surface overflow-hidden'>
-            <div className='bg-gradient-to-r from-gov-sage/15 via-white to-transparent border-b border-neutral-border/30 px-5 py-3 flex items-center gap-2'>
+            <div className='bg-surface-elevated border-b border-neutral-border px-5 py-3 flex items-center gap-2'>
               <TrendingUp size={16} className='text-gov-sage' />
               <h4 className='text-[13px] font-semibold text-gov-dark dark:text-white'>Best absorbed</h4>
-              <span className='text-[11px] text-neutral-muted ml-auto'>
-                Money reaches citizens
-              </span>
             </div>
             <div className='p-4 space-y-2.5'>
               {top.map((c, i) => (
@@ -95,7 +92,7 @@ export default function CountyUtilizationStrip({ top, bottom, average }: Props) 
                       />
                     </div>
                     {c.allocated != null && c.spent != null && (
-                      <div className='flex items-center justify-between mt-1 text-[11px] text-neutral-muted tabular-nums'>
+                      <div className='flex items-center justify-between mt-1 text-xs text-neutral-muted tabular-nums'>
                         <span>Spent KES {fmtB(c.spent)}</span>
                         <span>of {fmtB(c.allocated)}</span>
                       </div>
@@ -110,12 +107,9 @@ export default function CountyUtilizationStrip({ top, bottom, average }: Props) 
         {/* Bottom performers */}
         {hasBottom && (
           <div className='rounded-2xl bg-white dark:bg-surface-base border border-gov-copper/25 shadow-surface overflow-hidden'>
-            <div className='bg-gradient-to-r from-gov-copper/12 via-white to-transparent dark:from-surface-elevated/40 dark:via-surface-base/20 dark:to-transparent border-b border-neutral-border/30 px-5 py-3 flex items-center gap-2'>
+            <div className='bg-surface-elevated border-b border-neutral-border px-5 py-3 flex items-center gap-2'>
               <TrendingDown size={16} className='text-gov-copper' />
               <h4 className='text-[13px] font-semibold text-gov-dark dark:text-white'>Biggest underspend</h4>
-              <span className='text-[11px] text-neutral-muted ml-auto'>
-                Unreleased to citizens
-              </span>
             </div>
             <div className='p-4 space-y-2.5'>
               {bottom.map((c, i) => (
@@ -142,7 +136,7 @@ export default function CountyUtilizationStrip({ top, bottom, average }: Props) 
                       />
                     </div>
                     {c.allocated != null && c.spent != null && (
-                      <div className='flex items-center justify-between mt-1 text-[11px] text-neutral-muted tabular-nums'>
+                      <div className='flex items-center justify-between mt-1 text-xs text-neutral-muted tabular-nums'>
                         <span>Spent KES {fmtB(c.spent)}</span>
                         <span>of {fmtB(c.allocated)}</span>
                       </div>
@@ -158,7 +152,7 @@ export default function CountyUtilizationStrip({ top, bottom, average }: Props) 
       <div className='flex justify-end'>
         <Link
           href='/counties'
-          className='inline-flex items-center gap-1 text-[12px] font-semibold text-gov-forest dark:text-emerald-100 hover:text-gov-dark dark:text-white transition-colors'>
+          className='inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-gov-forest dark:text-emerald-100 hover:text-gov-dark dark:text-white transition-colors'>
           See all 47 counties
           <ArrowRight size={13} />
         </Link>

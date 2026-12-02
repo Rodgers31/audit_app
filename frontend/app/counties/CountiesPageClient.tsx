@@ -218,7 +218,7 @@ function KPICards({ counties }: { counties: County[] }) {
           <div className='text-2xl font-bold text-gray-900 dark:text-neutral-text tracking-tight'>
             {fmtKESorDash(stats.totalBudget.total)}
           </div>
-          <div className='text-[11px] text-gray-500 dark:text-neutral-muted/80 font-medium mt-0.5'>
+          <div className='text-xs text-gray-500 dark:text-neutral-muted/80 font-medium mt-0.5'>
             {t('counties.kpi.across_counties').replace('{n}', String(stats.totalBudget.reported))}
           </div>
         </div>
@@ -233,7 +233,7 @@ function KPICards({ counties }: { counties: County[] }) {
           <div className='text-2xl font-bold text-gray-900 dark:text-neutral-text tracking-tight'>
             {fmtKESorDash(stats.totalDebt.total)}
           </div>
-          <div className='text-[11px] text-gray-500 dark:text-neutral-muted/80 font-medium mt-0.5'>
+          <div className='text-xs text-gray-500 dark:text-neutral-muted/80 font-medium mt-0.5'>
             {t('counties.kpi.pending_bills_loans')}
           </div>
         </div>
@@ -250,7 +250,7 @@ function KPICards({ counties }: { counties: County[] }) {
               <div className='text-2xl font-bold text-gray-900 dark:text-neutral-text tracking-tight'>
                 {stats.avgExec.toFixed(0)}%
               </div>
-              <div className='text-[11px] text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
+              <div className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
                 {t('counties.kpi.target_70')}
               </div>
             </>
@@ -259,7 +259,7 @@ function KPICards({ counties }: { counties: County[] }) {
               <div className='text-2xl font-bold text-gray-400 dark:text-neutral-muted/80 tracking-tight'>
                 —
               </div>
-              <div className='text-[11px] text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
+              <div className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
                 {t('counties.kpi.not_reported')}
               </div>
             </>
@@ -306,7 +306,7 @@ function KPICards({ counties }: { counties: County[] }) {
                 key={c.id}
                 href={`/counties/${c.id}?tab=budget`}
                 className='flex items-center gap-2 hover:bg-white/40 dark:bg-surface-elevated -mx-1 px-1 py-0.5 rounded-lg transition-colors'>
-                <span className='text-[11px] font-bold text-gray-400 dark:text-neutral-muted/80 w-3'>
+                <span className='text-xs font-bold text-gray-400 dark:text-neutral-muted/80 w-3'>
                   {i + 1}
                 </span>
                 <div className='flex-1 min-w-0'>
@@ -317,10 +317,10 @@ function KPICards({ counties }: { counties: County[] }) {
                     <CountyFindingSignal status={c.auditStatus} />
                   </div>
                   <div className='flex items-center gap-2 mt-0.5'>
-                    <span className='text-[11px] text-gray-600 dark:text-neutral-muted tabular-nums'>
+                    <span className='text-xs text-gray-600 dark:text-neutral-muted tabular-nums'>
                       {fmtKESorDash(debt)}
                     </span>
-                    <span className='text-[11px] text-gray-400 dark:text-neutral-muted/80 tabular-nums'>
+                    <span className='text-xs text-gray-400 dark:text-neutral-muted/80 tabular-nums'>
                       {fmtKESorDash(budget)}
                     </span>
                   </div>
@@ -951,7 +951,7 @@ function CountyInsightsPanel({ counties }: { counties: County[] }) {
             {t('counties.insights.avg_health')}:
           </span>
           <span
-            className={`px-1.5 py-0.5 rounded font-bold text-[11px] ${
+            className={`px-1.5 py-0.5 rounded font-bold text-xs ${
               avgHealthGrade.cls
             }`}>
             {displayedAvgHealth == null
@@ -1026,7 +1026,7 @@ function InsightRow({
           <span className='text-sm font-semibold text-gray-800 dark:text-neutral-text truncate'>
             {c.name}
           </span>
-          <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded ${grade.cls}`}>
+          <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${grade.cls}`}>
             {grade.letter}
           </span>
           <CountyFindingSignal status={c.auditStatus} className='ml-auto' />
@@ -1034,7 +1034,7 @@ function InsightRow({
         <div className='flex items-center gap-3'>
           {/* Utilization bar */}
           <div className='flex items-center gap-1.5 flex-1'>
-            <span className='text-[11px] text-gray-500 dark:text-neutral-muted/80 w-7'>
+            <span className='text-xs text-gray-500 dark:text-neutral-muted/80 w-7'>
               {t('counties.insights.exec_short')}
             </span>
             <div className='flex-1 h-1.5 bg-gray-100 dark:bg-surface-elevated rounded-full overflow-hidden'>
@@ -1053,24 +1053,24 @@ function InsightRow({
                 }}
               />
             </div>
-            <span className='text-[11px] font-semibold text-gray-700 dark:text-neutral-muted w-7 tabular-nums'>
+            <span className='text-xs font-semibold text-gray-700 dark:text-neutral-muted w-7 tabular-nums'>
               {util != null ? `${util.toFixed(0)}%` : '—'}
             </span>
           </div>
           {/* Debt ratio */}
           <div className='flex items-center gap-1.5'>
-            <span className='text-[11px] text-gray-500 dark:text-neutral-muted/80'>
+            <span className='text-xs text-gray-500 dark:text-neutral-muted/80'>
               {t('counties.insights.debt_short')}
             </span>
             <span
-              className={`text-[11px] font-bold tabular-nums ${
+              className={`text-xs font-bold tabular-nums ${
                 ratio != null && ratio > 50
                   ? 'text-red-600'
                   : 'text-gray-600 dark:text-neutral-muted'
               }`}>
               {debtRatio != null ? `${debtRatio}%` : '—'}
             </span>
-            <span className='text-[11px] text-gray-400 dark:text-neutral-muted/80 tabular-nums'>
+            <span className='text-xs text-gray-400 dark:text-neutral-muted/80 tabular-nums'>
               {fmtKESorDash(budget)}
             </span>
           </div>
@@ -1654,7 +1654,7 @@ function CountyRankingsTable({
                       className='flex items-center gap-1.5'>
                       <CountyFindingSignal status={county.auditStatus} />
                       {issues > 0 && (
-                        <span className='text-[11px] text-gray-500 dark:text-neutral-muted/80 font-medium'>
+                        <span className='text-xs text-gray-500 dark:text-neutral-muted/80 font-medium'>
                           ({issues})
                         </span>
                       )}

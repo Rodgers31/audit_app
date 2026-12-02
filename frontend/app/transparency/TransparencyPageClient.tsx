@@ -128,7 +128,7 @@ function MilestoneChip({
     <div className='rounded-xl bg-white/70 dark:bg-surface-elevated border border-amber-200/50 px-3 py-2 flex items-start gap-2'>
       <div className='flex-shrink-0 mt-0.5 text-amber-700'>{icon}</div>
       <div className='min-w-0'>
-        <p className='text-[11px] font-semibold text-amber-900/60 uppercase tracking-wider'>
+        <p className='text-xs font-semibold text-amber-900/60 uppercase tracking-wider'>
           {label}
         </p>
         <p className='text-xs text-amber-900 font-medium mt-0.5 truncate'>{sub}</p>
@@ -141,17 +141,15 @@ function ProjectedFYBanner({ yearLabel }: { yearLabel: string }) {
   const milestones = projectedFYMilestones(yearLabel);
   const clean = stripFY(yearLabel);
   return (
-    <div className='rounded-2xl border border-amber-200/60 bg-gradient-to-br from-amber-50/70 to-white p-5 sm:p-6'>
+    <div className='rounded border border-neutral-border bg-surface-elevated p-5 sm:p-6'>
       <div className='flex items-start gap-4'>
-        <div className='flex-shrink-0 w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center'>
-          <Clock className='w-5 h-5 text-amber-700' />
-        </div>
+        <Clock size={20} className='mt-0.5 shrink-0 text-signal-caution' aria-hidden='true' />
         <div className='flex-1 min-w-0 space-y-3'>
           <div>
-            <h3 className='font-display text-base sm:text-lg text-amber-900'>
+            <h3 className='font-display text-base sm:text-lg text-neutral-text'>
               FY {clean} is still executing
             </h3>
-            <p className='text-sm text-amber-900/80 leading-relaxed mt-1'>
+            <p className='text-sm text-neutral-muted leading-relaxed mt-1'>
               Counties have been <strong>allocated</strong> their share of the Equitable Revenue,
               but spending and auditing happen over the full year. Execution figures appear here
               once the <strong>Controller of Budget</strong> publishes each quarterly County Budget
@@ -444,7 +442,7 @@ export default function TransparencyPage() {
       />
 
       {/* ═══ 7. What can you do? ═══ */}
-      <section aria-labelledby='transparency-actions' className='rounded-2xl bg-gradient-to-br from-gov-forest/5 to-gov-sage/5 border border-gov-forest/10 p-6 sm:p-8'>
+      <section aria-labelledby='transparency-actions' className='rounded bg-surface-elevated border border-neutral-border p-6 sm:p-8'>
         <h2 id='transparency-actions' className='font-display text-xl text-gov-dark dark:text-white mb-2'>
           What can you do?
         </h2>
@@ -509,7 +507,7 @@ function ActionCard({
       <p className='text-xs text-gov-dark/50 dark:text-white/50 leading-relaxed'>{description}</p>
       <Comp
         href={href}
-        className='inline-flex items-center gap-1 text-xs font-medium text-gov-sage hover:text-gov-forest dark:text-emerald-100 transition-colors'
+        className='inline-flex min-h-11 items-center gap-1 text-sm font-medium text-gov-sage transition-colors hover:text-gov-forest dark:text-emerald-100'
         {...extraProps}>
         {linkText}
         {external ? <ExternalLink size={11} /> : <ArrowRight size={11} />}

@@ -226,7 +226,7 @@ export default function NationalDebtCard() {
               (`loans_table`, `debt_timeline_table`). They were being printed to
               the public. The divergence is worth telling the reader about; the
               schema is not. */}
-          <p className='text-[11px] leading-snug text-amber-800 dark:text-amber-200'>
+          <p className='text-xs leading-snug text-amber-800 dark:text-amber-200'>
             Two official figures for this total differ by{' '}
             {Math.abs(Number(apiData.reconciliation.percent_diff) || 0).toFixed(1)}%
             and we cannot yet say which is right.{' '}
@@ -310,7 +310,7 @@ export default function NationalDebtCard() {
             the tiles for the composition of the register and finds /debt's
             cards adding to something else. Disappears when the two agree. */}
         {splitGapKes != null && (
-          <p className='mt-3 text-[11px] leading-snug text-neutral-muted'>
+          <p className='mt-3 text-xs leading-snug text-neutral-muted'>
             <span className='font-semibold text-gov-dark dark:text-white'>
               Two sources disagree by {fmtKES(splitGapKes)}.
             </span>{' '}
@@ -448,7 +448,7 @@ function StatCard({
       className={`rounded-sm ${bgMap[accent] || bgMap.copper} border border-neutral-border/30 px-3 py-2.5`}>
       <div className='flex items-center gap-1.5 mb-1'>
         {icon}
-        <span className='text-[11px] text-neutral-muted font-medium uppercase tracking-wider leading-none'>
+        <span className='text-xs text-neutral-muted font-medium uppercase tracking-wider leading-none'>
           {label}
         </span>
       </div>
@@ -456,7 +456,7 @@ function StatCard({
         className={`text-sm font-bold ${textMap[accent] || textMap.copper} tabular-nums leading-none block`}>
         {value}
       </span>
-      <span className='text-[11px] text-neutral-muted mt-0.5 block'>{sub}</span>
+      <span className='text-xs text-neutral-muted mt-0.5 block'>{sub}</span>
     </div>
   );
 }
@@ -483,7 +483,7 @@ function InsightPill({
           className={`text-xs font-semibold block ${highlight ? 'text-gov-copper' : 'text-gov-dark dark:text-white'}`}>
           {title}
         </span>
-        <span className='text-[11px] text-neutral-muted leading-tight'>{desc}</span>
+        <span className='text-xs text-neutral-muted leading-tight'>{desc}</span>
       </div>
     </div>
   );

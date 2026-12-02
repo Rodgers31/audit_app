@@ -1,6 +1,7 @@
 'use client';
 
 import { useAuth } from '@/lib/auth/AuthProvider';
+import { useLang } from '@/lib/i18n/LangProvider';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
@@ -26,6 +27,7 @@ interface AuthModalProps {
 
 export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: AuthModalProps) {
   const { login, register, resetPassword } = useAuth();
+  const { t } = useLang();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -119,7 +121,7 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className='fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm'
+            className='fixed inset-0 z-[100] bg-black/50'
             onClick={onClose}
           />
 
@@ -130,21 +132,18 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
             exit={{ opacity: 0, x: 60 }}
             transition={{ type: 'spring', stiffness: 300, damping: 30 }}
             className='fixed right-0 top-0 bottom-0 z-[101] w-full max-w-md overflow-y-auto'>
-            <div className='min-h-full bg-gradient-to-b from-gov-dark via-gov-forest to-gov-dark p-8 flex flex-col'>
+            <div className='min-h-full bg-gov-dark p-8 flex flex-col'>
               {/* Close */}
               <button
                 onClick={onClose}
-                className='self-end p-2 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition-colors'>
-                <X className='w-5 h-5' />
+                type='button'
+                aria-label={t('foundation.close')}
+                className='inline-flex min-h-11 min-w-11 items-center justify-center self-end rounded border border-white/25 text-white transition-colors hover:bg-white/10'>
+                <X className='w-5 h-5' aria-hidden='true' />
               </button>
 
               {/* Header */}
               <div className='mt-8 mb-10'>
-                <div className='w-14 h-14 rounded-2xl bg-gov-sage/30 flex items-center justify-center mb-6 border border-gov-sage/40'>
-                  <span className='text-2xl' suppressHydrationWarning>
-                    🇰🇪
-                  </span>
-                </div>
                 <h2 className='text-2xl font-bold text-white'>
                   {mode === 'login'
                     ? 'Welcome back'

@@ -16,6 +16,7 @@ module.exports = {
   darkMode: 'class',
   theme: {
     extend: {
+      minWidth: ({ theme }) => ({ 11: theme('spacing.11') }),
       colors: {
         /* ── Government editorial palette ── */
         gov: {

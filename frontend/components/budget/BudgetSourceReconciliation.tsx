@@ -76,7 +76,7 @@ export default function BudgetSourceReconciliation({
   return (
     <section
       className='audit-panel overflow-hidden'>
-      <div className='border-b border-neutral-border/40 bg-gradient-to-r from-gov-sand/40 via-white to-transparent dark:from-surface-elevated/40 dark:via-surface-base/20 dark:to-transparent px-5 sm:px-7 py-4'>
+      <div className='border-b border-neutral-border bg-surface-elevated px-5 sm:px-7 py-4'>
         <div className='flex items-start gap-3'>
           <div className='rounded-lg bg-gov-forest/10 text-gov-forest dark:text-emerald-100 p-2 mt-0.5'>
             <GitCompareArrows size={18} />
@@ -95,7 +95,7 @@ export default function BudgetSourceReconciliation({
       <div className='grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-neutral-border/40'>
         {/* Execution / actuals */}
         <div className='p-5 sm:p-6 relative'>
-          <div className='absolute top-4 right-4 inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-gov-forest dark:text-emerald-100 bg-gov-forest/10 px-2 py-0.5 rounded-full'>
+          <div className='absolute top-4 right-4 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-gov-forest dark:text-emerald-100 bg-gov-forest/10 px-2 py-0.5 rounded-full'>
             <span aria-hidden='true' className='size-1.5 rounded-full bg-gov-forest dark:bg-emerald-100' />
             Actuals
           </div>
@@ -113,7 +113,7 @@ export default function BudgetSourceReconciliation({
             quarterly and annual BIRR reports to Parliament, per Article 228(6) of the
             Constitution. Published with a 3–6 month lag after quarter close.
           </p>
-          <dl className='mt-4 space-y-1.5 text-[11px]'>
+          <dl className='mt-4 space-y-1.5 text-xs'>
             <div className='flex justify-between gap-3'>
               <dt className='text-neutral-muted'>Source</dt>
               <dd className='text-gov-dark dark:text-white font-medium text-right'>CoB Annual NG-BIRR</dd>
@@ -149,7 +149,7 @@ export default function BudgetSourceReconciliation({
             plans come from the Budget Policy Statement and the Appropriation Act passed
             by the National Assembly before each FY begins.
           </p>
-          <dl className='mt-4 space-y-1.5 text-[11px]'>
+          <dl className='mt-4 space-y-1.5 text-xs'>
             <div className='flex justify-between gap-3'>
               <dt className='text-neutral-muted'>Source</dt>
               <dd className='text-gov-dark dark:text-white font-medium text-right'>

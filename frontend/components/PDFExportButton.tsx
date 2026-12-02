@@ -1,7 +1,6 @@
 'use client';
 
 import { useAuth } from '@/lib/auth/AuthProvider';
-import { motion } from 'framer-motion';
 import { Download, Loader2, Lock } from 'lucide-react';
 import { useCallback, useState } from 'react';
 
@@ -74,11 +73,12 @@ export default function PDFExportButton({
       <button
         onClick={handleExport}
         disabled={exporting}
+        aria-label={isAuthenticated ? label : 'Sign in to export PDF'}
         title={isAuthenticated ? label : 'Sign in to export PDF'}
-        className={`p-2 rounded-lg transition-all ${
+        className={`inline-grid min-h-11 min-w-11 place-items-center rounded-lg p-2 text-neutral-muted transition-colors ${
           isAuthenticated
-            ? 'text-gov-forest/60 dark:text-emerald-100/60 hover:text-gov-sage hover:bg-gov-sage/10'
-            : 'text-gov-forest/30 dark:text-emerald-100/30 hover:text-gov-forest/50 dark:text-emerald-100/50'
+            ? 'hover:text-gov-sage hover:bg-gov-sage/10'
+            : 'hover:text-neutral-text'
         } disabled:opacity-50 ${className}`}>
         {exporting ? (
           <Loader2 className='w-4 h-4 animate-spin' />
@@ -92,11 +92,10 @@ export default function PDFExportButton({
   }
 
   return (
-    <motion.button
+    <button
       onClick={handleExport}
       disabled={exporting}
-      whileTap={{ scale: 0.96 }}
-      className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-neutral-text transition-all border shadow-sm ${
+      className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-neutral-text transition-colors border shadow-sm ${
         isAuthenticated
           ? 'bg-white/80 dark:bg-surface-elevated border-gov-sage/20 hover:bg-gov-sage/10'
           : 'bg-white/60 dark:bg-surface-elevated border-gov-sage/10 hover:bg-white/80 dark:bg-surface-elevated'
@@ -109,6 +108,6 @@ export default function PDFExportButton({
         <Lock className='w-4 h-4' />
       )}
       {label}
-    </motion.button>
+    </button>
   );
 }

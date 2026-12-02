@@ -43,7 +43,7 @@ export default function UnaccountedFindings({ cases }: { cases: UnaccountedCase[
           </li>
         ))}
       </ul>
-      <p className='text-[11px] text-red-700/80 dark:text-red-200/70 mt-2 leading-relaxed'>
+      <p className='text-xs text-red-700/80 dark:text-red-200/70 mt-2 leading-relaxed'>
         {t('county.unaccounted.no_total')}{' '}
         <Link href='/accountability/unaccounted-funds' className='underline hover:no-underline'>
           {t('county.unaccounted.see_all')}

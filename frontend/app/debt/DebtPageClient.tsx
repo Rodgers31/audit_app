@@ -207,7 +207,7 @@ export default function NationalDebtPage() {
     isError: loansError,
     isFetching: loansFetching,
     refetch: refetchLoans,
-  } = useNationalLoans({ enabled: backendReady });
+  } = useNationalLoans();
   const {
     data: timelineResp,
     isLoading: tlLoading,
@@ -413,12 +413,26 @@ export default function NationalDebtPage() {
   const isLoading = ovLoading || tlLoading;
   const isError = ovError || tlError;
   const headline = <DebtHeadline amount={d.totalDebt} source={d.source} date={d.registerDate} />;
+  // The register has its own published records and retry state. Keep its
+  // fragment target mounted while the overview is busy or unavailable.
+  const registerData = Array.isArray(loansResp?.loans) ? loansResp : undefined;
+  const loanRegister = (
+    <LoanRegister
+      key='loan-register'
+      data={registerData}
+      isLoading={loansLoading}
+      isError={loansError || (!loansLoading && !registerData)}
+      isFetching={loansFetching}
+      retry={() => void refetchLoans({ cancelRefetch: false })}
+    />
+  );
 
   if (isLoading) {
     return (
       <PageShell title="Kenya's National Debt" subtitle='Pulling the latest numbers from CBK, Treasury and COB…'>
         {overview && <section className='audit-panel p-4 sm:p-6'>{headline}</section>}
         <PageSkeleton />
+        {loanRegister}
       </PageShell>
     );
   }
@@ -442,6 +456,7 @@ export default function NationalDebtPage() {
             Retry fetch
           </button>
         </div>
+        {loanRegister}
       </PageShell>
     );
   }
@@ -739,7 +754,7 @@ export default function NationalDebtPage() {
                         className='relative grid size-9 place-items-center overflow-hidden rounded-full border border-signal-alarm bg-surface-base text-xs font-semibold text-signal-alarm sm:size-10'>
                         <span>{i * 10 + 10}</span>
                         <span
-                          className='absolute inset-0 grid place-items-center bg-signal-alarm text-white'
+                          className='absolute inset-0 grid place-items-center bg-signal-alarm text-white dark:text-gov-dark'
                           style={{ clipPath: `inset(${100 - partial * 100}% 0 0 0)` }}>
                           {i * 10 + 10}
                         </span>
@@ -1049,13 +1064,7 @@ export default function NationalDebtPage() {
 
       <DebtGdpContext data={overview?.data || overview} />
 
-      <LoanRegister
-        data={loansResp}
-        isLoading={loansLoading}
-        isError={loansError}
-        isFetching={loansFetching}
-        retry={() => void refetchLoans({ cancelRefetch: false })}
-      />
+      {loanRegister}
 
       {/* ═══════════ FOOTER / SOURCES ═══════════ */}
       <div className='rounded-xl bg-gov-dark/5 border border-gov-dark/10 p-5 text-xs text-neutral-text'>
