@@ -53,8 +53,14 @@ export default function InfoSheet({ title, children, trigger, inline = false, on
         aria-labelledby={`${id}-heading`}
         className='audit-sheet fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t border border-neutral-border bg-surface-base p-0 text-neutral-text shadow-elevated md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[min(30rem,95vw)] md:rounded-none'
         onClose={event => {
-          if (event.currentTarget.open) return;
-          opener.current?.focus({ preventScroll: true });
+          const sheet = event.currentTarget;
+          if (sheet.open) return;
+          const { activeElement, body, documentElement } = sheet.ownerDocument;
+          // The native close event may arrive after the reader moved to another control.
+          if (!activeElement || [body, documentElement, opener.current].includes(activeElement) ||
+              sheet.contains(activeElement)) {
+            opener.current?.focus({ preventScroll: true });
+          }
           onDismiss?.();
         }}
         onClick={(event) => {
