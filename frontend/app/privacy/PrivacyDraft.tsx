@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { termsMessages } from '../terms/messages';
 import { Placeholder } from '../terms/termsSections';
@@ -26,8 +27,20 @@ const draftCopy = {
 } as const;
 
 export function PrivacyDraft() {
-  const { lang } = useLang();
+  const { lang, t } = useLang();
   const copy = (key: keyof typeof termsMessages) => termsMessages[key][lang];
+  const [currentSection, setCurrentSection] = useState<string>(privacySections[0].id);
+
+  useEffect(() => {
+    function updateSection() {
+      const target = window.location.hash.slice(1);
+      const section = privacySections.find(({ id }) => id === target);
+      setCurrentSection(section?.id ?? privacySections[0].id);
+    }
+    updateSection();
+    window.addEventListener('hashchange', updateSection);
+    return () => window.removeEventListener('hashchange', updateSection);
+  }, []);
 
   return (
     <div className='bg-gov-sand pt-[var(--public-header-height)] text-neutral-text dark:bg-surface-sunken'>
@@ -65,7 +78,7 @@ export function PrivacyDraft() {
           <ol lang='en'>
             {privacySections.map(({ id, title }, index) => (
               <li key={id}>
-                <a href={`#privacy-${id}`}>
+                <a href={`#${id}`} aria-current={id === currentSection ? 'location' : undefined}>
                   <span>{index + 1}. {title}</span>
                   <span aria-hidden='true'>›</span>
                 </a>
@@ -77,14 +90,15 @@ export function PrivacyDraft() {
         <article aria-labelledby='privacy-full-text' className={styles.article} lang='en'>
           <h2 id='privacy-full-text' className='sr-only'>Full draft of the Privacy Policy</h2>
           {privacySections.map(({ id, title, body }, index) => (
-            <section key={id}>
-              <h3 id={`privacy-${id}`} tabIndex={-1}>{index + 1}. {title}</h3>
+            <section key={id} aria-labelledby={id}>
+              <h3 id={id} tabIndex={-1}>{index + 1}. {title}</h3>
               {body}
             </section>
           ))}
           <div className={styles.related} lang={lang === 'sw' ? 'sw' : 'en'}>
             <Link href='/about' className={styles.link}>{copy('about')}</Link>
             <Link href='/terms' className={styles.link}>{draftCopy[lang].terms}</Link>
+            <Link href='/accessibility' className={styles.link}>{t('shell.accessibility')}</Link>
           </div>
         </article>
       </div>
