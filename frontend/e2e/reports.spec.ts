@@ -415,7 +415,7 @@ for (const width of [360, 1440]) {
   test.describe(`recurring report links at ${width}px`, () => {
     test.use({ viewport: { width, height: 880 }, hasTouch: width === 360 });
 
-    test('keeps identical entity names separate and opens exact page links', async ({ page }) => {
+    test(`keeps identical entity names separate and opens exact page links at ${width}px`, async ({ page }) => {
       await page.clock.setFixedTime(new Date(Date.now() + 2 * 60 * 60 * 1000));
       const entry = {
         county_name: 'Example public body',
