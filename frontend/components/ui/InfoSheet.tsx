@@ -57,8 +57,8 @@ export default function InfoSheet({ title, children, trigger, inline = false, on
           if (sheet.open) return;
           const { activeElement, body, documentElement } = sheet.ownerDocument;
           // The native close event may arrive after the reader moved to another control.
-          if (!activeElement || [body, documentElement, opener.current].includes(activeElement) ||
-              sheet.contains(activeElement)) {
+          if (!activeElement || activeElement === body || activeElement === documentElement ||
+              activeElement === opener.current || sheet.contains(activeElement)) {
             opener.current?.focus({ preventScroll: true });
           }
           onDismiss?.();
