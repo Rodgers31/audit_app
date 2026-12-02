@@ -7,6 +7,7 @@ import { useCallback, useState } from 'react';
 interface PDFExportButtonProps {
   /** Text for the button */
   label?: string;
+  lockedLabel?: string;
   /** CSS selector identifying the printable region (defaults to <main>) */
   printSelector?: string;
   /** Document title for the PDF filename */
@@ -29,6 +30,7 @@ interface PDFExportButtonProps {
  */
 export default function PDFExportButton({
   label = 'Export PDF',
+  lockedLabel,
   printSelector = 'main',
   documentTitle,
   compact = false,
@@ -69,12 +71,13 @@ export default function PDFExportButton({
   }, [isAuthenticated, documentTitle]);
 
   if (compact) {
+    const actionLabel = isAuthenticated ? label : lockedLabel ?? 'Sign in to export PDF';
     return (
       <button
         onClick={handleExport}
         disabled={exporting}
-        aria-label={isAuthenticated ? label : 'Sign in to export PDF'}
-        title={isAuthenticated ? label : 'Sign in to export PDF'}
+        aria-label={actionLabel}
+        title={actionLabel}
         className={`inline-grid min-h-11 min-w-11 place-items-center rounded-lg p-2 text-neutral-muted transition-colors ${
           isAuthenticated
             ? 'hover:text-gov-sage hover:bg-gov-sage/10'
@@ -107,7 +110,7 @@ export default function PDFExportButton({
       ) : (
         <Lock className='w-4 h-4' />
       )}
-      {label}
+      {isAuthenticated ? label : lockedLabel ?? label}
     </button>
   );
 }

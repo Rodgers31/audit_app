@@ -17,7 +17,7 @@ import { PageSkeleton } from '@/components/ui/Skeleton';
 import PageShell from '@/components/layout/PageShell';
 import InfoSheet from '@/components/ui/InfoSheet';
 import StatCard from '@/components/ui/StatCard';
-import PDFExportButton from '@/components/PDFExportButton';
+import PagePdfActions from '@/components/layout/PagePdfActions';
 import { useLang } from '@/lib/i18n/LangProvider';
 import RankedLenders from '@/components/debt/RankedLenders';
 import MaturityLadder from '@/components/debt/MaturityLadder';
@@ -457,6 +457,7 @@ export default function NationalDebtPage() {
     <PageShell
       title="Kenya's National Debt"
       sections={sections}
+      actions={<PagePdfActions />}
       subtitle='Every shilling owed, every lender named, every cent of interest — so you can hold power to account.'>
       {!d.hasData && (
         <DataIntegrityBanner
@@ -468,7 +469,6 @@ export default function NationalDebtPage() {
       <div className='flex flex-wrap items-center justify-between gap-3'>
         <DataFreshnessBadge sources='CBK/Treasury' variant='inline' />
         <ConstitutionLinks articles={[214]} />
-        <PDFExportButton />
       </div>
 
       {/* ═══════════ SECTION 1 — DEBT HEADLINE ═══════════ */}
