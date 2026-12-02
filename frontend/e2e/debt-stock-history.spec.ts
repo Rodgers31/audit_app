@@ -58,11 +58,15 @@ test.describe('on a phone', () => {
     }
     expect((await readout.boundingBox())!.y).toBeLessThan((await plot.boundingBox())!.y);
     expect((await history.getByRole('combobox').boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const table = history.getByRole('table', { name: 'Debt figures by year' });
     await history.getByText('Read chart data', { exact: true }).tap();
-    for (const width of [360, 320, 390]) {
+    // Let the native disclosure receive its touch activation before resizing.
+    await expect(table).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 820 });
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-      await expect(history.getByRole('table')).toBeVisible();
+      await expect(table).toBeVisible();
     }
   });
 });
