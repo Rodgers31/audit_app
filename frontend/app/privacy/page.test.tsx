@@ -6,7 +6,16 @@ import { PrivacyDraft } from './PrivacyDraft';
 test('serves the published Privacy Policy until the review draft is approved', () => {
   render(<PrivacyPage />);
   expect(screen.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeVisible();
-  expect(screen.getByText('October 22, 2026')).toBeVisible();
+  expect(screen.getByText('October 22, 2026')).toHaveAttribute('datetime', '2026-10-22');
+  expect(screen.getByRole('link', { name: 'View the 22 October 2026 copy' })).toHaveAttribute('href', '/privacy/2026-10-22');
+  const summary = screen.getByRole('region', { name: 'The short version' });
+  expect(within(summary).getAllByRole('listitem')).toHaveLength(5);
+  const contents = screen.getByRole('navigation', { name: 'Contents' });
+  const article = screen.getByRole('article', { name: 'Full Privacy Policy' });
+  const headings = within(article).getAllByRole('heading', { level: 3 });
+  expect(headings).toHaveLength(10);
+  expect(within(contents).getAllByRole('link').map(link => link.getAttribute('href')))
+    .toEqual(headings.map(heading => `#${heading.id}`));
   expect(screen.queryByText('Draft for review')).not.toBeInTheDocument();
 });
 
@@ -35,9 +44,12 @@ test('lists all twelve draft sections and keeps unconfirmed details visible', ()
 });
 
 test('archives the original dated policy with a link to the current document', () => {
-  render(<ArchivedPrivacyPage />);
+  const { rerender } = render(<PrivacyPage />);
+  const publishedBody = screen.getByRole('article', { name: 'Full Privacy Policy' }).textContent;
+  rerender(<ArchivedPrivacyPage />);
   expect(screen.getByRole('heading', { level: 1, name: 'Privacy Policy archive' })).toBeVisible();
   expect(screen.getByText('22 October 2026')).toHaveAttribute('datetime', '2026-10-22');
   expect(screen.getByRole('link', { name: 'See the current Privacy Policy' })).toHaveAttribute('href', '/privacy');
   expect(screen.getByText('October 22, 2026')).toBeVisible();
+  expect(screen.getByRole('article', { name: 'Full Privacy Policy' }).textContent).toBe(publishedBody);
 });

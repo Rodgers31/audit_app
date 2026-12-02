@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
 import { useLang } from '@/lib/i18n/LangProvider';
+import PolicyContents from '../terms/PolicyContents';
 import { termsMessages } from '../terms/messages';
 import { Placeholder } from '../terms/termsSections';
 import { privacySections, privacyShortVersion } from './privacySections';
@@ -29,18 +29,6 @@ const draftCopy = {
 export function PrivacyDraft() {
   const { lang, t } = useLang();
   const copy = (key: keyof typeof termsMessages) => termsMessages[key][lang];
-  const [currentSection, setCurrentSection] = useState<string>(privacySections[0].id);
-
-  useEffect(() => {
-    function updateSection() {
-      const target = window.location.hash.slice(1);
-      const section = privacySections.find(({ id }) => id === target);
-      setCurrentSection(section?.id ?? privacySections[0].id);
-    }
-    updateSection();
-    window.addEventListener('hashchange', updateSection);
-    return () => window.removeEventListener('hashchange', updateSection);
-  }, []);
 
   return (
     <div className='bg-gov-sand pt-[var(--public-header-height)] text-neutral-text dark:bg-surface-sunken'>
@@ -73,19 +61,9 @@ export function PrivacyDraft() {
           </section>
         </div>
 
-        <nav aria-labelledby='privacy-contents' className={styles.contents}>
-          <h2 id='privacy-contents'>{copy('contents')}</h2>
-          <ol lang='en'>
-            {privacySections.map(({ id, title }, index) => (
-              <li key={id}>
-                <a href={`#${id}`} aria-current={id === currentSection ? 'location' : undefined}>
-                  <span>{index + 1}. {title}</span>
-                  <span aria-hidden='true'>›</span>
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
+        <PolicyContents title={copy('contents')} sections={privacySections.map(({ id, title }, index) => ({
+          id, label: `${index + 1}. ${title}`,
+        }))} />
 
         <article aria-labelledby='privacy-full-text' className={styles.article} lang='en'>
           <h2 id='privacy-full-text' className='sr-only'>Full draft of the Privacy Policy</h2>

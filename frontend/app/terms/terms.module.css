@@ -129,7 +129,8 @@
 
 .contents a:hover,
 .link,
-.article p a {
+.article p a,
+.article li a {
   color: rgb(var(--c-accent-sage));
   text-decoration: underline;
   text-underline-offset: 0.2em;

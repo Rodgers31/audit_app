@@ -1,47 +1,20 @@
-'use client';
-
-import PageShell from '@/components/layout/PageShell';
-import { Shield } from 'lucide-react';
 import Link from 'next/link';
+import PublishedPolicy, { type PolicySection } from '../terms/PublishedPolicy';
 
-const LAST_UPDATED = 'October 22, 2026';
+const summary = [
+  'When you subscribe to our newsletter, we collect your email address only.',
+  'We do not sell, rent, or trade your personal information.',
+  'We do not use advertising, marketing, or cross-site tracking cookies.',
+  'Request deletion of your account and associated data by contacting us at auditgava@gmail.com.',
+  'Request a copy of any personal data we hold about you.',
+];
 
-/* Reusable section component */
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className='space-y-3'>
-      <h2 className='font-display text-xl text-neutral-text'>{title}</h2>
-      <div className='text-neutral-muted text-[14px] leading-[1.75] space-y-3'>{children}</div>
-    </section>
-  );
-}
-
-export default function PrivacyPolicy20261022({ archived = false }: { archived?: boolean }) {
-  return (
-    <PageShell
-      title={archived ? 'Privacy Policy archive' : 'Privacy Policy'}
-      subtitle='How we handle your data — plainly and honestly'>
-      {archived && (
-        <p className='text-neutral-text'>
-          Archived version from <time dateTime='2026-10-22'>22 October 2026</time>.
-          {' '}
-          <Link href='/privacy' className='inline-flex min-h-11 items-center underline'>
-            See the current Privacy Policy
-          </Link>
-        </p>
-      )}
-      {/* Last updated badge */}
-      <div className='flex items-center gap-3 -mt-1'>
-        <div className='w-9 h-9 rounded-lg bg-gov-sage/15 flex items-center justify-center border border-gov-sage/20'>
-          <Shield className='w-[18px] h-[18px] text-gov-sage' />
-        </div>
-        <span className='text-xs text-neutral-muted'>
-          Last updated: <strong className='text-neutral-text'>{LAST_UPDATED}</strong>
-        </span>
-      </div>
-
-      {/* ── Overview ── */}
-      <Section title='Overview'>
+const sections: readonly PolicySection[] = [
+  {
+    id: 'overview',
+    label: 'Overview',
+    body: (
+      <>
         <p>
           AuditGava (&quot;we&quot;, &quot;us&quot;, &quot;the platform&quot;) is a civic technology
           project that makes Kenya&apos;s public financial data accessible. We are committed to
@@ -55,24 +28,28 @@ export default function PrivacyPolicy20261022({ archived = false }: { archived?:
           </a>
           .
         </p>
-      </Section>
-
-      {/* ── What we collect ── */}
-      <Section title='1. Information We Collect'>
+      </>
+    ),
+  },
+  {
+    id: 'information-we-collect',
+    label: '1. Information We Collect',
+    body: (
+      <>
         <div className='bg-white dark:bg-surface-base rounded-xl p-5 border border-neutral-border shadow-surface space-y-4'>
           <div>
-            <h3 className='font-semibold text-sm text-neutral-text mb-1'>
+            <h4 className='font-semibold text-neutral-text mb-1'>
               Newsletter Subscription
-            </h3>
+            </h4>
             <p>
               When you subscribe to our newsletter, we collect your <strong>email address</strong>{' '}
               only. We do not require your name, phone number, or any other personal information.
             </p>
           </div>
           <div>
-            <h3 className='font-semibold text-sm text-neutral-text mb-1'>
+            <h4 className='font-semibold text-neutral-text mb-1'>
               Account Registration (Optional)
-            </h3>
+            </h4>
             <p>
               If you create an account to use watchlist and alert features, we store your{' '}
               <strong>email address</strong> and a securely hashed password. We never store
@@ -80,9 +57,9 @@ export default function PrivacyPolicy20261022({ archived = false }: { archived?:
             </p>
           </div>
           <div>
-            <h3 className='font-semibold text-sm text-neutral-text mb-1'>
+            <h4 className='font-semibold text-neutral-text mb-1'>
               Connected Social Accounts (Administrators)
-            </h3>
+            </h4>
             <p>
               When an authorised administrator connects a Facebook Page or Instagram account, we
               store the selected account identifiers, profile metadata, granted permissions,
@@ -92,7 +69,7 @@ export default function PrivacyPolicy20261022({ archived = false }: { archived?:
             </p>
           </div>
           <div>
-            <h3 className='font-semibold text-sm text-neutral-text mb-1'>Usage Analytics</h3>
+            <h4 className='font-semibold text-neutral-text mb-1'>Usage Analytics</h4>
             <p>
               We use <strong>Vercel Analytics</strong> and <strong>Vercel Speed Insights</strong> to
               understand how visitors use the platform (page views, load times). These tools collect{' '}
@@ -101,8 +78,8 @@ export default function PrivacyPolicy20261022({ archived = false }: { archived?:
             </p>
           </div>
           <div>
-            <h3 className='font-semibold text-sm text-neutral-text mb-1'>What We Do Not Collect</h3>
-            <ul className='list-disc list-inside space-y-1 text-[13px]'>
+            <h4 className='font-semibold text-neutral-text mb-1'>What We Do Not Collect</h4>
+            <ul className='list-disc list-inside space-y-1'>
               <li>We do not use advertising cookies or trackers</li>
               <li>We do not collect financial or payment information</li>
               <li>We do not collect location data beyond country-level (from IP)</li>
@@ -110,10 +87,14 @@ export default function PrivacyPolicy20261022({ archived = false }: { archived?:
             </ul>
           </div>
         </div>
-      </Section>
-
-      {/* ── How we use data ── */}
-      <Section title='2. How We Use Your Information'>
+      </>
+    ),
+  },
+  {
+    id: 'how-we-use-your-information',
+    label: '2. How We Use Your Information',
+    body: (
+      <>
         <ul className='list-disc list-inside space-y-2'>
           <li>
             <strong>Newsletter emails:</strong> To send weekly digests about new audit reports,
@@ -127,10 +108,14 @@ export default function PrivacyPolicy20261022({ archived = false }: { archived?:
             county pages are most visited so we prioritise data quality there.
           </li>
         </ul>
-      </Section>
-
-      {/* ── Data storage ── */}
-      <Section title='3. Where Your Data Is Stored'>
+      </>
+    ),
+  },
+  {
+    id: 'where-your-data-is-stored',
+    label: '3. Where Your Data Is Stored',
+    body: (
+      <>
         <p>
           Your data is stored securely in a PostgreSQL database with encryption at rest and in
           transit. Our infrastructure is hosted on industry-standard cloud platforms with data
@@ -146,10 +131,14 @@ export default function PrivacyPolicy20261022({ archived = false }: { archived?:
           handled separately from the live account records; a successful database restore is not
           evidence that every retained copy or deletion request has been resolved.
         </p>
-      </Section>
-
-      {/* ── Sharing ── */}
-      <Section title='4. Data Sharing'>
+      </>
+    ),
+  },
+  {
+    id: 'data-sharing',
+    label: '4. Data Sharing',
+    body: (
+      <>
         <p>
           <strong>We do not sell, rent, or trade your personal information.</strong> Period.
         </p>
@@ -164,10 +153,14 @@ export default function PrivacyPolicy20261022({ archived = false }: { archived?:
           policies. Provider-held records and copies must be considered separately from records
           in our application; removing a local connection does not confirm their deletion.
         </p>
-      </Section>
-
-      {/* ── Your rights ── */}
-      <Section title='5. Your Rights'>
+      </>
+    ),
+  },
+  {
+    id: 'your-rights',
+    label: '5. Your Rights',
+    body: (
+      <>
         <div className='rounded-xl border border-gov-sage/10 bg-gov-sage/5 p-5 text-neutral-text'>
           <p className='mb-3'>You have the right to:</p>
           <ul className='list-disc list-inside space-y-2'>
@@ -194,7 +187,7 @@ export default function PrivacyPolicy20261022({ archived = false }: { archived?:
               <strong>Correct</strong> any inaccurate information.
             </li>
           </ul>
-          <p className='mt-3 text-[13px]'>
+          <p className='mt-3'>
             For connected Facebook or Instagram data, you can use the same contact address to
             request removal. Disconnecting an account blocks its local connection. Requests to
             deauthorise an app or delete data are tracked separately; neither a disconnection nor
@@ -203,12 +196,16 @@ export default function PrivacyPolicy20261022({ archived = false }: { archived?:
             review. We do not treat a pending request or a completed partial erasure as
             confirmation that the whole request is complete.
           </p>
-          <p className='mt-3 text-[13px]'>We will respond to any data request within 14 days.</p>
+          <p className='mt-3'>We will respond to any data request within 14 days.</p>
         </div>
-      </Section>
-
-      {/* ── Cookies ── */}
-      <Section title='6. Cookies'>
+      </>
+    ),
+  },
+  {
+    id: 'cookies',
+    label: '6. Cookies',
+    body: (
+      <>
         <p>
           We use <strong>essential cookies only</strong> — specifically for authentication sessions
           (if you create an account). We do not use advertising, marketing, or cross-site tracking
@@ -224,28 +221,40 @@ export default function PrivacyPolicy20261022({ archived = false }: { archived?:
           preference stays in that browser on your device. To remove it, clear AuditGava&rsquo;s
           site data in your browser settings.
         </p>
-      </Section>
-
-      {/* ── Children ── */}
-      <Section title="7. Children's Privacy">
+      </>
+    ),
+  },
+  {
+    id: 'childrens-privacy',
+    label: "7. Children's Privacy",
+    body: (
+      <>
         <p>
           AuditGava is a public information platform suitable for all ages. We do not knowingly
           collect personal information from children under 13. If you believe a child has provided
           us with personal data, please contact us and we will delete it promptly.
         </p>
-      </Section>
-
-      {/* ── Changes ── */}
-      <Section title='8. Changes to This Policy'>
+      </>
+    ),
+  },
+  {
+    id: 'changes',
+    label: '8. Changes to This Policy',
+    body: (
+      <>
         <p>
           We may update this policy from time to time. Material changes will be announced via our
           newsletter and posted on this page with an updated date. Continued use of the platform
           after changes constitutes acceptance.
         </p>
-      </Section>
-
-      {/* ── Contact ── */}
-      <Section title='9. Contact Us'>
+      </>
+    ),
+  },
+  {
+    id: 'contact',
+    label: '9. Contact Us',
+    body: (
+      <>
         <p>
           Questions about this policy? Email{' '}
           <a
@@ -254,17 +263,22 @@ export default function PrivacyPolicy20261022({ archived = false }: { archived?:
             auditgava@gmail.com
           </a>
         </p>
-      </Section>
+      </>
+    ),
+  },
+];
 
-      {/* ── Legal links ── */}
-      <div className='flex flex-wrap gap-4 pt-2 text-xs text-neutral-muted'>
-        <Link href='/about' className='hover:text-gov-sage transition-colors'>
-          About
-        </Link>
-        <Link href='/terms' className='hover:text-gov-sage transition-colors'>
-          Terms of Use
-        </Link>
-      </div>
-    </PageShell>
+export default function PrivacyPolicy20261022({ archived = false }: { archived?: boolean }) {
+  return (
+    <PublishedPolicy
+      title='Privacy Policy'
+      subtitle='How we handle your data — plainly and honestly'
+      updated={{ iso: '2026-10-22', label: 'October 22, 2026' }}
+      archive={{ href: '/privacy/2026-10-22', dateLabel: '22 October 2026', currentHref: '/privacy' }}
+      archived={archived}
+      summary={summary}
+      sections={sections}
+      related={{ href: '/terms', label: 'Terms of Use' }}
+    />
   );
 }

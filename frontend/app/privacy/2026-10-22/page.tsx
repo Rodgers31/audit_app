@@ -7,9 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function ArchivedPrivacyPage() {
-  return (
-    <div lang='en'>
-      <PrivacyPolicy20261022 archived />
-    </div>
-  );
+  return <PrivacyPolicy20261022 archived />;
 }
