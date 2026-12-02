@@ -32,6 +32,7 @@ test('lists all twelve draft sections and keeps unconfirmed details visible', ()
   expect(within(summary).getAllByRole('listitem')).toHaveLength(5);
   const contents = screen.getByRole('navigation', { name: 'Contents' });
   const article = screen.getByRole('article', { name: 'Full draft of the Privacy Policy' });
+  expect(within(article).getByText(/your browser stores its article number on your device/)).toBeVisible();
   const headings = within(article).getAllByRole('heading', { level: 3 });
   expect(headings).toHaveLength(12);
   expect(within(contents).getAllByRole('link')).toHaveLength(12);

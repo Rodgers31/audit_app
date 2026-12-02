@@ -227,6 +227,10 @@ export const privacySections = [
           When you complete Daily 3 and site storage is available, your browser keeps the latest quiz date and score
           on your device. Clear AuditGava’s site data in your browser settings to remove it.
         </p>
+        <p>
+          When you save a Constitution article, your browser stores its article number on your device.
+          Remove it from your saved articles in the reader or clear AuditGava’s site data in your browser settings.
+        </p>
       </>
     ),
   },
