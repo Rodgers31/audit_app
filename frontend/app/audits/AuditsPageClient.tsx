@@ -3,6 +3,7 @@
 import DataFreshnessBadge from '@/components/DataFreshnessBadge';
 import ConstitutionLinks from '@/components/learn/constitution/ConstitutionLinks';
 import InfoSheet from '@/components/ui/InfoSheet';
+import AuditCountyRanking from './AuditCountyRanking';
 import AuditFindingsDesktop from './AuditFindingsDesktop';
 import AuditRecurringFindings from './AuditRecurringFindings';
 import AuditSeverity from './AuditSeverity';
@@ -180,7 +181,10 @@ export default function AuditFindingsPage({ countyId }: { countyId?: number } = 
         <a href='#audit-findings-heading' className='flex min-h-11 items-center text-sm underline underline-offset-4'>{copy('audits.view_findings')}</a>
       </section>
 
-      <AuditSeverity collectionTotal={summary?.total_findings} retryCollection={() => void retrySummary()} />
+      <div className={countyId === undefined ? 'grid min-w-0 items-start gap-6 lg:grid-cols-2' : undefined}>
+        <AuditSeverity collectionTotal={summary?.total_findings} retryCollection={() => void retrySummary()} />
+        {countyId === undefined && <AuditCountyRanking />}
+      </div>
 
       <div>
         <div className='max-w-xl'>

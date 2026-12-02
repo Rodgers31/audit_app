@@ -141,6 +141,8 @@ export interface AuditStatistics {
   by_severity: Record<string, number>;
   /** Eligible Kenyan COUNTY entities, ranked by critical findings across all periods. */
   top_flagged_counties: { county: string; critical_count: number }[];
+  /** All eligible Kenyan counties with positive critical counts, sorted by count then name. */
+  county_critical_ranking?: { entity_id: number; county: string; critical_count: number }[];
   report_title?: string;
   /** Latest covered period; totals span every fiscal_years_covered entry. */
   fiscal_year?: string | null;

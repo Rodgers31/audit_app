@@ -96,6 +96,42 @@ export const AUDITS_MESSAGES = {
   'audits.finding_amount': { en: 'Amount', sw: 'Kiasi', plain: 'Amount' },
   'audits.amount_not_stated': { en: 'Amount: not stated', sw: 'Kiasi: hakijatajwa', plain: 'Amount: not stated' },
   'audits.institution_not_identified': { en: 'Audited institution not identified', sw: 'Taasisi iliyokaguliwa haijatambuliwa', plain: 'Audited institution unknown' },
+  'audits.county_ranking_title': {
+    en: 'Counties with the most serious findings',
+    sw: 'Kaunti zenye matokeo mengi mazito ya ukaguzi',
+    plain: 'Counties with the most serious findings',
+  },
+  'audits.county_ranking_scope': {
+    en: 'Counts cover published findings that AuditGava classifies as Serious across available audit periods. Equal counts are listed alphabetically.',
+    sw: 'Idadi inahusu matokeo yaliyochapishwa ambayo AuditGava inaainisha kuwa mazito katika vipindi vya ukaguzi vinavyopatikana. Kaunti zenye idadi sawa zimepangwa kwa alfabeti.',
+    plain: 'We count published findings that AuditGava marks Serious. This covers the audit periods available here. Counties with the same count are listed in alphabetical order.',
+  },
+  'audits.county_ranking_limits': {
+    en: 'The list includes only counties with at least one published serious finding. Report coverage varies by county.',
+    sw: 'Orodha hii inajumuisha kaunti zenye angalau tokeo moja zito lililochapishwa. Wigo wa ripoti hutofautiana kwa kila kaunti.',
+    plain: 'Only counties with a published serious finding appear here. The reports available can differ between counties.',
+  },
+  'audits.county_ranking_loading': {
+    en: 'Loading county ranking…', sw: 'Inapakia orodha ya kaunti…', plain: 'Loading the county ranking…',
+  },
+  'audits.county_ranking_unavailable': {
+    en: 'The full county ranking is unavailable.', sw: 'Orodha kamili ya kaunti haipatikani.', plain: 'The full county ranking is unavailable.',
+  },
+  'audits.county_ranking_error': {
+    en: 'The county ranking could not be loaded.', sw: 'Orodha ya kaunti haikuweza kupakiwa.', plain: 'We could not load the county ranking.',
+  },
+  'audits.county_ranking_empty': {
+    en: 'No serious county findings are listed in the available collection.',
+    sw: 'Hakuna matokeo mazito ya kaunti yaliyoorodheshwa katika mkusanyo unaopatikana.',
+    plain: 'The available collection lists no serious county findings.',
+  },
+  'audits.county_ranking_show_all': {
+    en: 'Show all {count} listed counties', sw: 'Onyesha kaunti zote {count} zilizoorodheshwa',
+    plain: 'Show all {count} counties on the list',
+  },
+  'audits.county_ranking_show_top': {
+    en: 'Show the first 10 counties', sw: 'Onyesha kaunti 10 za kwanza', plain: 'Show the first 10 counties',
+  },
   'audits.severity_title': { en: 'Findings by severity', sw: 'Matokeo kwa uzito wa tatizo', plain: 'How serious are the findings?' },
   'audits.severity_serious': { en: 'Serious', sw: 'Tatizo kubwa', plain: 'Serious' },
   'audits.severity_note': { en: 'Note', sw: 'Taarifa', plain: 'Note' },

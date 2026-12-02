@@ -50,6 +50,9 @@ def test_county_coverage_uses_entity_country_and_type(
     assert body["top_flagged_counties"] == (
         [{"county": "Mombasa", "critical_count": 1}] if expected else []
     )
+    assert body["county_critical_ranking"] == (
+        [{"entity_id": entity.id, "county": "Mombasa", "critical_count": 1}] if expected else []
+    )
     assert body["_meta"]["entity_scope"] == "all"
     assert body["total_amount_flagged"] == 0
     assert body["findings_with_amount"] == 1
@@ -90,6 +93,7 @@ def test_mixed_scope_preserves_all_findings_money_missing_and_withheld(
     assert body["findings_with_amount"] == 4
     assert body["withheld_findings"] == 1
     assert body["withheld_findings_by_reason"]["no_page_reference"] == 1
+    assert body["county_critical_ranking"] == []
 
     db_session.add(Audit(entity_id=county_id, period_id=period_id,
                          source_document_id=source_id, page_ref="p.11",
@@ -101,6 +105,48 @@ def test_mixed_scope_preserves_all_findings_money_missing_and_withheld(
     assert body["total_amount_flagged"] == 600
     assert body["findings_without_amount"] == 1
     assert body["findings_with_invalid_amount"] == 0
+
+
+def test_full_ranking_keeps_every_positive_count_and_breaks_ties_by_county_name(
+    client, db_session, seed_country, seed_fiscal_period, seed_source_doc,
+):
+    # Insert out of alphabetical order so legacy and public tie order differ.
+    county_names = [
+        "Wajir", "Turkana", "Siaya", "Nyeri", "Nairobi", "Meru", "Mandera",
+        "Lamu", "Kisumu", "Kericho", "Baringo", "Bomet",
+    ]
+    entities = [
+        Entity(country_id=seed_country.id, type=EntityType.COUNTY,
+               canonical_name=name + " County", slug=name.casefold())
+        for name in county_names
+    ]
+    db_session.add_all(entities)
+    db_session.flush()
+    for entity in entities:
+        db_session.add(Audit(
+            entity_id=entity.id, period_id=seed_fiscal_period.id, source_document_id=seed_source_doc.id,
+            page_ref="p.7", finding_text="A cited finding", severity=Severity.CRITICAL,
+        ))
+    db_session.add(Audit(
+        entity_id=entities[4].id, period_id=seed_fiscal_period.id, source_document_id=seed_source_doc.id,
+        page_ref="p.8", finding_text="Another cited finding", severity=Severity.CRITICAL,
+    ))
+    # The publication gate excludes this uncited serious finding from the count.
+    db_session.add(Audit(
+        entity_id=entities[0].id, period_id=seed_fiscal_period.id, source_document_id=seed_source_doc.id,
+        page_ref=None, finding_text="A finding with no cited page", severity=Severity.CRITICAL,
+    ))
+    db_session.commit()
+
+    body = statistics(client)
+    ranking = body["county_critical_ranking"]
+    assert [row["county"] for row in ranking] == ["Nairobi", *sorted(set(county_names) - {"Nairobi"})]
+    assert [row["critical_count"] for row in ranking] == [2, *([1] * (len(county_names) - 1))]
+    assert len({row["entity_id"] for row in ranking}) == len(county_names)
+    assert body["top_flagged_counties"] == [
+        {"county": "Nairobi", "critical_count": 2},
+        *({"county": name, "critical_count": 1} for name in county_names[:4]),
+    ]
 
 
 def test_county_scope_queries_do_not_grow_per_finding(

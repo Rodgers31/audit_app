@@ -5217,8 +5217,9 @@ async def get_audit_statistics():
             by_severity = {(s.value if s else "unknown"): c for s, c in severity_rows}
 
             # Counties with most critical findings
-            top_flagged = (
+            ranked_counties = (
                 db.query(
+                    DBEntity.id,
                     DBEntity.canonical_name,
                     func.count(DBAudit.id).label("finding_count"),
                 )
@@ -5232,8 +5233,17 @@ async def get_audit_statistics():
                 )
                 .group_by(DBEntity.id, DBEntity.canonical_name)
                 .order_by(func.count(DBAudit.id).desc(), DBEntity.id.asc())
-                .limit(5)
                 .all()
+            )
+            # Keep the legacy tie order for existing readers. Equal counts in
+            # the full list are easier to find alphabetically.
+            county_critical_ranking = sorted(
+                ranked_counties,
+                key=lambda row: (
+                    -row.finding_count,
+                    row.canonical_name.removesuffix(" County").casefold(),
+                    row.id,
+                ),
             )
 
             # Recent critical findings (most recent 6)
@@ -5429,7 +5439,15 @@ async def get_audit_statistics():
                 "by_severity": by_severity,
                 "top_flagged_counties": [
                     {"county": name.replace(" County", ""), "critical_count": count}
-                    for name, count in top_flagged
+                    for _entity_id, name, count in ranked_counties[:5]
+                ],
+                "county_critical_ranking": [
+                    {
+                        "entity_id": entity_id,
+                        "county": name.removesuffix(" County"),
+                        "critical_count": count,
+                    }
+                    for entity_id, name, count in county_critical_ranking
                 ],
                 "recent_critical": recent_items,
                 "report_title": "Office of the Auditor General — Institution-wide Audit Findings",
@@ -5445,7 +5463,7 @@ async def get_audit_statistics():
                     scope_detail=(
                         "Findings, severity, finite amount totals and recent critical items "
                         "include all institution types and all countries across all covered fiscal periods. "
-                        "County coverage and top_flagged_counties include eligible Kenyan COUNTY entities only. "
+                        "County coverage and rankings include eligible Kenyan COUNTY entities only. "
                         "Fiscal year identifies the latest covered period; amount coverage is reported separately."
                     ),
                     fiscal_period=latest_period_label,
