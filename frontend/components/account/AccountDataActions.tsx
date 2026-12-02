@@ -46,7 +46,7 @@ export default function AccountDataActions({ accountId }: { accountId: string })
     if (typed !== 'DELETE' || deleteState === 'pending' || deleteState === 'deleted') return;
     setDeleteState('pending');
     try {
-      await deleteAccount();
+      await deleteAccount(accountId);
       download.current?.abort();
       dialog.current?.close();
       setDeleteState('deleted');

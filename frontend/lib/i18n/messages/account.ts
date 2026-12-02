@@ -17,6 +17,8 @@ export const ACCOUNT_MESSAGES = {
   reset: { en: 'Send password reset link', sw: 'Tuma kiungo cha kuweka upya nenosiri', plain: 'Send password reset link' },
   resetSent: { en: 'Check your email for the password reset link.', sw: 'Angalia barua pepe yako ili kupata kiungo cha kuweka upya nenosiri.', plain: 'Check your email for the password reset link.' },
   resetError: { en: 'Could not send the password reset link.', sw: 'Kiungo cha kuweka upya nenosiri hakikuweza kutumwa.', plain: 'We could not send the password reset link.' },
+  signupPending: { en: 'If you receive a confirmation link, open it to finish setting up your account.', sw: 'Ukipokea kiungo cha kuthibitisha, kifungue ili ukamilishe kufungua akaunti yako.', plain: 'If a confirmation email arrives, open its link to finish setting up your account.' },
+  signupBackToSignIn: { en: 'Back to sign in', sw: 'Rudi kwenye ukurasa wa kuingia', plain: 'Back to sign in' },
   watchlist: { en: 'Watchlist', sw: 'Orodha unayofuatilia', plain: 'What you follow' },
   emptyWatchlist: { en: 'You aren’t following any counties or budget items yet.', sw: 'Bado hufuatilii kaunti au kipengele chochote cha bajeti.', plain: 'You aren’t following any counties or budget items yet.' },
   findCounty: { en: 'Find a county', sw: 'Tafuta kaunti', plain: 'Find a county' },
