@@ -32,7 +32,7 @@ function auditedOffice(label: string | null | undefined, county: string): Office
 }
 
 export default function CountyAuditSummary({ countyName, findings, reportedCount }: {
-  countyName: string;
+  countyName?: string | null;
   findings: AuditFinding[];
   reportedCount: number;
 }) {
@@ -43,7 +43,7 @@ export default function CountyAuditSummary({ countyName, findings, reportedCount
   const years = new Map<number, number>();
   const severities = new Map<AuditFinding['severity'], number>();
   const offices = new Map<Office, number>();
-  const county = countyKey(countyName);
+  const county = typeof countyName === 'string' ? countyKey(countyName) : '';
   const currentYear = new Date().getUTCFullYear();
   let dated = 0;
   let classified = 0;

@@ -71,3 +71,11 @@ it('does not invent zero findings or charts when rows are missing', () => {
   expect(screen.queryByRole('list')).not.toBeInTheDocument();
   expect(screen.queryByText(/zero|0 findings/i)).not.toBeInTheDocument();
 });
+
+it('keeps cited years and severity available when the county name is missing', () => {
+  render(<CountyAuditSummary findings={[finding(1)]} reportedCount={1} />);
+  expect(years().getByRole('listitem')).toHaveTextContent('2025 · 1 Findings');
+  expect(severity().getByRole('listitem')).toHaveTextContent('Warning 1');
+  expect(office().getByText('A cited county office is identified for 0 of 1 findings.')).toBeInTheDocument();
+  expect(office().queryByText('County Executive')).not.toBeInTheDocument();
+});
