@@ -1,3 +1,47 @@
+.entityLayout {
+  container: figure-evidence / inline-size;
+}
+
+/* Use the existing page heading as the entity rail, with the receipt after it in the DOM. */
+@container figure-evidence (min-width: 56.25rem) {
+  .entityLayout > div {
+    display: grid;
+    grid-template-columns: 16.25rem minmax(0, 1fr);
+    align-items: start;
+    gap: 1.5rem;
+    max-inline-size: 80rem;
+    margin-inline: auto;
+    padding: calc(var(--public-page-top-offset) + 1.5rem) 1.5rem 2rem;
+  }
+
+  .entityLayout > div > header {
+    position: sticky;
+    inset-block-start: calc(var(--public-header-height) + 1.5rem);
+    min-inline-size: 0;
+    max-block-size: calc(100dvh - var(--public-header-height) - 3rem);
+    overflow: auto;
+    border-width: 1px;
+    border-radius: 4px;
+    padding-block-start: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .entityLayout > div > header > div {
+    padding: 0.75rem;
+  }
+
+  .entityLayout > div > header h1 {
+    font-size: 1.625rem;
+    line-height: 1.1;
+  }
+
+  .entityLayout > div > header + div {
+    inline-size: 100%;
+    min-inline-size: 0;
+    padding: 0;
+  }
+}
+
 .receipt {
   container-type: inline-size;
 }

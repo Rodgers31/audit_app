@@ -115,6 +115,49 @@ test('receipt rows stack when enlarged text leaves insufficient space for two co
   }
 });
 
+test('keeps the figure in a sticky desktop identity rail and places the receipt after it as text grows', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await page.goto('/sources/figures/budget_lines/1');
+  const main = page.getByRole('main');
+  const identity = main.locator('header').filter({ has: page.getByRole('heading', { level: 1 }) });
+  const title = identity.getByRole('heading', { level: 1 });
+  const receipt = main.locator('dl[aria-label="Source receipt"]');
+  await expect(title).toHaveText(/Budget allocation:.*FY2024\/25/);
+  await expect(main.getByRole('heading', { level: 1 })).toHaveCount(1);
+  await expect(receipt.getByRole('link')).toBeVisible();
+
+  const widths = [360, 390, 768, 1024, 1280, 1440];
+  const size = () => receipt.evaluate(element => parseFloat(getComputedStyle(element).fontSize));
+  const normal = await size();
+  for (const zoom of [100, 200]) {
+    await page.evaluate(percent => { document.documentElement.style.fontSize = `${percent}%`; }, zoom);
+    await expect.poll(size).toBe(normal * zoom / 100);
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 850 });
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      const card = (await identity.boundingBox())!;
+      const ledger = (await receipt.boundingBox())!;
+      if (width >= 900 && zoom === 100) {
+        expect(card.width).toBe(260);
+        await expect(identity).toHaveCSS('position', 'sticky');
+        expect(card.x + card.width).toBeLessThan(ledger.x);
+        expect(Math.abs(card.y - ledger.y)).toBeLessThan(2);
+      } else {
+        await expect(identity).toHaveCSS('position', 'static');
+        expect(card.y + card.height).toBeLessThan(ledger.y);
+      }
+    }
+  }
+
+  await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+  await page.setViewportSize({ width: 1440, height: 520 });
+  const before = (await identity.boundingBox())!.y;
+  await page.evaluate(() => window.scrollTo(0, 100));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(100);
+  expect((await identity.boundingBox())!.y).toBeCloseTo(before, 0);
+  expect((await receipt.boundingBox())!.y).toBeLessThan(before);
+});
+
 test('shows the recorded dates without inventing two figures or borrowing another source', async ({ page }) => {
   await page.route('**/api/v1/provenance/verify/loans?record_id=9', route => route.fulfill({
     json: {
