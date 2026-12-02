@@ -68,7 +68,7 @@ export default function DebtExplainerModal({ context, className = '' }: Props) {
           if (event.clientX < bounds.left || event.clientX > bounds.right ||
               event.clientY < bounds.top || event.clientY > bounds.bottom) event.currentTarget.close();
         }}
-        className='fixed inset-0 m-auto h-fit w-[calc(100%-2rem)] max-w-lg overflow-hidden rounded-2xl bg-surface-base p-0 text-neutral-text shadow-2xl ring-1 ring-neutral-border backdrop:bg-black/40 backdrop:backdrop-blur-sm'>
+        className='fixed inset-0 m-auto h-fit w-[calc(100%-2rem)] max-w-lg overflow-hidden rounded-2xl bg-surface-base p-0 text-neutral-text shadow-2xl ring-1 ring-neutral-border backdrop:bg-black/40'>
         <div className='flex max-h-[calc(100dvh-2rem)] flex-col'>
           {/* Header */}
           <div className='flex shrink-0 items-center justify-between border-b border-neutral-border/20 px-6 pb-3 pt-5'>

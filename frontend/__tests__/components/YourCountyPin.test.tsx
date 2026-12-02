@@ -4,7 +4,12 @@ import { readLastViewedCounty, rememberCounty } from '@/app/counties/lastViewedC
 import { yourCountySpendingRate } from '@/app/counties/yourCountySpendingRate';
 import type { FigureQualification } from '@/lib/evidence/qualification';
 import { LangProvider } from '@/lib/i18n/LangProvider';
-import type { County } from '@/types';
+import type { County, CountyAccountabilityComparison } from '@/types';
+
+const mockAuditComparison = jest.fn<{ data?: CountyAccountabilityComparison }, [boolean]>();
+jest.mock('@/app/counties/CountyAuditRecord', () => ({
+  useCountyAuditComparison: (enabled: boolean) => mockAuditComparison(enabled),
+}));
 
 const storageKey = 'auditgava:last-viewed-county';
 const period = 'FY2024/25';
@@ -29,7 +34,7 @@ function observation(measure: string, overrides?: Partial<FigureQualification>):
 const allocation = observation('allocated_amount');
 const expenditure = observation('actual_spent');
 const sourcedCounty: County = {
-  id: '030', name: 'Baringo', population: null, budget_2025: 10e9, budget: 10e9,
+  id: '030', code: '030', name: 'Baringo', population: null, budget_2025: 10e9, budget: 10e9,
   budgetSource: 'cob_cbirr', budgetUtilization: 76, audit_rating: '', auditStatus: 'qualified',
   financial_health_score: 5,
   figureQualifications: { budget_lines: { '1': { allocated_amount: allocation, actual_spent: expenditure } } },
@@ -39,7 +44,10 @@ function pin(counties = [sourcedCounty], fiscalYear = period) {
   return <LangProvider><YourCountyPin counties={counties} fiscalYear={fiscalYear} spendingRate={yourCountySpendingRate} /></LangProvider>;
 }
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  mockAuditComparison.mockReset().mockReturnValue({});
+});
 afterEach(() => jest.restoreAllMocks());
 
 it('stays hidden for empty or unrecognised local state and listens for a valid visit', () => {
@@ -76,6 +84,34 @@ it('withholds a previously displayed value when the active year changes', () => 
   const link = screen.getByRole('link', { name: /your county baringo/i });
   expect(link).toHaveAttribute('href', '/counties/baringo?fy=FY2025%2F26%209M');
   expect(link).not.toHaveTextContent(/spent/i);
+});
+
+it('shows only the eligible standing for the pinned county from the public audit comparison', () => {
+  rememberCounty('Baringo');
+  const cohort: CountyAccountabilityComparison = {
+    comparison_scope: { audit_periods: ['FY2024/25'], opinion_years: [2025], budget_period: 'FY2024/25',
+      includes_absorption: true, includes_flagged_share: false },
+    county_count: 47,
+    counties_ranked: 2,
+    counties: [
+      { county_code: '036', county_name: 'Bomet', grade: 'A', score: 98, rank: 1,
+        audit_periods: ['FY2024/25'], budget_period: 'FY2024/25', exclusion_reason: null },
+      { county_code: '030', county_name: 'Baringo', grade: 'F', score: 40, rank: 2,
+        audit_periods: ['FY2024/25'], budget_period: 'FY2024/25', exclusion_reason: null },
+    ],
+  };
+  mockAuditComparison.mockReturnValue({ data: cohort });
+  const { rerender } = render(pin());
+  expect(mockAuditComparison).toHaveBeenLastCalledWith(true);
+  expect(screen.getByRole('link', { name: /your county baringo 76% spent · audit record f \(FY2024\/25\)/i })).toBeVisible();
+  rerender(pin([sourcedCounty], 'FY2025/26 9M'));
+  const later = screen.getByRole('link', { name: /audit record f \(FY2024\/25\)/i });
+  expect(later).toHaveAttribute('href', '/counties/baringo?fy=FY2025%2F26%209M');
+  expect(later).not.toHaveTextContent('76% spent');
+
+  mockAuditComparison.mockReturnValue({ data: { ...cohort, comparison_scope: null } });
+  rerender(pin());
+  expect(screen.getByRole('link', { name: /your county baringo 76% spent/i })).not.toHaveTextContent(/audit record/i);
 });
 
 it('keeps the app usable if the browser denies reads or writes', () => {

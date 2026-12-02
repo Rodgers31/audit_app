@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test';
 
 test('counties explorer renders and interactions', async ({ page }) => {
   await page.goto('/counties?layout=table');
+  const context = page.getByText('County totals and sources', { exact: true });
+  await context.press('Enter');
   await expect(page.getByText('County audit findings', { exact: true })).toBeVisible();
   await expect(page.getByText('County breakdown · 0 with serious findings, 1 with warnings and 0 with notes only.', { exact: true })).toBeVisible();
   await expect(page.getByText(/^Coverage · 1 of 47 counties\./)).toBeVisible();
@@ -31,7 +33,7 @@ test.describe('county map with a touchscreen', () => {
     await county.tap();
     await expect(page).toHaveURL(/\/counties$/);
     const summary = page.getByRole('dialog', { name: 'Garissa' });
-    await expect(summary.getByRole('definition')).toHaveText('No published rate');
+    await expect(summary.getByText('No published rate', { exact: true })).toBeVisible();
     await summary.getByRole('link', { name: 'Open Garissa' }).tap();
     await expect(page).toHaveURL(/\/counties\/007(?:\?|$)/);
   });

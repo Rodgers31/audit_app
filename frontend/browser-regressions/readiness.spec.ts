@@ -81,3 +81,36 @@ test('fiscal selector waits for hydration before accepting a year change', async
   await page.getByRole('button', { name: 'FY2024/25', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'KES 150B approved for FY 2024/25' })).toBeVisible();
 });
+
+test('county rankings and budget figures lead the optional explanation on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/counties');
+  const rankings = page.getByRole('list', { name: 'County Rankings' });
+  const firstCounty = rankings.getByRole('listitem').first();
+  await expect(firstCounty.getByRole('link')).toBeVisible();
+  expect((await firstCounty.boundingBox())!.y).toBeLessThan(800);
+  await expect(firstCounty).toBeInViewport();
+  const explorerTrigger = page.getByRole('button', { name: 'What counts as county debt?' });
+  expect((await firstCounty.boundingBox())!.y).toBeLessThan((await explorerTrigger.boundingBox())!.y);
+  const wording = /Pending bills are each county['’]s trade payables/;
+  await expect(page.getByText(wording)).not.toBeVisible();
+
+  await page.goto('/counties/001?tab=budget');
+  const budget = page.getByRole('tabpanel', { name: 'Budget', exact: true });
+  const allocated = budget.getByText('Total Allocated', { exact: true });
+  const figure = budget.getByText('KES 10.00B', { exact: true });
+  const trigger = budget.getByRole('button', { name: 'What counts as county debt?' });
+  await expect(allocated).toBeVisible();
+  await expect(figure).toBeVisible();
+  await expect(trigger).toBeVisible();
+  expect((await figure.boundingBox())!.y).toBeLessThan((await trigger.boundingBox())!.y);
+  await expect(page.getByText(wording)).not.toBeVisible();
+
+  await trigger.click();
+  const sheet = page.getByRole('dialog', { name: 'What counts as county debt?' });
+  await expect(sheet.getByText(wording)).toBeVisible();
+  await expect(sheet.getByText(/Pending bills are separate/)).toBeVisible();
+  await sheet.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(sheet).not.toBeVisible();
+  await expect(trigger).toBeFocused();
+});

@@ -33,11 +33,19 @@ test('the first client frame shows the sourced national debt total', async ({ pa
   await page.goto('/debt');
   const expected = `KES ${(nationalObservation.data.total_outstanding / 1e12).toFixed(2)}T`;
   await expect(page.getByTestId('national-debt-outstanding')).toHaveText(expected);
-  await expect(page.getByText('Balance date unavailable', { exact: true })).toBeVisible();
+  await expect(page.getByText('Balance date unavailable', { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(page.getByText('Live national debt counter', { exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => window.debtHeadlineFrames)).toEqual([
     { amount: expected, visible: true },
   ]);
+
+  const receipt = page.getByRole('button', { name: /source.*owed by the national government/i });
+  await receipt.press('Enter');
+  const sheet = page.getByRole('dialog', { name: 'Owed by the national government' });
+  await expect(sheet).toContainText(`KES ${nationalObservation.data.total_outstanding.toLocaleString('en-KE')}`);
+  await expect(sheet).toContainText('Balance date unavailable');
+  await page.keyboard.press('Escape');
+  await expect(receipt).toBeFocused();
 });
 
 test('a missing outstanding balance does not become the principal or a guessed date', async ({ page }) => {
@@ -75,12 +83,12 @@ test('shows the common reporting date only when every outstanding row supports i
     },
   } }));
   await page.goto('/debt');
-  await expect(page.getByText('Reporting date 30 June 2026', { exact: true })).toBeVisible();
+  await expect(page.getByText('Reporting date 30 June 2026', { exact: true }).filter({ visible: true })).toBeVisible();
 
   secondPeriod = '2026-05-31';
   await page.reload();
-  await expect(page.getByText('Balance date unavailable', { exact: true })).toBeVisible();
-  await expect(page.getByText('Reporting date 30 June 2026', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Balance date unavailable', { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText('Reporting date 30 June 2026', { exact: true }).filter({ visible: true })).toHaveCount(0);
 });
 
 test('a failed debt snapshot can be retried without a substitute figure', async ({ page }) => {
@@ -372,6 +380,7 @@ const loanRows = [
     interest_rate_source: loanRateSource,
     annual_service_basis: 'modelled',
     annual_service_cost: 60e9,
+    annual_service_label: 'Estimated from the outstanding balance and published rate.',
     qualifications: {
       interest_rate: {
         status: 'conflicting', reason: 'conflicting_reporting_dates', publisher: 'Synthetic Central Bank',
@@ -469,9 +478,11 @@ test('loan register sorts the table and keeps published reference rates, absence
   await expect(rows.first().getByRole('link', { name: 'Weighted coupon average' })).toHaveAttribute('href', 'https://example.test/rates');
 
   const source = rows.first().getByRole('button', { name: /Synthetic Central Bank.*Domestic Treasury Bonds/ });
-  await source.click();
+  await source.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Where this figure comes from' });
-  await expect(dialog.getByText(/Published reference covers 57% of the bond stock/)).toContainText('Rate source date 2026-10-15.');
+  await expect(dialog.getByText('Published reference covers 57% of the bond stock.')).toBeVisible();
+  await expect(dialog.getByText('Rate source date 2026-10-15.')).toBeVisible();
+  await expect(dialog.getByText('Estimated from the outstanding balance and published rate.')).toBeVisible();
   await expect(dialog.getByRole('link', { name: 'Observation evidence details' })).toHaveAttribute('href', '/sources/figures/loans/201');
   await dialog.press('Escape');
   await expect(source).toBeFocused();
@@ -483,6 +494,37 @@ test('loan register sorts the table and keeps published reference rates, absence
   await expect(rows.nth(1)).toContainText('Modelled');
   await expect(rows.nth(2)).toContainText('External Commercial Bank');
   await expect(rows.last().getByRole('cell', { name: 'Date unavailable', exact: true })).toBeVisible();
+});
+
+test.describe('Loan register evidence on a phone', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 820 } });
+
+  test('discloses a paid interest year and a row-specific missing rate by touch', async ({ page }) => {
+    await page.clock.setFixedTime(Date.now() + 2 * 60 * 60 * 1000);
+    await page.route('**/api/v1/debt/loans', route => route.fulfill({ json: {
+      loans: [{
+        ...loanRows[5],
+        interest_rate_absent_reason: 'The source publishes only interest paid for this commercial lender.',
+      }],
+    } }));
+    await page.goto('/debt#loan-register');
+    const register = page.getByRole('region', { name: 'The full loan register' });
+    const row = register.getByRole('listitem');
+    await expect(row.getByText('KES 0', { exact: true })).toBeVisible();
+    await expect(row.getByText('Paid 2024', { exact: true }).filter({ visible: true })).toBeVisible();
+    await expect(row.getByText('99.00%')).toHaveCount(0);
+    const receipt = row.getByRole('button', { name: /Evidence for External Commercial Bank/ });
+    await receipt.tap();
+    const sheet = page.getByRole('dialog', { name: 'Where this figure comes from' });
+    await expect(sheet.getByText('The source publishes only interest paid for this commercial lender.')).toBeVisible();
+    await expect(sheet.getByText('Paid 2024', { exact: true })).toBeVisible();
+    await expect(sheet.getByText('Interest paid in 2024', { exact: true })).toBeVisible();
+    await expect(sheet.getByText('99.00%')).toHaveCount(0);
+    await sheet.getByRole('button', { name: 'Close' }).tap();
+    await expect(sheet).toBeHidden();
+    await expect(receipt).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  });
 });
 
 test('the loan register refreshes and retries independently of the debt headline', async ({ page }) => {

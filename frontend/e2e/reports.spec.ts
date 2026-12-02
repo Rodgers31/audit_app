@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { nav } from './utils/selectors';
+import { fetchBrowserFixture } from './utils/browserFixtureResponse';
 
 test('audit reports page filters and search', async ({ page }) => {
   await page.goto('/audits');
@@ -19,7 +20,8 @@ test('audit reports page filters and search', async ({ page }) => {
   await expect(table.locator('tbody tr')).toHaveCount(20);
   await expect(page.locator('[data-audit-finding-pane]')).toHaveCount(0);
   await severity.selectOption({ label: 'Critical' });
-  await expect(page.getByText('No findings match your filters.', { exact: true })).toBeVisible();
+  const findings = page.getByRole('region', { name: 'All findings', exact: true });
+  await expect(findings.getByRole('status')).toHaveText('No findings match your filters.');
   await expect(page.locator('[data-audit-finding-pane]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Clear filters', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'All findings', exact: true })).toBeFocused();
@@ -45,24 +47,32 @@ test('long audit section values fit narrow viewports and keep their accessible f
   await page.setViewportSize({ width: 360, height: 780 });
   await page.goto('/audits');
 
-  const section = page.getByRole('combobox', { name: 'Section', exact: true });
-  await expect(section.locator('option')).toHaveText(['All sections', unmappedSection, 'Internal controls']);
-  await expect(page.getByRole('combobox', { name: 'Year', exact: true })).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Audit opinion', exact: true })).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Severity', exact: true })).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Status', exact: true })).toBeVisible();
-  const targets = await page.getByRole('region', { name: 'All findings', exact: true })
-    .getByRole('combobox').evaluateAll(controls => controls.map(control => control.getBoundingClientRect().height));
-  expect(Math.min(...targets)).toBeGreaterThanOrEqual(44);
-
+  const findings = page.getByRole('region', { name: 'All findings', exact: true });
+  const section = findings.getByRole('button', { name: 'Section', exact: true });
+  for (const label of ['County', 'Year', 'Severity', 'Section']) {
+    const trigger = findings.getByRole('button', { name: label, exact: true });
+    await expect(trigger).toBeVisible();
+    expect((await trigger.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  await expect(findings.getByRole('combobox')).toHaveCount(0);
+  await section.press('Enter');
+  const sheet = page.getByRole('dialog', { name: 'Section', exact: true });
+  await expect(sheet.getByRole('list').getByRole('button')).toHaveText(['All sections', unmappedSection, 'Internal controls']);
   const filtered = page.waitForResponse((response) => {
     const url = new URL(response.url());
-    return url.pathname === '/api/v1/audit/findings' &&
-      url.searchParams.get('query_type') === controlsSection;
+    return url.pathname === '/api/v1/audit/findings' && url.searchParams.get('query_type') === controlsSection;
   });
-  await section.selectOption({ label: 'Internal controls' });
+  await sheet.getByRole('button', { name: 'Internal controls' }).press('Enter');
   expect((await filtered).ok()).toBe(true);
-  await section.selectOption({ label: unmappedSection });
+  await expect(section).toBeFocused();
+  await section.press('Enter');
+  await sheet.getByRole('button', { name: unmappedSection }).press('Enter');
+  await page.setViewportSize({ width: 768, height: 900 });
+  for (const label of ['Year', 'Section', 'Audit opinion', 'Severity', 'Status']) {
+    await expect(findings.getByRole('combobox', { name: label, exact: true })).toBeVisible();
+  }
+  await expect(findings.getByRole('combobox', { name: 'Section', exact: true })).toHaveValue(unmappedSection);
+  await page.setViewportSize({ width: 360, height: 780 });
 
   await expect(page.getByRole('heading', { name: 'Findings by Type', exact: true })).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Findings by severity' })).toBeVisible();
@@ -117,9 +127,9 @@ test('phone finding cards show the cited title or published text and keep the re
   await expect(untitled.getByText('Amount: not stated', { exact: true })).toBeVisible();
   await expect(untitled.getByRole('link')).toHaveCount(0);
 
-  await page.setViewportSize({ width: 1023, height: 900 });
+  await page.setViewportSize({ width: 767, height: 900 });
   await expect(cards).toBeVisible();
-  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.setViewportSize({ width: 768, height: 900 });
   await expect(cards).toHaveCount(0);
   const table = page.getByRole('table', { name: 'All findings' });
   const open = table.getByRole('button', { name: title });
@@ -201,7 +211,7 @@ test('desktop sorting stays on the current server page and paging closes the pan
 test('audit collection headline and annual bars preserve exact scoped counts with accessible readouts', async ({ page }) => {
   await page.clock.setFixedTime(new Date(Date.now() + 2 * 60 * 60 * 1000));
   await page.route('**/api/v1/audit/summary', async route => {
-    const response = await route.fetch();
+    const response = await fetchBrowserFixture(() => route.fetch());
     await route.fulfill({ response, json: {
       ...await response.json(), total_findings: 60, withheld_findings: 2,
       year_range: { min_year: 2021, max_year: 2025 },
@@ -298,7 +308,7 @@ test('audit source details distinguish a missing withheld count from a true zero
   await page.clock.setFixedTime(new Date(Date.now() + 2 * 60 * 60 * 1000));
   let zero = false;
   await page.route('**/api/v1/audit/summary', async route => {
-    const response = await route.fetch();
+    const response = await fetchBrowserFixture(() => route.fetch());
     const summary = await response.json();
     delete summary.withheld_findings;
     await route.fulfill({ response, json: { ...summary, total_findings: 0, ...(zero ? { withheld_findings: 0 } : {}) } });

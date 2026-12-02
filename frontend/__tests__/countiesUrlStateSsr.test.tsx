@@ -82,7 +82,7 @@ const PAGE_2 = NAMES.slice(10, 20);
 const PAGE_3 = NAMES.slice(20, 25);
 
 /** First words of the LCP element's text for a CBIRR-sourced list. */
-const PROVENANCE_NOTE = 'County budget figures are the Controller of Budget';
+const COUNTY_SOURCE_CONTROL = 'What counts as county debt?';
 const LOADING_FALLBACK = 'LOADING-SKELETON';
 
 /* ── harness ────────────────────────────────────────────────────────── */
@@ -401,9 +401,10 @@ describe('/counties static prerender', () => {
     }
   }
 
-  it('contains the provenance note — the LCP element — not the loading fallback', () => {
+  it('renders a source control and county content before client hydration', () => {
     const html = prerender();
-    expect(html).toContain(PROVENANCE_NOTE);
+    expect(html).toContain(COUNTY_SOURCE_CONTROL);
+    expect(html).not.toContain('County budget figures are the Controller of Budget');
     expect(html).not.toContain(LOADING_FALLBACK);
   });
 

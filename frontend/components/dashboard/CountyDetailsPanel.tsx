@@ -2,18 +2,16 @@
 
 import CountyBorrowingNote from '@/components/county/CountyBorrowingNote';
 import ModelledDataNote from '@/components/ModelledDataNote';
+import CountyReportCard from '@/components/ui/CountyReportCard';
 import { useLang } from '@/lib/i18n/LangProvider';
 import type { TranslationKey } from '@/lib/i18n/messages';
 import { County } from '@/types';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   BookOpen,
-  Building2,
   FileWarning,
-  Landmark,
   MapPin,
   Receipt,
-  Shield,
   TrendingDown,
   TrendingUp,
   Users,
@@ -26,9 +24,8 @@ import React from 'react';
    CountyDetailsPanel  (v2 — enriched)
    ─────────────────────────────────────────────────────────
    Rich side-panel in the map container. Shows:
-   · Header with county name + audit badge
-   · Financial health gauge
-   · 2×2 key stats grid
+   · County report card and published audit opinion
+   · Key stats grid
    · Budget utilisation bar
    · Top spending sectors mini-chart
    · OAG audit findings (scrollable)
@@ -59,51 +56,6 @@ function fmtPop(n: number | null | undefined): string {
 }
 
 /* ── colour helpers ── */
-
-function auditColor(status?: string) {
-  switch (status) {
-    case 'clean':
-      return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-    case 'qualified':
-      return 'bg-amber-50 text-amber-700 border-amber-200';
-    case 'adverse':
-      return 'bg-red-50 text-red-700 border-red-200';
-    case 'disclaimer':
-      return 'bg-red-100 text-red-800 border-red-300';
-    default:
-      return 'border-neutral-border bg-surface-elevated text-neutral-muted';
-  }
-}
-
-function auditLabelKey(status?: string): TranslationKey {
-  switch (status) {
-    case 'clean':
-      return 'home.county_panel.audit_clean';
-    case 'qualified':
-      return 'home.county_panel.audit_qualified';
-    case 'adverse':
-      return 'home.county_panel.audit_adverse';
-    case 'disclaimer':
-      return 'home.county_panel.audit_disclaimer';
-    default:
-      return 'home.county_panel.audit_pending';
-  }
-}
-
-function healthColor(score: number | null | undefined) {
-  // Absent scores get a neutral colour, not the red of a bad one.
-  if (typeof score !== 'number' || !Number.isFinite(score)) return 'text-neutral-muted';
-  if (score >= 70) return 'text-signal-good';
-  if (score >= 55) return 'text-signal-caution';
-  return 'text-signal-alarm';
-}
-
-function healthBarColor(score: number | null | undefined) {
-  if (typeof score !== 'number' || !Number.isFinite(score)) return 'bg-neutral-border';
-  if (score >= 70) return 'bg-signal-good';
-  if (score >= 55) return 'bg-signal-caution-fill';
-  return 'bg-signal-alarm';
-}
 
 function utilizationBarColor(pct: number) {
   if (pct >= 75) return 'bg-emerald-500';
@@ -175,37 +127,19 @@ export default function CountyDetailsPanel({ county, className = '' }: CountyDet
                     <p className='text-xs font-medium text-neutral-muted'>{t('home.county_panel.county_govt')}</p>
                   </div>
                 </div>
-                <span
-                  className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs font-semibold ${auditColor(county.auditStatus)}`}>
-                  <Shield className='w-2.5 h-2.5' />
-                  {t(auditLabelKey(county.auditStatus))}
-                </span>
               </div>
             </div>
 
             {/* ── Scrollable content ── */}
             <div className='flex-1 overflow-y-auto min-h-0 px-4 py-3 space-y-3'>
-              {/* Financial Health Score */}
-              <div>
-                <div className='flex items-center justify-between mb-1'>
-                  <span className='text-xs font-medium text-neutral-muted'>{t('home.county_panel.financial_health')}</span>
-                  <span
-                    className={`text-base font-bold tabular-nums ${healthColor(county.financial_health_score ?? null)}`}>
-                    {county.financial_health_score?.toFixed(0) ?? '—'}
-                    {county.financial_health_score != null && (
-                      <span className='text-xs font-normal text-neutral-muted'>/100</span>
-                    )}
-                  </span>
-                </div>
-                <div className='h-1.5 rounded-full bg-gray-100 dark:bg-surface-elevated overflow-hidden'>
-                  <div
-                    style={{ width: `${county.financial_health_score ?? 0}%` }}
-                    className={`h-full rounded-full ${healthBarColor(county.financial_health_score)}`}
-                  />
-                </div>
-              </div>
+              <CountyReportCard
+                county={county.name}
+                money={{ score: county.financial_health_score }}
+                opinion={county.publishedAuditOpinion}
+                methodHref={`/counties/${county.name.toLowerCase().replace(/\s+/g, '-')}?tab=accountability`}
+              />
 
-              {/* Key stats 2×2 */}
+              {/* Key county figures */}
               <div className='grid grid-cols-2 gap-2'>
                 <StatItem
                   icon={<Wallet className='w-3 h-3' />}
@@ -225,13 +159,6 @@ export default function CountyDetailsPanel({ county, className = '' }: CountyDet
                   label={t('home.county_panel.population_label')}
                   value={fmtPop(county.population)}
                   iconBg='bg-blue-50 text-blue-500'
-                />
-                <StatItem
-                  icon={<Landmark className='w-3 h-3' />}
-                  label={county.publishedAuditOpinion ? t('home.county_panel.audit_rating') : t('home.county_panel.fiscal_grade')}
-                  value={county.publishedAuditOpinion
-                    ? t(`home.map.legend.${county.publishedAuditOpinion}`) : county.fiscal_grade ?? '—'}
-                  iconBg='bg-gov-forest/10 text-gov-forest dark:text-emerald-100'
                 />
               </div>
 
@@ -293,10 +220,7 @@ export default function CountyDetailsPanel({ county, className = '' }: CountyDet
                   is identical for all 47 counties, so the bars said the same
                   thing about every county in Kenya. A disclaimer under them was
                   not enough: they were rendered as this county's spending mix. */}
-              <ModelledDataNote
-                className='!px-3 !py-2 text-xs'
-                budgetSource={county.budgetSource}
-              />
+              <ModelledDataNote budgetSource={county.budgetSource} />
 
               {/* OAG Audit Findings */}
               <AuditFindings county={county} />

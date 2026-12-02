@@ -38,6 +38,42 @@ async function expectOwnedHitTarget(target: Locator) {
 
 const choices = { en: 'English', sw: 'Kiswahili', plain: 'Plain English' };
 
+test('enlarged text keeps the header within the viewport and the drawer operable', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 850 });
+  await page.goto('/learn');
+  const header = page.locator('header').first();
+  const menu = header.getByRole('button', { name: 'Open navigation menu', exact: true });
+  const brand = header.getByRole('link', { name: 'AuditGava', exact: true });
+  const normal = await menu.evaluate(element => parseFloat(getComputedStyle(element).fontSize));
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await expect.poll(() => menu.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBe(normal * 2);
+
+  for (const width of [320, 360, 390, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 850 });
+    for (const target of [brand, menu]) {
+      await expectOwnedHitTarget(target);
+      const box = (await target.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+    }
+  }
+
+  await page.setViewportSize({ width: 360, height: 850 });
+  await menu.click();
+  const drawer = page.getByRole('dialog', { name: 'Mobile navigation' });
+  await expect(drawer).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
+  await expect(menu).toBeFocused();
+  await menu.click();
+  await page.setViewportSize({ width: 1024, height: 850 });
+  await expect(drawer).toBeVisible();
+  await page.setViewportSize({ width: 2048, height: 850 });
+  await expect(drawer).toBeHidden();
+  await expect(header.getByRole('navigation', { name: 'Primary navigation' })).toBeVisible();
+  expect(await page.evaluate(() => document.body.style.overflow)).not.toBe('hidden');
+});
+
 for (const [lang, choice] of Object.entries(choices)) {
   test(`header hit targets and routes stay reachable with fallback fonts: ${lang}`, async ({ page }, testInfo) => {
     await page.addInitScript((value) => localStorage.setItem('auditgava-lang', value), lang);

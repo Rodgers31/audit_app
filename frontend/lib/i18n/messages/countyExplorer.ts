@@ -33,6 +33,14 @@ export const COUNTY_EXPLORER_MESSAGES = {
   'counties.spending.map': { en: 'Map', sw: 'Ramani', plain: 'Map' },
   'counties.spending.legend': { en: 'Spending rate key', sw: 'Ufafanuzi wa viwango vya matumizi', plain: 'Spending rate key' },
   'counties.spending.target': { en: 'Annual target: {target}%', sw: 'Lengo la mwaka: {target}%', plain: 'Annual target: {target}%' },
+  'counties.spending.target_coverage': {
+    en: '{below} of {reported} reporting counties spent less than the {target}% annual target.',
+    sw: 'Kaunti {below} kati ya {reported} zilizoripoti zilitumia chini ya lengo la mwaka la asilimia {target}.',
+    plain: '{below} of {reported} counties that reported spent less than the {target}% yearly goal.',
+  },
+  'counties.spending.more_context': {
+    en: 'County totals and sources', sw: 'Jumla za kaunti na vyanzo', plain: 'County totals and sources',
+  },
   'counties.spending.above': { en: 'Above target', sw: 'Zaidi ya lengo', plain: 'Above target' },
   'counties.spending.on': { en: 'On target', sw: 'Lengo limefikiwa', plain: 'On target' },
   'counties.spending.below': { en: 'Below target', sw: 'Chini ya lengo', plain: 'Below target' },
@@ -74,4 +82,5 @@ export const COUNTY_EXPLORER_MESSAGES = {
 export const COUNTY_PIN_MESSAGES = {
   label: { en: 'Your county', sw: 'Kaunti yako', plain: 'Your county' },
   spent: { en: '{rate}% spent', sw: '{rate}% imetumika', plain: '{rate}% of budget spent' },
+  audit: { en: 'Audit record {grade}', sw: 'Rekodi ya ukaguzi {grade}', plain: 'Audit record grade {grade}' },
 } as const satisfies Record<string, Translation>;

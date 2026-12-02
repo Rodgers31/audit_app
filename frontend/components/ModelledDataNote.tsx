@@ -3,7 +3,7 @@
 import { useLang } from '@/lib/i18n/LangProvider';
 import type { TranslationKey } from '@/lib/i18n/messages';
 import type { BudgetSource } from '@/types';
-import { Info } from 'lucide-react';
+import InfoSheet from '@/components/ui/InfoSheet';
 
 /**
  * Provenance note for county FINANCIAL figures — budget, sector splits, debt,
@@ -38,18 +38,23 @@ export default function ModelledDataNote({
   const { t } = useLang();
 
   const clauseKey = budgetProvenanceKey(budgetSource);
-  const clauses = [clauseKey, 'counties.provenance.rest' as const].filter(
-    Boolean
-  ) as TranslationKey[];
+  const projection = clauseKey === 'counties.provenance.budget_cra' || clauseKey === 'counties.provenance.budget_mixed';
+  const brief = clauseKey === 'counties.provenance.budget_cra' ? 'counties.provenance.projection'
+    : clauseKey === 'counties.provenance.budget_mixed' ? 'counties.provenance.mixed_projection'
+    : 'counties.provenance.missing';
+  const title = t('counties.provenance.explanation');
 
   return (
-    <div
-      role='note'
-      className={`flex items-start gap-2.5 rounded-lg border border-amber-300/70 bg-amber-50 px-4 py-3 text-sm dark:border-amber-700/50 dark:bg-amber-950/30 ${className}`}>
-      <Info className='mt-0.5 h-4 w-4 flex-shrink-0 text-amber-600 dark:text-amber-400' />
-      <p className='leading-snug text-amber-900/90 dark:text-amber-100/90'>
-        {clauses.map((key) => t(key)).join(' ')}
-      </p>
+    <div role='note' className={`flex flex-wrap items-baseline gap-x-2 text-xs ${className}`}>
+      <span className={projection ? 'font-semibold text-signal-caution' : 'text-neutral-muted'}>{t(brief)}</span>
+      <InfoSheet inline title={title} trigger={props => (
+        <button {...props} type='button' className='inline-flex min-h-11 items-center gap-1 text-left font-semibold text-signal-good underline underline-offset-4'>
+          {title} <span aria-hidden='true'>›</span>
+        </button>
+      )}>
+        {clauseKey && <p>{t(clauseKey)}</p>}
+        <p>{t('counties.provenance.rest')}</p>
+      </InfoSheet>
     </div>
   );
 }

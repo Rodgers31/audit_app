@@ -6,7 +6,7 @@ async function fixtureAtCapacity(response: APIResponse): Promise<boolean> {
   return body?.detail === 'REQUEST_CAPACITY_EXCEEDED';
 }
 
-export async function fetchBrowserFixture(fetch: () => Promise<APIResponse>): Promise<APIResponse> {
+export async function fetchBrowserFixture(fetch: () => Promise<APIResponse>, expectedStatus = 200): Promise<APIResponse> {
   let response = await fetch();
   // Concurrent SSR loads can briefly occupy the shared fixture's request slots.
   if (await fixtureAtCapacity(response)) {
@@ -15,6 +15,6 @@ export async function fetchBrowserFixture(fetch: () => Promise<APIResponse>): Pr
       return fixtureAtCapacity(response);
     }, { timeout: 5_000, intervals: [100, 250, 500] }).toBe(false);
   }
-  expect(response.ok(), `Browser fixture returned HTTP ${response.status()}`).toBe(true);
+  expect(response.status(), `Browser fixture returned HTTP ${response.status()}`).toBe(expectedStatus);
   return response;
 }

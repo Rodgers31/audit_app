@@ -144,6 +144,20 @@ export const DEBT_MESSAGES = {
     sw: 'Tarehe ya taarifa ni {date}',
     plain: 'Reported for {date}',
   },
+  'debt.headline.per_person': {
+    en: 'Debt per person', sw: 'Deni kwa kila mtu', plain: 'Debt per person',
+  },
+  'debt.headline.per_person_unavailable': {
+    en: 'Debt per person unavailable', sw: 'Kiasi cha deni kwa kila mtu hakipatikani', plain: 'We cannot show the debt per person',
+  },
+  'debt.headline.per_person_comparison': {
+    en: 'If the debt were split equally among everyone in Kenya',
+    sw: 'Ikiwa deni lingegawanywa kwa usawa kati ya watu wote nchini Kenya',
+    plain: 'The same share of the debt for each person in Kenya',
+  },
+  'debt.headline.population': {
+    en: 'National population', sw: 'Idadi ya watu nchini', plain: 'People in Kenya',
+  },
   'debt.headline.date_unavailable': {
     en: 'Balance date unavailable',
     sw: 'Tarehe ya salio la deni haipatikani',
@@ -248,6 +262,7 @@ export const DEBT_MESSAGES = {
   'debt.register.maturity': { en: 'Maturity', sw: 'Tarehe ya ukomavu', plain: 'Due date' },
   'debt.register.maturity_unavailable': { en: 'Date unavailable', sw: 'Tarehe haipatikani', plain: 'Date unavailable' },
   'debt.register.not_published': { en: 'Not published', sw: 'Haijachapishwa', plain: 'Not published' },
+  'debt.register.basis_not_stated': { en: 'Basis not stated', sw: 'Msingi wa hesabu haujatajwa', plain: 'How it was calculated is unavailable' },
   'debt.register.rate_coupon': { en: 'Weighted coupon average', sw: 'Wastani wa riba uliopimwa kwa thamani ya hati', plain: 'Average bond rate, weighted by bond size' },
   'debt.register.rate_yield': { en: '91-day Treasury bill yield', sw: 'Mavuno ya hati ya Hazina ya siku 91', plain: 'Return on 91-day Treasury bills' },
   'debt.register.rate_as_of': { en: 'Rate source date {date}.', sw: 'Tarehe ya chanzo cha kiwango ni {date}.', plain: 'Rate source date {date}.' },

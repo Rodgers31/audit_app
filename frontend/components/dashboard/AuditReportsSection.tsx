@@ -70,7 +70,7 @@ function SeverityDonut({ sev }: { sev: Record<string, number> }) {
             strokeDasharray={`${a.dash} ${a.gap}`}
             strokeDashoffset={-a.offset}
             strokeLinecap='round'
-            className='transition-all duration-700'
+            className='motion-safe:transition-[stroke-dasharray,stroke-dashoffset] duration-700'
           />
         ))}
       </svg>

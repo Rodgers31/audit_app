@@ -1,13 +1,12 @@
 """Run the registered export route with synthetic provider users and subscriptions."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import httpx
+import jwt
 import pytest
-from fastapi import HTTPException
 
-import supabase_auth
 from models import NewsletterSubscriber, User
 
 
@@ -16,16 +15,22 @@ SECOND = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
 CREATED = "2025-04-01T04:17:00Z"
 ENDPOINT = "/api/v1/user/export"
 EMAILS = {FIRST: "Wanjiku@example.test", SECOND: "Musa@example.test"}
+SIGNING_KEY = "synthetic-local-account-export-key"
 
 
-def authorization(account):
-    return {"Authorization": f"Bearer {account}"}
+def authorization(account, *, key=SIGNING_KEY, audience="authenticated"):
+    token = jwt.encode({
+        "sub": account, "email": EMAILS[SECOND], "aud": audience,
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
+    }, key, algorithm="HS256")
+    return {"Authorization": f"Bearer {token}"}
 
 
 @pytest.fixture
 def provider(client, db_session, monkeypatch):
     state = SimpleNamespace(requests=[], wrong_owner=False, missing_user=False,
-                            fail_alerts=False, unverified=False)
+                            fail_alerts=False, unverified=False, auth_status=200,
+                            auth_identity=None)
     db_session.add_all([
         NewsletterSubscriber(email=EMAILS[FIRST].lower(), confirmed=True),
         NewsletterSubscriber(
@@ -35,17 +40,23 @@ def provider(client, db_session, monkeypatch):
     ])
     db_session.flush()
 
-    def claims(token):
-        if token not in EMAILS:
-            raise HTTPException(401, "Invalid token")
-        # The provider, rather than this potentially stale claim, owns the email.
-        return {"sub": token, "email": EMAILS[SECOND]}
-
     def respond(request):
         state.requests.append(request)
         assert request.method == "GET"
         assert request.url.host == "account-export.test"
         path, query = request.url.path, request.url.params
+        assert request.headers["apikey"] == "inert-test-provider-key"
+        if path == "/auth/v1/user":
+            bearer = request.headers["Authorization"].removeprefix("Bearer ")
+            owner = jwt.decode(bearer, SIGNING_KEY, algorithms=["HS256"], audience="authenticated")["sub"]
+            if state.auth_status == 307:
+                return httpx.Response(307, headers={"Location": "https://unexpected-redirect.test/auth/v1/user"})
+            if state.auth_status != 200:
+                return httpx.Response(state.auth_status, json={"message": "private-provider-response"})
+            return httpx.Response(
+                200, json={"id": state.auth_identity or owner},
+            )
+        assert request.headers["Authorization"] == "Bearer inert-test-provider-key"
         if path.startswith("/auth/v1/admin/users/"):
             owner = path.rsplit("/", 1)[-1]
             if state.missing_user:
@@ -90,7 +101,7 @@ def provider(client, db_session, monkeypatch):
     actual_client = httpx.Client
     monkeypatch.setenv("SUPABASE_URL", "https://account-export.test")
     monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "inert-test-provider-key")
-    monkeypatch.setattr(supabase_auth, "_decode_supabase_jwt", claims)
+    monkeypatch.setenv("SUPABASE_JWT_SECRET", SIGNING_KEY)
     monkeypatch.setattr(
         httpx, "Client",
         lambda **kwargs: actual_client(transport=httpx.MockTransport(respond), **kwargs),
@@ -129,10 +140,47 @@ def test_newsletter_status_requires_verified_current_email(client, provider):
     assert response.json()["newsletter_status"] == "unverified_email"
 
 
+def test_verified_account_without_newsletter_record_is_not_subscribed(client, db_session, provider):
+    db_session.query(NewsletterSubscriber).filter_by(email=EMAILS[FIRST].lower()).delete()
+    response = client.get(ENDPOINT, headers=authorization(FIRST))
+    assert response.status_code == 200
+    assert response.json()["newsletter_status"] == "not_subscribed"
+
+
 def test_absent_or_invalid_session_reads_no_data(client, provider):
-    assert client.get(ENDPOINT).status_code == 401
-    assert client.get(ENDPOINT, headers=authorization("invalid")).status_code == 401
+    for headers in (
+        {},
+        {"Authorization": "Bearer invalid"},
+        authorization(FIRST, key="synthetic-untrusted-account-export-key"),
+        authorization(FIRST, audience="anon"),
+        authorization("not-an-account-uuid"),
+    ):
+        response = client.get(ENDPOINT, headers=headers)
+        assert response.status_code == 401
+        assert response.headers["Cache-Control"] == "private, no-store"
+        assert response.headers["WWW-Authenticate"] == "Bearer"
     assert provider.requests == []
+
+
+@pytest.mark.parametrize("provider_status,expected_status", [(403, 401), (404, 401), (503, 502), (307, 502)])
+def test_signed_token_must_resolve_at_provider_before_privileged_reads(
+    client, provider, provider_status, expected_status,
+):
+    provider.auth_status = provider_status
+    response = client.get(ENDPOINT, headers=authorization(FIRST))
+    assert response.status_code == expected_status
+    assert response.headers["Cache-Control"] == "private, no-store"
+    assert [request.url.path for request in provider.requests] == ["/auth/v1/user"]
+    assert "private-provider-response" not in response.text
+
+
+def test_live_account_must_match_locally_verified_subject(client, provider):
+    provider.auth_identity = SECOND
+    response = client.get(ENDPOINT, headers=authorization(FIRST))
+    assert response.status_code == 502
+    assert response.headers["Cache-Control"] == "private, no-store"
+    assert [request.url.path for request in provider.requests] == ["/auth/v1/user"]
+    assert SECOND not in response.text
 
 
 @pytest.mark.parametrize("condition,status_code", [

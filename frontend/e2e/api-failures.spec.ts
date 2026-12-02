@@ -24,7 +24,7 @@ for (const path of ['/counties', '/counties/001', '/sources', '/accountability/u
       const unavailable = page.locator('[class*="moneyReport"]').getByRole('alert');
       await expect(unavailable).toContainText('Could not load money flow for this period.');
       await expect(page.getByText('No money flow data available for this period.')).toHaveCount(0);
-      await expect(page.getByText('KES 10.00B', { exact: true })).toBeVisible();
+      await expect(page.getByText('KES 10.00B', { exact: true }).filter({ visible: true })).toBeVisible();
       await expect(page.getByRole('combobox', { name: 'Fiscal year', exact: true })).toHaveValue('FY2025/26 9M');
       failed = false;
       await unavailable.getByRole('button', { name: 'Try again' }).click();

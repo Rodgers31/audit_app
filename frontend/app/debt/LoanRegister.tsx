@@ -1,6 +1,7 @@
 'use client';
 
 import FigureEvidence from '@/components/evidence/FigureEvidence';
+import LoanInterestNotes from '@/components/debt/LoanInterestNotes';
 import type { NationalLoan, NationalLoansResponse } from '@/lib/api/debt';
 import { formatAsAt } from '@/lib/counties/pendingBillsNotes';
 import { displayLenderName } from '@/lib/debt/lenderName';
@@ -66,7 +67,7 @@ function AnnualInterest({ loan, t }: { loan: NationalLoan; t: Translate }) {
     : year ? t('debt.register.paid_in').replace('{year}', year) : t('debt.register.paid');
   return (
     <>
-      <span className='tabular-nums' title={cell.title || undefined}>{fmtKES(cell.value)}</span>
+      <span className='tabular-nums'>{fmtKES(cell.value)}</span>
       <span className='block text-neutral-muted'>{tag}</span>
     </>
   );
@@ -74,11 +75,6 @@ function AnnualInterest({ loan, t }: { loan: NationalLoan; t: Translate }) {
 
 function Lender({ loan, name, category, t }: { loan: NationalLoan; name: string; category?: string; t: Translate }) {
   const { lang } = useLang();
-  const asOf = loan.interest_rate_source?.as_of;
-  const rateNote = publishedRate(loan) ? [
-    loan.interest_rate_label,
-    asOf ? t('debt.register.rate_as_of').replace('{date}', () => asOf) : null,
-  ].filter(Boolean).join(' ') : undefined;
   const proof = loan.qualifications?.outstanding;
   const period = proof?.identity?.period ?? '';
   const entityId = proof?.identity?.entity_id;
@@ -108,8 +104,10 @@ function Lender({ loan, name, category, t }: { loan: NationalLoan; name: string;
         }
       }}>
         <FigureEvidence label={name} qualifications={loan.qualifications} table='loans'
-          recordId={loan.record_id ?? loan.id} explanation={rateNote}
-          shareObservations={share ? [{ id: 'outstanding', figure: share }] : undefined} />
+          recordId={loan.record_id ?? loan.id}
+          shareObservations={share ? [{ id: 'outstanding', figure: share }] : undefined}>
+          <LoanInterestNotes loan={loan} />
+        </FigureEvidence>
       </div>
     </>
   );

@@ -34,13 +34,27 @@ test('rapid county history returns retain the saved list position', async ({ pag
       return consecutiveMatches;
     }, { intervals: [100], timeout: 5000 }).toBeGreaterThanOrEqual(3);
   };
-  await firstCounty.press('Enter');
-  await expect(page).toHaveURL(/\/counties\/[\w-]+/);
-  const detailUrl = page.url();
-  await page.getByRole('link', { name: /All counties/i }).first().click();
-  await expect(page).toHaveURL(listUrl);
+  let releaseComparison!: () => void;
+  const comparisonPending = new Promise<void>(resolve => { releaseComparison = resolve; });
+  await page.route('**/api/v1/counties/accountability/comparison', async route => {
+    await comparisonPending;
+    await route.continue();
+  }, { times: 1 });
+  let detailUrl: string;
+  try {
+    await firstCounty.press('Enter');
+    await expect(page).toHaveURL(/\/counties\/[\w-]+/);
+    detailUrl = page.url();
+    await page.getByRole('link', { name: /All counties/i }).first().click();
+    await expect(page).toHaveURL(listUrl);
+    await expectSavedPosition();
+    await expect(countyPin).toBeVisible();
+    await expect(countyPin).not.toContainText(/Audit record/i);
+  } finally {
+    releaseComparison();
+  }
+  await expect(countyPin).toContainText(/Audit record [ABCDF]/);
   await expectSavedPosition();
-  await expect(countyPin).toBeVisible();
   const pinnedLayout = await countyPin.evaluate((pin) => ({
     height: document.documentElement.scrollHeight,
     addedHeight: pin.getBoundingClientRect().height + parseFloat(getComputedStyle(pin).marginBlockStart),

@@ -15,8 +15,9 @@ import DataIntegrityBanner from '@/components/DataIntegrityBanner';
 import InfoTip from '@/components/InfoTip';
 import { PageSkeleton } from '@/components/ui/Skeleton';
 import PageShell from '@/components/layout/PageShell';
+import InfoSheet from '@/components/ui/InfoSheet';
 import StatCard from '@/components/ui/StatCard';
-import PDFExportButton from '@/components/PDFExportButton';
+import PagePdfActions from '@/components/layout/PagePdfActions';
 import { useLang } from '@/lib/i18n/LangProvider';
 import RankedLenders from '@/components/debt/RankedLenders';
 import MaturityLadder from '@/components/debt/MaturityLadder';
@@ -42,6 +43,7 @@ import {
 import FiscalMeasureDisclosure from '@/components/budget/FiscalMeasureDisclosure';
 import {
   AlertTriangle,
+  ArrowUpRight,
   ChevronDown,
   CircleDollarSign,
   FileWarning,
@@ -117,11 +119,32 @@ function PendingBillsSourceLine({ date, source }: { date: string | null; source?
   );
 }
 
+interface PopulationBasis {
+  population: number;
+  source: string | null;
+  year: number | null;
+}
+
+function populationBasis(record?: Partial<PopulationBasis> | null): PopulationBasis | null {
+  const { population, source, year } = record ?? {};
+  if (typeof population !== 'number' || !Number.isFinite(population) || population <= 0) return null;
+  return {
+    population,
+    source: sourceText(source),
+    year: typeof year === 'number' && Number.isInteger(year) && year > 0 ? year : null,
+  };
+}
+
 function DebtHeadline({ amount, source, date }: { amount: number | null; source: string | null; date: string | null }) {
   const { lang, t } = useLang();
+  const locale = lang === 'sw' ? 'sw-KE' : 'en-KE';
+  const label = t('debt.headline.label');
+  const sourceLabel = source ? t('foundation.source').replace('{publisher}', () => source) : t('foundation.sources');
+  const dateLabel = date ? t('debt.headline.reporting_date').replace('{date}', registerDateLabel(date, lang))
+    : t('debt.headline.date_unavailable');
   return (
     <div>
-      <h2 className='text-audit-label font-semibold text-neutral-muted'>{t('debt.headline.label')}</h2>
+      <h2 className='text-audit-label font-semibold text-neutral-muted'>{label}</h2>
       {amount == null ? (
         <p data-testid='national-debt-outstanding' className='mt-1 text-base font-semibold'>
           {t('debt.headline.amount_unavailable')}
@@ -131,17 +154,21 @@ function DebtHeadline({ amount, source, date }: { amount: number | null; source:
           <p data-testid='national-debt-outstanding' className='mt-1 flex flex-wrap items-baseline gap-x-1.5'>
             <span className='font-display text-lg font-semibold text-neutral-muted'>KES</span>{' '}
             <span className='min-w-0 break-words font-display text-[2.75rem] font-bold leading-none text-signal-hero-alarm md:text-[3.25rem]'>
-              {fmtT(amount, lang === 'sw' ? 'sw-KE' : 'en-KE')}
+              {fmtT(amount, locale)}
             </span>
           </p>
-          <p className='mt-1 text-sm text-neutral-muted'>
-            {date ? t('debt.headline.reporting_date').replace('{date}', registerDateLabel(date, lang)) : t('debt.headline.date_unavailable')}
-          </p>
-          {source && (
-            <p className='mt-1 text-sm text-neutral-muted'>
-              {t('foundation.source').replace('{publisher}', () => source)}
-            </p>
-          )}
+          <p className='mt-1 text-sm text-neutral-muted'>{dateLabel}</p>
+          <InfoSheet title={label} trigger={props => (
+            <button {...props} type='button' className='audit-receipt mt-2 text-left'
+              aria-label={`${sourceLabel} · ${label}`}>
+              <span className='min-w-0 break-words'>{sourceLabel}</span>
+              <ArrowUpRight size={15} aria-hidden='true' className='shrink-0' />
+            </button>
+          )}>
+            <p className='break-words'>KES {amount.toLocaleString(locale, { maximumFractionDigits: 20 })}</p>
+            <p>{dateLabel}</p>
+            <p>{source ?? t('debt.pending.source_unavailable')}</p>
+          </InfoSheet>
         </>
       )}
     </div>
@@ -208,7 +235,7 @@ export default function NationalDebtPage() {
      strip (F5/F10). It contained the `?? 0` that turned Kenya's null
      debt-service-to-revenue into a published 0.0%. */
 
-  const [fetchedPopulation, setFetchedPopulation] = useState<number | null>(null);
+  const [fetchedPopulation, setFetchedPopulation] = useState<PopulationBasis | null>(null);
   const [pbView, setPbView] = useState<'national' | 'counties'>('national');
   const [showFullPendingRanking, setShowFullPendingRanking] = useState(false);
 
@@ -218,7 +245,7 @@ export default function NationalDebtPage() {
     apiClient
       .get('/economic/population/latest', { signal: controller.signal })
       .then((res) => {
-        if (!controller.signal.aborted) setFetchedPopulation(res.data?.population ?? null);
+        if (!controller.signal.aborted) setFetchedPopulation(populationBasis(res.data));
       })
       .catch(() => {
         if (!controller.signal.aborted) setFetchedPopulation(null);
@@ -238,8 +265,9 @@ export default function NationalDebtPage() {
     const summary = api.summary || {};
     const categories = api.categories || {};
     const { registerDate } = registerEvidence(categories, api.total_outstanding == null ? null : totalDebt, api.figure_qualifications?.loans);
-    const population = fetchedPopulation || api.population || null;
-    const perCapita = totalDebt != null && totalDebt > 0 && population ? totalDebt / population : null;
+    const populationRecord = fetchedPopulation ?? populationBasis({ population: api.population });
+    const population = populationRecord?.population ?? null;
+    const perCapita = totalDebt != null && totalDebt > 0 && population != null ? totalDebt / population : null;
     const source = sourceText(overview?.source) ?? sourceText(api.source);
     const reconciliation = api.reconciliation || null;
 
@@ -252,6 +280,7 @@ export default function NationalDebtPage() {
       loanCount: api.loan_count ?? null,
       perCapita,
       population,
+      populationRecord,
       externalDebt: summary.external_debt ?? null,
       domesticDebt: summary.domestic_debt ?? null,
       externalPct: summary.external_percentage ?? null,
@@ -428,6 +457,7 @@ export default function NationalDebtPage() {
     <PageShell
       title="Kenya's National Debt"
       sections={sections}
+      actions={<PagePdfActions />}
       subtitle='Every shilling owed, every lender named, every cent of interest — so you can hold power to account.'>
       {!d.hasData && (
         <DataIntegrityBanner
@@ -439,7 +469,6 @@ export default function NationalDebtPage() {
       <div className='flex flex-wrap items-center justify-between gap-3'>
         <DataFreshnessBadge sources='CBK/Treasury' variant='inline' />
         <ConstitutionLinks articles={[214]} />
-        <PDFExportButton />
       </div>
 
       {/* ═══════════ SECTION 1 — DEBT HEADLINE ═══════════ */}
@@ -454,18 +483,27 @@ export default function NationalDebtPage() {
           </div>
 
           <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3'>
-            <div className='rounded border border-neutral-border p-4'>
-              <div className='mb-1.5 flex items-center gap-2 text-audit-label font-semibold text-neutral-muted'>
-                <Users size={12} />
-                Per citizen
-              </div>
-              <div className='text-2xl sm:text-3xl font-bold tabular-nums'>
-                {d.perCapita != null ? `KES ${Math.round(d.perCapita).toLocaleString()}` : '—'}
-              </div>
-              <p className='mt-1 text-sm text-neutral-muted'>
-                If every Kenyan paid an equal share
-              </p>
-            </div>
+            <StatCard
+              label={t('debt.headline.per_person')}
+              value={d.perCapita == null ? null : `KES ${Math.round(d.perCapita).toLocaleString(lang === 'sw' ? 'sw-KE' : 'en-KE')}`}
+              missingReason={t('debt.headline.per_person_unavailable')}
+              comparison={d.perCapita == null ? null : t('debt.headline.per_person_comparison')}
+              source={d.perCapita != null && d.populationRecord && (
+                <InfoSheet title={t('debt.headline.per_person')} trigger={props => (
+                  <button {...props} type='button' className='audit-receipt text-left'
+                    aria-label={`${t('foundation.sources')} · ${t('debt.headline.per_person')}`}>
+                    <span>{t('foundation.sources')}</span>
+                    <ArrowUpRight size={15} aria-hidden='true' className='shrink-0' />
+                  </button>
+                )}>
+                  <p>{t('debt.headline.label')}: KES {d.totalDebt?.toLocaleString(lang === 'sw' ? 'sw-KE' : 'en-KE', { maximumFractionDigits: 20 })}
+                    {' · '}{d.source ?? t('debt.pending.source_unavailable')}</p>
+                  <p>{t('debt.headline.population')}: {d.populationRecord.population.toLocaleString(lang === 'sw' ? 'sw-KE' : 'en-KE')}
+                    {d.populationRecord.year != null && ` (${d.populationRecord.year})`}</p>
+                  <p>{d.populationRecord.source ?? t('debt.pending.source_unavailable')}</p>
+                </InfoSheet>
+              )}
+            />
             <div className='rounded border border-neutral-border p-4'>
               <div className='mb-1.5 flex items-center gap-2 text-audit-label font-semibold text-neutral-muted'>
                 <ShieldAlert size={12} />

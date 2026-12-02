@@ -9,6 +9,7 @@ from sqlalchemy import event
 from models import (
     Audit,
     BudgetLine,
+    Country,
     DocumentStatus,
     DocumentType,
     Entity,
@@ -152,14 +153,98 @@ def test_county_list_keeps_latest_display_grade_and_short_findings(
     assert county["audit_signal"]["official_opinion"] is False
     assert county["budget_2025"] == 1000
     audit_reads = [s for s in select_statements if "FROM audits" in s]
-    # The source-bound health selector adds one batch of citation/period
-    # metadata to the finding metadata + short-description batches.
-    assert len(audit_reads) == 3
+    # Health citation metadata, withheld counts, accepted finding metadata,
+    # and preview descriptions are each a bounded batch.
+    assert len(audit_reads) == 4
+    assert sum("GROUP BY audits.entity_id" in statement for statement in audit_reads) == 1
     assert sum("json_type(extractions.extracted_json)" in s for s in audit_reads) == 1
     assert sum("substr(audits.finding_text" in s.lower() for s in audit_reads) == 1
     assert not any("audits.finding_text AS audits_finding_text" in s for s in audit_reads)
     assert not any("audits.management_response" in s for s in audit_reads)
     assert any("substr(audits.finding_text" in s.lower() for s in audit_reads)
+
+
+def test_comparison_serious_count_uses_all_accepted_official_county_findings(
+    client, db_session, audit_query_data, seed_country, seed_source_doc
+):
+    other_country = Country(
+        iso_code="UGA", name="Uganda", currency="UGX",
+        timezone="Africa/Kampala", default_locale="en_UG",
+    )
+    db_session.add(other_country)
+    db_session.flush()
+    foreign = Entity(country_id=other_country.id, type=EntityType.COUNTY,
+                     canonical_name="Mombasa County", slug="foreign-mombasa")
+    ministry = Entity(country_id=seed_country.id, type=EntityType.MINISTRY,
+                      canonical_name="Nandi County", slug="ministry-nandi")
+    withheld_only = Entity(country_id=seed_country.id, type=EntityType.COUNTY,
+                           canonical_name="Wajir County", slug="wajir-withheld")
+    retired_only = Entity(country_id=seed_country.id, type=EntityType.COUNTY,
+                          canonical_name="Garissa County", slug="garissa-retired")
+    retired = SourceDocument(
+        country_id=seed_country.id, publisher="OAG", title="Retired fixture",
+        url="https://example.invalid/retired.pdf", fetch_date=datetime(2025, 1, 1),
+        doc_type=DocumentType.AUDIT, status=DocumentStatus.AVAILABLE,
+        meta={"source": "oag_audit_data.json"},
+    )
+    unknown = FiscalPeriod(country_id=seed_country.id, label="Unassigned audit period",
+                           start_date=datetime(2020, 1, 1), end_date=datetime(2020, 1, 1))
+    db_session.add_all([foreign, ministry, withheld_only, retired_only, retired, unknown])
+    db_session.flush()
+    older_critical = Audit(
+        entity_id=901, period_id=903, audit_year=2022, source_document_id=seed_source_doc.id,
+        created_at=datetime(2023, 6, 30), page_ref="p.31",
+        finding_text="A serious finding outside the preview", severity=Severity.CRITICAL,
+    )
+    db_session.add_all([
+        older_critical,
+        Audit(entity_id=901, period_id=unknown.id, source_document_id=seed_source_doc.id,
+              page_ref="p.32", finding_text="A cited finding with no fiscal period", severity=Severity.INFO),
+        Audit(entity_id=foreign.id, period_id=903, source_document_id=seed_source_doc.id,
+              page_ref="p.4", finding_text="Foreign serious finding", severity=Severity.CRITICAL),
+        Audit(entity_id=ministry.id, period_id=903, source_document_id=seed_source_doc.id,
+              page_ref="p.5", finding_text="Ministry serious finding", severity=Severity.CRITICAL),
+        Audit(entity_id=withheld_only.id, period_id=903, source_document_id=901,
+              page_ref="p.7", finding_text="Withheld source", severity=Severity.CRITICAL),
+        Audit(entity_id=retired_only.id, period_id=903, source_document_id=retired.id,
+              page_ref="p.8", finding_text="Retired fixture", severity=Severity.CRITICAL),
+    ])
+    db_session.flush()
+    older_critical_id = str(older_critical.id)
+    db_session.commit()
+
+    response = client.get("/api/v1/counties?fiscal_year=2024/25")
+    assert response.status_code == 200, response.text
+    counties = {row["name"]: row for row in response.json()}
+    assert "Nandi" not in counties
+    mombasa = counties["Mombasa"]
+    assert mombasa["audit_findings_count"] == 14
+    assert len(mombasa["audit_issues"]) == 10
+    assert older_critical_id not in {item["id"] for item in mombasa["audit_issues"]}
+    assert mombasa["audit_finding_coverage"] == {
+        "critical_count": 1,
+        "audit_periods": ["FY2021/22", "FY2022/23"],
+        "findings_without_period": 1,
+        "withheld_findings": 2,
+    }
+    assert counties["Kwale"]["audit_finding_coverage"] == {
+        "critical_count": 0,
+        "audit_periods": ["FY2022/23"],
+        "findings_without_period": 1,
+        "withheld_findings": 0,
+    }
+    assert counties["Wajir"]["audit_finding_coverage"] == {
+        "critical_count": None,
+        "audit_periods": [],
+        "findings_without_period": 0,
+        "withheld_findings": 1,
+    }
+    assert counties["Garissa"]["audit_finding_coverage"] == {
+        "critical_count": None,
+        "audit_periods": [],
+        "findings_without_period": 0,
+        "withheld_findings": 0,
+    }
 
 
 def test_peer_comparison_reads_only_metrics_and_preserves_zero(

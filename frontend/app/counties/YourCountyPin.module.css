@@ -29,4 +29,6 @@
 
 .metric {
   font-size: 14px;
+  /* Reserve the line before the comparison arrives so it cannot shift history scroll. */
+  min-block-size: 1lh;
 }

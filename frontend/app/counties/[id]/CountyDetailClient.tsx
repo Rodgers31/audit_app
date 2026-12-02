@@ -11,6 +11,7 @@
  */
 import PDFExportButton from '@/components/PDFExportButton';
 import WatchButton from '@/components/WatchButton';
+import CountyReportCard from '@/components/ui/CountyReportCard';
 import MissingPage from '@/components/layout/MissingPage';
 import { isMissingCounty } from '@/lib/api/counties';
 import { useLang } from '@/lib/i18n/LangProvider';
@@ -23,16 +24,13 @@ import {
   useCountyFiscalYears,
 } from '@/lib/react-query/useCounties';
 import { serviceableFiscalYear } from '@/lib/utils';
-import { CountyComprehensive, FinancialHealthComponentName } from '@/types';
-import { motion } from 'framer-motion';
 import {
   ArrowLeft,
   Clock,
+  Ellipsis,
   ExternalLink,
   Grid3x3,
-  Info,
   ShieldAlert,
-  X,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -40,14 +38,13 @@ import SmartBackLink from '@/lib/navigation/SmartBackLink';
 import { useReconcileInitialQuery } from '@/lib/navigation/useReconcileInitialQuery';
 import { useParams, useSearchParams } from 'next/navigation';
 import React, { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
-import { fmtKES, fmtLabel, fmtPop, hasIngestedAudit, pct, Tab } from './shared';
+import { ABSENT, fmtKES, fmtLabel, fmtPop, hasIngestedAudit, pct, Tab } from './shared';
 import TabSkeleton from './tabs/TabSkeleton';
 import TabErrorBoundary from './tabs/TabErrorBoundary';
 import styles from '../CountyExperience.module.css';
 import tabStyles from './CountyTabs.module.css';
 import CountyDetailSkeleton from './CountyDetailSkeleton';
-import { gradeSignal, SignalMark } from '../CountySignals';
-import { FINANCIAL_HEALTH_BANDS, financialHealthBand } from '@/lib/counties/financialHealth';
+import CountyHealthScoreDetails from './CountyHealthScoreDetails';
 
 /* ═══════════ Code-split tabs ═══════════
    Each tab is its own chunk. ssr:false is fine here because the parent
@@ -142,394 +139,51 @@ function Sparkline({
   );
 }
 
-function GradeBadge({
-  scale,
-  grade,
-  score,
-  label,
-  title,
-  onClick,
-  sparklineValues,
-}: {
-  scale: 'health' | 'audit';
-  /** null when there is no evidence to grade — rendered as an explicit
-   *  "not assessed" state, never as a letter and never in a rating colour. */
-  grade: string | null;
-  score: number | null;
-  label: string;
-  title: string;
-  onClick?: () => void;
-  sparklineValues?: number[];
-}) {
-  const { t } = useLang();
-  const signal = gradeSignal(grade, scale);
-  return (
-    <button
-      type='button'
-      onClick={(e) => {
-        e.stopPropagation();
-        e.currentTarget.focus();
-        onClick?.();
-      }}
-      title={title}
-      className={`${styles.gradeBadge} ${styles.signal}`}
-      data-tone={signal.tone}
-      data-grade={grade ?? 'unavailable'}>
-      <div>
-        {grade != null && (
-          <span className={`${styles.gradeLetter} ${tabStyles.headerGradeLetter}`}>
-            {grade}
-          </span>
-        )}
-        <div>
-          <div className={styles.gradeLabel}>
-            {label}
-            <Info size={12} aria-hidden='true' />
-          </div>
-          <div className={styles.gradeScore}>
-            {grade == null ? t('county.grade.not_assessed') : score !== null ? `${score.toFixed(0)} / 100` : '—'}
-          </div>
-        </div>
-      </div>
-      {grade != null && (
-        <span className={styles.gradeVerdict}>
-          <SignalMark tone={signal.tone} />
-          {t(signal.labelKey)}
-        </span>
-      )}
-      {sparklineValues && sparklineValues.length >= 2 && (
-        <div className='pt-1' aria-hidden='true'>
-          <Sparkline
-            values={sparklineValues}
-            width={72}
-            height={14}
-            title={`${label} trend — last ${sparklineValues.length} FYs`}
-          />
-        </div>
-      )}
-    </button>
-  );
-}
+const countyActionsLabel = {
+  en: 'County actions',
+  sw: 'Vitendo vya kaunti',
+  plain: 'County actions',
+} as const;
 
-/* ═══════════ Health Score Methodology Modal ═══════════ */
-const healthComponentLabels: Record<FinancialHealthComponentName, TranslationKey> = {
-  budget_absorption: 'county.healthmodal.rule_1',
-  own_source_revenue: 'county.healthmodal.rule_2',
-  pending_bills: 'county.healthmodal.rule_3',
-  audit_opinion: 'county.healthmodal.rule_4',
-};
-const auditStatusLabels: Record<string, TranslationKey> = {
-  clean: 'county.healthmodal.status.clean',
-  qualified: 'county.healthmodal.status.qualified',
-  adverse: 'county.healthmodal.status.adverse',
-  disclaimer: 'county.healthmodal.status.disclaimer',
-};
-
-function HealthScoreModal({
-  open,
-  onClose,
-  data,
-}: {
-  open: boolean;
-  onClose: () => void;
-  data: CountyComprehensive;
+function CountyHeaderActions({ countyId, countyName, reportTitle }: {
+  countyId: string;
+  countyName: string;
+  reportTitle: string;
 }) {
-  const { t } = useLang();
-  const modalRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const { lang } = useLang();
+  const [open, setOpen] = useState(false);
+  const popupId = useId();
+  const menu = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
     if (!open) return;
-    const previousFocus = document.activeElement as HTMLElement | null;
-    closeRef.current?.focus();
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      if (e.key === 'Tab') {
-        const focusable = modalRef.current?.querySelectorAll<HTMLElement>('button, a[href]');
-        if (!focusable?.length) return;
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => {
-      window.removeEventListener('keydown', handleKey);
-      previousFocus?.focus();
-    };
-  }, [open, onClose]);
-
-  if (!open) return null;
-
-  const { financial_summary, budget, debt, audit } = data;
-  const utilization = budget.utilization_rate;
-  const healthScore = financial_summary.health_score;
-  const grade = financial_summary.grade;
-  const health = data.financial_health;
-
-  // Determine which threshold is active
-  const activeThreshold = financialHealthBand(healthScore);
+    function dismissOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !menu.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener('pointerdown', dismissOutside);
+    return () => document.removeEventListener('pointerdown', dismissOutside);
+  }, [open]);
 
   return (
-    <div
-      className='fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50'
-      onClick={onClose}>
-      <motion.div
-        ref={modalRef}
-        role='dialog'
-        aria-modal='true'
-        aria-labelledby='county-health-modal-title'
-        initial={{ opacity: 0, scale: 0.95, y: 20 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 20 }}
-        transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-        onClick={(e) => e.stopPropagation()}
-        className='bg-white dark:bg-surface-base rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto'>
-        {/* Header */}
-        <div className='bg-gov-dark px-6 py-5 rounded-t flex items-center justify-between'>
-          <div>
-            <h2 id='county-health-modal-title' className='text-lg font-bold text-white'>{t('county.healthmodal.title')}</h2>
-            <p className='text-sm text-white/70 mt-0.5'>
-              {data.name} {t('county.page.name_suffix')}
-            </p>
-          </div>
-          <button
-            ref={closeRef}
-            aria-label={t('county.healthmodal.close')}
-            onClick={onClose}
-            className='text-white hover:text-white transition-colors min-w-11 min-h-11 flex items-center justify-center rounded-lg hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'>
-            <X size={20} />
-          </button>
+    <div ref={menu} className='relative shrink-0 print:hidden' onKeyDown={event => {
+      if (event.key !== 'Escape' || !open) return;
+      event.preventDefault();
+      setOpen(false);
+      trigger.current?.focus({ preventScroll: true });
+    }}>
+      <button ref={trigger} type='button' aria-label={countyActionsLabel[lang]}
+        aria-expanded={open} aria-controls={popupId} onClick={() => setOpen(current => !current)}
+        className='audit-control min-h-11 min-w-11 justify-center px-0'>
+        <Ellipsis size={21} aria-hidden='true' />
+      </button>
+      <div id={popupId} hidden={!open}
+        className='absolute right-0 top-full z-30 mt-1 w-max min-w-40 rounded border border-neutral-border bg-surface-base p-2 text-neutral-text shadow-elevated'>
+        <div className='grid gap-2'>
+          <WatchButton itemType='county' itemId={countyId} label={countyName} className='min-h-11' />
+          <PDFExportButton documentTitle={reportTitle} />
         </div>
-
-        <div className='px-6 py-5 space-y-6'>
-          {/* Score display */}
-          <div className='text-center'>
-            <div className='inline-flex items-center gap-3 bg-gray-50 dark:bg-surface-elevated rounded-xl px-6 py-4'>
-              <span
-                className={`text-4xl font-black ${activeThreshold?.badgeClass ?? 'bg-gray-500 text-white'} w-14 h-14 rounded-xl flex items-center justify-center`}>
-                {grade ?? '—'}
-              </span>
-              <div className='text-left'>
-                <div className='text-2xl font-bold text-gray-900 dark:text-neutral-text'>
-                  {healthScore == null ? '—' : healthScore.toFixed(1)}
-                  {healthScore != null && (
-                    <span className='text-sm text-gray-500 dark:text-neutral-muted/80 font-normal'>
-                      {' '}
-                      / 100
-                    </span>
-                  )}
-                </div>
-                <div className='text-sm text-gray-500 dark:text-neutral-muted/80'>
-                  {activeThreshold ? t(activeThreshold.labelKey) : 'Not assessed'}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* How it's calculated */}
-          <div>
-            <h3 className='text-sm font-semibold text-gray-900 dark:text-neutral-text uppercase tracking-wide mb-3'>
-              {t('county.healthmodal.how_calc')}
-            </h3>
-            <div className='bg-gray-50 dark:bg-surface-elevated rounded-xl p-4 space-y-3 text-sm text-gray-700 dark:text-neutral-muted'>
-              <p>{t('county.healthmodal.derived_from')}</p>
-              <div className='border-l-2 border-gov-sage pl-3 space-y-1'>
-                <p>
-                  <strong>{t('county.healthmodal.rule_1')}</strong>{' '}
-                  {t('county.healthmodal.rule_1_body')}
-                </p>
-                <p>
-                  <strong>{t('county.healthmodal.rule_2')}</strong>{' '}
-                  {t('county.healthmodal.rule_2_body')}
-                </p>
-                <p>
-                  <strong>{t('county.healthmodal.rule_3')}</strong>{' '}
-                  {t('county.healthmodal.rule_3_body')}
-                </p>
-                <p>
-                  <strong>{t('county.healthmodal.rule_4')}</strong>{' '}
-                  {t('county.healthmodal.rule_4_body')}
-                </p>
-              </div>
-              <p className='text-xs text-gray-500 dark:text-neutral-muted/80 italic'>
-                {t('county.healthmodal.max_note')}
-              </p>
-            </div>
-          </div>
-
-          {/* The actual terms used for this county, including the denominator. */}
-          <section aria-labelledby='county-health-components-title'>
-            <h3 id='county-health-components-title' className='text-sm font-semibold text-gray-900 dark:text-neutral-text uppercase tracking-wide mb-3'>
-              {t('county.healthmodal.components_title')}
-            </h3>
-            {health?.components.length ? (
-              <>
-                <dl className='space-y-2'>
-                  {health.components.map((component) => (
-                    <div key={component.name} className='rounded-lg border border-gray-200 dark:border-white/10 px-3 py-2 text-sm'>
-                      <div className='flex items-baseline justify-between gap-3'>
-                        <dt className='font-semibold text-gray-900 dark:text-neutral-text'>
-                          {t(healthComponentLabels[component.name])}
-                        </dt>
-                        <dd className='font-semibold tabular-nums text-gray-900 dark:text-neutral-text'>
-                          {component.score.toFixed(1)} / 100
-                        </dd>
-                      </div>
-                      <p className='text-xs text-gray-600 dark:text-neutral-muted mt-1'>
-                        {t('county.healthmodal.observed')}: {component.name === 'audit_opinion'
-                          ? (auditStatusLabels[String(component.observed)]
-                            ? t(auditStatusLabels[String(component.observed)])
-                            : String(component.observed))
-                          : `${Number(component.observed).toFixed(1)}%`}
-                        {' · '}{t('county.healthmodal.weight')}: {component.weight} / {health.effective_weight}
-                        {' '}({component.share_pct.toFixed(1)}%)
-                      </p>
-                      {component.measurement_basis && (
-                        <p className='text-xs text-gray-600 dark:text-neutral-muted mt-1'>
-                          {t(component.measurement_basis === 'cash_receipts'
-                            ? 'county.healthmodal.basis.cash_receipts'
-                            : 'county.healthmodal.basis.summary_actual')}
-                        </p>
-                      )}
-                      {component.source_warning && (
-                        <p className='text-xs text-amber-800 dark:text-amber-200 mt-1'>
-                          {t(component.source_warning === 'mixed_pending_periods'
-                            ? 'county.healthmodal.mixed_pending_periods'
-                            : 'county.healthmodal.mixed_pending_sources')}
-                          {' '}{[...(component.source_periods ?? []), ...(component.source_dates ?? [])].join(' · ')}
-                        </p>
-                      )}
-                      {(component.source_period || component.as_at || component.source_url) && (
-                        <p className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-1'>
-                          {component.source_period ?? t('county.healthmodal.period_unknown')}
-                          {component.as_at && ` · ${t('county.healthmodal.as_at')} ${component.as_at}`}
-                          {component.source_url && (
-                            <> · <a className='underline underline-offset-2 hover:text-gov-forest' href={component.source_url} target='_blank' rel='noopener noreferrer'>
-                              {t('county.healthmodal.source_link')}
-                            </a></>
-                          )}
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </dl>
-                <p className='mt-3 text-xs text-gray-700 dark:text-neutral-muted tabular-nums'>
-                  ({health.components.map((c) => `${c.score.toFixed(1)} × ${c.weight}`).join(' + ')})
-                  {' '}/ {health.effective_weight} = {health.score?.toFixed(1)} / 100
-                </p>
-              </>
-            ) : (
-              <p className='text-sm text-gray-600 dark:text-neutral-muted'>
-                {healthScore != null && !health
-                  ? t('county.healthmodal.breakdown_unavailable')
-                  : t('county.healthmodal.no_breakdown')}
-              </p>
-            )}
-            {!!health?.unavailable_inputs.length && (
-              <p className='text-xs text-gray-600 dark:text-neutral-muted mt-3'>
-                {t('county.healthmodal.unavailable')}: {' '}
-                {health.unavailable_inputs.map((item) => t(healthComponentLabels[item.name])).join(', ')}.
-              </p>
-            )}
-          </section>
-
-          {/* This county's breakdown */}
-          <div>
-            <h3 className='text-sm font-semibold text-gray-900 dark:text-neutral-text uppercase tracking-wide mb-3'>
-              {t('county.healthmodal.this_county_numbers')}
-            </h3>
-            <div className='space-y-2'>
-              {[
-                {
-                  label: t('county.healthmodal.row.budget_allocated'),
-                  value: fmtKES(budget.total_allocated),
-                },
-                {
-                  label: t('county.healthmodal.row.budget_spent'),
-                  value: fmtKES(budget.total_spent),
-                },
-                {
-                  label: t('county.healthmodal.row.execution_rate'),
-                  value: utilization == null ? '—' : `${utilization.toFixed(1)}%`,
-                  highlight: true,
-                },
-                {
-                  label: t('county.healthmodal.row.pending_bills'),
-                  value: fmtKES(debt.pending_bills),
-                },
-                {
-                  label: t('county.healthmodal.row.total_debt'),
-                  value: fmtKES(debt.total_debt),
-                },
-                {
-                  label: t('county.healthmodal.row.audit_issues'),
-                  value: hasIngestedAudit(audit)
-                    ? String(audit.findings_count)
-                    : 'Not yet ingested',
-                },
-              ].map((row) => (
-                <div
-                  key={row.label}
-                  className={`flex justify-between items-center py-2 px-3 rounded-lg ${
-                    row.highlight
-                      ? 'bg-gov-sage/10 font-semibold'
-                      : 'even:bg-gray-50 dark:bg-surface-elevated'
-                  }`}>
-                  <span className='text-sm text-gray-600 dark:text-neutral-muted'>{row.label}</span>
-                  <span className='text-sm text-gray-900 dark:text-neutral-text font-medium'>
-                    {row.value}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Grade scale */}
-          <div>
-            <h3 className='text-sm font-semibold text-gray-900 dark:text-neutral-text uppercase tracking-wide mb-3'>
-              {t('county.healthmodal.grade_scale')}
-            </h3>
-            <div className='space-y-1.5'>
-              {FINANCIAL_HEALTH_BANDS.map((th) => (
-                <div
-                  key={th.grade}
-                  className={`flex items-center gap-3 py-2 px-3 rounded-lg text-sm ${
-                    th.grade === grade
-                      ? 'bg-gray-100 dark:bg-surface-elevated ring-1 ring-gray-300 font-semibold'
-                      : ''
-                  }`}>
-                  <span
-                    className={`${th.badgeClass} font-bold w-8 h-8 rounded-lg flex items-center justify-center text-xs`}>
-                    {th.grade}
-                  </span>
-                  <span className='text-gray-700 dark:text-neutral-muted flex-1'>
-                    {t(th.labelKey)}
-                  </span>
-                  <span className='text-gray-400 dark:text-neutral-muted/80 text-xs'>
-                    {th.min > 0 ? `≥ ${th.min}` : `< 40`}
-                  </span>
-                  {th.grade === grade && (
-                    <span className='text-xs bg-gov-forest text-white px-2 py-0.5 rounded-full'>
-                      {t('county.healthmodal.current')}
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Data source note */}
-          <p className='text-xs text-gray-400 dark:text-neutral-muted/80 text-center'>
-            {t('county.healthmodal.source_line')}
-          </p>
-        </div>
-      </motion.div>
+      </div>
     </div>
   );
 }
@@ -673,8 +327,6 @@ export default function CountyDetailClient() {
     event.preventDefault();
     tabButtons.current[TABS[next]]?.focus({ preventScroll: true });
   }
-  const [showHealthModal, setShowHealthModal] = useState(false);
-  const closeHealthModal = useCallback(() => setShowHealthModal(false), []);
 
   // Sync the active tab to the URL so reload / share-link / browser-back
   // all restore the user's place. `?tab=overview` is the default and is
@@ -705,6 +357,26 @@ export default function CountyDetailClient() {
     },
     [hasDesktopRail]
   );
+
+  const scoreQuery = new URLSearchParams(searchParams.toString());
+  scoreQuery.set('tab', 'accountability');
+  const scoreMethodHref = `/counties/${countyId}?${scoreQuery}`;
+
+  function openScoreMethod(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const selectScore = () => {
+      handleTabChange('accountability');
+      tabButtons.current.accountability?.focus({ preventScroll: true });
+    };
+    const sheet = event.currentTarget.closest('dialog');
+    if (sheet?.open) {
+      sheet.addEventListener('close', () => requestAnimationFrame(selectScore), { once: true });
+      sheet.close();
+    } else {
+      selectScore();
+    }
+  }
 
   /* Loading */
   if (isLoading) {
@@ -792,10 +464,17 @@ export default function CountyDetailClient() {
               <header className={`${styles.detailHeader} ${tabStyles.header}`}>
                 <div className={`${styles.detailIdentity} ${tabStyles.headerIdentity}`}>
                   <div>
-                    <p className={`${styles.eyebrow} ${tabStyles.headerContext}`}>{t('county.hero.eyebrow')}</p>
-                    <h1>
-                      {data.name} {t('county.page.name_suffix')}
-                    </h1>
+                    <div className='grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2'>
+                      <p className={`col-span-2 ${styles.eyebrow} ${tabStyles.headerContext}`}>{t('county.hero.eyebrow')}</p>
+                      <h1 className='min-w-0 break-words'>
+                        {data.name} {t('county.page.name_suffix')}
+                      </h1>
+                      <CountyHeaderActions
+                        countyId={countyId}
+                        countyName={`${data.name} ${t('county.page.name_suffix')}`}
+                        reportTitle={`${data.name} ${t('county.pdf.report_suffix')}`}
+                      />
+                    </div>
                     <p className={`${styles.detailDescription} ${tabStyles.headerContext}`}>{t('county.page.subtitle')}</p>
                     <p className={styles.detailDescription}>
                       {[
@@ -820,41 +499,27 @@ export default function CountyDetailClient() {
                     </p>
                   </div>
                   <div className={`${styles.detailActions} ${tabStyles.headerActions}`}>
-                    <WatchButton
-                      itemType='county'
-                      itemId={countyId}
-                      label={`${data.name} ${t('county.page.name_suffix')}`}
-                    />
-                    <PDFExportButton
-                      compact
-                      documentTitle={`${data.name} ${t('county.pdf.report_suffix')}`}
-                    />
                     <div className={styles.detailGrades}>
-                      <GradeBadge
-                        scale='health'
-                        grade={data.financial_summary.grade}
-                        score={data.financial_summary.health_score}
-                        label={t('county.grade.health')}
-                        title={t('county.grade.health_tooltip')}
-                        onClick={() => setShowHealthModal(true)}
-                        sparklineValues={data.health_history?.map((h) => h.score)}
-                      />
-                      <GradeBadge
-                        scale='audit'
-                        grade={acctData?.accountability_grade ?? null}
-                        score={
-                          typeof acctData?.accountability_score === 'number'
-                            ? acctData.accountability_score
-                            : null
-                        }
-                        label={t('county.grade.audit')}
-                        title={t('county.grade.audit_tooltip')}
-                        onClick={() => {
-                          handleTabChange('accountability');
-                          tabButtons.current.accountability?.focus({ preventScroll: true });
-                        }}
-                        sparklineValues={acctData?.audit_severity_history?.map((h) => h.score)}
-                      />
+                      <div className='w-full min-w-0'>
+                        <CountyReportCard
+                          county={data.name}
+                          money={{ score: data.financial_summary.health_score, grade: data.financial_summary.grade }}
+                          audit={acctData ? { score: acctData.accountability_score, grade: acctData.accountability_grade } : null}
+                          opinion={data.audit.signal?.published_executive_opinion?.code}
+                          seriousFindings={hasIngestedAudit(data.audit) ? data.audit.by_severity?.critical : undefined}
+                          methodHref={scoreMethodHref}
+                          onOpenScore={openScoreMethod}
+                          details={<CountyHealthScoreDetails data={data} />}
+                          moneyHistory={data.health_history && data.health_history.length >= 2
+                            ? <div aria-hidden='true'><Sparkline values={data.health_history.map(({ score }) => score)}
+                                width={72} height={14} /></div>
+                            : undefined}
+                          auditHistory={acctData?.audit_severity_history && acctData.audit_severity_history.length >= 2
+                            ? <div aria-hidden='true'><Sparkline values={acctData.audit_severity_history.map(({ score }) => score)}
+                                width={72} height={14} /></div>
+                            : undefined}
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -889,15 +554,23 @@ export default function CountyDetailClient() {
                     },
                     {
                       label: t('county.hero.kpi.audit_issues'),
-                      value: hasIngestedAudit(data.audit) ? String(data.audit.findings_count) : '—',
+                      value: hasIngestedAudit(data.audit) &&
+                        Number.isSafeInteger(data.audit.findings_count) && data.audit.findings_count >= 0
+                        ? String(data.audit.findings_count)
+                        : ABSENT,
                       tone: data.audit.findings_count > 0 ? 'low' : 'neutral',
                     },
-                  ].map((kpi) => (
-                    <div key={kpi.label}>
-                      <strong data-tone={kpi.tone}>{kpi.value}</strong>
-                      <p>{kpi.label}</p>
-                    </div>
-                  ))}
+                  ].map((kpi) => {
+                    const unavailable = kpi.value === ABSENT;
+                    return (
+                      <div key={kpi.label}>
+                        <strong data-tone={unavailable ? 'neutral' : kpi.tone} data-unavailable={unavailable || undefined}>
+                          {unavailable ? t('county.hero.kpi.unavailable') : kpi.value}
+                        </strong>
+                        <p>{kpi.label}</p>
+                      </div>
+                    );
+                  })}
                 </div>
               </header>
               <div ref={compactAnchorRef} className={`${tabStyles.anchor} ${tabStyles.compactAnchor}`} aria-hidden='true' />
@@ -972,11 +645,6 @@ export default function CountyDetailClient() {
           <SourcesFooter />
         </div>
       </div>
-      <HealthScoreModal
-        open={showHealthModal}
-        onClose={closeHealthModal}
-        data={data}
-      />
     </>
   );
 }

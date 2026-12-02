@@ -27,7 +27,7 @@ import PageShell from '@/components/layout/PageShell';
 import ConstitutionLinks from '@/components/learn/constitution/ConstitutionLinks';
 import InfoSheet from '@/components/ui/InfoSheet';
 import { PageSkeleton } from '@/components/ui/Skeleton';
-import PDFExportButton from '@/components/PDFExportButton';
+import PagePdfActions from '@/components/layout/PagePdfActions';
 import BudgetFlowHero, {
   type FlowHeroInput,
 } from '@/components/budget/BudgetFlowHero';
@@ -327,7 +327,8 @@ export default function BudgetSpendingPage() {
     <PageShell
       title="Kenya's Budget & Spending"
       subtitle='How public funds are raised, allocated, and spent — with the audit lens on what actually reached citizens.'
-      sections={sections.length > 1 ? sections : undefined}>
+      sections={sections.length > 1 ? sections : undefined}
+      actions={<PagePdfActions documentTitle='Kenya Budget & Spending Report' />}>
       {/* Freshness + toolbar */}
       <DataFreshnessBadge sources='COB/Treasury' variant='banner' />
       <ConstitutionLinks articles={[201]} />
@@ -340,7 +341,6 @@ export default function BudgetSpendingPage() {
       )}
 
       <div className='flex justify-end items-center gap-2 -mb-2'>
-        <PDFExportButton compact documentTitle='Kenya Budget & Spending Report' />
         <BudgetSources />
       </div>
 

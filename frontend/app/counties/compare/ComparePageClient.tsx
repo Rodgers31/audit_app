@@ -16,7 +16,8 @@ import { SSR_HYDRATED_STALE_TIME_MS } from '@/lib/react-query/isr';
 import { useQuery } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { useMemo, useState, Suspense } from 'react';
+import { useMemo, useState, useSyncExternalStore, Suspense } from 'react';
+import { canonicalCounty, readLastViewedCounty, readServerCounty, subscribeLastViewedCounty } from '../lastViewedCounty';
 import CompareLedger from './CompareLedger';
 import ComparePicker from './ComparePicker';
 import { comparisonHref, MAX_COMPARE_COUNTIES, type CountySummary } from './ledgerData';
@@ -64,14 +65,21 @@ function CompareContent() {
   const { t } = useLang();
   const router = useRouter();
   const params = useSearchParams();
-  const [selected, setSelected] = useState(() => {
-    const uniqueIds = new Set(params.get('ids')?.split(',').filter(Boolean));
+  const [selection, setSelection] = useState<string[] | null>(() => {
+    const ids = params.get('ids');
+    if (ids === null) return null;
+    const uniqueIds = new Set(ids.split(',').filter(Boolean));
     const slots = Array.from(uniqueIds).slice(0, MAX_COMPARE_COUNTIES);
     while (slots.length < 2) slots.push('');
     return slots;
   });
 
+  const remembered = useSyncExternalStore(subscribeLastViewedCounty, readLastViewedCounty, readServerCounty);
   const { data: all, isLoading, error, refetch } = useCompareCounties();
+  const preferred = selection === null && remembered &&
+    all?.find(county => canonicalCounty(county.name)?.slug === remembered.slug);
+  // Explicit URL selections and any edits, including clearing the field, take priority.
+  const selected = selection ?? (preferred ? [preferred.id, ''] : EMPTY_SLOTS);
   const byId = useMemo(() => new Map(all?.map((county) => [county.id, county])), [all]);
   const picked = selected.flatMap((id) => {
     const county = byId.get(id);
@@ -79,7 +87,7 @@ function CompareContent() {
   });
 
   const updateSelected = (next: string[]) => {
-    setSelected(next);
+    setSelection(next);
     router.replace(comparisonHref(next), { scroll: false });
   };
 
@@ -87,7 +95,7 @@ function CompareContent() {
     if (countyId && (!byId.has(countyId) || selected.includes(countyId))) return;
     updateSelected(selected.map((id, slot) => slot === index ? countyId : id));
   };
-  const onAdd = () => setSelected((ids) => ids.length < MAX_COMPARE_COUNTIES ? [...ids, ''] : ids);
+  const onAdd = () => setSelection(selected.length < MAX_COMPARE_COUNTIES ? [...selected, ''] : selected);
   const onRemove = (index: number) =>
     updateSelected(selected.filter((_, slot) => slot !== index));
 

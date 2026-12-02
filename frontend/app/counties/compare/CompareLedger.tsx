@@ -13,7 +13,7 @@ import type { KeyboardEvent, ReactNode } from 'react';
 import CompareDebtInfo from './CompareDebtInfo';
 import CompareShare from './CompareShare';
 import {
-  budgetAmount, budgetComparisonBasis, budgetMoney, budgetPeriod, comparisonHref, comparisonRanks,
+  budgetAmount, budgetComparisonBasis, budgetMoney, budgetPeriod, comparisonHref, comparisonRanks, countyAuditCoverage,
   debtAmount, debtComparisonBasis, publishedFindingCount, reported, spentAmount, utilization,
   type CountySummary,
 } from './ledgerData';
@@ -28,6 +28,7 @@ type Measure = {
   badgeClass?: (kind: 'highest' | 'lowest', amount: number) => string;
   titleExtra?: ReactNode;
   showPeriod?: boolean;
+  coverage?: (county: CountySummary) => string[];
 };
 
 const number = (value: number) => value.toLocaleString('en-KE');
@@ -107,6 +108,9 @@ function LedgerTable({ counties, measures, title, header, linkNames }: {
                         {amount !== null && measure.showPeriod && budgetPeriod(county)?.label && (
                           <span className='block text-xs text-neutral-muted'>{budgetPeriod(county)?.label}</span>
                         )}
+                        {measure.coverage?.(county).map(note => (
+                          <span key={note} className='mt-0.5 block text-xs text-neutral-muted'>{note}</span>
+                        ))}
                       </td>
                     );
                   })}
@@ -128,13 +132,26 @@ export default function CompareLedger({ counties }: { counties: CountySummary[] 
   const commonPeriod = knownPeriod?.label && periods.every((period) => period?.from === knownPeriod.from && period.to === knownPeriod.to)
     ? knownPeriod.label
     : null;
+  const hasSeriousCount = counties.some((county) => countyAuditCoverage(county)?.critical_count != null);
   const mainMeasures: Measure[] = [
     { id: 'budget', name: messages.budget[lang], amount: budgetAmount, display: budgetMoney, basis: budgetComparisonBasis, showPeriod: !commonPeriod },
     { id: 'execution', name: messages.spentRate[lang], amount: utilization, display: percent, basis: budgetComparisonBasis,
       badgeClass: (rank, amount) => rank === 'highest' && amount >= COUNTY_SPENDING_TARGET ? 'text-signal-good' : 'text-signal-context' },
     { id: 'debt', name: t('compare.row.debt'), amount: debtAmount, display: fmtKES, basis: debtComparisonBasis, titleExtra: <CompareDebtInfo counties={counties} /> },
     { id: 'findings', name: messages.findings[lang], amount: publishedFindingCount, display: number },
-    { id: 'serious', name: messages.seriousFindings[lang], display: number },
+    {
+      id: 'serious', name: messages.seriousFindings[lang], display: number,
+      amount: (county) => countyAuditCoverage(county)?.critical_count ?? null,
+      coverage: (county) => {
+        const audit = countyAuditCoverage(county);
+        if (!audit) return [];
+        return [
+          audit.audit_periods.length ? messages.auditPeriods[lang].replace('{periods}', audit.audit_periods.join(', ')) : null,
+          audit.findings_without_period ? messages.auditUnassigned[lang].replace('{count}', number(audit.findings_without_period)) : null,
+          audit.withheld_findings ? messages.auditExcluded[lang].replace('{count}', number(audit.withheld_findings)) : null,
+        ].filter((note): note is string => note !== null);
+      },
+    },
   ];
   const more: Measure[] = [
     { id: 'population', name: t('compare.row.population'), amount: (county) => reported(county.population), display: number },
@@ -159,7 +176,7 @@ export default function CompareLedger({ counties }: { counties: CountySummary[] 
       <LedgerTable counties={counties} measures={mainMeasures} title={messages.table[lang]} header={commonPeriod || messages.measure[lang]} linkNames />
       <div className='space-y-1 rounded bg-surface-sunken p-3 text-sm text-neutral-text'>
         <p>{messages.readingNote[lang]}</p>
-        <p>{messages.findingsScope[lang]}</p>
+        <p>{(hasSeriousCount ? messages.seriousScope : messages.findingsScope)[lang]}</p>
       </div>
       <CompareShare href={comparisonHref(counties.map((county) => county.id))} />
       <details className='group space-y-2'>

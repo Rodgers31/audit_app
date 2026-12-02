@@ -3322,6 +3322,10 @@ async def get_counties(fiscal_year: Optional[str] = None):
             # limiting issue summaries. The Python display-grade check can
             # reject a newer publishable row, so a SQL LIMIT here would change
             # both the latest opinion and the count.
+            from services.county_audit_findings import county_finding_coverage, withheld_findings_by_entity
+
+            audit_entity_scope = DBAudit.entity_id.in_(entity_ids)
+            withheld_audits = withheld_findings_by_entity(db, audit_entity_scope)
             all_audits = (
                 db.query(
                     DBAudit.id,
@@ -3330,15 +3334,20 @@ async def get_counties(fiscal_year: Optional[str] = None):
                     DBAudit.severity,
                     DBAudit.source_document_id,
                     DBAudit.provenance,
+                    DBAudit.audit_year,
+                    DBFiscalPeriod.label.label("audit_period"),
+                    DBFiscalPeriod.start_date.label("audit_period_start"),
+                    DBFiscalPeriod.end_date.label("audit_period_end"),
                 )
-                .filter(publishable_audit_criterion())
-                .filter(DBAudit.entity_id.in_(entity_ids))
+                .outerjoin(DBFiscalPeriod, DBAudit.period_id == DBFiscalPeriod.id)
+                .filter(audit_entity_scope, publishable_audit_criterion())
                 .order_by(DBAudit.entity_id, DBAudit.created_at.desc())
                 .all()
             )
             audits_by_entity: dict = {}
             for a in all_audits:
                 if not _audit_is_display_grade(a):
+                    withheld_audits[a.entity_id] = withheld_audits.get(a.entity_id, 0) + 1
                     continue
                 audits_by_entity.setdefault(a.entity_id, []).append(a)
 
@@ -3600,6 +3609,9 @@ async def get_counties(fiscal_year: Optional[str] = None):
                         "last_audit_date_basis": "audited_period_end",
                         "audit_issues": audit_issues,
                         "audit_findings_count": len(audits),
+                        "audit_finding_coverage": county_finding_coverage(
+                            audits, withheld_audits.get(e.id, 0)
+                        ),
                         "data_freshness": {
                             "budget_source": (
                                 budget_lines[0].source_document_id
@@ -6354,8 +6366,7 @@ def _audit_period_labels(audits) -> list[str]:
 
 
 def _county_accountability_audit_inputs(db, entity_scope):
-    from sqlalchemy import func
-    from services.publication_gate import retired_audit_fixture_criterion
+    from services.county_audit_findings import withheld_findings_by_entity
 
     audits_by_entity = defaultdict(list)
     withheld_by_entity = defaultdict(int)
@@ -6377,12 +6388,7 @@ def _county_accountability_audit_inputs(db, entity_scope):
         else:
             withheld_by_entity[audit.entity_id] += 1
 
-    withheld = (
-        db.query(DBAudit.entity_id, func.count(DBAudit.id))
-        .filter(entity_scope, ~published, ~retired_audit_fixture_criterion())
-        .group_by(DBAudit.entity_id)
-    )
-    for entity_id, count in withheld:
+    for entity_id, count in withheld_findings_by_entity(db, entity_scope).items():
         withheld_by_entity[entity_id] += count
     return audits_by_entity, withheld_by_entity
 
@@ -8430,18 +8436,12 @@ async def get_national_budget_summary(fiscal_year: str = None):
                             DBBudgetLine.period_id == _nat_pid
                         )
 
-                total_allocated = float(
-                    budget_query.with_entities(
-                        func.sum(DBBudgetLine.allocated_amount)
-                    ).scalar()
-                    or 0
-                )
-                total_spent = float(
-                    budget_query.with_entities(
-                        func.sum(DBBudgetLine.actual_spent)
-                    ).scalar()
-                    or 0
-                )
+                allocated_sum, spending_sum = budget_query.with_entities(
+                    func.sum(DBBudgetLine.allocated_amount),
+                    func.sum(DBBudgetLine.actual_spent),
+                ).one()
+                total_allocated = float(allocated_sum or 0)
+                total_spent = float(spending_sum or 0)
                 execution_rate = (
                     round(total_spent / total_allocated * 100, 1)
                     if total_allocated > 0
@@ -8563,10 +8563,14 @@ async def get_national_budget_summary(fiscal_year: str = None):
                     ),
                     "data": {
                         "total": total_allocated,
+                        "allocation_has_observation": allocated_sum is not None,
                         "total_label": "National-Government allocation (CoB NG-BIRR)",
                         "scope_detail": scope_detail,
                         "total_spent": total_spent,
                         "execution_rate": execution_rate,
+                        "execution_rate_has_spending_observation": (
+                            spending_sum is not None and total_allocated > 0
+                        ),
                         "development_budget": dev_budget,
                         "recurrent_budget": recurrent_budget,
                         "budget_split_absent_reason": budget_split_absent_reason,

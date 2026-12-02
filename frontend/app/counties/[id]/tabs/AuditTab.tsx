@@ -4,14 +4,14 @@ import UnaccountedFindings from '@/components/accountability/UnaccountedFindings
 import { useLang } from '@/lib/i18n/LangProvider';
 import type { CountyComprehensive } from '@/types';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import styles from '../../CountyExperience.module.css';
 import { fmtKES, hasIngestedAudit } from '../shared';
 import CountyAuditFindingsList, { CATEGORY_LABELS, STATUS_LABELS } from './CountyAuditFindingsList';
 import CountyAuditSummary from './CountyAuditSummary';
 
 export default function AuditTab({ data }: { data: CountyComprehensive }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const { audit, missing_funds } = data;
   const [filterCategory, setFilterCategory] = useState<string>('all');
 
@@ -43,6 +43,13 @@ export default function AuditTab({ data }: { data: CountyComprehensive }) {
 
   const ingested = hasIngestedAudit(audit);
   const auditEntityId = audit.entity_id;
+  const countLocale = lang === 'sw' ? 'sw-KE' : 'en-KE';
+  const findingsCount = ingested && Number.isSafeInteger(audit.findings_count) && audit.findings_count >= 0
+    ? audit.findings_count.toLocaleString(countLocale) : null;
+  const seriousCount = ingested && Number.isSafeInteger(audit.by_severity?.critical) && audit.by_severity.critical >= 0
+    ? audit.by_severity.critical.toLocaleString(countLocale) : null;
+  const statedAmount = typeof audit.total_amount_involved === 'number' && Number.isFinite(audit.total_amount_involved)
+    ? fmtKES(audit.total_amount_involved) : null;
 
   const statusCounts = useMemo(() => {
     const map = new Map<string, number>();
@@ -68,70 +75,29 @@ export default function AuditTab({ data }: { data: CountyComprehensive }) {
       </div>
 
       {!ingested && (
-        <div className='rounded-xl border border-neutral-border/60 bg-surface-sunken/40 px-4 py-3'>
-          <p className='text-[12.5px] leading-relaxed text-neutral-muted'>
-            <span className='font-semibold text-gov-dark dark:text-white'>
-              No Auditor-General report for this county has been ingested yet.
-            </span>{' '}
-            The counters below read &ldquo;—&rdquo; rather than zero because a zero would say the
-            Auditor-General examined this county and questioned nothing. That is not what an absent
-            report means.
-          </p>
-        </div>
+        <p className='rounded border border-neutral-border bg-surface-sunken px-4 py-3 text-sm text-neutral-muted'>
+          {t('county.audit.no_published_findings')}
+        </p>
       )}
 
-      {/* ── Top-level stats ── */}
-      <div className='grid grid-cols-2 sm:grid-cols-4 gap-3'>
-        <div className={styles.tabMetric}>
-          {/* "0 Total Findings" read as a clean bill of health. It means no
-              OAG report for this county has been ingested (F23). */}
-          <div className='text-2xl font-bold text-gray-900 dark:text-neutral-text'>
-            {ingested ? audit.findings_count : '—'}
-          </div>
-          <div className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
-            {t('county.audit.kpi_total_findings')}
-          </div>
-        </div>
-        <div className={styles.tabMetric}>
-          <div className='text-2xl font-bold text-red-700'>
-            {audit.total_amount_involved != null
-              ? fmtKES(audit.total_amount_involved)
-              : '—'}
-          </div>
-          <div className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
-            {t('county.audit.kpi_money_questioned')}
-          </div>
-          {(audit.period_labels?.length ?? 0) > 0 && (
-            <p className='mt-1 text-xs text-neutral-muted'>{audit.period_labels?.join(', ')}</p>
-          )}
+      <dl className='grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-4'>
+        <AuditMetric label={t('county.audit.kpi_total_findings')} value={findingsCount}
+          unavailable={t('county.audit.count_unavailable')} />
+        <AuditMetric label={t('county.audit.kpi_money_questioned')} value={statedAmount}
+          unavailable={t('county.audit.amount_unavailable')}>
+          {(audit.period_labels?.length ?? 0) > 0 && <p>{audit.period_labels?.join(', ')}</p>}
           {audit.amount_coverage?.status === 'partial' && (
-            <p className='mt-1 text-xs text-neutral-muted'>
-              {t('county.audit.amount_coverage')
-                .replace('{count}', String(audit.amount_coverage.findings_with_amount))
-                .replace('{total}', String(audit.amount_coverage.total_findings))}
-            </p>
+            <p>{t('county.audit.amount_coverage')
+              .replace('{count}', String(audit.amount_coverage.findings_with_amount))
+              .replace('{total}', String(audit.amount_coverage.total_findings))}</p>
           )}
-        </div>
-        <div className={styles.tabMetric}>
-          <div className='flex items-center justify-center gap-1.5'>
-            <div className='w-2 h-2 rounded-full bg-red-500' />
-            <span className='text-2xl font-bold text-gray-900 dark:text-neutral-text'>
-              {ingested ? audit.by_severity.critical || 0 : '—'}
-            </span>
-          </div>
-          <div className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
-            {t('county.audit.kpi_critical_issues')}
-          </div>
-        </div>
-        <div className={styles.tabMetric}>
-          <div className='text-2xl font-bold text-green-700'>
-            {statusCounts.size > 0 ? statusCounts.get('resolved') ?? 0 : '—'}
-          </div>
-          <div className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
-            {t('county.audit.kpi_resolved')}
-          </div>
-        </div>
-      </div>
+        </AuditMetric>
+        <AuditMetric label={t('county.audit.kpi_critical_issues')} value={seriousCount}
+          unavailable={t('county.audit.count_unavailable')} />
+        <AuditMetric label={t('county.audit.kpi_resolved')}
+          value={statusCounts.size > 0 ? (statusCounts.get('resolved') ?? 0).toLocaleString(countLocale) : null}
+          unavailable={t('county.audit.status_unavailable')} />
+      </dl>
 
       {hasCategories && (
         <div className={styles.section} role='group' aria-label={t('county.audit.findings_by_category')}>
@@ -184,6 +150,26 @@ export default function AuditTab({ data }: { data: CountyComprehensive }) {
           ? t('county.audit.all_findings_title')
           : t('county.audit.category_findings_title').replace('{category}', () => categoryLabel(activeCategory))}
       />
+    </div>
+  );
+}
+
+
+function AuditMetric({ label, value, unavailable, children }: {
+  label: string;
+  value: string | null;
+  unavailable: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className={`${styles.tabMetric} min-w-0`}>
+      <dt className='text-sm text-neutral-muted'>{label}</dt>
+      <dd className='mt-1 break-words text-neutral-text'>
+        {value == null
+          ? <p className='text-sm font-semibold'>{unavailable}</p>
+          : <p className='audit-figure text-2xl'>{value}</p>}
+        {children && <div className='mt-1 space-y-1 text-sm text-neutral-muted'>{children}</div>}
+      </dd>
     </div>
   );
 }

@@ -139,6 +139,48 @@ it('lists named publishers and scoped coverage without deriving dates from downl
   expect(screen.getByText('3 registered · 0 downloaded · Extraction count unavailable')).toBeVisible();
 });
 
+const EDITION = {
+  source_document_id: 238,
+  title: 'County Budget Implementation Review Report FY2024/25',
+  url: 'https://cob.go.ke/accepted/edition.pdf',
+  coverage_period: 'FY2024/25',
+};
+
+it('links the exact accepted edition independently of the publisher homepage and check date', async () => {
+  get.mockImplementation((url: string) => Promise.resolve({ data: url === '/sources/summary'
+    ? SUMMARY : { sources: [
+      { ...FRESHNESS.sources[0], last_updated: null, latest_accepted_edition: EDITION },
+      FRESHNESS.sources[1],
+    ] } }));
+  renderPage();
+
+  const publisherHome = await screen.findByRole('link', { name: 'Controller of Budget' });
+  const cob = within(publisherHome.closest('li')!);
+  const edition = await cob.findByRole('link', { name: EDITION.title });
+  expect(publisherHome).toHaveAttribute('href', 'https://cob.go.ke/');
+  expect(edition).toHaveAttribute('href', EDITION.url);
+  expect(edition).toHaveAttribute('rel', 'noopener noreferrer');
+  expect(cob.getByText('Latest accepted edition for FY2024/25')).toBeVisible();
+  expect(cob.queryByText(/Latest recorded publication date|Jun 2025/)).not.toBeInTheDocument();
+  expect(cob.queryByText('Latest accepted edition unavailable')).not.toBeInTheDocument();
+});
+
+it.each([
+  { ...EDITION, coverage_period: 'FY2023/24' },
+  { ...EDITION, source_document_id: 0 },
+  { ...EDITION, url: 'https://account:secret@cob.go.ke/edition.pdf' },
+])('does not render inconsistent or unusable edition information', async (edition) => {
+  get.mockImplementation((url: string) => Promise.resolve({ data: url === '/sources/summary'
+    ? SUMMARY : { sources: [{ ...FRESHNESS.sources[0], latest_accepted_edition: edition }] } }));
+  renderPage();
+
+  const publisherHome = await screen.findByRole('link', { name: 'Controller of Budget' });
+  const cob = within(publisherHome.closest('li')!);
+  expect(await cob.findByText('Data in use covers through FY2024/25')).toBeVisible();
+  expect(cob.getByText('Latest accepted edition unavailable')).toBeVisible();
+  expect(cob.queryByText(EDITION.title)).not.toBeInTheDocument();
+});
+
 it('leaves the researcher panel available when the manifest and freshness reads fail', async () => {
   get.mockImplementation((url: string) => url === '/provenance/health'
     ? Promise.resolve({ data: { tables: [] } })

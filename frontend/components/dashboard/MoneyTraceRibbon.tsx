@@ -43,18 +43,18 @@ export default function MoneyTraceRibbon() {
       <div className='relative px-4 py-5 sm:px-6 sm:py-6'>
         <span
           aria-hidden='true'
-          className='trace-draw-x absolute bottom-6 left-[12.5%] right-[12.5%] hidden h-0.5 origin-left bg-gov-copper sm:block'
+          className='absolute bottom-6 left-[12.5%] right-[12.5%] hidden h-0.5 bg-gov-copper sm:block'
         />
         <span
           aria-hidden='true'
-          className='trace-draw-y absolute bottom-[12%] left-[31px] top-[12%] w-0.5 origin-top bg-gov-copper sm:hidden'
+          className='absolute bottom-[12%] left-[31px] top-[12%] w-0.5 bg-gov-copper sm:hidden'
         />
 
         <ol className='relative grid gap-5 sm:grid-cols-4 sm:gap-0'>
           {STAGES.map(({ label, detail, Icon }, index) => (
             <li
               key={label}
-              className='trace-step relative grid min-h-20 grid-cols-[40px_1fr] gap-3 sm:block sm:min-h-32 sm:border-r sm:border-neutral-border sm:px-5 sm:last:border-r-0'>
+              className='relative grid min-h-20 grid-cols-[40px_1fr] gap-3 sm:block sm:min-h-32 sm:border-r sm:border-neutral-border sm:px-5 sm:last:border-r-0'>
               <span className='relative z-[1] grid h-8 w-8 rotate-45 place-items-center border-2 border-gov-copper bg-surface-base sm:absolute sm:bottom-[-1px] sm:left-1/2 sm:-translate-x-1/2'>
                 <Icon className='h-4 w-4 -rotate-45 text-gov-dark dark:text-white' aria-hidden='true' />
               </span>

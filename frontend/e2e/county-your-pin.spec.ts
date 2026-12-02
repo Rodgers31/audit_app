@@ -39,6 +39,29 @@ test('search precedes the pin, and opening a county survives Back and reload', a
   await expect(countyHeading(page)).toHaveText('Baringo County');
 });
 
+test('puts county search and the remembered county before the year and export controls', async ({ browserName, page }) => {
+  await page.addInitScript(key => localStorage.setItem(key, 'baringo'), preferenceKey);
+  await page.goto('/counties');
+  const search = page.getByRole('searchbox', { name: 'Search County' });
+  const pin = yourCounty(page);
+  const year = yearPicker(page);
+  for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(pin).toContainText('Baringo');
+    await expect(year).toBeEnabled();
+    const [searchBox, pinBox, yearBox] = await Promise.all([
+      search.boundingBox(), pin.boundingBox(), year.boundingBox(),
+    ]);
+    expect(searchBox!.y).toBeLessThan(pinBox!.y);
+    if (width <= 390) expect(pinBox!.y + pinBox!.height).toBeLessThan(yearBox!.y);
+    else expect(searchBox!.x).toBeLessThan(yearBox!.x);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+  await search.focus();
+  await page.keyboard.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+  await expect(pin).toBeFocused();
+});
+
 test('stores canonical county identity for aliases and preserves the last valid detail after an error', async ({ page }) => {
   await page.goto('/counties/Murang%E2%80%99a');
   await expect(countyHeading(page)).toHaveText("Murang'a County");
@@ -84,10 +107,12 @@ test('uses a qualified spending value only for the active fiscal period', async 
   const pin = yourCounty(page);
   await expect(pin).toContainText('76% spent');
   await expect(pin).toHaveAttribute('href', '/counties/baringo?fy=FY2024%2F25');
-  await expect(pin).not.toContainText(/audit record|qualified/i);
+  await expect(pin).toContainText('Audit record A (FY2025/26 9M)');
+  await expect(pin).not.toContainText(/qualified/i);
   await yearPicker(page).selectOption('FY2025/26 9M');
   await expect(pin).toHaveAttribute('href', '/counties/baringo?fy=FY2025%2F26%209M');
   await expect(pin).not.toContainText(/spent/i);
+  await expect(pin).toContainText('Audit record A (FY2025/26 9M)');
 });
 
 test('blocked browser storage leaves search and county detail available without a pin', async ({ page }) => {

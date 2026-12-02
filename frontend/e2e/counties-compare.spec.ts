@@ -47,6 +47,44 @@ test.describe('/counties/compare', () => {
 });
 
 test.describe('county comparison picker interactions', () => {
+  test('prefills the remembered county until the reader edits it or supplies a URL selection', async ({ page }) => {
+    const preferenceKey = 'auditgava:last-viewed-county';
+    const first = page.getByRole('combobox', { name: 'County 1' });
+    const second = page.getByRole('combobox', { name: 'County 2' });
+    const table = page.getByRole('table', { name: 'County comparison' });
+
+    await page.goto('/counties/baringo');
+    await expect(pageShell.h1(page)).toHaveText('Baringo County');
+    await expect.poll(() => page.evaluate(key => localStorage.getItem(key), preferenceKey)).toBe('baringo');
+
+    await page.goto('/counties/compare');
+    await expect(first).toHaveValue('Baringo');
+    await expect(second).toHaveValue('');
+    await expect(table).toHaveCount(0);
+    await expect(page).toHaveURL(/\/counties\/compare$/);
+
+    await first.focus();
+    await first.press('ArrowUp');
+    await expect(page.getByRole('option', { name: 'Clear county' })).toHaveAttribute('aria-selected', 'true');
+    await first.press('Enter');
+    await expect(first).toHaveValue('');
+    await expect(table).toHaveCount(0);
+    expect(await page.evaluate(key => localStorage.getItem(key), preferenceKey)).toBe('baringo');
+
+    await page.goto('/counties/compare?ids=047');
+    await expect(first).toHaveValue('Mombasa');
+    await expect(second).toHaveValue('');
+    await expect(table).toHaveCount(0);
+
+    await page.goto('/counties/compare');
+    await expect(first).toHaveValue('Baringo');
+    await second.fill('Nairobi');
+    await second.press('Enter');
+    await expect(table.getByRole('columnheader', { name: 'Baringo' })).toBeVisible();
+    await expect(table.getByRole('columnheader', { name: 'Nairobi' })).toBeVisible();
+    await expect(page).toHaveURL(/ids=030,001$/);
+  });
+
   test('searches with the keyboard and prevents the same county appearing twice', async ({ page }) => {
     await page.goto('/counties/compare?ids=047,047');
     const first = page.getByRole('combobox', { name: 'County 1' });
@@ -201,6 +239,45 @@ test.describe('county comparison ledger', () => {
     await page.reload();
     await expect(fourth).toHaveValue('Kiambu');
     await expect(table.locator('..')).toHaveAttribute('tabindex', '0');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  });
+
+  test('shows the full serious count with separate audit coverage and keeps absence distinct from zero', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 900 });
+    await page.clock.setFixedTime(new Date(Date.now() + 3_600_001));
+    await page.route(url => url.pathname === '/api/v1/counties' && url.searchParams.get('limit') === '50', async (route) => {
+      const response = await route.fetch();
+      const counties: Array<{ id: string }> = await response.json();
+      const coverage = new Map([
+        ['047', { total: 14, critical_count: 1, audit_periods: ['FY2021/22', 'FY2022/23'], findings_without_period: 1, withheld_findings: 2 }],
+        ['001', { total: 3, critical_count: 0, audit_periods: ['FY2022/23'], findings_without_period: 0, withheld_findings: 0 }],
+        ['032', { total: 0, critical_count: null, audit_periods: [], findings_without_period: 0, withheld_findings: 3 }],
+      ]);
+      await route.fulfill({ response, json: counties.map(county => {
+        const counts = coverage.get(county.id);
+        if (!counts) return { ...county, audit_finding_coverage: undefined };
+        const { total, ...scope } = counts;
+        return {
+          ...county, audit_findings_count: total, audit_finding_coverage: scope,
+          audit_issues: Array.from({ length: Math.min(total, 10) }, () => ({ severity: 'warning' })),
+        };
+      }) });
+    });
+
+    await page.goto('/counties/compare?ids=047,001,032,030');
+    const serious = page.getByRole('table', { name: 'County comparison' }).getByRole('row')
+      .filter({ has: page.getByRole('rowheader', { name: 'Serious findings', exact: true }) });
+    const cells = serious.getByRole('cell');
+    await expect(cells).toHaveCount(4);
+    await expect(cells.nth(0).getByText('1', { exact: true })).toBeVisible();
+    await expect(cells.nth(0)).toContainText('Audit periods: FY2021/22, FY2022/23');
+    await expect(cells.nth(0)).toContainText('Audit period unavailable: 1');
+    await expect(cells.nth(0)).toContainText('Excluded findings: 2');
+    await expect(cells.nth(1).getByText('0', { exact: true })).toBeVisible();
+    await expect(cells.nth(1)).toContainText('Audit periods: FY2022/23');
+    await expect(cells.nth(2)).toHaveAccessibleName('Unavailable Excluded findings: 3');
+    await expect(cells.nth(3)).toHaveAccessibleName('Unavailable');
+    await expect(serious.getByText(/Highest|Lowest/)).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   });
 

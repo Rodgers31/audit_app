@@ -32,7 +32,7 @@ beforeEach(() => { mockYears = undefined; mockUseCounties.mockClear(); });
 it('reserves the same year field before metadata arrives without exposing an empty picker', () => {
   const view = renderExplorer();
   expect(screen.queryByRole('combobox', { name: 'Year' })).not.toBeInTheDocument();
-  const reservedSelect = view.container.querySelector('header select');
+  const reservedSelect = view.container.querySelector('.yearField select');
   expect(reservedSelect).toBeInTheDocument();
   expect(reservedSelect).toBeDisabled();
   expect(reservedSelect?.closest('label')).toHaveAttribute('aria-hidden', 'true');
@@ -54,7 +54,8 @@ it('keeps absent and empty metadata inert without inventing a year', () => {
   mockYears = { years: [], default: null };
   const view = renderExplorer();
   expect(screen.queryByRole('combobox', { name: 'Year' })).not.toBeInTheDocument();
-  expect(view.container.querySelector('header select')).toBeDisabled();
-  expect(view.container.querySelector('header select')).toHaveTextContent('');
+  const reservedSelect = view.container.querySelector('.yearField select');
+  expect(reservedSelect).toBeDisabled();
+  expect(reservedSelect).toHaveTextContent('');
   expect(mockUseCounties).toHaveBeenLastCalledWith({ fiscalYear: undefined });
 });

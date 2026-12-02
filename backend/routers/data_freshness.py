@@ -14,6 +14,8 @@ hardcoded dates):
   checksum; informational only. Registration is not a successful download.
 * ``covers_through`` — the most recent fiscal period / observation year
   present in accepted records from that publisher.
+* ``latest_accepted_edition`` — a uniquely identifiable document behind
+  that period, when its exact title and direct URL are available.
 
 Status is frequency-aware: "fresh" means within roughly one expected
 publication cycle for the source's update_frequency.
@@ -25,6 +27,7 @@ import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import List, Optional
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
@@ -32,11 +35,15 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from cache.redis_cache import cached
+from services.audit_citations import safe_source_url
 from services.publication_gate import publishable_audit_criterion
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from services.source_evidence import downloaded_document_criterion
+from services.source_evidence import (
+    downloaded_document_criterion,
+    publisher_inventory_criterion,
+)
 
 try:
     from database import get_db
@@ -65,12 +72,20 @@ logger = logging.getLogger(__name__)
 # ── response models ──────────────────────────────────────────────
 
 
+class AcceptedEdition(BaseModel):
+    source_document_id: int
+    title: str
+    url: str
+    coverage_period: str
+
+
 class SourceFreshness(BaseModel):
     source: str
     label: str
     last_updated: Optional[str] = None  # source PUBLICATION date (drives status)
     last_checked: Optional[str] = None  # successful verified download, not registration
     covers_through: Optional[str] = None
+    latest_accepted_edition: Optional[AcceptedEdition] = None
     update_frequency: str
     status: str  # fresh | stale | outdated | unknown
 
@@ -327,19 +342,19 @@ def _source_publication_date(
         .filter(_publisher_criterion(publisher_pattern), SourceDocument.id.in_(ids))
         .all()
     )
-    dates = []
-    for (raw,) in publication_dates:
-        # Require a complete ISO publication date. Generic provenance fallback
-        # parsing accepts partial/garbage values that cannot certify freshness.
-        if not isinstance(raw, str) or not re.fullmatch(
-            r"\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?)?",
-            raw,
-        ):
-            continue
-        try:
-            published_at = datetime.fromisoformat(raw.replace("Z", "+00:00"))
-        except ValueError:
-            continue
+    dates = [day for (raw,) in publication_dates if (day := _publication_day(raw))]
+    return max(dates, default=None)
+
+
+def _publication_day(raw: object) -> Optional[date]:
+    # Keep partial, invalid, and future dates out of publication age and ordering.
+    if not isinstance(raw, str) or not re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?)?",
+        raw,
+    ):
+        return None
+    try:
+        published_at = datetime.fromisoformat(raw.replace("Z", "+00:00"))
         # An offset may put a future instant on yesterday's calendar date.
         # Treat unzoned publication metadata as UTC for this fail-closed check.
         published_utc = (
@@ -347,9 +362,88 @@ def _source_publication_date(
             if published_at.tzinfo is None
             else published_at.astimezone(timezone.utc)
         )
-        if published_utc <= datetime.now(timezone.utc):
-            dates.append(published_at.date())
-    return max(dates) if dates else None
+    except (ValueError, OverflowError):
+        return None
+    return published_at.date() if published_utc <= datetime.now(timezone.utc) else None
+
+
+def _latest_accepted_edition(
+    db: Session, cfg: dict, period: Optional[str]
+) -> Optional[AcceptedEdition]:
+    """Resolve a single recorded document behind the latest accepted coverage."""
+    if period is None:
+        return None
+
+    domain = cfg["domain"]
+    model = {
+        "budget": BudgetLine,
+        "audit": Audit,
+        "debt": DebtTimeline,
+        "economic": GDPData,
+    }[domain]
+    linked = db.query(model.source_document_id)
+    if domain in ("budget", "audit"):
+        linked = linked.join(FiscalPeriod, model.period_id == FiscalPeriod.id).filter(
+            FiscalPeriod.label == period
+        )
+    else:
+        linked = linked.filter(model.year == int(period))
+    accepted = (
+        publishable_audit_criterion()
+        if domain == "audit"
+        else model.publishable.is_(True)
+    )
+    documents = (
+        db.query(
+            SourceDocument.id,
+            SourceDocument.title,
+            SourceDocument.url,
+            SourceDocument.meta,
+        )
+        .filter(
+            SourceDocument.id.in_(linked.filter(accepted).statement),
+            _publisher_criterion(cfg["publisher_pattern"]),
+            publisher_inventory_criterion(),
+        )
+        .all()
+    )
+    if not documents:
+        return None
+    if len(documents) > 1:
+        # A newer check or newer registration cannot break an edition tie.
+        days = [
+            (
+                _publication_day(doc.meta.get("publication_date"))
+                if isinstance(doc.meta, dict)
+                else None
+            )
+            for doc in documents
+        ]
+        if None in days:
+            return None
+        newest = max(days)
+        if days.count(newest) != 1:
+            return None
+        doc = documents[days.index(newest)]
+    else:
+        doc = documents[0]
+
+    meta = doc.meta if isinstance(doc.meta, dict) else {}
+    if (
+        not doc.title.strip()
+        or meta.get("national_debt_title_is_display_fallback") is True
+        or not safe_source_url(doc.url)
+    ):
+        return None
+    # A homepage, publisher listing, or rolling API cannot identify an edition.
+    if not urlsplit(doc.url).path.lower().endswith((".pdf", ".xls", ".xlsx", ".csv")):
+        return None
+    return AcceptedEdition(
+        source_document_id=doc.id,
+        title=doc.title.strip(),
+        url=doc.url,
+        coverage_period=period,
+    )
 
 
 @router.get("/freshness", response_model=FreshnessResponse)
@@ -363,6 +457,7 @@ def get_data_freshness(db: Session = Depends(get_db)):
         last_checked_date: Optional[date] = None
         last_updated_date: Optional[date] = None
         covers_through: Optional[str] = None
+        edition: Optional[AcceptedEdition] = None
 
         if DATABASE_AVAILABLE and db is not None:
             # Successful source-specific transport is distinct from registration,
@@ -385,6 +480,7 @@ def get_data_freshness(db: Session = Depends(get_db)):
 
             # Derived coverage (stays truthful as the DB grows).
             covers_through = _covers_through(db, cfg)
+            edition = _latest_accepted_edition(db, cfg, covers_through)
 
         results.append(
             SourceFreshness(
@@ -397,6 +493,7 @@ def get_data_freshness(db: Session = Depends(get_db)):
                     last_checked_date.isoformat() if last_checked_date else None
                 ),
                 covers_through=covers_through,
+                latest_accepted_edition=edition,
                 update_frequency=cfg["update_frequency"],
                 status=_freshness_status(
                     last_updated_date,

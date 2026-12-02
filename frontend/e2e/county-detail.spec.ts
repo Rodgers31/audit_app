@@ -65,7 +65,7 @@ test('an unknown county link offers the closest county and public navigation', a
 });
 
 test.describe('/counties/[id] — hero', () => {
-  test('renders county name, KPIs, and both grade badges', async ({ page }) => {
+  test('renders the county name, KPIs, and shared report card', async ({ page }) => {
     await page.goto(`/counties/${COUNTY_ID}`);
     await waitForAppReady(page);
 
@@ -73,17 +73,20 @@ test.describe('/counties/[id] — hero', () => {
       /Nairobi County|Mombasa County|Kaunti/i
     );
 
-    // Quick KPI strip — labels are static, values render post-hydrate
+    const heading = page.getByRole('heading', { level: 1 });
+    await expect(heading).toHaveCSS('font-family', /barlow/i);
+    const header = heading.locator('xpath=ancestor::header[1]');
     const kpiLabels = ['Budget', 'Execution', 'Total Debt', 'Pending Bills', 'Audit Issues'];
     for (const label of kpiLabels) {
       await expect(
-        page.getByText(label, { exact: true }).first()
+        header.getByText(label, { exact: true }).filter({ visible: true })
       ).toBeVisible({ timeout: 15_000 });
     }
 
-    // HEALTH + AUDIT grade badges
-    await expect(page.locator('text=/HEALTH/i').first()).toBeVisible();
-    await expect(page.locator('text=/AUDIT/i').first()).toBeVisible();
+    const report = header.getByRole('region', { name: /County report card/ });
+    await expect(report.getByRole('term').filter({ hasText: 'Money management' })).toBeVisible();
+    await expect(report.getByRole('link', { name: 'Audit record', exact: true })).toBeVisible();
+    await expect(report.getByRole('button', { name: 'What these grades mean' })).toBeVisible();
   });
 });
 

@@ -2,6 +2,9 @@ import type { Translation } from '../messages';
 
 export const SHELL_MESSAGES = {
   'shell.brand_line': { en: 'Kenya public money tracker', sw: 'Fuatilia pesa za umma nchini Kenya', plain: 'Kenya public money tracker' },
+  'shell.page_actions': { en: 'More page actions', sw: 'Vitendo zaidi vya ukurasa', plain: 'More page options' },
+  'shell.export_pdf': { en: 'Export PDF', sw: 'Hifadhi kama PDF', plain: 'Save as PDF' },
+  'shell.export_pdf_locked': { en: 'Sign in to export PDF', sw: 'Ingia ili uhifadhi kama PDF', plain: 'Sign in to save a PDF' },
   'shell.home': { en: 'Home', sw: 'Mwanzo', plain: 'Home' },
   'shell.menu': { en: 'Menu', sw: 'Menyu', plain: 'Menu' },
   'shell.open_menu': { en: 'Open navigation menu', sw: 'Fungua menyu ya urambazaji', plain: 'Open navigation menu' },

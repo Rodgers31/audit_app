@@ -9,6 +9,14 @@ interface SourceFreshness {
   label: string;
   last_updated: string | null;
   last_checked?: string | null;
+  covers_through?: string | null;
+  update_frequency?: string;
+  latest_accepted_edition?: {
+    source_document_id: number;
+    title: string;
+    url: string;
+    coverage_period: string;
+  } | null;
   status: 'fresh' | 'stale' | 'outdated' | 'unknown';
 }
 

@@ -170,12 +170,16 @@ function PublisherList({ sources, freshness, lang }: {
           : Array.from(recordedTypes, (key) => copy(lang, key)).join(' · ') || copy(lang, 'unknownType');
         const matches = metadata?.code ? freshness.filter((entry) => entry.source === metadata.code) : [];
         const receipt = matches.length === 1 ? matches[0] : null;
-        // The shared query returns the full response. These fields have no role in its badge.
-        const period = receipt && 'covers_through' in receipt && typeof receipt.covers_through === 'string'
+        const period = typeof receipt?.covers_through === 'string'
           ? receipt.covers_through.trim() : '';
-        const frequency = receipt && 'update_frequency' in receipt && typeof receipt.update_frequency === 'string'
+        const frequency = typeof receipt?.update_frequency === 'string'
           ? FREQUENCIES.get(receipt.update_frequency) : undefined;
         const published = receipt ? recordedDate(receipt.last_updated, lang) : null;
+        const edition = receipt?.latest_accepted_edition;
+        const editionTitle = typeof edition?.title === 'string' ? edition.title.trim() : '';
+        const editionHref = edition && period && edition.coverage_period === period
+          && Number.isSafeInteger(edition.source_document_id) && edition.source_document_id > 0 && editionTitle
+          ? evidenceUrl(edition.url) : undefined;
         return (
           <li key={name} className='min-w-0 py-2 [overflow-wrap:anywhere]'>
             <h2 className='text-base font-bold text-neutral-text'>
@@ -191,7 +195,21 @@ function PublisherList({ sources, freshness, lang }: {
               {description}
               {metadata?.cadence && frequency && <> · {copy(lang, metadata.cadence, { frequency: copy(lang, frequency) })}</>}
             </p>
-            {period && <p className='text-audit-label text-neutral-muted'>{copy(lang, 'acceptedCoverage', { period })}</p>}
+            {editionHref ? (
+              <div className='mt-1'>
+                <p className='text-audit-label text-neutral-muted'>{copy(lang, 'acceptedEdition', { period })}</p>
+                <a href={editionHref} target='_blank' rel='noopener noreferrer'
+                  className={`inline-flex min-h-11 min-w-11 max-w-full items-center gap-2 rounded text-sm text-signal-good underline underline-offset-4 ${FOCUS}`}>
+                  <span className='min-w-0'>{editionTitle}</span>
+                  <ExternalLink size={15} className='shrink-0' aria-hidden='true' />
+                </a>
+              </div>
+            ) : (
+              <>
+                {period && <p className='text-audit-label text-neutral-muted'>{copy(lang, 'acceptedCoverage', { period })}</p>}
+                <p className='text-audit-label text-neutral-muted'>{copy(lang, 'editionUnavailable')}</p>
+              </>
+            )}
             {published && <p className='text-audit-label text-neutral-muted'>{copy(lang, 'acceptedPublication', { date: published })}</p>}
           </li>
         );

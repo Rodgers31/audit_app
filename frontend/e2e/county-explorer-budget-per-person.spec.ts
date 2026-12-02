@@ -156,9 +156,14 @@ test('desktop keeps per-person ranks on the selected measure and exports the sam
   await expect(receipt.getByRole('link', { name: 'Controller of Budget report · Table 2.10' }))
     .toHaveAttribute('href', 'https://cob.go.ke/synthetic-county-payables.pdf');
   await page.keyboard.press('Escape');
+  await expect(receipt).toBeHidden();
   await expect(source).toBeFocused();
 
-  await measures.getByRole('button', { name: 'Budget per person', exact: true }).press('Enter');
+  const perPersonButton = measures.getByRole('button', { name: 'Budget per person', exact: true });
+  await perPersonButton.focus();
+  await expect(perPersonButton).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(perPersonButton).toHaveAttribute('aria-pressed', 'true');
   await expect(table.locator('tbody tr').first()).toContainText('NairobiKES 20,000');
   await table.getByRole('button', { name: 'Budget per person' }).click();
   await expect(table.locator('tbody tr').first()).toContainText('GarissaKES 6,000');

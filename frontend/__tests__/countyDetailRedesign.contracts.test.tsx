@@ -79,14 +79,52 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = jest.fn();
 });
 
+function gradeRow(kind: 'money' | 'audit') {
+  return screen.getByRole('region', { name: /County report card/ })
+    .querySelector<HTMLElement>(`[data-county-report-grade="${kind}"]`)!;
+}
+
+function openMethod() {
+  const trigger = screen.getByRole('button', { name: 'What these grades mean' });
+  fireEvent.click(trigger);
+  const dialog = screen.getByRole('dialog', { name: 'What these grades mean' }) as HTMLDialogElement;
+  return { dialog, trigger };
+}
+
+// JSDOM exposes the dialog element but does not implement modal behavior.
+const originalShowModal = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal');
+const originalClose = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'close');
+beforeAll(() => {
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.open = true;
+      this.querySelector('button')?.focus();
+    },
+  });
+  Object.defineProperty(HTMLDialogElement.prototype, 'close', {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.open = false;
+      fireEvent(this, new Event('close'));
+    },
+  });
+});
+afterAll(() => {
+  if (originalShowModal) Object.defineProperty(HTMLDialogElement.prototype, 'showModal', originalShowModal);
+  else Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+  if (originalClose) Object.defineProperty(HTMLDialogElement.prototype, 'close', originalClose);
+  else Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
+});
+
 it('retains all five headline figures, period, population, and governor', () => {
   renderPage();
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Meru County');
   expect(metric('Budget')).toHaveTextContent('KES 16.02B');
   expect(metric('Execution')).toHaveTextContent('68.4%');
-  expect(metric('Total Debt')).toHaveTextContent('—');
+  expect(metric('Total Debt')).toHaveTextContent('Unavailable');
   expect(metric('Pending Bills')).toHaveTextContent('KES 1.74B');
-  expect(metric('Audit Issues')).toHaveTextContent('31');
+  expect(metric('Audit Issues').querySelector('strong')).toHaveTextContent(/^31$/);
   expect(screen.getByText(/1.55M residents/)).toHaveTextContent('Isaac Mutuma');
   expect(screen.getByText(/Financial data from/)).toHaveTextContent('FY2024/25');
   expect(mockComprehensive).toHaveBeenCalledWith('012', 'FY2025/26 9M');
@@ -103,22 +141,18 @@ it('preserves published zeroes and withholds absent figures and grades', () => {
   expect(metric('Budget')).toHaveTextContent('KES 0');
   expect(metric('Execution')).toHaveTextContent('0.0%');
   expect(metric('Pending Bills')).toHaveTextContent('KES 0');
-  expect(metric('Total Debt')).toHaveTextContent('—');
-  expect(metric('Audit Issues')).toHaveTextContent('—');
+  expect(metric('Total Debt')).toHaveTextContent('Unavailable');
+  expect(metric('Audit Issues')).toHaveTextContent('Unavailable');
   expect(screen.queryByText(/residents/)).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'AUDIT Not assessed' })).toHaveTextContent(
-    'Not assessed'
-  );
-  expect(screen.getByRole('button', { name: 'AUDIT Not assessed' })).toHaveAttribute(
-    'data-tone',
-    'unavailable'
-  );
+  expect(gradeRow('audit')).toHaveTextContent('Not assessed');
+  expect(gradeRow('audit')).not.toHaveAttribute('data-report-letter');
+  expect(screen.queryByText(/^Audit findings: \d+ serious$/)).not.toBeInTheDocument();
 });
 
 it('keeps a sourced zero audit findings count visible', () => {
   mockData.audit = { ...mockData.audit, status: 'clean', findings_count: 0, findings: [] };
   renderPage();
-  expect(metric('Audit Issues')).toHaveTextContent('0');
+  expect(metric('Audit Issues').querySelector('strong')).toHaveTextContent(/^0$/);
 });
 
 it('opens all five tabs, preserving fy and origin in the URL', () => {
@@ -157,7 +191,7 @@ it('restores a valid tab on first render and lets the audit grade update the URL
     'aria-selected',
     'true'
   );
-  fireEvent.click(screen.getByRole('button', { name: /^[A-F][+-]? AUDIT / }));
+  fireEvent.click(within(gradeRow('audit')).getByRole('link', { name: 'Audit record' }));
   expect(screen.getByRole('tab', { name: 'Score' })).toHaveAttribute(
     'aria-selected',
     'true'
@@ -177,28 +211,25 @@ it('falls back from unsupported tabs and stale fiscal years', () => {
   expect(screen.getByRole('link', { name: 'All Counties' })).toHaveAttribute('href', '/counties');
 });
 
-it('retains health-methodology values and closes on Escape', async () => {
+it('retains health-methodology values in the shared explanation', async () => {
   renderPage();
-  fireEvent.click(screen.getByRole('button', { name: /^[A-F][+-]? HEALTH / }));
-  const title = screen.getByRole('heading', { name: 'Financial Health Score' });
-  const modal = title.parentElement!.parentElement!.parentElement!;
-  await waitFor(() => expect(within(modal).getByText('68.4%')).toBeVisible());
-  expect(within(modal).getByText('KES 16.02B')).toBeVisible();
-  fireEvent.keyDown(window, { key: 'Escape' });
-  expect(screen.queryByRole('heading', { name: 'Financial Health Score' })).not.toBeInTheDocument();
+  const { dialog } = openMethod();
+  expect(within(dialog).getByRole('heading', { name: 'Financial Health Score' })).toBeVisible();
+  await waitFor(() => expect(within(dialog).getByText('68.4%')).toBeVisible());
+  expect(within(dialog).getByText('KES 16.02B')).toBeVisible();
+  expect(within(dialog).getByRole('link', { name: 'See the audit score and method' }))
+    .toHaveAttribute('href', '/counties/012?fy=FY2025%2F26+9M&from=transparency&tab=accountability');
 });
 
 it('explains the site index and its distinct audit signal input', () => {
   renderPage();
-  fireEvent.click(screen.getByRole('button', { name: /^[A-F][+-]? HEALTH / }));
-  const modal = screen.getByRole('heading', { name: 'Financial Health Score' }).parentElement!
-    .parentElement!.parentElement!;
-  expect(modal).toHaveTextContent('budget absorption');
-  expect(modal).toHaveTextContent('own-source revenue');
-  expect(modal).toHaveTextContent('pending bills');
-  expect(modal).toHaveTextContent('Audit signal');
-  expect(modal).toHaveTextContent('At least two');
-  expect(modal).not.toHaveTextContent('Score = utilization percentage');
+  const { dialog } = openMethod();
+  expect(dialog).toHaveTextContent('budget absorption');
+  expect(dialog).toHaveTextContent('own-source revenue');
+  expect(dialog).toHaveTextContent('pending bills');
+  expect(dialog).toHaveTextContent('Audit signal');
+  expect(dialog).toHaveTextContent('At least two');
+  expect(dialog).not.toHaveTextContent('Score = utilization percentage');
 });
 
 it('shows the county terms and actual denominator in an accessible dialog', () => {
@@ -232,71 +263,71 @@ it('shows the county terms and actual denominator in an accessible dialog', () =
     ],
   };
   renderPage();
-  fireEvent.click(screen.getByRole('button', { name: /^[A-F][+-]? HEALTH / }));
-  const dialog = screen.getByRole('dialog', { name: 'Financial Health Score' });
-  expect(dialog).toHaveAttribute('aria-modal', 'true');
+  const { dialog, trigger } = openMethod();
+  expect(dialog).toHaveAttribute('open');
   expect(within(dialog).getByText(/\(50\.0 × 1 \+ 40\.0 × 1\)/)).toHaveTextContent('/ 2 = 45.0 / 100');
   expect(within(dialog).getAllByText(/FY2025\/26 9M/)).toHaveLength(2);
   expect(within(dialog).getAllByRole('link', { name: 'Source report' })).toHaveLength(2);
   expect(dialog).toHaveTextContent('Measured from cash receipts');
   expect(dialog).toHaveTextContent('Unavailable inputs, excluded from the score');
-  expect(screen.getByRole('button', { name: 'Close financial health explanation' })).toHaveFocus();
-  fireEvent.keyDown(window, { key: 'Escape' });
-  expect(screen.queryByRole('dialog', { name: 'Financial Health Score' })).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /^[A-F][+-]? HEALTH / })).toHaveFocus();
+  expect(within(dialog).getByRole('button', { name: 'Close' })).toHaveFocus();
+  dialog.close();
+  expect(screen.queryByRole('dialog', { name: 'What these grades mean' })).not.toBeInTheDocument();
+  expect(trigger).toHaveFocus();
 });
 
 it('withholds an unavailable budget execution and health grade', () => {
   Object.assign(mockData.budget, { total_allocated: null, utilization_rate: null });
   Object.assign(mockData.financial_summary, { grade: null, health_score: null });
   renderPage();
-  expect(metric('Budget')).toHaveTextContent('—');
-  expect(metric('Execution')).toHaveTextContent('—');
-  expect(screen.getByRole('button', { name: 'HEALTH Not assessed' })).toHaveTextContent(
-    'Not assessed'
-  );
+  expect(metric('Budget')).toHaveTextContent('Unavailable');
+  expect(metric('Execution')).toHaveTextContent('Unavailable');
+  expect(gradeRow('money')).toHaveTextContent('Not assessed');
+  expect(gradeRow('money')).not.toHaveAttribute('data-report-letter');
 });
 
 it('opens methodology with an unassessed health score and unavailable execution', async () => {
   Object.assign(mockData.financial_summary, { grade: null, health_score: null });
   Object.assign(mockData.budget, { utilization_rate: null });
   renderPage();
-  fireEvent.click(screen.getByRole('button', { name: 'HEALTH Not assessed' }));
-  const title = screen.getByRole('heading', { name: 'Financial Health Score' });
-  const modal = title.parentElement!.parentElement!.parentElement!;
-  await waitFor(() => expect(within(modal).getByText('Not assessed')).toBeVisible());
-  expect(within(modal).queryByText('0.0%')).not.toBeInTheDocument();
-  expect(modal.textContent).not.toMatch(/NaN|null|undefined/);
-  fireEvent.keyDown(window, { key: 'Escape' });
-  expect(screen.queryByRole('heading', { name: 'Financial Health Score' })).not.toBeInTheDocument();
+  const { dialog } = openMethod();
+  await waitFor(() => expect(within(dialog).getByText('Not assessed')).toBeVisible());
+  expect(within(dialog).queryByText('0.0%')).not.toBeInTheDocument();
+  expect(dialog.textContent).not.toMatch(/NaN|null|undefined/);
 });
 
 it('retains a published zero health score as assessed', () => {
   Object.assign(mockData.financial_summary, { grade: 'C', health_score: 0 });
   mockAccountability = { accountability_grade: 'F', accountability_score: 0 };
   renderPage();
-  expect(
-    screen.getByRole('button', { name: /^C HEALTH 0 \/ 100/ })
-  ).toHaveTextContent('0');
-  expect(
-    screen.getByRole('button', { name: /^C HEALTH 0 \/ 100/ })
-  ).toHaveAttribute('data-tone', 'critical');
-  expect(
-    screen.queryByRole('button', { name: 'HEALTH Not assessed' })
-  ).not.toBeInTheDocument();
-  expect(
-    screen.getByRole('button', { name: /^F AUDIT 0 \/ 100/ })
-  ).toHaveAttribute('data-tone', 'critical');
+  expect(gradeRow('money')).toHaveTextContent('Poor · 0 / 100');
+  expect(gradeRow('money')).toHaveAttribute('data-report-letter', 'C');
+  expect(gradeRow('audit')).toHaveTextContent('Poor · 0 / 100');
+  expect(gradeRow('audit')).toHaveAttribute('data-report-letter', 'F');
 });
 
 it('uses the separate health and audit grade meanings in the detail header', () => {
   Object.assign(mockData.financial_summary, { grade: 'B', health_score: 60 });
   mockAccountability = { accountability_grade: 'D', accountability_score: 35 };
   renderPage();
-  const health = screen.getByRole('button', { name: 'B HEALTH 60 / 100 Fair' });
-  const audit = screen.getByRole('button', { name: 'D AUDIT 35 / 100 Needs Improvement' });
-  expect(health).toHaveTextContent('Fair');
-  expect(health).toHaveAttribute('data-tone', 'watch');
-  expect(audit).toHaveTextContent('Needs Improvement');
-  expect(audit).toHaveAttribute('data-tone', 'concern');
+  expect(gradeRow('money')).toHaveTextContent('Fair · 60 / 100');
+  expect(gradeRow('audit')).toHaveTextContent('Needs Improvement · 35 / 100');
+});
+
+it('retains a recorded grade from an older response while withholding the missing score', () => {
+  mockAccountability = { accountability_grade: 'D', accountability_score: null };
+  renderPage();
+  expect(gradeRow('audit')).toHaveAttribute('data-report-letter', 'D');
+  expect(gradeRow('audit')).toHaveTextContent('Needs Improvement · Not published yet');
+  expect(gradeRow('audit')).not.toHaveTextContent('/ 100');
+});
+
+it('names a published executive opinion separately from the grade and serious count', () => {
+  mockData.audit.signal = { published_executive_opinion: { code: 'qualified' } };
+  mockData.audit.by_severity = { critical: 4 };
+  renderPage();
+  const report = screen.getByRole('region', { name: /County report card/ });
+  expect(within(report).getByText('Qualified opinion')).toBeVisible();
+  expect(within(report).getByText('Audit findings: 4 serious')).toBeVisible();
+  expect(gradeRow('audit')).toHaveAttribute('data-report-letter', 'B');
 });

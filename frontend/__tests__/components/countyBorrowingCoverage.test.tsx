@@ -4,7 +4,7 @@ import { LangProvider } from '@/lib/i18n/LangProvider';
 
 test('county source note describes application coverage without claiming counties have no debt', () => {
   render(<LangProvider><ModelledDataNote /></LangProvider>);
-  expect(screen.getByRole('note')).toHaveTextContent('does not mean zero debt');
+  expect(screen.getByRole('note')).toHaveTextContent('A dash marks an unavailable verified figure.');
   expect(screen.getByRole('note')).not.toHaveTextContent('most counties have none');
 });
 
@@ -64,7 +64,19 @@ test('home county panel uses the county detail’s whole-point health score', ()
   const county = { id: '030', name: 'Baringo', financial_health_score: 63.6,
     auditStatus: 'pending', population: null } as County;
   render(<LangProvider><CountyDetailsPanel county={county} /></LangProvider>);
-  expect(screen.getByText('64', { exact: true })).toHaveTextContent('64/100');
+  expect(screen.getByText('64 / 100')).toBeVisible();
+});
+
+test('home does not treat legacy finding severity as an official opinion or an audit grade', () => {
+  const county = { id: '030', name: 'Baringo', financial_health_score: 63.6,
+    auditStatus: 'qualified', population: null } as County;
+  const { rerender } = render(<LangProvider><CountyDetailsPanel county={county} /></LangProvider>);
+  const report = screen.getByRole('region', { name: /County report card/ });
+  expect(report.querySelectorAll('[data-county-report-grade]')).toHaveLength(1);
+  expect(report).not.toHaveTextContent('Qualified opinion');
+
+  rerender(<LangProvider><CountyDetailsPanel county={{ ...county, publishedAuditOpinion: 'qualified' }} /></LangProvider>);
+  expect(screen.getByText('Qualified opinion')).toBeVisible();
 });
 
 test('checked source dates distinguish the reporting period from the scope review', () => {

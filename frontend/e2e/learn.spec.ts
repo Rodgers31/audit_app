@@ -361,6 +361,7 @@ test.describe('Interactive Glossary', () => {
   });
 
   test('opens exact term anchors and keeps article context and data links separate', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 840 });
     await page.goto('/learn/glossary#term-pending-bills');
     const pending = page.locator('#term-pending-bills');
     const pendingToggle = pending.getByRole('button', { name: 'Pending bills' });

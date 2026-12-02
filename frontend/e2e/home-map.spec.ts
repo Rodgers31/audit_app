@@ -108,7 +108,7 @@ test.describe('Map Accessibility', () => {
     await expect(paths.first()).toHaveRole('button');
     await expect(paths.first()).toHaveAccessibleName('Baringo');
     await expect(paths.first()).toHaveCSS('outline-style', 'solid');
-    await expect(map.getByRole('region')).toHaveCount(0);
+    await expect(map.locator('[role=region][tabindex="-1"]')).toHaveCount(0);
     await page.keyboard.press('Enter');
     const baringo = map.getByRole('region', { name: 'Baringo', exact: true });
     await expect(baringo).toBeFocused();
@@ -155,7 +155,7 @@ test.describe('Map Accessibility', () => {
       await expect(path).toHaveAttribute('tabindex', '-1');
       await expect(path).not.toHaveAttribute('role', 'button');
       await path.click();
-      await expect(page.locator('#home-map').getByRole('region')).toHaveCount(0);
+      await expect(page.locator('#home-map [role=region][tabindex="-1"]')).toHaveCount(0);
     }
   });
 

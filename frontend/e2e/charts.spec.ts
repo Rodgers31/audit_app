@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { registerApiMocks } from './utils/mockApi';
+import { session } from '../browser-fixtures/admin-shell/service.cjs';
 
 // These cases name the original contracts. Financial assertions use the shared
 // synthetic API rather than conditionally accepting absent charts or SVG icons.
@@ -114,13 +115,79 @@ test.describe('Chart Interactivity', () => {
   // Named quarantines of controls that do not exist in the shipped charts.
   // Tracking #291; preserve follow-up ownership before closing its parent.
   test.fixme('chart zoom controls work', async () => {});
-  test('chart can be exported or downloaded', async ({ page }) => {
+  test('PDF export sits in the title overflow and prompts anonymous readers to sign in', async ({ page }) => {
     await registerApiMocks(page);
-    await page.goto('/debt');
-    // The original contract checks the visible export control. Browser printing
-    // is a supported PDF export; a network download is not required.
-    await expect(page.getByRole('button', { name: 'Export PDF', exact: true })).toBeVisible();
+    for (const path of ['/debt', '/budget']) {
+      await page.goto(path);
+      const trigger = page.locator('summary').filter({ hasText: /^More page actions$/ });
+      const locked = page.getByRole('button', { name: 'Sign in to export PDF', exact: true });
+
+      for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        await expect(trigger).toBeVisible();
+        await expect(locked).not.toBeVisible();
+        const triggerBox = (await trigger.boundingBox())!;
+        expect(triggerBox.width).toBeGreaterThanOrEqual(44);
+        expect(triggerBox.height).toBeGreaterThanOrEqual(44);
+
+        await trigger.focus();
+        await trigger.press('Enter');
+        await expect(locked).toBeVisible();
+        await expect(locked).toHaveCount(1);
+        const actionBox = (await locked.boundingBox())!;
+        expect(actionBox.x).toBeGreaterThanOrEqual(0);
+        expect(actionBox.x + actionBox.width).toBeLessThanOrEqual(width);
+        expect(await page.locator('html').evaluate(html => html.scrollWidth)).toBe(width);
+        await locked.focus();
+        await locked.press('Escape');
+        await expect(locked).not.toBeVisible();
+        await expect(trigger).toBeFocused();
+      }
+
+      await trigger.click();
+      await expect(locked).toBeVisible();
+      await page.getByRole('heading', { level: 1 }).click();
+      await expect(locked).toBeHidden();
+
+      await trigger.click();
+      await locked.click();
+      await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+    }
   });
+
+  test('available Debt and Budget PDF actions print the selected page', async ({ page, baseURL }) => {
+    const fixtureSession = session('editor');
+    await page.context().addCookies([{
+      name: 'sb-127-auth-token', domain: new URL(baseURL!).hostname, path: '/',
+      value: 'base64-' + Buffer.from(JSON.stringify(fixtureSession)).toString('base64url'),
+    }]);
+    await page.route('**/rest/v1/profiles?**', route => route.fulfill({ json: {
+      id: fixtureSession.user.id, email: fixtureSession.user.email, display_name: 'Synthetic reviewer', roles: ['editor'],
+    } }));
+    await page.addInitScript(() => {
+      window.print = () => {
+        document.documentElement.dataset.printedTitle = document.title;
+        document.documentElement.dataset.printedScope = String(document.body.classList.contains('pdf-export-active'));
+      };
+    });
+    await registerApiMocks(page);
+
+    for (const path of ['/debt', '/budget']) {
+      await page.goto(path);
+      await page.locator('summary').filter({ hasText: /^More page actions$/ }).click();
+      const action = page.getByRole('button', { name: 'Export PDF', exact: true });
+      await expect(action).toBeVisible();
+      const title = await page.title();
+      await action.click();
+
+      const root = page.locator('html');
+      await expect(root).toHaveAttribute('data-printed-title', path === '/budget' ? 'Kenya Budget & Spending Report' : title);
+      await expect(root).toHaveAttribute('data-printed-scope', 'true');
+      await expect(page.locator('body')).not.toHaveClass(/pdf-export-active/);
+      await expect(page).toHaveTitle(title);
+    }
+  });
+
   test('chart time range selector works', async ({ page }) => {
     await page.goto('/budget');
     await expect(page.getByRole('heading', { name: 'KES 180B approved for FY 2025/26' })).toBeVisible();

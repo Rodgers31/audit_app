@@ -3,6 +3,59 @@ import { registerApiMocks } from './utils/mockApi';
 import { waitForAppReady } from './utils/selectors';
 import { syntheticDebtTimeline20261105 } from '../test/fixtures/deploymentDebt20261105';
 
+test('Home Budget cites the accepted period and distinguishes observed zero from absence', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.clock.setFixedTime(new Date(Date.now() + 2 * 60 * 60 * 1000));
+  const scope = 'National-Government execution only (CoB NG-BIRR); excludes county equitable share transfers.';
+  const measured = {
+    total: 15_673_456_789,
+    total_label: 'National-Government allocation (CoB NG-BIRR)',
+    allocation_has_observation: true,
+    total_spent: 0,
+    execution_rate: 0,
+    execution_rate_has_spending_observation: true,
+    allocations: [{ sector: 'Health', amount: 15_673_456_789, spent: 0, percentage: 100, utilization: 0 }],
+    currency: 'KES',
+  };
+  let data: Record<string, unknown> = { ...measured, execution_rate: null, execution_rate_has_spending_observation: false };
+  let meta: { fiscal_period: string; scope_detail: string } | undefined = { fiscal_period: 'FY2024/25', scope_detail: scope };
+  await page.route('**/api/v1/budget/national', route =>
+    route.fulfill({ json: { status: 'success', _meta: meta, data } }));
+  await page.goto('/');
+  const card = page.locator('section[aria-labelledby="home-budget-heading"]');
+  await expect(card.getByText('Unavailable', { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(card.getByText('Health', { exact: true })).toBeVisible();
+  await expect(card.getByRole('link', { name: 'View Full Budget Breakdown →' })).toHaveAttribute('href', '/budget');
+
+  const chip = card.getByRole('button', { name: /Source: Controller of Budget · Sources for the budget figures/ });
+  await chip.press('Enter');
+  const receipt = page.getByRole('dialog', { name: 'Sources for the budget figures' });
+  await expect(receipt.getByText('Fiscal period: FY2024/25')).toBeVisible();
+  await expect(receipt.getByText('KES 15,673,456,789', { exact: true })).toBeVisible();
+  await expect(receipt.getByText(scope, { exact: true })).toBeVisible();
+  await expect(receipt.getByText('This summary does not identify an exact report edition for these figures.')).toBeVisible();
+  await expect(receipt.getByRole('link', { name: 'View data sources' })).toHaveAttribute('href', '/sources');
+  await page.keyboard.press('Escape');
+  await expect(chip).toBeFocused();
+
+  data = measured;
+  await page.reload();
+  await expect(card.getByText('0%', { exact: true }).filter({ visible: true })).toBeVisible();
+
+  data = { ...measured, execution_rate_has_spending_observation: undefined, total_label: undefined };
+  meta = undefined;
+  await page.reload();
+  await expect(card.getByText('Unavailable', { exact: true }).filter({ visible: true })).toBeVisible();
+  await card.getByRole('button', { name: 'Sources · Sources for the budget figures' }).press('Enter');
+  await expect(receipt.getByText('The fiscal period is unavailable for these figures.')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  data = { ...measured, total: 0, allocation_has_observation: false, allocations: [] };
+  await page.reload();
+  await expect(page.getByText('Budget data unavailable', { exact: true })).toBeVisible();
+  await expect(card).toHaveCount(0);
+});
+
 test.describe('Home debt timeline', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 780 } });
 
@@ -46,6 +99,36 @@ test.describe('Home debt timeline', () => {
     await charts.getByText('Debt figures by year', { exact: true }).first().press('Enter');
     const table = charts.getByRole('table', { name: 'Debt figures by year' });
     await expect(table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: '2023', exact: true }) })).toContainText('KES 4.00T');
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  });
+
+  test('uses honest headline states and opens the exact debt source with the keyboard', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(Date.now() + 2 * 60 * 60 * 1000));
+    let timeline: ReturnType<typeof syntheticDebtTimeline20261105>[] = [];
+    await page.route('**/api/v1/debt/national', route => route.fulfill({ json: { data: {} } }));
+    await page.route('**/api/v1/debt/timeline', route => route.fulfill({
+      json: { status: 'success', timeline },
+    }));
+    await page.goto('/');
+    const card = page.locator('section[aria-labelledby="home-national-debt-heading"]');
+    const tiles = card.locator('[data-home-debt-headline-tiles]');
+    await expect(tiles.getByText('Not published yet')).toHaveCount(4);
+    await expect(tiles).not.toContainText(/× (from|since)|—%|—×/);
+
+    timeline = [syntheticDebtTimeline20261105(65.9)];
+    await page.reload();
+    await expect(tiles.getByText('65.9%', { exact: true })).toBeVisible();
+    await expect(tiles.getByText('KES 13.18T', { exact: true })).toBeVisible();
+    await expect(tiles).not.toContainText(/× from|From 65\.9%/);
+    const chip = card.getByRole('button', { name: /debt figures and timeline/ });
+    await chip.press('Enter');
+    const sheet = page.getByRole('dialog');
+    await expect(sheet.getByText(/Central Bank debt balance for December 2025/)).toBeVisible();
+    await expect(sheet.getByRole('link', { name: 'Open the Central Bank debt source' }))
+      .toHaveAttribute('href', 'https://www.centralbank.go.ke/synthetic-fixture.pdf#page=56');
+    await page.keyboard.press('Escape');
+    await expect(chip).toBeFocused();
+    await expect(card.locator('[data-home-debt-charts]')).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   });
 
@@ -259,6 +342,54 @@ test('the Home loan card shows the five largest balances and full creditor names
   await fullRegister.click();
   await expect(page).toHaveURL(/\/debt#loan-register$/);
   await expect(page.locator('#loan-register')).toBeVisible();
+});
+
+test.describe('Home loan evidence on a phone', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 820 } });
+
+  test('opens the original receipt with rate basis and modelled or missing interest for that lender', async ({ page }) => {
+    await registerApiMocks(page);
+    await page.clock.setFixedTime(Date.now() + 2 * 60 * 60 * 1000);
+    const loans = [{
+      lender: 'Synthetic bond lender', lender_type: 'domestic_bond', outstanding_numeric: 2e9,
+      interest_rate_pct: 13.46, interest_rate_basis: 'coupon_weighted_average',
+      interest_rate_label: 'Published reference applies to the named bond series.',
+      interest_rate_source: { as_of: '2026-10-15' },
+      annual_service_cost: 260e6, annual_service_basis: 'modelled',
+      annual_service_label: 'Estimated from this lender’s outstanding balance and rate.',
+    }, {
+      lender: 'Synthetic lender without an interest observation', lender_type: 'external_bilateral', outstanding_numeric: 1e9,
+      interest_rate_pct: null, interest_rate_absent_reason: 'The publisher supplies no rate for this lender.',
+      annual_service_cost: null, annual_service_absent_reason: 'The publisher supplies no interest paid for this lender.',
+    }];
+    await page.route('**/api/v1/debt/loans', route => route.fulfill({ json: {
+      loans, total_loans: loans.length, total_outstanding: 3e9, source: 'Synthetic loan register',
+    } }));
+    await page.goto('/');
+    const rows = page.getByRole('list', { name: 'Highest outstanding balance' }).getByRole('listitem');
+    await expect(rows.first().getByText('13.46%', { exact: true })).toBeVisible();
+    await expect(rows.first().getByText('KES 260.0M*', { exact: true })).toBeVisible();
+    const sheet = page.getByRole('dialog', { name: 'Where this figure comes from' });
+    const modelled = rows.first().getByRole('button', { name: /Evidence for Synthetic bond lender/ });
+    await modelled.press('Enter');
+    await expect(sheet.getByText('Weighted coupon average')).toBeVisible();
+    await expect(sheet.getByText('Published reference applies to the named bond series.')).toBeVisible();
+    await expect(sheet.getByText('Rate source date 2026-10-15.')).toBeVisible();
+    await expect(sheet.getByText('Modelled', { exact: true })).toBeVisible();
+    await expect(sheet.getByText('Estimated from this lender’s outstanding balance and rate.')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(modelled).toBeFocused();
+
+    const missing = rows.last().getByRole('button', { name: /Evidence for Synthetic lender without an interest observation/ });
+    await missing.tap();
+    await expect(sheet.getByText('Not published', { exact: true })).toHaveCount(2);
+    await expect(sheet.getByText('The publisher supplies no rate for this lender.')).toBeVisible();
+    await expect(sheet.getByText('The publisher supplies no interest paid for this lender.')).toBeVisible();
+    await expect(sheet.getByText('Rate source date 2026-10-15.')).toHaveCount(0);
+    await sheet.getByRole('button', { name: 'Close' }).tap();
+    await expect(missing).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  });
 });
 
 test.describe('Home finding disclosure', () => {

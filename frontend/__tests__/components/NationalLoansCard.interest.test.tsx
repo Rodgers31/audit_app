@@ -101,10 +101,11 @@ describe('NationalLoansCard', () => {
     render(<NationalLoansCard />);
     const figure = screen.getByTestId('loans-annual-debt-service');
     expect(figure).toHaveTextContent('2.32T');
-    expect(figure.getAttribute('title')).toContain('CFS summary PDF p.1193');
-    expect(
-      screen.getByText('FY 2026/27 · Programme Based Budget FY 2026/27 (Approved)')
-    ).toBeInTheDocument();
+    expect(screen.getByText('FY 2026/27', { exact: true })).toBeVisible();
+    const button = screen.getByRole('button', { name: 'foundation.sources · home.loans.annual_service' });
+    const sheet = document.getElementById(button.getAttribute('aria-controls') || '');
+    expect(sheet).toHaveTextContent('CFS summary PDF p.1193');
+    expect(sheet).toHaveTextContent('Programme Based Budget FY 2026/27 (Approved)');
   });
 
   it('never prints a manufactured 0.00% or KES 0', () => {
@@ -113,12 +114,16 @@ describe('NationalLoansCard', () => {
     expect(container.textContent).not.toMatch(/KES 0(?![.\d])/);
   });
 
-  it('an absent figure is a dash that says why', () => {
+  it('keeps the absent value and puts its row-specific reasons in the existing evidence sheet', () => {
     render(<NationalLoansCard />);
-    const dash = screen
-      .getAllByText('—')
-      .find((el) => el.getAttribute('title')?.startsWith('World Bank IDS reports the interest'));
-    expect(dash).toBeDefined();
+    const row = screen.getByText('Finland').closest('li')!;
+    const visibleDashes = within(row).getAllByText('—');
+    expect(visibleDashes).toHaveLength(2);
+    for (const dash of visibleDashes) expect(dash).not.toHaveAttribute('title');
+    const sheet = row.querySelector('dialog')!;
+    expect(within(sheet).getByText(absent.interest_rate_absent_reason)).toBeInTheDocument();
+    expect(within(sheet).getByText(absent.annual_service_absent_reason)).toBeInTheDocument();
+    expect(within(sheet).queryByText('Interest paid in 2024')).toBeNull();
   });
 
   it('names the creditor, not just its class', () => {

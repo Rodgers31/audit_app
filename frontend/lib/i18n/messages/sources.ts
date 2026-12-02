@@ -56,6 +56,16 @@ export const SOURCES_MESSAGES = {
     sw: 'Data zinazotumika zinahusu hadi kipindi cha {period}',
     plain: 'Our data covers up to {period}',
   },
+  acceptedEdition: {
+    en: 'Latest accepted edition for {period}',
+    sw: 'Toleo la karibuni lililokubaliwa kwa kipindi cha {period}',
+    plain: 'Latest edition we use for {period}',
+  },
+  editionUnavailable: {
+    en: 'Latest accepted edition unavailable',
+    sw: 'Toleo la karibuni lililokubaliwa halipatikani',
+    plain: 'We don’t have the latest edition to show',
+  },
   acceptedPublication: {
     en: 'Latest recorded publication date in use: {date}',
     sw: 'Tarehe ya karibuni zaidi iliyorekodiwa ya uchapishaji wa data zinazotumika: {date}',

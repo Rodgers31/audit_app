@@ -117,8 +117,21 @@ export const getNationalBudgetSummary = async (fiscalYear?: string, signal?: Abo
   if (fiscalYear) queryParams.fiscal_year = fiscalYear;
 
   const url = buildUrlWithParams(BUDGET_ENDPOINTS.NATIONAL, queryParams);
-  const response = await apiGet<ApiResponse<any>>(apiClient, url, signal);
-  return response.data.data;
+  const response = await apiGet<ApiResponse<any> & {
+    _meta?: { fiscal_period?: string; scope_detail?: string };
+  }>(apiClient, url, signal);
+  const { data, _meta } = response.data;
+  if (!data || !_meta) return data;
+
+  // Preserve the flat summary used by the hydrated Home query and expose the
+  // response's actual fiscal period rather than deriving it from today's date.
+  const period = typeof _meta.fiscal_period === 'string' && _meta.fiscal_period.trim();
+  const scope = typeof _meta.scope_detail === 'string' && _meta.scope_detail.trim();
+  return {
+    ...data,
+    ...(period ? { fiscal_year: period } : {}),
+    ...(scope && !data.scope_detail ? { scope_detail: scope } : {}),
+  };
 };
 
 // Get budget trends for a county

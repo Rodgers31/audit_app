@@ -11,6 +11,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import AuthModal from './AuthModal';
 import LangSwitcher from './LangSwitcher';
+import styles from './Navigation.module.css';
 import ThemeToggle from './ThemeToggle';
 
 const PublicSearch = dynamic(() => import('./search/PublicSearch'));
@@ -131,15 +132,17 @@ function PublicNavigation({ pathname }: { pathname: string }) {
         first.focus();
       }
     };
-    const desktop = window.matchMedia?.('(min-width: 1024px)');
-    const resize = () => { if (desktop?.matches) setMobileOpen(false); };
-    desktop?.addEventListener('change', resize);
+    const toggle = mobileToggle.current;
+    const resize = new ResizeObserver(() => {
+      if (!toggle?.getClientRects().length) setMobileOpen(false);
+    });
+    if (toggle) resize.observe(toggle);
     document.addEventListener('keydown', keys);
 
     return () => {
       document.body.style.overflow = bodyOverflow;
       document.removeEventListener('keydown', keys);
-      desktop?.removeEventListener('change', resize);
+      resize.disconnect();
       mobileToggle.current?.focus();
     };
   }, [mobileOpen]);
@@ -166,16 +169,16 @@ function PublicNavigation({ pathname }: { pathname: string }) {
 
   return (
     <>
-      <header className='fixed inset-x-0 top-0 z-50 isolate border-b border-neutral-border bg-surface-base'>
-        <div className='mx-auto flex h-16 max-w-screen-xl items-stretch justify-between gap-2 px-4 sm:px-6'>
+      <header className={`${styles.header} fixed inset-x-0 top-0 z-50 isolate border-b border-neutral-border bg-surface-base`}>
+        <div className={`${styles.bar} mx-auto flex h-16 max-w-[80rem] items-stretch justify-between gap-2 px-4 sm:px-6`}>
           <Link href='/' className='flex shrink-0 items-center gap-2'>
             <span aria-hidden='true' className='grid h-9 w-9 shrink-0 place-items-center rounded border-l-[3px] border-gov-copper bg-gov-dark font-display text-xl font-semibold text-white'>AG</span>
-            <span className='leading-none'>
+            <span className={`${styles.wordmark} leading-none`}>
               <span className='block font-display text-[22px] font-semibold uppercase'>AuditGava</span>
-              <span aria-hidden='true' className='mt-1 hidden text-xs text-neutral-muted sm:block'>{t('shell.brand_line')}</span>
+              <span aria-hidden='true' className={`${styles.brandLine} mt-1 text-xs text-neutral-muted`}>{t('shell.brand_line')}</span>
             </span>
           </Link>
-          <nav aria-label={t('shell.primary_nav')} className='hidden min-w-0 items-stretch justify-center gap-0.5 lg:flex xl:gap-2'>
+          <nav aria-label={t('shell.primary_nav')} className={`${styles.desktop} ${styles.primary} min-w-0 items-stretch justify-center`}>
             {PRIMARY.map(({ href, name, short }) => (
               <Link key={href} href={href} aria-current={active(href) ? 'page' : undefined}
                 className={`grid min-h-11 place-items-center border-b-2 px-2 text-center text-audit-label font-semibold hover:bg-surface-sunken ${active(href) ? 'border-gov-sage' : 'border-transparent'}`}>
@@ -183,7 +186,7 @@ function PublicNavigation({ pathname }: { pathname: string }) {
               </Link>
             ))}
           </nav>
-          <div className='hidden shrink-0 items-center gap-2 lg:flex'>
+          <div className={`${styles.desktop} shrink-0 items-center gap-2`}>
             <details className='group relative' onKeyDown={event => {
               if (event.key === 'Escape') {
                 event.currentTarget.open = false;
@@ -219,7 +222,7 @@ function PublicNavigation({ pathname }: { pathname: string }) {
               <Search size={19} aria-hidden='true' />
             </button>
           </div>
-          <button ref={mobileToggle} type='button' className='audit-control self-center lg:hidden'
+          <button ref={mobileToggle} type='button' className={`${styles.mobileToggle} audit-control shrink-0 self-center`}
             disabled={!hydrated} onClick={() => setMobileOpen(open => !open)} aria-expanded={mobileOpen}
             aria-controls={mobileOpen ? 'auditgava-mobile-menu' : undefined} aria-label={t(mobileOpen ? 'shell.close_menu' : 'shell.open_menu')}>
             <Menu size={19} aria-hidden='true' /> {t('shell.menu')}
@@ -243,7 +246,7 @@ function PublicNavigation({ pathname }: { pathname: string }) {
       </dialog>
 
       {mobileOpen && (
-        <div className='fixed inset-0 z-[60] bg-gov-dark/55 lg:hidden' onMouseDown={event => {
+        <div className='fixed inset-0 z-[60] bg-gov-dark/55' onMouseDown={event => {
           if (event.target === event.currentTarget) setMobileOpen(false);
         }}>
           <div ref={mobilePanel} id='auditgava-mobile-menu' role='dialog' aria-modal='true' aria-label={t('shell.mobile_nav')}

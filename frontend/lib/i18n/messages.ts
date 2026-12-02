@@ -362,9 +362,9 @@ export const MESSAGES = {
   // and their ratio is not the headline's growth, so the label names the
   // series rather than implying the number above it grew by this much.
   'home.debt.growth_sub': {
-    en: 'CBK timeline: {x}× since {year}',
-    sw: 'Ratiba ya CBK: mara {x} tangu {year}',
-    plain: 'On the CBK series: {x}× bigger than in {year}',
+    en: 'CBK debt was {x}× the {start} level in {end}.',
+    sw: 'Deni lililoripotiwa na Benki Kuu mwezi wa {end} lilikuwa mara {x} ya kiwango cha {start}.',
+    plain: 'Central Bank debt in {end} was {x}× the amount in {start}.',
   },
   // Shown instead of a year-on-year comparison when the displayed ratio is the
   // IMF general-government figure: the timeline's own ratio is central
@@ -376,6 +376,19 @@ export const MESSAGES = {
   },
   'home.debt.from_year_sub': { en: 'From {pct}% in {year}', sw: 'Kutoka {pct}% mwaka {year}', plain: 'From {pct}% in {year}' },
   'home.debt.pct_of_total': { en: '{pct}% of total', sw: '{pct}% ya jumla', plain: '{pct}% of total' },
+  'evidence.label.debt_card_figures': { en: 'debt figures and timeline', sw: 'takwimu na mfululizo wa deni', plain: 'debt figures and history' },
+  'home.debt.card_evidence_scope': { en: 'These notes explain where the figures come from. Source checks below apply to individual records.', sw: 'Maelezo haya yanaonyesha asili ya takwimu. Ukaguzi wa vyanzo hapa chini unahusu rekodi moja moja.', plain: 'Here is where the figures come from. The checks below are for each record.' },
+  'home.debt.card_register_basis': { en: 'Total of the loan register entries shown in AuditGava', sw: 'Jumla ya rekodi za mikopo zinazoonyeshwa kwenye AuditGava', plain: 'Total for the loans listed in AuditGava' },
+  'home.debt.card_stock_basis': { en: 'Central Bank debt balance for {period}', sw: 'Salio la deni la Benki Kuu la {period}', plain: 'Central Bank debt balance for {period}' },
+  'home.debt.card_stock_unknown': { en: 'Timeline figure. The exact source edition could not be confirmed.', sw: 'Takwimu ya mfululizo. Toleo halisi la chanzo halijathibitishwa.', plain: 'This figure is from the timeline. We could not confirm its source edition.' },
+  'home.debt.card_ratio_basis': { en: 'Central Bank debt balance compared with World Bank GDP', sw: 'Salio la deni la Benki Kuu likilinganishwa na Pato la Taifa la Benki ya Dunia', plain: 'Central Bank debt compared with the size of the economy (World Bank)' },
+  'home.debt.card_pct_of_split': { en: '{pct}% of the debt split shown here', sw: '{pct}% ya mgawanyo wa deni unaoonyeshwa hapa', plain: '{pct}% of the two amounts shown here' },
+  'home.debt.card_split_summary': { en: 'The debt API’s reported split. The exact source edition and date are not attached.', sw: 'Mgawanyo kutoka kwenye API ya deni. Toleo na tarehe kamili ya chanzo hazijaambatishwa.', plain: 'Our data service reports these two amounts without an exact source edition or date.' },
+  'home.debt.card_split_register': { en: 'The amounts add up the domestic and external creditor groups in the loan register.', sw: 'Kiasi kinajumlisha makundi ya wadai wa ndani na nje katika rejista ya mikopo.', plain: 'We add up the domestic and external lenders in the register.' },
+  'home.debt.card_split_timeline': { en: 'Domestic and external amounts in the {year} timeline row.', sw: 'Kiasi cha deni la ndani na la nje katika rekodi ya mwaka {year}.', plain: 'Domestic and external debt amounts from the {year} timeline.' },
+  'home.debt.card_cbk_stock': { en: 'Open the Central Bank debt source', sw: 'Fungua chanzo cha deni cha Benki Kuu', plain: 'Open the Central Bank debt source' },
+  'home.debt.card_register_link': { en: 'Open the loan register', sw: 'Fungua rejista ya mikopo', plain: 'Open the loan register' },
+  'home.debt.card_register_evidence': { en: 'Sources for individual loans', sw: 'Vyanzo vya mikopo binafsi', plain: 'Sources for individual loans' },
   'home.debt.no_timeline': { en: 'No timeline data available', sw: 'Hakuna data ya ratiba', plain: 'No history available' },
   'home.debt.legend_domestic': { en: 'Domestic Debt', sw: 'Deni la Ndani', plain: 'At home' },
   'home.debt.legend_external': { en: 'External Debt', sw: 'Deni la Nje', plain: 'Abroad' },
@@ -572,7 +585,15 @@ export const MESSAGES = {
   'home.budget.allocation_by_sector': { en: 'National budget allocation by sector', sw: 'Mgao wa bajeti ya taifa kwa sekta', plain: 'Budget by area' },
   'home.budget.unavailable': { en: 'Budget data unavailable', sw: 'Data ya bajeti haipatikani', plain: 'Budget data unavailable' },
   'home.budget.total_label': { en: 'Total Budget', sw: 'Bajeti Jumla', plain: 'Total Budget' },
+  'home.budget.execution_unavailable': { en: 'Unavailable', sw: 'Haipatikani', plain: 'Not available' },
   'home.budget.execution_label': { en: 'Budget Execution', sw: 'Utekelezaji wa Bajeti', plain: 'How much was spent' },
+  'home.budget.controller': { en: 'Controller of Budget', sw: 'Mdhibiti wa Bajeti', plain: 'Controller of Budget' },
+  'home.budget.source_title': { en: 'Sources for the budget figures', sw: 'Vyanzo vya takwimu za bajeti', plain: 'Where these budget figures come from' },
+  'home.budget.source_period': { en: 'Fiscal period: {period}', sw: 'Kipindi cha bajeti: {period}', plain: 'Budget period: {period}' },
+  'home.budget.source_period_unknown': { en: 'The fiscal period is unavailable for these figures.', sw: 'Kipindi cha bajeti cha takwimu hizi hakipatikani.', plain: 'The budget period for these figures is unavailable.' },
+  'home.budget.execution_basis': { en: 'Share of the allocation spent, as reported in this summary.', sw: 'Sehemu ya mgao iliyotumika, kama ilivyoripotiwa katika muhtasari huu.', plain: 'How much of the money set aside was spent, as reported in this summary.' },
+  'home.budget.source_edition_unknown': { en: 'This summary does not identify an exact report edition for these figures.', sw: 'Muhtasari huu hautaji toleo halisi la ripoti kwa takwimu hizi.', plain: 'This summary does not name the exact report these figures came from.' },
+  'home.budget.view_sources': { en: 'View data sources', sw: 'Angalia vyanzo vya data', plain: 'View data sources' },
   'home.budget.pct_spent': { en: '{pct}% spent', sw: '{pct}% imetumika', plain: '{pct}% spent' },
   'home.budget.more_sectors': { en: '+{n} more sectors', sw: '+{n} sekta zaidi', plain: '+{n} more areas' },
   'home.budget.view_full': { en: 'View Full Budget Breakdown →', sw: 'Tazama Uchambuzi Kamili wa Bajeti →', plain: 'See the full budget →' },
@@ -730,13 +751,14 @@ export const MESSAGES = {
   'home.learning.visit': { en: 'Visit Learning Hub', sw: 'Tembelea Kituo cha Kujifunza', plain: 'Go to Learning Hub' },
 
   // Newsletter
-  'home.newsletter.title': { en: 'Stay informed', sw: 'Endelea Kufahamu', plain: 'Stay in the loop' },
+  'home.newsletter.title': { en: 'Audit and budget updates by email', sw: 'Taarifa za ukaguzi na bajeti kwa barua pepe', plain: 'Get audit and budget updates by email' },
+  'home.newsletter.submitting': { en: 'Subscribing…', sw: 'Inakuandikisha…', plain: 'Signing up…' },
   'home.newsletter.email_placeholder': { en: 'Your email', sw: 'Barua pepe yako', plain: 'Your email' },
   'home.newsletter.subscribe': { en: 'Subscribe', sw: 'Jiandikishe', plain: 'Sign up' },
   'home.newsletter.body': {
-    en: 'Sign up for email updates about audits, budget changes and county data. No account required.',
-    sw: 'Jiandikishe kupokea taarifa kwa barua pepe kuhusu ukaguzi, mabadiliko ya bajeti na data ya kaunti. Huhitaji akaunti.',
-    plain: 'Get email updates about audits, budgets and county data. You do not need an account.',
+    en: 'No account required.',
+    sw: 'Huhitaji akaunti.',
+    plain: 'You do not need an account.',
   },
   'home.newsletter.placeholder': { en: 'your@email.com', sw: 'yako@barua.com', plain: 'your@email.com' },
   'home.newsletter.subscribed': { en: 'You’re subscribed.', sw: 'Umejiandikisha.', plain: 'You’re subscribed.' },
@@ -762,6 +784,26 @@ export const MESSAGES = {
   // is now false for all 47 counties: the CBIRR parse reconciles to the
   // report's printed total of 633,303.87m, and Baringo's page printed KES
   // 9.54B straight off it under a banner calling it a CRA model.
+  'counties.provenance.missing': {
+    en: 'A dash marks an unavailable verified figure.',
+    sw: 'Alama — inaonyesha kuwa takwimu iliyothibitishwa bado haipatikani.',
+    plain: 'A dash means we don’t have a verified number.',
+  },
+  'counties.provenance.projection': {
+    en: 'Budget figures are modelled CRA projections.',
+    sw: 'Takwimu za bajeti ni makadirio yanayotumia fomula ya CRA.',
+    plain: 'The budget figures are estimates based on the CRA sharing formula.',
+  },
+  'counties.provenance.mixed_projection': {
+    en: 'Some budget figures are modelled CRA projections.',
+    sw: 'Baadhi ya takwimu za bajeti ni makadirio yanayotumia fomula ya CRA.',
+    plain: 'Some budget figures are estimates based on the CRA sharing formula.',
+  },
+  'counties.provenance.explanation': {
+    en: 'What counts as county debt?',
+    sw: 'Ni nini kinachohesabiwa kama deni la kaunti?',
+    plain: 'What do we count as county debt?',
+  },
   'counties.provenance.budget_cbirr': {
     en: 'County budget figures are the Controller of Budget\'s own, read from the County Budget Implementation Review Report (CBIRR) — the total, development and recurrent aggregates. The per-sector split is modelled from the Commission on Revenue Allocation (CRA) equitable-share formula, not read from the CBIRR.',
     sw: 'Takwimu za bajeti ya kaunti ni za Mdhibiti wa Bajeti mwenyewe, zilizosomwa kutoka Ripoti ya Mapitio ya Utekelezaji wa Bajeti za Kaunti (CBIRR) — jumla, maendeleo na matumizi ya kawaida. Mgawanyo wa kisekta umekadiriwa kwa fomula ya mgao sawa ya Tume ya Ugawaji wa Mapato (CRA), si kutoka CBIRR.',
@@ -1217,6 +1259,7 @@ export const MESSAGES = {
   'county.hero.kpi.total_debt': { en: 'Total Debt', sw: 'Deni Jumla', plain: 'Total Debt' },
   'county.hero.kpi.pending_bills': { en: 'Pending Bills', sw: 'Ankara Zilizokwama', plain: 'Unpaid Bills' },
   'county.hero.kpi.audit_issues': { en: 'Audit Issues', sw: 'Matatizo ya Ukaguzi', plain: 'Audit Issues' },
+  'county.hero.kpi.unavailable': { en: 'Unavailable', sw: 'Haipatikani', plain: 'Not available' },
   'county.hero.kpi.stalled': { en: 'Stalled', sw: 'Iliyokwama', plain: 'Stuck' },
 
   // Tabs (extra)
@@ -1440,6 +1483,10 @@ export const MESSAGES = {
     sw: 'Ofisi ya Mkaguzi Mkuu hukagua matumizi ya pesa za umma katika kaunti na kuripoti matatizo kama matokeo ya ukaguzi. Jumla inajumuisha kiasi kilichorekodiwa katika matokeo yaliyochapishwa hapa chini. Matokeo haya hayaelezi ikiwa tatizo limetatuliwa tangu wakati huo.',
     plain: 'The Auditor-General checks how your county spends public money. The total adds up the amounts recorded for the findings below. The findings do not tell us whether a problem has been fixed.',
   },
+  'county.audit.no_published_findings': { en: 'No published audit findings are available for this county.', sw: 'Hakuna matokeo ya ukaguzi yaliyochapishwa yanayopatikana kwa kaunti hii.', plain: 'No published audit findings are available for this county.' },
+  'county.audit.count_unavailable': { en: 'Count unavailable', sw: 'Idadi haipatikani', plain: 'Count unavailable' },
+  'county.audit.amount_unavailable': { en: 'Amount unavailable', sw: 'Kiasi hakipatikani', plain: 'Amount unavailable' },
+  'county.audit.status_unavailable': { en: 'Status unavailable', sw: 'Hali haipatikani', plain: 'Status unavailable' },
   'county.audit.kpi_total_findings': { en: 'Total Findings', sw: 'Jumla ya Matokeo', plain: 'Total Findings' },
   'county.audit.kpi_money_questioned': { en: 'Amounts stated in findings', sw: 'Kiasi kilichotajwa katika matokeo', plain: 'Amounts in findings' },
   'county.audit.kpi_critical_issues': { en: 'Critical Issues', sw: 'Matatizo Muhimu Sana', plain: 'Serious Issues' },

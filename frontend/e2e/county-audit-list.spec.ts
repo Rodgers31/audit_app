@@ -85,5 +85,5 @@ test('county Audit reveals every matching finding and restores focus to new resu
   expect((await scoped).ok()).toBe(true);
   const countyFindings = page.getByRole('region', { name: 'County findings', exact: true });
   await expect(countyFindings.getByRole('heading', { name: 'County audit finding', exact: true })).toBeVisible();
-  await expect(countyFindings.getByRole('status')).toHaveText('Showing 1–1 of 1 findings');
+  await expect(countyFindings.getByRole('status')).toHaveText('Showing 1 of 1 findings');
 });

@@ -3,7 +3,7 @@
 import type { WatchlistItem } from '@/lib/api/auth';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { useWatchlist } from '@/lib/auth/WatchlistProvider';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Bookmark, BookmarkCheck, Loader2 } from 'lucide-react';
 import { useCallback, useState } from 'react';
 
@@ -33,6 +33,7 @@ export default function WatchButton({
   className = '',
 }: WatchButtonProps) {
   const { isAuthenticated } = useAuth();
+  const reduceMotion = useReducedMotion();
   const { isWatching, watchId: getWatchId, add, remove } = useWatchlist();
   const [loading, setLoading] = useState(false);
 
@@ -64,7 +65,7 @@ export default function WatchButton({
         onClick={handleToggle}
         disabled={loading}
         title={watching ? 'Remove from watchlist' : 'Add to watchlist'}
-        className={`p-2 rounded-lg transition-all ${
+        className={`p-2 rounded-lg transition-[background-color,border-color,color,opacity] ${
           watching
             ? 'text-gov-gold bg-gov-gold/15 hover:bg-gov-gold/25'
             : 'text-gov-forest/40 dark:text-emerald-100/40 hover:text-gov-sage hover:bg-gov-sage/10'
@@ -84,33 +85,33 @@ export default function WatchButton({
     <motion.button
       onClick={handleToggle}
       disabled={loading}
-      whileTap={{ scale: 0.96 }}
-      className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all border ${
+      whileTap={reduceMotion ? undefined : { scale: 0.98 }}
+      className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-[background-color,border-color,color,opacity] border ${
         watching
           ? 'bg-gov-gold/15 text-gov-gold border-gov-gold/30 hover:bg-gov-gold/25'
           : 'bg-white/80 dark:bg-surface-elevated text-gov-forest dark:text-emerald-100 border-gov-sage/20 hover:bg-gov-sage/10'
       } disabled:opacity-50 shadow-sm ${className}`}>
-      <AnimatePresence mode='wait'>
+      <AnimatePresence initial={false} mode='wait'>
         {loading ? (
           <motion.span
             key='loading'
-            initial={{ opacity: 0 }}
+            initial={reduceMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}>
+            exit={reduceMotion ? undefined : { opacity: 0 }}>
             <Loader2 className='w-4 h-4 animate-spin' />
           </motion.span>
         ) : watching ? (
           <motion.span
             key='watching'
-            initial={{ scale: 0.5, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}>
+            initial={reduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}>
             <BookmarkCheck className='w-4 h-4' />
           </motion.span>
         ) : (
           <motion.span
             key='not-watching'
-            initial={{ scale: 0.5, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}>
+            initial={reduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}>
             <Bookmark className='w-4 h-4' />
           </motion.span>
         )}
