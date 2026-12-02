@@ -112,10 +112,6 @@ export function KenyanGovCard() {
   const debtToGdp = anchor?.debt_to_gdp_pct ?? null;
   const fyLabel = fy?.fiscal_year || '—';
 
-  const healthTier = fy ? 'unassessed' : 'loading';
-  const tier = { dot: 'bg-gray-400', ring: 'ring-gray-400/20', text: 'text-neutral-muted',
-    label: fy ? 'Risk not assessed from this ratio' : '...' };
-
   return (
     <div className='ledger-panel overflow-hidden flex flex-col h-full'>
       {/* ── Header ── */}
@@ -142,14 +138,10 @@ export function KenyanGovCard() {
           {isLoading && <Loader2 className='w-4 h-4 animate-spin text-white/30' />}
         </div>
 
-        {/* Health status pill */}
         <div className='mt-3 flex items-center gap-2'>
-          <span className={`relative flex h-2 w-2`}>
-            <span className={`relative inline-flex rounded-full h-2 w-2 ${tier.dot}`} />
-          </span>
-          <span
-            className={`text-xs font-semibold uppercase tracking-widest ${healthTier === 'loading' ? 'text-white/40' : 'text-white/70'}`}>
-            {t('home.govcard.fiscal_health')}: {tier.label}
+          <span className='size-2 shrink-0 rounded-full bg-gray-400' aria-hidden='true' />
+          <span className='text-xs font-medium text-gov-cream'>
+            {t('home.govcard.fiscal_health')}: {t('home.hero.risk_unassessed')}
           </span>
         </div>
       </div>

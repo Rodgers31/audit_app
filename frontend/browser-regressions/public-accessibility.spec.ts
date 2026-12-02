@@ -72,4 +72,26 @@ test.describe('Public WCAG 2.1 AA checks', () => {
       }
     }
   }
+
+  test('Home fiscal status remains readable when the fiscal snapshot is unavailable', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(Date.now() + 2 * 60 * 60 * 1000));
+    await page.route('**/api/v1/fiscal/summary', route => route.fulfill({
+      json: { history: [], total_fiscal_years: 0 },
+    }));
+    await page.goto('/');
+    await waitForAppReady(page);
+    await expect(page.getByText('— Fiscal Snapshot', { exact: true })).toBeVisible();
+
+    const status = page.getByText(/Fiscal Health:/i);
+    await expect(status).toBeVisible();
+    await page.addScriptTag({ content: axeSource });
+    const violations = await status.evaluate(async element => {
+      const axe = (window as Window & { axe?: typeof import('axe-core') }).axe;
+      if (!axe) throw new Error('axe-core did not load');
+      const result = await axe.run(element, { runOnly: ['color-contrast'] });
+      return result.violations.map(violation => violation.id);
+    });
+    expect(violations).toEqual([]);
+    await expect(status).toHaveText('Fiscal Health: Risk not assessed');
+  });
 });
