@@ -211,11 +211,7 @@ export default function AuditReportsSection() {
       : null;
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 28 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-60px' }}
-      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+    <section
       className='glass-card overflow-hidden'>
       {/* ════════ HEADER ════════ */}
       <div className='bg-gradient-to-r from-gov-sand/60 via-gov-cream/40 to-transparent dark:from-surface-elevated/40 dark:via-surface-base/20 dark:to-transparent px-6 sm:px-8 pt-6 pb-5 flex items-start justify-between border-b border-neutral-border/20'>
@@ -624,13 +620,10 @@ export default function AuditReportsSection() {
                   </span>
                 </div>
                 <div className='h-1.5 rounded-full bg-neutral-border/30 overflow-hidden'>
-                  <motion.div
-                    initial={{ width: 0 }}
-                    whileInView={{ width: `${m.pct}%` }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.8, delay: 0.3 }}
+                  <div
                     className='h-full rounded-full'
                     style={{
+                      width: `${m.pct}%`,
                       backgroundColor:
                         m.finding_count >= 3
                           ? '#C94A4A'
@@ -652,6 +645,6 @@ export default function AuditReportsSection() {
           </Link>
         </div>
       </div>
-    </motion.section>
+    </section>
   );
 }

@@ -490,17 +490,13 @@ export default function BudgetSpendingPage() {
       />
 
       {/* Attribution footer */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true }}
-        className='text-center text-xs text-gray-400 dark:text-neutral-muted/80 pt-2'>
+      <p className='pt-2 text-center text-xs text-neutral-muted'>
         Data: National Treasury Budget Policy Statement · Controller of Budget · CRA ·
         Kenya Revenue Authority
         {overview?.last_updated && (
           <span> · Updated {new Date(overview.last_updated).toLocaleDateString()}</span>
         )}
-      </motion.div>
+      </p>
     </PageShell>
   );
 }

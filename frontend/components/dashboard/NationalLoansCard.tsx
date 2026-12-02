@@ -10,7 +10,6 @@ import { useLang } from '@/lib/i18n/LangProvider';
 import type { TranslationKey } from '@/lib/i18n/messages';
 import { useNationalLoans } from '@/lib/react-query/useDebt';
 import { fmtKES } from '@/lib/utils';
-import { motion } from 'framer-motion';
 import { ExternalLink, Landmark, TrendingUp } from 'lucide-react';
 import Link from 'next/link';
 import DebtExplainerModal from './DebtExplainerModal';
@@ -92,11 +91,7 @@ export default function NationalLoansCard() {
   const service = annualDebtServiceHeadline(data.annual_debt_service);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-60px' }}
-      transition={{ duration: 0.6, delay: 0.2 }}
+    <div
       className='glass-card overflow-hidden flex flex-col'>
       {/* Header */}
       <div className='bg-gradient-to-r from-gov-copper/[0.06] via-gov-sand/40 to-transparent dark:from-surface-elevated/40 dark:via-surface-base/20 dark:to-transparent px-6 sm:px-8 pt-5 pb-4 border-b border-neutral-border/20'>
@@ -167,12 +162,8 @@ export default function NationalLoansCard() {
             const rate = rateCell(loan);
             const cost = annualCostCell(loan);
             return (
-              <motion.div
+              <div
                 key={loan.lender + i}
-                initial={{ opacity: 0, x: -8 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.4, delay: 0.05 * i }}
                 className='min-w-0 space-y-1 rounded-lg border border-neutral-border/25 bg-white/40 dark:bg-surface-elevated hover:bg-gov-sand/30 transition-colors px-3 py-2'>
                 <div className='flex min-w-0 items-start gap-2'>
                   <span className='shrink-0 text-sm' aria-hidden='true' suppressHydrationWarning>
@@ -218,14 +209,14 @@ export default function NationalLoansCard() {
                   </span>
                 </div>
                 <FigureEvidence label={lender} qualifications={loan.qualifications} table='loans' recordId={loan.record_id ?? loan.id} />
-              </motion.div>
+              </div>
             );
           })}
         </div>
 
         {/* A published KES 0 (IDS reports no interest paid to a few creditors
             in the year) must not look like the old manufactured zero. */}
-        <p className='mt-2 text-[10px] leading-snug text-neutral-muted'>
+        <p className='mt-2 text-xs leading-snug text-neutral-muted'>
           Rate: — where no publisher gives one. Interest: paid in the year World Bank IDS
           reports; * modelled as balance × a published CBK rate. {t('home.loans.open_sources')}
         </p>
@@ -238,6 +229,6 @@ export default function NationalLoansCard() {
           </Link>
         )}
       </div>
-    </motion.div>
+    </div>
   );
 }
