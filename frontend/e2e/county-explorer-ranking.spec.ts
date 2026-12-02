@@ -18,6 +18,25 @@ function reportTotal(county: { name: string; id: string }, measure: string, stat
 test.describe('mobile Explorer rankings', () => {
   test.use({ viewport: { width: 360, height: 820 }, hasTouch: true, reducedMotion: 'reduce' });
 
+  test('opens the shared report card from a county and keeps the map preview when closing its method', async ({ page }) => {
+    await page.goto('/counties');
+    await page.getByRole('button', { name: 'Audit record', exact: true }).tap();
+    await page.getByRole('button', { name: 'Map', exact: true }).tap();
+    await page.getByRole('link', { name: /^Baringo, Audit record, [A-F]/ }).tap();
+
+    const preview = page.getByRole('dialog', { name: 'Baringo' });
+    const report = preview.getByRole('region', { name: 'County report card · Baringo' });
+    await expect(report.locator('[data-county-report-grade="audit"]')).toContainText('85 / 100');
+    const trigger = report.getByRole('button', { name: 'What these grades mean' });
+    await trigger.press('Enter');
+    const method = page.getByRole('dialog', { name: 'What these grades mean' });
+    await expect(method.getByText('AuditGava estimates from published figures, not official ratings.')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(method).toBeHidden();
+    await expect(preview).toBeVisible();
+    await expect(trigger).toBeFocused();
+  });
+
   test('keeps the server list and accepts the first enabled view and measure selection', async ({ page }) => {
     let releaseScripts!: () => void;
     const scriptsReady = new Promise<void>(resolve => { releaseScripts = resolve; });

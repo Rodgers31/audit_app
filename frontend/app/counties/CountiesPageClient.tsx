@@ -76,6 +76,7 @@ import { AuditStatusSignal } from './CountySignals';
 import YourCountyPin from './YourCountyPin';
 import { yourCountySpendingRate } from './yourCountySpendingRate';
 import { FINANCIAL_HEALTH_BANDS, financialHealthBand } from '@/lib/counties/financialHealth';
+import CountyReportCard from '@/components/ui/CountyReportCard';
 import { getCountyRegion, normalizeCountyName } from '@/lib/counties/regions';
 
 /* ══════════════════════════════════════════════════════════════════════════════
@@ -682,6 +683,18 @@ function CountyPerformanceMap({
   const inspected = counties.find((county) => county.id === inspectedId) ?? counties[0] ?? null;
   const countyHref = (county: County) =>
     `/counties/${county.id}${fiscalYear ? `?fy=${encodeURIComponent(fiscalYear)}` : ''}`;
+  const renderReportCard = (county: County) => {
+    const standing = auditStanding(auditRecord, county);
+    return (
+      <CountyReportCard
+        county={county.name}
+        money={{ score: county.financial_health_score }}
+        audit={auditRecord?.comparison ? (standing?.rank != null ? standing : null) : undefined}
+        opinion={county.publishedAuditOpinion}
+        methodHref={`${countyHref(county)}${fiscalYear ? '&' : '?'}tab=accountability`}
+      />
+    );
+  };
   const renderSummary = (county: County) => {
     if (auditRecord) return <CountyAuditStandingSummary standing={auditStanding(auditRecord, county)} />;
     if (unpaidBills) return <UnpaidBillsSummary measure={unpaidBills} countyId={county.id} />;
@@ -827,6 +840,7 @@ function CountyPerformanceMap({
           </>
         )}
       </div>
+      {desktopSelection && inspected && renderReportCard(inspected)}
       {desktopSelection && !perPerson && !unpaidBills && inspected && (
         <FigureEvidence
           label={`${inspected.name} budget`}
@@ -840,7 +854,9 @@ function CountyPerformanceMap({
         ref={sheetRef}
         className={styles.mapSheet}
         aria-labelledby='county-map-sheet-title'
-        onClose={() => setSheetCountyId(null)}>
+        onClose={event => {
+          if (event.target === event.currentTarget) setSheetCountyId(null);
+        }}>
         {sheetCounty && (
           <>
             <header>
@@ -852,6 +868,7 @@ function CountyPerformanceMap({
               </form>
             </header>
             {renderSummary(sheetCounty)}
+            {renderReportCard(sheetCounty)}
             <Link href={countyHref(sheetCounty)}>
               {COUNTY_EXPLORER_MESSAGES['counties.map.open'][lang].replace('{county}', sheetCounty.name)}
               <span aria-hidden='true'>↗</span>
