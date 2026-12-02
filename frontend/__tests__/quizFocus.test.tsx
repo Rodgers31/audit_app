@@ -3,7 +3,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import QuizGame from '@/components/learn/QuizGame';
 import { DAILY_QUIZ_STORAGE_KEY, dailyQuizDay, dailyQuizQuestions } from '@/components/learn/quizDaily';
 import type { QuizDebtQuestion } from '@/components/learn/quizDebtQuestion';
-import { getAllQuestions } from '@/data/quizData';
+import { findChapterForArticle } from '@/data/constitution';
+import { getAllQuestions, quizCategories } from '@/data/quizData';
 import { quizReferences } from '@/components/learn/quizReferences';
 import { LangProvider } from '@/lib/i18n/LangProvider';
 
@@ -26,14 +27,14 @@ beforeEach(() => {
 
 afterEach(() => jest.restoreAllMocks());
 
-it('retains the question count, marks one answer, and restores the category focus', () => {
+it('shows the expanded question count, marks one answer, and restores the category focus', () => {
   render(<QuizGame />);
   const launch = screen.getByRole('button', { name: /Public Finance/i });
-  expect(screen.getByText('36 questions across 6 categories')).toBeInTheDocument();
+  expect(screen.getByText('60 questions across 6 categories')).toBeInTheDocument();
 
   fireEvent.click(launch);
   const round = screen.getByRole('dialog');
-  expect(within(round).getByRole('progressbar')).toHaveAttribute('aria-valuetext', '1 of 6');
+  expect(within(round).getByRole('progressbar')).toHaveAttribute('aria-valuetext', '1 of 10');
   const option = within(round).getByRole('button', { name: 'Kenya Revenue Authority (KRA)' });
   fireEvent.click(option);
   fireEvent.click(option);
@@ -43,7 +44,7 @@ it('retains the question count, marks one answer, and restores the category focu
   );
 
   fireEvent.click(within(round).getByRole('button', { name: 'Next question' }));
-  expect(within(round).getByRole('progressbar')).toHaveAttribute('aria-valuetext', '2 of 6');
+  expect(within(round).getByRole('progressbar')).toHaveAttribute('aria-valuetext', '2 of 10');
   fireEvent.click(within(round).getByRole('button', { name: 'Controller of Budget' }));
   expect(within(round).getByRole('link', { name: /Article 228/ })).toHaveAttribute('href', '/learn?article=228');
   fireEvent.click(within(round).getByRole('button', { name: 'Quit quiz' }));
@@ -51,11 +52,22 @@ it('retains the question count, marks one answer, and restores the category focu
   expect(screen.getByRole('button', { name: /Public Finance/i })).toHaveFocus();
 });
 
-it('provides a source for every permanent question', () => {
+it('provides at least ten distinct sourced questions per category across all difficulties', () => {
   const questions = getAllQuestions();
+  expect(new Set(questions.map(({ question }) => question)).size).toBe(questions.length);
+  for (const category of quizCategories) {
+    expect(category.questions.length).toBeGreaterThanOrEqual(10);
+    expect(new Set(category.questions.map(({ difficulty }) => difficulty))).toEqual(new Set(['easy', 'medium', 'hard']));
+  }
   expect(Array.from(quizReferences.keys()).sort()).toEqual(questions.map(({ id }) => id).sort());
   for (const question of questions) {
-    expect(quizReferences.get(question.id)?.length).toBeGreaterThan(0);
+    expect(new Set(question.options).size).toBe(4);
+    expect(question.options[question.correctIndex]).toBeTruthy();
+    const references = quizReferences.get(question.id) ?? [];
+    expect(references.length).toBeGreaterThan(0);
+    for (const reference of references) {
+      if ('article' in reference) expect(findChapterForArticle(reference.article)).toBeDefined();
+    }
   }
 });
 
@@ -64,7 +76,7 @@ it('uses Kiswahili for the controls and preserves the English source text', () =
   render(<LangProvider><QuizGame /></LangProvider>);
   fireEvent.click(screen.getByRole('button', { name: /Fedha za umma/i }));
   const round = screen.getByRole('dialog');
-  expect(within(round).getByRole('progressbar', { name: 'Maendeleo ya maswali' })).toHaveAttribute('aria-valuetext', '1 kati ya 6');
+  expect(within(round).getByRole('progressbar', { name: 'Maendeleo ya maswali' })).toHaveAttribute('aria-valuetext', '1 kati ya 10');
   expect(within(round).getByRole('heading', { level: 1 })).toHaveAttribute('lang', 'en');
 });
 
@@ -109,7 +121,7 @@ it('keeps the live question and citations stable from answer through review', ()
 it('limits Quick Play to the chosen difficulty without changing the daily round', () => {
   render(<QuizGame />);
   fireEvent.change(screen.getByRole('combobox', { name: 'Difficulty' }), { target: { value: 'hard' } });
-  const hard = getAllQuestions().filter(question => question.difficulty === 'hard');
+  const hard = getAllQuestions().filter(question => question.difficulty === 'hard').slice(0, 10);
   fireEvent.click(screen.getByRole('button', { name: new RegExp(`Quick Play.*${hard.length} questions`) }));
   const round = within(screen.getByRole('dialog'));
   hard.forEach((question, index) => {

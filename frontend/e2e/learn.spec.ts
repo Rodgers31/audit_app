@@ -51,9 +51,9 @@ async function quiz(page: Page) {
   await page.goto('/learn/quiz');
   const finance = page.getByRole('button', { name: /Public finance/i });
   // The shared browser fixture supplies qualified Approved fiscal measures.
-  await expect(finance).toContainText('7 questions');
+  await expect(finance).toContainText('11 questions');
   await finance.click();
-  await expect(page.getByRole('progressbar', { name: 'Quiz progress' })).toHaveAttribute('aria-valuetext', '1 of 7');
+  await expect(page.getByRole('progressbar', { name: 'Quiz progress' })).toHaveAttribute('aria-valuetext', '1 of 11');
 }
 
 test.describe('Learn Page', () => {
@@ -385,21 +385,21 @@ test.describe('Engagement Quiz', () => {
     await quiz(page);
     await page.getByRole('group', { name: 'Answers' }).getByRole('button').first().click();
     await page.getByRole('button', { name: /Next Question/i }).click();
-    await expect(page.getByRole('progressbar', { name: 'Quiz progress' })).toHaveAttribute('aria-valuetext', '2 of 7');
+    await expect(page.getByRole('progressbar', { name: 'Quiz progress' })).toHaveAttribute('aria-valuetext', '2 of 11');
   });
   test('quiz shows results after completion', async ({ page }) => {
     await quiz(page);
-    for (let n = 1; n <= 7; n++) {
-      await expect(page.getByRole('progressbar', { name: 'Quiz progress' })).toHaveAttribute('aria-valuetext', `${n} of 7`);
+    for (let n = 1; n <= 11; n++) {
+      await expect(page.getByRole('progressbar', { name: 'Quiz progress' })).toHaveAttribute('aria-valuetext', `${n} of 11`);
       await page.getByRole('group', { name: 'Answers' }).getByRole('button').first().click();
       await page.getByRole('button', { name: /Next Question|See Results/i }).click();
     }
     await expect(page.getByRole('heading', { name: 'Review Answers', exact: true })).toBeVisible();
-    const score = page.getByRole('heading', { name: /^\d of 7 correct$/ });
+    const score = page.getByRole('heading', { name: /^(?:[0-9]|1[01]) of 11 correct$/ });
     await expect(score).toBeFocused();
-    await expect(page.getByRole('region', { name: 'Review Answers' }).getByRole('listitem')).toHaveCount(7);
+    await expect(page.getByRole('region', { name: 'Review Answers' }).getByRole('listitem')).toHaveCount(11);
     await page.getByRole('button', { name: /Play Again/i }).click();
-    await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '1 of 7');
+    await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '1 of 11');
   });
 
   test('focus mode preserves keyboard play and restores the launcher on quit', async ({ page }) => {
@@ -452,7 +452,33 @@ test.describe('Engagement Quiz', () => {
     await expect(newTab).toHaveURL(/\/learn\?article=228$/);
     await expect(newTab.getByRole('heading', { name: 'Controller of Budget', exact: true })).toBeVisible();
     await newTab.close();
-    await expect(active.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '3 of 7');
+    await expect(active.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '3 of 11');
+  });
+
+  test('includes a new sourced question in a filtered category', async ({ page, context }) => {
+    await page.addInitScript(() => { Math.random = () => 0.5; });
+    await page.goto('/learn/quiz');
+    await page.getByRole('combobox', { name: 'Difficulty' }).selectOption('hard');
+    const finance = page.getByRole('button', { name: /Public finance/ });
+    await expect(finance).toContainText('2 questions');
+    await finance.click();
+
+    const active = page.getByRole('dialog');
+    await expect(active.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '1 of 2');
+    await active.getByRole('button', { name: 'The main fund for money the national government raises or receives' }).click();
+    await active.getByRole('button', { name: 'Next question' }).click();
+    await expect(active.getByRole('heading', { level: 1 })).toHaveText('What does a county government need before it can borrow?');
+    await active.getByRole('button', { name: 'Approval from the county assembly and a guarantee from the national government' }).click();
+    await expect(active.getByRole('heading', { name: 'Correct.' })).toBeFocused();
+    const citation = active.getByRole('link', { name: /Article 212/ });
+    await expect(citation).toHaveAttribute('href', '/learn?article=212');
+    const destination = context.waitForEvent('page');
+    await citation.click();
+    const article = await destination;
+    await expect(article.getByRole('heading', { name: 'Borrowing by counties', exact: true })).toBeVisible();
+    await article.close();
+    await active.getByRole('button', { name: 'See results' }).click();
+    await expect(page.getByRole('heading', { name: '2 of 2 correct' })).toBeFocused();
   });
 
   test('the mobile quiz keeps answers in reach and closes by touch', async ({ browser }, testInfo) => {
@@ -485,10 +511,11 @@ test.describe('Engagement Quiz', () => {
 
   test('Daily 3 keeps the result on this browser and exports only a score image', async ({ page }) => {
     await page.goto('/learn/quiz');
-    await expect(page.getByRole('button', { name: /Public finance/ })).toContainText('7 questions');
+    const finance = page.getByRole('button', { name: /Public finance/ });
+    await expect(finance).toContainText('11 questions');
     const difficulty = page.getByRole('combobox', { name: 'Difficulty' });
     await difficulty.selectOption('hard');
-    await expect(page.getByRole('button', { name: /Quick Play/ })).not.toContainText('10 questions');
+    await expect(finance).toContainText('2 questions');
     const daily = page.getByRole('button', { name: /Daily 3/ });
     await daily.press('Enter');
 
