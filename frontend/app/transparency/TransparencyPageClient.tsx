@@ -18,7 +18,9 @@ import type {
 } from '@/components/transparency/moneyFlowPresentation';
 import PageShell from '@/components/layout/PageShell';
 import { useLang } from '@/lib/i18n/LangProvider';
-import { nationalSpendingMessages } from '@/lib/i18n/messages/transparency';
+import {
+  countySpendingMessages, nationalSpendingMessages, TRANSPARENCY_SECTION_MESSAGES,
+} from '@/lib/i18n/messages/transparency';
 import { useCountyFiscalYears } from '@/lib/react-query';
 import { SSR_HYDRATED_STALE_TIME_MS } from '@/lib/react-query/isr';
 import { useAllCountiesMoneyFlow, useNationalMoneyFlow } from '@/lib/react-query/useMoneyFlow';
@@ -222,7 +224,7 @@ export default function TransparencyPage() {
   const [sortDir, setSortDir] = useState<SortDir>('asc');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const { lang } = useLang();
+  const { lang, t } = useLang();
   const {
     data: nationalFlow,
     isLoading: nationalLoading,
@@ -367,45 +369,58 @@ export default function TransparencyPage() {
     />
   );
 
+  const sectionCopy = TRANSPARENCY_SECTION_MESSAGES;
+  const showNationalFlow = pickerYears.length > 0 || !!selectedYear || nationalLoading || nationalError;
+  const sections = [
+    { id: 'transparency-flow', label: sectionCopy.flow[lang], hint: sectionCopy.flowHint[lang], visible: showNationalFlow },
+    { id: 'county-spending-heading', label: countySpendingMessages.title[lang], hint: sectionCopy.countiesHint[lang], visible: true },
+    { id: 'transparency-sources', label: t('shell.footer_sources'), hint: sectionCopy.sourcesHint[lang], visible: true },
+    { id: 'transparency-actions', label: sectionCopy.actions[lang], hint: sectionCopy.actionsHint[lang], visible: true },
+  ].filter(({ visible }) => visible);
+
   return (
-    <PageShell title='Follow the Money' subtitle={nationalSpendingMessages.subtitle[lang]}>
+    <PageShell title='Follow the Money' subtitle={nationalSpendingMessages.subtitle[lang]} sections={sections}>
       <ConstitutionLinks articles={[203, 217, 218, 219]} />
-      <MoneyFlowPeriodPicker
-        years={pickerYears}
-        selected={selectedYear}
-        onSelect={setPickedYear}
-      />
+      {showNationalFlow && (
+        <div id='transparency-flow' className='min-w-0 space-y-6'>
+          <MoneyFlowPeriodPicker
+            years={pickerYears}
+            selected={selectedYear}
+            onSelect={setPickedYear}
+          />
 
-      {nationalLoading ? (
-        <p role='status' className='py-5 text-neutral-muted'>
-          {nationalSpendingMessages.loading[lang]}
-        </p>
-      ) : nationalError && !nationalFlow ? (
-        <div className='py-5'>
-          <p role='status'>{nationalSpendingMessages.error[lang]}</p>
-          <button
-            type='button'
-            className='min-h-11 text-sm font-semibold text-neutral-text underline underline-offset-4'
-            onClick={() => void retryNational()}>
-            {nationalSpendingMessages.retry[lang]}
-          </button>
+          {nationalLoading ? (
+            <p role='status' className='py-5 text-neutral-muted'>
+              {nationalSpendingMessages.loading[lang]}
+            </p>
+          ) : nationalError && !nationalFlow ? (
+            <div className='py-5'>
+              <p role='status'>{nationalSpendingMessages.error[lang]}</p>
+              <button
+                type='button'
+                className='min-h-11 text-sm font-semibold text-neutral-text underline underline-offset-4'
+                onClick={() => void retryNational()}>
+                {nationalSpendingMessages.retry[lang]}
+              </button>
+            </div>
+          ) : (
+            <MoneyFlowHero
+              data={nationalFlow}
+              selectedYear={selectedYear}
+              auditCoverageInSource={
+                nationalSpendingShare != null && auditAbsenceExplained && insights?.flagged == null
+              }
+            />
+          )}
+
+          {/* The verified verdict already covers allocation, the gap and spending share. */}
+          {nationalSpendingShare == null && nationalOverview}
+
+          {/* ═══ 4b. Projected-FY explainer (shown when no execution data yet) ═══ */}
+          {isProjectedFY && fiscalStartYear(selectedYear) === currentFiscalStartYear() && (
+            <ProjectedFYBanner yearLabel={selectedYear} />
+          )}
         </div>
-      ) : (
-        <MoneyFlowHero
-          data={nationalFlow}
-          selectedYear={selectedYear}
-          auditCoverageInSource={
-            nationalSpendingShare != null && auditAbsenceExplained && insights?.flagged == null
-          }
-        />
-      )}
-
-      {/* The verified verdict already covers allocation, the gap and spending share. */}
-      {nationalSpendingShare == null && nationalOverview}
-
-      {/* ═══ 4b. Projected-FY explainer (shown when no execution data yet) ═══ */}
-      {isProjectedFY && fiscalStartYear(selectedYear) === currentFiscalStartYear() && (
-        <ProjectedFYBanner yearLabel={selectedYear} />
       )}
 
       {/* ═══ 5. County comparison ═══ */}
@@ -436,10 +451,9 @@ export default function TransparencyPage() {
       {nationalSpendingShare != null && nationalOverview}
 
       {/* ═══ 6. Source reconciliation ═══ */}
-      <MoneyFlowSourceReconciliation
-        fiscalYear={selectedYear}
-        data={nationalPeriodFlow}
-      />
+      <div id='transparency-sources' className='min-w-0'>
+        <MoneyFlowSourceReconciliation fiscalYear={selectedYear} data={nationalPeriodFlow} />
+      </div>
 
       {/* ═══ 7. What can you do? ═══ */}
       <section aria-labelledby='transparency-actions' className='rounded bg-surface-elevated border border-neutral-border p-6 sm:p-8'>
