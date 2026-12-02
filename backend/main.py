@@ -57,6 +57,7 @@ from services.county_budget import (
 from services.audit_citations import audited_institution, citation_page, extraction_payload, report_page_url
 from services.audit_amounts import audit_amount_for_rows, finite_stored_audit_amount
 from services.audit_derived import derive_federal_headline, derive_unaccounted_cases
+from services.reviewed_questioned_amounts import attach_reviewed_questioned_amounts
 from services.trust_guards import (
     check_budget_sectors,
     check_coverage_staleness,
@@ -7007,8 +7008,21 @@ async def get_county_summary(county_id: str):
 
 
 @app.get("/api/v1/accountability/missing-funds")
+async def get_national_missing_funds(response: Response):
+    if os.getenv("AUDITGAVA_REVIEWED_AMOUNTS_ENABLED") != "true":
+        return await _cached_missing_funds()
+    # Reviewed statements can be withdrawn. Never replay their values from
+    # an older server or browser cache generation.
+    response.headers["Cache-Control"] = "no-store"
+    return await asyncio.to_thread(_read_missing_funds, reviewed=True)
+
+
 @cached(key_prefix="accountability:missing-funds", ttl=600)
-async def get_national_missing_funds():
+async def _cached_missing_funds():
+    return await asyncio.to_thread(_read_missing_funds, reviewed=False)
+
+
+def _read_missing_funds(*, reviewed: bool):
     """Findings the Auditor-General titled "Unaccounted …" or "Loss of Funds".
 
     Derived from extracted OAG findings (issue #233), in the report's own
@@ -7026,8 +7040,9 @@ async def get_national_missing_funds():
     if not DATABASE_AVAILABLE:
         raise HTTPException(status_code=503, detail="Database unavailable")
 
-    with next(get_db()) as db:
+    with contextlib.contextmanager(get_db)() as db:
         derived = derive_unaccounted_cases(db)
+        reviewed_amount_summary = attach_reviewed_questioned_amounts(db, derived["cases"]) if reviewed else None
 
     cases = derived["cases"]
     withheld_by_reason = derived["withheld"]
@@ -7053,6 +7068,7 @@ async def get_national_missing_funds():
         "cases": cases,
         "reason": None if cases else "no_matching_findings",
         "withheld": {"count": withheld_total, "by_reason": withheld_by_reason},
+        **({"reviewed_amount_summary": reviewed_amount_summary} if reviewed_amount_summary is not None else {}),
     }
 
 
