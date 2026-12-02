@@ -181,6 +181,10 @@ test('project only a reviewed dated reply and correction after guarded moderatio
 test('the About contact section opens intake with the page prefilled', async ({ page }) => {
   await bind(page);
   await page.goto('/about');
+  const practices = page.getByRole('region', { name: 'How we work' });
+  await expect(practices.getByRole('link', { name: 'Read the corrections log' })).toHaveAttribute(
+    'href', '/corrections#corrections-log-title'
+  );
   const contact = page.getByRole('region', { name: 'Contact' });
   await contact.getByRole('link', { name: 'Report an error or reply' }).click();
   await expect(page.getByRole('textbox', { name: 'Page URL' })).toHaveValue('/about');

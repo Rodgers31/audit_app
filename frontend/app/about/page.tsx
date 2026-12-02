@@ -3,6 +3,7 @@
 import CorrectionEntry from '@/components/corrections/CorrectionEntry';
 import { useDataFreshness } from '@/components/DataFreshnessBadge';
 import PageShell from '@/components/layout/PageShell';
+import { correctionsUiEnabled } from '@/lib/api/corrections';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { SOURCES_MESSAGES } from '@/lib/i18n/messages/sources';
 import { ArrowRight } from 'lucide-react';
@@ -45,6 +46,12 @@ export default function AboutPage() {
                 <p className='mt-1 max-w-[70ch] text-sm leading-relaxed text-neutral-muted'>{copy(detail)}</p>
               </li>
             ))}
+            {correctionsUiEnabled && (
+              <li className='py-3'>
+                <h3 className='text-base font-semibold text-neutral-text'>{copy('corrections')}</h3>
+                <Link href='/corrections#corrections-log-title' className={LINK}>{copy('correctionsLog')}</Link>
+              </li>
+            )}
           </ul>
           <p className='mt-4 max-w-[70ch] text-sm leading-relaxed text-neutral-muted'>{copy('name')}</p>
         </section>

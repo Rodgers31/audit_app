@@ -38,6 +38,16 @@ export const ABOUT_MESSAGES = {
     sw: 'Tafuta alama ya “imekadiriwa” kwenye makadirio kama vile baadhi ya migawanyo ya bajeti za kaunti.',
     plain: 'Some figures, such as parts of county budgets, are estimates. Look for the “modelled” label.',
   },
+  corrections: {
+    en: 'Published corrections are dated',
+    sw: 'Masahihisho yaliyochapishwa yana tarehe',
+    plain: 'Published corrections show a date',
+  },
+  correctionsLog: {
+    en: 'Read the corrections log',
+    sw: 'Soma kumbukumbu ya masahihisho',
+    plain: 'Read published corrections',
+  },
   sources: { en: 'Sources', sw: 'Vyanzo', plain: 'Sources' },
   cbk: { en: 'Central Bank of Kenya', sw: 'Benki Kuu ya Kenya', plain: 'Central Bank of Kenya' },
   cbkReports: { en: 'Statistical bulletins and the bond register', sw: 'Majarida ya takwimu na rejista ya hatifungani', plain: 'Statistical bulletins and the list of government bonds' },
