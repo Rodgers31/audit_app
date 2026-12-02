@@ -245,7 +245,7 @@ describe('source-qualified Home debt headline tiles', () => {
     const tiles = getTiles(container);
     expect(tiles.getAllByText('KES 0')).toHaveLength(3);
     expect(tiles.getByText('0%')).toBeInTheDocument();
-    expect(tiles.getByText('CBK timeline: 0.0× from December 2023 to December 2025')).toBeInTheDocument();
+    expect(tiles.getByText('CBK debt was 0.0× the December 2023 level in December 2025.')).toBeInTheDocument();
     expect(tiles.getByText('From 50% in 2023')).toBeInTheDocument();
 
     mockTimeline.mockReturnValue({

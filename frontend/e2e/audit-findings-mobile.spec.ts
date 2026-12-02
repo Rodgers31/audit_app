@@ -212,10 +212,12 @@ test('distinguishes unavailable opinion counts from measured zero and puts money
   opinions = { 'Adverse Opinion': 0, 'Qualified Opinion': 3 };
   await page.reload();
   await expect(card.getByText('0', { exact: true })).toBeVisible();
+  await expect(card.getByText('Alarm', { exact: true })).toHaveCount(0);
   opinions = { 'Qualified Opinion': 3 };
   await page.reload();
   await expect(card.getByText('Count unavailable')).toBeVisible();
   opinions = { 'Adverse Opinion': 3, 'Disclaimer of Opinion': 2, 'Qualified Opinion': 4 };
   await page.reload();
   await expect(card.getByText('5', { exact: true })).toBeVisible();
+  await expect(card.getByText('Alarm', { exact: true })).toBeVisible();
 });

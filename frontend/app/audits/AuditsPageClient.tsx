@@ -59,6 +59,7 @@ export default function AuditFindingsPage({ countyId }: { countyId?: number } = 
     const total = counts.reduce((sum, count) => sum + count, 0);
     return Number.isSafeInteger(total) ? total : null;
   }, [summary]);
+  const hasAdverseFindings = adverseCount != null && adverseCount > 0;
   const recordedYears = summary?.year_range;
   const yearsLabel = recordedYears?.min_year != null && recordedYears.max_year != null
     ? recordedYears.min_year === recordedYears.max_year
@@ -174,11 +175,17 @@ export default function AuditFindingsPage({ countyId }: { countyId?: number } = 
             label={copy('audits.opinion_card_title')}
             value={adverseCount?.toLocaleString(lang === 'sw' ? 'sw-KE' : 'en-KE') ?? null}
             missingReason={copy('audits.opinion_card_unavailable')}
-            comparison={copy(adverseCount != null
+            comparison={hasAdverseFindings ? undefined : copy(adverseCount != null
               ? 'audits.opinion_card_comparison'
               : summary?.findings_by_opinion_reason
                 ? 'audits.opinion_card_withheld'
                 : 'audits.opinion_card_missing')}
+            verdict={hasAdverseFindings ? {
+              signal: 'alarm',
+              word: copy('audits.opinion_card_alarm'),
+              rule: copy('audits.opinion_card_comparison'),
+              details: null,
+            } : undefined}
             source={
               <InfoSheet title={copy('audits.opinion_card_source_title')} trigger={props => (
                 <button {...props} type='button' className='audit-receipt'>{copy('audits.source')}</button>

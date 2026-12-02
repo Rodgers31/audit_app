@@ -362,9 +362,9 @@ export const MESSAGES = {
   // and their ratio is not the headline's growth, so the label names the
   // series rather than implying the number above it grew by this much.
   'home.debt.growth_sub': {
-    en: 'CBK timeline: {x}× from {start} to {end}',
-    sw: 'Mfululizo wa CBK: mara {x} kutoka {start} hadi {end}',
-    plain: 'On the Central Bank series: {x}× the {start} level in {end}',
+    en: 'CBK debt was {x}× the {start} level in {end}.',
+    sw: 'Deni lililoripotiwa na Benki Kuu mwezi wa {end} lilikuwa mara {x} ya kiwango cha {start}.',
+    plain: 'Central Bank debt in {end} was {x}× the amount in {start}.',
   },
   // Shown instead of a year-on-year comparison when the displayed ratio is the
   // IMF general-government figure: the timeline's own ratio is central

@@ -10,6 +10,7 @@ export const AUDITS_MESSAGES = {
   'audits.opinion_card_title': { en: 'Findings under adverse or disclaimer opinions', sw: 'Matokeo chini ya maoni hasi au kukataa kutoa maoni', plain: 'Findings under adverse or disclaimer opinions' },
   'audits.opinion_card_unavailable': { en: 'Count unavailable', sw: 'Idadi haipatikani', plain: 'Count unavailable' },
   'audits.opinion_card_comparison': { en: 'Published findings carrying either opinion label.', sw: 'Matokeo yaliyochapishwa yenye mojawapo ya lebo hizi za maoni.', plain: 'Published findings marked with either opinion.' },
+  'audits.opinion_card_alarm': { en: 'Alarm', sw: 'Tahadhari kubwa', plain: 'Alarm' },
   'audits.opinion_card_withheld': { en: 'We cannot verify that all modified opinions were captured.', sw: 'Hatuwezi kuthibitisha kwamba maoni yote yaliyobadilishwa yalirekodiwa.', plain: 'We cannot check that every modified opinion was recorded.' },
   'audits.opinion_card_missing': { en: 'No count is available for either opinion in this collection.', sw: 'Hakuna idadi inayopatikana kwa mojawapo ya maoni haya katika mkusanyo huu.', plain: 'The available findings do not give us a count for these opinions.' },
   'audits.opinion_card_source_title': { en: 'Source and coverage for opinion counts', sw: 'Chanzo na wigo wa idadi ya maoni', plain: 'Where these opinion counts come from' },
