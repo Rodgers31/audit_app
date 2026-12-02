@@ -4,9 +4,11 @@ import FigureEvidence from '@/components/evidence/FigureEvidence';
 import LoanInterestNotes from '@/components/debt/LoanInterestNotes';
 import InfoTip from '@/components/InfoTip';
 import { SkeletonTable } from '@/components/ui/Skeleton';
+import InfoSheet from '@/components/ui/InfoSheet';
 import { NationalLoan } from '@/lib/api/debt';
 import { annualCostCell, annualDebtServiceHeadline, rateCell, sortLoans } from '@/lib/debt/loanInterest';
 import { displayLenderName } from '@/lib/debt/lenderName';
+import { evidenceUrl } from '@/lib/evidence/qualification';
 import { useLang } from '@/lib/i18n/LangProvider';
 import type { TranslationKey } from '@/lib/i18n/messages';
 import { useNationalLoans } from '@/lib/react-query/useDebt';
@@ -66,6 +68,8 @@ export default function NationalLoansCard() {
   // rows' "annual cost" — three April-2025 fixture rates × three balances,
   // KES 1.02T — beside rows reading 0.00% (issue #235).
   const service = annualDebtServiceHeadline(data.annual_debt_service);
+  const serviceSource = evidenceUrl(data.annual_debt_service?.source?.url);
+  const serviceLabel = t('home.loans.annual_service');
 
   return (
     <section aria-labelledby='home-loans-heading' className='audit-panel overflow-hidden flex flex-col'>
@@ -106,26 +110,36 @@ export default function NationalLoansCard() {
               <DebtExplainerModal context='loans' className='min-h-11 min-w-11' />
             </div>
             <span className='font-display text-xl font-semibold text-neutral-text leading-none'>
-              {data.total_outstanding != null ? fmtKES(data.total_outstanding) : '—'}
+              {data.total_outstanding != null ? fmtKES(data.total_outstanding) : t('foundation.not_published')}
             </span>
           </div>
           <div className='rounded bg-surface-elevated border border-neutral-border px-4 py-3'>
             <div className='flex flex-wrap items-center gap-1.5 mb-1'>
               <span className='text-xs text-neutral-muted font-medium'>
-                {t('home.loans.annual_service')}
+                {serviceLabel}
               </span>
             </div>
-            <span
-              className='font-display text-xl font-semibold text-neutral-text leading-none'
-              title={service.title}
+            <p className='font-display text-xl font-semibold leading-none text-neutral-text'
               data-testid='loans-annual-debt-service'>
-              {service.value != null ? fmtKES(service.value) : '—'}
-            </span>
-            <span className='block text-xs text-neutral-muted mt-1'>
-              {service.period
-                ? `${service.period} · ${service.sourceTitle ?? 'interest + principal'}`
-                : 'Not published'}
-            </span>
+              {service.value != null ? fmtKES(service.value) : t('foundation.not_published')}
+            </p>
+            {service.period && (
+              <p className='mt-1 text-sm text-neutral-muted'>{service.period}</p>
+            )}
+            {(service.value != null || data.annual_debt_service?.absent_reason) && (
+              <InfoSheet title={serviceLabel} trigger={props => (
+                <button {...props} type='button' className='audit-receipt mt-1 text-left'
+                  aria-label={`${t('foundation.sources')} · ${serviceLabel}`}>
+                  {t('foundation.sources')}
+                </button>
+              )}>
+                <p>{service.title}</p>
+                {serviceSource && <a href={serviceSource} target='_blank' rel='noopener noreferrer'
+                  className='inline-flex min-h-11 items-center underline underline-offset-4'>
+                  {service.sourceTitle ?? t('evidence.open_source')}
+                </a>}
+              </InfoSheet>
+            )}
           </div>
         </div>
 

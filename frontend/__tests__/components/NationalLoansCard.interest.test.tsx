@@ -101,10 +101,11 @@ describe('NationalLoansCard', () => {
     render(<NationalLoansCard />);
     const figure = screen.getByTestId('loans-annual-debt-service');
     expect(figure).toHaveTextContent('2.32T');
-    expect(figure.getAttribute('title')).toContain('CFS summary PDF p.1193');
-    expect(
-      screen.getByText('FY 2026/27 · Programme Based Budget FY 2026/27 (Approved)')
-    ).toBeInTheDocument();
+    expect(screen.getByText('FY 2026/27', { exact: true })).toBeVisible();
+    const button = screen.getByRole('button', { name: 'foundation.sources · home.loans.annual_service' });
+    const sheet = document.getElementById(button.getAttribute('aria-controls') || '');
+    expect(sheet).toHaveTextContent('CFS summary PDF p.1193');
+    expect(sheet).toHaveTextContent('Programme Based Budget FY 2026/27 (Approved)');
   });
 
   it('never prints a manufactured 0.00% or KES 0', () => {

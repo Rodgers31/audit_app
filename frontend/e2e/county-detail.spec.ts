@@ -82,8 +82,8 @@ test.describe('/counties/[id] — hero', () => {
     }
 
     const report = header.getByRole('region', { name: /County report card/ });
-    await expect(report.getByText('Money management', { exact: true })).toBeVisible();
-    await expect(report.getByText('Audit record', { exact: true })).toBeVisible();
+    await expect(report.getByRole('term').filter({ hasText: 'Money management' })).toBeVisible();
+    await expect(report.getByRole('link', { name: 'Audit record', exact: true })).toBeVisible();
     await expect(report.getByRole('button', { name: 'What these grades mean' })).toBeVisible();
   });
 });
