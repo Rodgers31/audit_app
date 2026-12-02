@@ -145,6 +145,11 @@ test.describe('Chart Interactivity', () => {
       }
 
       await trigger.click();
+      await expect(locked).toBeVisible();
+      await page.getByRole('heading', { level: 1 }).click();
+      await expect(locked).toBeHidden();
+
+      await trigger.click();
       await locked.click();
       await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
     }
