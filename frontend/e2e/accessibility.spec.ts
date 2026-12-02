@@ -100,6 +100,32 @@ test.describe('Public WCAG 2.1 AA checks', () => {
   }
 });
 
+test.describe('Source sheet focus on touch screens', () => {
+  test.use({ viewport: { width: 390, height: 850 }, hasTouch: true, reducedMotion: 'reduce' });
+
+  test('returns focus to the tapped figure receipt after each way of closing the sheet', async ({ page }) => {
+    await page.route('**/api/v1/debt/national', route => route.fulfill({
+      json: { status: 'success', data: { total_outstanding: 12e12, gdp: 20e12, categories: {}, summary: {} } },
+    }));
+    await page.goto('/debt');
+    const opener = page.locator('[data-figure-evidence="debt register operands"]').getByRole('button');
+    const sheet = page.getByRole('dialog', { name: 'Where this figure comes from' });
+
+    for (const dismiss of [
+      () => sheet.getByRole('button', { name: 'Close', exact: true }).tap(),
+      () => page.keyboard.press('Escape'),
+      () => page.touchscreen.tap(4, 4),
+    ]) {
+      await opener.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await opener.tap();
+      await expect(sheet).toBeVisible();
+      await dismiss();
+      await expect(sheet).toBeHidden();
+      await expect(opener).toBeFocused();
+    }
+  });
+});
+
 test.describe('Keyboard navigation', () => {
   test('the footer links to the statement and the public feedback address', async ({ page }) => {
     await page.goto('/');

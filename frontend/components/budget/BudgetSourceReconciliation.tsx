@@ -16,7 +16,6 @@
  */
 
 import { useAnnualDebtReports } from '@/lib/react-query/useDebt';
-import { motion } from 'framer-motion';
 import {
   BookOpen,
   Database,
@@ -75,12 +74,8 @@ export default function BudgetSourceReconciliation({
   const notes = meta?.quality_notes ?? [];
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-60px' }}
-      transition={{ duration: 0.5 }}
-      className='rounded-2xl border border-neutral-border/40 bg-white/70 dark:bg-surface-elevated backdrop-blur-sm overflow-hidden'>
+    <section
+      className='audit-panel overflow-hidden'>
       <div className='border-b border-neutral-border/40 bg-gradient-to-r from-gov-sand/40 via-white to-transparent dark:from-surface-elevated/40 dark:via-surface-base/20 dark:to-transparent px-5 sm:px-7 py-4'>
         <div className='flex items-start gap-3'>
           <div className='rounded-lg bg-gov-forest/10 text-gov-forest dark:text-emerald-100 p-2 mt-0.5'>
@@ -101,10 +96,7 @@ export default function BudgetSourceReconciliation({
         {/* Execution / actuals */}
         <div className='p-5 sm:p-6 relative'>
           <div className='absolute top-4 right-4 inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-gov-forest dark:text-emerald-100 bg-gov-forest/10 px-2 py-0.5 rounded-full'>
-            <span className='relative flex h-1.5 w-1.5'>
-              <span className='animate-ping absolute inline-flex h-full w-full rounded-full bg-gov-forest opacity-60' />
-              <span className='relative inline-flex rounded-full h-1.5 w-1.5 bg-gov-forest' />
-            </span>
+            <span aria-hidden='true' className='size-1.5 rounded-full bg-gov-forest dark:bg-emerald-100' />
             Actuals
           </div>
           <div className='flex items-center gap-2 mb-2'>
@@ -139,7 +131,7 @@ export default function BudgetSourceReconciliation({
 
         {/* Plan / appropriations */}
         <div className='p-5 sm:p-6 relative'>
-          <div className='absolute top-4 right-4 inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-gov-gold bg-gov-gold/15 px-2 py-0.5 rounded-full'>
+          <div className='absolute top-4 right-4 inline-flex items-center gap-1 text-xs font-semibold text-signal-caution bg-surface-sunken px-2 py-0.5 rounded-full'>
             <BookOpen size={10} />
             Plan
           </div>
@@ -246,7 +238,7 @@ export default function BudgetSourceReconciliation({
 
       {/* Quality / caveats strip */}
       {(notes.length > 0 || meta?.scope_detail) && (
-        <div className='border-t border-neutral-border/40 bg-gov-sand/30 px-5 sm:px-7 py-4'>
+        <div className='border-t border-neutral-border bg-surface-elevated px-5 sm:px-7 py-4'>
           <div className='flex items-start gap-3'>
             <div className='rounded-full bg-white dark:bg-surface-base border border-gov-gold/40 text-gov-gold p-1.5 mt-0.5 flex-shrink-0'>
               <Info size={14} />
@@ -266,7 +258,7 @@ export default function BudgetSourceReconciliation({
                 </p>
               )}
               {notes.length > 0 && (
-                <ul className='mt-2 space-y-1.5 text-[11.5px] text-neutral-muted/90 leading-relaxed list-disc pl-4'>
+                <ul className='mt-2 space-y-1.5 text-xs text-neutral-muted leading-relaxed list-disc pl-4'>
                   {notes.slice(0, 4).map((n, i) => (
                     <li key={i}>{n}</li>
                   ))}
@@ -276,6 +268,6 @@ export default function BudgetSourceReconciliation({
           </div>
         </div>
       )}
-    </motion.section>
+    </section>
   );
 }

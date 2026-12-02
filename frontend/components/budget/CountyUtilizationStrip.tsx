@@ -11,7 +11,6 @@
  * counties page for the full ranking of 47.
  */
 
-import { motion } from 'framer-motion';
 import { ArrowRight, TrendingDown, TrendingUp } from 'lucide-react';
 import Link from 'next/link';
 
@@ -41,11 +40,7 @@ export default function CountyUtilizationStrip({ top, bottom, average }: Props) 
   if (!hasTop && !hasBottom) return null;
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-60px' }}
-      transition={{ duration: 0.5 }}
+    <section
       className='space-y-3'>
       <div className='flex items-baseline justify-between gap-3 flex-wrap'>
         <div>
@@ -91,13 +86,12 @@ export default function CountyUtilizationStrip({ top, bottom, average }: Props) 
                       </span>
                     </div>
                     <div className='h-1.5 rounded-full bg-neutral-border/30 overflow-hidden'>
-                      <motion.div
-                        initial={{ width: 0 }}
-                        whileInView={{ width: `${Math.min(c.utilization, 100)}%` }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.8, delay: i * 0.05 }}
+                      <div
                         className='h-full rounded-full'
-                        style={{ background: 'linear-gradient(90deg, #4B8564, #1F4A30)' }}
+                        style={{
+                          width: `${Math.min(c.utilization, 100)}%`,
+                          background: 'linear-gradient(90deg, #4B8564, #1F4A30)',
+                        }}
                       />
                     </div>
                     {c.allocated != null && c.spent != null && (
@@ -139,13 +133,12 @@ export default function CountyUtilizationStrip({ top, bottom, average }: Props) 
                       </span>
                     </div>
                     <div className='h-1.5 rounded-full bg-neutral-border/30 overflow-hidden'>
-                      <motion.div
-                        initial={{ width: 0 }}
-                        whileInView={{ width: `${Math.min(c.utilization, 100)}%` }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.8, delay: i * 0.05 }}
+                      <div
                         className='h-full rounded-full'
-                        style={{ background: 'linear-gradient(90deg, #B83E3E, #7E2424)' }}
+                        style={{
+                          width: `${Math.min(c.utilization, 100)}%`,
+                          background: 'linear-gradient(90deg, #B83E3E, #7E2424)',
+                        }}
                       />
                     </div>
                     {c.allocated != null && c.spent != null && (
@@ -170,6 +163,6 @@ export default function CountyUtilizationStrip({ top, bottom, average }: Props) 
           <ArrowRight size={13} />
         </Link>
       </div>
-    </motion.section>
+    </section>
   );
 }

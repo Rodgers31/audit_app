@@ -384,7 +384,7 @@ function MiniMetric({
     <div className='rounded-lg bg-gray-50 dark:bg-surface-elevated border border-gray-100 dark:border-neutral-border p-2'>
       <div className='flex items-center gap-1 mb-0.5'>
         {icon}
-        <span className='text-[11px] text-gray-500 dark:text-neutral-muted/80 font-medium'>{label}</span>
+        <span className='text-xs font-medium text-neutral-muted'>{label}</span>
       </div>
       <span
         className={`text-xs font-bold tabular-nums ${alert ? 'text-gov-copper' : 'text-gov-dark dark:text-white'}`}>
@@ -408,7 +408,7 @@ function AuditFindings({ county }: { county: County }) {
           <FileWarning className='w-3 h-3 text-gray-400 dark:text-neutral-muted/80' />
           <span className='text-[11px] font-semibold text-gray-600 dark:text-neutral-muted'>{t('home.county_panel.oag_findings')}</span>
         </div>
-        <span className='text-[11px] font-bold text-gray-400 dark:text-neutral-muted/80 bg-gray-100 dark:bg-surface-elevated rounded-full px-1.5 py-0.5'>
+        <span className='text-xs font-bold text-neutral-muted bg-surface-sunken rounded-full px-1.5 py-0.5'>
           {issues.length}
         </span>
       </div>

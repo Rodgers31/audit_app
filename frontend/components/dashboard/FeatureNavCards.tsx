@@ -2,7 +2,6 @@
 
 import { useLang } from '@/lib/i18n/LangProvider';
 import type { TranslationKey } from '@/lib/i18n/messages';
-import { motion } from 'framer-motion';
 import { BarChart3, Globe, Map, Search } from 'lucide-react';
 import Link from 'next/link';
 
@@ -40,13 +39,8 @@ export default function FeatureNavCards() {
   const { t } = useLang();
   return (
     <div className='grid grid-cols-2 lg:grid-cols-4 gap-4'>
-      {features.map((feat, i) => (
-        <motion.div
-          key={feat.titleKey}
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-40px' }}
-          transition={{ duration: 0.5, delay: 0.08 * i }}>
+      {features.map(feat => (
+        <div key={feat.titleKey}>
           <Link href={feat.href}>
             <div
               className='group relative bg-white/70 dark:bg-surface-elevated backdrop-blur-sm border border-neutral-border/40 rounded-2xl p-5 sm:p-6 text-center
@@ -72,7 +66,7 @@ export default function FeatureNavCards() {
               </span>
             </div>
           </Link>
-        </motion.div>
+        </div>
       ))}
     </div>
   );
