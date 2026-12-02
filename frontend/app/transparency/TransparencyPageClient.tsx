@@ -504,7 +504,7 @@ function ActionCard({
         {icon}
       </div>
       <h3 className='font-semibold text-gov-dark dark:text-white text-sm'>{title}</h3>
-      <p className='text-xs text-gov-dark/50 dark:text-white/50 leading-relaxed'>{description}</p>
+      <p className='text-xs leading-relaxed text-neutral-muted'>{description}</p>
       <Comp
         href={href}
         className='inline-flex min-h-11 items-center gap-1 text-sm font-medium text-gov-sage transition-colors hover:text-gov-forest dark:text-emerald-100'

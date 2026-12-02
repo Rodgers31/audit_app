@@ -172,7 +172,7 @@ export default function CountyDetailsPanel({ county, className = '' }: CountyDet
                     <h3 className='text-base font-bold text-gov-dark dark:text-white leading-tight'>
                       {county.name}
                     </h3>
-                    <p className='text-xs text-gray-400 dark:text-neutral-muted/80 font-medium'>{t('home.county_panel.county_govt')}</p>
+                    <p className='text-xs font-medium text-neutral-muted'>{t('home.county_panel.county_govt')}</p>
                   </div>
                 </div>
                 <span
