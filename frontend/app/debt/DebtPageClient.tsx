@@ -340,18 +340,41 @@ export default function NationalDebtPage() {
   /* ── Loading / Error states ── */
   const isLoading = ovLoading || tlLoading;
   const isError = ovError || tlError;
-  const positionedLoanRegister = useRef(false);
+  const showRevenue = Boolean(taxAllocation || fiscal?.current);
+  const showCost = debtServiceSeries.length > 0;
+  const showPendingFallback = pendingBillsData ? pendingBillsData.status !== 'success' : pendingBillsError;
+  const showPending = Boolean(pb) || showPendingFallback;
+  const sections = useMemo(() => {
+    const register = { id: 'loan-register', label: t('debt.nav.register'), hint: t('debt.nav.register_hint') };
+    if (isLoading || isError) return [register];
+
+    return [
+      { id: 'debt-lenders', label: t('debt.nav.lenders'), hint: t('debt.nav.lenders_hint') },
+      { id: 'debt-maturity', label: t('debt.maturity.title'), hint: t('debt.nav.maturity_hint') },
+      ...(showRevenue ? [{ id: 'debt-revenue', label: t('debt.nav.revenue'), hint: t('debt.nav.revenue_hint') }] : []),
+      showCost
+        ? { id: 'debt-cost', label: t('debt.nav.cost'), hint: t('debt.nav.cost_hint') }
+        : { id: 'debt-to-gdp', label: t('debt.gdp.title') },
+      ...(showPending ? [{ id: 'pending-bills', label: t('debt.nav.pending'), hint: t('debt.nav.pending_hint') }] : []),
+      register,
+    ];
+  }, [isLoading, isError, showRevenue, showCost, showPending, t]);
+  const initialFragment = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (isLoading || positionedLoanRegister.current || window.location.hash !== '#loan-register') return;
-    // The overview can change height when its first request settles. WebKit
-    // does not consistently reposition an initial fragment after that change.
+    if (initialFragment.current === undefined) initialFragment.current = window.location.hash;
+    const fragment = initialFragment.current;
+    if (isLoading || !fragment || window.location.hash !== fragment) return;
+    const target = document.getElementById(fragment.slice(1));
+    if (!target) return;
+    // Some targets mount only after the overview or a section request settles.
+    // Restore the initial jump once, while leaving in-page navigation native.
     const frame = window.requestAnimationFrame(() => {
-      if (window.location.hash !== '#loan-register') return;
-      document.getElementById('loan-register')?.scrollIntoView({ block: 'start' });
-      positionedLoanRegister.current = true;
+      if (window.location.hash !== fragment) return;
+      target.scrollIntoView({ block: 'start' });
+      initialFragment.current = '';
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [isLoading]);
+  }, [isLoading, sections]);
   const headline = <DebtHeadline amount={d.totalDebt} source={d.source} date={d.registerDate} />;
   // The register has its own published records and retry state. Keep its
   // fragment target mounted while the overview is busy or unavailable.
@@ -369,7 +392,7 @@ export default function NationalDebtPage() {
 
   if (isLoading) {
     return (
-      <PageShell title="Kenya's National Debt" subtitle='Pulling the latest numbers from CBK, Treasury and COB…'>
+      <PageShell title="Kenya's National Debt" subtitle='Pulling the latest numbers from CBK, Treasury and COB…' sections={sections}>
         {overview && <section className='audit-panel p-4 sm:p-6'>{headline}</section>}
         <PageSkeleton />
         {loanRegister}
@@ -379,7 +402,7 @@ export default function NationalDebtPage() {
 
   if (isError) {
     return (
-      <PageShell title="Kenya's National Debt" subtitle='Data temporarily unavailable.'>
+      <PageShell title="Kenya's National Debt" subtitle='Data temporarily unavailable.' sections={sections}>
         {overview && <section className='audit-panel p-4 sm:p-6'>{headline}</section>}
         <div className='flex flex-col items-center justify-center py-20 text-center'>
           <AlertTriangle size={48} className='text-gov-copper mb-4' />
@@ -404,6 +427,7 @@ export default function NationalDebtPage() {
   return (
     <PageShell
       title="Kenya's National Debt"
+      sections={sections}
       subtitle='Every shilling owed, every lender named, every cent of interest — so you can hold power to account.'>
       {!d.hasData && (
         <DataIntegrityBanner
@@ -521,7 +545,9 @@ export default function NationalDebtPage() {
       <FigureEvidence label='GDP observations' labelKey='evidence.label.gdp_observations' rows={(overview?.data ?? overview)?.figure_qualifications?.gdp_data} table='gdp_data' />
       <FigureEvidence label='debt timeline observations' labelKey='evidence.label.timeline_observations' rows={Object.fromEntries((timelineResp?.timeline ?? []).map(row => [String(row.year), row.qualifications ?? {}]))} />
       {/* ═══════════ SECTION 2 — WHO KENYA OWES ═══════════ */}
-      <RankedLenders categories={lenderCategories} totalOutstanding={lenderTotal} />
+      <div id='debt-lenders'>
+        <RankedLenders categories={lenderCategories} totalOutstanding={lenderTotal} />
+      </div>
 
       {/* ═══════════ SECTION 3 — MATURITY LADDER ═══════════
           Restored on real instrument data. The withdrawn version drew its
@@ -531,7 +557,9 @@ export default function NationalDebtPage() {
           and coupons. The component renders its own absent state and its own
           scope caveat — the bars are ~60% of the domestic bond book and no
           part of the external one. */}
-      <MaturityLadder />
+      <div id='debt-maturity'>
+        <MaturityLadder />
+      </div>
 
       {/* ═══════════ SECTIONS 4 & 5 — PEERS + SUSTAINABILITY (withdrawn) ═══════════
           Both were withdrawn (credibility audit F5/F10/F26).
@@ -565,14 +593,14 @@ export default function NationalDebtPage() {
 
       {/* ═══════════ SECTION 6 — REVENUE ALLOCATION ═══════════ */}
       {!taxAllocation && fiscal?.current && (
-        <section className='audit-panel p-5 text-sm text-neutral-muted'>
+        <section id='debt-revenue' className='audit-panel p-5 text-sm text-neutral-muted'>
           <h2 className='font-semibold text-gov-dark dark:text-white'>Debt service and ordinary revenue · {fiscal.current.fiscal_year}</h2>
           <p>The debt-service share is withheld until compatible source, period and vintage evidence is confirmed.</p>
           <FiscalMeasureDisclosure qualifications={fiscal.current.measure_qualifications} absentReasons={fiscal.current.absent_reasons} taxObservation={fiscal.current.tax_split_observation} />
         </section>
       )}
       {taxAllocation && (
-        <section className='space-y-4'>
+        <section id='debt-revenue' className='space-y-4'>
           <div>
             <h2 className='font-display text-2xl sm:text-3xl text-gov-dark dark:text-white flex items-center gap-2'>
               <CircleDollarSign className='text-gov-forest dark:text-emerald-100' size={24} />
@@ -705,10 +733,13 @@ export default function NationalDebtPage() {
         </section>
       )}
 
+      {showCost && <DebtCostOverTime points={debtServiceSeries} />}
+
+      <DebtGdpContext data={overview?.data || overview} />
+
       {/* ═══════════ SECTION 7 — PENDING BILLS AGING ═══════════ */}
-      {(pendingBillsData?.status === 'no_data' || (!pendingBillsData && pendingBillsError) ||
-        (pendingBillsData && pendingBillsData.status !== 'success')) && (
-        <section className='rounded-2xl bg-white dark:bg-surface-base border border-neutral-border/40 shadow-surface p-5 sm:p-6'>
+      {showPendingFallback && (
+        <section id='pending-bills' className='rounded-2xl bg-white dark:bg-surface-base border border-neutral-border/40 shadow-surface p-5 sm:p-6'>
           <h2 className='font-display text-2xl sm:text-3xl text-gov-dark dark:text-white flex items-center gap-2'>
             <FileWarning className='text-gov-forest dark:text-emerald-100' size={24} />
             Stalled payments
@@ -767,7 +798,7 @@ export default function NationalDebtPage() {
           maximumFractionDigits: 20,
         });
         return (
-          <section className='space-y-4'>
+          <section id='pending-bills' className='space-y-4'>
             <div className='flex flex-wrap items-start justify-between gap-3'>
               <div>
                 <h2 className='font-display text-2xl sm:text-3xl text-gov-dark dark:text-white flex items-center gap-2'>
@@ -921,11 +952,6 @@ export default function NationalDebtPage() {
           </section>
         );
       })()}
-
-      {/* ═══════════ SECTION 8 — DEBT SERVICE TREND ═══════════ */}
-      {!!debtServiceSeries.length && <DebtCostOverTime points={debtServiceSeries} />}
-
-      <DebtGdpContext data={overview?.data || overview} />
 
       {loanRegister}
 

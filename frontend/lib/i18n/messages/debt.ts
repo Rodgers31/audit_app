@@ -1,6 +1,17 @@
 import type { Translation } from '../messages';
 
 export const DEBT_MESSAGES = {
+  'debt.nav.lenders': { en: 'Who we owe', sw: 'Tunaowadai', plain: 'Who we owe' },
+  'debt.nav.lenders_hint': { en: 'Lenders and instruments', sw: 'Wakopeshaji na aina za mikopo', plain: 'Lenders and types of loans' },
+  'debt.nav.maturity_hint': { en: 'Treasury bonds by year', sw: 'Hatifungani za Hazina kwa mwaka', plain: 'Treasury bonds by year' },
+  'debt.nav.revenue': { en: 'Per KES 100', sw: 'Kwa kila KES 100', plain: 'Per KES 100' },
+  'debt.nav.revenue_hint': { en: 'Where revenue goes', sw: 'Jinsi mapato yanavyotumika', plain: 'Where collected money goes' },
+  'debt.nav.cost': { en: 'Cost over time', sw: 'Gharama kwa miaka', plain: 'Cost over time' },
+  'debt.nav.cost_hint': { en: 'Repayments and debt-to-GDP', sw: 'Marejesho na uwiano wa deni kwa Pato la Taifa', plain: 'Repayments and the size of the economy' },
+  'debt.nav.pending': { en: 'Unpaid bills', sw: 'Madeni ambayo hayajalipwa', plain: 'Unpaid bills' },
+  'debt.nav.pending_hint': { en: 'National and county bills', sw: 'Madeni ya serikali ya kitaifa na kaunti', plain: 'National and county bills' },
+  'debt.nav.register': { en: 'Loan register', sw: 'Daftari la mikopo', plain: 'Loan register' },
+  'debt.nav.register_hint': { en: 'Published loan records', sw: 'Rekodi za mikopo zilizochapishwa', plain: 'Published loan records' },
   'debt.revenue.title': { en: 'For every KES 100 collected', sw: 'Kwa kila KES 100 zinazokusanywa', plain: 'For every KES 100 collected' },
   'debt.revenue.comparison': { en: 'Collected, spent and financed', sw: 'Makusanyo, matumizi na ufadhili', plain: 'What the government collects and spends' },
   'debt.revenue.collected': { en: 'Collected in taxes and fees', sw: 'Zilizokusanywa kwa kodi na ada', plain: 'Collected in taxes and fees' },

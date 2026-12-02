@@ -234,7 +234,7 @@ export default function DebtCostOverTime({ points }: { points: DebtServicePoint[
   }, [selected]);
 
   return (
-    <figure ref={root} className='min-w-0 space-y-3' aria-labelledby={id + '-title'} aria-describedby={id + '-description'}>
+    <figure id='debt-cost' ref={root} className='min-w-0 space-y-3' aria-labelledby={id + '-title'} aria-describedby={id + '-description'}>
       <figcaption>
         <h2 id={id + '-title'} className='font-display text-2xl sm:text-3xl'>{t('debt.cost.title')}</h2>
         <p id={id + '-description'} className='mt-1 text-sm text-neutral-muted'>{t('debt.cost.description')}</p>
