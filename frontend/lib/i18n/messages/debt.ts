@@ -144,6 +144,20 @@ export const DEBT_MESSAGES = {
     sw: 'Tarehe ya taarifa ni {date}',
     plain: 'Reported for {date}',
   },
+  'debt.headline.per_person': {
+    en: 'Debt per person', sw: 'Deni kwa kila mtu', plain: 'Debt per person',
+  },
+  'debt.headline.per_person_unavailable': {
+    en: 'Debt per person unavailable', sw: 'Kiasi cha deni kwa kila mtu hakipatikani', plain: 'We cannot show the debt per person',
+  },
+  'debt.headline.per_person_comparison': {
+    en: 'If the debt were split equally among everyone in Kenya',
+    sw: 'Ikiwa deni lingegawanywa kwa usawa kati ya watu wote nchini Kenya',
+    plain: 'The same share of the debt for each person in Kenya',
+  },
+  'debt.headline.population': {
+    en: 'National population', sw: 'Idadi ya watu nchini', plain: 'People in Kenya',
+  },
   'debt.headline.date_unavailable': {
     en: 'Balance date unavailable',
     sw: 'Tarehe ya salio la deni haipatikani',

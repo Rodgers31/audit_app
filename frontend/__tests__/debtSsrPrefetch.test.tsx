@@ -19,7 +19,7 @@
  * dehydrated and has zero observers.
  */
 import '@testing-library/jest-dom';
-import { act, render } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import {
   DehydratedState,
   HydrationBoundary,
@@ -158,6 +158,40 @@ describe('/debt SSR prefetch', () => {
       expect(headline?.parentElement?.textContent).toContain('Source: Synthetic Debt Office');
       expect(headline?.parentElement?.textContent).not.toMatch(/August 2026|Live national debt counter/i);
     } finally {
+      client.clear();
+    }
+  });
+
+  it.each([
+    [{ population: 59_000_000, year: 2025, source: 'Synthetic census edition' }, true],
+    [{ population: -1, year: 2025, source: 'Invalid observation' }, false],
+  ] as const)('explains the debt per person only from a valid national population', async (population, available) => {
+    mockGet.mockImplementation((url: string) => Promise.resolve({
+      data: url === '/debt/national' ? { status: 'success', data: BODIES[url], source: 'Synthetic Debt Office' }
+        : url === '/economic/population/latest' ? population : BODIES[url] ?? {},
+    }));
+    const state = await serverState();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const view = render(
+      <QueryClientProvider client={client}>
+        <HydrationBoundary state={state}><NationalDebtPage /></HydrationBoundary>
+      </QueryClientProvider>,
+    );
+    try {
+      await act(async () => { await Promise.resolve(); });
+      if (available) {
+        expect(screen.getByText('KES 200,000')).toBeVisible();
+        const trigger = screen.getByRole('button', { name: 'Sources · Debt per person' });
+        const panel = document.getElementById(trigger.getAttribute('aria-controls') ?? '');
+        expect(panel).toHaveTextContent('National population: 59,000,000 (2025)');
+        expect(panel).toHaveTextContent('Synthetic census edition');
+        expect(panel).toHaveTextContent('KES 11,800,000,000,000 · Synthetic Debt Office');
+      } else {
+        expect(screen.getByText('Debt per person unavailable')).toBeVisible();
+        expect(screen.queryByRole('button', { name: 'Sources · Debt per person' })).not.toBeInTheDocument();
+      }
+    } finally {
+      view.unmount();
       client.clear();
     }
   });
