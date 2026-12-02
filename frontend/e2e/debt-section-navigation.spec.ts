@@ -81,13 +81,15 @@ test.describe('on a phone', () => {
     await expect(links).toHaveCount(6);
     for (const width of [320, 360, 390, 899, 900, 1024]) {
       await page.setViewportSize({ width, height: 820 });
-      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-      const first = (await links.first().boundingBox())!;
-      const second = (await links.nth(1).boundingBox())!;
-      expect(first.height).toBeGreaterThanOrEqual(44);
-      expect(second.height).toBeGreaterThanOrEqual(44);
-      if (width < 900) expect(first.x + first.width).toBeLessThan(second.x);
-      else expect(first.x).toBe(second.x);
+      await expect.poll(() => links.evaluateAll((anchors, expectedWidth) => {
+        const [first, second] = anchors.slice(0, 2).map(anchor => anchor.getBoundingClientRect());
+        if (!first || !second) return null;
+        return {
+          width: document.documentElement.scrollWidth,
+          usableTargets: first.height >= 44 && second.height >= 44,
+          correctColumns: expectedWidth < 900 ? first.right < second.left : first.left === second.left,
+        };
+      }, width)).toEqual({ width, usableTargets: true, correctColumns: true });
     }
     await page.setViewportSize({ width: 360, height: 820 });
     await overview.locator(sectionLink('debt-maturity')).press('Enter');
