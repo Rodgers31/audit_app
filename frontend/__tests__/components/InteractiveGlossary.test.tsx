@@ -166,7 +166,7 @@ it('keeps constitutional context separate from the definition source', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Qualified opinion' }));
   expect(screen.getByRole('heading', { name: 'Definition source' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Office of the Auditor-General/ })).toHaveAttribute('href', expect.stringContaining('libraryir.parliament.go.ke'));
-  const qualified = screen.getByRole('button', { name: 'Qualified opinion', exact: true }).closest('li');
+  const qualified = screen.getByRole('button', { name: 'Qualified opinion' }).closest('li');
   expect(qualified?.querySelector('a[href="/audits"]')).toHaveTextContent('Audit findings');
 });
 
