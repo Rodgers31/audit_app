@@ -1,6 +1,7 @@
 'use client';
 
 import InfoTip from '@/components/InfoTip';
+import InfoSheet from '@/components/ui/InfoSheet';
 import { SkeletonCard } from '@/components/ui/Skeleton';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { useNationalBudgetSummary } from '@/lib/react-query/useBudget';
@@ -40,7 +41,7 @@ const SECTOR_MERGE: Record<string, string> = {
 const VISIBLE_ROWS = 10;
 
 export default function BudgetSnapshotCard() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const { data: resp, isLoading, error } = useNationalBudgetSummary();
 
   if (isLoading) {
@@ -56,21 +57,34 @@ export default function BudgetSnapshotCard() {
   }
 
   const budget = resp?.data || resp;
-  // A withheld budget total is not a KES 0 budget, and a withheld execution
-  // rate is not 0% spent. The card returns its unavailable state below rather
-  // than render either as a figure (F2).
   const total = budget.total;
-  const spent = budget.total_spent;
-  const executionRate = budget.execution_rate;
+  const rate = budget.execution_rate;
+  const executionRate = total > 0 && typeof rate === 'number' && Number.isFinite(rate) && rate >= 0 &&
+    budget.execution_rate_has_spending_observation !== false &&
+    (rate > 0 || budget.execution_rate_has_spending_observation === true) ? rate : null;
 
-  // Reuse the card's own unavailable state rather than draw a KES 0 budget.
-  if (total == null) {
+  // The older endpoint returned zero for an empty SUM as well as for an
+  // observed zero. Keep that ambiguity out of the headline during rollout.
+  if (typeof total !== 'number' || !Number.isFinite(total) || total < 0 ||
+      budget.allocation_has_observation === false || (total === 0 && budget.allocation_has_observation !== true)) {
     return (
       <div className='audit-panel p-8 flex flex-col items-center justify-center min-h-[340px]'>
         <p className='text-xs text-neutral-muted'>{t('home.budget.unavailable')}</p>
       </div>
     );
   }
+
+  const allocationLabel = budget.total_label || t('home.budget.total_label');
+  const executionLabel = t('home.budget.execution_label');
+  const fiscalPeriod = typeof budget.fiscal_year === 'string' ? budget.fiscal_year.trim() : '';
+  const scopedToController = [budget.total_label, budget.scope_detail].some(value =>
+    typeof value === 'string' && /\bCoB NG-BIRR\b/i.test(value)
+  );
+  const sourceLabel = scopedToController
+    ? t('foundation.source').replace('{publisher}', t('home.budget.controller'))
+    : t('foundation.sources');
+  const number = new Intl.NumberFormat(lang === 'sw' ? 'sw-KE' : 'en-KE', { maximumFractionDigits: 20 });
+  const executionValue = executionRate == null ? t('foundation.not_published') : `${number.format(executionRate)}%`;
 
   // Consolidate duplicate/variant sector names into canonical buckets
   const merged = new Map<
@@ -118,17 +132,17 @@ export default function BudgetSnapshotCard() {
           {budget?.total_label
             ? `Sector shares of the ${budget.total_label}`
             : t('home.budget.allocation_by_sector')}
-          {budget?.fiscal_year ? ` — ${budget.fiscal_year}` : ''}
+          {fiscalPeriod ? ` — ${fiscalPeriod}` : ''}
         </p>
       </div>
 
       <div className='px-6 sm:px-8 py-5 flex flex-col flex-1'>
         {/* Headline metrics */}
-        <div className='flex gap-4 sm:gap-6 mb-4'>
+        <div className='mb-2 flex gap-4 sm:gap-6'>
           <div className='flex-1 min-w-0 rounded bg-surface-elevated border border-neutral-border px-4 py-3'>
             <div className='flex items-start gap-1.5 mb-1'>
               <span className='text-xs text-neutral-muted font-medium leading-tight'>
-                {budget.total_label || t('home.budget.total_label')}
+                {allocationLabel}
               </span>
             </div>
             <span className='font-display text-xl font-semibold text-neutral-text leading-none'>
@@ -143,14 +157,42 @@ export default function BudgetSnapshotCard() {
           <div className='flex-1 min-w-0 rounded bg-surface-elevated border border-neutral-border px-4 py-3'>
             <div className='flex flex-wrap items-center gap-1.5 mb-1'>
               <span className='text-xs text-neutral-muted font-medium'>
-                {t('home.budget.execution_label')}
+                {executionLabel}
               </span>
               <InfoTip term='budget-execution' size={11} className='[&>button]:min-h-11 [&>button]:min-w-11' />
             </div>
             <span className='font-display text-xl font-semibold text-neutral-text leading-none'>
-              {executionRate != null ? `${executionRate}%` : '—'}
+              {executionValue}
             </span>
           </div>
+        </div>
+
+        <div className='mb-4'>
+          <InfoSheet title={t('home.budget.source_title')} trigger={props => (
+            <button {...props} type='button' className='audit-receipt text-left'
+              aria-label={`${sourceLabel} · ${t('home.budget.source_title')}`}>
+              <span aria-hidden='true' className='size-2 shrink-0 bg-neutral-muted' />
+              <span className='min-w-0 break-words'>{sourceLabel}</span>
+            </button>
+          )}>
+            <dl className='space-y-2'>
+              <div>
+                <dt className='font-semibold'>{allocationLabel}</dt>
+                <dd>KES {number.format(total)}</dd>
+              </div>
+              <div>
+                <dt className='font-semibold'>{executionLabel}</dt>
+                <dd>{executionValue}</dd>
+              </div>
+            </dl>
+            <p>{fiscalPeriod
+              ? t('home.budget.source_period').replace('{period}', () => fiscalPeriod)
+              : t('home.budget.source_period_unknown')}</p>
+            {budget.scope_detail && <p>{budget.scope_detail}</p>}
+            {executionRate != null && <p>{t('home.budget.execution_basis')}</p>}
+            <p>{t('home.budget.source_edition_unknown')}</p>
+            <Link href='/sources' className='audit-control underline'>{t('home.budget.view_sources')}</Link>
+          </InfoSheet>
         </div>
 
         {/* Sector bars */}

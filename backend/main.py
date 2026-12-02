@@ -8436,18 +8436,12 @@ async def get_national_budget_summary(fiscal_year: str = None):
                             DBBudgetLine.period_id == _nat_pid
                         )
 
-                total_allocated = float(
-                    budget_query.with_entities(
-                        func.sum(DBBudgetLine.allocated_amount)
-                    ).scalar()
-                    or 0
-                )
-                total_spent = float(
-                    budget_query.with_entities(
-                        func.sum(DBBudgetLine.actual_spent)
-                    ).scalar()
-                    or 0
-                )
+                allocated_sum, spending_sum = budget_query.with_entities(
+                    func.sum(DBBudgetLine.allocated_amount),
+                    func.sum(DBBudgetLine.actual_spent),
+                ).one()
+                total_allocated = float(allocated_sum or 0)
+                total_spent = float(spending_sum or 0)
                 execution_rate = (
                     round(total_spent / total_allocated * 100, 1)
                     if total_allocated > 0
@@ -8569,10 +8563,14 @@ async def get_national_budget_summary(fiscal_year: str = None):
                     ),
                     "data": {
                         "total": total_allocated,
+                        "allocation_has_observation": allocated_sum is not None,
                         "total_label": "National-Government allocation (CoB NG-BIRR)",
                         "scope_detail": scope_detail,
                         "total_spent": total_spent,
                         "execution_rate": execution_rate,
+                        "execution_rate_has_spending_observation": (
+                            spending_sum is not None and total_allocated > 0
+                        ),
                         "development_budget": dev_budget,
                         "recurrent_budget": recurrent_budget,
                         "budget_split_absent_reason": budget_split_absent_reason,

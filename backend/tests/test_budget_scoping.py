@@ -242,6 +242,47 @@ class TestNationalBudgetScoping:
         assert data["total"] == pytest.approx(600_000_000_000, rel=0.01)
 
 
+    @pytest.mark.parametrize(("spent", "observed"), [(None, False), (0, True)])
+    def test_observation_flag_distinguishes_sql_null_from_zero(
+        self, client, db_session, seed_multi_period_data, spent, observed
+    ):
+        seeded = seed_multi_period_data
+        line = db_session.query(BudgetLine).filter_by(
+            entity_id=seeded["national"].id, period_id=seeded["fp_current"].id
+        ).one()
+        line.actual_spent = spent
+        db_session.commit()
+
+        response = client.get("/api/v1/budget/national?fiscal_year=FY2024/25")
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["_meta"]["fiscal_period"] == "FY2024/25"
+        assert payload["data"]["allocation_has_observation"] is True
+        assert payload["data"]["execution_rate_has_spending_observation"] is observed
+        # Both legacy numeric fields and the sector row are unchanged.
+        assert payload["data"]["total_spent"] == 0
+        assert payload["data"]["execution_rate"] == 0
+        assert payload["data"]["allocations"][0]["spent"] == 0
+
+    def test_empty_national_scope_does_not_supply_observations(
+        self, client, db_session, seed_multi_period_data
+    ):
+        seeded = seed_multi_period_data
+        db_session.query(BudgetLine).filter_by(
+            entity_id=seeded["national"].id, period_id=seeded["fp_current"].id
+        ).delete()
+        db_session.commit()
+
+        response = client.get("/api/v1/budget/national?fiscal_year=FY2024/25")
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["_meta"]["fiscal_period"] == "FY2024/25"
+        assert payload["data"]["total"] == 0
+        assert payload["data"]["allocation_has_observation"] is False
+        assert payload["data"]["execution_rate_has_spending_observation"] is False
+        assert payload["data"]["allocations"] == []
+
+
 class TestBudgetUtilizationScoping:
     """Verify /budget/utilization is scoped to county entities and latest FY."""
 

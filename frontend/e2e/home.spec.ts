@@ -3,6 +3,59 @@ import { registerApiMocks } from './utils/mockApi';
 import { waitForAppReady } from './utils/selectors';
 import { syntheticDebtTimeline20261105 } from '../test/fixtures/deploymentDebt20261105';
 
+test('Home Budget cites the accepted period and distinguishes observed zero from absence', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.clock.setFixedTime(new Date(Date.now() + 2 * 60 * 60 * 1000));
+  const scope = 'National-Government execution only (CoB NG-BIRR); excludes county equitable share transfers.';
+  const measured = {
+    total: 15_673_456_789,
+    total_label: 'National-Government allocation (CoB NG-BIRR)',
+    allocation_has_observation: true,
+    total_spent: 0,
+    execution_rate: 0,
+    execution_rate_has_spending_observation: true,
+    allocations: [{ sector: 'Health', amount: 15_673_456_789, spent: 0, percentage: 100, utilization: 0 }],
+    currency: 'KES',
+  };
+  let data: Record<string, unknown> = { ...measured, execution_rate: null, execution_rate_has_spending_observation: false };
+  let meta: { fiscal_period: string; scope_detail: string } | undefined = { fiscal_period: 'FY2024/25', scope_detail: scope };
+  await page.route('**/api/v1/budget/national', route =>
+    route.fulfill({ json: { status: 'success', _meta: meta, data } }));
+  await page.goto('/');
+  const card = page.locator('section[aria-labelledby="home-budget-heading"]');
+  await expect(card.getByText('Not published yet', { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(card.getByText('Health', { exact: true })).toBeVisible();
+  await expect(card.getByRole('link', { name: 'View Full Budget Breakdown →' })).toHaveAttribute('href', '/budget');
+
+  const chip = card.getByRole('button', { name: /Source: Controller of Budget · Sources for the budget figures/ });
+  await chip.press('Enter');
+  const receipt = page.getByRole('dialog', { name: 'Sources for the budget figures' });
+  await expect(receipt.getByText('Fiscal period: FY2024/25')).toBeVisible();
+  await expect(receipt.getByText('KES 15,673,456,789', { exact: true })).toBeVisible();
+  await expect(receipt.getByText(scope, { exact: true })).toBeVisible();
+  await expect(receipt.getByText('This summary does not identify an exact report edition for these figures.')).toBeVisible();
+  await expect(receipt.getByRole('link', { name: 'View data sources' })).toHaveAttribute('href', '/sources');
+  await page.keyboard.press('Escape');
+  await expect(chip).toBeFocused();
+
+  data = measured;
+  await page.reload();
+  await expect(card.getByText('0%', { exact: true }).filter({ visible: true })).toBeVisible();
+
+  data = { ...measured, execution_rate_has_spending_observation: undefined, total_label: undefined };
+  meta = undefined;
+  await page.reload();
+  await expect(card.getByText('Not published yet', { exact: true }).filter({ visible: true })).toBeVisible();
+  await card.getByRole('button', { name: 'Sources · Sources for the budget figures' }).press('Enter');
+  await expect(receipt.getByText('The fiscal period is unavailable for these figures.')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  data = { ...measured, total: 0, allocation_has_observation: false, allocations: [] };
+  await page.reload();
+  await expect(page.getByText('Budget data unavailable', { exact: true })).toBeVisible();
+  await expect(card).toHaveCount(0);
+});
+
 test.describe('Home debt timeline', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 780 } });
 
