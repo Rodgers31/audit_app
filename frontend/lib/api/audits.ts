@@ -358,12 +358,23 @@ export interface AuditTrendsData {
   opinion_per_year_reason: string | null;
 }
 
+export interface RecurringReportingScope {
+  kind: 'county_assembly' | 'county_executive' | 'county' | 'national' | 'unclassified';
+  years_appeared: number[];
+  sources: Array<{ document_id: number; title: string; publisher: string; page: number; url: string }>;
+  source_status: 'available' | 'partial' | 'unavailable';
+  more_sources: boolean;
+}
+
 export interface RecurringFindingItem {
   county_name: string;
   query_type: string;
   years_appeared: number[];
   total_amount: number;
   finding_ids: number[];
+  entity_id?: number | null;
+  entity_name?: string | null;
+  reporting_scopes?: RecurringReportingScope[];
 }
 
 export interface RecurringFindingsData {
