@@ -1,5 +1,6 @@
 """Actual loader/native CLI/dedicated worker interleavings on owned PostgreSQL."""
 import os
+from functools import partial
 from hashlib import sha256
 from pathlib import Path
 import signal
@@ -16,8 +17,7 @@ URL_OVERRIDE = os.getenv("BATCH9_LEGACY_DATABASE_URL")
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "backend/tests/batch9_legacy_fixture"
 sys.path.insert(0, str(FIXTURE))
-from batch9_legacy_target import validate_target, connect_args, DEFAULT_URL, OWNED_PORT, owned_postgres_fixture
-URL = URL_OVERRIDE or DEFAULT_URL
+from batch9_legacy_target import validate_target, connect_args, owned_postgres_fixture
 
 def wait_for(read, predicate, timeout=20):
     deadline = time.monotonic() + timeout
@@ -34,7 +34,8 @@ def db(owned_database, request):
     case_engine = case.__enter__()
     request.addfinalizer(lambda: case.__exit__(None, None, None))
     case_engine.dispose()  # Children retain the exact established URL/guard.
-    engine = create_engine(validate_target(URL), connect_args=connect_args())
+    target = owned_database.url
+    engine = create_engine(validate_target(target, port=target.port), connect_args=connect_args(port=target.port))
     request.addfinalizer(engine.dispose)
     factory = sessionmaker(bind=engine)
     with engine.begin() as conn:
@@ -56,47 +57,29 @@ def db(owned_database, request):
 
 @pytest.fixture(scope="session")
 def owned_database(tmp_path_factory):
-    import psycopg2
-    import threading
-    from tests.admin_audit_epoch.ephemeral_database import EmptyTemplate, close_owned_connections
-    # The original bootstrap keeps its native readiness connection after its
-    # transaction context exits. Close only connections created by this call
-    # before PostgreSQL copies the empty database; never terminate another PID.
-    probes = []
-    owner_thread = threading.get_ident()
-    owned_arguments = connect_args()
-    with pytest.MonkeyPatch.context() as patch:
-        connect = psycopg2.connect
-        def tracked_probe(*args, **kwargs):
-            connection = connect(*args, **kwargs)
-            if not args and kwargs == owned_arguments and threading.get_ident() == owner_thread:
-                probes.append(connection)
-            return connection
-        patch.setattr(psycopg2, "connect", tracked_probe)
-        try:
-            with owned_postgres_fixture(URL_OVERRIDE, ROOT, tmp_path_factory.mktemp("batch9-review-596-resources")) as url:
-                patch.undo()
-                close_owned_connections(probes)
-                template = EmptyTemplate(url)
-                try:
-                    yield template
-                finally:
-                    template.close()
-        finally:
-            close_owned_connections(probes)
+    from tests.admin_audit_epoch.ephemeral_database import EmptyTemplate
 
-def env(tmp_path, domain="audits", dispatch=True):
+    with owned_postgres_fixture(URL_OVERRIDE, ROOT, tmp_path_factory.mktemp("batch9-review-596-resources")) as url:
+        template = EmptyTemplate(url)
+        try:
+            yield template
+        finally:
+            template.close()
+
+
+def env(target, tmp_path, domain="audits", dispatch=True):
     storage = tmp_path / "storage"
     storage.mkdir(exist_ok=True)
     return {"PATH": str(Path(sys.executable).parent) + ":/usr/bin:/bin", "PYTHON_DOTENV_DISABLED": "1", "PYTHONDONTWRITEBYTECODE": "1",
             "PYTHONPATH": str(FIXTURE) + os.pathsep + str(ROOT / "backend") + os.pathsep + str(ROOT),
-            "DATABASE_URL": URL, "BATCH9_LEGACY_INERT": "true", "BATCH9_NATIVE_DOMAIN": domain,
-            "BATCH9_LEGACY_FIXTURE_PORT": str(OWNED_PORT),
+            "DATABASE_URL": target.render_as_string(hide_password=False), "BATCH9_LEGACY_INERT": "true",
+            "BATCH9_NATIVE_DOMAIN": domain,
+            "BATCH9_LEGACY_FIXTURE_PORT": str(target.port),
             "ADMIN_ETL_DISPATCH_ENABLED": "true" if dispatch else "false", "BACKFILL_STORAGE": str(storage),
             "SEED_STORAGE_PATH": str(storage), "SEED_CACHE_PATH": str(storage / "cache"), "SEED_LOG_PATH": str(tmp_path / "seed.jsonl")}
 
-def start(tmp_path, kind, domain="audits", extra=None):
-    child_env = env(tmp_path, domain)
+def start_process(target, tmp_path, kind, domain="audits", extra=None):
+    child_env = env(target, tmp_path, domain)
     child_env.update({k: v for k, v in (extra or {}).items() if v is not None})
     for key, value in (extra or {}).items():
         if value is None:
@@ -108,6 +91,11 @@ def start(tmp_path, kind, domain="audits", extra=None):
     proc = subprocess.Popen([sys.executable, *args], cwd=ROOT / "backend", env=child_env, stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
     proc._batch9_output = output
     return proc
+
+@pytest.fixture
+def start(owned_database):
+    return partial(start_process, owned_database.url)
+
 
 def stop(proc):
     # Always stop the group: killing the scheduling parent can leave a live child.
@@ -151,7 +139,7 @@ def _generation(factory):
         return row.generation if row else None
 
 @pytest.mark.parametrize("native_kind", ["native", "dispatch"])
-def test_legacy_first_blocks_native_or_dispatch_then_next_run(db, tmp_path, native_kind, monkeypatch):
+def test_legacy_first_blocks_native_or_dispatch_then_next_run(db, start, tmp_path, native_kind, monkeypatch):
     engine, factory = db
     monkeypatch.setenv("ADMIN_ETL_DISPATCH_ENABLED", "true")
     mode(engine, "legacy", "before")
@@ -200,7 +188,7 @@ def test_legacy_first_blocks_native_or_dispatch_then_next_run(db, tmp_path, nati
             stop(other)
 
 
-def test_real_backfill_default_concurrency_completes_two_documents(db, tmp_path):
+def test_real_backfill_default_concurrency_completes_two_documents(db, start, tmp_path):
     engine, factory = db
     proc = start(tmp_path, "backfill", extra={"BATCH9_DOCUMENT_COUNT": "2", "BACKFILL_SOURCES": "oag", "BACKFILL_CONCURRENCY": "3"})
     try:
@@ -216,7 +204,7 @@ def test_real_backfill_default_concurrency_completes_two_documents(db, tmp_path)
 
 @pytest.mark.parametrize("native_kind", ["native", "dispatch"])
 @pytest.mark.parametrize("legacy_entry", ["document", "pipeline", "backfill", "worker-once", "scheduler-once", "session", "country", "entity", "period"])
-def test_native_or_dispatch_first_refuses_every_legacy_boundary(db, tmp_path, native_kind, legacy_entry, monkeypatch):
+def test_native_or_dispatch_first_refuses_every_legacy_boundary(db, start, tmp_path, native_kind, legacy_entry, monkeypatch):
     engine, factory = db
     monkeypatch.setenv("ADMIN_ETL_DISPATCH_ENABLED", "true")
     mode(engine, "native", "before")
@@ -245,7 +233,7 @@ def test_native_or_dispatch_first_refuses_every_legacy_boundary(db, tmp_path, na
             stop(other)
 
 @pytest.mark.parametrize("phase,expected", [("before", 0), ("after", 1)])
-def test_legacy_death_retains_authority_and_restart_cannot_add_effect(db, tmp_path, phase, expected):
+def test_legacy_death_retains_authority_and_restart_cannot_add_effect(db, start, tmp_path, phase, expected):
     engine, _ = db
     mode(engine, "legacy", phase)
     legacy = start(tmp_path, "document")
@@ -266,7 +254,7 @@ def test_legacy_death_retains_authority_and_restart_cannot_add_effect(db, tmp_pa
         if other:
             stop(other)
 
-def test_simultaneous_starts_have_one_effect(db, tmp_path):
+def test_simultaneous_starts_have_one_effect(db, start, tmp_path):
     engine, _ = db
     mode(engine, "legacy", "before")
     mode(engine, "native", "before")
@@ -286,7 +274,7 @@ def test_simultaneous_starts_have_one_effect(db, tmp_path):
 
 @pytest.mark.parametrize("domain", ["counties_budget", "county_officials", "debt_timeline", "economic_indicators", "fiscal_summary", "national_budget", "national_debt", "national_gdp", "pending_bills", "population", "revenue_by_source", "stalled_projects"])
 @pytest.mark.parametrize("first", ["legacy", "native"])
-def test_shared_references_exclude_other_native_domains_in_both_orders(db, tmp_path, domain, first):
+def test_shared_references_exclude_other_native_domains_in_both_orders(db, start, tmp_path, domain, first):
     engine, _ = db
     writer = "legacy" if first == "legacy" else "native"
     mode(engine, writer, "before")
@@ -306,13 +294,14 @@ def test_shared_references_exclude_other_native_domains_in_both_orders(db, tmp_p
             stop(other)
 
 
-def test_scheduling_parent_death_does_not_release_live_writing_child(db, tmp_path):
+def test_scheduling_parent_death_does_not_release_live_writing_child(db, start, tmp_path, owned_database):
     engine, _ = db
     mode(engine, "legacy", "before")
     cfg = tmp_path / "schedule.yaml"
     cfg.write_text("countries:\n  KE:\n    sources:\n      oag: {interval_hours: 24}\n")
     # psycopg2 scheduler consumes a DBAPI URL, as the deployed worker does.
-    parent = start(tmp_path, "worker", extra={"ETL_SCHEDULE_CONFIG": str(cfg), "DATABASE_URL": URL.replace("+psycopg2", "")})
+    scheduler_url = owned_database.url.set(drivername="postgresql").render_as_string(hide_password=False)
+    parent = start(tmp_path, "worker", extra={"ETL_SCHEDULE_CONFIG": str(cfg), "DATABASE_URL": scheduler_url})
     other = None
     try:
         entered(engine, "legacy")
@@ -333,7 +322,7 @@ def test_scheduling_parent_death_does_not_release_live_writing_child(db, tmp_pat
             stop(other)
 
 
-def test_legacy_lock_backend_death_retains_all_claims(db, tmp_path):
+def test_legacy_lock_backend_death_retains_all_claims(db, start, tmp_path):
     engine, _ = db
     mode(engine, "legacy", "before")
     owner = start(tmp_path, "document")
@@ -363,7 +352,7 @@ def test_legacy_lock_backend_death_retains_all_claims(db, tmp_path):
 
 
 @pytest.mark.parametrize("entry", ["document", "pipeline", "backfill", "worker-once", "scheduler-once", "session"])
-def test_legacy_success_and_normal_release_allow_native_next_run(db, tmp_path, entry):
+def test_legacy_success_and_normal_release_allow_native_next_run(db, start, tmp_path, entry):
     engine, _ = db
     first = start(tmp_path, entry)
     second = None
@@ -415,7 +404,7 @@ def test_manual_session_transaction_failure_retains_on_close(db):
 
 
 @pytest.mark.parametrize("ambient", [None, "false", "different-inert-value"])
-def test_dispatch_remains_off_without_explicit_true(db, tmp_path, ambient):
+def test_dispatch_remains_off_without_explicit_true(db, start, tmp_path, ambient):
     engine, _ = db
     worker = start(tmp_path, "dispatch", extra={"ADMIN_ETL_DISPATCH_ENABLED": ambient})
     try:
