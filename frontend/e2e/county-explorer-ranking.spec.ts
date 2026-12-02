@@ -115,6 +115,7 @@ test.describe('mobile Explorer rankings', () => {
       }) });
     });
     const list = page.getByRole('list', { name: 'County Rankings' });
+    await expect(page.getByText('2 of 3 reporting counties spent less than the 70% annual target.')).toBeVisible();
     await expect(page.getByRole('combobox', { name: /County Rankings.*Sort by/ })).toHaveValue('utilization');
     await expect(list.getByRole('listitem').nth(0)).toContainText('Mombasa72.0%');
     await expect(list.getByRole('listitem').nth(1)).toContainText('Nairobi60.0%');

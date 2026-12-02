@@ -169,7 +169,7 @@ function initialDir(field: SortField): SortDir {
 }
 
 
-function KPICards({ counties }: { counties: County[] }) {
+function KPICards({ counties, reportedRates }: { counties: County[]; reportedRates: readonly number[] }) {
   const { t } = useLang();
   const stats = useMemo(() => {
     // Totals cover only the counties that published a figure. Summing an
@@ -177,15 +177,9 @@ function KPICards({ counties }: { counties: County[] }) {
     // short — see lib/countyFigures.ts.
     const totalBudget = sumPublished(counties, countyBudget);
     const totalDebt = sumPublished(counties, countyDebt);
-    // Average only across counties that actually reported execution — otherwise
-    // the mean gets diluted by zeros and makes every year look underperforming.
-    // eslint-disable-next-line local/no-zero-fallback-on-published-figure -- comparison, not a published figure: this predicate SELECTS the reporters
-    const execReporters = counties.filter((c) => (c.budgetUtilization ?? 0) > 0);
-    const avgExec =
-      execReporters.length > 0
-        ? // eslint-disable-next-line local/no-zero-fallback-on-published-figure -- guarded: execReporters is filtered to > 0 above, so no zero is summed
-          execReporters.reduce((s, c) => s + (c.budgetUtilization ?? 0), 0) / execReporters.length
-        : null;
+    const avgExec = reportedRates.length > 0
+      ? reportedRates.reduce((total, rate) => total + rate, 0) / reportedRates.length
+      : null;
     const auditCounts = { clean: 0, qualified: 0, adverse: 0 };
     counties.forEach((c) => {
       const st = c.auditStatus ?? 'pending';
@@ -206,7 +200,7 @@ function KPICards({ counties }: { counties: County[] }) {
       totalAudits,
       byDebt,
     };
-  }, [counties]);
+  }, [counties, reportedRates]);
 
   return (
     <div className={styles.summaryStrip}>
@@ -225,20 +219,21 @@ function KPICards({ counties }: { counties: County[] }) {
         </div>
       </Link>
 
-      {/* Card 2: Total Debt */}
-      <Link href='/budget?tab=debt' className={styles.summaryMetric}>
-        <div className='min-w-0'>
-          <div className='text-xs font-medium text-gray-500 dark:text-neutral-muted/80 mb-1'>
-            {t('counties.kpi.total_debt')}
+      {stats.totalDebt.total != null && (
+        <Link href='/budget?tab=debt' className={styles.summaryMetric}>
+          <div className='min-w-0'>
+            <div className='text-xs font-medium text-gray-500 dark:text-neutral-muted/80 mb-1'>
+              {t('counties.kpi.total_debt')}
+            </div>
+            <div className='text-2xl font-bold text-gray-900 dark:text-neutral-text tracking-tight'>
+              {fmtKESorDash(stats.totalDebt.total)}
+            </div>
+            <div className='text-xs text-gray-500 dark:text-neutral-muted/80 font-medium mt-0.5'>
+              {t('counties.kpi.pending_bills_loans')}
+            </div>
           </div>
-          <div className='text-2xl font-bold text-gray-900 dark:text-neutral-text tracking-tight'>
-            {fmtKESorDash(stats.totalDebt.total)}
-          </div>
-          <div className='text-xs text-gray-500 dark:text-neutral-muted/80 font-medium mt-0.5'>
-            {t('counties.kpi.pending_bills_loans')}
-          </div>
-        </div>
-      </Link>
+        </Link>
+      )}
 
       {/* Card 3: Avg. Execution Rate */}
       <div className={styles.summaryMetric}>
@@ -289,59 +284,57 @@ function KPICards({ counties }: { counties: County[] }) {
         </p>
       </div>
 
-      {/* Card 5: High Debt Counties */}
-      <div className={styles.summaryMetric}>
-        <div className='text-xs font-medium text-gray-500 dark:text-neutral-muted/80 mb-2'>
-          {t('counties.kpi.high_debt_counties')}
+      {stats.byDebt.length > 0 && (
+        <div className={styles.summaryMetric}>
+          <div className='text-xs font-medium text-gray-500 dark:text-neutral-muted/80 mb-2'>
+            {t('counties.kpi.high_debt_counties')}
+          </div>
+          <div className='space-y-2'>
+            {stats.byDebt.map((c, i) => {
+              const debt = countyDebt(c);
+              const budget = countyBudget(c);
+              const topDebt = countyDebt(stats.byDebt[0]);
+              return (
+                <Link
+                  key={c.id}
+                  href={`/counties/${c.id}?tab=budget`}
+                  className='flex items-center gap-2 hover:bg-white/40 dark:bg-surface-elevated -mx-1 px-1 py-0.5 rounded-lg transition-colors'>
+                  <span className='text-xs font-bold text-gray-400 dark:text-neutral-muted/80 w-3'>
+                    {i + 1}
+                  </span>
+                  <div className='flex-1 min-w-0'>
+                    <div className='flex items-center justify-between'>
+                      <span className='text-xs font-semibold text-gray-800 dark:text-neutral-text truncate'>
+                        {c.name}
+                      </span>
+                      <CountyFindingSignal status={c.auditStatus} />
+                    </div>
+                    <div className='flex items-center gap-2 mt-0.5'>
+                      <span className='text-xs text-gray-600 dark:text-neutral-muted tabular-nums'>
+                        {fmtKESorDash(debt)}
+                      </span>
+                      <span className='text-xs text-gray-400 dark:text-neutral-muted/80 tabular-nums'>
+                        {fmtKESorDash(budget)}
+                      </span>
+                    </div>
+                    <div className='h-1 bg-gray-100 dark:bg-surface-elevated rounded-full mt-1 overflow-hidden'>
+                      <div
+                        className='h-full bg-red-400 rounded-full'
+                        style={{
+                          width:
+                            debt != null && topDebt != null && topDebt > 0
+                              ? `${Math.min((debt / topDebt) * 100, 100)}%`
+                              : '0%',
+                        }}
+                      />
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
         </div>
-        <div className='space-y-2'>
-          {stats.byDebt.length === 0 && (
-            <p className='text-xs text-neutral-muted'>{t('counties.kpi.not_reported')}</p>
-          )}
-          {stats.byDebt.map((c, i) => {
-            const debt = countyDebt(c);
-            const budget = countyBudget(c);
-            const topDebt = countyDebt(stats.byDebt[0]);
-            return (
-              <Link
-                key={c.id}
-                href={`/counties/${c.id}?tab=budget`}
-                className='flex items-center gap-2 hover:bg-white/40 dark:bg-surface-elevated -mx-1 px-1 py-0.5 rounded-lg transition-colors'>
-                <span className='text-xs font-bold text-gray-400 dark:text-neutral-muted/80 w-3'>
-                  {i + 1}
-                </span>
-                <div className='flex-1 min-w-0'>
-                  <div className='flex items-center justify-between'>
-                    <span className='text-xs font-semibold text-gray-800 dark:text-neutral-text truncate'>
-                      {c.name}
-                    </span>
-                    <CountyFindingSignal status={c.auditStatus} />
-                  </div>
-                  <div className='flex items-center gap-2 mt-0.5'>
-                    <span className='text-xs text-gray-600 dark:text-neutral-muted tabular-nums'>
-                      {fmtKESorDash(debt)}
-                    </span>
-                    <span className='text-xs text-gray-400 dark:text-neutral-muted/80 tabular-nums'>
-                      {fmtKESorDash(budget)}
-                    </span>
-                  </div>
-                  <div className='h-1 bg-gray-100 dark:bg-surface-elevated rounded-full mt-1 overflow-hidden'>
-                    <div
-                      className='h-full bg-red-400 rounded-full'
-                      style={{
-                        width:
-                          debt != null && topDebt != null && topDebt > 0
-                            ? `${Math.min((debt / topDebt) * 100, 100)}%`
-                            : '0%',
-                      }}
-                    />
-                  </div>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -1847,6 +1840,8 @@ export default function CountyExplorerPage() {
     [counties, selectedYear]
   );
   const readSpendingRate = useCallback((county: County) => spendingRates.get(county.id), [spendingRates]);
+  const reportedRates = Array.from(spendingRates.values()).filter(rate => rate != null);
+  const belowTarget = reportedRates.filter(rate => rate < COUNTY_SPENDING_TARGET).length;
 
   // Clicking the active column flips it; clicking any other takes it over at
   // that column's opening direction. Both come out of one pure updater, so it
@@ -2097,13 +2092,6 @@ export default function CountyExplorerPage() {
             </button>
           </div>
         </header>
-        <DataFreshnessBadge sources='COB' variant='banner' className={styles.freshness} />
-        <ConstitutionLinks articles={[203, 217, 218, 219]} />
-        <ModelledDataNote
-          className={styles.provenance}
-          budgetSource={filtered.map((c) => c.budgetSource)}
-        />
-        <KPICards counties={counties} />
         <FiltersSidebar
           counties={counties}
           fiscalYear={selectedYear}
@@ -2162,7 +2150,12 @@ export default function CountyExplorerPage() {
               </p>
             ) : !unpaidBills && hasAnnualSpendingTarget(selectedYear) && (
               <p className={styles.spendingPeriod}>
-                {t('counties.spending.target').replace('{target}', String(COUNTY_SPENDING_TARGET))}
+                {reportedRates.length > 0
+                  ? t('counties.spending.target_coverage')
+                    .replace('{below}', String(belowTarget))
+                    .replace('{reported}', String(reportedRates.length))
+                    .replace('{target}', String(COUNTY_SPENDING_TARGET))
+                  : t('counties.spending.unavailable')}
               </p>
             )}
           </div>}
@@ -2174,6 +2167,7 @@ export default function CountyExplorerPage() {
             ))}
           </div>
         </div>
+        <ModelledDataNote className={styles.provenance} budgetSource={filtered.map(c => c.budgetSource)} />
         <div hidden={!desktop && view !== 'list'}>
           <CountyRankingsTable
             counties={filtered}
@@ -2191,6 +2185,13 @@ export default function CountyExplorerPage() {
         </div>
         {!desktop && view === 'map' && renderCountyMap()}
         {!auditRecord && <CountyInsightsPanel counties={filtered} />}
+        <details className='audit-panel px-4 py-2'>
+          <summary className='min-h-11 cursor-pointer py-3 text-sm font-semibold'>
+            {t('counties.spending.more_context')}
+          </summary>
+          <KPICards counties={counties} reportedRates={reportedRates} />
+          <ConstitutionLinks articles={[203, 217, 218, 219]} />
+        </details>
         <DataFreshnessBadge sources={auditRecord ? 'OAG' : 'COB'} className={styles.sourceFooter} />
       </div>
     </div>
