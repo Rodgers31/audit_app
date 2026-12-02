@@ -39,6 +39,30 @@ test('a glossary reference opens its exact Constitution article', async ({ page 
     .getByRole('heading', { name: 'Public debt', exact: true })).toBeVisible();
 });
 
+test('a Constitution glossary phrase opens the shared definition and restores focus', async ({ page }) => {
+  await page.goto('/learn?article=214');
+  const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });
+  await reader.getByText('Official text', { exact: true }).click();
+  const term = reader.getByRole('button', { name: 'public debt', exact: true });
+  await term.press('Enter');
+  const sheet = page.getByRole('dialog', { name: 'National Debt' });
+  await expect(sheet.getByText('Money the state has borrowed and must pay back with interest.')).toBeVisible();
+  await expect(sheet.getByRole('link', { name: 'Open the glossary' })).toHaveAttribute('href', '/learn/glossary#term-debt');
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  await expect(term).toBeFocused();
+});
+
+test('Budget links the exact Constitution article and the reader links back', async ({ page }) => {
+  await page.goto('/budget');
+  const article = page.getByRole('link', { name: 'Article 201', exact: true });
+  await expect(article).toHaveAttribute('href', '/learn?article=201#constitution-book');
+  await article.click();
+  const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });
+  await expect(reader.getByRole('heading', { name: 'Principles of public finance', exact: true })).toBeVisible();
+  await expect(reader.getByRole('link', { name: 'Budget', exact: true })).toHaveAttribute('href', '/budget');
+});
+
 test('the Article 206 summary explains both the receipts exceptions and approvals', async ({ page }) => {
   await page.goto('/learn?article=206');
   const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });
@@ -51,9 +75,9 @@ async function quiz(page: Page) {
   await page.goto('/learn/quiz');
   const finance = page.getByRole('button', { name: /Public finance/i });
   // The shared browser fixture supplies qualified Approved fiscal measures.
-  await expect(finance).toContainText('7 questions');
+  await expect(finance).toContainText('11 questions');
   await finance.click();
-  await expect(page.getByRole('progressbar', { name: 'Quiz progress' })).toHaveAttribute('aria-valuetext', '1 of 7');
+  await expect(page.getByRole('progressbar', { name: 'Quiz progress' })).toHaveAttribute('aria-valuetext', '1 of 11');
 }
 
 test.describe('Learn Page', () => {
@@ -185,6 +209,71 @@ test.describe('Learn Page', () => {
     await expect(official).toBeChecked();
   });
 
+  test('saved Constitution articles persist locally and reopen across chapters', async ({ context, page }) => {
+    const secondTab = await context.newPage();
+    const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });
+    const save = reader.getByRole('button', { name: 'Save', exact: true });
+    const list = reader.locator('details').filter({ hasText: 'Your saved articles' });
+    await page.goto('/learn?article=229');
+    await expect(save).toHaveAttribute('aria-pressed', 'false');
+    await secondTab.goto('/learn?article=229');
+    const secondSave = secondTab.getByRole('button', { name: 'Save', exact: true });
+    await expect(secondSave).toHaveAttribute('aria-pressed', 'false');
+    await save.click();
+    await expect(save).toHaveAttribute('aria-pressed', 'true');
+    await expect(secondSave).toHaveAttribute('aria-pressed', 'true');
+
+    await page.goto('/learn?article=6');
+    await expect(save).toHaveAttribute('aria-pressed', 'false');
+    await list.locator('summary').click();
+    await expect(list).toHaveAttribute('open', '');
+    const article = list.getByRole('link', { name: /Art\. 229.*Auditor-General/ });
+    await expect(article).toHaveCount(1);
+    await article.press('Enter');
+    await expect(page).toHaveURL(/article=229$/);
+    await expect(reader.getByRole('heading', { name: 'Auditor-General', exact: true })).toBeFocused();
+    await page.reload();
+    await expect(save).toHaveAttribute('aria-pressed', 'true');
+    await save.click();
+    await expect(save).toHaveAttribute('aria-pressed', 'false');
+    await expect(secondSave).toHaveAttribute('aria-pressed', 'false');
+    await expect(list).toHaveCount(0);
+
+  });
+
+  test('a refused browser save reports failure without showing a saved article', async ({ page }) => {
+    await page.addInitScript(() => {
+      const setItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key: string, value: string) {
+        if (key === 'auditgava-constitution-saved-articles') throw new DOMException('Storage is full', 'QuotaExceededError');
+        setItem.call(this, key, value);
+      };
+    });
+    await page.goto('/learn?article=229');
+    const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });
+    const save = reader.getByRole('button', { name: 'Save', exact: true });
+    await save.click();
+    await expect(save).toHaveAttribute('aria-pressed', 'false');
+    await expect(reader.getByText('This browser could not update your saved articles.')).toBeVisible();
+    await expect(reader.getByText('Your saved articles', { exact: true })).toHaveCount(0);
+  });
+
+  test('article text size changes the prose and restores focus when dismissed', async ({ page }) => {
+    await page.goto('/learn?article=229');
+    const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });
+    const size = reader.getByRole('button', { name: 'Text size', exact: true });
+    const prose = reader.locator('article > p[lang="en"]');
+    await expect(prose).toHaveCSS('font-size', '15px');
+    await size.click();
+    const options = page.getByRole('dialog', { name: 'Text size' });
+    await expect(options.getByRole('radio', { name: 'Default' })).toBeChecked();
+    await options.getByRole('radio', { name: 'Larger' }).check();
+    await page.keyboard.press('Escape');
+    await expect(options).toHaveCount(0);
+    await expect(size).toBeFocused();
+    await expect(prose).toHaveCSS('font-size', '20px');
+  });
+
   test('mobile reader controls have names and the chapter drawer restores focus', async ({ browser }) => {
     const context = await browser.newContext({ hasTouch: true, viewport: { width: 360, height: 840 } });
     try {
@@ -220,7 +309,7 @@ test.describe('Learn Page', () => {
 test.describe('Interactive Glossary', () => {
   test('glossary terms are visible', async ({ page }) => {
     await glossary(page);
-    await expect(page.getByText('15 terms across 6 themes', { exact: true })).toBeVisible();
+    await expect(page.getByText('30 terms across 6 themes', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /^National Debt/ })).toBeVisible();
   });
   test('glossary term cards are clickable', async ({ page }) => {
@@ -236,7 +325,7 @@ test.describe('Interactive Glossary', () => {
     await page.getByRole('combobox', { name: 'Category' }).selectOption('accountability');
     await expect(page.getByRole('button', { name: /^Government Audit/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /^National Debt/ })).toHaveCount(0);
-    await expect(page.getByText('4 terms', { exact: true })).toBeVisible();
+    await expect(page.getByText('5 terms', { exact: true })).toBeVisible();
   });
   test('glossary search filters terms', async ({ page }) => {
     await glossary(page);
@@ -320,21 +409,21 @@ test.describe('Engagement Quiz', () => {
     await quiz(page);
     await page.getByRole('group', { name: 'Answers' }).getByRole('button').first().click();
     await page.getByRole('button', { name: /Next Question/i }).click();
-    await expect(page.getByRole('progressbar', { name: 'Quiz progress' })).toHaveAttribute('aria-valuetext', '2 of 7');
+    await expect(page.getByRole('progressbar', { name: 'Quiz progress' })).toHaveAttribute('aria-valuetext', '2 of 11');
   });
   test('quiz shows results after completion', async ({ page }) => {
     await quiz(page);
-    for (let n = 1; n <= 7; n++) {
-      await expect(page.getByRole('progressbar', { name: 'Quiz progress' })).toHaveAttribute('aria-valuetext', `${n} of 7`);
+    for (let n = 1; n <= 11; n++) {
+      await expect(page.getByRole('progressbar', { name: 'Quiz progress' })).toHaveAttribute('aria-valuetext', `${n} of 11`);
       await page.getByRole('group', { name: 'Answers' }).getByRole('button').first().click();
       await page.getByRole('button', { name: /Next Question|See Results/i }).click();
     }
     await expect(page.getByRole('heading', { name: 'Review Answers', exact: true })).toBeVisible();
-    const score = page.getByRole('heading', { name: /^\d of 7 correct$/ });
+    const score = page.getByRole('heading', { name: /^(?:[0-9]|1[01]) of 11 correct$/ });
     await expect(score).toBeFocused();
-    await expect(page.getByRole('region', { name: 'Review Answers' }).getByRole('listitem')).toHaveCount(7);
+    await expect(page.getByRole('region', { name: 'Review Answers' }).getByRole('listitem')).toHaveCount(11);
     await page.getByRole('button', { name: /Play Again/i }).click();
-    await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '1 of 7');
+    await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '1 of 11');
   });
 
   test('focus mode preserves keyboard play and restores the launcher on quit', async ({ page }) => {
@@ -387,7 +476,33 @@ test.describe('Engagement Quiz', () => {
     await expect(newTab).toHaveURL(/\/learn\?article=228$/);
     await expect(newTab.getByRole('heading', { name: 'Controller of Budget', exact: true })).toBeVisible();
     await newTab.close();
-    await expect(active.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '3 of 7');
+    await expect(active.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '3 of 11');
+  });
+
+  test('includes a new sourced question in a filtered category', async ({ page, context }) => {
+    await page.addInitScript(() => { Math.random = () => 0.5; });
+    await page.goto('/learn/quiz');
+    await page.getByRole('combobox', { name: 'Difficulty' }).selectOption('hard');
+    const finance = page.getByRole('button', { name: /Public finance/ });
+    await expect(finance).toContainText('2 questions');
+    await finance.click();
+
+    const active = page.getByRole('dialog');
+    await expect(active.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '1 of 2');
+    await active.getByRole('button', { name: 'The main fund for money the national government raises or receives' }).click();
+    await active.getByRole('button', { name: 'Next question' }).click();
+    await expect(active.getByRole('heading', { level: 1 })).toHaveText('What does a county government need before it can borrow?');
+    await active.getByRole('button', { name: 'Approval from the county assembly and a guarantee from the national government' }).click();
+    await expect(active.getByRole('heading', { name: 'Correct.' })).toBeFocused();
+    const citation = active.getByRole('link', { name: /Article 212/ });
+    await expect(citation).toHaveAttribute('href', '/learn?article=212');
+    const destination = context.waitForEvent('page');
+    await citation.click();
+    const article = await destination;
+    await expect(article.getByRole('heading', { name: 'Borrowing by counties', exact: true })).toBeVisible();
+    await article.close();
+    await active.getByRole('button', { name: 'See results' }).click();
+    await expect(page.getByRole('heading', { name: '2 of 2 correct' })).toBeFocused();
   });
 
   test('the mobile quiz keeps answers in reach and closes by touch', async ({ browser }, testInfo) => {
@@ -420,10 +535,11 @@ test.describe('Engagement Quiz', () => {
 
   test('Daily 3 keeps the result on this browser and exports only a score image', async ({ page }) => {
     await page.goto('/learn/quiz');
-    await expect(page.getByRole('button', { name: /Public finance/ })).toContainText('7 questions');
+    const finance = page.getByRole('button', { name: /Public finance/ });
+    await expect(finance).toContainText('11 questions');
     const difficulty = page.getByRole('combobox', { name: 'Difficulty' });
     await difficulty.selectOption('hard');
-    await expect(page.getByRole('button', { name: /Quick Play/ })).not.toContainText('10 questions');
+    await expect(finance).toContainText('2 questions');
     const daily = page.getByRole('button', { name: /Daily 3/ });
     await daily.press('Enter');
 

@@ -14,7 +14,7 @@
  */
 'use client';
 
-import { CONSTITUTION_META, loadChapter } from '@/data/constitution';
+import { CONSTITUTION_META, findChapterForArticle, loadChapter } from '@/data/constitution';
 import type { ConstitutionChapter } from '@/data/constitution/types';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { learnCopy } from '@/lib/i18n/messages/learn';
@@ -26,6 +26,7 @@ import ChapterSidebar from './ChapterSidebar';
 import ReaderSearch from './ReaderSearch';
 import type { ReferenceTarget } from './prose';
 import { DEFAULT_READER_LOCATION, pushArticleLocation, readArticleLocation } from './readerLocation';
+import { toggleSavedArticle, useSavedArticles } from './savedArticles';
 
 const READING_MODE_KEY = 'auditgava-constitution-reading-mode';
 
@@ -58,7 +59,8 @@ export default function ConstitutionBook({
   const searchPanelId = useId();
   const searchButton = useRef<HTMLButtonElement>(null);
   const articleTitle = useRef<HTMLHeadingElement>(null);
-  const pendingSearchFocus = useRef(false);
+  const pendingArticleFocus = useRef<number | null>(null);
+  const savedArticles = useSavedArticles();
   const [searchOpen, setSearchOpen] = useState(() => Boolean(seedQuery));
   const [searchSelection, setSearchSelection] = useState<{ article: number; query: string; terms?: string[] } | null>(null);
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
@@ -91,7 +93,7 @@ export default function ConstitutionBook({
     }
 
     function restoreArticle() {
-      pendingSearchFocus.current = false;
+      pendingArticleFocus.current = null;
       const location = readArticleLocation() ?? DEFAULT_READER_LOCATION;
       setActiveChapter(location.chapter);
       setActiveArticle(location.article);
@@ -204,18 +206,19 @@ export default function ConstitutionBook({
   );
 
   function selectSearchResult(chapterNumber: number, articleNumber: number, query: string, terms?: string[]) {
-    pendingSearchFocus.current = true;
+    pendingArticleFocus.current = articleNumber;
     setSearchSelection({ article: articleNumber, query, terms });
     setSearchOpen(false);
     selectArticle(chapterNumber, articleNumber);
   }
 
   useEffect(() => {
-    if (!pendingSearchFocus.current || !searchSelection) return;
-    if (activeArticle !== searchSelection.article) {
-      pendingSearchFocus.current = false;
-    } else if (currentArticle?.number === searchSelection.article) {
-      pendingSearchFocus.current = false;
+    const target = pendingArticleFocus.current;
+    if (target === null) return;
+    if (activeArticle !== target) {
+      pendingArticleFocus.current = null;
+    } else if (currentArticle?.number === target) {
+      pendingArticleFocus.current = null;
       articleTitle.current?.focus({ preventScroll: true });
       articleTitle.current?.scrollIntoView({ block: 'nearest' });
     }
@@ -352,6 +355,40 @@ export default function ConstitutionBook({
         }}
         onSelect={selectSearchResult}
       />
+      {savedArticles.length > 0 && (
+        <details className='border-b border-neutral-border px-4 sm:px-6'>
+          <summary className='min-h-11 cursor-pointer py-3 text-sm font-semibold text-neutral-text'>
+            {learnCopy(lang, 'savedArticles')}
+          </summary>
+          <ul className='mb-3 grid gap-1 sm:grid-cols-2'>
+            {savedArticles.map(articleNumber => {
+              const chapter = findChapterForArticle(articleNumber);
+              const title = chapter?.articleTitles.find(item => item.number === articleNumber)?.title;
+              if (!chapter || !title) return null;
+              return (
+                <li key={articleNumber}>
+                  <a
+                    className='inline-flex min-h-11 items-center rounded px-2 text-sm font-semibold text-gov-sage underline-offset-4 hover:underline'
+                    href={`?article=${articleNumber}`}
+                    onClick={event => {
+                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                      event.preventDefault();
+                      if (activeArticle === articleNumber) {
+                        articleTitle.current?.focus();
+                        return;
+                      }
+                      pendingArticleFocus.current = articleNumber;
+                      setSearchSelection(null);
+                      selectArticle(chapter.number, articleNumber);
+                    }}>
+                    {learnCopy(lang, 'article', { number: articleNumber })} · <span className='ml-1' lang='en'>{title}</span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </details>
+      )}
 
       {/* ── Body ── */}
       <div className='grid grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)]'>
@@ -409,6 +446,8 @@ export default function ConstitutionBook({
           {currentArticle ? (
             <ArticleViewer
               article={currentArticle}
+              saved={savedArticles.includes(currentArticle.number)}
+              onToggleSave={() => toggleSavedArticle(currentArticle.number)}
               titleRef={articleTitle}
               query={articleSearch?.query ?? seedQuery}
               queryTerms={articleSearch?.terms}

@@ -1,5 +1,7 @@
 'use client';
 
+import ConstitutionLinks from '@/components/learn/constitution/ConstitutionLinks';
+
 import MoneyFlowHero, { nationalSpendingSummary } from '@/components/transparency/MoneyFlowHero';
 import MoneyFlowSourceReconciliation from '@/components/transparency/MoneyFlowSourceReconciliation';
 import MoneyFlowPeriodPicker from '@/components/transparency/MoneyFlowPeriodPicker';
@@ -369,6 +371,7 @@ export default function TransparencyPage() {
 
   return (
     <PageShell title='Follow the Money' subtitle={nationalSpendingMessages.subtitle[lang]}>
+      <ConstitutionLinks articles={[203, 217, 218, 219]} />
       <MoneyFlowPeriodPicker
         years={pickerYears}
         selected={selectedYear}

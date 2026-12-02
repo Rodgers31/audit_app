@@ -1,5 +1,7 @@
 'use client';
 
+import ConstitutionLinks from '@/components/learn/constitution/ConstitutionLinks';
+
 import FigureEvidence from '@/components/evidence/FigureEvidence';
 import DataFreshnessBadge from '@/components/DataFreshnessBadge';
 import ModelledDataNote from '@/components/ModelledDataNote';
@@ -2079,6 +2081,7 @@ export default function CountyExplorerPage() {
           </div>
         </header>
         <DataFreshnessBadge sources='COB' variant='banner' className={styles.freshness} />
+        <ConstitutionLinks articles={[203, 217, 218, 219]} />
         <ModelledDataNote
           className={styles.provenance}
           budgetSource={filtered.map((c) => c.budgetSource)}
