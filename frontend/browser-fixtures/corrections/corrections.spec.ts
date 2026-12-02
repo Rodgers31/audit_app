@@ -178,6 +178,14 @@ test('project only a reviewed dated reply and correction after guarded moderatio
   }
 });
 
+test('the About contact section opens intake with the page prefilled', async ({ page }) => {
+  await bind(page);
+  await page.goto('/about');
+  const contact = page.getByRole('region', { name: 'Contact' });
+  await contact.getByRole('link', { name: 'Report an error or reply' }).click();
+  await expect(page.getByRole('textbox', { name: 'Page URL' })).toHaveValue('/about');
+});
+
 test('anonymous and non-admin visitors cannot mount the private queue', async ({ page, context }) => {
   let calls = 0;
   await bind(page);

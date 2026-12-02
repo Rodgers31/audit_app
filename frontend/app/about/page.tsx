@@ -1,5 +1,6 @@
 'use client';
 
+import CorrectionEntry from '@/components/corrections/CorrectionEntry';
 import { useDataFreshness } from '@/components/DataFreshnessBadge';
 import PageShell from '@/components/layout/PageShell';
 import { useLang } from '@/lib/i18n/LangProvider';
@@ -81,6 +82,7 @@ export default function AboutPage() {
             <h2 id='about-contact' className={HEADING}>{copy('contact')}</h2>
             <p className='mt-2 max-w-[70ch] text-sm leading-relaxed text-neutral-muted'>{copy('contactDetail')}</p>
             <a href={`mailto:${CONTACT_EMAIL}`} className={LINK}>{CONTACT_EMAIL}</a>
+            <CorrectionEntry path='/about' />
           </section>
 
           <nav aria-label={copy('policies')}>
