@@ -16,6 +16,21 @@ test('budget page filter toggles and chart renders', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'KES 180B approved for FY 2025/26' })).toBeVisible();
 });
 
+test('Budget sources uses the shared receipt sheet and restores keyboard focus', async ({ page }) => {
+  await page.goto('/budget');
+  const sources = page.getByRole('button', { name: 'Data & sources', exact: true });
+  await sources.press('Enter');
+  const sheet = page.getByRole('dialog', { name: 'Data & sources', exact: true });
+  await expect(sheet.getByRole('heading', { name: 'Revenue by Source' })).toBeVisible();
+  await expect(sheet.getByRole('link', { name: 'CoB Annual NG-BIRR Reports' })).toHaveAttribute('href',
+    'https://cob.go.ke/publications/annual-national-government-budget-implementation-review-reports/');
+  const target = await sources.boundingBox();
+  expect(target?.height).toBeGreaterThanOrEqual(44);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  await expect(sources).toBeFocused();
+});
+
 test.describe('Budget segmented flow', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 820 }, reducedMotion: 'reduce' });
 

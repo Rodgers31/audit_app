@@ -270,7 +270,7 @@ function HealthScoreModal({
 
   return (
     <div
-      className='fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'
+      className='fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50'
       onClick={onClose}>
       <motion.div
         ref={modalRef}
@@ -284,7 +284,7 @@ function HealthScoreModal({
         onClick={(e) => e.stopPropagation()}
         className='bg-white dark:bg-surface-base rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto'>
         {/* Header */}
-        <div className='bg-gradient-to-r from-gov-dark to-gov-forest px-6 py-5 rounded-t-2xl flex items-center justify-between'>
+        <div className='bg-gov-dark px-6 py-5 rounded-t flex items-center justify-between'>
           <div>
             <h2 id='county-health-modal-title' className='text-lg font-bold text-white'>{t('county.healthmodal.title')}</h2>
             <p className='text-sm text-white/70 mt-0.5'>

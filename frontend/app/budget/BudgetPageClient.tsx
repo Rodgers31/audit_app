@@ -24,6 +24,7 @@ import { toRawKES } from '@/lib/utils';
 import DataFreshnessBadge from '@/components/DataFreshnessBadge';
 import DataIntegrityBanner from '@/components/DataIntegrityBanner';
 import PageShell from '@/components/layout/PageShell';
+import InfoSheet from '@/components/ui/InfoSheet';
 import { PageSkeleton } from '@/components/ui/Skeleton';
 import PDFExportButton from '@/components/PDFExportButton';
 import BudgetFlowHero, {
@@ -40,104 +41,36 @@ import FiscalYearPicker from '@/components/budget/FiscalYearPicker';
 import RevenueMix from '@/components/budget/RevenueMix';
 import { useBudgetEnhanced, useBudgetOverview } from '@/lib/react-query';
 import { useFiscalSummary } from '@/lib/react-query/useFiscal';
-import { motion } from 'framer-motion';
-import { AlertTriangle, ExternalLink, Info, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLang } from '@/lib/i18n/LangProvider';
+import { AlertTriangle, ExternalLink, Info } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { DATA_SOURCES } from './dataSources';
 
-/* ═══════════════════════════════════════════════════════
-   Data sources panel (explanation modal)
-
-   DATA_SOURCES moved to ./dataSources so the standing credits can be pinned
-   by a test on their own — the page's provider tree needs Supabase at import
-   time, which put the only claims on this page beyond reach of one.
-   ═══════════════════════════════════════════════════════ */
-
-function DataSourcesModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const overlayRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [open, onClose]);
-
-  useEffect(() => {
-    if (open) document.body.style.overflow = 'hidden';
-    else document.body.style.overflow = '';
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [open]);
-
-  if (!open) return null;
+function BudgetSources() {
+  const { t } = useLang();
 
   return (
-    <div
-      ref={overlayRef}
-      className='fixed inset-0 z-[200] flex items-center justify-center p-4'
-      onClick={(e) => {
-        if (e.target === overlayRef.current) onClose();
-      }}>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className='absolute inset-0 bg-black/40 backdrop-blur-sm'
-      />
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 12 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ type: 'spring', duration: 0.4 }}
-        className='relative z-10 w-full max-w-lg max-h-[80vh] overflow-y-auto rounded-2xl bg-white dark:bg-surface-base shadow-2xl border border-gray-100 dark:border-neutral-border'>
-        <div className='sticky top-0 z-10 flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-neutral-border bg-white/95 backdrop-blur-sm rounded-t-2xl'>
-          <div>
-            <h3 className='text-lg font-bold text-gray-900 dark:text-neutral-text'>Data Sources</h3>
-            <p className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
-              Official resources used on this page
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className='p-1.5 rounded-lg hover:bg-gray-100 dark:bg-surface-elevated transition-colors text-gray-400 dark:text-neutral-muted/80 hover:text-gray-600 dark:text-neutral-muted'
-            aria-label='Close'>
-            <X size={18} />
-          </button>
-        </div>
-        <div className='px-6 py-4 space-y-5'>
-          {DATA_SOURCES.map((src) => (
-            <div key={src.section} className='group'>
-              <h4 className='text-sm font-semibold text-gray-800 dark:text-neutral-text mb-1'>{src.section}</h4>
-              <p className='text-xs text-gray-500 dark:text-neutral-muted/80 leading-relaxed mb-1.5'>
-                {src.description}
-              </p>
-              {src.methodology && (
-                <p className='text-xs text-gray-400 dark:text-neutral-muted/80 italic mb-1.5'>
-                  Methodology: {src.methodology}
-                </p>
-              )}
-              <div className='flex items-center gap-2 text-xs'>
-                <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gov-forest/10 text-gov-forest dark:text-emerald-100 font-medium'>
-                  {src.authority}
-                </span>
-                <a
-                  href={src.url}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  className='inline-flex items-center gap-1 text-gov-forest dark:text-emerald-100 hover:underline'>
-                  {src.urlLabel}
-                  <ExternalLink size={11} />
-                </a>
-              </div>
-              <div className='mt-3 border-b border-gray-100 dark:border-neutral-border group-last:border-0' />
-            </div>
-          ))}
-        </div>
-      </motion.div>
-    </div>
+    <InfoSheet title={t('shell.footer_sources')} trigger={props => (
+      <button {...props} type='button' className='audit-control gap-2 text-sm'>
+        <Info size={16} aria-hidden='true' />
+        {t('shell.footer_sources')}
+      </button>
+    )}>
+      <ul role='list' className='divide-y divide-neutral-border text-sm leading-relaxed' lang='en'>
+        {DATA_SOURCES.map(source => (
+          <li key={source.section} className='space-y-2 py-3 first:pt-0'>
+            <h3 className='text-base font-semibold'>{source.section}</h3>
+            <p className='font-semibold text-neutral-muted'>{source.authority}</p>
+            <p>{source.description}</p>
+            {source.methodology && <p>{source.methodology}</p>}
+            <a href={source.url} target='_blank' rel='noopener noreferrer' className='audit-receipt break-words'>
+              {source.urlLabel}
+              <ExternalLink size={14} aria-hidden='true' className='shrink-0' />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </InfoSheet>
   );
 }
 
@@ -163,8 +96,6 @@ export default function BudgetSpendingPage() {
   } = useFiscalSummary();
   const { data: enhanced } = useBudgetEnhanced();
 
-  const [sourcesOpen, setSourcesOpen] = useState(false);
-  const closeSourcesModal = useCallback(() => setSourcesOpen(false), []);
 
   const isLoading = loadingOverview || loadingFiscal;
   const isError = errorOverview || errorFiscal;
@@ -383,17 +314,9 @@ export default function BudgetSpendingPage() {
         />
       )}
 
-      <DataSourcesModal open={sourcesOpen} onClose={closeSourcesModal} />
-
       <div className='flex justify-end items-center gap-2 -mb-2'>
         <PDFExportButton compact documentTitle='Kenya Budget & Spending Report' />
-        <button
-          onClick={() => setSourcesOpen(true)}
-          className='inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-neutral-muted transition-colors hover:bg-gov-forest/5 hover:text-gov-forest dark:text-emerald-100'
-          title='View data sources'>
-          <Info size={14} aria-hidden='true' />
-          <span>Sources</span>
-        </button>
+        <BudgetSources />
       </div>
 
       {/* ─── Fiscal-year picker ─── */}

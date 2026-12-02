@@ -76,7 +76,7 @@ export default function BudgetSourceReconciliation({
   return (
     <section
       className='audit-panel overflow-hidden'>
-      <div className='border-b border-neutral-border/40 bg-gradient-to-r from-gov-sand/40 via-white to-transparent dark:from-surface-elevated/40 dark:via-surface-base/20 dark:to-transparent px-5 sm:px-7 py-4'>
+      <div className='border-b border-neutral-border bg-surface-elevated px-5 sm:px-7 py-4'>
         <div className='flex items-start gap-3'>
           <div className='rounded-lg bg-gov-forest/10 text-gov-forest dark:text-emerald-100 p-2 mt-0.5'>
             <GitCompareArrows size={18} />

@@ -97,11 +97,12 @@ test.describe('Map Accessibility', () => {
   test('map has proper ARIA labels', async ({ page }) => {
     await expect(page.locator('#home-map').getByRole('group')).toHaveAccessibleName(/Kenya|county|counties/i);
   });
-  test('map is keyboard navigable', async ({ page }) => {
+  test('map is keyboard navigable', async ({ page, browserName }) => {
+    const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
     const map = page.locator('#home-map');
     const paths = map.locator('path.rsm-geography');
     await map.getByRole('button', { name: 'Focus', exact: true }).focus();
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tab);
     await expect(paths.first()).toBeFocused();
     await expect(paths.first()).toHaveRole('button');
     await expect(paths.first()).toHaveAccessibleName('Baringo');
@@ -112,16 +113,16 @@ test.describe('Map Accessibility', () => {
     await expect(baringo).toBeFocused();
     const detail = baringo.getByRole('link', { name: 'View detailed analysis', exact: true });
     await expect(detail).toHaveAttribute('href', '/counties/030?from=home-map');
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tab);
     const close = baringo.getByRole('button', { name: 'Close Baringo tooltip', exact: true });
     await expect(close).toBeFocused();
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tab);
     await expect(detail).toBeFocused();
-    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press(`Shift+${tab}`);
     await page.keyboard.press('Enter');
     await expect(paths.first()).toBeFocused();
     await expect(baringo).toHaveCount(0);
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tab);
     await expect(paths.nth(1)).toBeFocused();
     await expect(paths.nth(1)).toHaveAccessibleName('Bomet');
     const scrollBefore = await page.evaluate(() => window.scrollY);
