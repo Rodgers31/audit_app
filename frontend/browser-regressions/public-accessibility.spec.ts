@@ -1,0 +1,75 @@
+import { expect, test } from '@playwright/test';
+import { source as axeSource } from 'axe-core';
+import lenderGroups from '../e2e/fixtures/debt_lender_groups.json';
+import nationalObservation from '../e2e/fixtures/debt_overview.json';
+import { waitForAppReady } from '../e2e/utils/selectors';
+
+test.describe('Public WCAG 2.1 AA checks', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  const routes = [
+    '/', '/budget', '/debt', '/counties', '/counties/nairobi',
+    '/counties/compare?ids=047,001', '/transparency', '/audits', '/sources',
+    '/accountability/unaccounted-funds', '/learn', '/about', '/privacy', '/terms', '/accessibility',
+  ];
+
+  for (const path of routes) {
+    for (const width of [360, 1440]) {
+      for (const colorScheme of ['light', 'dark'] as const) {
+        test(`${path} at ${width}px in ${colorScheme} mode has no detected accessibility violations`, async ({ page }) => {
+          await page.setViewportSize({ width, height: 820 });
+          await page.emulateMedia({ colorScheme });
+          if (path === '/debt') {
+            // The fixture deliberately withholds the server-side debt fetch.
+            // Exercise the charts as well as the shell in this contrast check.
+            await page.route('**/api/v1/debt/national', route => route.fulfill({
+              json: {
+                ...nationalObservation,
+                data: { ...nationalObservation.data, categories: lenderGroups },
+              },
+            }));
+          }
+          const response = await page.goto(path);
+          expect(response?.ok()).toBe(true);
+          expect(await page.locator('html').evaluate(html => html.classList.contains('dark'))).toBe(colorScheme === 'dark');
+          await waitForAppReady(page);
+          if (path === '/debt') {
+            await expect(page.getByTestId('national-debt-outstanding')).toHaveText('KES 12.00T');
+            await expect(page.getByRole('heading', { name: 'For every KES 100 collected' })).toBeVisible();
+            await expect(page.locator('[data-debt-donut]')).toBeVisible();
+          }
+          await page.evaluate(() => document.fonts.ready);
+          const documentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+          expect(documentWidth, `${path} must fit the viewport`).toBe(width);
+          if (width === 360) {
+            const smallText = await page.getByRole('main').locator('*').evaluateAll(elements =>
+              elements.flatMap(element => {
+                if (!element.getClientRects().length ||
+                    element.closest('.sr-only, [aria-hidden=true]') ||
+                    getComputedStyle(element).visibility !== 'visible' ||
+                    parseFloat(getComputedStyle(element).fontSize) >= 12) return [];
+                const text = Array.from(element.childNodes)
+                  .filter(child => child.nodeType === Node.TEXT_NODE)
+                  .map(child => child.textContent?.trim()).filter(Boolean).join(' ');
+                return text ? [text] : [];
+              }));
+            expect(smallText, 'visible content text must be at least 12px').toEqual([]);
+          }
+          await page.addScriptTag({ content: axeSource });
+
+          const violations = await page.evaluate(async () => {
+            const axe = (window as Window & { axe?: typeof import('axe-core') }).axe;
+            if (!axe) throw new Error('axe-core did not load');
+            const result = await axe.run(document, {
+              runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+            });
+            return result.violations.map(({ id, nodes }) => ({
+              id, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })),
+            }));
+          });
+          expect(violations).toEqual([]);
+        });
+      }
+    }
+  }
+});

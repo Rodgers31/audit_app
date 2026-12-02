@@ -411,7 +411,7 @@ export default function AccountabilityTab({ data: countyData }: { data: CountyCo
             <div key={m.label} className={`${styles.tabMetric} ${toneCls}`}>
               <div className='flex items-center gap-2 mb-1'>
                 <m.Icon size={14} />
-                <div className='text-[11px] uppercase tracking-widest font-semibold text-gray-400 dark:text-neutral-muted/80'>
+                <div className='text-xs uppercase tracking-widest font-semibold text-gray-400 dark:text-neutral-muted/80'>
                   {m.label}
                 </div>
               </div>
@@ -419,7 +419,7 @@ export default function AccountabilityTab({ data: countyData }: { data: CountyCo
                 {m.value}
               </div>
               {m.sub && (
-                <div className='text-[11px] text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
+                <div className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
                   {m.sub}
                 </div>
               )}
@@ -439,10 +439,10 @@ export default function AccountabilityTab({ data: countyData }: { data: CountyCo
             <table className='w-full border-collapse'>
               <thead>
                 <tr className='border-b border-gray-100 dark:border-neutral-border'>
-                  <th className='text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-neutral-muted/80 py-2 px-3'>
+                  <th className='text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-neutral-muted/80 py-2 px-3'>
                     {t('county.acct.table.year')}
                   </th>
-                  <th className='text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-neutral-muted/80 py-2 px-3'>
+                  <th className='text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-neutral-muted/80 py-2 px-3'>
                     {t('county.acct.table.opinion')}
                   </th>
                 </tr>
@@ -486,7 +486,7 @@ export default function AccountabilityTab({ data: countyData }: { data: CountyCo
         <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
           {/* vs Region */}
           <div className={styles.peerComparison}>
-            <div className='text-[11px] font-semibold text-gray-500 dark:text-neutral-muted/80 uppercase tracking-widest mb-3'>
+            <div className='text-xs font-semibold text-gray-500 dark:text-neutral-muted/80 uppercase tracking-widest mb-3'>
               {t('county.acct.peer.vs_region').replace(
                 '{region}',
                 peer.region
@@ -541,7 +541,7 @@ export default function AccountabilityTab({ data: countyData }: { data: CountyCo
 
           {/* vs Population Bracket */}
           <div className={styles.peerComparison}>
-            <div className='text-[11px] font-semibold text-gray-500 dark:text-neutral-muted/80 uppercase tracking-widest mb-3'>
+            <div className='text-xs font-semibold text-gray-500 dark:text-neutral-muted/80 uppercase tracking-widest mb-3'>
               {t('county.acct.peer.vs_bracket').replace(
                 '{bracket}',
                 peer.population_bracket || t('county.acct.peer.bracket_fallback')
@@ -588,7 +588,7 @@ export default function AccountabilityTab({ data: countyData }: { data: CountyCo
             </div>
           </div>
         </div>
-        <p className='text-[11px] text-gray-400 dark:text-neutral-muted/80 mt-3 italic'>
+        <p className='text-xs text-gray-400 dark:text-neutral-muted/80 mt-3 italic'>
           {t('county.acct.peer.footer_note')}
         </p>
       </div>

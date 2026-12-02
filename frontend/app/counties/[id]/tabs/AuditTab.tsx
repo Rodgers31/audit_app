@@ -86,7 +86,7 @@ export default function AuditTab({ data }: { data: CountyComprehensive }) {
           <div className='text-2xl font-bold text-gray-900 dark:text-neutral-text'>
             {ingested ? audit.findings_count : '—'}
           </div>
-          <div className='text-[11px] text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
+          <div className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
             {t('county.audit.kpi_total_findings')}
           </div>
         </div>
@@ -96,7 +96,7 @@ export default function AuditTab({ data }: { data: CountyComprehensive }) {
               ? fmtKES(audit.total_amount_involved)
               : '—'}
           </div>
-          <div className='text-[11px] text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
+          <div className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
             {t('county.audit.kpi_money_questioned')}
           </div>
           {(audit.period_labels?.length ?? 0) > 0 && (
@@ -117,7 +117,7 @@ export default function AuditTab({ data }: { data: CountyComprehensive }) {
               {ingested ? audit.by_severity.critical || 0 : '—'}
             </span>
           </div>
-          <div className='text-[11px] text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
+          <div className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
             {t('county.audit.kpi_critical_issues')}
           </div>
         </div>
@@ -125,7 +125,7 @@ export default function AuditTab({ data }: { data: CountyComprehensive }) {
           <div className='text-2xl font-bold text-green-700'>
             {statusCounts.size > 0 ? statusCounts.get('resolved') ?? 0 : '—'}
           </div>
-          <div className='text-[11px] text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
+          <div className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
             {t('county.audit.kpi_resolved')}
           </div>
         </div>

@@ -6,7 +6,6 @@
  * build can run in <10 s per page.
  */
 import { expect, test } from '@playwright/test';
-import { source as axeSource } from 'axe-core';
 import { waitForAppReady } from './utils/selectors';
 
 const PAGES = [
@@ -61,69 +60,54 @@ test.describe('A11y smoke', () => {
   }
 });
 
-test.describe('Public WCAG 2.1 AA checks', () => {
-  test.use({ reducedMotion: 'reduce' });
-
-  const routes = [
-    '/', '/budget', '/debt', '/counties', '/counties/nairobi',
-    '/counties/compare?ids=047,001', '/transparency', '/audits', '/sources',
-    '/accountability/unaccounted-funds', '/learn', '/about', '/privacy', '/terms', '/accessibility',
-  ];
-
-  for (const path of routes) {
-    for (const width of [360, 1440]) {
-      for (const colorScheme of ['light', 'dark'] as const) {
-        test(`${path} at ${width}px in ${colorScheme} mode has no detected accessibility violations`, async ({ page }) => {
-          await page.setViewportSize({ width, height: 820 });
-          await page.emulateMedia({ colorScheme });
-          const response = await page.goto(path);
-          expect(response?.ok()).toBe(true);
-          expect(await page.locator('html').evaluate(html => html.classList.contains('dark'))).toBe(colorScheme === 'dark');
-          await waitForAppReady(page);
-          await page.evaluate(() => document.fonts.ready);
-          await page.addScriptTag({ content: axeSource });
-
-          const violations = await page.evaluate(async () => {
-            const axe = (window as Window & { axe?: typeof import('axe-core') }).axe;
-            if (!axe) throw new Error('axe-core did not load');
-            const result = await axe.run(document, {
-              runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
-            });
-            return result.violations.map(({ id, nodes }) => ({
-              id, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })),
-            }));
-          });
-          expect(violations).toEqual([]);
-        });
-      }
-    }
-  }
-});
-
 test.describe('Source sheet focus on touch screens', () => {
   test.use({ viewport: { width: 390, height: 850 }, hasTouch: true, reducedMotion: 'reduce' });
 
-  test('returns focus to the tapped figure receipt after each way of closing the sheet', async ({ page }) => {
+  test.beforeEach(async ({ page }) => {
     await page.route('**/api/v1/debt/national', route => route.fulfill({
       json: { status: 'success', data: { total_outstanding: 12e12, gdp: 20e12, categories: {}, summary: {} } },
     }));
     await page.goto('/debt');
-    const opener = page.locator('[data-figure-evidence="debt register operands"]').getByRole('button');
-    const sheet = page.getByRole('dialog', { name: 'Where this figure comes from' });
-
-    for (const dismiss of [
-      () => sheet.getByRole('button', { name: 'Close', exact: true }).tap(),
-      () => page.keyboard.press('Escape'),
-      () => page.touchscreen.tap(4, 4),
-    ]) {
-      await opener.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-      await opener.tap();
-      await expect(sheet).toBeVisible();
-      await dismiss();
-      await expect(sheet).toBeHidden();
-      await expect(opener).toBeFocused();
-    }
   });
+
+  const openerCases = [
+    {
+      name: 'figure receipt',
+      trigger: '[data-figure-evidence="debt register operands"]',
+      buttonName: /debt register operands/i,
+      dialogName: /where this figure comes from/i,
+    },
+    {
+      name: 'glossary help button',
+      trigger: '#debt-to-gdp',
+      buttonName: /what is debt-to-gdp/i,
+      dialogName: /debt.to.gdp ratio/i,
+    },
+  ];
+
+  for (const { name, trigger, buttonName, dialogName } of openerCases) {
+    test(`returns focus to the tapped ${name} after closing its sheet`, async ({ page }) => {
+      const opener = page.locator(trigger).getByRole('button', { name: buttonName });
+      const sheet = page.getByRole('dialog', { name: dialogName });
+      const close = sheet.getByRole('button', { name: 'Close', exact: true });
+      await expect(opener).toHaveAttribute('aria-haspopup', 'dialog');
+      const box = (await opener.boundingBox())!;
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+      for (const dismiss of [
+        () => close.tap(),
+        () => page.keyboard.press('Escape'),
+        () => page.touchscreen.tap(4, 4),
+      ]) {
+        await opener.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+        await opener.tap();
+        await expect(sheet).toBeVisible();
+        await expect(close).toBeFocused();
+        await dismiss();
+        await expect(sheet).toBeHidden();
+        await expect(opener).toBeFocused();
+      }
+    });
+  }
 });
 
 test.describe('Keyboard navigation', () => {

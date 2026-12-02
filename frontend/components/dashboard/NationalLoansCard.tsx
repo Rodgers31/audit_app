@@ -109,7 +109,7 @@ export default function NationalLoansCard() {
               href={data.source_url}
               target='_blank'
               rel='noopener noreferrer'
-              className='flex items-center gap-1 text-[11px] text-neutral-muted hover:text-gov-forest dark:text-emerald-100 transition-colors mt-1'>
+              className='flex items-center gap-1 text-xs text-neutral-muted hover:text-gov-forest dark:text-emerald-100 transition-colors mt-1'>
               {t('home.loans.source_label')} <ExternalLink className='w-3 h-3' />
             </a>
           )}
@@ -122,7 +122,7 @@ export default function NationalLoansCard() {
           <div className='rounded-xl bg-gov-copper/[0.05] border border-neutral-border/30 px-4 py-3'>
             <div className='flex items-center gap-1.5 mb-1'>
               <Landmark className='w-3.5 h-3.5 text-gov-copper opacity-70' />
-              <span className='text-[11px] text-neutral-muted font-medium uppercase tracking-wider'>
+              <span className='text-xs text-neutral-muted font-medium uppercase tracking-wider'>
                 {t('home.loans.outstanding')}
               </span>
               <InfoTip term='outstanding' size={11} />
@@ -135,7 +135,7 @@ export default function NationalLoansCard() {
           <div className='rounded-xl bg-gov-gold/[0.06] border border-neutral-border/30 px-4 py-3'>
             <div className='flex items-center gap-1.5 mb-1'>
               <TrendingUp className='w-3.5 h-3.5 text-gov-gold opacity-70' />
-              <span className='text-[11px] text-neutral-muted font-medium uppercase tracking-wider'>
+              <span className='text-xs text-neutral-muted font-medium uppercase tracking-wider'>
                 {t('home.loans.annual_service')}
               </span>
             </div>
@@ -145,7 +145,7 @@ export default function NationalLoansCard() {
               data-testid='loans-annual-debt-service'>
               {service.value != null ? fmtKES(service.value) : '—'}
             </span>
-            <span className='block text-[10px] text-neutral-muted mt-1'>
+            <span className='block text-xs text-neutral-muted mt-1'>
               {service.period
                 ? `${service.period} · ${service.sourceTitle ?? 'interest + principal'}`
                 : 'Not published'}

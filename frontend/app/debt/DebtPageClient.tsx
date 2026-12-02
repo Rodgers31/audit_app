@@ -736,7 +736,7 @@ export default function NationalDebtPage() {
                         className='relative grid size-9 place-items-center overflow-hidden rounded-full border border-signal-alarm bg-surface-base text-xs font-semibold text-signal-alarm sm:size-10'>
                         <span>{i * 10 + 10}</span>
                         <span
-                          className='absolute inset-0 grid place-items-center bg-signal-alarm text-white'
+                          className='absolute inset-0 grid place-items-center bg-signal-alarm text-white dark:text-gov-dark'
                           style={{ clipPath: `inset(${100 - partial * 100}% 0 0 0)` }}>
                           {i * 10 + 10}
                         </span>

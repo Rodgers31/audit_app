@@ -35,7 +35,7 @@ export default function MoneyTraceRibbon() {
             Follow one public shilling from approval to audit
           </h2>
         </div>
-        <p className='font-mono text-[11px] uppercase tracking-[0.11em] text-gov-copper'>
+        <p className='font-mono text-xs uppercase tracking-[0.11em] text-gov-copper'>
           Trace the money · verify the source
         </p>
       </div>
@@ -59,7 +59,7 @@ export default function MoneyTraceRibbon() {
                 <Icon className='h-4 w-4 -rotate-45 text-gov-dark dark:text-white' aria-hidden='true' />
               </span>
               <div className='sm:pb-10'>
-                <p className='font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-gov-copper'>
+                <p className='font-mono text-xs font-semibold uppercase tracking-[0.12em] text-gov-copper'>
                   {String(index + 1).padStart(2, '0')} · {label}
                 </p>
                 <p className='mt-2 max-w-[25ch] text-xs leading-5 text-neutral-muted'>{detail}</p>

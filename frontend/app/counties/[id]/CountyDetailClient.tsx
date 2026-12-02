@@ -555,7 +555,7 @@ function SourcesFooter() {
 
   return (
     <div className={styles.sourceLinks}>
-      <span className='text-[11px] text-gray-400 dark:text-neutral-muted/80 uppercase tracking-wider font-semibold'>
+      <span className='text-xs text-gray-400 dark:text-neutral-muted/80 uppercase tracking-wider font-semibold'>
         {t('county.sources.prefix')}
       </span>
       {sources.map((s) => (
@@ -564,7 +564,7 @@ function SourcesFooter() {
           href={s.url}
           target='_blank'
           rel='noopener noreferrer'
-          className='inline-flex items-center gap-1 text-[11px] text-gov-forest dark:text-emerald-100 hover:underline'>
+          className='inline-flex items-center gap-1 text-xs text-gov-forest dark:text-emerald-100 hover:underline'>
           {t(s.labelKey)}
           <ExternalLink size={9} />
         </a>

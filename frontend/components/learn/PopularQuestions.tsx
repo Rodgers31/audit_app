@@ -56,7 +56,7 @@ export default function PopularQuestions({ onOpenArticle }: Props) {
             article behind it.
           </p>
         </div>
-        <span className='inline-flex shrink-0 items-center gap-1.5 rounded-full bg-gov-forest/10 px-3 py-1.5 text-[11.5px] font-semibold text-gov-forest dark:text-emerald-100'>
+        <span className='inline-flex shrink-0 items-center gap-1.5 rounded-full bg-gov-forest/10 px-3 py-1.5 text-xs font-semibold text-gov-forest dark:text-emerald-100'>
           <HelpCircle size={12} />
           {POPULAR_QUESTIONS.length} questions · linked to the law
         </span>
@@ -87,7 +87,7 @@ export default function PopularQuestions({ onOpenArticle }: Props) {
                   <Icon size={14} />
                 </span>
                 <span className='min-w-0 flex-1'>
-                  <span className='flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-gov-forest/70 dark:text-emerald-100/70'>
+                  <span className='flex flex-wrap items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-gov-forest/70 dark:text-emerald-100/70'>
                     <span>{q.category}</span>
                     {q.articleNumber && (
                       <>
@@ -127,7 +127,7 @@ export default function PopularQuestions({ onOpenArticle }: Props) {
                               <button
                                 type='button'
                                 onClick={() => onOpenArticle(q.articleNumber!)}
-                                className='inline-flex items-center gap-1.5 rounded-full bg-gov-forest px-3 py-1 text-[11.5px] font-semibold text-white transition-colors hover:bg-gov-dark'>
+                                className='inline-flex items-center gap-1.5 rounded-full bg-gov-forest px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-gov-dark'>
                                 <ScrollText size={11} />
                                 Read Article {q.articleNumber}
                               </button>
@@ -135,7 +135,7 @@ export default function PopularQuestions({ onOpenArticle }: Props) {
                             {q.learnMoreHref && (
                               <Link
                                 href={q.learnMoreHref}
-                                className='inline-flex items-center gap-1.5 rounded-full bg-gov-forest/10 px-3 py-1 text-[11.5px] font-semibold text-gov-forest dark:text-emerald-100 hover:bg-gov-forest/15'>
+                                className='inline-flex items-center gap-1.5 rounded-full bg-gov-forest/10 px-3 py-1 text-xs font-semibold text-gov-forest dark:text-emerald-100 hover:bg-gov-forest/15'>
                                 Learn more
                                 <ExternalLink size={11} />
                               </Link>

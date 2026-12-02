@@ -88,7 +88,7 @@ function SeverityDonut({ sev }: { sev: Record<string, number> }) {
       </svg>
       <div className='absolute inset-0 flex flex-col items-center justify-center'>
         <span className='text-2xl font-bold text-gov-dark dark:text-white tabular-nums leading-none'>{total}</span>
-        <span className='text-[11px] text-neutral-muted mt-0.5'>{t('home.audits.findings_label')}</span>
+        <span className='text-xs text-neutral-muted mt-0.5'>{t('home.audits.findings_label')}</span>
       </div>
     </div>
   );
@@ -229,7 +229,7 @@ export default function AuditReportsSection() {
           href='https://www.oagkenya.go.ke'
           target='_blank'
           rel='noopener noreferrer'
-          className='flex items-center gap-1 text-[11px] text-neutral-muted hover:text-gov-forest dark:text-emerald-100 transition-colors mt-1'>
+          className='inline-flex min-h-11 items-center gap-1 text-xs text-neutral-muted transition-colors hover:text-gov-forest dark:text-emerald-100'>
           OAG Kenya <ExternalLink className='w-3 h-3' />
         </a>
       </div>
@@ -288,13 +288,13 @@ export default function AuditReportsSection() {
               </ul>
             </>
           )}
-          <p className='text-[11px] text-neutral-muted mt-2 leading-relaxed'>
+          <p className='text-xs text-neutral-muted mt-2 leading-relaxed'>
             {t('home.audits.modified_coverage')
               .replace('{read}', String(headline.entities_opinion_read))
               .replace('{total}', String(headline.entities_with_findings))}
           </p>
           {withheldLines.map((line) => (
-            <p key={line} className='text-[11px] text-neutral-muted mt-1'>
+            <p key={line} className='text-xs text-neutral-muted mt-1'>
               {line}
             </p>
           ))}
@@ -313,7 +313,7 @@ export default function AuditReportsSection() {
             national accounts are clean.
           </p>
           {withheldLines.map((line) => (
-            <p key={line} className='text-[11px] text-neutral-muted mt-2'>
+            <p key={line} className='text-xs text-neutral-muted mt-2'>
               {line}
             </p>
           ))}
@@ -378,7 +378,7 @@ export default function AuditReportsSection() {
             }`}>
             <div className='flex items-center gap-1.5 mb-2'>
               <s.icon className={`w-3.5 h-3.5 ${s.accent} opacity-70`} />
-              <span className='text-[11px] text-neutral-muted font-medium uppercase tracking-wider'>
+              <span className='text-xs text-neutral-muted font-medium uppercase tracking-wider'>
                 {t(s.labelKey)}
               </span>
             </div>
@@ -387,7 +387,7 @@ export default function AuditReportsSection() {
             </span>
             {s.unit && ' '}
             {s.unit && (
-              <span className='text-[11px] text-neutral-muted'>
+              <span className='text-xs text-neutral-muted'>
                 {s.href ? (
                   <a href={s.href} target='_blank' rel='noopener noreferrer' className='hover:underline'>
                     {s.unit}
@@ -421,7 +421,7 @@ export default function AuditReportsSection() {
                 .replace('{n}', String(data.findings_with_amount))
                 .replace('{total}', String(data.total_findings))}
             </p>
-            <p className='mt-1 text-[11px] leading-relaxed text-neutral-muted'>
+            <p className='mt-1 text-xs leading-relaxed text-neutral-muted'>
               {t('home.audits.amount_partial_note')}
             </p>
           </div>
@@ -546,10 +546,10 @@ export default function AuditReportsSection() {
                         className='w-2.5 h-2.5 rounded-full'
                         style={{ backgroundColor: SEV_CFG[level].color }}
                       />
-                      <span className='text-[11px] text-neutral-muted'>
+                      <span className='text-xs text-neutral-muted'>
                         {t(SEV_CFG[level].labelKey)} ({sev[level] || 0})
                       </span>
-                      <span className='text-[11px] font-semibold text-gov-dark dark:text-white tabular-nums ml-auto'>
+                      <span className='text-xs font-semibold text-gov-dark dark:text-white tabular-nums ml-auto'>
                         {pct}%
                       </span>
                     </div>
@@ -565,7 +565,7 @@ export default function AuditReportsSection() {
             <div className='mt-4 rounded-xl bg-gov-gold/[0.07] dark:bg-gov-gold/[0.12] border border-gov-gold/15 dark:border-gov-gold/30 px-4 py-3 flex items-start gap-2.5'>
               <AlertTriangle className='w-4 h-4 text-gov-gold flex-shrink-0 mt-0.5' />
               <div className='min-w-0'>
-                <p className='text-[11px] font-bold uppercase tracking-wider text-gov-gold mb-1'>
+                <p className='text-xs font-bold uppercase tracking-wider text-gov-gold mb-1'>
                   {t('home.audits.emphasis')}
                 </p>
                 <p className='text-xs text-gov-dark/70 dark:text-white/70 leading-relaxed'>
@@ -607,7 +607,7 @@ export default function AuditReportsSection() {
                     <span className='text-xs text-gov-dark dark:text-white truncate'>{m.short}</span>
                   </div>
                   <span
-                    className='ml-2 flex-shrink-0 inline-flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-bold text-white tabular-nums'
+                    className='ml-2 flex-shrink-0 inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold text-white tabular-nums'
                     style={{
                       backgroundColor:
                         m.finding_count >= 3
@@ -639,7 +639,7 @@ export default function AuditReportsSection() {
 
           <Link
             href='/audits'
-            className='group mt-5 flex items-center justify-center gap-1.5 w-full rounded-lg bg-gov-forest text-white hover:bg-gov-forest/90 active:scale-[0.98] px-4 py-2.5 transition-all text-xs font-medium shadow-sm'>
+            className='group mt-5 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-gov-forest px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-gov-forest/90'>
             {t('home.audits.view_all_findings')}
             <ArrowRight className='w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform' />
           </Link>

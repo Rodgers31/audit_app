@@ -115,7 +115,7 @@ function DataSourcesModal({ open, onClose }: { open: boolean; onClose: () => voi
                 {src.description}
               </p>
               {src.methodology && (
-                <p className='text-[11px] text-gray-400 dark:text-neutral-muted/80 italic mb-1.5'>
+                <p className='text-xs text-gray-400 dark:text-neutral-muted/80 italic mb-1.5'>
                   Methodology: {src.methodology}
                 </p>
               )}
@@ -389,9 +389,9 @@ export default function BudgetSpendingPage() {
         <PDFExportButton compact documentTitle='Kenya Budget & Spending Report' />
         <button
           onClick={() => setSourcesOpen(true)}
-          className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-400 dark:text-neutral-muted/80 hover:text-gov-forest dark:text-emerald-100 hover:bg-gov-forest/5 rounded-lg transition-colors'
+          className='inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-neutral-muted transition-colors hover:bg-gov-forest/5 hover:text-gov-forest dark:text-emerald-100'
           title='View data sources'>
-          <Info size={14} />
+          <Info size={14} aria-hidden='true' />
           <span>Sources</span>
         </button>
       </div>

@@ -258,7 +258,7 @@ export default function MapTooltip({
               <h3 className='text-[16px] font-bold text-gov-dark dark:text-white truncate leading-tight'>
                 {county.name}
               </h3>
-              <p className='text-[11px] text-neutral-muted mt-0.5 truncate'>
+              <p className='text-xs text-neutral-muted mt-0.5 truncate'>
                 {[
                   fmtPopulation(county.population),
                   county.governor ? `Gov. ${county.governor.split(' ').slice(-1)[0]}` : null,
@@ -272,7 +272,7 @@ export default function MapTooltip({
             </div>
             <div className='flex max-w-[65%] items-center gap-1.5'>
               <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider ring-1 ${cfg.bg} ${cfg.text} ${cfg.ring}`}>
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ring-1 ${cfg.bg} ${cfg.text} ${cfg.ring}`}>
                 <span className={`w-1.5 h-1.5 shrink-0 rounded-full ${cfg.dot}`} />
                 {t(`home.map.legend.${status}`)}
               </span>
@@ -301,14 +301,14 @@ export default function MapTooltip({
             <div className='rounded-lg border border-neutral-border/40 bg-white/70 dark:bg-surface-elevated p-2.5'>
               <div className='flex items-center gap-1 mb-1.5'>
                 <Coins className='w-3 h-3 text-gov-forest/70 dark:text-emerald-100/70' />
-                <span className='text-[11px] font-medium text-neutral-muted'>Utilisation</span>
+                <span className='text-xs font-medium text-neutral-muted'>Utilisation</span>
               </div>
               <div className='flex items-baseline gap-1 mb-1.5'>
                 <span className='text-[15px] font-bold text-gov-dark dark:text-white tabular-nums leading-none'>
                   {utilization != null ? utilization.toFixed(0) : '—'}
                 </span>
                 {utilization != null && (
-                  <span className='text-[11px] font-medium text-neutral-muted'>%</span>
+                  <span className='text-xs font-medium text-neutral-muted'>%</span>
                 )}
               </div>
               <div className='w-full h-1 rounded-full bg-gray-200/70'>
@@ -325,17 +325,17 @@ export default function MapTooltip({
             <div className='rounded-lg border border-neutral-border/40 bg-white/70 dark:bg-surface-elevated p-2.5'>
               <div className='flex items-center gap-1 mb-1.5'>
                 <TrendingUp className='w-3 h-3 text-gov-gold/80' />
-                <span className='text-[11px] font-medium text-neutral-muted'>Debt Ratio</span>
+                <span className='text-xs font-medium text-neutral-muted'>Debt Ratio</span>
               </div>
               <div className='flex items-baseline gap-1 mb-0.5'>
                 <span className='text-[15px] font-bold text-gov-dark dark:text-white tabular-nums leading-none'>
                   {debtRatio != null ? debtRatio.toFixed(1) : '—'}
                 </span>
                 {debtRatio != null && (
-                  <span className='text-[11px] font-medium text-neutral-muted'>%</span>
+                  <span className='text-xs font-medium text-neutral-muted'>%</span>
                 )}
               </div>
-              <div className='text-[11px] text-neutral-muted truncate'>
+              <div className='text-xs text-neutral-muted truncate'>
                 {county.debt != null ? fmtKES(county.debt) : 'Not reported'}
               </div>
             </div>
@@ -384,7 +384,7 @@ export default function MapTooltip({
           <Link
             href={`/counties/${county.id}?from=home-map`}
             onClick={(e) => e.stopPropagation()}
-            className='mt-3 flex items-center justify-center gap-1.5 rounded-lg bg-gov-forest/[0.06] hover:bg-gov-forest hover:text-white px-3 py-2 text-[11px] font-semibold text-gov-forest dark:text-emerald-100 transition-colors group/cta'>
+            className='mt-3 flex items-center justify-center gap-1.5 rounded-lg bg-gov-forest/[0.06] hover:bg-gov-forest hover:text-white px-3 py-2 text-xs font-semibold text-gov-forest dark:text-emerald-100 transition-colors group/cta'>
             View detailed analysis
             <ArrowRight className='w-3 h-3 transition-transform group-hover/cta:translate-x-0.5' />
           </Link>
@@ -422,9 +422,9 @@ function AlertRow({
       className={`flex items-center justify-between rounded-md px-2 py-1.5 border ${t.bg} ${t.border}`}>
       <div className='flex items-center gap-1.5'>
         {icon}
-        <span className='text-[11px] font-medium text-gray-700 dark:text-neutral-muted'>{label}</span>
+        <span className='text-xs font-medium text-gray-700 dark:text-neutral-muted'>{label}</span>
       </div>
-      <span className={`text-[11px] font-bold tabular-nums ${t.value}`}>{value}</span>
+      <span className={`text-xs font-bold tabular-nums ${t.value}`}>{value}</span>
     </div>
   );
 }

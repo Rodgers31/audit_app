@@ -103,7 +103,7 @@ export default function ExecutionAuditLens({ rows, fiscalYear, source, coverage,
     <section className='min-w-0 sm:rounded-2xl sm:border sm:border-neutral-border/40 sm:bg-surface-base sm:p-7 sm:shadow-surface'>
       <div className='flex items-start justify-between gap-4 flex-wrap mb-5'>
         <div>
-          <div className='text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-muted'>
+          <div className='text-xs font-semibold uppercase tracking-[0.18em] text-neutral-muted'>
             The audit lens · execution{fiscalYear ? ` · ${fiscalYear}` : ''}
           </div>
           <h3 className='font-display text-xl sm:text-[22px] text-gov-dark dark:text-white leading-tight mt-0.5'>
@@ -111,7 +111,7 @@ export default function ExecutionAuditLens({ rows, fiscalYear, source, coverage,
           </h3>
           <p className='text-[12.5px] text-neutral-muted mt-1 max-w-2xl'>{t('budget.execution.unspent_explanation')}</p>
           {fiscalYear && (
-            <p className='text-[11px] text-neutral-muted mt-1.5 font-medium'>
+            <p className='text-xs text-neutral-muted mt-1.5 font-medium'>
               Actual expenditure against revised gross estimates for the whole of {fiscalYear} —
               the latest full-year report from the Controller of Budget — and may lag the fiscal
               year selected above.
@@ -120,7 +120,7 @@ export default function ExecutionAuditLens({ rows, fiscalYear, source, coverage,
           {/* What the rows cover and what they leave out. Stated, because a
               total over ministries alone reads as the whole budget otherwise. */}
           {(coverage || excludes) && (
-            <p className='text-[11px] text-neutral-muted mt-1 max-w-2xl' data-testid='execution-coverage'>
+            <p className='text-xs text-neutral-muted mt-1 max-w-2xl' data-testid='execution-coverage'>
               {coverage?.sectors_reported != null && coverage?.sectors_expected != null && (
                 <>
                   Ministerial spending, {coverage.sectors_reported} of {coverage.sectors_expected}{' '}
@@ -149,13 +149,13 @@ export default function ExecutionAuditLens({ rows, fiscalYear, source, coverage,
           )}
         </div>
         <div className='rounded-lg border border-neutral-border bg-surface-elevated px-4 py-2 text-right'>
-          <div className='text-[11px] uppercase tracking-wider font-semibold text-neutral-muted'>
+          <div className='text-xs uppercase tracking-wider font-semibold text-neutral-muted'>
             {t(totals.unspent < 0 ? 'budget.execution.total_above' : 'budget.execution.total_unspent')}
           </div>
           <div className={`font-display text-xl leading-tight tabular-nums ${totals.unspent > 0 ? 'text-signal-caution' : 'text-neutral-text'}`}>
             {fmtKES(Math.abs(totals.unspent))}
           </div>
-          <div className='text-[11px] text-neutral-muted leading-tight tabular-nums'>
+          <div className='text-xs text-neutral-muted leading-tight tabular-nums'>
             across {sorted.length} sectors · {totals.rate.toFixed(1)}% overall execution
           </div>
         </div>

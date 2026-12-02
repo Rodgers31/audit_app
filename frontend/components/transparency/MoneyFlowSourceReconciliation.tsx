@@ -84,17 +84,17 @@ export default function MoneyFlowSourceReconciliation({ fiscalYear, budgetSource
             className='px-5 sm:px-7 py-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4'>
             <div className='flex-1 min-w-0'>
               <div className='flex items-center gap-2 flex-wrap'>
-                <span className='text-[11px] uppercase tracking-wider font-semibold text-gov-forest dark:text-emerald-100'>
+                <span className='text-xs uppercase tracking-wider font-semibold text-gov-forest dark:text-emerald-100'>
                   {entry.publisher}
                 </span>
-                <span className='text-[11px] font-medium text-neutral-muted'>
+                <span className='text-xs font-medium text-neutral-muted'>
                   {entry.documentURL ? 'Source link supplied' : 'Source document not linked'}
                 </span>
               </div>
               <div className='text-[13px] text-gov-dark dark:text-white mt-0.5 leading-snug'>
                 {entry.title}
               </div>
-              <div className='text-[11px] text-neutral-muted mt-0.5'>
+              <div className='text-xs text-neutral-muted mt-0.5'>
                 Feeds: {entry.stage} · {entry.hasAmount ? 'Amount available' : 'Amount unavailable'}
               </div>
             </div>

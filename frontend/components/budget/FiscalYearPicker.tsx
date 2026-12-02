@@ -41,10 +41,10 @@ export default function FiscalYearPicker({ years, selected, onSelect }: Props) {
           <CalendarRange size={16} />
         </div>
         <div className='hidden sm:block'>
-          <div className='text-[11px] uppercase tracking-wider font-semibold text-gov-forest/80 dark:text-emerald-100/80'>
+          <div className='text-xs uppercase tracking-wider font-semibold text-gov-forest/80 dark:text-emerald-100/80'>
             Fiscal year
           </div>
-          <div className='text-[11px] text-neutral-muted leading-tight'>
+          <div className='text-xs text-neutral-muted leading-tight'>
             Pick a year to drive the whole page
           </div>
         </div>
@@ -61,7 +61,7 @@ export default function FiscalYearPicker({ years, selected, onSelect }: Props) {
               disabled={!hydrated}
               onClick={() => onSelect(y.fiscal_year)}
               aria-pressed={isActive}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[12px] font-semibold transition-all tabular-nums ${
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-semibold tabular-nums transition-colors ${
                 isActive
                   ? 'bg-gov-forest text-white border-gov-forest shadow-sm'
                   : 'bg-white dark:bg-surface-base text-gov-dark dark:text-white border-neutral-border/50 hover:border-gov-forest/40 hover:bg-gov-forest/5'
@@ -75,7 +75,7 @@ export default function FiscalYearPicker({ years, selected, onSelect }: Props) {
               FY{y.fiscal_year.replace(/^FY\s*/i, '')}
               {isCurrent && (
                 <span
-                  className={`hidden sm:inline text-[11px] uppercase tracking-wider font-medium ${
+                  className={`hidden sm:inline text-xs uppercase tracking-wider font-medium ${
                     isActive ? 'text-white/80' : 'text-gov-forest/80 dark:text-emerald-100/80'
                   }`}>
                   current
