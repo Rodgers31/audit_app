@@ -7,6 +7,7 @@ test.beforeEach(async ({ page }) => {
   await waitForAppReady(page);
   await page.locator('#home-map').scrollIntoViewIfNeeded();
   await expect(page.locator('#home-map path.rsm-geography')).toHaveCount(47);
+  await expect(page.locator('#home-map').getByRole('button', { name: 'Baringo', exact: true })).toBeVisible();
 });
 
 test.describe('Interactive Kenya Map', () => {
