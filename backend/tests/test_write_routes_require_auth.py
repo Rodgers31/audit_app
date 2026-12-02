@@ -119,13 +119,16 @@ PROVIDER_SIGNED_WRITE_ROUTES = {
     ),
 }
 
-# A top-level OAuth launch uses an administrator-created one-use capability,
-# not a browser bearer relay. Only this exact mounted route has that contract.
+# These exact write routes authenticate with purpose-bound capabilities.
 CAPABILITY_WRITE_ROUTES = {
     ("POST", "/api/v1/social/oauth/meta/launch"): (
         "An authenticated administrator creates the flow; launch requires its "
         "one-use capability, exact origin/target and bounded form input. "
         "It sets only browser binding; completion still verifies the initiating session."
+    ),
+    ("POST", "/api/v1/newsletter/confirm"): (
+        "Confirms only the address attached to a live, purpose-bound email token. "
+        "The mounted consent tests verify delivery, rejected tokens, and idempotent replay."
     ),
 }
 
