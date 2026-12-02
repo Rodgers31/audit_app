@@ -1,8 +1,10 @@
 'use client';
 
 import { useLang } from '@/lib/i18n/LangProvider';
+import FigureShareAction, { type ShareableObservation } from '@/components/sharing/FigureShareAction';
 import type { TranslationKey } from '@/lib/i18n/messages';
 import type { Qualifications } from '@/lib/evidence/qualification';
+import type { PublicFigureShareInput } from '@/lib/sharing/figureShare';
 import { ChevronDown } from 'lucide-react';
 import { useId, useState } from 'react';
 
@@ -15,11 +17,12 @@ export interface ChartEntry {
   modelled: boolean;
   qualifications?: Qualifications;
   stockMonth?: string | null;
+  stockShare?: PublicFigureShareInput | null;
   gdpYear?: number;
 }
 
 type PlotKey = 'total' | 'gdpRatio';
-type PlotRow = Pick<ChartEntry, 'year' | 'total' | 'gdpRatio' | 'domestic' | 'external' | 'stockMonth' | 'gdpYear'>;
+type PlotRow = Pick<ChartEntry, 'year' | 'total' | 'gdpRatio' | 'domestic' | 'external' | 'stockMonth' | 'stockShare' | 'gdpYear'>;
 type Format = (value: number) => string;
 
 function reportedAmount(row: ChartEntry, field: 'total' | 'external' | 'domestic') {
@@ -30,8 +33,14 @@ function reportedAmount(row: ChartEntry, field: 'total' | 'external' | 'domestic
 }
 
 function timelineYears(data: ChartEntry[]): PlotRow[] {
-  const byYear = new Map(data.filter(row => /^\d{4}$/.test(row.year) && Number(row.year) >= 1900 &&
-    Number(row.year) <= new Date().getUTCFullYear()).map(row => [Number(row.year), row]));
+  const byYear = new Map<number, ChartEntry>();
+  const duplicates = new Set<number>();
+  for (const row of data) {
+    const year = Number(row.year);
+    if (!/^\d{4}$/.test(row.year) || year < 1900 || year > new Date().getUTCFullYear()) continue;
+    if (byYear.has(year)) duplicates.add(year);
+    byYear.set(year, row);
+  }
   const years = Array.from(byYear.keys()).sort((a, b) => a - b);
   if (years.length === 0) return [];
   return Array.from({ length: years[years.length - 1] - years[0] + 1 }, (_, index) => {
@@ -42,6 +51,7 @@ function timelineYears(data: ChartEntry[]): PlotRow[] {
       year: String(year), total,
       gdpRatio: row?.gdpRatio ?? null,
       stockMonth: total != null ? row?.stockMonth : undefined,
+      stockShare: total != null && !row?.modelled && !duplicates.has(year) ? row?.stockShare : null,
       gdpYear: row?.gdpYear,
       external: row ? reportedAmount(row, 'external') : null,
       domestic: row ? reportedAmount(row, 'domestic') : null,
@@ -77,9 +87,10 @@ function yearX(index: number, length: number) {
   return length === 1 ? 50 : edges + (100 - 2 * edges) * index / (length - 1);
 }
 
-function TimelinePlot({ rows, metric, selected, select, title, empty, format, axisFormat }: {
+function TimelinePlot({ rows, metric, selected, select, title, empty, format, axisFormat, sharing }: {
   rows: PlotRow[]; metric: PlotKey; selected: number; select: (year: string) => void;
   title: TranslationKey; empty: TranslationKey; format: Format; axisFormat: Format;
+  sharing?: readonly ShareableObservation[];
 }) {
   const { t } = useLang();
   const heading = useId();
@@ -142,6 +153,7 @@ function TimelinePlot({ rows, metric, selected, select, title, empty, format, ax
               style={{ left: `${yearX(index, rows.length)}%` }}>{rows[index].year}</span>)}
           </div>
         </div>
+        {sharing && <FigureShareAction label={t(title)} observations={sharing} />}
       </>}
     </figure>
   );
@@ -156,6 +168,8 @@ export default function NationalDebtChart({ data }: { data: ChartEntry[] }) {
   const selected = rows.findIndex(row => row.year === year);
   const selection = selected < 0 ? rows.length - 1 : selected;
   const row = rows[selection];
+  const stockObservations = (selected < 0 ? [...rows].reverse() : [row])
+    .flatMap(({ year, stockShare }) => stockShare ? [{ id: year, figure: stockShare }] : []);
   const numbers = new Intl.NumberFormat(lang === 'sw' ? 'sw-KE' : 'en-KE', { maximumFractionDigits: 2 });
   const ratio: Format = value => `${numbers.format(value)}%`;
   const axisMoney: Format = value => value >= 1000 ? `${numbers.format(value / 1000)}T` : `${numbers.format(value)}B`;
@@ -171,7 +185,7 @@ export default function NationalDebtChart({ data }: { data: ChartEntry[] }) {
   return (
     <div className='min-w-0 space-y-4' data-home-debt-charts>
       <TimelinePlot rows={rows} metric='total' selected={selection} select={selectYear}
-        title='home.debt.chart_nominal' empty='home.debt.chart_no_nominal' format={money} axisFormat={axisMoney} />
+        title='home.debt.chart_nominal' empty='home.debt.chart_no_nominal' format={money} axisFormat={axisMoney} sharing={stockObservations} />
       <TimelinePlot rows={rows} metric='gdpRatio' selected={selection} select={selectYear}
         title='home.debt.chart_gdp' empty='home.debt.chart_no_ratio' format={ratio} axisFormat={ratio} />
       <div className='flex flex-wrap items-center gap-2'>

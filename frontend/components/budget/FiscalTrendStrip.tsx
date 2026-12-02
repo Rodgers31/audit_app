@@ -5,7 +5,7 @@ import FigureShareAction from '@/components/sharing/FigureShareAction';
 import InfoSheet from '@/components/ui/InfoSheet';
 import ResponsiveTable from '@/components/ui/ResponsiveTable';
 import { useLang } from '@/lib/i18n/LangProvider';
-import { pdfShareSource } from '@/lib/sharing/shareQualifiedFigure';
+import { fiscalPdfShareSource } from '@/lib/sharing/fiscalPdfShareSource';
 import {
   comparableHistory, HISTORY_MEASURES, historyChange, historyPeriods, observeHistory,
   type FiscalHistoryRow, type HistoryCode, type HistoryObservation,
@@ -97,18 +97,13 @@ export default function FiscalTrendStrip({ history }: { history: FiscalHistoryRo
   const formatAmount = (value: number) => value >= 1000 ? `${trillions.format(value / 1000)}T` : `${billions.format(value)}B`;
 
   function sharePoint(name: string, { year, proof, code }: HistoryObservation) {
-    if (!proof || !code || typeof proof.source.publisher !== 'string' || !proof.source.publisher.trim()) return null;
-    // Use an explicitly identified physical PDF page. A printed-only page
-    // number can differ from the page in the PDF.
-    const page = typeof proof.source.page === 'string'
-      ? Number(/\bPDF p\.\s*([1-9]\d*)$/i.exec(proof.source.page.trim())?.[1])
-      : NaN;
-    if (!Number.isSafeInteger(page)) return null;
+    const source = fiscalPdfShareSource(proof?.source, lang);
+    if (!proof || !code || !source) return null;
     return {
       visibility: 'public' as const,
       metric: `Kenya · ${name} · ${t(`budget.history.${code}`)}`,
       value: `KES ${exactKes.format(proof.value_kes)}`,
-      source: { publisher: proof.source.publisher, period: `FY ${year}`, ...pdfShareSource(proof.source.url, page, lang) },
+      source: { ...source, period: `FY ${year}` },
     };
   }
 

@@ -8,11 +8,11 @@ import { evidenceUrl, qualificationMessageKey } from '@/lib/evidence/qualificati
 import { useLang } from '@/lib/i18n/LangProvider';
 import { HOME_DEBT_SUMMARY } from '@/lib/i18n/messages/homeDebtSummary';
 import { useDebtTimeline, useNationalDebtOverview } from '@/lib/react-query/useDebt';
-import { pdfShareSource, shareQualifiedFigure } from '@/lib/sharing/shareQualifiedFigure';
+import { pdfShareSource } from '@/lib/sharing/shareQualifiedFigure';
 import { fmtBillionKES } from '@/lib/utils';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { homeDebtSummary } from './homeDebtFacts';
+import { homeDebtSummary, shareTimelineStock } from './homeDebtFacts';
 
 const WEO_SERIES = 'https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO/KEN';
 const CBK = 'Central Bank of Kenya';
@@ -72,10 +72,7 @@ export default function HomeDebtSummary() {
   const dsaValue = rating === 'high' ? copy('riskHigh') : rating === 'moderate' ? copy('riskModerate')
     : rating === 'low' ? copy('riskLow') : rating === 'in debt distress' ? copy('distressed')
       : dsa?.overall_risk_of_debt_distress ?? null;
-  const stockShare = register == null && stock && latest ? shareQualifiedFigure(latest.qualifications?.total, {
-    measure: 'total', entity_id: null, geography: 'KEN', period: String(latest.year),
-    unit: latest.unit ?? 'billion_KES', basis: 'actual',
-  }, { metric: `Kenya · ${copy('stock')}`, value: `KES ${number.format(stock.value)}`, period: month(stock.month) }, lang) : null;
+  const stockShare = register == null ? shareTimelineStock(latest, `Kenya · ${copy('stock')}`, lang) : null;
 
   return (
     <section aria-label={copy('heading')} data-home-debt-summary

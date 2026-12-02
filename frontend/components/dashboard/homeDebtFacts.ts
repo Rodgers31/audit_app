@@ -1,8 +1,10 @@
 import type { DebtTimelineEntry } from '@/lib/api/debt';
 import { dsaHref, readDsaRating } from '@/lib/debt/dsaRating';
 import { publishedHeadlineRatio, publishedTimelineRatio } from '@/lib/debt/qualification';
-import { registerEvidence, type RegisterCategories } from '@/lib/debt/registerScope';
+import { registerDateLabel, registerEvidence, type RegisterCategories } from '@/lib/debt/registerScope';
 import { evidenceUrl, type QualificationRows } from '@/lib/evidence/qualification';
+import type { Lang } from '@/lib/i18n/messages';
+import { shareQualifiedFigure } from '@/lib/sharing/shareQualifiedFigure';
 import { toRawKES } from '@/lib/utils';
 
 type DebtOverview = {
@@ -63,6 +65,20 @@ function timelineStock(row: DebtTimelineEntry | null | undefined) {
     return null;
   }
   return { value, href: url.href, month, table: typeof locator?.table === 'string' ? locator.table : null };
+}
+
+export function shareTimelineStock(row: DebtTimelineEntry | undefined, metric: string, lang: Lang) {
+  const stock = timelineStock(row);
+  const proof = row?.qualifications?.total;
+  if (!row || !stock || proof?.publisher !== 'Central Bank of Kenya') return null;
+  return shareQualifiedFigure(proof, {
+    measure: 'total', entity_id: null, geography: 'KEN', period: String(row.year),
+    unit: row.unit ?? 'billion_KES', basis: 'actual',
+  }, {
+    metric,
+    value: `KES ${stock.value.toLocaleString(lang === 'sw' ? 'sw-KE' : 'en-KE', { maximumFractionDigits: 20 })}`,
+    period: registerDateLabel(stock.month, lang),
+  }, lang);
 }
 
 export function homeDebtSummary(overview: (DebtOverview & { data?: DebtOverview }) | null | undefined, latest: DebtTimelineEntry | null | undefined) {
