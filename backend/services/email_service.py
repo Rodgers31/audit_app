@@ -184,6 +184,24 @@ def _send_message(message) -> None:
         server.send_message(message)
 
 
+def send_transactional_email(email: str, subject: str, body: str) -> bool:
+    """Send a plain-text message. False means SMTP acceptance was not confirmed."""
+    if not _smtp_configured():
+        return False
+    try:
+        message = MIMEText(body, "plain", "utf-8")
+        message["Subject"] = subject
+        message["From"] = settings.SMTP_FROM or settings.SMTP_USER
+        message["To"] = email
+        message["Date"] = formatdate(localtime=True)
+        _send_message(message)
+    except Exception:
+        # SMTP errors may quote the address, message or link.
+        logger.warning("Transactional email acceptance was not confirmed")
+        return False
+    return True
+
+
 def send_unsubscribe_link_email(email: str) -> bool:
     """Send only the requested link. Delivery results stay private."""
     if not unsubscribe_email_ready():
