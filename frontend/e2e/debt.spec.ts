@@ -33,11 +33,19 @@ test('the first client frame shows the sourced national debt total', async ({ pa
   await page.goto('/debt');
   const expected = `KES ${(nationalObservation.data.total_outstanding / 1e12).toFixed(2)}T`;
   await expect(page.getByTestId('national-debt-outstanding')).toHaveText(expected);
-  await expect(page.getByText('Balance date unavailable', { exact: true })).toBeVisible();
+  await expect(page.getByText('Balance date unavailable', { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(page.getByText('Live national debt counter', { exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => window.debtHeadlineFrames)).toEqual([
     { amount: expected, visible: true },
   ]);
+
+  const receipt = page.getByRole('button', { name: /source.*owed by the national government/i });
+  await receipt.press('Enter');
+  const sheet = page.getByRole('dialog', { name: 'Owed by the national government' });
+  await expect(sheet).toContainText(`KES ${nationalObservation.data.total_outstanding.toLocaleString('en-KE')}`);
+  await expect(sheet).toContainText('Balance date unavailable');
+  await page.keyboard.press('Escape');
+  await expect(receipt).toBeFocused();
 });
 
 test('a missing outstanding balance does not become the principal or a guessed date', async ({ page }) => {
@@ -75,12 +83,12 @@ test('shows the common reporting date only when every outstanding row supports i
     },
   } }));
   await page.goto('/debt');
-  await expect(page.getByText('Reporting date 30 June 2026', { exact: true })).toBeVisible();
+  await expect(page.getByText('Reporting date 30 June 2026', { exact: true }).filter({ visible: true })).toBeVisible();
 
   secondPeriod = '2026-05-31';
   await page.reload();
-  await expect(page.getByText('Balance date unavailable', { exact: true })).toBeVisible();
-  await expect(page.getByText('Reporting date 30 June 2026', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Balance date unavailable', { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText('Reporting date 30 June 2026', { exact: true }).filter({ visible: true })).toHaveCount(0);
 });
 
 test('a failed debt snapshot can be retried without a substitute figure', async ({ page }) => {
