@@ -1,7 +1,7 @@
 'use client';
 
 import InfoSheet from '@/components/ui/InfoSheet';
-import { glossaryTerms } from '@/data/glossaryTerms';
+import { glossaryById } from '@/data/glossaryTerms';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { learnCopy } from '@/lib/i18n/messages/learn';
 import Link from 'next/link';
@@ -19,12 +19,10 @@ const phrases = new Map([
   ['qualified opinion', 'audit-qualified'],
 ]);
 const phrasePattern = new RegExp(`\\b(?:${Array.from(phrases.keys(), phrase => phrase.replaceAll(' ', '\\s+')).join('|')})\\b`, 'gi');
-const terms = new Map(glossaryTerms.map(term => [term.id, term]));
-
 export function glossaryMatches(text: string, seen: Set<string>) {
   return Array.from(text.matchAll(phrasePattern)).flatMap(match => {
     const id = phrases.get(match[0].toLowerCase().replace(/\s+/g, ' '));
-    if (!id || seen.has(id) || !terms.has(id)) return [];
+    if (!id || seen.has(id) || !glossaryById.has(id)) return [];
     seen.add(id);
     return [{ id, start: match.index ?? 0, text: match[0] }];
   });
@@ -32,7 +30,7 @@ export function glossaryMatches(text: string, seen: Set<string>) {
 
 export function GlossaryInProse({ termId, children }: { termId: string; children: ReactNode }) {
   const { t, lang } = useLang();
-  const term = terms.get(termId);
+  const term = glossaryById.get(termId);
   if (!term) return children;
   return (
     <InfoSheet inline title={term.term} trigger={props => (

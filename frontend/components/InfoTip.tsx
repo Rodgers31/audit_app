@@ -159,9 +159,9 @@ export default function InfoTip({ term, size = 14, className = '' }: InfoTipProp
   const termRecord = glossaryById.get(term);
   const entry = translatedKeys
     ? { title: t(translatedKeys.title), body: t(translatedKeys.body) }
-    : Object.prototype.hasOwnProperty.call(GLOSSARY, term)
-      ? GLOSSARY[term]
-      : termRecord && { title: termRecord.term, body: termRecord.longDef };
+    : termRecord
+      ? { title: termRecord.term, body: termRecord.longDef }
+      : Object.prototype.hasOwnProperty.call(GLOSSARY, term) ? GLOSSARY[term] : undefined;
 
   const clearClose = () => {
     if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null; }
@@ -286,7 +286,7 @@ export default function InfoTip({ term, size = 14, className = '' }: InfoTipProp
         onBlur={scheduleClose}
         className='tap-44 ml-1 p-0.5 text-neutral-muted hover:text-neutral-text transition-colors cursor-pointer'
       >
-        <Info size={Math.max(size, 20)} aria-hidden='true' />
+        <Info size={Math.max(size, 24)} aria-hidden='true' />
       </button>
     );
   }
