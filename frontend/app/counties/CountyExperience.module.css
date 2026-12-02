@@ -69,15 +69,6 @@
   padding-block: 64px;
   color: var(--county-muted);
 }
-.explorerHeader {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: end;
-  gap: 24px;
-  padding-bottom: 28px;
-  border-bottom: 1px solid var(--county-line);
-}
 .eyebrow {
   font-size: 0.75rem;
   letter-spacing: 0.08em;
@@ -85,7 +76,12 @@
   color: var(--county-accent);
   margin-bottom: 12px;
 }
-.explorerHeader h1,
+.explorerHeader h1 {
+  font-family: var(--font-audit-display, 'Barlow Condensed'), 'Arial Narrow', sans-serif;
+  font-size: clamp(1.75rem, 3.8vw, 3rem);
+  font-weight: 600;
+  line-height: 1.1;
+}
 .detailHeader h1 {
   font-family: Georgia, 'Times New Roman', serif;
   font-size: clamp(32px, 3.8vw, 48px);
@@ -184,7 +180,7 @@
   min-height: 32px;
 }
 .filters {
-  margin: 28px 0;
+  margin: 20px 0;
 }
 .filterToolbar {
   display: flex;

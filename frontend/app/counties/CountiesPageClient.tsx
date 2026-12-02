@@ -371,6 +371,7 @@ function FiltersSidebar({
   onApply,
   onReset,
   hideSort,
+  children,
 }: {
   counties: County[];
   fiscalYear?: string;
@@ -381,6 +382,7 @@ function FiltersSidebar({
   onApply: () => void;
   onReset: () => void;
   hideSort: boolean;
+  children: React.ReactNode;
 }) {
   const { t } = useLang();
 
@@ -418,6 +420,7 @@ function FiltersSidebar({
           </label>
           <YourCountyPin counties={counties} fiscalYear={fiscalYear} spendingRate={yourCountySpendingRate} />
         </div>
+        {children}
         <label className={styles.selectField}>
           <span>{t('counties.filter.region')}</span>
           <select
@@ -2016,11 +2019,8 @@ export default function CountyExplorerPage() {
         {keepYearInSync}
         <div className={styles.container}>
           <header className={styles.explorerHeader}>
-            <div>
-              <p className={styles.eyebrow}>AuditGava / county evidence</p>
-              <h1>{t('counties.title')}</h1>
-              {isLoading && <p className={styles.intro}>Loading the latest county evidence…</p>}
-            </div>
+            <h1>{t('counties.title')}</h1>
+            <p className={styles.intro}>{t('counties.subtitle')}</p>
           </header>
           <div className={styles.pageState} style={isLoading ? { minHeight: 1200 } : undefined}>
             {isLoading ? (
@@ -2059,16 +2059,19 @@ export default function CountyExplorerPage() {
       {keepYearInSync}
       <div className={styles.container}>
         <header className={styles.explorerHeader}>
-          <div>
-            <p className={styles.eyebrow}>AuditGava / county evidence</p>
-            <h1>{t('counties.title')}</h1>
-            <p className={styles.intro}>
-              {t('counties.header.subtitle_rich').replace(
-                '{strong}',
-                t('counties.header.subtitle_strong')
-              )}
-            </p>
-          </div>
+          <h1>{t('counties.title')}</h1>
+          <p className={styles.intro}>{t('counties.subtitle')}</p>
+        </header>
+        <FiltersSidebar
+          counties={counties}
+          fiscalYear={selectedYear}
+          filters={filters}
+          setFilters={setFilters}
+          collapsed={sidebarCollapsed}
+          setCollapsed={setSidebarCollapsed}
+          onApply={handleApply}
+          onReset={handleReset}
+          hideSort={showBudgetPerPerson || !!unpaidBills || !!auditRecord}>
           <div className={styles.headerActions}>
             {!auditRecord && <label
               className={`${styles.selectField} ${styles.yearField}`}
@@ -2091,18 +2094,7 @@ export default function CountyExplorerPage() {
               {t('counties.header.export')}
             </button>
           </div>
-        </header>
-        <FiltersSidebar
-          counties={counties}
-          fiscalYear={selectedYear}
-          filters={filters}
-          setFilters={setFilters}
-          collapsed={sidebarCollapsed}
-          setCollapsed={setSidebarCollapsed}
-          onApply={handleApply}
-          onReset={handleReset}
-          hideSort={showBudgetPerPerson || !!unpaidBills || !!auditRecord}
-        />
+        </FiltersSidebar>
         <div className={styles.explorerViewBar}>
           <div className={`${styles.explorerViewToggle} ${unpaidBillsStyles.measureSwitch}`} role='group' aria-label={t('counties.per_person.measure_group')}>
             <button type='button' disabled={hydrating} aria-pressed={measure === 'spending'} onClick={() => setMeasure('spending')}>
