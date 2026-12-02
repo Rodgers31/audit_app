@@ -1,6 +1,7 @@
 'use client';
 
 import DataFreshnessBadge from '@/components/DataFreshnessBadge';
+import CorrectionEntry from '@/components/corrections/CorrectionEntry';
 import InfoSheet from '@/components/ui/InfoSheet';
 import AuditFindingsDesktop from './AuditFindingsDesktop';
 import AuditRecurringFindings from './AuditRecurringFindings';
@@ -531,6 +532,7 @@ function MobileFindingCard({ finding, lang }: { finding: FindingDetailItem; lang
           <ExternalLink className='h-3 w-3 shrink-0' aria-hidden='true' />
         </a>
       )}
+      {finding.source_document_url && <CorrectionEntry path='/audits' findingId={finding.id} />}
     </li>
   );
 }

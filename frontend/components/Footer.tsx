@@ -3,6 +3,7 @@
 import { Coffee } from 'lucide-react';
 import Link from 'next/link';
 import { useLang } from '@/lib/i18n/LangProvider';
+import { correctionsUiEnabled } from '@/lib/api/corrections';
 import FooterSocialLinks from './FooterSocialLinks';
 
 const FOOTER_LINKS = [
@@ -30,7 +31,11 @@ export default function Footer() {
             {FOOTER_LINKS.map(([label, href]) => <Link key={href} href={href} className='inline-flex min-h-11 items-center border-b border-gov-cream/20 text-sm font-medium underline-offset-4 hover:underline'>{t(label)}</Link>)}
           </nav>
           <div>
-            <a href='mailto:auditgava@gmail.com' className='inline-flex min-h-11 items-center text-sm underline-offset-4 hover:underline'>{t('shell.corrections')}: auditgava@gmail.com</a>
+            {correctionsUiEnabled ? (
+              <Link href='/corrections' className='inline-flex min-h-11 items-center text-sm underline-offset-4 hover:underline'>{t('shell.corrections')}</Link>
+            ) : (
+              <a href='mailto:auditgava@gmail.com' className='inline-flex min-h-11 items-center text-sm underline-offset-4 hover:underline'>{t('shell.corrections')}: auditgava@gmail.com</a>
+            )}
             <FooterSocialLinks label={t('shell.footer_social')} />
           </div>
         </div>

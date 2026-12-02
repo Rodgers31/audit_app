@@ -3,6 +3,7 @@
 import { skipToken, useQuery } from '@tanstack/react-query';
 import PageShell from '@/components/layout/PageShell';
 import FigureEvidence from '@/components/evidence/FigureEvidence';
+import CorrectionEntry from '@/components/corrections/CorrectionEntry';
 import FigureShareCard from '@/components/sharing/FigureShareCard';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { FIGURE_SHARE_MESSAGES } from '@/lib/i18n/messages/figureShare';
@@ -69,6 +70,7 @@ export default function FigureEvidencePage({ table, id, initialReport }: {
             </dl>
             {report.reason && <p className='break-words text-neutral-muted'>{report.reason.replace(/_/g, ' ')}</p>}
             <FigureEvidence label='this observation' labelKey='evidence.label.this_observation' qualifications={report.qualifications} />
+            <CorrectionEntry path={`/sources/figures/${table}/${id}`} />
             {receipt.shareFigure && (
               <details className='border-y border-neutral-border'>
                 <summary className='min-h-11 cursor-pointer py-3 font-semibold'>

@@ -1,6 +1,7 @@
 'use client';
 
 import PageShell from '@/components/layout/PageShell';
+import CorrectionEntry from '@/components/corrections/CorrectionEntry';
 import api from '@/lib/api/axios';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { AUDITS_MESSAGES } from '@/lib/i18n/messages/audits';
@@ -82,6 +83,11 @@ function FindingCard({ finding, copy, qualifiedBasis }: {
           </a>
         ) : <p className='break-words text-sm text-neutral-muted'>{citation}</p>}
       </div>
+      {href && (
+        <div className='col-span-2 empty:hidden'>
+          <CorrectionEntry path='/accountability/unaccounted-funds' findingId={finding.finding_id} />
+        </div>
+      )}
     </article>
   );
 }
