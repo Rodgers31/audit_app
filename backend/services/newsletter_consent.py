@@ -194,3 +194,14 @@ def consented_digest_recipients():
         )
         .exists(),
     )
+
+
+def has_current_confirmation_request(db: Session, address: str, now: datetime) -> bool:
+    return db.execute(select(
+        select(requests.c.email).where(
+            requests.c.email == address,
+            requests.c.requested_at <= now,
+            requests.c.expires_at > now,
+            requests.c.confirmed_at.is_(None),
+        ).exists(),
+    )).scalar_one()

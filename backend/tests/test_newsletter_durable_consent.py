@@ -11,7 +11,7 @@ from database import get_db
 from main import app
 from models import NewsletterSubscriber
 from routers import user_features
-from services import email_service
+from services import account_export, email_service
 from services.newsletter_consent import (
     ConsentNotice, begin_confirmation, confirm_subscription, consented_digest_recipients,
     expire_pending_confirmations, metadata, requests,
@@ -139,6 +139,30 @@ def test_legacy_unsubscribe_is_never_overwritten_by_pending_confirmation(consent
         assert begin_confirmation(db, "legacy@example.com", NOTICE, NOW) is None
         assert db.execute(select(SUBSCRIBERS.c.confirmed)).scalar_one() is False
         assert db.execute(select(requests.c.confirmed_at)).scalar_one() is None
+
+
+def test_account_export_uses_current_confirmation_receipt(consent_db, monkeypatch):
+    address = "reader@example.com"
+    now = datetime.now(timezone.utc)
+    monkeypatch.setattr(account_export, "reviewed_newsletter_notices", lambda: (NOTICE,))
+    monkeypatch.setattr(account_export, "get_account_records", lambda _user_id: (
+        {"email": "Reader@Example.com", "created_at": now, "email_confirmed_at": now},
+        None, [], [],
+    ))
+
+    def status():
+        return account_export.export_account("synthetic-reader", consent_db).newsletter_status
+
+    with consent_db.begin():
+        assert status() == "not_subscribed"
+        token = begin_confirmation(consent_db, address, NOTICE, now)
+        assert token and status() == "confirmation_pending"
+        assert confirm_subscription(consent_db, token, now) == "confirmed"
+        assert status() == "subscribed"
+        consent_db.execute(update(SUBSCRIBERS).values(unsubscribed_at=now))
+        assert status() == "unsubscribed"
+        consent_db.execute(update(SUBSCRIBERS).values(unsubscribed_at=None, confirmed=False))
+        assert status() == "confirmation_required"
 
 
 SUBSCRIBE = "/api/v1/newsletter/subscribe"
