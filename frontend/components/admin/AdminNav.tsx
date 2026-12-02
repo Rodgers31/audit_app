@@ -1,10 +1,11 @@
 "use client";
 
 import {useEffect,useState} from 'react';
-import {Activity,BarChart3,History,ListChecks,PlayCircle,Send,Users} from 'lucide-react';
+import {Activity,BarChart3,History,ListChecks,MessageSquare,PlayCircle,Send,Users} from 'lucide-react';
 import Link from 'next/link';
 import {usePathname} from 'next/navigation';
 import ThemeToggle from '@/components/ThemeToggle';
+import { correctionsUiEnabled } from '@/lib/api/corrections';
 import styles from './admin.module.css';
 
 const NAV_ITEMS = [
@@ -13,6 +14,7 @@ const NAV_ITEMS = [
   { href: '/admin/ingestion', label: 'Data updates', icon: ListChecks },
   { href: '/admin/etl', label: 'Run & recover', icon: PlayCircle },
   { href: '/admin/users', label: 'People', icon: Users },
+  ...(correctionsUiEnabled ? [{ href: '/admin/corrections', label: 'Corrections', icon: MessageSquare }] : []),
   { href: '/admin/audit-log', label: 'Activity', icon: History },
   { href: '/status', label: 'System status', icon: Activity },
 ];
