@@ -60,6 +60,7 @@ const nextConfig = {
   },
   env: {
     NEXT_PUBLIC_API_URL: publicApi,
+    NEXT_PUBLIC_SENTRY_ENVIRONMENT: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT || process.env.VERCEL_ENV || process.env.NODE_ENV,
     NEXT_PUBLIC_APP_NAME: process.env.NEXT_PUBLIC_APP_NAME || 'Kenya Audit Transparency',
     NEXT_PUBLIC_APP_VERSION: process.env.NEXT_PUBLIC_APP_VERSION || '1.0.0',
   },
@@ -115,4 +116,23 @@ const nextConfig = {
   },
 };
 
-module.exports = nextConfig;
+if (process.env.NEXT_PUBLIC_SENTRY_DSN) {
+  const { withSentryConfig } = require('@sentry/nextjs/config');
+  const upload = Boolean(process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT);
+  module.exports = withSentryConfig(nextConfig, {
+    org: process.env.SENTRY_ORG,
+    project: process.env.SENTRY_PROJECT,
+    authToken: process.env.SENTRY_AUTH_TOKEN,
+    telemetry: false,
+    release: { name: process.env.SENTRY_RELEASE || process.env.VERCEL_GIT_COMMIT_SHA, create: upload, finalize: upload },
+    sourcemaps: { disable: !upload, delete: true },
+    suppressOnRouterTransitionStartWarning: true,
+    webpack: {
+      autoInstrumentAppDirectory: false,
+      autoInstrumentMiddleware: false,
+      autoInstrumentServerFunctions: false,
+    },
+  });
+} else {
+  module.exports = nextConfig;
+}

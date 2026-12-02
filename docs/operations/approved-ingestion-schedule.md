@@ -42,3 +42,16 @@ nightly. Manual dispatch from exact approved `main` remains available.
 To revert the dispatcher, set `INGESTION_APPROVED_TAG_SCHEDULE_ENABLED` to
 `false` during a quiet window. The legacy schedule resumes from `main` and
 requires `main` to match the deployed and separately approved ingestion SHA.
+
+## Monitoring the scheduled writer
+
+The `nightly-ingestion` Sentry monitor uses the `SENTRY_INGESTION_DSN`
+Actions secret. The writer starts a check-in after checkout and completes it
+using the same run's source, validation, and signed cache-refresh results.
+A required source can fail even when independent data is eligible for refresh.
+Manual runs and reruns do not report against the scheduled run's check-in.
+
+The monitor expects one start by 04:00 UTC each day. This includes the Sunday
+03:00 UTC schedule and GitHub Actions queue time. A started run has 120 minutes
+before Sentry reports a timeout. After updating the approved SHA, use the next
+natural writer run to verify the start and terminal check-in in Sentry.

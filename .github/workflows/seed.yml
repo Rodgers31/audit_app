@@ -159,6 +159,7 @@ jobs:
     name: Validate source selection before any writer
     if: github.event_name != 'schedule' || (vars.INGESTION_NIGHTLY_ENABLED == 'true' && vars.INGESTION_APPROVED_TAG_SCHEDULE_ENABLED != 'true')
     outputs:
+      sentry_check_in_id: ${{ steps.sentry_start.outputs.check_in_id }}
       domains: ${{ steps.plan.outputs.domains }}
       bootstrap: ${{ steps.plan.outputs.bootstrap }}
       dry_run: ${{ steps.plan.outputs.dry_run }}
@@ -170,6 +171,25 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
+      # Only the original scheduled production writer owns this monitor slot.
+      - name: Start nightly ingestion check-in
+        id: sentry_start
+        if: >-
+          github.repository == 'Rodgers31/audit_app' && github.run_attempt == '1' &&
+          vars.INGESTION_NIGHTLY_ENABLED == 'true' && github.sha == vars.INGESTION_WRITE_APPROVED_SHA &&
+          ((github.event_name == 'schedule' && github.ref == 'refs/heads/main' &&
+            vars.INGESTION_APPROVED_TAG_SCHEDULE_ENABLED != 'true' &&
+            (github.event.schedule == '0 2 * * 1-6' || github.event.schedule == '0 3 * * 0')) ||
+           (github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' &&
+            vars.INGESTION_APPROVED_TAG_SCHEDULE_ENABLED == 'true' &&
+            github.ref == format('refs/tags/ingestion-release-{0}', github.sha) &&
+            (inputs.approved_schedule == '0 2 * * 1-6' || inputs.approved_schedule == '0 3 * * 0') &&
+            inputs.domain == 'all' && inputs.run_validation && !inputs.dry_run && !inputs.run_bootstrap &&
+            !inputs.reacquire_pending_pdf && inputs.audits_review == 'none' && inputs.audits_source_acceptance == 'none'))
+        continue-on-error: true
+        env:
+          SENTRY_INGESTION_DSN: ${{ secrets.SENTRY_INGESTION_DSN }}
+        run: node .github/scripts/nightly_sentry.cjs start
       - &source-plan-python
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
@@ -1683,6 +1703,15 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      # A missing finish after an accepted start times out in Sentry.
+      - name: Finish nightly ingestion check-in
+        if: github.run_attempt == '1' && needs.source_plan.outputs.sentry_check_in_id != ''
+        continue-on-error: true
+        env:
+          SENTRY_INGESTION_DSN: ${{ secrets.SENTRY_INGESTION_DSN }}
+          SENTRY_CHECK_IN_ID: ${{ needs.source_plan.outputs.sentry_check_in_id }}
+          PIPELINE_NEEDS: ${{ toJSON(needs) }}
+        run: node .github/scripts/nightly_sentry.cjs finish
       - name: Create summary
         env:
           SEED_PLAN_RESULT: ${{ needs.source_plan.result }}

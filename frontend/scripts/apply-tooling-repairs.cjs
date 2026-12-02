@@ -127,6 +127,13 @@ function planRepairs(root, { check = false, production = false } = {}) {
     assert.ok(entries.length > 0, `tooling repair: missing reviewed ${name}`);
     for (const [entry, record] of entries) {
       validateRelativePath(entry);
+      // The Next.js SDK ships its source-map uploader's own matcher versions.
+      // Its isolated copies are never used by the repaired lint and test tools.
+      const sentryVersion = { glob: '14.0.7', minimatch: '11.0.10' }[name];
+      if (sentryVersion && entry === `node_modules/@sentry/bundler-plugins/node_modules/${name}`) {
+        assert.equal(record.version, sentryVersion, `tooling repair: incompatible matcher graph ${entry}`);
+        continue;
+      }
       assert.ok(entry.startsWith('node_modules/') && record.version === version && record.dev === true,
         `tooling repair: incompatible matcher graph ${entry}`);
     }
