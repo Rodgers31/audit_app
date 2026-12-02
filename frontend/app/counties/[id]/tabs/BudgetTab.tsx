@@ -293,7 +293,7 @@ export default function BudgetTab({ data }: { data: CountyComprehensive }) {
                 {agingBuckets.map((bucket) => (
                   <div
                     key={bucket.bucket}
-                    className='transition-all'
+                    className='motion-safe:transition-[width,background-color]'
                     style={{
                       width: `${bucket.percentage}%`,
                       backgroundColor: AGING_COLORS[bucket.bucket] || '#94a3b8',

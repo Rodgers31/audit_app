@@ -3,7 +3,7 @@
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { ACCOUNT_MESSAGES as accountCopy } from '@/lib/i18n/messages/account';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   AlertCircle,
   ArrowLeft,
@@ -29,6 +29,8 @@ interface AuthModalProps {
 export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: AuthModalProps) {
   const { login, register, resetPassword } = useAuth();
   const { lang, t } = useLang();
+  const reduceMotion = useReducedMotion();
+  const sheetTransition = { duration: reduceMotion ? 0 : 0.22 };
   const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -139,19 +141,20 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
         <>
           {/* Backdrop */}
           <motion.div
-            initial={{ opacity: 0 }}
+            initial={reduceMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={sheetTransition}
             className='fixed inset-0 z-[100] bg-black/50'
             onClick={onClose}
           />
 
           {/* Panel */}
           <motion.div
-            initial={{ opacity: 0, x: 60 }}
+            initial={reduceMotion ? false : { opacity: 0, x: 60 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 60 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+            transition={sheetTransition}
             className='fixed right-0 top-0 bottom-0 z-[101] w-full max-w-md overflow-y-auto'>
             <div className='min-h-full bg-gov-dark p-8 flex flex-col'>
               {/* Close */}
@@ -200,8 +203,9 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
                 </div>
               ) : mode === 'forgot' && resetSent ? (
                 <motion.div
-                  initial={{ opacity: 0, y: 12 }}
+                  initial={reduceMotion ? false : { opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
+                  transition={sheetTransition}
                   className='flex-1 flex flex-col'>
                   <div className='bg-gov-sage/15 border border-gov-sage/30 rounded-2xl p-6 text-center'>
                     <CheckCircle2 className='w-12 h-12 mx-auto text-gov-sage mb-4' />
@@ -235,10 +239,10 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
                   <AnimatePresence mode='popLayout'>
                     {mode === 'register' && (
                       <motion.div
-                        initial={{ height: 0, opacity: 0 }}
+                        initial={reduceMotion ? false : { height: 0, opacity: 0 }}
                         animate={{ height: 'auto', opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.2 }}>
+                        transition={{ duration: reduceMotion ? 0 : 0.2 }}>
                         <label className='block text-xs font-semibold uppercase tracking-wider text-white/50 mb-1.5'>
                           Display Name
                         </label>
@@ -249,7 +253,7 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
                             value={displayName}
                             onChange={(e) => setDisplayName(e.target.value)}
                             placeholder='e.g. Wanjiku'
-                            className='w-full pl-10 pr-4 py-3 rounded-xl bg-white/10 border border-white/15 text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-gov-sage/60 focus:border-transparent transition-all'
+                            className='w-full pl-10 pr-4 py-3 rounded-xl bg-white/10 border border-white/15 text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-gov-sage/60 focus:border-transparent transition-[border-color,box-shadow]'
                           />
                         </div>
                       </motion.div>
@@ -269,7 +273,7 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder='your@email.com'
-                        className='w-full pl-10 pr-4 py-3 rounded-xl bg-white/10 border border-white/15 text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-gov-sage/60 focus:border-transparent transition-all'
+                        className='w-full pl-10 pr-4 py-3 rounded-xl bg-white/10 border border-white/15 text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-gov-sage/60 focus:border-transparent transition-[border-color,box-shadow]'
                         autoComplete='email'
                       />
                     </div>
@@ -279,10 +283,10 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
                   <AnimatePresence mode='popLayout'>
                     {mode !== 'forgot' && (
                       <motion.div
-                        initial={{ height: 0, opacity: 0 }}
+                        initial={reduceMotion ? false : { height: 0, opacity: 0 }}
                         animate={{ height: 'auto', opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.2 }}>
+                        transition={{ duration: reduceMotion ? 0 : 0.2 }}>
                         <label className='block text-xs font-semibold uppercase tracking-wider text-white/50 mb-1.5'>
                           Password
                         </label>
@@ -298,7 +302,7 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
                                 ? 'Min 8 characters'
                                 : '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022'
                             }
-                            className='w-full pl-4 pr-12 py-3 rounded-xl bg-white/10 border border-white/15 text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-gov-sage/60 focus:border-transparent transition-all'
+                            className='w-full pl-4 pr-12 py-3 rounded-xl bg-white/10 border border-white/15 text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-gov-sage/60 focus:border-transparent transition-[border-color,box-shadow]'
                             autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                           />
                           <button
@@ -335,9 +339,10 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
                   <AnimatePresence>
                     {error && (
                       <motion.div
-                        initial={{ opacity: 0, y: -8 }}
+                        initial={reduceMotion ? false : { opacity: 0, y: -8 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -8 }}
+                        transition={sheetTransition}
                         className='rounded-xl bg-gov-copper/20 border border-gov-copper/30 overflow-hidden'>
                         <div className='flex items-start gap-2 p-3 text-gov-copper text-sm'>
                           <AlertCircle className='w-4 h-4 mt-0.5 flex-shrink-0' />
@@ -381,7 +386,7 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
                   <button
                     type='submit'
                     disabled={isSubmitting}
-                    className='flex items-center justify-center gap-2 w-full py-3.5 rounded-xl bg-gov-sage text-white font-semibold hover:bg-gov-sage/90 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-gov-sage/60 focus:ring-offset-2 focus:ring-offset-gov-dark transition-all disabled:opacity-60 disabled:cursor-not-allowed shadow-lg'>
+                    className='flex items-center justify-center gap-2 w-full py-3.5 rounded-xl bg-gov-sage text-white font-semibold hover:bg-gov-sage/90 motion-safe:active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-gov-sage/60 focus:ring-offset-2 focus:ring-offset-gov-dark transition-[background-color,box-shadow,opacity,transform] disabled:opacity-60 disabled:cursor-not-allowed shadow-lg'>
                     {isSubmitting ? (
                       <Loader2 className='w-5 h-5 animate-spin' />
                     ) : (
