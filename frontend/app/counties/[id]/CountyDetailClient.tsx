@@ -27,6 +27,7 @@ import { serviceableFiscalYear } from '@/lib/utils';
 import {
   ArrowLeft,
   Clock,
+  Ellipsis,
   ExternalLink,
   Grid3x3,
   ShieldAlert,
@@ -135,6 +136,55 @@ function Sparkline({
         strokeWidth={0.8}
       />
     </svg>
+  );
+}
+
+const countyActionsLabel = {
+  en: 'County actions',
+  sw: 'Vitendo vya kaunti',
+  plain: 'County actions',
+} as const;
+
+function CountyHeaderActions({ countyId, countyName, reportTitle }: {
+  countyId: string;
+  countyName: string;
+  reportTitle: string;
+}) {
+  const { lang } = useLang();
+  const [open, setOpen] = useState(false);
+  const popupId = useId();
+  const menu = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function dismissOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !menu.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener('pointerdown', dismissOutside);
+    return () => document.removeEventListener('pointerdown', dismissOutside);
+  }, [open]);
+
+  return (
+    <div ref={menu} className='relative shrink-0 print:hidden' onKeyDown={event => {
+      if (event.key !== 'Escape' || !open) return;
+      event.preventDefault();
+      setOpen(false);
+      trigger.current?.focus({ preventScroll: true });
+    }}>
+      <button ref={trigger} type='button' aria-label={countyActionsLabel[lang]}
+        aria-expanded={open} aria-controls={popupId} onClick={() => setOpen(current => !current)}
+        className='audit-control min-h-11 min-w-11 justify-center px-0'>
+        <Ellipsis size={21} aria-hidden='true' />
+      </button>
+      <div id={popupId} hidden={!open}
+        className='absolute right-0 top-full z-30 mt-1 w-max min-w-40 rounded border border-neutral-border bg-surface-base p-2 text-neutral-text shadow-elevated'>
+        <div className='grid gap-2'>
+          <WatchButton itemType='county' itemId={countyId} label={countyName} className='min-h-11' />
+          <PDFExportButton documentTitle={reportTitle} />
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -414,10 +464,17 @@ export default function CountyDetailClient() {
               <header className={`${styles.detailHeader} ${tabStyles.header}`}>
                 <div className={`${styles.detailIdentity} ${tabStyles.headerIdentity}`}>
                   <div>
-                    <p className={`${styles.eyebrow} ${tabStyles.headerContext}`}>{t('county.hero.eyebrow')}</p>
-                    <h1>
-                      {data.name} {t('county.page.name_suffix')}
-                    </h1>
+                    <div className='grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2'>
+                      <p className={`col-span-2 ${styles.eyebrow} ${tabStyles.headerContext}`}>{t('county.hero.eyebrow')}</p>
+                      <h1 className='min-w-0 break-words'>
+                        {data.name} {t('county.page.name_suffix')}
+                      </h1>
+                      <CountyHeaderActions
+                        countyId={countyId}
+                        countyName={`${data.name} ${t('county.page.name_suffix')}`}
+                        reportTitle={`${data.name} ${t('county.pdf.report_suffix')}`}
+                      />
+                    </div>
                     <p className={`${styles.detailDescription} ${tabStyles.headerContext}`}>{t('county.page.subtitle')}</p>
                     <p className={styles.detailDescription}>
                       {[
@@ -442,15 +499,6 @@ export default function CountyDetailClient() {
                     </p>
                   </div>
                   <div className={`${styles.detailActions} ${tabStyles.headerActions}`}>
-                    <WatchButton
-                      itemType='county'
-                      itemId={countyId}
-                      label={`${data.name} ${t('county.page.name_suffix')}`}
-                    />
-                    <PDFExportButton
-                      compact
-                      documentTitle={`${data.name} ${t('county.pdf.report_suffix')}`}
-                    />
                     <div className={styles.detailGrades}>
                       <div className='w-full min-w-0'>
                         <CountyReportCard
