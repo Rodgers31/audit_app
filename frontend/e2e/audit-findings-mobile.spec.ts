@@ -174,3 +174,48 @@ test('keeps accepted cards through a mismatched append and counts overlapping fi
   await expect(findings.getByRole('heading', { name: 'Published finding 20', exact: true })).toHaveCount(1);
   await expect(findings.getByRole('button', { name: /Show \d+ more/ })).toHaveCount(0);
 });
+
+test('distinguishes unavailable opinion counts from measured zero and puts money caveats one tap away', async ({ page }) => {
+  await readiness(page);
+  let opinions: Record<string, number> | null = null;
+  await page.route('**/api/v1/audit/summary', route => route.fulfill({ json: {
+    total_findings: 12,
+    findings_by_type: {},
+    findings_by_opinion: opinions,
+    findings_by_opinion_reason: opinions ? null : 'modified opinions not fully extracted',
+    year_range: { min_year: 2023, max_year: 2024 },
+  } }));
+  await page.goto('/audits');
+
+  const card = page.getByRole('heading', { name: 'Findings under adverse or disclaimer opinions' }).locator('..');
+  await expect(card.getByText('Count unavailable')).toBeVisible();
+  await expect(card.getByText('We cannot verify that all modified opinions were captured.')).toBeVisible();
+  await expect(page.getByText('Questioned ≠ confirmed loss')).toBeVisible();
+
+  const source = card.getByRole('button', { name: 'Source: Auditor-General' });
+  await source.press('Enter');
+  const receipt = page.getByRole('dialog', { name: 'Source and coverage for opinion counts' });
+  await expect(receipt.getByText('Recorded audit years 2023–2024')).toBeVisible();
+  await expect(receipt.getByText(/One opinion can apply to multiple findings/)).toBeVisible();
+  await expect(receipt.getByRole('link', { name: 'View data sources' })).toHaveAttribute('href', '/sources');
+  await page.keyboard.press('Escape');
+  await expect(source).toBeFocused();
+
+  const why = page.getByRole('button', { name: 'Why is there no total?' });
+  await expect(page.getByText('No combined money amount is published.')).toBeVisible();
+  await expect(page.getByText(/A finding may mention an account balance/)).toBeHidden();
+  await why.tap();
+  await expect(page.getByRole('dialog', { name: 'Why there is no combined money amount' })
+    .getByText(/A finding may mention an account balance/)).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  opinions = { 'Adverse Opinion': 0, 'Qualified Opinion': 3 };
+  await page.reload();
+  await expect(card.getByText('0', { exact: true })).toBeVisible();
+  opinions = { 'Qualified Opinion': 3 };
+  await page.reload();
+  await expect(card.getByText('Count unavailable')).toBeVisible();
+  opinions = { 'Adverse Opinion': 3, 'Disclaimer of Opinion': 2, 'Qualified Opinion': 4 };
+  await page.reload();
+  await expect(card.getByText('5', { exact: true })).toBeVisible();
+});
