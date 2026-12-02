@@ -1,7 +1,14 @@
-.anchor,
-.sticky {
+.layout {
   /* The fixed public header has a 1px border below its content height. */
   --county-tab-offset: calc(var(--public-header-height) + 1px);
+}
+
+.rail {
+  display: contents;
+}
+
+.desktopAnchor {
+  display: none;
 }
 
 .anchor {
@@ -64,4 +71,131 @@
 .list > button:focus-visible {
   outline: 2px solid var(--county-accent);
   outline-offset: -4px;
+}
+
+@media (min-width: 900px) {
+  .layout {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+
+  .rail {
+    display: block;
+    grid-area: 1 / 1;
+    position: sticky;
+    top: var(--county-tab-offset);
+    z-index: 20;
+    max-height: calc(100dvh - var(--county-tab-offset));
+    overflow: auto;
+    overscroll-behavior-y: contain;
+    border: 1px solid var(--county-line);
+    border-radius: 4px;
+    background: var(--county-paper);
+    padding: 12px;
+  }
+
+  .rail .header {
+    padding-bottom: 0;
+  }
+
+  .rail .header h1 {
+    font-size: 1.75rem;
+    overflow-wrap: anywhere;
+  }
+
+  .rail .headerIdentity {
+    gap: 12px;
+  }
+
+  .rail .headerIdentity > div:first-child {
+    flex-basis: 100%;
+  }
+
+  .rail .headerIdentity p {
+    margin-top: 6px;
+  }
+
+  .rail .headerIdentity p:empty {
+    display: none;
+  }
+
+  .rail .headerContext {
+    display: none;
+  }
+
+  .rail .headerActions {
+    justify-content: start;
+  }
+
+  .rail .header [data-grade] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 8px;
+    min-height: 44px;
+    padding: 6px 8px;
+  }
+
+  .rail .header [data-grade] > div[aria-hidden='true'] {
+    grid-column: 1 / -1;
+    padding-top: 0;
+  }
+
+  .rail .headerGradeLetter {
+    font-size: 1.5rem;
+  }
+
+  .rail .headerMetrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding-block: 12px;
+    margin-top: 12px;
+  }
+
+  .rail .headerMetrics strong {
+    font-size: 1rem;
+  }
+
+  .rail .headerMetrics p {
+    margin-top: 2px;
+  }
+
+  .compactAnchor,
+  .identity {
+    display: none;
+  }
+
+  .desktopAnchor,
+  .panel {
+    grid-area: 1 / 2;
+  }
+
+  .desktopAnchor {
+    display: block;
+  }
+
+  .sticky {
+    position: static;
+    background: transparent;
+  }
+
+  .list {
+    flex-direction: column;
+    overflow: visible;
+    border-bottom: 0;
+  }
+
+  .list > button {
+    border-bottom: 0;
+    border-inline-start: 3px solid transparent;
+    text-align: start;
+    white-space: normal;
+  }
+
+  .list > button[aria-selected='true'] {
+    border-inline-start-color: var(--county-accent);
+    background: var(--county-neutral-wash);
+  }
 }

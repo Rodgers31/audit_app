@@ -115,28 +115,30 @@ test.describe('/counties/[id] — tabs', () => {
     expect(consoleErrors.filter((e) => /TypeError/.test(e))).toEqual([]);
   });
 
-  test('clicking Budget & Debt scrolls to the tab bar, not the footer', async ({ page }) => {
-    await expect(page.getByText('Budget', { exact: true }).first()).toBeVisible();
-    // Scroll way down first so the footer is in view.
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
-    const beforeY = await page.evaluate(() => window.scrollY);
-    expect(beforeY).toBeGreaterThan(300);
+  for (const width of [768, 1280]) {
+    test(`clicking Budget & Debt scrolls to the report start at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 720 });
+      await expect(countyTabs.budgetDebt(page)).toBeVisible();
+      // Scroll way down first so the footer is in view.
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+      const beforeY = await page.evaluate(() => window.scrollY);
 
-    await countyTabs.budgetDebt(page).click();
-    const panel = page.getByRole('tabpanel', { name: 'Budget' });
-    await expect(panel.getByRole('heading', { name: /Budget Summary/i })).toBeVisible();
-    const sticky = page.getByRole('tablist', { name: 'Explore this county' }).locator('..');
-    const banner = page.getByRole('banner');
-    await expect.poll(async () => {
-      const header = (await banner.boundingBox())!;
-      const anchorTop = await sticky.evaluate((element) => (
-        element.previousElementSibling!.getBoundingClientRect().top
-      ));
-      return Math.abs(anchorTop - (header.y + header.height));
-    }).toBeLessThanOrEqual(1);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(beforeY - 100);
-  });
+      await countyTabs.budgetDebt(page).click();
+      const panel = page.getByRole('tabpanel', { name: 'Budget' });
+      await expect(panel.getByRole('heading', { name: /Budget Summary/i })).toBeVisible();
+      const sticky = page.getByRole('tablist', { name: 'Explore this county' }).locator('..');
+      const banner = page.getByRole('banner');
+      await expect.poll(async () => {
+        const header = (await banner.boundingBox())!;
+        const anchorTop = width === 1280
+          ? (await panel.boundingBox())!.y
+          : await sticky.evaluate(element => element.previousElementSibling!.getBoundingClientRect().top);
+        return Math.abs(anchorTop - (header.y + header.height));
+      }).toBeLessThanOrEqual(1);
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(beforeY - 100);
+    });
+  }
 
   test('Audit Findings tab renders without throwing', async ({ page }) => {
     const errors: string[] = [];
@@ -152,6 +154,71 @@ test.describe('/counties/[id] — tabs', () => {
     );
     expect(errors).toEqual([]);
   });
+});
+
+test('county tabs use a sticky 260px rail at desktop widths and stay horizontal below 900px', async ({ page }) => {
+  await page.goto(`/counties/${COUNTY_ID}?fy=FY2024%2F25&from=transparency#county-report`);
+  const tabs = page.getByRole('tablist', { name: 'Explore this county' });
+  const overview = countyTabs.overview(page);
+  const score = countyTabs.accountability(page);
+  const budget = countyTabs.budgetDebt(page);
+  const rail = tabs.locator('../..');
+  const panel = page.getByRole('tabpanel', { name: 'Overview' });
+  await expect(panel.getByRole('region', { name: '3 things to know' })).toBeVisible();
+  for (const width of [360, 390, 768, 899, 900, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 700 });
+    const desktop = width >= 900;
+    await expect(tabs).toHaveAttribute('aria-orientation', desktop ? 'vertical' : 'horizontal');
+    await expect(tabs.getByRole('tab')).toHaveCount(5);
+    const bounds = await tabs.getByRole('tab').evaluateAll(items => items.map(item => {
+      const { x, y, width, height } = item.getBoundingClientRect();
+      return { x, y, width, height };
+    }));
+    expect(bounds.every(tab => tab.width >= 44 && tab.height >= 44)).toBe(true);
+    expect(new Set(bounds.map(({ y }) => y)).size).toBe(desktop ? 5 : 1);
+    if (desktop) {
+      const railBounds = (await rail.boundingBox())!;
+      expect(railBounds.width).toBe(260);
+      expect((await panel.boundingBox())!.x).toBeGreaterThan(railBounds.x + railBounds.width);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(score).toBeInViewport({ ratio: 0.9 });
+
+  await page.setViewportSize({ width: 1024, height: 620 });
+  const beforeHistory = await page.evaluate(() => history.length);
+  await overview.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(overview).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(score).toBeFocused();
+  await expect(score).toBeInViewport({ ratio: 0.9 });
+  await expect(overview).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Home');
+  await expect(overview).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(budget).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(budget).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('tabpanel', { name: 'Budget' })).toBeFocused();
+  for (const [label, param] of [
+    ['Budget', 'budget'], ['Money', 'money'], ['Audit', 'audit'],
+    ['Score', 'accountability'], ['Overview', null],
+  ] as const) {
+    const tab = tabs.getByRole('tab', { name: label, exact: true });
+    if (label !== 'Budget') await tab.press('Enter');
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tabpanel', { name: label, exact: true })).toBeVisible();
+    const target = new URL(page.url());
+    expect(target.searchParams.get('tab')).toBe(param);
+    expect(target.searchParams.get('fy')).toBe('FY2024/25');
+    expect(target.searchParams.get('from')).toBe('transparency');
+    expect(target.hash).toBe('#county-report');
+    expect(await page.evaluate(() => history.length)).toBe(beforeHistory);
+  }
 });
 
 test.describe('/counties/[id] — performance budget', () => {
