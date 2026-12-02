@@ -37,7 +37,8 @@ def test_county_coverage_uses_entity_country_and_type(
                     canonical_name="Mombasa County", slug="synthetic-entity")
     db_session.add(entity)
     db_session.flush()
-    db_session.add(Audit(entity_id=entity.id, period_id=seed_fiscal_period.id,
+    entity_id = entity.id
+    db_session.add(Audit(entity_id=entity_id, period_id=seed_fiscal_period.id,
                          source_document_id=seed_source_doc.id, page_ref="p.7",
                          finding_text="Cited synthetic finding", severity=Severity.CRITICAL,
                          amount=Decimal("0")))
@@ -51,7 +52,7 @@ def test_county_coverage_uses_entity_country_and_type(
         [{"county": "Mombasa", "critical_count": 1}] if expected else []
     )
     assert body["county_critical_ranking"] == (
-        [{"entity_id": entity.id, "county": "Mombasa", "critical_count": 1}] if expected else []
+        [{"entity_id": entity_id, "county": "Mombasa", "critical_count": 1}] if expected else []
     )
     assert body["_meta"]["entity_scope"] == "all"
     assert body["total_amount_flagged"] == 0
