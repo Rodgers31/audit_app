@@ -14,6 +14,11 @@ function fillAndSubmit(container: HTMLElement, signupLabel = 'Create an account'
   fireEvent.click(screen.getByRole('button', { name: signupLabel }));
 }
 
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  HTMLDialogElement.prototype.close = function () { this.open = false; };
+});
+
 beforeEach(() => {
   mockRegister.mockReset();
   localStorage.removeItem('auditgava-lang');
