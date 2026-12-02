@@ -361,6 +361,7 @@ test('county overview shows the three cited observations and preserves tab focus
   await expect(audit.getByText('The audit-year span for this collection is unavailable.')).toBeVisible();
   await expect(audit.getByRole('link', { name: 'Open a cited finding' })).toHaveAttribute('href', 'https://example.test/audit.pdf#page=3');
   await audit.press('Escape');
+  await expect(auditReceipt).toBeFocused();
 
   for (const [label, tab] of [['Money', 'money'], ['Budget', 'budget'], ['Audit', 'audit']]) {
     await highlights.getByRole('button', { name: `See ${label}` }).press('Enter');
