@@ -38,7 +38,7 @@ export default function YourCountyPin({ counties, fiscalYear, spendingRate }: {
     <Link href={`/counties/${pinned.slug}${periodQuery}`} className={styles.pin} prefetch={false}>
       <span className={styles.label}>{COUNTY_PIN_MESSAGES.label[lang]}</span>
       <strong>{pinned.name}</strong>
-      {metrics.length > 0 && <span className={styles.metric}>{metrics.join(' · ')}</span>}
+      <span className={styles.metric}>{metrics.join(' · ')}</span>
     </Link>
   );
 }
