@@ -6,6 +6,7 @@
  * build can run in <10 s per page.
  */
 import { expect, test } from '@playwright/test';
+import { source as axeSource } from 'axe-core';
 import { waitForAppReady } from './utils/selectors';
 
 const PAGES = [
@@ -129,4 +130,60 @@ test.describe('Keyboard navigation', () => {
     await page.keyboard.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
     await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
   });
+});
+
+test.describe('Home debt explanation', () => {
+  test.use({ viewport: { width: 390, height: 850 }, hasTouch: true, reducedMotion: 'reduce' });
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`has an accessible close and keyboard path in ${colorScheme} mode`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.route('**/api/v1/debt/national', route => route.fulfill({
+        json: { status: 'success', data: { total_outstanding: 12e12, categories: {} } },
+      }));
+      await page.goto('/');
+      const opener = page.getByRole('button', { name: 'Why do the debt figures differ?', exact: true });
+      const dialog = page.getByRole('dialog', { name: 'Why do the debt figures differ?', exact: true });
+      const close = dialog.getByRole('button', { name: 'Close', exact: true });
+
+      await expect(opener).toBeVisible();
+      const box = (await opener.boundingBox())!;
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+      await opener.tap({ timeout: 5000 });
+      await expect(close).toBeFocused();
+      await expect(dialog).toContainText('A common reporting date is unavailable.');
+      await expect(dialog).toContainText('A verified amount and reporting period are unavailable.');
+      await expect(dialog).toContainText('Reconciling the amounts requires matching');
+      await expect(dialog).not.toContainText(/April 2025|December|Difference between the two figures/);
+      await page.addScriptTag({ content: axeSource });
+      const violations = await dialog.evaluate(async (element) => {
+        const axe = (window as Window & { axe?: typeof import('axe-core') }).axe;
+        if (!axe) throw new Error('axe-core did not load');
+        const result = await axe.run(element, {
+          runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+        });
+        return result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) }));
+      });
+      expect(violations).toEqual([]);
+
+      const receipt = dialog.getByRole('button', { name: /debt register operands/i });
+      await receipt.press('Enter');
+      await expect(page.getByRole('dialog', { name: 'Where this figure comes from' })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(receipt).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(opener).toBeFocused();
+
+      await opener.press('Enter');
+      await close.tap();
+      await expect(dialog).toBeHidden();
+      await expect(opener).toBeFocused();
+
+      await opener.tap();
+      await page.touchscreen.tap(4, 4);
+      await expect(dialog).toBeHidden();
+      await expect(opener).toBeFocused();
+    });
+  }
 });

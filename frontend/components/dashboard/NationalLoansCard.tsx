@@ -120,7 +120,7 @@ export default function NationalLoansCard() {
         {/* Headline stats */}
         <div className='grid grid-cols-2 gap-3 mb-5'>
           <div className='rounded-xl bg-gov-copper/[0.05] border border-neutral-border/30 px-4 py-3'>
-            <div className='flex items-center gap-1.5 mb-1'>
+            <div className='mb-1 flex flex-wrap items-center gap-1.5'>
               <Landmark className='w-3.5 h-3.5 text-gov-copper opacity-70' />
               <span className='text-xs text-neutral-muted font-medium uppercase tracking-wider'>
                 {t('home.loans.outstanding')}

@@ -506,7 +506,7 @@ function ActionCard({
       <p className='text-xs text-gov-dark/50 dark:text-white/50 leading-relaxed'>{description}</p>
       <Comp
         href={href}
-        className='inline-flex items-center gap-1 text-xs font-medium text-gov-sage hover:text-gov-forest dark:text-emerald-100 transition-colors'
+        className='inline-flex min-h-11 items-center gap-1 text-sm font-medium text-gov-sage transition-colors hover:text-gov-forest dark:text-emerald-100'
         {...extraProps}>
         {linkText}
         {external ? <ExternalLink size={11} /> : <ArrowRight size={11} />}

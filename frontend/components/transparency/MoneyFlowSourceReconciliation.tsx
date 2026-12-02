@@ -103,7 +103,7 @@ export default function MoneyFlowSourceReconciliation({ fiscalYear, budgetSource
                 href={entry.documentURL ?? entry.directory!}
                 target='_blank'
                 rel='noopener noreferrer'
-                className='inline-flex items-center gap-1 text-[12px] font-medium text-gov-sage hover:text-gov-forest dark:text-emerald-100 transition-colors flex-shrink-0'>
+                className='inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-medium text-gov-sage transition-colors hover:text-gov-forest dark:text-emerald-100'>
                 {entry.documentURL ? 'View source document' : 'Browse official reports'}
                 <ExternalLink size={12} />
               </a>

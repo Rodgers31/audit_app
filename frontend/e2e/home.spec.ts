@@ -64,7 +64,8 @@ test.describe('Home debt timeline', () => {
   });
 });
 
-test('the Home questions offer keyboard navigation to the existing public pages', async ({ page }) => {
+test('the Home questions offer keyboard navigation to the existing public pages', async ({ browserName, page }) => {
+  const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
   await page.setViewportSize({ width: 360, height: 780 });
   await page.goto('/');
   await waitForAppReady(page);
@@ -91,15 +92,15 @@ test('the Home questions offer keyboard navigation to the existing public pages'
   await firstTopic.focus();
   for (const [question] of destinations) {
     await expect(topics.getByRole('link', { name: question })).toBeFocused();
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tab);
   }
   await expect(countySearch).toBeFocused();
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(tab);
   const sources = hero.getByRole('link', { name: 'Data & sources' });
   await expect(sources).toBeFocused();
   await expect(sources).toHaveAttribute('href', '/sources');
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press(`Shift+${tab}`);
+  await page.keyboard.press(`Shift+${tab}`);
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/audits\/?$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Audit Findings' })).toBeVisible();

@@ -48,8 +48,7 @@
   --county-control-line: #657466;
   background: #0d1711;
 }
-.explorer *,
-.detail * {
+:where(.explorer, .detail) * {
   min-width: 0;
 }
 .explorer :is(button, a, input, select):focus-visible,
@@ -788,6 +787,10 @@
   align-items: center;
   justify-content: end;
   gap: 12px;
+}
+.detailActions > button {
+  min-width: 44px;
+  min-height: 44px;
 }
 .detailGrades {
   display: flex;

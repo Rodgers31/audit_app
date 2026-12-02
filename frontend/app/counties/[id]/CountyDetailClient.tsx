@@ -564,7 +564,7 @@ function SourcesFooter() {
           href={s.url}
           target='_blank'
           rel='noopener noreferrer'
-          className='inline-flex items-center gap-1 text-xs text-gov-forest dark:text-emerald-100 hover:underline'>
+          className='inline-flex min-w-11 items-center gap-1 text-xs text-gov-forest hover:underline dark:text-emerald-100'>
           {t(s.labelKey)}
           <ExternalLink size={9} />
         </a>
