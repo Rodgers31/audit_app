@@ -362,9 +362,9 @@ export const MESSAGES = {
   // and their ratio is not the headline's growth, so the label names the
   // series rather than implying the number above it grew by this much.
   'home.debt.growth_sub': {
-    en: 'CBK timeline: {x}× since {year}',
-    sw: 'Ratiba ya CBK: mara {x} tangu {year}',
-    plain: 'On the CBK series: {x}× bigger than in {year}',
+    en: 'CBK timeline: {x}× from {start} to {end}',
+    sw: 'Mfululizo wa CBK: mara {x} kutoka {start} hadi {end}',
+    plain: 'On the Central Bank series: {x}× the {start} level in {end}',
   },
   // Shown instead of a year-on-year comparison when the displayed ratio is the
   // IMF general-government figure: the timeline's own ratio is central
@@ -376,6 +376,19 @@ export const MESSAGES = {
   },
   'home.debt.from_year_sub': { en: 'From {pct}% in {year}', sw: 'Kutoka {pct}% mwaka {year}', plain: 'From {pct}% in {year}' },
   'home.debt.pct_of_total': { en: '{pct}% of total', sw: '{pct}% ya jumla', plain: '{pct}% of total' },
+  'evidence.label.debt_card_figures': { en: 'debt figures and timeline', sw: 'takwimu na mfululizo wa deni', plain: 'debt figures and history' },
+  'home.debt.card_evidence_scope': { en: 'These notes explain where the figures come from. Source checks below apply to individual records.', sw: 'Maelezo haya yanaonyesha asili ya takwimu. Ukaguzi wa vyanzo hapa chini unahusu rekodi moja moja.', plain: 'Here is where the figures come from. The checks below are for each record.' },
+  'home.debt.card_register_basis': { en: 'Total of the loan register entries shown in AuditGava', sw: 'Jumla ya rekodi za mikopo zinazoonyeshwa kwenye AuditGava', plain: 'Total for the loans listed in AuditGava' },
+  'home.debt.card_stock_basis': { en: 'Central Bank debt balance for {period}', sw: 'Salio la deni la Benki Kuu la {period}', plain: 'Central Bank debt balance for {period}' },
+  'home.debt.card_stock_unknown': { en: 'Timeline figure. The exact source edition could not be confirmed.', sw: 'Takwimu ya mfululizo. Toleo halisi la chanzo halijathibitishwa.', plain: 'This figure is from the timeline. We could not confirm its source edition.' },
+  'home.debt.card_ratio_basis': { en: 'Central Bank debt balance compared with World Bank GDP', sw: 'Salio la deni la Benki Kuu likilinganishwa na Pato la Taifa la Benki ya Dunia', plain: 'Central Bank debt compared with the size of the economy (World Bank)' },
+  'home.debt.card_pct_of_split': { en: '{pct}% of the debt split shown here', sw: '{pct}% ya mgawanyo wa deni unaoonyeshwa hapa', plain: '{pct}% of the two amounts shown here' },
+  'home.debt.card_split_summary': { en: 'The debt API’s reported split. The exact source edition and date are not attached.', sw: 'Mgawanyo kutoka kwenye API ya deni. Toleo na tarehe kamili ya chanzo hazijaambatishwa.', plain: 'Our data service reports these two amounts without an exact source edition or date.' },
+  'home.debt.card_split_register': { en: 'The amounts add up the domestic and external creditor groups in the loan register.', sw: 'Kiasi kinajumlisha makundi ya wadai wa ndani na nje katika rejista ya mikopo.', plain: 'We add up the domestic and external lenders in the register.' },
+  'home.debt.card_split_timeline': { en: 'Domestic and external amounts in the {year} timeline row.', sw: 'Kiasi cha deni la ndani na la nje katika rekodi ya mwaka {year}.', plain: 'Domestic and external debt amounts from the {year} timeline.' },
+  'home.debt.card_cbk_stock': { en: 'Open the Central Bank debt source', sw: 'Fungua chanzo cha deni cha Benki Kuu', plain: 'Open the Central Bank debt source' },
+  'home.debt.card_register_link': { en: 'Open the loan register', sw: 'Fungua rejista ya mikopo', plain: 'Open the loan register' },
+  'home.debt.card_register_evidence': { en: 'Sources for individual loans', sw: 'Vyanzo vya mikopo binafsi', plain: 'Sources for individual loans' },
   'home.debt.no_timeline': { en: 'No timeline data available', sw: 'Hakuna data ya ratiba', plain: 'No history available' },
   'home.debt.legend_domestic': { en: 'Domestic Debt', sw: 'Deni la Ndani', plain: 'At home' },
   'home.debt.legend_external': { en: 'External Debt', sw: 'Deni la Nje', plain: 'Abroad' },

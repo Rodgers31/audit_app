@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom';
 import { render, screen, within } from '@testing-library/react';
+import { syntheticDebtTimeline20261105 } from '../../test/fixtures/deploymentDebt20261105';
 
 /**
  * Units and risk-band regression fixtures for NationalDebtCard.
@@ -215,5 +216,44 @@ describe('F1 — the chart and yearly readout use the declared unit', () => {
     expect(readout.getByText('KES 10.70T')).toBeInTheDocument();
     expect(readout.getByText('KES 5.10T')).toBeInTheDocument();
     expect(readout.getByText('KES 5.60T')).toBeInTheDocument();
+  });
+});
+
+
+describe('source-qualified Home debt headline tiles', () => {
+  const getTiles = (container: HTMLElement) => within(container.querySelector<HTMLElement>('[data-home-debt-headline-tiles]')!);
+
+  it('uses words and omits comparisons when none of the source fields is available', () => {
+    const { container } = render(<NationalDebtCard />);
+    const tiles = getTiles(container);
+    expect(tiles.getAllByText('Not published yet')).toHaveLength(4);
+    expect(container).not.toHaveTextContent(/× (from|since)|—%|—×/);
+    expect(screen.queryByRole('link', { name: 'Open the Central Bank debt source' })).not.toBeInTheDocument();
+  });
+
+  it('preserves a source-checked zero and requires two checked, dated operands for a comparison', () => {
+    const latest = syntheticDebtTimeline20261105(0);
+    const earlier = syntheticDebtTimeline20261105(50);
+    earlier.year = 2023;
+    earlier.period.stock_as_of_month = '2023-12';
+    earlier.period.gdp_calendar_year = 2023;
+    earlier.qualifications.total.locator.cell = '2023-12 / total';
+    earlier.qualifications.gdp.locator.date = '2023';
+    for (const proof of Object.values(earlier.qualifications)) proof.identity.period = '2023';
+    mockTimeline.mockReturnValue({ data: { timeline: [earlier, latest] }, isLoading: false });
+    const { container, rerender } = render(<NationalDebtCard />);
+    const tiles = getTiles(container);
+    expect(tiles.getAllByText('KES 0')).toHaveLength(3);
+    expect(tiles.getByText('0%')).toBeInTheDocument();
+    expect(tiles.getByText('CBK timeline: 0.0× from December 2023 to December 2025')).toBeInTheDocument();
+    expect(tiles.getByText('From 50% in 2023')).toBeInTheDocument();
+
+    mockTimeline.mockReturnValue({
+      data: { timeline: [{ ...earlier, qualifications: {} }, latest] }, isLoading: false,
+    });
+    rerender(<NationalDebtCard />);
+    expect(tiles.getAllByText('KES 0')).toHaveLength(3);
+    expect(tiles.getByText('0%')).toBeInTheDocument();
+    expect(tiles.queryByText(/× from|From 50%/)).not.toBeInTheDocument();
   });
 });

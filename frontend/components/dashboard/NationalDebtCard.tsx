@@ -17,6 +17,7 @@ import { useFiscalSummary } from '@/lib/react-query/useFiscal';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { AlertTriangle, BarChart3, Globe2, Landmark, Loader2, MapPinned, TrendingUp } from 'lucide-react';
 import { useMemo } from 'react';
+import { registerDateLabel } from '@/lib/debt/registerScope';
 import { gdpRatioComparison } from '@/lib/debt/debtCardBasis';
 import {
   displayedSplit,
@@ -25,7 +26,7 @@ import {
 } from '@/lib/debt/externalDomesticSplit';
 import InfoTip from '@/components/InfoTip';
 import NationalDebtChart, { type ChartEntry } from './NationalDebtChart';
-import { shareTimelineStock } from './homeDebtFacts';
+import { homeDebtSummary, shareTimelineStock, timelineStock } from './homeDebtFacts';
 
 /** Legacy export retained for callers; numeric shape never establishes origin. */
 export function isRoundNumberEstimate(e: {
@@ -109,8 +110,8 @@ export default function NationalDebtCard() {
   // (loans-table sum — same source /debt page uses) so home and the debt
   // detail page agree. Fall back to the last timeline year only if the
   // authoritative value is missing.
-  const totalDebt =
-    apiData?.total_outstanding ?? apiData?.total_debt ?? (lastYear?.total != null ? lastYear.total * 1_000_000_000 : null);
+  const registerAmount = apiData?.total_outstanding ?? apiData?.total_debt;
+  const totalDebt = registerAmount ?? (lastYear?.total != null ? lastYear.total * 1_000_000_000 : null);
   const headlineRatio = publishedHeadlineRatio(apiData);
   const gdpRatio = headlineRatio ?? lastYear?.gdpRatio ?? null;
   const rawLastYear = timelineResp?.timeline?.[timelineResp.timeline.length - 1];
@@ -161,9 +162,7 @@ export default function NationalDebtCard() {
   //
   // The split only exists when BOTH sides are known. With one side missing it
   // used to fall back to 0, which rendered "0% of total" and a "0% / 0%"
-  // split beside an em-dash value — a fabricated statistic presented with the
-  // same confidence as a real one. Absent inputs now yield null and every
-  // consumer renders "—".
+  // split beside an absent value. Keep an unknown split distinct from zero.
   const externalPct = externalShare(split);
   const domesticPct = externalPct != null ? +(100 - externalPct).toFixed(1) : null;
   // The gap is only disclosed when the tiles beside it are the register's own
@@ -174,27 +173,40 @@ export default function NationalDebtCard() {
       ? splitReconciliation.gapKes
       : null;
 
-  // Both derived claims must start from the earliest SOURCED year, not the
-  // earliest year on the chart. Anchoring "4.0× since 2013" and "From 58.4% in
-  // 2013" to a round-number estimate published a growth story built on an
-  // invented base — and it understated the real rise (F13).
-  const firstSourced = debtTimeline.find((e) => ['qualified', 'verified'].includes(e.qualifications?.total?.status ?? '')) ?? null;
-  // A "from X% in YEAR" comparison is only defensible when the base and the
-  // displayed value are on the SAME basis — see lib/debt/debtCardBasis.
-  const firstRatio = debtTimeline.find(e => e.gdpRatio != null);
-  const gdpComparison = gdpRatio == null ? null : gdpRatioComparison(headlineRatio, firstRatio);
-  const modelledYears = debtTimeline.filter((e) => e.modelled);
-  const growthMultiple =
-    firstSourced?.total != null && lastYear?.total != null && firstSourced.total > 0
-      ? (lastYear.total / firstSourced.total).toFixed(1)
-      : '—';
-  const growthBaseYear = firstSourced?.year ?? '—';
-  const yearRange = firstYear && lastYear ? `${firstYear.year}–${lastYear.year}` : '—';
+  const modelledYears = debtTimeline.filter(row => row.modelled);
+  const { stock: latestStock, registerDate, loanEvidence, imf, ratioObservation } = homeDebtSummary(resp, rawLastYear);
+  const earlierStock = latestStock && timelineResp?.timeline?.map(timelineStock)
+    .find(stock => stock != null && stock.month < latestStock.month && stock.value > 0);
+  const growthComparison = totalDebt != null && earlierStock && latestStock
+    ? t('home.debt.growth_sub')
+      .replace('{x}', (latestStock.value / earlierStock.value).toFixed(1))
+      .replace('{start}', registerDateLabel(earlierStock.month, lang))
+      .replace('{end}', registerDateLabel(latestStock.month, lang))
+    : null;
+  const latestGdpYear = lastYear?.gdpYear;
+  const earlierRatio = latestGdpYear == null ? undefined : debtTimeline.find(row =>
+    row.gdpRatio != null && row.gdpYear != null && row.gdpYear < latestGdpYear
+  );
+  const gdpComparison = gdpRatio == null ? null : gdpRatioComparison(headlineRatio, earlierRatio);
+  const yearRange = firstYear && lastYear ? `${firstYear.year}–${lastYear.year}` : null;
   const hasTimeline = debtTimeline.length > 0;
-
+  const stockBasis = registerAmount != null
+    ? t('home.debt.card_register_basis') + (registerDate ? ` · ${registerDateLabel(registerDate, lang)}` : '')
+    : latestStock ? t('home.debt.card_stock_basis').replace('{period}', registerDateLabel(latestStock.month, lang))
+      : t('home.debt.card_stock_unknown');
+  const splitBasis = shownSplit === splitReconciliation.summary && shownSplit != null
+    ? t('home.debt.card_split_summary')
+    : shownSplit != null ? t('home.debt.card_split_register')
+      : t('home.debt.card_split_timeline').replace('{year}', lastYear?.year ?? '');
+  const formatExact = (amount: number) => `KES ${amount.toLocaleString(lang === 'sw' ? 'sw-KE' : 'en-KE', { maximumFractionDigits: 20 })}`;
+  const missing = t('foundation.not_published');
+  const evidenceRows = {
+    ...Object.fromEntries(debtTimeline.map(row => [row.year, row.qualifications ?? {}])),
+    ...(ratioObservation?.qualifications && headlineRatio != null ? { ratio: ratioObservation.qualifications } : {}),
+    ...(imf && apiData?.figure_qualifications?.derived_ratio ? { ratio: { gdp_ratio: apiData.figure_qualifications.derived_ratio } } : {}),
+  };
   return (
     <section aria-labelledby='home-national-debt-heading' className='audit-panel flex h-full min-w-0 flex-col'>
-      <div className='px-6 sm:px-8'><FigureEvidence label='debt timeline observations' labelKey='evidence.label.timeline_observations' rows={Object.fromEntries(debtTimeline.map(row => [row.year, row.qualifications ?? {}]))} /></div>
       {/* Header */}
       <div className='bg-surface-sunken/45 px-6 sm:px-8 pt-5 pb-4 border-b border-neutral-border'>
         <div className='flex items-start justify-between'>
@@ -202,9 +214,7 @@ export default function NationalDebtCard() {
             <h2 id='home-national-debt-heading' className='font-display text-xl sm:text-2xl text-gov-dark dark:text-white mb-1'>
               {t('home.debt.title')}
             </h2>
-            <p className='text-xs text-neutral-muted'>
-              {t('home.debt.source_note').replace('{range}', yearRange)}
-            </p>
+            {yearRange && <p className='text-xs text-neutral-muted'>{t('home.debt.source_note').replace('{range}', yearRange)}</p>}
             {/* Say which years on this chart are not readings. Derived from the
                 data, so the sentence shrinks and then disappears as years get
                 re-sourced. */}
@@ -243,17 +253,16 @@ export default function NationalDebtCard() {
 
       {/* Stat cards row */}
       <div className='px-6 sm:px-8 pt-5 pb-2'>
-        <div className='grid grid-cols-2 sm:grid-cols-4 gap-3'>
-          <StatCard
+        <div className='grid grid-cols-2 gap-3 sm:grid-cols-4' data-home-debt-headline-tiles>
+          <DebtTile
             icon={<Landmark className='w-3.5 h-3.5 text-gov-copper opacity-70' />}
             label={t('home.debt.total_public')}
-            value={totalDebt != null ? fmtKES(totalDebt) : '—'}
-            sub={t('home.debt.growth_sub')
-              .replace('{x}', String(growthMultiple))
-              .replace('{year}', String(growthBaseYear))}
+            value={totalDebt != null ? fmtKES(totalDebt) : null}
+            missing={missing}
+            sub={totalDebt != null ? growthComparison ?? stockBasis : null}
             accent='copper'
           />
-          <StatCard
+          <DebtTile
             icon={<TrendingUp className='w-3.5 h-3.5 text-gov-gold opacity-70' />}
             label={
               <div className='flex items-center gap-1'>
@@ -261,18 +270,14 @@ export default function NationalDebtCard() {
                 <InfoTip term='debt-to-gdp' size={11} />
               </div>
             }
-            value={gdpRatio != null ? `${gdpRatio}%` : '—'}
-            sub={[
-              gdpComparison
-                ? t('home.debt.from_year_sub')
-                    .replace('{pct}', String(gdpComparison.pct))
-                    .replace('{year}', String(gdpComparison.year))
-                : null,
-              ratioBasis,
-            ].filter(Boolean).join(' · ') || 'No sourced stock/GDP pair available'}
+            value={gdpRatio != null ? `${gdpRatio}%` : null}
+            missing={missing}
+            sub={gdpComparison ? t('home.debt.from_year_sub')
+              .replace('{pct}', String(gdpComparison.pct)).replace('{year}', String(gdpComparison.year))
+              : gdpRatio != null ? t(imf ? 'home.debt.gdp_basis_imf' : 'home.debt.card_ratio_basis') : null}
             accent='gold'
           />
-          <StatCard
+          <DebtTile
             icon={<Globe2 className='w-3.5 h-3.5 text-gov-forest dark:text-emerald-100' />}
             label={
               <div className='flex items-center gap-1'>
@@ -280,15 +285,12 @@ export default function NationalDebtCard() {
                 <InfoTip term='external-debt' size={11} />
               </div>
             }
-            value={externalDebt != null ? fmtKES(externalDebt) : '—'}
-            sub={
-              externalPct != null
-                ? t('home.debt.pct_of_total').replace('{pct}', String(externalPct))
-                : '—'
-            }
+            value={externalDebt != null ? fmtKES(externalDebt) : null}
+            missing={missing}
+            sub={externalPct != null ? t('home.debt.card_pct_of_split').replace('{pct}', String(externalPct)) : null}
             accent='forest'
           />
-          <StatCard
+          <DebtTile
             icon={<MapPinned className='w-3.5 h-3.5 text-gov-sage' />}
             label={
               <div className='flex items-center gap-1'>
@@ -296,14 +298,33 @@ export default function NationalDebtCard() {
                 <InfoTip term='domestic-debt' size={11} />
               </div>
             }
-            value={domesticDebt != null ? fmtKES(domesticDebt) : '—'}
-            sub={
-              domesticPct != null
-                ? t('home.debt.pct_of_total').replace('{pct}', String(domesticPct))
-                : '\u2014'
-            }
+            value={domesticDebt != null ? fmtKES(domesticDebt) : null}
+            missing={missing}
+            sub={domesticPct != null ? t('home.debt.card_pct_of_split').replace('{pct}', String(domesticPct)) : null}
             accent='sage'
           />
+        </div>
+
+        <div className='mt-2'>
+          <FigureEvidence label='debt timeline observations' labelKey='evidence.label.debt_card_figures' rows={evidenceRows}
+            explanation={t('home.debt.card_evidence_scope')}>
+            {totalDebt != null && <p>{t('home.debt.total_public')} · {formatExact(totalDebt)}. {stockBasis}</p>}
+            {gdpRatio != null && <p>{t('home.debt.tooltip_gdp')} · {gdpRatio}%. {ratioBasis}</p>}
+            {split && <p>{t('home.debt.external_label')} · {formatExact(split.external)}. {t('home.debt.domestic_label')} · {formatExact(split.domestic)}. {splitBasis}</p>}
+            {latestStock && <a href={latestStock.href} target='_blank' rel='noopener noreferrer' className='audit-control underline'>
+              {t('home.debt.card_cbk_stock')}
+            </a>}
+            {imf && <a href='https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO/KEN' target='_blank' rel='noopener noreferrer' className='audit-control underline'>
+              {t('home.debt.gdp_basis_imf')}
+            </a>}
+            {registerAmount != null && <Link href='/debt#loan-register' className='audit-control underline'>{t('home.debt.card_register_link')}</Link>}
+            {loanEvidence.length > 0 && (
+              <details>
+                <summary className='min-h-11 cursor-pointer py-2 font-semibold'>{t('home.debt.card_register_evidence')}</summary>
+                <ul>{loanEvidence.map(({ id }) => <li key={id}><Link className='audit-control underline' href={`/sources/figures/loans/${id}`}>{t('evidence.details')} · {id}</Link></li>)}</ul>
+              </details>
+            )}
+          </FigureEvidence>
         </div>
 
         {/* Two answers, one question. The API's `summary` split and the sum of
@@ -365,7 +386,7 @@ export default function NationalDebtCard() {
         <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
           <InsightPill
             icon={<Landmark className='w-4 h-4 text-gov-sage' />}
-            title={t('home.debt.cents_of_revenue').replace('{n}', String(debtServiceRatio ?? '\u2014'))}
+            title={debtServiceRatio == null ? missing : t('home.debt.cents_of_revenue').replace('{n}', String(debtServiceRatio))}
             desc={t('home.debt.insight_service')}
           />
           <InsightPill
@@ -373,7 +394,7 @@ export default function NationalDebtCard() {
             title={
               domesticPct != null && externalPct != null
                 ? `${domesticPct}% / ${externalPct}%`
-                : '—'
+                : missing
             }
             desc={t('home.debt.insight_split')}
           />
@@ -421,17 +442,19 @@ export default function NationalDebtCard() {
 
 /* ── Sub-components ── */
 
-function StatCard({
+function DebtTile({
   icon,
   label,
   value,
+  missing,
   sub,
   accent,
 }: {
   icon: React.ReactNode;
   label: React.ReactNode;
-  value: string;
-  sub: string;
+  value: string | null;
+  missing: string;
+  sub: string | null;
   accent: string;
 }) {
   const bgMap: Record<string, string> = {
@@ -455,11 +478,10 @@ function StatCard({
           {label}
         </span>
       </div>
-      <span
-        className={`text-sm font-bold ${textMap[accent] || textMap.copper} tabular-nums leading-none block`}>
-        {value}
-      </span>
-      <span className='text-xs text-neutral-muted mt-0.5 block'>{sub}</span>
+      <p className={`text-sm font-bold ${value == null ? 'text-neutral-text' : textMap[accent]} tabular-nums`}>
+        {value ?? missing}
+      </p>
+      {sub && <p className='mt-0.5 text-xs text-neutral-muted'>{sub}</p>}
     </div>
   );
 }

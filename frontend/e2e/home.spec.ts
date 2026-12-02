@@ -49,6 +49,36 @@ test.describe('Home debt timeline', () => {
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   });
 
+  test('uses honest headline states and opens the exact debt source with the keyboard', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(Date.now() + 2 * 60 * 60 * 1000));
+    let timeline: ReturnType<typeof syntheticDebtTimeline20261105>[] = [];
+    await page.route('**/api/v1/debt/national', route => route.fulfill({ json: { data: {} } }));
+    await page.route('**/api/v1/debt/timeline', route => route.fulfill({
+      json: { status: 'success', timeline },
+    }));
+    await page.goto('/');
+    const card = page.locator('section[aria-labelledby="home-national-debt-heading"]');
+    const tiles = card.locator('[data-home-debt-headline-tiles]');
+    await expect(tiles.getByText('Not published yet')).toHaveCount(4);
+    await expect(tiles).not.toContainText(/× (from|since)|—%|—×/);
+
+    timeline = [syntheticDebtTimeline20261105(65.9)];
+    await page.reload();
+    await expect(tiles.getByText('65.9%', { exact: true })).toBeVisible();
+    await expect(tiles.getByText('KES 13.18T', { exact: true })).toBeVisible();
+    await expect(tiles).not.toContainText(/× from|From 65\.9%/);
+    const chip = card.getByRole('button', { name: /debt figures and timeline/ });
+    await chip.press('Enter');
+    const sheet = page.getByRole('dialog');
+    await expect(sheet.getByText(/Central Bank debt balance for December 2025/)).toBeVisible();
+    await expect(sheet.getByRole('link', { name: 'Open the Central Bank debt source' }))
+      .toHaveAttribute('href', 'https://www.centralbank.go.ke/synthetic-fixture.pdf#page=56');
+    await page.keyboard.press('Escape');
+    await expect(chip).toBeFocused();
+    await expect(card.locator('[data-home-debt-charts]')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  });
+
   test('shows nominal debt when a legacy timeline lacks any matched period', async ({ page }) => {
     const { period, ...legacy } = syntheticDebtTimeline20261105(65.9);
     expect(period.stock_as_of_month).toBe('2025-12');
