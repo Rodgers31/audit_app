@@ -158,7 +158,7 @@ export default function AuditFindingsDesktop({ items, lang }: { items: FindingDe
   }
 
   return (
-    <div data-audit-desktop-findings className={`hidden min-w-0 gap-4 lg:grid ${selected ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}`}
+    <div data-audit-desktop-findings className={`grid min-w-0 gap-4 ${selected ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}`}
       onKeyDown={event => {
         if (event.key === 'Escape' && selected && !event.defaultPrevented) {
           event.preventDefault();

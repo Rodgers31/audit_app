@@ -56,7 +56,7 @@ test.describe('Error States - Empty Data', () => {
       await bundle;
       await route.continue();
     });
-    const severity = page.getByRole('combobox', { name: 'Severity', exact: true });
+    const severity = page.getByRole('button', { name: 'Severity', exact: true });
     try {
       await page.goto('/audits', { waitUntil: 'commit' });
       await expect(severity).toBeVisible();
@@ -65,16 +65,18 @@ test.describe('Error States - Empty Data', () => {
       releaseBundle();
     }
     await expect(severity).toBeEnabled();
+    await severity.press('Enter');
     const filtered = page.waitForResponse(response => {
       const url = new URL(response.url());
       return url.pathname === '/api/v1/audit/findings' && url.searchParams.get('severity') === 'CRITICAL';
     });
-    await severity.selectOption({ label: 'Critical' });
+    await page.getByRole('dialog', { name: 'Severity' }).getByRole('button', { name: 'Critical' }).press('Enter');
     const response = await filtered;
     expect(response.ok()).toBe(true);
     expect(await response.json()).toMatchObject({ total: 0, items: [] });
-    await expect(severity.locator('option:checked')).toHaveText('Critical');
-    await expect(page.getByText('No findings match your filters.', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Remove Severity: Critical' })).toBeVisible();
+    const findings = page.getByRole('region', { name: 'All findings', exact: true });
+    await expect(findings.getByRole('status')).toHaveText('No findings match your filters.');
     await expect(page.getByRole('table', { name: 'All findings', exact: true })).toHaveCount(0);
   });
 });

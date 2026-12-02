@@ -4,34 +4,28 @@ import DataFreshnessBadge from '@/components/DataFreshnessBadge';
 import ConstitutionLinks from '@/components/learn/constitution/ConstitutionLinks';
 import InfoSheet from '@/components/ui/InfoSheet';
 import AuditCountyRanking from './AuditCountyRanking';
-import AuditFindingsDesktop from './AuditFindingsDesktop';
+import AuditFindingFilters, { type FindingFilterKey } from './AuditFindingFilters';
+import AuditFindingResults from './AuditFindingResults';
 import AuditRecurringFindings from './AuditRecurringFindings';
 import AuditSeverity from './AuditSeverity';
 import AuditYearBars from './AuditYearBars';
-import { FINDING_SEVERITY, formatFindingAmount } from './auditFindingPresentation';
 import PageShell from '@/components/layout/PageShell';
-import type { FindingDetailItem, FindingsFilters } from '@/lib/api/audits';
+import type { FindingsFilters } from '@/lib/api/audits';
 import { useLang } from '@/lib/i18n/LangProvider';
-import type { Lang } from '@/lib/i18n/messages';
-import { AUDITS_MESSAGES, auditSectionLabel } from '@/lib/i18n/messages/audits';
+import { AUDITS_MESSAGES } from '@/lib/i18n/messages/audits';
 import {
   useAuditDashboardSummary,
-  useAuditFindings,
   useAuditTrends,
 } from '@/lib/react-query';
 import { initialAuditFindingsFilters } from '@/lib/react-query/useAudits';
 import {
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  ExternalLink,
   FileWarning,
   Loader2,
   Shield,
   X,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 /* ═══════════════════════════════════════════════════════
    Page Component
@@ -52,15 +46,8 @@ export default function AuditFindingsPage({ countyId }: { countyId?: number } = 
   // --- Data hooks ---
   const { data: summary, isLoading: summaryLoading, refetch: retrySummary } = useAuditDashboardSummary();
   const { data: trends, isLoading: trendsLoading, isError: trendsError, refetch: retryTrends } = useAuditTrends();
-  const { data: findings, isLoading: findingsLoading, isError: findingsError, refetch: retryFindings } = useAuditFindings(filters);
   const findingsHeading = useRef<HTMLHeadingElement>(null);
-  const focusFindingsAfterPaging = useRef(false);
-  useLayoutEffect(() => {
-    if (!findingsLoading && focusFindingsAfterPaging.current) {
-      focusFindingsAfterPaging.current = false;
-      findingsHeading.current?.focus();
-    }
-  }, [findings, findingsLoading]);
+  const focusFindings = useCallback(() => findingsHeading.current?.focus(), []);
 
   // --- Derived data ---
   // `0` here would mean "the Auditor-General issued no adverse or disclaimer
@@ -103,17 +90,15 @@ export default function AuditFindingsPage({ countyId }: { countyId?: number } = 
   }, [summary]);
 
   // --- Filter handlers ---
-  const updateFilter = useCallback((key: keyof FindingsFilters, value: any) => {
-    setFilters((prev) => ({
-      ...prev,
-      [key]: value || undefined,
-      page: key === 'page' ? value : 1,
-    }));
-  }, []);
+  const updateFilter = useCallback((key: FindingFilterKey, value: string) => {
+    if (key === 'county_id' && countyId !== undefined) return;
+    const selected = value === '' ? undefined : key === 'year' || key === 'county_id' ? Number(value) : value;
+    setFilters(previous => previous[key] === selected ? previous : { ...previous, [key]: selected });
+  }, [countyId]);
 
-  function changePage(page: number) {
-    focusFindingsAfterPaging.current = true;
-    updateFilter('page', page);
+  function removeFilter(key: FindingFilterKey) {
+    updateFilter(key, '');
+    findingsHeading.current?.focus({ preventScroll: true });
   }
 
   const clearFilters = useCallback(() => {
@@ -121,11 +106,8 @@ export default function AuditFindingsPage({ countyId }: { countyId?: number } = 
     findingsHeading.current?.focus();
   }, [countyId]);
 
-  const hasActiveFilters = !!(filters.year || filters.query_type || filters.severity || filters.audit_opinion || filters.status);
+  const hasActiveFilters = filters.county_id !== countyId || !!(filters.year || filters.query_type || filters.severity || filters.audit_opinion || filters.status);
   const findingsTitle = copy(countyId === undefined ? 'audits.all_findings' : 'audits.county_findings');
-
-  const totalPages = findings ? Math.ceil(findings.total / (filters.limit || 20)) : 0;
-  const displayNumber = new Intl.NumberFormat(lang === 'sw' ? 'sw-KE' : 'en-KE');
 
   // --- Loading state ---
   if (summaryLoading) {
@@ -296,123 +278,12 @@ export default function AuditFindingsPage({ countyId }: { countyId?: number } = 
             </Link>
           )}
 
-          <fieldset
-            aria-labelledby='audit-findings-heading'
-            disabled={!filtersHydrated}
-            className='grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5'>
-            {/* Year filter */}
-            <FilterSelect
-              label={copy('audits.year')}
-              placeholder={copy('audits.all_years')}
-              value={filters.year?.toString() || ''}
-              onChange={(v) => updateFilter('year', v ? parseInt(v) : undefined)}
-              options={yearOptions.map((y) => ({ value: String(y), label: String(y) }))}
-            />
-
-            {/* Type filter */}
-            <FilterSelect
-              label={copy('audits.section')}
-              placeholder={copy('audits.all_sections')}
-              value={filters.query_type || ''}
-              onChange={(v) => updateFilter('query_type', v || undefined)}
-              options={typeOptions.map((type) => ({ value: type, label: auditSectionLabel(type, lang) }))}
-            />
-
-            {/* Opinion filter — hidden when the facet is withheld, rather than
-                rendered as a dropdown whose only option is "All". */}
-            {opinionOptions.length > 0 && (
-              <FilterSelect
-                label={copy('audits.opinion')}
-                placeholder={copy('audits.all')}
-                value={filters.audit_opinion || ''}
-                onChange={(v) => updateFilter('audit_opinion', v || undefined)}
-                options={opinionOptions.map((o) => ({ value: o, label: o }))}
-              />
-            )}
-
-            {/* Severity filter */}
-            <FilterSelect
-              label={copy('audits.severity')}
-              placeholder={copy('audits.all')}
-              value={filters.severity || ''}
-              onChange={(v) => updateFilter('severity', v || undefined)}
-              options={Object.entries(FINDING_SEVERITY).map(([severity, { label }]) => ({
-                value: severity.toUpperCase(), label: copy(label),
-              }))}
-            />
-
-            {/* Status filter */}
-            <FilterSelect
-              label={copy('audits.status')}
-              placeholder={copy('audits.all')}
-              value={filters.status || ''}
-              onChange={(v) => updateFilter('status', v || undefined)}
-              options={[
-                { value: 'Unresolved', label: 'Unresolved' },
-                { value: 'Resolved', label: 'Resolved' },
-                { value: 'Partially Resolved', label: 'Partially Resolved' },
-              ]}
-            />
-          </fieldset>
+          <AuditFindingFilters filters={filters} fixedCounty={countyId !== undefined} hydrated={filtersHydrated}
+            years={yearOptions} sections={typeOptions} opinions={opinionOptions} lang={lang} copy={copy}
+            onChange={updateFilter} onRemove={removeFilter} />
         </div>
-
-        {findingsLoading ? (
-          <p role='status' className='py-8 text-sm text-neutral-muted'>{copy('audits.findings_loading')}</p>
-        ) : findingsError && !findings ? (
-          <div className='space-y-2 text-sm text-neutral-muted'>
-            <p role='alert'>{copy('audits.findings_error')}</p>
-            <button type='button' onClick={() => void retryFindings()} className='audit-control underline'>{copy('audits.retry')}</button>
-          </div>
-        ) : findings && findings.items.length > 0 ? (
-          <div className='space-y-4'>
-            <div className='flex flex-wrap justify-between gap-x-3 text-sm text-neutral-muted'>
-              <p role='status'>
-                {copy('audits.findings_range')
-                  .replace('{first}', displayNumber.format((findings.page - 1) * findings.limit + 1))
-                  .replace('{last}', displayNumber.format(Math.min(findings.page * findings.limit, findings.total)))
-                  .replace('{total}', displayNumber.format(findings.total))}
-              </p>
-              <p className='hidden lg:block'>{copy('audits.sort_current_page')}</p>
-            </div>
-
-            <ul role='list' aria-label={findingsTitle} className='space-y-2 lg:hidden'>
-              {findings.items.map((finding) => (
-                <MobileFindingCard key={finding.id} finding={finding} lang={lang} />
-              ))}
-            </ul>
-
-            <AuditFindingsDesktop key={JSON.stringify(filters)} items={findings.items} lang={lang} />
-
-            {/* Pagination */}
-            {totalPages > 1 && (
-              <div className='flex items-center justify-between pt-2'>
-                <button
-                  onClick={() => changePage((filters.page || 1) - 1)}
-                  disabled={(filters.page || 1) <= 1}
-                  className='audit-control'>
-                  <ChevronLeft className='w-4 h-4' aria-hidden='true' />
-                  {copy('audits.findings_previous')}
-                </button>
-                <span className='text-sm text-neutral-muted'>
-                  {copy('audits.findings_page_of')
-                    .replace('{page}', displayNumber.format(findings.page))
-                    .replace('{total}', displayNumber.format(totalPages))}
-                </span>
-                <button
-                  onClick={() => changePage((filters.page || 1) + 1)}
-                  disabled={(filters.page || 1) >= totalPages}
-                  className='audit-control'>
-                  {copy('audits.findings_next')}
-                  <ChevronRight className='w-4 h-4' aria-hidden='true' />
-                </button>
-              </div>
-            )}
-          </div>
-        ) : (
-          <div role='status' className='py-8 text-sm text-neutral-muted'>
-            {copy(hasActiveFilters ? 'audits.findings_no_match' : 'audits.findings_empty')}
-          </div>
-        )}
+        <AuditFindingResults key={JSON.stringify(filters)} filters={filters} title={findingsTitle}
+          lang={lang} copy={copy} hasActiveFilters={hasActiveFilters} focusHeading={focusFindings} />
       </section>
 
       {/* Data freshness badge */}
@@ -461,91 +332,5 @@ function StatCard({
       <div className='font-display text-2xl font-bold tracking-tight'>{value}</div>
       {subtitle && <p className='mt-1 text-xs'>{subtitle}</p>}
     </div>
-  );
-}
-
-function FilterSelect({
-  label,
-  placeholder,
-  value,
-  onChange,
-  options,
-}: {
-  label: string;
-  placeholder: string;
-  value: string;
-  onChange: (value: string) => void;
-  options: { value: string; label: string }[];
-}) {
-  const id = useId();
-  return (
-    <div className='flex min-w-0 flex-col gap-1'>
-      <label htmlFor={id} className='text-xs font-semibold text-neutral-muted'>
-        {label}
-      </label>
-      <div className='relative min-w-0'>
-        <select
-          id={id}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className='min-h-11 w-full min-w-0 max-w-full appearance-none rounded border border-neutral-border bg-surface-base pl-3 pr-9 text-base text-neutral-text'>
-          <option value=''>{placeholder}</option>
-          {options.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
-        <ChevronDown size={16} aria-hidden='true'
-          className='pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-neutral-muted' />
-      </div>
-    </div>
-  );
-}
-
-function MobileFindingCard({ finding, lang }: { finding: FindingDetailItem; lang: Lang }) {
-  const copy = (key: keyof typeof AUDITS_MESSAGES) => AUDITS_MESSAGES[key][lang];
-  const severity = FINDING_SEVERITY[finding.severity.toLowerCase()];
-
-  return (
-    <li className='min-w-0 space-y-2 rounded border border-neutral-border bg-surface-base p-3 [overflow-wrap:anywhere]'>
-      <p className='flex flex-wrap items-baseline gap-x-2 text-audit-label text-neutral-muted'>
-        <span className='min-w-0'>
-          {finding.audited_entity_name ?? copy('audits.institution_not_identified')}
-        </span>
-        {finding.audit_year != null && (
-          <span className='font-mono'><span aria-hidden='true'>· </span>{finding.audit_year}</span>
-        )}
-      </p>
-      <h3 className='text-sm font-bold text-neutral-text'>
-        {finding.finding_title ?? finding.finding_text}
-      </h3>
-      <p className='flex flex-wrap items-baseline gap-x-2 gap-y-1 text-audit-label text-neutral-muted'>
-        <span className={`rounded bg-surface-sunken px-1.5 font-semibold ${severity?.tone ?? 'text-neutral-text'}`}>
-          {severity ? copy(severity.label) : finding.severity}
-        </span>
-        <span>
-          {finding.amount == null
-            ? copy('audits.amount_not_stated')
-            : `${copy('audits.finding_amount')}: ${formatFindingAmount(finding.amount)}`}
-        </span>
-        {finding.query_type && (
-          <span>{copy('audits.section')}: {auditSectionLabel(finding.query_type, lang)}</span>
-        )}
-      </p>
-      {finding.source_document_url && (
-        <a
-          href={finding.source_document_url}
-          target='_blank'
-          rel='noopener noreferrer'
-          className='inline-flex min-h-11 min-w-11 max-w-full items-center gap-1 text-audit-label font-semibold text-signal-good underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2'>
-          <span className='min-w-0'>
-            {copy('audits.finding_source')}
-            {finding.page_ref && <> <span className='font-mono'>{finding.page_ref}</span></>}
-          </span>
-          <ExternalLink className='h-3 w-3 shrink-0' aria-hidden='true' />
-        </a>
-      )}
-    </li>
   );
 }
