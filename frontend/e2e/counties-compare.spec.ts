@@ -47,6 +47,44 @@ test.describe('/counties/compare', () => {
 });
 
 test.describe('county comparison picker interactions', () => {
+  test('prefills the remembered county until the reader edits it or supplies a URL selection', async ({ page }) => {
+    const preferenceKey = 'auditgava:last-viewed-county';
+    const first = page.getByRole('combobox', { name: 'County 1' });
+    const second = page.getByRole('combobox', { name: 'County 2' });
+    const table = page.getByRole('table', { name: 'County comparison' });
+
+    await page.goto('/counties/baringo');
+    await expect(pageShell.h1(page)).toHaveText('Baringo County');
+    await expect.poll(() => page.evaluate(key => localStorage.getItem(key), preferenceKey)).toBe('baringo');
+
+    await page.goto('/counties/compare');
+    await expect(first).toHaveValue('Baringo');
+    await expect(second).toHaveValue('');
+    await expect(table).toHaveCount(0);
+    await expect(page).toHaveURL(/\/counties\/compare$/);
+
+    await first.focus();
+    await first.press('ArrowUp');
+    await expect(page.getByRole('option', { name: 'Clear county' })).toHaveAttribute('aria-selected', 'true');
+    await first.press('Enter');
+    await expect(first).toHaveValue('');
+    await expect(table).toHaveCount(0);
+    expect(await page.evaluate(key => localStorage.getItem(key), preferenceKey)).toBe('baringo');
+
+    await page.goto('/counties/compare?ids=047');
+    await expect(first).toHaveValue('Mombasa');
+    await expect(second).toHaveValue('');
+    await expect(table).toHaveCount(0);
+
+    await page.goto('/counties/compare');
+    await expect(first).toHaveValue('Baringo');
+    await second.fill('Nairobi');
+    await second.press('Enter');
+    await expect(table.getByRole('columnheader', { name: 'Baringo' })).toBeVisible();
+    await expect(table.getByRole('columnheader', { name: 'Nairobi' })).toBeVisible();
+    await expect(page).toHaveURL(/ids=030,001$/);
+  });
+
   test('searches with the keyboard and prevents the same county appearing twice', async ({ page }) => {
     await page.goto('/counties/compare?ids=047,047');
     const first = page.getByRole('combobox', { name: 'County 1' });
