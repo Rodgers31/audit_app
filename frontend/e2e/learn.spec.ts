@@ -185,6 +185,71 @@ test.describe('Learn Page', () => {
     await expect(official).toBeChecked();
   });
 
+  test('saved Constitution articles persist locally and reopen across chapters', async ({ context, page }) => {
+    const secondTab = await context.newPage();
+    const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });
+    const save = reader.getByRole('button', { name: 'Save', exact: true });
+    const list = reader.locator('details').filter({ hasText: 'Your saved articles' });
+    await page.goto('/learn?article=229');
+    await expect(save).toHaveAttribute('aria-pressed', 'false');
+    await secondTab.goto('/learn?article=229');
+    const secondSave = secondTab.getByRole('button', { name: 'Save', exact: true });
+    await expect(secondSave).toHaveAttribute('aria-pressed', 'false');
+    await save.click();
+    await expect(save).toHaveAttribute('aria-pressed', 'true');
+    await expect(secondSave).toHaveAttribute('aria-pressed', 'true');
+
+    await page.goto('/learn?article=6');
+    await expect(save).toHaveAttribute('aria-pressed', 'false');
+    await list.locator('summary').click();
+    await expect(list).toHaveAttribute('open', '');
+    const article = list.getByRole('link', { name: /Art\. 229.*Auditor-General/ });
+    await expect(article).toHaveCount(1);
+    await article.press('Enter');
+    await expect(page).toHaveURL(/article=229$/);
+    await expect(reader.getByRole('heading', { name: 'Auditor-General', exact: true })).toBeFocused();
+    await page.reload();
+    await expect(save).toHaveAttribute('aria-pressed', 'true');
+    await save.click();
+    await expect(save).toHaveAttribute('aria-pressed', 'false');
+    await expect(secondSave).toHaveAttribute('aria-pressed', 'false');
+    await expect(list).toHaveCount(0);
+
+  });
+
+  test('a refused browser save reports failure without showing a saved article', async ({ page }) => {
+    await page.addInitScript(() => {
+      const setItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key: string, value: string) {
+        if (key === 'auditgava-constitution-saved-articles') throw new DOMException('Storage is full', 'QuotaExceededError');
+        setItem.call(this, key, value);
+      };
+    });
+    await page.goto('/learn?article=229');
+    const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });
+    const save = reader.getByRole('button', { name: 'Save', exact: true });
+    await save.click();
+    await expect(save).toHaveAttribute('aria-pressed', 'false');
+    await expect(reader.getByText('This browser could not update your saved articles.')).toBeVisible();
+    await expect(reader.getByText('Your saved articles', { exact: true })).toHaveCount(0);
+  });
+
+  test('article text size changes the prose and restores focus when dismissed', async ({ page }) => {
+    await page.goto('/learn?article=229');
+    const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });
+    const size = reader.getByRole('button', { name: 'Text size', exact: true });
+    const prose = reader.locator('article > p[lang="en"]');
+    await expect(prose).toHaveCSS('font-size', '15px');
+    await size.click();
+    const options = page.getByRole('dialog', { name: 'Text size' });
+    await expect(options.getByRole('radio', { name: 'Default' })).toBeChecked();
+    await options.getByRole('radio', { name: 'Larger' }).check();
+    await page.keyboard.press('Escape');
+    await expect(options).toHaveCount(0);
+    await expect(size).toBeFocused();
+    await expect(prose).toHaveCSS('font-size', '20px');
+  });
+
   test('mobile reader controls have names and the chapter drawer restores focus', async ({ browser }) => {
     const context = await browser.newContext({ hasTouch: true, viewport: { width: 360, height: 840 } });
     try {
