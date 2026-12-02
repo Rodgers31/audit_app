@@ -73,7 +73,9 @@ test.describe('/counties/[id] — hero', () => {
       /Nairobi County|Mombasa County|Kaunti/i
     );
 
-    const header = page.getByRole('heading', { level: 1 }).locator('xpath=ancestor::header[1]');
+    const heading = page.getByRole('heading', { level: 1 });
+    await expect(heading).toHaveCSS('font-family', /Barlow/);
+    const header = heading.locator('xpath=ancestor::header[1]');
     const kpiLabels = ['Budget', 'Execution', 'Total Debt', 'Pending Bills', 'Audit Issues'];
     for (const label of kpiLabels) {
       await expect(

@@ -122,9 +122,9 @@ it('retains all five headline figures, period, population, and governor', () => 
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Meru County');
   expect(metric('Budget')).toHaveTextContent('KES 16.02B');
   expect(metric('Execution')).toHaveTextContent('68.4%');
-  expect(metric('Total Debt')).toHaveTextContent('—');
+  expect(metric('Total Debt')).toHaveTextContent('Unavailable');
   expect(metric('Pending Bills')).toHaveTextContent('KES 1.74B');
-  expect(metric('Audit Issues')).toHaveTextContent('31');
+  expect(metric('Audit Issues').querySelector('strong')).toHaveTextContent(/^31$/);
   expect(screen.getByText(/1.55M residents/)).toHaveTextContent('Isaac Mutuma');
   expect(screen.getByText(/Financial data from/)).toHaveTextContent('FY2024/25');
   expect(mockComprehensive).toHaveBeenCalledWith('012', 'FY2025/26 9M');
@@ -141,8 +141,8 @@ it('preserves published zeroes and withholds absent figures and grades', () => {
   expect(metric('Budget')).toHaveTextContent('KES 0');
   expect(metric('Execution')).toHaveTextContent('0.0%');
   expect(metric('Pending Bills')).toHaveTextContent('KES 0');
-  expect(metric('Total Debt')).toHaveTextContent('—');
-  expect(metric('Audit Issues')).toHaveTextContent('—');
+  expect(metric('Total Debt')).toHaveTextContent('Unavailable');
+  expect(metric('Audit Issues')).toHaveTextContent('Unavailable');
   expect(screen.queryByText(/residents/)).not.toBeInTheDocument();
   expect(gradeRow('audit')).toHaveTextContent('Not assessed');
   expect(gradeRow('audit')).not.toHaveAttribute('data-report-letter');
@@ -152,7 +152,7 @@ it('preserves published zeroes and withholds absent figures and grades', () => {
 it('keeps a sourced zero audit findings count visible', () => {
   mockData.audit = { ...mockData.audit, status: 'clean', findings_count: 0, findings: [] };
   renderPage();
-  expect(metric('Audit Issues')).toHaveTextContent('0');
+  expect(metric('Audit Issues').querySelector('strong')).toHaveTextContent(/^0$/);
 });
 
 it('opens all five tabs, preserving fy and origin in the URL', () => {
@@ -280,8 +280,8 @@ it('withholds an unavailable budget execution and health grade', () => {
   Object.assign(mockData.budget, { total_allocated: null, utilization_rate: null });
   Object.assign(mockData.financial_summary, { grade: null, health_score: null });
   renderPage();
-  expect(metric('Budget')).toHaveTextContent('—');
-  expect(metric('Execution')).toHaveTextContent('—');
+  expect(metric('Budget')).toHaveTextContent('Unavailable');
+  expect(metric('Execution')).toHaveTextContent('Unavailable');
   expect(gradeRow('money')).toHaveTextContent('Not assessed');
   expect(gradeRow('money')).not.toHaveAttribute('data-report-letter');
 });

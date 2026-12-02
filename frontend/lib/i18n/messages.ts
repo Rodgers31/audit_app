@@ -1251,6 +1251,7 @@ export const MESSAGES = {
   'county.hero.kpi.total_debt': { en: 'Total Debt', sw: 'Deni Jumla', plain: 'Total Debt' },
   'county.hero.kpi.pending_bills': { en: 'Pending Bills', sw: 'Ankara Zilizokwama', plain: 'Unpaid Bills' },
   'county.hero.kpi.audit_issues': { en: 'Audit Issues', sw: 'Matatizo ya Ukaguzi', plain: 'Audit Issues' },
+  'county.hero.kpi.unavailable': { en: 'Unavailable', sw: 'Haipatikani', plain: 'Not available' },
   'county.hero.kpi.stalled': { en: 'Stalled', sw: 'Iliyokwama', plain: 'Stuck' },
 
   // Tabs (extra)

@@ -38,7 +38,7 @@ import SmartBackLink from '@/lib/navigation/SmartBackLink';
 import { useReconcileInitialQuery } from '@/lib/navigation/useReconcileInitialQuery';
 import { useParams, useSearchParams } from 'next/navigation';
 import React, { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
-import { fmtKES, fmtLabel, fmtPop, hasIngestedAudit, pct, Tab } from './shared';
+import { ABSENT, fmtKES, fmtLabel, fmtPop, hasIngestedAudit, pct, Tab } from './shared';
 import TabSkeleton from './tabs/TabSkeleton';
 import TabErrorBoundary from './tabs/TabErrorBoundary';
 import styles from '../CountyExperience.module.css';
@@ -554,15 +554,23 @@ export default function CountyDetailClient() {
                     },
                     {
                       label: t('county.hero.kpi.audit_issues'),
-                      value: hasIngestedAudit(data.audit) ? String(data.audit.findings_count) : '—',
+                      value: hasIngestedAudit(data.audit) &&
+                        Number.isSafeInteger(data.audit.findings_count) && data.audit.findings_count >= 0
+                        ? String(data.audit.findings_count)
+                        : ABSENT,
                       tone: data.audit.findings_count > 0 ? 'low' : 'neutral',
                     },
-                  ].map((kpi) => (
-                    <div key={kpi.label}>
-                      <strong data-tone={kpi.tone}>{kpi.value}</strong>
-                      <p>{kpi.label}</p>
-                    </div>
-                  ))}
+                  ].map((kpi) => {
+                    const unavailable = kpi.value === ABSENT;
+                    return (
+                      <div key={kpi.label}>
+                        <strong data-tone={unavailable ? 'neutral' : kpi.tone} data-unavailable={unavailable || undefined}>
+                          {unavailable ? t('county.hero.kpi.unavailable') : kpi.value}
+                        </strong>
+                        <p>{kpi.label}</p>
+                      </div>
+                    );
+                  })}
                 </div>
               </header>
               <div ref={compactAnchorRef} className={`${tabStyles.anchor} ${tabStyles.compactAnchor}`} aria-hidden='true' />
