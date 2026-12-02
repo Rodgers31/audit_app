@@ -11,9 +11,9 @@ import { learnCopy } from '@/lib/i18n/messages/learn';
 import SmartBackLink from '@/lib/navigation/SmartBackLink';
 import { formatKesWords } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ArrowUpRight, ChevronDown, Search } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, ChevronDown, ChevronRight, Search } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 type Theme = GlossaryCategoryId | 'all';
 type CivicFigures = Partial<Record<CivicFigureKey, CivicFigure>>;
@@ -34,6 +34,16 @@ const categories = {
 } as const;
 const focusClass = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-forest dark:focus-visible:outline-emerald-100';
 const linkClass = `inline-flex min-h-11 min-w-11 items-center gap-1 rounded text-sm font-semibold text-gov-forest underline underline-offset-4 dark:text-emerald-100 ${focusClass}`;
+const desktopQuery = '(min-width: 1024px)';
+
+function subscribeToDesktop(update: () => void) {
+  const media = window.matchMedia?.(desktopQuery);
+  media?.addEventListener('change', update);
+  return () => media?.removeEventListener('change', update);
+}
+
+const isDesktop = () => window.matchMedia?.(desktopQuery).matches ?? false;
+const isServerDesktop = () => false;
 
 function firstLetter(term: GlossaryTerm) {
   return term.term[0].toUpperCase();
@@ -84,91 +94,112 @@ function GlossaryExampleRow({ example, figures }: { example: GlossaryExample; fi
   );
 }
 
-function GlossaryCard({ term, open, onToggle, figures }: {
-  term: GlossaryTerm; open: boolean; onToggle: () => void; figures?: CivicFigures;
-}) {
+function GlossaryContext({ term }: { term: GlossaryTerm }) {
+  const { lang } = useLang();
+  if (!term.seenOn && !term.articleContext) return null;
+  return (
+    <div className='flex flex-wrap items-center gap-x-3 pb-1 text-sm'>
+      {term.articleContext && term.relatedArticle && (
+        <Link href={`/learn?article=${term.relatedArticle.article}`} className={linkClass}>
+          <span className='sr-only'>{learnCopy(lang, 'glossaryContext')}{' '}</span>
+          <span lang='en'>{term.relatedArticle.label}</span>
+        </Link>
+      )}
+      {term.seenOn && (
+        <div className='flex flex-wrap items-center gap-x-3'>
+          <span className='font-semibold'>{learnCopy(lang, 'glossarySeen')}</span>
+          {term.seenOn.map(({ href, label }) => <Link key={href} href={href} className={linkClass}>{learnCopy(lang, label)}</Link>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function GlossaryDetail({ term, figures }: { term: GlossaryTerm; figures?: CivicFigures }) {
   const { lang, t } = useLang();
-  const detail = `term-detail-${term.id}`;
   const localizedBody = glossaryTranslations[term.id]?.body;
   const body = localizedBody && lang !== 'en' ? t(localizedBody) : term.longDef;
   return (
+    <>
+      {body !== term.shortDef && <p lang={localizedBody && lang !== 'en' ? undefined : 'en'}>{body}</p>}
+      {term.examples.length > 0 && (
+        <div>
+          <h3 className='mb-1 font-semibold'>{learnCopy(lang, 'glossaryExamples')}</h3>
+          <ul className='list-disc space-y-2 pl-5'>
+            {term.examples.map((example, i) => <GlossaryExampleRow key={i} example={example} figures={figures} />)}
+          </ul>
+        </div>
+      )}
+      {term.definitionSource && (
+        <div>
+          <h3 className='font-semibold'>{learnCopy(lang, 'glossarySource')}</h3>
+          <a href={term.definitionSource.href} className={linkClass} lang='en'>
+            <span className='min-w-0 break-words'>{term.definitionSource.label}</span>
+            <ArrowUpRight size={16} aria-hidden='true' className='shrink-0' />
+          </a>
+        </div>
+      )}
+      {term.relatedArticle && !term.articleContext && (
+        <Link href={`/learn?article=${term.relatedArticle.article}`} className={linkClass} lang='en'>
+          {term.relatedArticle.label}
+        </Link>
+      )}
+      {term.relatedTerms && (
+        <div>
+          <h3 className='font-semibold'>{learnCopy(lang, 'glossaryRelated')}</h3>
+          <ul className='flex flex-wrap gap-x-4'>
+            {term.relatedTerms.map(id => (
+              <li key={id}><a className={linkClass} href={`#term-${id}`} lang='en'>{byId.get(id)?.term}</a></li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
+  );
+}
+
+function GlossaryCard({ term, desktop, open, onToggle, figures }: {
+  term: GlossaryTerm; desktop: boolean; open: boolean; onToggle: (keyboard: boolean) => void; figures?: CivicFigures;
+}) {
+  const detail = `term-detail-${term.id}`;
+  const TermHeading = desktop ? 'div' : 'h2';
+  return (
     <li id={`term-${term.id}`} className='scroll-mt-20 border-b border-neutral-border'>
-      <h2>
-        <button type='button' aria-expanded={open} aria-controls={detail} onClick={onToggle}
-          className={`flex min-h-11 w-full items-center justify-between gap-3 rounded py-2 text-left font-semibold ${focusClass}`}>
+      <TermHeading>
+        <button type='button' aria-expanded={desktop ? undefined : open} aria-pressed={desktop ? open : undefined}
+          aria-controls={desktop ? 'glossary-detail' : detail} onClick={event => onToggle(event.detail === 0)}
+          className={`flex min-h-11 w-full items-center justify-between gap-3 rounded py-2 text-left font-semibold
+            lg:px-3 lg:aria-pressed:bg-surface-sunken lg:aria-pressed:ring-1 lg:aria-pressed:ring-inset lg:aria-pressed:ring-neutral-muted ${focusClass}`}>
           <span className='min-w-0 text-base' lang='en'>
             {term.term}{term.abbreviation && <span className='ml-2 text-sm text-neutral-muted'>{term.abbreviation}</span>}
           </span>
-          <ChevronDown size={18} aria-hidden='true' className={open ? 'shrink-0 rotate-180' : 'shrink-0'} />
+          {desktop ? <ChevronRight size={18} aria-hidden='true' className='shrink-0' />
+            : <ChevronDown size={18} aria-hidden='true' className={open ? 'shrink-0 rotate-180' : 'shrink-0'} />}
         </button>
-      </h2>
-      <p className='pb-2 text-sm leading-relaxed' lang='en'>{term.shortDef}</p>
-      {(term.seenOn || term.articleContext) && (
-        <div className='flex flex-wrap items-center gap-x-3 pb-1 text-sm'>
-          {term.articleContext && term.relatedArticle && (
-            <Link href={`/learn?article=${term.relatedArticle.article}`} className={linkClass}>
-              <span className='sr-only'>{learnCopy(lang, 'glossaryContext')}{' '}</span>
-              <span lang='en'>{term.relatedArticle.label}</span>
-            </Link>
-          )}
-          {term.seenOn && (
-            <div className='flex flex-wrap items-center gap-x-3'>
-              <span className='font-semibold'>{learnCopy(lang, 'glossarySeen')}</span>
-              {term.seenOn.map(({ href, label }) => <Link key={href} href={href} className={linkClass}>{learnCopy(lang, label)}</Link>)}
-            </div>
-          )}
-        </div>
+      </TermHeading>
+      <p className='max-w-[70ch] pb-2 text-sm leading-relaxed lg:px-3 lg:text-neutral-muted' lang='en'>{term.shortDef}</p>
+      {!desktop && (
+        <>
+          <GlossaryContext term={term} />
+          <div id={detail} hidden={!open} className='max-w-[70ch] space-y-3 pb-4 text-sm leading-relaxed'>
+            {open && <GlossaryDetail term={term} figures={figures} />}
+          </div>
+        </>
       )}
-      <div id={detail} hidden={!open} className='space-y-3 pb-4 text-sm leading-relaxed'>
-        {open && (
-          <>
-            {body !== term.shortDef && <p lang={localizedBody ? undefined : 'en'}>{body}</p>}
-            {term.examples.length > 0 && (
-              <div>
-                <h3 className='mb-1 font-semibold'>{learnCopy(lang, 'glossaryExamples')}</h3>
-                <ul className='list-disc space-y-2 pl-5'>
-                  {term.examples.map((example, i) => <GlossaryExampleRow key={i} example={example} figures={figures} />)}
-                </ul>
-              </div>
-            )}
-            {term.definitionSource && (
-              <div>
-                <h3 className='font-semibold'>{learnCopy(lang, 'glossarySource')}</h3>
-                <a href={term.definitionSource.href} className={linkClass} lang='en'>
-                  <span className='min-w-0 break-words'>{term.definitionSource.label}</span>
-                  <ArrowUpRight size={16} aria-hidden='true' className='shrink-0' />
-                </a>
-              </div>
-            )}
-            {term.relatedArticle && !term.articleContext && (
-              <Link href={`/learn?article=${term.relatedArticle.article}`} className={linkClass} lang='en'>
-                {term.relatedArticle.label}
-              </Link>
-            )}
-            {term.relatedTerms && (
-              <div>
-                <h3 className='font-semibold'>{learnCopy(lang, 'glossaryRelated')}</h3>
-                <ul className='flex flex-wrap gap-x-4'>
-                  {term.relatedTerms.map(id => (
-                    <li key={id}><a className={linkClass} href={`#term-${id}`} lang='en'>{byId.get(id)?.term}</a></li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </>
-        )}
-      </div>
     </li>
   );
 }
 
 export default function InteractiveGlossary({ searchTerm = '' }: { searchTerm?: string }) {
   const { lang } = useLang();
+  const desktop = useSyncExternalStore(subscribeToDesktop, isDesktop, isServerDesktop);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<Theme>('all');
   const [letter, setLetter] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [anchor, setAnchor] = useState<{ id: string } | null>(null);
+  const [focusRequest, setFocusRequest] = useState<{ id: string; fromHash: boolean } | null>(null);
+  const handledRequest = useRef<typeof focusRequest>(null);
+  const detailHeading = useRef<HTMLHeadingElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const categoryInput = useRef<HTMLSelectElement>(null);
   const { data: civic } = useQuery({
@@ -186,12 +217,16 @@ export default function InteractiveGlossary({ searchTerm = '' }: { searchTerm?: 
   useEffect(() => {
     function revealHash() {
       const hash = window.location.hash;
+      if (!hash) {
+        setOpenId(null);
+        return;
+      }
       if (!hash.startsWith('#term-')) return;
       const id = hash.slice('#term-'.length);
       if (!byId.has(id)) return;
       reset();
       setOpenId(id);
-      setAnchor({ id });
+      setFocusRequest({ id, fromHash: true });
     }
     revealHash();
     window.addEventListener('hashchange', revealHash);
@@ -199,11 +234,26 @@ export default function InteractiveGlossary({ searchTerm = '' }: { searchTerm?: 
   }, [reset]);
 
   useLayoutEffect(() => {
-    if (!anchor) return;
-    const card = document.getElementById(`term-${anchor.id}`);
-    card?.scrollIntoView({ block: 'start', behavior: 'instant' });
-    card?.querySelector('button')?.focus({ preventScroll: true });
-  }, [anchor]);
+    if (!focusRequest || handledRequest.current === focusRequest) return;
+    handledRequest.current = focusRequest;
+    if (desktop) {
+      detailHeading.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      detailHeading.current?.focus({ preventScroll: true });
+    } else if (focusRequest.fromHash) {
+      const card = document.getElementById(`term-${focusRequest.id}`);
+      card?.scrollIntoView({ block: 'start', behavior: 'instant' });
+      card?.querySelector('button')?.focus({ preventScroll: true });
+    }
+  }, [desktop, focusRequest]);
+
+  function selectTerm(termId: string, keyboard: boolean) {
+    const next = openId === termId && !desktop ? null : termId;
+    const url = new URL(window.location.href);
+    url.hash = next ? `term-${next}` : '';
+    if (url.hash !== window.location.hash) window.history.pushState(null, '', url);
+    setOpenId(next);
+    if (desktop && keyboard) setFocusRequest({ id: termId, fromHash: false });
+  }
 
   const query = searchTerm || search;
   const filtered = filterTerms(glossaryTerms, query, category);
@@ -211,6 +261,7 @@ export default function InteractiveGlossary({ searchTerm = '' }: { searchTerm?: 
   const activeLetter = letter && activeLetters.has(letter) ? letter : null;
   const filtering = Boolean(query.trim() || category !== 'all' || activeLetter);
   const shown = orderedTerms(activeLetter ? filtered.filter(term => firstLetter(term) === activeLetter) : filtered, !filtering);
+  const selected = shown.find(term => term.id === openId);
   const resultText = !filtering
     ? learnCopy(lang, 'glossaryCoverage', { count: glossaryTerms.length, themes: availableCategories.length - 1 })
     : learnCopy(lang, shown.length === 1 ? 'glossaryOne' : 'glossaryCount', { count: shown.length });
@@ -265,10 +316,33 @@ export default function InteractiveGlossary({ searchTerm = '' }: { searchTerm?: 
       </div>
 
       {shown.length ? (
-        <ul className='border-t border-neutral-border'>
-          {shown.map(term => <GlossaryCard key={term.id} term={term} open={openId === term.id}
-            onToggle={() => setOpenId(openId === term.id ? null : term.id)} figures={civic?.figures} />)}
-        </ul>
+        <div className='min-w-0 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start lg:gap-6'>
+          <ul aria-label={learnCopy(lang, 'glossaryTerms')} role='list' className='min-w-0 border-t border-neutral-border'>
+            {shown.map(term => <GlossaryCard key={term.id} term={term} desktop={desktop} open={openId === term.id}
+              onToggle={keyboard => selectTerm(term.id, keyboard)} figures={civic?.figures} />)}
+          </ul>
+          <section key={selected?.id} id='glossary-detail' aria-label={learnCopy(lang, 'glossaryDefinition')}
+            className='hidden min-w-0 rounded border border-neutral-border bg-surface-base p-5
+              lg:sticky lg:top-[calc(var(--public-page-top-offset)+1rem)] lg:block
+              lg:max-h-[calc(100dvh-var(--public-page-top-offset)-2rem)] lg:overflow-y-auto xl:p-6'
+            onKeyDown={event => {
+              if (event.key === 'Escape' && selected) {
+                document.getElementById(`term-${selected.id}`)?.querySelector('button')?.focus();
+              }
+            }}>
+            {desktop && selected ? (
+              <div className='max-w-[70ch] space-y-3 break-words text-sm leading-relaxed'>
+                <h2 ref={detailHeading} lang='en' tabIndex={-1}
+                  className={`rounded font-display text-2xl font-bold leading-tight ${focusClass}`}>
+                  {selected.term}
+                </h2>
+                <p lang='en' className='font-semibold'>{selected.shortDef}</p>
+                <GlossaryContext term={selected} />
+                <GlossaryDetail term={selected} figures={civic?.figures} />
+              </div>
+            ) : <p className='text-sm text-neutral-muted'>{learnCopy(lang, 'glossarySelectTerm')}</p>}
+          </section>
+        </div>
       ) : (
         <div className='rounded border border-neutral-border bg-surface-base p-4'>
           <h2 className='text-audit-heading font-semibold'>{learnCopy(lang, 'glossaryEmpty')}</h2>
