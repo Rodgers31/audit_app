@@ -71,6 +71,8 @@ def test_old_schema_leaves_legacy_projection_untouched(db_session, published_cas
 
 def test_reviewed_projection_tracks_exact_evidence_and_withdrawal(db_session, published_case):
     conn = db_session.connection()
+    if review_events.schema not in {row[1] for row in conn.exec_driver_sql("PRAGMA database_list")}:
+        conn.exec_driver_sql("ATTACH DATABASE ':memory:' AS auditgava_private")
     review_events.create(conn)
     cases = derive_unaccounted_cases(db_session)["cases"]
     finding_id = published_case.id

@@ -20,6 +20,7 @@ from services.audit_citations import extraction_payload, page_number, report_pag
 from services.audit_derived import derive_unaccounted_cases
 from services.publication_gate import publishable_audit_criterion
 
+_SCHEMA = "auditgava_private"
 _TABLE = "audit_questioned_amount_reviews"
 review_metadata = sa.MetaData()
 review_events = sa.Table(
@@ -33,6 +34,7 @@ review_events = sa.Table(
     sa.Column("source_quote", sa.Text),
     sa.Column("reviewed_by", sa.Uuid, nullable=False),
     sa.Column("recorded_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+    schema=_SCHEMA,
 )
 
 _DIGEST = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
@@ -127,8 +129,10 @@ def _qualified_quote(decision, quote, amount, finding_text):
 
 def _table_exists(db):
     if db.get_bind().dialect.name == "postgresql":
-        return db.scalar(sa.text("SELECT to_regclass('public.audit_questioned_amount_reviews')")) is not None
-    return sa.inspect(db.connection()).has_table(_TABLE)
+        return db.scalar(
+            sa.text("SELECT to_regclass(:relation)"), {"relation": f"{_SCHEMA}.{_TABLE}"},
+        ) is not None
+    return sa.inspect(db.connection()).has_table(_TABLE, schema=_SCHEMA)
 
 
 def _published_evidence(db, cases):
