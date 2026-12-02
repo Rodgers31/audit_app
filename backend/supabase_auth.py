@@ -65,6 +65,7 @@ else:
     from models import User
 
 _security = HTTPBearer(auto_error=True)
+_account_security = HTTPBearer(auto_error=False)
 
 # JWKS cache (process-local). The endpoint changes very rarely — when
 # a new signing key is rotated in — so 1h is a safe TTL.
@@ -385,6 +386,37 @@ def get_current_user(
         roles=roles,
         session_id=session_id if isinstance(session_id, str) else None,
     )
+
+
+def get_verified_account_id(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(_account_security),
+) -> str:
+    """Resolve an account against the live Auth server before sensitive reads."""
+    no_store = {"Cache-Control": "private, no-store"}
+    unauthorized = HTTPException(
+        401, "Invalid account session.",
+        headers={**no_store, "WWW-Authenticate": "Bearer"},
+    )
+    if credentials is None:
+        raise unauthorized
+    try:
+        claims = _decode_supabase_jwt(credentials.credentials)
+    except HTTPException as exc:
+        if exc.status_code == 401:
+            raise unauthorized from None
+        exc.headers = {**(exc.headers or {}), **no_store}
+        raise
+    try:
+        account_id = str(UUID(claims.get("sub")))
+    except (ValueError, TypeError, AttributeError):
+        raise unauthorized from None
+    try:
+        supabase_admin.verify_account_session(account_id, credentials.credentials)
+    except supabase_admin.SupabaseAdminError as exc:
+        if exc.status_code in (401, 403, 404):
+            raise unauthorized from None
+        raise HTTPException(502, "Account data is unavailable.", headers=no_store) from None
+    return account_id
 
 
 def require_admin(current_user: AdminUser = Depends(get_current_user)) -> AdminUser:

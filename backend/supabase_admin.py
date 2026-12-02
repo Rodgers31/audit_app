@@ -253,6 +253,24 @@ def get_account_records(user_id: str) -> tuple[dict, Optional[dict], List[dict],
     return user, profile, watchlist, alerts
 
 
+def verify_account_session(user_id: str, access_token: str) -> None:
+    """Ask the Auth server whether the caller's token still resolves to this account."""
+    identity = _profile_identity(user_id, status_code=401)
+    base, api_key = _config()
+    try:
+        with httpx.Client(timeout=5.0, follow_redirects=False) as client:
+            response = client.get(
+                f"{base}/auth/v1/user",
+                headers={"apikey": api_key, "Authorization": f"Bearer {access_token}"},
+            )
+        if response.status_code != 200:
+            raise SupabaseAdminError(response.status_code, None)
+        user = response.json()
+    except (httpx.HTTPError, httpx.InvalidURL, ValueError, RecursionError):
+        raise SupabaseAdminError(502, None) from None
+    _verify_account_record(user, "id", identity)
+
+
 def _verify_account_record(row: object, owner_field: str, identity: str) -> None:
     if (
         not isinstance(row, dict)

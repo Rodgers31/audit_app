@@ -24,8 +24,8 @@ from typing import List, Literal, Optional
 
 from database import get_db
 from supabase_admin import SupabaseAdminError
-from supabase_auth import AdminUser, get_current_user as get_auth_user
 from supabase_auth import get_current_db_user as get_current_user
+from supabase_auth import get_verified_account_id
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
 from middleware.security import _memory_allows
 from models import DataAlert, NewsletterSubscriber, User, WatchlistItem
@@ -92,13 +92,13 @@ class NewsletterResponse(BaseModel):
 @router.get("/api/v1/user/export", response_model=AccountExport)
 def get_account_export(
     response: Response,
-    current_user: AdminUser = Depends(get_auth_user),
+    account_id: str = Depends(get_verified_account_id),
     db: Session = Depends(get_db),
 ):
     """Export only the authenticated caller's saved account data."""
     headers = {"Cache-Control": "private, no-store"}
     try:
-        account = export_account(current_user.id, db)
+        account = export_account(account_id, db)
     except SupabaseAdminError as exc:
         if exc.status_code == 404:
             raise HTTPException(401, "Account is unavailable.", headers=headers) from None
