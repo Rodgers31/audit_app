@@ -8,7 +8,16 @@ describe('Terms of Use', () => {
     render(<TermsPage />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Terms of Use' })).toBeInTheDocument();
-    expect(screen.getByText('March 1, 2026')).toBeVisible();
+    expect(screen.getByText('March 1, 2026')).toHaveAttribute('datetime', '2026-03-01');
+    expect(screen.getByRole('link', { name: 'View the 1 March 2026 copy' })).toHaveAttribute('href', '/terms/2026-03-01');
+    const summary = screen.getByRole('region', { name: 'The short version' });
+    expect(within(summary).getAllByRole('listitem')).toHaveLength(5);
+    const contents = screen.getByRole('navigation', { name: 'Contents' });
+    const article = screen.getByRole('article', { name: 'Full Terms of Use' });
+    const headings = within(article).getAllByRole('heading', { level: 3 });
+    expect(headings).toHaveLength(11);
+    expect(within(contents).getAllByRole('link').map(link => link.getAttribute('href')))
+      .toEqual(headings.map(heading => `#${heading.id}`));
     expect(screen.queryByText('Draft for review')).not.toBeInTheDocument();
   });
 
@@ -53,7 +62,9 @@ describe('Terms of Use', () => {
   });
 
   it('identifies the previous document as the 1 March 2026 archive', () => {
-    render(<ArchivedTermsPage />);
+    const { rerender } = render(<TermsPage />);
+    const publishedBody = screen.getByRole('article', { name: 'Full Terms of Use' }).textContent;
+    rerender(<ArchivedTermsPage />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Terms of Use archive' })).toBeVisible();
     expect(screen.getByText('1 March 2026')).toHaveAttribute('datetime', '2026-03-01');
@@ -62,5 +73,6 @@ describe('Terms of Use', () => {
     expect(screen.getByRole('link', { name: 'See the current Terms of Use' })).toHaveAttribute(
       'href', '/terms'
     );
+    expect(screen.getByRole('article', { name: 'Full Terms of Use' }).textContent).toBe(publishedBody);
   });
 });

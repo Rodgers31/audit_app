@@ -1,0 +1,34 @@
+import { render, screen, within } from '@testing-library/react';
+import ArchivedPrivacyPage from './2026-10-22/page';
+import PrivacyPage from './page';
+
+test('serves the published Privacy Policy until the review draft is approved', () => {
+  render(<PrivacyPage />);
+  expect(screen.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeVisible();
+  expect(screen.getByText('October 22, 2026')).toHaveAttribute('datetime', '2026-10-22');
+  expect(screen.getByRole('link', { name: 'View the 22 October 2026 copy' })).toHaveAttribute('href', '/privacy/2026-10-22');
+  const summary = screen.getByRole('region', { name: 'The short version' });
+  expect(within(summary).getAllByRole('listitem')).toHaveLength(5);
+  const contents = screen.getByRole('navigation', { name: 'Contents' });
+  const article = screen.getByRole('article', { name: 'Full Privacy Policy' });
+  const headings = within(article).getAllByRole('heading', { level: 3 });
+  expect(headings).toHaveLength(10);
+  expect(within(contents).getAllByRole('link').map(link => link.getAttribute('href')))
+    .toEqual(headings.map(heading => `#${heading.id}`));
+  expect(screen.queryByText('Draft for review')).not.toBeInTheDocument();
+});
+
+test('archives the original dated policy with a link to the current document', () => {
+  const { rerender } = render(<PrivacyPage />);
+  const normalize = (text: string | null) => text?.replace(/\s+/g, ' ').trim();
+  const sentryDisclosure = 'We use Sentry to receive technical error reports, such as the app version and the code location of a failure. We configure those reports to exclude account details, credentials, and request bodies.';
+  const publishedBody = normalize(screen.getByRole('article', { name: 'Full Privacy Policy' }).textContent);
+  expect(publishedBody).toContain(sentryDisclosure);
+  rerender(<ArchivedPrivacyPage />);
+  expect(screen.getByRole('heading', { level: 1, name: 'Privacy Policy archive' })).toBeVisible();
+  expect(screen.getByText('22 October 2026')).toHaveAttribute('datetime', '2026-10-22');
+  expect(screen.getByRole('link', { name: 'See the current Privacy Policy' })).toHaveAttribute('href', '/privacy');
+  expect(screen.getByText('October 22, 2026')).toBeVisible();
+  const archivedBody = normalize(screen.getByRole('article', { name: 'Full Privacy Policy' }).textContent);
+  expect(archivedBody).toBe(publishedBody?.replace(sentryDisclosure + ' ', ''));
+});
