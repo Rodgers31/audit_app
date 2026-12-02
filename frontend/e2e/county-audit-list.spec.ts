@@ -9,18 +9,33 @@ test('county Audit reveals every matching finding and restores focus to new resu
   const excerpt = 'The comparison lists multiple unsupported financial entries for the first group. The Auditor-General included the detailed transaction records and their dates in the cited report.';
   const findings = Array.from({ length: 45 }, (_, index) => ({
     id: 8100 + index, finding: `Audit finding ${index + 1}\n${excerpt}`,
-    audited_entity_name: 'County Executive', source_url: source, page_ref: 'p.31',
-    category: index % 2 === 0 ? 'Payroll Issues' : 'other', severity: 'warning', status: 'open',
+    audited_entity_name: index < 20 ? `County Executive of ${county.name}`
+      : index < 40 ? `${county.name} County Assembly` : null,
+    audit_year: index < 22 ? 2022 : index < 42 ? 2024 : null,
+    source_url: source, page_ref: 'p.31',
+    category: index % 2 === 0 ? 'Payroll Issues' : 'other',
+    severity: ['critical', 'warning', 'info'][index % 3], status: 'open',
     amount_involved: 0, recommendation: 'Provide the original report.',
   }));
   await page.setViewportSize({ width: 360, height: 820 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.setFixedTime(new Date(Date.now() + 2 * 60 * 60 * 1000));
   await page.route(url => url.pathname === path, route => route.fulfill({ json: {
-    ...county, audit: { ...county.audit, entity_id: 101, findings_count: 45, findings, by_severity: { warning: 45 } },
+    ...county, audit: { ...county.audit, entity_id: 101, findings_count: 45, findings, by_severity: { critical: 15, warning: 15, info: 15 } },
     missing_funds: { ...county.missing_funds, cases: [] },
   } }));
   await page.goto('/counties/001?tab=audit');
+  const summary = page.getByRole('region', { name: 'Published findings at a glance' });
+  const years = summary.getByRole('region', { name: 'Findings by audit year' });
+  await expect(years.getByRole('listitem')).toHaveText([/2022.*22/, /2024.*20/]);
+  await expect(years).toContainText('Cited audit year available for 42 of 45 findings.');
+  const severity = summary.getByRole('region', { name: 'Findings by severity' });
+  await expect(severity.getByRole('listitem')).toHaveText(['Serious 15', 'Warning 15', 'Note 15']);
+  const office = summary.getByRole('region', { name: 'Which office was audited' });
+  await expect(office.getByText('County Executive', { exact: true }).locator('..').getByText('20', { exact: true })).toBeVisible();
+  await expect(office.getByText('County Assembly', { exact: true }).locator('..').getByText('20', { exact: true })).toBeVisible();
+  await expect(office).toContainText('A cited county office is identified for 40 of 45 findings.');
+  expect(await summary.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
   const all = page.getByRole('region', { name: 'All audit findings' });
   await expect(all.getByRole('status')).toHaveText('Showing 20 of 45 findings');
   const first = all.getByRole('article', { name: 'Audit finding 1', exact: true });

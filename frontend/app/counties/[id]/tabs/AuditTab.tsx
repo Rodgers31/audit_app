@@ -8,6 +8,7 @@ import { useMemo, useState } from 'react';
 import styles from '../../CountyExperience.module.css';
 import { fmtKES, hasIngestedAudit } from '../shared';
 import CountyAuditFindingsList, { CATEGORY_LABELS, STATUS_LABELS } from './CountyAuditFindingsList';
+import CountyAuditSummary from './CountyAuditSummary';
 
 export default function AuditTab({ data }: { data: CountyComprehensive }) {
   const { t } = useLang();
@@ -55,6 +56,7 @@ export default function AuditTab({ data }: { data: CountyComprehensive }) {
 
   return (
     <div className='space-y-5'>
+      {ingested && <CountyAuditSummary countyName={data.name} findings={audit.findings} reportedCount={audit.findings_count} />}
       {/* ── What this means (plain language intro) ── */}
       <div className={styles.note}>
         <h3 className='text-sm font-semibold text-gov-dark dark:text-white mb-1'>
