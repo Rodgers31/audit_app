@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { nav } from './utils/selectors';
+import { fetchBrowserFixture } from './utils/browserFixtureResponse';
 
 test('audit reports page filters and search', async ({ page }) => {
   await page.goto('/audits');
@@ -210,7 +211,7 @@ test('desktop sorting stays on the current server page and paging closes the pan
 test('audit collection headline and annual bars preserve exact scoped counts with accessible readouts', async ({ page }) => {
   await page.clock.setFixedTime(new Date(Date.now() + 2 * 60 * 60 * 1000));
   await page.route('**/api/v1/audit/summary', async route => {
-    const response = await route.fetch();
+    const response = await fetchBrowserFixture(() => route.fetch());
     await route.fulfill({ response, json: {
       ...await response.json(), total_findings: 60, withheld_findings: 2,
       year_range: { min_year: 2021, max_year: 2025 },
@@ -307,7 +308,7 @@ test('audit source details distinguish a missing withheld count from a true zero
   await page.clock.setFixedTime(new Date(Date.now() + 2 * 60 * 60 * 1000));
   let zero = false;
   await page.route('**/api/v1/audit/summary', async route => {
-    const response = await route.fetch();
+    const response = await fetchBrowserFixture(() => route.fetch());
     const summary = await response.json();
     delete summary.withheld_findings;
     await route.fulfill({ response, json: { ...summary, total_findings: 0, ...(zero ? { withheld_findings: 0 } : {}) } });
