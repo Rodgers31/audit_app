@@ -7,6 +7,7 @@ export interface PublicFigureShareInput {
     publisher: string | null;
     period: string | null;
     url: string | null;
+    location?: string;
   } | null;
 }
 
@@ -16,6 +17,7 @@ export interface PublicFigureShareData {
   publisher: string;
   period: string;
   sourceUrl: string;
+  location?: string;
 }
 
 export const SHARE_CARD_SITE = 'auditgava.com';
@@ -60,9 +62,10 @@ export function preparePublicFigure(input: PublicFigureShareInput | null):
   if (!sourceUrl) return { status: 'invalidSource' };
   return { status: 'ready', figure: {
     metric: input.metric, value: input.value, publisher: source.publisher, period: source.period, sourceUrl,
+    ...(hasText(source.location) && { location: source.location }),
   } };
 }
 
-export function figureSourceText({ publisher, period }: PublicFigureShareData) {
-  return `${publisher} · ${period}`;
+export function figureSourceText({ publisher, period, location }: PublicFigureShareData) {
+  return [publisher, period, location].filter(Boolean).join(' · ');
 }

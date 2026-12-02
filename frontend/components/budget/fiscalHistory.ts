@@ -5,7 +5,7 @@ import { FISCAL_FRAMEWORK_BASIS } from '@/lib/fiscal/framework';
 export const HISTORY_MEASURES = ['appropriated_budget', 'total_revenue', 'total_borrowing', 'debt_service_cost'] as const;
 type HistoryMeasure = (typeof HISTORY_MEASURES)[number];
 
-type Source = FiscalMeasureQualification['source'] & { column?: string };
+type Source = FiscalMeasureQualification['source'] & { column?: string; publisher?: string };
 type Proof = FiscalMeasureQualification & { source: Source };
 
 export interface FiscalHistoryRow {

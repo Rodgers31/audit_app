@@ -4,6 +4,7 @@ import FigureEvidence from '@/components/evidence/FigureEvidence';
 import StatCard from '@/components/ui/StatCard';
 import { evidenceUrl, qualificationMessageKey, type FigureQualification, type Qualifications } from '@/lib/evidence/qualification';
 import { useLang } from '@/lib/i18n/LangProvider';
+import { shareQualifiedFigure } from '@/lib/sharing/shareQualifiedFigure';
 import { ArrowUpRight } from 'lucide-react';
 import { useId } from 'react';
 
@@ -90,6 +91,12 @@ export default function EconomicContextStrip({ ctx }: { ctx: EconomicContext | n
   const nominalPeriod = gdp == null ? null : t('budget.context.gdp_period').replace('{year}', gdpYear);
   const exactGdp = gdp == null ? null : t('budget.context.gdp_exact')
     .replace('{value}', `KES ${Math.round(gdp * 1e9).toLocaleString(locale)}`).replace('{year}', gdpYear);
+  const gdpShare = gdp == null ? null : shareQualifiedFigure(ctx.qualifications?.gdp?.total_national_gdp, {
+    measure: 'total_national_gdp', entity_id: null, geography: 'KEN', period: gdpYear, unit: 'KES_millions', basis: 'actual',
+  }, {
+    metric: `Kenya · ${t('budget.context.gdp')}`,
+    value: `KES ${Math.round(gdp * 1e9).toLocaleString(locale)}`,
+  }, lang);
 
   const inflation = finite(ctx.inflation_pct) ? ctx.inflation_pct : null;
   const inflationDate = observationDate(ctx.inflation_as_of);
@@ -100,6 +107,18 @@ export default function EconomicContextStrip({ ctx }: { ctx: EconomicContext | n
     year: 'numeric', ...(ctx.inflation_measure === 'CPI inflation, annual average' ? {} : { month: 'long' }), timeZone: 'UTC',
   });
   const inflationBasis = [measure, inflationPeriod].filter(Boolean).join(' · ');
+  const inflationIndicator = ctx.inflation_measure === '12-month CPI inflation' ? 'inflation_rate_12m'
+    : ctx.inflation_measure === 'CPI inflation, annual average' ? 'inflation_rate' : null;
+  const inflationShare = inflation == null || !inflationIndicator || !inflationDate || !measure ? null
+    : shareQualifiedFigure(ctx.qualifications?.inflation?.[inflationIndicator], {
+      measure: inflationIndicator, entity_id: null, geography: 'KEN',
+      period: inflationIndicator === 'inflation_rate_12m' ? month : month.slice(0, 4),
+      unit: 'percent', basis: 'actual',
+    }, {
+      metric: `Kenya · ${measure}`,
+      value: `${inflation.toLocaleString(locale, { maximumFractionDigits: 12 })}%`,
+      period: inflationPeriod,
+    }, lang);
   const band = inflation == null ? undefined : applicableBand(ctx.qualifications?.inflation?.inflation_rate_12m, month, ctx.inflation_measure);
   const caution = band && inflation != null && (inflation < band.lower || inflation > band.upper)
     ? t(inflation < band.lower ? 'budget.context.below_target' : 'budget.context.above_target') : null;
@@ -116,7 +135,7 @@ export default function EconomicContextStrip({ ctx }: { ctx: EconomicContext | n
     }}>
       <h2 id={headingId} className='font-display text-audit-heading font-semibold text-neutral-text'>{t('budget.context.title')}</h2>
       <div className='grid gap-3 md:grid-cols-3'>
-        <StatCard label={t('budget.context.gdp')} value={gdpValue}
+        <StatCard label={t('budget.context.gdp')} value={gdpValue} shareFigure={gdpShare}
           comparison={nominalPeriod || growth ? <>{nominalPeriod && <span className='block'>{nominalPeriod}</span>}{growth && <span className='block'>{growth}</span>}</> : undefined}
           source={<FigureEvidence label='GDP' labelKey='evidence.label.gdp'
             qualifications={{ ...ctx.qualifications?.gdp, ...ctx.qualifications?.gdp_growth }} explanation={exactGdp ?? undefined} />}
@@ -124,7 +143,7 @@ export default function EconomicContextStrip({ ctx }: { ctx: EconomicContext | n
         <StatCard label={t('budget.context.ratio')} value={null} comparison={ratioReason}
           source={<FigureEvidence label='Budget / GDP' labelKey='evidence.label.budget_gdp' explanation={ratioReason} />}
         />
-        <StatCard label={t('budget.context.inflation')} value={inflation == null ? null : pct(inflation)}
+        <StatCard label={t('budget.context.inflation')} value={inflation == null ? null : pct(inflation)} shareFigure={inflationShare}
           comparison={inflation == null ? undefined : inflationBasis || t('budget.context.inflation_basis_missing')}
           verdict={caution && target ? { signal: 'caution', word: caution, rule: target, details: null } : undefined}
           source={<>

@@ -11,10 +11,11 @@ type SheetTrigger = {
   'aria-controls': string;
 };
 
-export default function InfoSheet({ title, children, trigger }: {
+export default function InfoSheet({ title, children, trigger, onDismiss }: {
   title: string;
   children: ReactNode;
   trigger: (props: SheetTrigger) => ReactNode;
+  onDismiss?: () => void;
 }) {
   const { t } = useLang();
   const id = useId();
@@ -46,7 +47,9 @@ export default function InfoSheet({ title, children, trigger }: {
         aria-labelledby={`${id}-heading`}
         className='audit-sheet fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t border border-neutral-border bg-surface-base p-0 text-neutral-text shadow-elevated md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[min(30rem,95vw)] md:rounded-none'
         onClose={event => {
-          if (!event.currentTarget.open) opener.current?.focus({ preventScroll: true });
+          if (event.currentTarget.open) return;
+          opener.current?.focus({ preventScroll: true });
+          onDismiss?.();
         }}
         onClick={(event) => {
           if (event.target !== event.currentTarget) return;

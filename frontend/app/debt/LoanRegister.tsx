@@ -2,12 +2,15 @@
 
 import FigureEvidence from '@/components/evidence/FigureEvidence';
 import type { NationalLoan, NationalLoansResponse } from '@/lib/api/debt';
+import { formatAsAt } from '@/lib/counties/pendingBillsNotes';
 import { displayLenderName } from '@/lib/debt/lenderName';
 import { annualCostCell, sortLoans, type LoanSortKey } from '@/lib/debt/loanInterest';
+import { registerDateLabel } from '@/lib/debt/registerScope';
 import { evidenceUrl, qualificationMessageKey } from '@/lib/evidence/qualification';
 import { useLang } from '@/lib/i18n/LangProvider';
 import type { TranslationKey } from '@/lib/i18n/messages';
 import { readLenderQuery } from '@/lib/search/publishedSearch';
+import { shareQualifiedFigure } from '@/lib/sharing/shareQualifiedFigure';
 import { fmtKES } from '@/lib/utils';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
@@ -70,11 +73,28 @@ function AnnualInterest({ loan, t }: { loan: NationalLoan; t: Translate }) {
 }
 
 function Lender({ loan, name, category, t }: { loan: NationalLoan; name: string; category?: string; t: Translate }) {
+  const { lang } = useLang();
   const asOf = loan.interest_rate_source?.as_of;
   const rateNote = publishedRate(loan) ? [
     loan.interest_rate_label,
     asOf ? t('debt.register.rate_as_of').replace('{date}', () => asOf) : null,
   ].filter(Boolean).join(' ') : undefined;
+  const proof = loan.qualifications?.outstanding;
+  const period = proof?.identity?.period ?? '';
+  const entityId = proof?.identity?.entity_id;
+  const amount = loan.outstanding_numeric;
+  const validPeriod = /^\d{4}-(0[1-9]|1[0-2])$/.test(period) || formatAsAt(period, lang) != null;
+  const share = loan.currency === 'KES' && typeof loan.lender === 'string' && loan.lender.trim()
+    && Number.isFinite(amount) && amount >= 0 && validPeriod
+    && typeof entityId === 'number' && Number.isSafeInteger(entityId) && entityId > 0
+    ? shareQualifiedFigure(proof, {
+      measure: 'outstanding', entity_id: entityId, geography: 'KEN', period, unit: 'KES', basis: 'actual',
+      dimensions: { lender: loan.lender, debt_category: loan.lender_type },
+    }, {
+      metric: `Kenya · ${name} · ${t('debt.register.balance')}`,
+      value: `KES ${amount.toLocaleString(lang === 'sw' ? 'sw-KE' : 'en-KE', { maximumFractionDigits: 2 })}`,
+      period: registerDateLabel(period, lang),
+    }, lang) : null;
 
   return (
     <>
@@ -88,7 +108,8 @@ function Lender({ loan, name, category, t }: { loan: NationalLoan; name: string;
         }
       }}>
         <FigureEvidence label={name} qualifications={loan.qualifications} table='loans'
-          recordId={loan.record_id ?? loan.id} explanation={rateNote} />
+          recordId={loan.record_id ?? loan.id} explanation={rateNote}
+          shareObservations={share ? [{ id: 'outstanding', figure: share }] : undefined} />
       </div>
     </>
   );

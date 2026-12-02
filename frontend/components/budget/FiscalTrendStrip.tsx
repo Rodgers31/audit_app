@@ -1,9 +1,11 @@
 'use client';
 
 import { useId } from 'react';
+import FigureShareAction from '@/components/sharing/FigureShareAction';
 import InfoSheet from '@/components/ui/InfoSheet';
 import ResponsiveTable from '@/components/ui/ResponsiveTable';
 import { useLang } from '@/lib/i18n/LangProvider';
+import { pdfShareSource } from '@/lib/sharing/shareQualifiedFigure';
 import {
   comparableHistory, HISTORY_MEASURES, historyChange, historyPeriods, observeHistory,
   type FiscalHistoryRow, type HistoryCode, type HistoryObservation,
@@ -94,6 +96,22 @@ export default function FiscalTrendStrip({ history }: { history: FiscalHistoryRo
   const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
   const formatAmount = (value: number) => value >= 1000 ? `${trillions.format(value / 1000)}T` : `${billions.format(value)}B`;
 
+  function sharePoint(name: string, { year, proof, code }: HistoryObservation) {
+    if (!proof || !code || typeof proof.source.publisher !== 'string' || !proof.source.publisher.trim()) return null;
+    // Use an explicitly identified physical PDF page. A printed-only page
+    // number can differ from the page in the PDF.
+    const page = typeof proof.source.page === 'string'
+      ? Number(/\bPDF p\.\s*([1-9]\d*)$/i.exec(proof.source.page.trim())?.[1])
+      : NaN;
+    if (!Number.isSafeInteger(page)) return null;
+    return {
+      visibility: 'public' as const,
+      metric: `Kenya · ${name} · ${t(`budget.history.${code}`)}`,
+      value: `KES ${exactKes.format(proof.value_kes)}`,
+      source: { publisher: proof.source.publisher, period: `FY ${year}`, ...pdfShareSource(proof.source.url, page, lang) },
+    };
+  }
+
   const charts = HISTORY_MEASURES.map(measure => {
     const all = periods.map(period => observeHistory(period, measure));
     const observations = all.slice(-recent.length);
@@ -121,6 +139,7 @@ export default function FiscalTrendStrip({ history }: { history: FiscalHistoryRo
             <MiniTrend observations={observations} max={max} debt={measure === 'debt_service_cost'} />
             <TrendBars observations={observations.slice(-2)} max={max} debt={measure === 'debt_service_cost'} formatAmount={formatAmount} className='grid min-[400px]:hidden' />
             <TrendBars observations={observations} max={max} debt={measure === 'debt_service_cost'} formatAmount={formatAmount} className='hidden min-[400px]:grid' />
+            <FigureShareAction label={name} observations={observations.map(point => ({ id: point.year, figure: sharePoint(name, point) }))} />
           </article>
         ))}
       </div>

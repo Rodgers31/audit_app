@@ -142,6 +142,7 @@ export interface NationalLoan {
   qualifications?: Qualifications;
   lender: string;
   lender_type: string;
+  currency?: string;
   principal: string;
   outstanding: string;
   issue_date: string;
