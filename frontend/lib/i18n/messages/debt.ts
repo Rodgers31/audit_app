@@ -29,6 +29,40 @@ export const DEBT_MESSAGES = {
   },
   'debt.pending.national_government': { en: 'National government', sw: 'Serikali ya kitaifa', plain: 'National government' },
   'debt.pending.combined_total': { en: 'Combined total', sw: 'Jumla ya pamoja', plain: 'Combined total' },
+  'debt.pending.county_governments': { en: 'County governments', sw: 'Serikali za kaunti', plain: 'County governments' },
+  'debt.pending.national_coverage': {
+    en: '{reported} of {expected} national components reported',
+    sw: 'Sehemu {reported} kati ya {expected} za serikali ya kitaifa zimeripotiwa',
+    plain: 'Reports cover {reported} of {expected} national government groups',
+  },
+  'debt.pending.county_coverage': {
+    en: '{reported} of {expected} counties reported',
+    sw: 'Kaunti {reported} kati ya {expected} zimeripotiwa',
+    plain: 'Reports cover {reported} of {expected} counties',
+  },
+  'debt.pending.county_total_unavailable': {
+    en: 'Full county total unavailable',
+    sw: 'Jumla kamili ya kaunti haipatikani',
+    plain: 'A total for all counties is unavailable',
+  },
+  'debt.pending.as_at': { en: 'At {date}', sw: 'Hadi {date}', plain: 'At {date}' },
+  'debt.pending.date_unavailable': { en: 'Date unavailable', sw: 'Tarehe haipatikani', plain: 'Date unavailable' },
+  'debt.pending.source_document': { en: 'Source document', sw: 'Hati ya chanzo', plain: 'Source document' },
+  'debt.pending.source_unavailable': {
+    en: 'Source link unavailable', sw: 'Kiungo cha chanzo hakipatikani', plain: 'Source link unavailable',
+  },
+  'debt.pending.show_all_counties': {
+    en: 'Show all {count} listed counties', sw: 'Onyesha kaunti zote {count} zilizoorodheshwa',
+    plain: 'Show all {count} counties in the list',
+  },
+  'debt.pending.show_top_counties': {
+    en: 'Show the first 10 counties', sw: 'Onyesha kaunti 10 za kwanza', plain: 'Show the first 10 counties',
+  },
+  'debt.pending.incomplete_ranking': {
+    en: 'Some county amounts could not be listed. The ranking shown is incomplete.',
+    sw: 'Kiasi cha baadhi ya kaunti hakikuweza kuorodheshwa. Orodha hii haijakamilika.',
+    plain: 'Some county amounts are missing from this ranking.',
+  },
   'debt.pending.exact_counties': { en: 'Read exact county amounts', sw: 'Soma kiasi kamili kwa kila kaunti', plain: 'Read exact county amounts' },
   'debt.pending.county': { en: 'County', sw: 'Kaunti', plain: 'County' },
   'debt.pending.amount': { en: 'Amount (KES)', sw: 'Kiasi (KES)', plain: 'Amount (KES)' },

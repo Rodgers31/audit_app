@@ -363,6 +363,8 @@ export interface PendingBillsSummaryResponse {
     per_capita: number;
     population: number;
   }[];
+  /** All selected county amounts in rank order. Older responses only carry the top 15. */
+  county_ranking_by_amount?: { county: string; entity_id: number; amount: number }[];
   aging_buckets: {
     bucket: string;
     amount: number;

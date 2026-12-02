@@ -14,6 +14,7 @@ import DataIntegrityBanner from '@/components/DataIntegrityBanner';
 import InfoTip from '@/components/InfoTip';
 import { PageSkeleton } from '@/components/ui/Skeleton';
 import PageShell from '@/components/layout/PageShell';
+import StatCard from '@/components/ui/StatCard';
 import PDFExportButton from '@/components/PDFExportButton';
 import { useLang } from '@/lib/i18n/LangProvider';
 import RankedLenders from '@/components/debt/RankedLenders';
@@ -30,7 +31,7 @@ import { buildDebtServiceSeries } from '@/lib/debt/debtServiceSeries';
 import { registerDateLabel, registerEvidence } from '@/lib/debt/registerScope';
 import { useFiscalSummary } from '@/lib/react-query/useFiscal';
 import { apiClient } from '@/lib/api/axios';
-import type { PendingBillsSource, PendingBillsSummaryResponse } from '@/lib/api/debt';
+import type { PendingBillsSource } from '@/lib/api/debt';
 import {
   computeRevenueAllocation,
   fiscalSourceLine,
@@ -100,18 +101,23 @@ function sameNames(left: string[], right: string[]): boolean {
   return left.length === right.length && left.every((name) => right.includes(name));
 }
 
+const PENDING_BILLS_INITIAL_COUNT = 10;
+
 function PendingBillsSourceLine({ date, source }: { date: string | null; source?: PendingBillsSource }) {
+  const { lang, t } = useLang();
+  const formattedDate = formatAsAt(date, lang);
   const href = sourceHref(source?.url);
   return (
-    <div className='mt-1 text-xs leading-relaxed text-neutral-muted break-words'>
-      {date ? `at ${formatAsAt(date, 'en')}` : 'Date unavailable'}
-      {' · '}
+    <div className='flex flex-wrap items-baseline gap-x-2 text-sm leading-relaxed text-neutral-muted break-words'>
+      {date && formattedDate
+        ? <time dateTime={date}>{t('debt.pending.as_at').replace('{date}', formattedDate)}</time>
+        : <span>{t('debt.pending.date_unavailable')}</span>}
       {href ? (
-        <a href={href} target='_blank' rel='noopener noreferrer' className='underline underline-offset-2 hover:text-gov-copper'>
-          {source?.title || 'Source document'}
+        <a href={href} target='_blank' rel='noopener noreferrer' className='audit-receipt underline'>
+          {source?.title || t('debt.pending.source_document')}
         </a>
       ) : (
-        <span>{source?.title ? `${source.title} · ` : ''}Source link unavailable</span>
+        <span>{source?.title ? `${source.title} · ` : ''}{t('debt.pending.source_unavailable')}</span>
       )}
     </div>
   );
@@ -222,33 +228,22 @@ export default function NationalDebtPage() {
     isError: pendingBillsSummaryError,
   } = usePendingBillsSummary({ enabled: backendReady });
 
-  /* ── Normalize pending bills summary (API returns dicts) ── */
   const pendingBillsSummary = useMemo(() => {
     if (!rawPendingBillsSummary) return null;
-    const raw = rawPendingBillsSummary as any;
-    const totalPending = raw.total_pending_amount;
-
-    let breakdownByType = raw.breakdown_by_type;
-    if (breakdownByType && !Array.isArray(breakdownByType)) {
-      breakdownByType = Object.entries(breakdownByType).map(([type, amount]: [string, any]) => ({
-        type,
-        amount: Number(amount) || 0,
-        percentage: totalPending != null && totalPending > 0 ? ((Number(amount) || 0) / totalPending) * 100 : 0,
-      }));
-    }
-
-    const rawTopCounties = raw.top_counties_by_amount || [];
-    const topCounties = rawTopCounties.filter((c: any) => pendingAmount(c.amount) != null).map((c: any) => ({
-      ...c,
-      county_name: c.county_name || c.county || 'Unknown',
-      county_id: c.county_id || c.entity_id || c.id,
-    }));
-
+    const publishedRanking = rawPendingBillsSummary.county_ranking_by_amount;
+    const rawRanking = publishedRanking ?? rawPendingBillsSummary.top_counties_by_amount ?? [];
+    const countyRanking = Array.isArray(rawRanking) ? rawRanking.flatMap(row => {
+      const amount = pendingAmount(row?.amount);
+      if (amount == null) return [];
+      const county = 'county_name' in row ? row.county_name : row.county;
+      if (!county || county === 'National Government') return [];
+      return [{ county, id: 'county_id' in row ? row.county_id : row.entity_id, amount }];
+    }) : [];
     return {
-      ...raw,
-      breakdown_by_type: breakdownByType || [],
-      top_counties_by_amount: topCounties,
-      invalid_ranking_amounts: rawTopCounties.length - topCounties.length,
+      ...rawPendingBillsSummary,
+      countyRanking,
+      rankingHasMissingRows: !Array.isArray(rawRanking) || rawRanking.length !== countyRanking.length ||
+        (publishedRanking != null && countyRanking.length !== rawPendingBillsSummary.coverage?.county_count),
     };
   }, [rawPendingBillsSummary]);
 
@@ -258,6 +253,7 @@ export default function NationalDebtPage() {
 
   const [fetchedPopulation, setFetchedPopulation] = useState<number | null>(null);
   const [pbView, setPbView] = useState<'national' | 'counties'>('national');
+  const [showFullPendingRanking, setShowFullPendingRanking] = useState(false);
 
   useEffect(() => {
     if (!backendReady) return;
@@ -373,7 +369,6 @@ export default function NationalDebtPage() {
       totalAbsentReason: s.total_absent_reason,
       reportedCountySum: s.reported_county_sum,
       coverage: s.coverage,
-      count: s.record_count,
       bills: pendingBillsData.pending_bills || [],
       source: pendingBillsData.source,
       sourceUrl: pendingBillsData.source_url,
@@ -817,9 +812,8 @@ export default function NationalDebtPage() {
         </section>
       )}
       {pb && (() => {
-        // No split without a total: the API withholds it unless national and
-        // county are both published and stated at one date, and a half over
-        // nothing is not a share.
+        // Only state a combined total when both publications cover their populations
+        // and report at the same date.
         const nationalSource = pb.sources.find((source) => source.side === 'national');
         const countySource = pb.sources.find((source) => source.side === 'county');
         const qualifiedCount = pb.coverage?.qualified_counties.length ?? 0;
@@ -846,21 +840,19 @@ export default function NationalDebtPage() {
           sourceHref(nationalSource?.url) && sourceHref(countySource?.url) &&
           publishedTotal != null && Math.abs(publishedTotal - national - county) <= 1
             ? publishedTotal : null;
-        const splitOf = (part: number | null) =>
-          total != null && total > 0 && part != null ? (part / total) * 100 : 0;
-        const nationalPct = splitOf(national);
-        const countyPct = splitOf(county);
         const rankingIsComplete = rankingCoverage?.county_complete === true &&
           rankingCoverage.qualified_counties.length === 0 && rankingCoverageAgrees &&
           !sourceSummaryConflict &&
-          pendingBillsSummary.invalid_ranking_amounts === 0;
-        const publishedRanking: PendingBillsSummaryResponse['top_counties_by_amount'] =
-          pendingBillsSummary?.top_counties_by_amount ?? [];
-        const ranking = publishedRanking
-          .filter(row => row.county_name !== 'National Government')
-          .slice(0, 8);
-        const maximumRanked = Math.max(1, ...ranking.map(row => row.amount));
-        const nationalDate = formatAsAt(pb.nationalAsAt, lang);
+          !pendingBillsSummary.rankingHasMissingRows;
+        const rankedCounties = pendingBillsSummary?.countyRanking ?? [];
+        const ranking = showFullPendingRanking ? rankedCounties : rankedCounties.slice(0, PENDING_BILLS_INITIAL_COUNT);
+        const maximumRanked = Math.max(1, ...rankedCounties.map(row => row.amount));
+        const nationalCoverage = pb.coverage && t('debt.pending.national_coverage')
+          .replace('{reported}', String(pb.coverage.national_components))
+          .replace('{expected}', String(pb.coverage.national_expected));
+        const countyCoverage = pb.coverage && t('debt.pending.county_coverage')
+          .replace('{reported}', String(pb.coverage.county_count))
+          .replace('{expected}', String(pb.coverage.county_expected));
         const exactAmount = new Intl.NumberFormat(lang === 'sw' ? 'sw-KE' : 'en-KE', {
           maximumFractionDigits: 20,
         });
@@ -896,120 +888,58 @@ export default function NationalDebtPage() {
               </div>
             </div>
 
-            {/* Unified hero card with total + split + entities */}
-            <div className='audit-panel overflow-hidden'>
-              <div className='grid grid-cols-1 lg:grid-cols-[1.1fr_1.5fr]'>
-                {/* Lead with the published national stock and state combined coverage separately. */}
-                <div className='border-b border-neutral-border bg-surface-elevated p-4 sm:p-6 lg:border-b-0 lg:border-r'>
-                  {national != null && (
+            <div className='grid gap-3 sm:grid-cols-2'>
+              <StatCard
+                label={t('debt.pending.national_government')}
+                value={national == null ? null : fmtKES(national)}
+                comparison={nationalCoverage}
+                source={<PendingBillsSourceLine date={pb.nationalAsAt} source={nationalSource} />}
+              />
+              <StatCard
+                label={t('debt.pending.county_governments')}
+                value={county == null ? null : fmtKES(county)}
+                missingReason={t('debt.pending.county_total_unavailable')}
+                comparison={
+                  county == null && reportedCountySum != null ? (
                     <>
-                      <p className='mb-2 text-sm font-semibold text-neutral-muted'>{t('debt.pending.national_government')}</p>
-                      <p className='audit-figure break-words text-audit-title tabular-nums text-neutral-text'>
-                        {fmtKES(national)}
-                      </p>
-                      {nationalDate && (
-                        <time className='mt-1 block text-sm text-neutral-muted' dateTime={pb.nationalAsAt ?? undefined}>
-                          {nationalDate}
-                        </time>
-                      )}
+                      Reported county sum: <strong className='text-neutral-text'>{fmtKES(reportedCountySum)}</strong>
+                      {countyCoverage && <> · {countyCoverage}</>}.
+                      {qualifiedCount > 0 ? ' Includes qualified reported amounts.' : ' This is a partial sum.'}
                     </>
-                  )}
-                  {total != null && (
-                    <p className='mt-3 text-sm text-neutral-muted'>
-                      {t('debt.pending.combined_total')} · <strong className='text-neutral-text'>{fmtKES(total)}</strong>
-                    </p>
-                  )}
-                  {total == null && (
-                    <p className='mt-2 text-sm leading-relaxed text-neutral-muted'>
-                      {sourceSummaryConflict ? (
-                        <>Combined total unavailable here: the two pending-bills source summaries do not agree about an amount or coverage.</>
-                      ) : pb.totalAbsentReason === 'incomplete_county_publication' ? (
-                        <>
-                          Combined total not published: county amounts cover{' '}
-                          {pb.coverage ? `${pb.coverage.county_count} of ${pb.coverage.county_expected} counties` : 'an unconfirmed number of counties'}.
-                          {qualifiedCount > 0 && ` ${qualifiedCount} ${qualifiedCount === 1 ? 'county has' : 'counties have'} qualified reported amounts.`}
-                        </>
-                      ) : pb.totalAbsentReason === 'incomplete_national_publication' ? (
-                        <>Combined total not published: the national publication does not contain both required Treasury BROP components.
-                          {pb.coverage?.county_complete === false && ' County publication is also incomplete or qualified.'}</>
-                      ) : pb.totalAbsentReason === 'national_and_county_stated_at_different_dates' ? (
-                        <>
-                          Combined total not published: the national figure
-                          {pb.nationalAsAt ? ` is at ${formatAsAt(pb.nationalAsAt, 'en')}` : ' has no stated date'} and the county figure
-                          {pb.countyAsAt ? ` at ${formatAsAt(pb.countyAsAt, 'en')}` : ' has no stated date'}.
-                        </>
-                      ) : (
-                        <>Combined total not published: complete coverage and a shared reporting date have not been confirmed.</>
-                      )}
-                    </p>
-                  )}
-                  <div className='mt-3 flex items-center gap-2 text-xs text-neutral-muted'>
-                    <Users size={14} aria-hidden='true' />
-                    <span>
-                      From{' '}
-                      <span className='font-bold text-gov-dark dark:text-white tabular-nums'>
-                        {pb.count.toLocaleString()}
-                      </span>{' '}
-                      published national and county records
-                    </span>
-                  </div>
-                </div>
-
-                {/* Split gauge */}
-                <div className='min-w-0 p-4 sm:p-6'>
-                  <div className='text-sm font-semibold text-neutral-muted mb-3'>
-                    National vs. counties
-                  </div>
-                  {total != null && total > 0 && <div aria-hidden='true' className='flex w-full h-10 rounded-lg overflow-hidden shadow-sm border border-neutral-border/30 mb-3'>
-                    <div
-                      className='bg-gov-copper flex items-center justify-center text-white text-xs font-bold'
-                      style={{ width: `${nationalPct}%` }}>
-                      {nationalPct > 15 ? `${nationalPct.toFixed(0)}%` : ''}
-                    </div>
-                    <div
-                      className='bg-gov-gold flex items-center justify-center text-white text-xs font-bold'
-                      style={{ width: `${countyPct}%` }}>
-                      {countyPct > 15 ? `${countyPct.toFixed(0)}%` : ''}
-                    </div>
-                  </div>}
-                  <div className='grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-3'>
-                    <div className='flex items-start gap-2.5'>
-                      <span className='w-2.5 h-2.5 rounded-sm bg-gov-copper mt-1.5 flex-shrink-0' />
-                      <div>
-                        <div className='text-sm font-semibold text-neutral-muted'>
-                          National
-                        </div>
-                        <div className='text-xl font-bold text-gov-dark dark:text-white tabular-nums'>
-                          {fmtKES(national)}
-                          {total != null && total > 0 && <span className='ml-2 text-sm font-normal text-neutral-muted'>({nationalPct.toFixed(1)}%)</span>}
-                        </div>
-                        <PendingBillsSourceLine date={pb.nationalAsAt} source={nationalSource} />
-                      </div>
-                    </div>
-                    <div className='flex items-start gap-2.5'>
-                      <span className='w-2.5 h-2.5 rounded-sm bg-gov-gold mt-1.5 flex-shrink-0' />
-                      <div>
-                        <div className='text-sm font-semibold text-neutral-muted'>
-                          Counties
-                        </div>
-                        <div className='text-xl font-bold text-gov-dark dark:text-white tabular-nums'>
-                          {fmtKES(county)}
-                          {total != null && total > 0 && <span className='ml-2 text-sm font-normal text-neutral-muted'>({countyPct.toFixed(1)}%)</span>}
-                        </div>
-                        {county == null && reportedCountySum != null && (
-                          <div className='mt-2 text-xs leading-relaxed text-neutral-muted'>
-                            Reported county sum: <span className='font-semibold text-gov-dark dark:text-white tabular-nums'>{fmtKES(reportedCountySum)}</span>
-                            {' '}— {pb.coverage ? `${pb.coverage.county_count} of ${pb.coverage.county_expected} counties` : 'coverage unconfirmed'};
-                            {qualifiedCount > 0 ? ' includes qualified reported amounts.' : ' not a complete county total.'}
-                          </div>
-                        )}
-                        <PendingBillsSourceLine date={pb.countyAsAt} source={countySource} />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+                  ) : countyCoverage
+                }
+                source={<PendingBillsSourceLine date={pb.countyAsAt} source={countySource} />}
+              />
             </div>
+            {total != null && (
+              <p className='text-sm text-neutral-muted'>
+                {t('debt.pending.combined_total')} · <strong className='text-neutral-text'>{fmtKES(total)}</strong>
+              </p>
+            )}
+            {total == null && (
+              <p className='text-sm leading-relaxed text-neutral-muted'>
+                {sourceSummaryConflict ? (
+                  <>Combined total unavailable here: the two pending-bills source summaries do not agree about an amount or coverage.</>
+                ) : pb.totalAbsentReason === 'incomplete_county_publication' ? (
+                  <>
+                    Combined total not published: county amounts cover{' '}
+                    {pb.coverage ? `${pb.coverage.county_count} of ${pb.coverage.county_expected} counties` : 'an unconfirmed number of counties'}.
+                    {qualifiedCount > 0 && ` ${qualifiedCount} ${qualifiedCount === 1 ? 'county has' : 'counties have'} qualified reported amounts.`}
+                  </>
+                ) : pb.totalAbsentReason === 'incomplete_national_publication' ? (
+                  <>Combined total not published: the national publication does not contain both required Treasury BROP components.
+                    {pb.coverage?.county_complete === false && ' County publication is also incomplete or qualified.'}</>
+                ) : pb.totalAbsentReason === 'national_and_county_stated_at_different_dates' ? (
+                  <>
+                    Combined total not published: the national figure
+                    {pb.nationalAsAt ? ` is at ${formatAsAt(pb.nationalAsAt, 'en')}` : ' has no stated date'} and the county figure
+                    {pb.countyAsAt ? ` at ${formatAsAt(pb.countyAsAt, 'en')}` : ' has no stated date'}.
+                  </>
+                ) : (
+                  <>Combined total not published: complete coverage and a shared reporting date have not been confirmed.</>
+                )}
+              </p>
+            )}
 
             <PendingBillsAgingPanel observations={pendingBillsSummary?.aging_observations}
               isLoading={!backendReady || pendingBillsSummaryLoading} isError={pendingBillsSummaryError} />
@@ -1025,17 +955,19 @@ export default function NationalDebtPage() {
                       ? 'Ranking includes counties with reported amounts; full coverage is unconfirmed because the source summaries do not agree.'
                       : sourceSummaryConflict
                       ? 'Ranking includes counties with reported amounts; the source summaries do not agree about an amount.'
+                      : pendingBillsSummary.rankingHasMissingRows
+                      ? t('debt.pending.incomplete_ranking')
                       : `Ranking covers ${rankingCoverage.county_count} of ${rankingCoverage.county_expected} counties with reported amounts.`}
                     {rankingCoverageAgrees && rankingCoverage.qualified_counties.length > 0 &&
                       ` Ranking includes ${rankingCoverage.qualified_counties.length} ${rankingCoverage.qualified_counties.length === 1 ? 'county' : 'counties'} with qualified reported amounts.`}
                   </p>
                 )}
-                <ol role='list' aria-labelledby='stalled-payment-county-ranking' className='divide-y divide-neutral-border'>
+                <ol id='stalled-payment-ranking-compact' role='list' aria-labelledby='stalled-payment-county-ranking' className='divide-y divide-neutral-border'>
                   {ranking.map((row, i) => (
-                    <li key={row.county_id || row.county_name}
+                    <li key={row.id || row.county}
                       className='grid grid-cols-[1.25rem_minmax(0,1.25fr)_minmax(1.5rem,1fr)_auto] items-center gap-2 py-2 text-sm'>
                       <span aria-hidden='true' className='tabular-nums text-neutral-muted'>{i + 1}</span>
-                      <span className='min-w-0 break-words font-medium text-neutral-text'>{row.county_name}</span>
+                      <span className='min-w-0 break-words font-medium text-neutral-text'>{row.county}</span>
                       <span aria-hidden='true' className='h-3 overflow-hidden rounded-sm bg-surface-sunken'>
                         <span className='block h-full rounded-sm bg-chart-teal' style={{ width: `${(row.amount / maximumRanked) * 100}%` }} />
                       </span>
@@ -1043,12 +975,21 @@ export default function NationalDebtPage() {
                     </li>
                   ))}
                 </ol>
+                {rankedCounties.length > PENDING_BILLS_INITIAL_COUNT && (
+                  <button type='button'
+                    aria-expanded={showFullPendingRanking} aria-controls='stalled-payment-ranking-compact stalled-payment-ranking-exact'
+                    onClick={() => setShowFullPendingRanking(show => !show)}
+                    className='audit-control mt-3 underline'>
+                    {showFullPendingRanking ? t('debt.pending.show_top_counties') : t('debt.pending.show_all_counties')
+                      .replace('{count}', String(rankedCounties.length))}
+                  </button>
+                )}
                 <details className='mt-3'>
                   <summary className='audit-control w-fit cursor-pointer list-none px-2 underline-offset-2 hover:underline'>
                     <ChevronDown size={14} aria-hidden='true' />
                     {t('debt.pending.exact_counties')}
                   </summary>
-                  <table className='mt-3 w-full table-fixed text-sm'>
+                  <table id='stalled-payment-ranking-exact' className='mt-3 w-full table-fixed text-sm'>
                     <thead className='border-b border-neutral-border'>
                       <tr>
                         <th scope='col' className='py-2 pr-2 text-left'>{t('debt.pending.county')}</th>
@@ -1057,8 +998,8 @@ export default function NationalDebtPage() {
                     </thead>
                     <tbody className='divide-y divide-neutral-border'>
                       {ranking.map(row => (
-                        <tr key={row.county_id || row.county_name}>
-                          <th scope='row' className='break-words py-2 pr-2 text-left font-medium'>{row.county_name}</th>
+                        <tr key={row.id || row.county}>
+                          <th scope='row' className='break-words py-2 pr-2 text-left font-medium'>{row.county}</th>
                           <td className='break-words py-2 text-right tabular-nums'>KES {exactAmount.format(row.amount)}</td>
                         </tr>
                       ))}

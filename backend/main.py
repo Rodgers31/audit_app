@@ -11494,6 +11494,7 @@ def _pending_bills_summary_from_loans(db: Session) -> dict:
             "breakdown_by_type": {},
             "breakdown_by_type_absent_reason": reason,
             "top_counties_by_amount": [],
+            "county_ranking_by_amount": [],
             "aging_buckets": None,
             "aging_observations": aging,
             "aging_buckets_absent_reason": reason,
@@ -11520,9 +11521,9 @@ def _pending_bills_summary_from_loans(db: Session) -> dict:
             }
         county_totals[eid]["amount"] += amount
 
-    top_counties = sorted(
+    county_ranking = sorted(
         county_totals.values(), key=lambda x: x["amount"], reverse=True
-    )[:15]
+    )
 
     # Bill type, inferred from the lender string where the lender string
     # actually says something. Rows it does not are ``unclassified``, not
@@ -11592,7 +11593,8 @@ def _pending_bills_summary_from_loans(db: Session) -> dict:
         "ineligible_total": _split_total("ineligible_pending"),
         "breakdown_by_type": breakdown_by_type,
         "breakdown_by_type_absent_reason": breakdown_by_type_absent_reason,
-        "top_counties_by_amount": top_counties,
+        "top_counties_by_amount": county_ranking[:15],
+        "county_ranking_by_amount": county_ranking,
         # Withheld, not asserted.
         #
         # This was ``{"0-30d": 0, "31-90d": 0, "91-180d": 0, "180d+": total}``:

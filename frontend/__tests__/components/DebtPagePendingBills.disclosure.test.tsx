@@ -208,9 +208,9 @@ describe('debt page pending-bills disclosure (#321)', () => {
       ...pending.summary, county_total: 280_000_000_000,
     } });
     const section = stalledPayments();
-    const countyCell = within(section).getAllByText('Counties', { exact: true })[1].parentElement!;
-    expect(countyCell).toHaveTextContent(/Reported county sum: KES 280.0B/);
-    expect(countyCell).toHaveTextContent('—');
+    const countyCard = within(section).getByRole('heading', { name: 'County governments' }).parentElement!;
+    expect(countyCard).toHaveTextContent(/Reported county sum: KES 280.0B/);
+    expect(countyCard).toHaveTextContent('Full county total unavailable');
   });
 
   it('states missing date and source context even when an amount is present', async () => {
@@ -284,11 +284,33 @@ describe('debt page pending-bills disclosure (#321)', () => {
     const section = stalledPayments();
     expect(section).toHaveTextContent('KES 805.9B');
     expect(section).toHaveTextContent('KES 280.0B');
-    expect(within(section).getByText('(65.3%)', { exact: true }).parentElement).toHaveTextContent('KES 525.9B');
-    expect(within(section).getByText('(34.7%)', { exact: true }).parentElement).toHaveTextContent('KES 280.0B');
+    const nationalCard = within(section).getByRole('heading', { name: 'National government' }).parentElement!;
+    const countyCard = within(section).getByRole('heading', { name: 'County governments' }).parentElement!;
+    expect(nationalCard).toHaveTextContent('KES 525.9B');
+    expect(nationalCard).toHaveTextContent('2 of 2 national components reported');
+    expect(nationalCard).toHaveTextContent('30 June 2025');
+    expect(countyCard).toHaveTextContent('KES 280.0B');
+    expect(countyCard).toHaveTextContent('47 of 47 counties reported');
+    expect(countyCard).toHaveTextContent('30 June 2025');
+    expect(section).not.toHaveTextContent(/national vs\. counties|65\.3%|34\.7%/i);
     expect(section).not.toHaveTextContent(/combined total not published/i);
     fireEvent.click(within(section).getByRole('button', { name: 'Counties' }));
     expect(within(section).getByRole('heading', { name: 'Top counties by stalled payments' })).toBeInTheDocument();
+  });
+
+  it('does not certify rankings when the full list omits published county rows', async () => {
+    const complete = { ...coverage, county_count: 47, county_complete: true, missing_counties: [] };
+    await mount({ ...pending, summary: { ...pending.summary, coverage: complete } }, {
+      ...summary, coverage: complete,
+      county_ranking_by_amount: [{ county: 'Nairobi', entity_id: 47, amount: 12_000_000_000 }],
+    });
+    const section = stalledPayments();
+    fireEvent.click(within(section).getByRole('button', { name: 'Counties' }));
+    expect(within(section).getByRole('heading', { name: 'Reported counties by stalled payments' })).toBeInTheDocument();
+    expect(section).toHaveTextContent('The ranking shown is incomplete.');
+    expect(section).not.toHaveTextContent('Ranking covers 47 of 47 counties');
+    expect(within(section).getByRole('listitem')).toHaveTextContent('Nairobi');
+    expect(within(section).getByRole('listitem')).not.toHaveTextContent('Mombasa');
   });
 
   it('shows an explicit published zero rather than an absent figure', async () => {
