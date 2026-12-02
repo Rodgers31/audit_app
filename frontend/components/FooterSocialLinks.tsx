@@ -30,10 +30,10 @@ const SOCIAL_LINKS = [
 export default function FooterSocialLinks({ label = 'Follow AuditGava' }: { label?: string }) {
   return (
     <nav aria-label='AuditGava social media' className='mt-1'>
-      <p className='text-sm font-semibold text-white'>
+      <p className='sr-only text-sm font-semibold text-white min-[701px]:not-sr-only'>
         {label}
       </p>
-      <div className='mt-2 flex flex-wrap gap-2'>
+      <div className='mt-1 flex flex-wrap gap-2 min-[701px]:mt-2'>
         {SOCIAL_LINKS.map(({ name, href, path }) => (
           <a
             key={name}
