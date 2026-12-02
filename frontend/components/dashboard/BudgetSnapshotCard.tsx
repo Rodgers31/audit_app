@@ -5,25 +5,9 @@ import { SkeletonCard } from '@/components/ui/Skeleton';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { useNationalBudgetSummary } from '@/lib/react-query/useBudget';
 import { fmtKES } from '@/lib/utils';
-import { Banknote, TrendingUp } from 'lucide-react';
 import Link from 'next/link';
 
 // fmtKES imported from @/lib/utils — expects raw KES input (BudgetLine data)
-
-const SECTOR_ICONS: Record<string, string> = {
-  Health: '🏥',
-  Education: '🎓',
-  'Roads & Infrastructure': '🛣️',
-  'Public Administration': '🏛️',
-  'Water & Sanitation': '💧',
-  Agriculture: '🌾',
-  'Trade & Industry': '📊',
-  'Social Services': '👥',
-  Environment: '🌍',
-  'County Assembly': '🏢',
-  'Lands & Planning': '🗺️',
-  Other: '📋',
-};
 
 /* Map variant sector names → canonical names for consolidation */
 const SECTOR_MERGE: Record<string, string> = {
@@ -55,10 +39,6 @@ const SECTOR_MERGE: Record<string, string> = {
 /** Max visible rows — tuned so card height ≈ NationalLoansCard */
 const VISIBLE_ROWS = 10;
 
-function sectorIcon(name: string): string {
-  return SECTOR_ICONS[name] || '📋';
-}
-
 export default function BudgetSnapshotCard() {
   const { t } = useLang();
   const { data: resp, isLoading, error } = useNationalBudgetSummary();
@@ -69,8 +49,7 @@ export default function BudgetSnapshotCard() {
 
   if (error || !resp) {
     return (
-      <div className='glass-card p-8 flex flex-col items-center justify-center min-h-[340px] gap-2'>
-        <Banknote className='w-6 h-6 text-neutral-muted/25' />
+      <div className='audit-panel p-8 flex flex-col items-center justify-center min-h-[340px]'>
         <p className='text-xs text-neutral-muted'>{t('home.budget.unavailable')}</p>
       </div>
     );
@@ -87,8 +66,7 @@ export default function BudgetSnapshotCard() {
   // Reuse the card's own unavailable state rather than draw a KES 0 budget.
   if (total == null) {
     return (
-      <div className='glass-card p-8 flex flex-col items-center justify-center min-h-[340px] gap-2'>
-        <Banknote className='w-6 h-6 text-neutral-muted/25' />
+      <div className='audit-panel p-8 flex flex-col items-center justify-center min-h-[340px]'>
         <p className='text-xs text-neutral-muted'>{t('home.budget.unavailable')}</p>
       </div>
     );
@@ -126,11 +104,10 @@ export default function BudgetSnapshotCard() {
   const maxAmt = sectors.length > 0 ? sectors[0].amount : 1;
 
   return (
-    <div
-      className='glass-card overflow-hidden flex flex-col'>
+    <section aria-labelledby='home-budget-heading' className='audit-panel overflow-hidden flex flex-col'>
       {/* Header */}
-      <div className='bg-gradient-to-r from-gov-sand/60 via-gov-cream/40 to-transparent dark:from-surface-elevated/40 dark:via-surface-base/20 dark:to-transparent px-6 sm:px-8 pt-5 pb-4 border-b border-neutral-border/20'>
-        <h3 className='font-display text-lg text-gov-dark dark:text-white mb-0.5'>{t('home.budget.where_taxes_go')}</h3>
+      <div className='bg-surface-elevated px-6 sm:px-8 pt-5 pb-4 border-b border-neutral-border'>
+        <h2 id='home-budget-heading' className='font-display text-xl text-gov-dark dark:text-white mb-0.5'>{t('home.budget.where_taxes_go')}</h2>
         {/* The denominator belongs in the heading, not under the number.
             These shares are of the CoB National-Government ministerial
             allocation (~KES 1.88T), not of Kenya's gross budget (~KES 4.69T)
@@ -148,14 +125,13 @@ export default function BudgetSnapshotCard() {
       <div className='px-6 sm:px-8 py-5 flex flex-col flex-1'>
         {/* Headline metrics */}
         <div className='flex gap-4 sm:gap-6 mb-4'>
-          <div className='flex-1 rounded-xl bg-gov-forest/[0.04] border border-neutral-border/30 px-4 py-3'>
+          <div className='flex-1 min-w-0 rounded bg-surface-elevated border border-neutral-border px-4 py-3'>
             <div className='flex items-start gap-1.5 mb-1'>
-              <Banknote className='w-3.5 h-3.5 mt-px flex-shrink-0 text-gov-forest dark:text-emerald-100 opacity-70' />
               <span className='text-xs text-neutral-muted font-medium leading-tight'>
                 {budget.total_label || t('home.budget.total_label')}
               </span>
             </div>
-            <span className='text-lg font-bold text-gov-forest dark:text-emerald-100 tabular-nums leading-none'>
+            <span className='font-display text-xl font-semibold text-neutral-text leading-none'>
               {fmtKES(total)}
             </span>
             {budget.scope_detail && (
@@ -164,15 +140,14 @@ export default function BudgetSnapshotCard() {
               </p>
             )}
           </div>
-          <div className='flex-1 rounded-xl bg-gov-gold/[0.05] border border-neutral-border/30 px-4 py-3'>
-            <div className='flex items-center gap-1.5 mb-1'>
-              <TrendingUp className='w-3.5 h-3.5 text-gov-gold opacity-70' />
-              <span className='text-xs text-neutral-muted font-medium uppercase tracking-wider'>
+          <div className='flex-1 min-w-0 rounded bg-surface-elevated border border-neutral-border px-4 py-3'>
+            <div className='flex flex-wrap items-center gap-1.5 mb-1'>
+              <span className='text-xs text-neutral-muted font-medium'>
                 {t('home.budget.execution_label')}
               </span>
-              <InfoTip term='budget-execution' size={11} />
+              <InfoTip term='budget-execution' size={11} className='[&>button]:min-h-11 [&>button]:min-w-11' />
             </div>
-            <span className='text-lg font-bold text-gov-gold tabular-nums leading-none'>
+            <span className='font-display text-xl font-semibold text-neutral-text leading-none'>
               {executionRate != null ? `${executionRate}%` : '—'}
             </span>
           </div>
@@ -187,14 +162,14 @@ export default function BudgetSnapshotCard() {
               <div key={s.sector}>
                 <div className='flex items-center justify-between mb-1'>
                   <div className='flex items-center gap-2 min-w-0'>
-                    <span className='text-sm leading-none'>{sectorIcon(s.sector)}</span>
-                    <span className='text-xs text-gov-dark dark:text-white font-medium truncate'>{s.sector}</span>
+                    <span className='text-xs text-gov-dark dark:text-white font-medium break-words'>{s.sector}</span>
                     {(s.sector === 'Development' || s.sector === 'Recurrent') && (
                       <InfoTip
                         term={
                           s.sector === 'Development' ? 'development-spending' : 'recurrent-spending'
                         }
                         size={11}
+                        className='[&>button]:min-h-11 [&>button]:min-w-11'
                       />
                     )}
                   </div>
@@ -207,10 +182,10 @@ export default function BudgetSnapshotCard() {
                     </span>
                   </div>
                 </div>
-                <div className='h-1.5 rounded-full bg-neutral-border/25 overflow-hidden'>
+                <div className='h-1.5 rounded-full bg-surface-sunken overflow-hidden'>
                   <div
                     style={{ width: `${pct}%` }}
-                    className='h-full rounded-full bg-gradient-to-r from-gov-forest to-gov-sage'
+                    className='h-full rounded-full bg-gov-sage dark:bg-signal-good'
                   />
                 </div>
                 {utilization > 0 && (
@@ -218,10 +193,10 @@ export default function BudgetSnapshotCard() {
                     <span
                       className={`text-xs tabular-nums ${
                         utilization >= 70
-                          ? 'text-gov-sage'
+                          ? 'text-signal-good'
                           : utilization >= 40
-                            ? 'text-gov-gold'
-                            : 'text-gov-copper'
+                            ? 'text-signal-caution'
+                            : 'text-signal-alarm'
                       }`}>
                       {t('home.budget.pct_spent').replace('{pct}', String(utilization))}
                     </span>
@@ -250,10 +225,10 @@ export default function BudgetSnapshotCard() {
 
         <Link
           href='/budget'
-          className='group mt-auto pt-4 flex items-center justify-center gap-1.5 w-full rounded-lg bg-white/60 dark:bg-surface-elevated border border-neutral-border/40 hover:border-gov-sage/40 hover:bg-gov-sage/[0.04] px-4 py-2.5 transition-all text-xs font-medium text-gov-dark dark:text-white'>
+          className='mt-3 flex min-h-11 w-full items-center justify-center rounded border border-neutral-border bg-surface-elevated px-4 py-2.5 text-sm font-medium text-neutral-text transition-colors hover:bg-surface-sunken'>
           {t('home.budget.view_full')}
         </Link>
       </div>
-    </div>
+    </section>
   );
 }

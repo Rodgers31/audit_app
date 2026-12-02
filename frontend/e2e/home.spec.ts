@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { registerApiMocks } from './utils/mockApi';
 import { waitForAppReady } from './utils/selectors';
 import { syntheticDebtTimeline20261105 } from '../test/fixtures/deploymentDebt20261105';
 
@@ -198,8 +199,9 @@ test('home dashboard renders and allows county selection via map', async ({ page
   await expect(map).toContainText('Synthetic browser finding');
 });
 
-test('the Home loan card displays full creditor names at 360px', async ({ page }) => {
+test('the Home loan card shows the five largest balances and full creditor names at 360px', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
+  await registerApiMocks(page);
   // Age the SSR query past its one-hour stale time so this test can supply its own loan rows.
   await page.clock.setFixedTime(Date.now() + 2 * 60 * 60 * 1000);
   const creditors = [
@@ -209,25 +211,40 @@ test('the Home loan card displays full creditor names at 360px', async ({ page }
       'International Bank for Reconstruction and Development (IBRD)',
     ],
     ['Standard Chartered Syndicated Loan', 'Standard Chartered Syndicated Loan'],
+    ['Domestic Treasury bills', 'Domestic Treasury bills'],
+    ['Domestic Treasury bonds', 'Domestic Treasury bonds'],
+  ];
+  const loan = (lender: string, lender_type: string, outstanding: number) => ({
+    lender, lender_type, outstanding_numeric: outstanding * 1e9,
+    interest_rate_pct: null,
+    annual_service_cost: null,
+  });
+  const loans = [
+    loan('Smallest register line', 'external_bilateral', 1),
+    loan(creditors[2][0], 'external_commercial', 4),
+    loan(creditors[0][0], 'external_bilateral', 2),
+    loan(creditors[4][0], 'domestic_bond', 6),
+    loan(creditors[1][0], 'external_multilateral', 3),
+    loan(creditors[3][0], 'domestic_tbill', 5),
   ];
   await page.route('**/api/v1/debt/loans', route => route.fulfill({ json: {
-    loans: creditors.map(([lender], index) => ({
-      lender,
-      lender_type: ['external_bilateral', 'external_multilateral', 'external_commercial'][index],
-      outstanding_numeric: (index + 1) * 1_000_000_000,
-      interest_rate_pct: null,
-      annual_service_cost: null,
-    })),
+    loans,
     annual_debt_service: { value_kes: null, absent_reason: 'No figure in this fixture' },
     source: 'Synthetic loan register',
-    total_loans: creditors.length,
-    total_outstanding: 6_000_000_000,
+    total_loans: loans.length,
+    total_outstanding: 21e9,
   } }));
 
   await page.goto('/');
   await waitForAppReady(page);
-  for (const [, displayName] of creditors) {
-    const name = page.getByText(displayName, { exact: true });
+  const preview = page.getByRole('list', { name: 'Highest outstanding balance' });
+  const rows = preview.getByRole('listitem');
+  await expect(rows).toHaveCount(5);
+  const rankedCreditors = [...creditors].reverse();
+  for (let index = 0; index < rankedCreditors.length; index++) {
+    const [, displayName] = rankedCreditors[index];
+    await expect(rows.nth(index)).toContainText(displayName);
+    const name = rows.nth(index).getByText(displayName, { exact: true });
     await expect(name).toBeVisible();
     await expect(name).toHaveCSS('text-overflow', 'clip');
     const { scrollWidth, clientWidth } = await name.evaluate(element => ({
@@ -236,4 +253,63 @@ test('the Home loan card displays full creditor names at 360px', async ({ page }
     }));
     expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
   }
+  await expect(page.getByText('Smallest register line', { exact: true })).toHaveCount(0);
+  const fullRegister = page.getByRole('link', { name: 'See all 6 register lines' });
+  await expect(fullRegister).toHaveAttribute('href', '/debt#loan-register');
+  await fullRegister.click();
+  await expect(page).toHaveURL(/\/debt#loan-register$/);
+  await expect(page.locator('#loan-register')).toBeVisible();
+});
+
+test.describe('Home finding disclosure', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 780 } });
+
+  test('the finding expands from the keyboard and its source link is independently tappable', async ({ page, browserName }) => {
+    await page.clock.setFixedTime(Date.now() + 2 * 60 * 60 * 1000);
+    const sourceUrl = 'https://example.com/synthetic-audit.pdf#page=14';
+    await page.context().route('https://example.com/synthetic-audit.pdf', route =>
+      route.fulfill({ body: 'Synthetic audit source page' })
+    );
+    await page.route('**/api/v1/audits/federal?*', route => route.fulfill({ json: {
+      fiscal_year: '2024/25',
+      total_findings: 1,
+      findings: [{
+        id: 700,
+        entity_name: 'Synthetic National Treasury',
+        finding: 'Pending accounts payable in the synthetic report',
+        severity: 'WARNING',
+        amount_involved: 'KES 1.2B',
+        amount_numeric: 1.2e9,
+        page_ref: 'p.14',
+        source_page_url: sourceUrl,
+      }],
+      by_severity: { WARNING: 1 },
+      top_ministries: [],
+    } }));
+
+    await page.goto('/');
+    await waitForAppReady(page);
+    const toggle = page.getByRole('button', { name: /Pending accounts payable in the synthetic report/ });
+    const source = page.getByRole('link', { name: /Source: report p\.14/ });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(source).toHaveCount(0);
+
+    await toggle.focus();
+    await toggle.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    // WebKit on macOS uses Option+Tab to include links in the tab order.
+    await page.keyboard.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+    await expect(source).toBeFocused();
+    await expect(toggle.getByRole('link')).toHaveCount(0);
+
+    await toggle.tap();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await toggle.tap();
+    const popupReady = page.waitForEvent('popup');
+    await source.tap();
+    const popup = await popupReady;
+    await expect(popup).toHaveURL(sourceUrl);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await popup.close();
+  });
 });

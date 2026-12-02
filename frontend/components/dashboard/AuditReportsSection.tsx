@@ -5,19 +5,7 @@ import { useLang } from '@/lib/i18n/LangProvider';
 import type { TranslationKey } from '@/lib/i18n/messages';
 import type { ModifiedOpinion } from '@/lib/api/audits';
 import { topStatedFindings, useFederalAuditsHomeSummary } from '@/lib/react-query/useAudits';
-import { motion } from 'framer-motion';
-import {
-  AlertTriangle,
-  ArrowRight,
-  Building2,
-  ChevronRight,
-  ExternalLink,
-  RotateCcw,
-  Scale,
-  SearchX,
-  ShieldAlert,
-  TrendingDown,
-} from 'lucide-react';
+import { ArrowRight, ChevronRight, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 
@@ -39,11 +27,11 @@ const shortMinistry = (n: string) =>
 
 const SEV_CFG: Record<
   'CRITICAL' | 'WARNING' | 'INFO',
-  { color: string; labelKey: TranslationKey; ring: string }
+  { color: string; labelKey: TranslationKey; text: string }
 > = {
-  CRITICAL: { color: 'var(--gov-copper, #C94A4A)', labelKey: 'home.audits.sev_critical', ring: '#C94A4A' },
-  WARNING: { color: 'var(--gov-gold, #D9A441)', labelKey: 'home.audits.sev_significant', ring: '#D9A441' },
-  INFO: { color: 'var(--gov-sage, #4A7C5C)', labelKey: 'home.audits.sev_minor', ring: '#4A7C5C' },
+  CRITICAL: { color: 'var(--gov-copper, #C94A4A)', labelKey: 'home.audits.sev_critical', text: 'text-signal-alarm' },
+  WARNING: { color: 'var(--gov-gold, #D9A441)', labelKey: 'home.audits.sev_significant', text: 'text-signal-caution' },
+  INFO: { color: 'var(--gov-sage, #4A7C5C)', labelKey: 'home.audits.sev_minor', text: 'text-neutral-muted' },
 };
 
 /* ─── SVG donut ─── */
@@ -87,7 +75,7 @@ function SeverityDonut({ sev }: { sev: Record<string, number> }) {
         ))}
       </svg>
       <div className='absolute inset-0 flex flex-col items-center justify-center'>
-        <span className='text-2xl font-bold text-gov-dark dark:text-white tabular-nums leading-none'>{total}</span>
+        <span className='font-display text-audit-stat font-semibold text-neutral-text leading-none'>{total}</span>
         <span className='text-xs text-neutral-muted mt-0.5'>{t('home.audits.findings_label')}</span>
       </div>
     </div>
@@ -142,8 +130,7 @@ export default function AuditReportsSection() {
   }
   if (error || !data) {
     return (
-      <div className='glass-card p-10 flex flex-col items-center justify-center min-h-[400px] gap-2'>
-        <ShieldAlert className='w-6 h-6 text-neutral-muted/25' />
+      <div className='audit-panel p-10 flex flex-col items-center justify-center min-h-[400px] gap-2'>
         <p className='text-xs text-neutral-muted'>{t('home.audits.unavailable')}</p>
       </div>
     );
@@ -211,12 +198,11 @@ export default function AuditReportsSection() {
       : null;
 
   return (
-    <section
-      className='glass-card overflow-hidden'>
+    <section aria-labelledby='home-audits-heading' className='audit-panel overflow-hidden'>
       {/* ════════ HEADER ════════ */}
-      <div className='bg-gradient-to-r from-gov-sand/60 via-gov-cream/40 to-transparent dark:from-surface-elevated/40 dark:via-surface-base/20 dark:to-transparent px-6 sm:px-8 pt-6 pb-5 flex items-start justify-between border-b border-neutral-border/20'>
+      <div className='bg-surface-elevated px-6 sm:px-8 pt-6 pb-5 flex items-start justify-between gap-3 border-b border-neutral-border'>
         <div>
-          <h2 className='font-display text-xl sm:text-2xl text-gov-dark dark:text-white leading-tight'>
+          <h2 id='home-audits-heading' className='font-display text-xl sm:text-audit-stat text-gov-dark dark:text-white leading-tight'>
             {t('home.audits.report_title')}
           </h2>
           {data.fiscal_year && (
@@ -229,8 +215,8 @@ export default function AuditReportsSection() {
           href='https://www.oagkenya.go.ke'
           target='_blank'
           rel='noopener noreferrer'
-          className='inline-flex min-h-11 items-center gap-1 text-xs text-neutral-muted transition-colors hover:text-gov-forest dark:text-emerald-100'>
-          OAG Kenya <ExternalLink className='w-3 h-3' />
+          className='inline-flex min-h-11 shrink-0 items-center gap-1 text-xs text-neutral-muted transition-colors hover:text-gov-forest dark:text-emerald-100'>
+          OAG Kenya <ExternalLink aria-hidden='true' className='w-3 h-3' />
         </a>
       </div>
 
@@ -241,10 +227,9 @@ export default function AuditReportsSection() {
           separately audited accounts, so this shows what was found and how
           much of the report it could be read from — never a clean bill. */}
       {headline && headline.entities_opinion_read > 0 ? (
-        <div className='mx-6 sm:mx-8 mb-5 rounded-xl bg-gov-copper/[0.06] border border-gov-copper/15 px-5 py-4'>
+        <div className='mx-6 sm:mx-8 my-5 rounded bg-surface-elevated border border-neutral-border px-5 py-4'>
           <div className='flex items-center gap-2 mb-2'>
-            <Scale className='w-4 h-4 text-gov-copper' />
-            <span className='text-xs font-bold uppercase tracking-wider text-gov-copper'>
+            <span className='text-xs font-semibold text-neutral-text'>
               {t('home.audits.modified_title')}
             </span>
           </div>
@@ -278,7 +263,7 @@ export default function AuditReportsSection() {
                         href={e.source_url}
                         target='_blank'
                         rel='noopener noreferrer'
-                        className='inline-flex items-center gap-0.5 text-gov-forest dark:text-emerald-100 hover:underline'>
+                        className='inline-flex min-h-11 items-center gap-0.5 text-gov-forest underline underline-offset-2 dark:text-emerald-100'>
                         {e.page_ref}
                         <ExternalLink className='w-2.5 h-2.5' />
                       </a>
@@ -300,10 +285,9 @@ export default function AuditReportsSection() {
           ))}
         </div>
       ) : (
-        <div className='mx-6 sm:mx-8 mb-5 rounded-xl bg-neutral-surface/60 dark:bg-surface-elevated border border-neutral-border/40 px-5 py-4'>
+        <div className='mx-6 sm:mx-8 my-5 rounded bg-surface-elevated border border-neutral-border px-5 py-4'>
           <div className='flex items-center gap-2 mb-2'>
-            <Scale className='w-4 h-4 text-neutral-muted' />
-            <span className='text-xs font-bold uppercase tracking-wider text-neutral-muted'>
+            <span className='text-xs font-semibold text-neutral-text'>
               Audit opinion not yet published here
             </span>
           </div>
@@ -324,7 +308,6 @@ export default function AuditReportsSection() {
       <div className='px-6 sm:px-8 mb-5 grid grid-cols-2 sm:grid-cols-4 gap-3'>
         {([
           {
-            icon: Building2,
             labelKey: 'home.audits.stat_votes' as TranslationKey,
             // Votes with at least one publishable extracted finding in this
             // report. Not "audited": every vote is audited, and a vote the
@@ -332,10 +315,8 @@ export default function AuditReportsSection() {
             value: headline?.entities_with_findings ?? '—',
             unit: null,
             href: null,
-            accent: 'text-gov-forest dark:text-emerald-100',
           },
           {
-            icon: SearchX,
             labelKey: 'home.audits.stat_amount' as TranslationKey,
             // The report's own questioned total; nothing extracts it, so the
             // honest answer is an em-dash — never a fabricated sum.
@@ -345,18 +326,14 @@ export default function AuditReportsSection() {
                 : '—',
             unit: null,
             href: null,
-            accent: 'text-gov-copper',
           },
           {
-            icon: ShieldAlert,
             labelKey: 'home.audits.stat_critical' as TranslationKey,
             value: sev.CRITICAL ?? '—',
             unit: null,
             href: null,
-            accent: 'text-gov-copper',
           },
           {
-            icon: RotateCcw,
             labelKey: 'home.audits.stat_unresolved' as TranslationKey,
             // Votes whose report carries the Auditor-General's own
             // "Unresolved Prior Year Matters" paragraph. Honest "—" when
@@ -364,32 +341,24 @@ export default function AuditReportsSection() {
             value: headline?.recurring_prior_year?.entities ?? '—',
             unit: headline?.recurring_prior_year ? t('home.audits.unit_votes') : null,
             href: headline?.recurring_prior_year?.source_url ?? null,
-            accent: 'text-gov-gold',
           },
         ] as const).map((s) => (
           <div
             key={s.labelKey}
-            className={`rounded-xl border border-neutral-border/40 px-4 py-3 dark:bg-surface-elevated/40 ${
-              s.accent === 'text-gov-copper'
-                ? 'bg-gov-copper/[0.04]'
-                : s.accent === 'text-gov-gold'
-                  ? 'bg-gov-gold/[0.05]'
-                  : 'bg-gov-sage/[0.04]'
-            }`}>
+            className='rounded border border-neutral-border bg-surface-elevated px-4 py-3'>
             <div className='flex items-center gap-1.5 mb-2'>
-              <s.icon className={`w-3.5 h-3.5 ${s.accent} opacity-70`} />
-              <span className='text-xs text-neutral-muted font-medium uppercase tracking-wider'>
+              <span className='text-xs text-neutral-muted font-medium'>
                 {t(s.labelKey)}
               </span>
             </div>
-            <span className={`text-lg font-bold ${s.accent} tabular-nums leading-none`}>
+            <span className={`font-display text-xl font-semibold leading-none ${s.labelKey === 'home.audits.stat_critical' ? 'text-signal-alarm' : 'text-neutral-text'}`}>
               {s.value}
             </span>
             {s.unit && ' '}
             {s.unit && (
               <span className='text-xs text-neutral-muted'>
                 {s.href ? (
-                  <a href={s.href} target='_blank' rel='noopener noreferrer' className='hover:underline'>
+                  <a href={s.href} target='_blank' rel='noopener noreferrer' className='inline-flex min-h-11 items-center underline underline-offset-2'>
                     {s.unit}
                   </a>
                 ) : (
@@ -414,7 +383,7 @@ export default function AuditReportsSection() {
         data.total_amount_in_findings != null &&
         data.findings_with_amount != null &&
         data.findings_with_amount > 0 && (
-          <div className='mt-3 rounded-xl border border-neutral-border/40 bg-gov-gold/[0.05] px-4 py-3'>
+          <div className='mx-6 mb-5 rounded border border-neutral-border bg-surface-elevated px-4 py-3 sm:mx-8'>
             <p className='text-sm font-semibold text-gov-dark dark:text-white tabular-nums'>
               {t('home.audits.amount_partial')
                 .replace('{amount}', fmtKES(data.total_amount_in_findings))
@@ -430,13 +399,12 @@ export default function AuditReportsSection() {
       {/* ════════ TWO-COL: Findings + Ministries ════════ */}
       <div className='px-6 sm:px-8 pb-5 grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-5'>
         {/* ── Left: Findings + Donut ── */}
-        <div className='rounded-xl bg-gov-sand/30 dark:bg-surface-elevated/40 border border-neutral-border/20 p-4'>
+        <div className='rounded bg-surface-elevated border border-neutral-border p-4'>
           <h3 className='font-display text-base text-gov-dark dark:text-white mb-4'>{t('home.audits.findings_overview')}</h3>
 
           {isEmpty ? (
             <div className='flex flex-col items-start gap-2 py-4'>
               <div className='flex items-center gap-2'>
-                <SearchX className='w-4 h-4 text-neutral-muted/60 flex-shrink-0' />
                 <p className='text-sm font-semibold text-gov-dark dark:text-white'>
                   {t('home.audits.empty_title')}
                 </p>
@@ -465,71 +433,58 @@ export default function AuditReportsSection() {
                 const cfg = SEV_CFG[sevKey as keyof typeof SEV_CFG] || SEV_CFG.INFO;
                 const isOpen = expandedFinding === f.id;
 
+                const detailId = `home-audit-finding-${f.id}`;
                 return (
-                  <button
-                    key={f.id}
-                    onClick={() => setExpandedFinding(isOpen ? null : f.id)}
-                    className='w-full text-left group'>
-                    <div className='flex items-start gap-2.5 px-3 py-2.5 rounded-lg hover:bg-gov-sand/50 dark:hover:bg-surface-elevated transition-colors'>
-                      <span
-                        className='mt-1 w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0'
-                        style={{ backgroundColor: `${cfg.ring}18` }}>
-                        {sevKey === 'CRITICAL' ? (
-                          <ShieldAlert className='w-3 h-3' style={{ color: cfg.ring }} />
-                        ) : sevKey === 'WARNING' ? (
-                          <AlertTriangle className='w-3 h-3' style={{ color: cfg.ring }} />
-                        ) : (
-                          <TrendingDown className='w-3 h-3' style={{ color: cfg.ring }} />
-                        )}
-                      </span>
-                      <div className='min-w-0 flex-1'>
-                        <p className='text-sm font-semibold text-gov-dark dark:text-white leading-snug'>
+                  <div key={f.id} className='border-b border-neutral-border'>
+                    <button
+                      type='button'
+                      aria-expanded={isOpen}
+                      aria-controls={detailId}
+                      onClick={() => setExpandedFinding(isOpen ? null : f.id)}
+                      className='flex min-h-11 w-full items-start gap-2.5 rounded px-3 py-2.5 text-left transition-colors hover:bg-surface-sunken'>
+                      <span className='min-w-0 flex-1'>
+                        <span className='block text-sm font-semibold text-neutral-text leading-snug'>
                           {shortMinistry(f.entity_name)}
-                        </p>
-                        <p className='text-xs text-neutral-muted leading-relaxed mt-0.5 line-clamp-2'>
+                        </span>
+                        <span className={`block text-xs font-semibold ${cfg.text}`}>
+                          {t(cfg.labelKey)}
+                        </span>
+                        <span className={`block text-xs text-neutral-muted leading-relaxed mt-0.5 ${isOpen ? '' : 'line-clamp-2'}`}>
                           {f.finding}
-                        </p>
-                        {isOpen && (
-                          <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: 'auto', opacity: 1 }}
-                            className='mt-2 pt-2 border-t border-neutral-border/30'>
-                            <p className='text-xs text-neutral-muted leading-relaxed'>
-                              <span className='font-semibold text-gov-dark dark:text-white'>{t('home.audits.amount_prefix')}</span>{' '}
-                              {f.amount_unavailable_reason === 'invalid_stored_amount' ||
-                              (!f.amount_involved && f.provenance_metadata_status === 'invalid')
-                                ? t('home.audits.amount_unavailable')
-                                : f.amount_involved || t('home.audits.amount_not_recorded')}
-                            </p>
-                            {f.recommended_action && (
-                              <p className='text-xs text-neutral-muted leading-relaxed mt-1'>
-                                <span className='font-semibold text-gov-dark dark:text-white'>{t('home.audits.action_prefix')}</span>{' '}
-                                {f.recommended_action}
-                              </p>
-                            )}
-                            {/* The server resolves the stored locator and PDF
-                                fragment; raw page text is never a URL. */}
-                            {f.source_page_url && f.page_ref && (
-                              <a
-                                href={f.source_page_url}
-                                target='_blank'
-                                rel='noopener noreferrer'
-                                onClick={(e) => e.stopPropagation()}
-                                className='inline-flex items-center gap-1 text-xs text-gov-forest dark:text-emerald-100 hover:underline mt-1.5'>
-                                <ExternalLink className='w-3 h-3' />
-                                {t('home.audits.source_page').replace('{page}', f.page_ref)}
-                              </a>
-                            )}
-                          </motion.div>
-                        )}
-                      </div>
+                        </span>
+                      </span>
                       <ChevronRight
-                        className={`w-3.5 h-3.5 text-neutral-muted/40 mt-1.5 transition-transform ${
-                          isOpen ? 'rotate-90' : ''
-                        }`}
+                        aria-hidden='true'
+                        className={`w-3.5 h-3.5 shrink-0 text-neutral-muted mt-1.5 ${isOpen ? 'rotate-90' : ''}`}
                       />
+                    </button>
+                    <div id={detailId} hidden={!isOpen} className='px-3 pb-2.5'>
+                      <p className='text-xs text-neutral-muted leading-relaxed'>
+                        <span className='font-semibold text-neutral-text'>{t('home.audits.amount_prefix')}</span>{' '}
+                        {f.amount_unavailable_reason === 'invalid_stored_amount' ||
+                        (!f.amount_involved && f.provenance_metadata_status === 'invalid')
+                          ? t('home.audits.amount_unavailable')
+                          : f.amount_involved || t('home.audits.amount_not_recorded')}
+                      </p>
+                      {f.recommended_action && (
+                        <p className='text-xs text-neutral-muted leading-relaxed mt-1'>
+                          <span className='font-semibold text-neutral-text'>{t('home.audits.action_prefix')}</span>{' '}
+                          {f.recommended_action}
+                        </p>
+                      )}
+                      {/* The source URL is resolved from the stored report locator. */}
+                      {f.source_page_url && f.page_ref && (
+                        <a
+                          href={f.source_page_url}
+                          target='_blank'
+                          rel='noopener noreferrer'
+                          className='inline-flex min-h-11 items-center gap-1 text-xs text-gov-forest underline underline-offset-2 dark:text-emerald-100'>
+                          <ExternalLink aria-hidden='true' className='w-3 h-3 shrink-0' />
+                          {t('home.audits.source_page').replace('{page}', f.page_ref)}
+                        </a>
+                      )}
                     </div>
-                  </button>
+                  </div>
                 );
               })}
             </div>
@@ -562,10 +517,9 @@ export default function AuditReportsSection() {
 
           {/* ── Emphasis of Matter ── */}
           {headline?.emphasis_of_matter?.most_common_title && (
-            <div className='mt-4 rounded-xl bg-gov-gold/[0.07] dark:bg-gov-gold/[0.12] border border-gov-gold/15 dark:border-gov-gold/30 px-4 py-3 flex items-start gap-2.5'>
-              <AlertTriangle className='w-4 h-4 text-gov-gold flex-shrink-0 mt-0.5' />
+            <div className='mt-4 rounded bg-surface-sunken border border-neutral-border px-4 py-3 flex items-start gap-2.5'>
               <div className='min-w-0'>
-                <p className='text-xs font-bold uppercase tracking-wider text-gov-gold mb-1'>
+                <p className='text-xs font-semibold text-neutral-text mb-1'>
                   {t('home.audits.emphasis')}
                 </p>
                 <p className='text-xs text-gov-dark/70 dark:text-white/70 leading-relaxed'>
@@ -580,7 +534,7 @@ export default function AuditReportsSection() {
                     href={headline.emphasis_of_matter.source_url}
                     target='_blank'
                     rel='noopener noreferrer'
-                    className='inline-flex items-center gap-1 text-xs text-gov-forest dark:text-emerald-100 hover:underline mt-1'>
+                    className='inline-flex min-h-11 items-center gap-1 text-xs text-gov-forest underline underline-offset-2 dark:text-emerald-100'>
                     <ExternalLink className='w-3 h-3' />
                     {t('home.audits.source_page').replace('{page}', headline.emphasis_of_matter.page_ref)}
                   </a>
@@ -591,7 +545,7 @@ export default function AuditReportsSection() {
         </div>
 
         {/* ── Right: Top Ministries Flagged ── */}
-        <div className='rounded-xl border border-neutral-border/40 bg-gov-forest/[0.03] dark:bg-surface-elevated/40 p-4'>
+        <div className='rounded border border-neutral-border bg-surface-elevated p-4'>
           <h4 className='font-display text-sm text-gov-dark dark:text-white mb-4'>{t('home.audits.top_ministries')}</h4>
           {ministryBars.length === 0 && (
             <p className='text-xs text-neutral-muted leading-relaxed'>
@@ -603,19 +557,10 @@ export default function AuditReportsSection() {
               <div key={m.ministry}>
                 <div className='flex items-center justify-between mb-1'>
                   <div className='flex items-center gap-2 min-w-0'>
-                    <Building2 className='w-3.5 h-3.5 text-neutral-muted/50 flex-shrink-0' />
                     <span className='text-xs text-gov-dark dark:text-white truncate'>{m.short}</span>
                   </div>
                   <span
-                    className='ml-2 flex-shrink-0 inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold text-white tabular-nums'
-                    style={{
-                      backgroundColor:
-                        m.finding_count >= 3
-                          ? '#BE4040'
-                          : m.finding_count >= 2
-                            ? '#D9A441'
-                            : '#4A7C5C',
-                    }}>
+                    className='ml-2 inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-surface-sunken px-1 text-xs font-semibold text-neutral-text tabular-nums'>
                     {m.finding_count}
                   </span>
                 </div>
@@ -639,9 +584,9 @@ export default function AuditReportsSection() {
 
           <Link
             href='/audits'
-            className='group mt-5 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-gov-forest px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-gov-forest/90'>
+            className='mt-5 flex min-h-11 w-full items-center justify-center gap-1.5 rounded bg-gov-forest px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-gov-forest/90'>
             {t('home.audits.view_all_findings')}
-            <ArrowRight className='w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform' />
+            <ArrowRight className='w-3.5 h-3.5' aria-hidden='true' />
           </Link>
         </div>
       </div>
