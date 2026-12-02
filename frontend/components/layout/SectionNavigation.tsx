@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import InfoSheet from '@/components/ui/InfoSheet';
 import { useLang } from '@/lib/i18n/LangProvider';
 
@@ -10,8 +10,10 @@ export type PageSection = { id: string; label: string; hint?: string };
 export default function SectionNavigation({ sections, children }: { sections: readonly PageSection[]; children: ReactNode }) {
   const { t } = useLang();
   const overview = useRef<HTMLElement>(null);
-  const [current, setCurrent] = useState(0);
+  const sheetTarget = useRef<string | null>(null);
+  const [currentIndex, setCurrentIndex] = useState(0);
   const [sticky, setSticky] = useState(false);
+  const current = Math.min(currentIndex, Math.max(0, sections.length - 1));
 
   useEffect(() => {
     let frame = 0;
@@ -19,11 +21,11 @@ export default function SectionNavigation({ sections, children }: { sections: re
       frame = 0;
       const edge = 120;
       setSticky(Boolean(overview.current && overview.current.getBoundingClientRect().bottom <= 64));
-      const firstBelow = sections.findIndex(({ id }) => {
+      const lastReached = sections.findLastIndex(({ id }) => {
         const target = document.getElementById(id);
-        return target && target.getBoundingClientRect().top > edge;
+        return target && target.getBoundingClientRect().top <= edge;
       });
-      setCurrent(firstBelow < 0 ? sections.length - 1 : Math.max(0, firstBelow - 1));
+      setCurrentIndex(Math.max(0, lastReached));
     };
     const requestUpdate = () => { if (!frame) frame = window.requestAnimationFrame(update); };
     window.addEventListener('scroll', requestUpdate, { passive: true });
@@ -40,12 +42,31 @@ export default function SectionNavigation({ sections, children }: { sections: re
   const heading = t('foundation.on_this_page');
   const location = t('foundation.section_position').replace('{position}', String(current + 1)).replace('{total}', String(sections.length));
 
+  function followSheetLink(event: MouseEvent<HTMLAnchorElement>, id: string) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    sheetTarget.current = id;
+    event.currentTarget.closest('dialog')?.close();
+  }
+
+  function focusLinkedSection() {
+    const id = sheetTarget.current;
+    sheetTarget.current = null;
+    if (!id) return;
+    window.requestAnimationFrame(() => {
+      if (window.location.hash !== `#${id}`) return;
+      const target = document.getElementById(id);
+      if (!target) return;
+      if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+    });
+  }
+
   const list = (className: string, includeHint: boolean, sheet = false) => (
     <ul className={className}>
       {sections.map(({ id, label, hint }, index) => (
         <li key={id} className='min-w-0'>
           <a href={`#${id}`} aria-current={index === current ? 'location' : undefined}
-            onClick={sheet ? event => event.currentTarget.closest('dialog')?.close() : undefined}
+            onClick={sheet ? event => followSheetLink(event, id) : undefined}
             className='flex min-h-11 flex-col justify-center border-b border-neutral-border px-2 py-1.5 text-sm hover:bg-surface-sunken aria-[current=location]:font-semibold aria-[current=location]:text-signal-good'>
             <span>{label}</span>
             {includeHint && hint && <span className='text-xs font-normal text-neutral-muted'>{hint}</span>}
@@ -62,13 +83,14 @@ export default function SectionNavigation({ sections, children }: { sections: re
         {list('grid grid-cols-2 gap-x-2 min-[900px]:grid-cols-1', true)}
       </nav>
       {sticky && (
-        <nav aria-label={heading} className='fixed inset-x-0 top-16 z-30 flex min-h-12 items-center justify-between gap-1 border-b border-neutral-border bg-surface-base px-2 min-[900px]:hidden'>
+        <nav aria-label={t('foundation.sections')} className='fixed inset-x-0 top-[calc(var(--public-header-height)+1px)] z-30 flex min-h-12 items-center justify-between gap-1 border-b border-neutral-border bg-surface-base px-2 min-[900px]:hidden'>
           <a href={current ? `#${sections[current - 1].id}` : undefined} aria-disabled={current === 0}
             aria-label={t('foundation.previous_section')} className='audit-control min-w-11 px-0 aria-disabled:opacity-40'><ChevronLeft aria-hidden='true' size={18} /></a>
           <p className='min-w-0 text-xs'><span>{location}</span><strong className='ml-1'>{sections[current]?.label}</strong></p>
           <a href={current < sections.length - 1 ? `#${sections[current + 1].id}` : undefined} aria-disabled={current === sections.length - 1}
             aria-label={t('foundation.next_section')} className='audit-control min-w-11 px-0 aria-disabled:opacity-40'><ChevronRight aria-hidden='true' size={18} /></a>
-          <InfoSheet title={heading} trigger={props => <button {...props} type='button' className='audit-control px-2'>{t('foundation.sections')}</button>}>
+          <InfoSheet title={heading} onDismiss={focusLinkedSection}
+            trigger={props => <button {...props} type='button' className='audit-control px-2'>{t('foundation.sections')}</button>}>
             {list('space-y-1', false, true)}
           </InfoSheet>
         </nav>
