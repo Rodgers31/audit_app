@@ -118,11 +118,12 @@ test('national debt page shows key stats and charts', async ({ page }) => {
   await expect(page.getByRole('img', { name: 'Debt repayments in KES by fiscal year' })).toBeVisible();
 });
 
-test('"Where every KES 100" card uses the synthetic fiscal-summary ratio (50, tax + non-tax revenue)', async ({ page }) => {
+test('the KES 100 comparison uses the synthetic fiscal-summary ratio and its qualified spending split', async ({ page }) => {
   await page.goto('/debt');
-  await expect(page.getByRole('heading', { name: /Where every KES 100 of revenue goes/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'For every KES 100 collected' })).toBeVisible();
   await expect(page.getByTestId('debt-headline-kes')).toHaveText('50');
   await expect(page.getByText(/Debt service takes about/i)).toBeVisible();
+  await expect(page.getByText('Collected in taxes and fees', { exact: true })).toBeVisible();
   await expect(page.getByText(/Spending per KES 100 of revenue: 150\.0/i)).toBeVisible();
   await expect(page.getByText(/The 50\.0 above 100 is financed by A-i-A \(20\.0\), grants \(5\.0\), net borrowing \(25\.0\)/i)).toBeVisible();
 });
