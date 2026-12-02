@@ -48,7 +48,10 @@ async function run() {
     }
     async function openSignup() {
       const signIn = page.getByRole('button', { name: /^(sign in|ingia)$/i });
-      if (!(await signIn.isVisible())) await page.getByRole('button', { name: /menu|menyu/i }).first().click();
+      const menu = page.getByRole('button', { name: /menu|menyu/i }).first();
+      // The auth controls appear after session initialization on a cold build.
+      await signIn.or(menu).filter({ visible: true }).first().waitFor();
+      if (!(await signIn.isVisible())) await menu.click();
       await signIn.focus();
       await page.keyboard.press('Enter');
       await page.getByRole('button', { name: 'Sign up', exact: true }).click();
