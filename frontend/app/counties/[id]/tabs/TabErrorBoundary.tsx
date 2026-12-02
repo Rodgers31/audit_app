@@ -1,6 +1,7 @@
 'use client';
 
 import { useLang } from '@/lib/i18n/LangProvider';
+import { captureException } from '@sentry/nextjs';
 import { AlertTriangle } from 'lucide-react';
 import { Component, type ReactNode } from 'react';
 import type { Tab } from '../shared';
@@ -14,6 +15,10 @@ export default class TabErrorBoundary extends Component<
 
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+
+  componentDidCatch(error: Error) {
+    if (process.env.NEXT_PUBLIC_SENTRY_DSN) captureException(error);
   }
 
   render() {

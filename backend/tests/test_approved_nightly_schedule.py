@@ -64,6 +64,9 @@ def test_routed_plan_preserves_daily_and_weekly_opt_in_semantics(monkeypatch, cr
 
 def test_scheduler_dispatches_the_verified_tag_even_when_main_has_advanced():
     script = ROOT / '.github/scripts/dispatch-approved-nightly.cjs'
+    dispatcher = yaml.safe_load((ROOT / '.github/workflows/ingestion-schedule.yml').read_text())
+    script_step = dispatcher['jobs']['dispatch']['steps'][-1]['with']['script']
+    assert 'dispatch(github, context, process.env.APPROVED_SHA, process.env.GITHUB_RUN_ATTEMPT)' in script_step
     result = subprocess.run(['node', '-e', """
 const assert = require('node:assert/strict');
 const dispatch = require(process.argv[1]);
@@ -71,6 +74,11 @@ const pin = 'a'.repeat(40);
 const tag = 'ingestion-release-' + pin;
 let posts = 0;
 let reads = 0;
+let capabilityReads = 0;
+let expectedInputs;
+const workflowPath = '.github/workflows/seed.yml';
+const currentSource = require('node:fs').readFileSync(workflowPath, 'utf8');
+let pinnedSource = currentSource;
 const context = { eventName: 'schedule', ref: 'refs/heads/main',
   sha: 'b'.repeat(40), runId: 123, repo: { owner: 'Rodgers31', repo: 'audit_app' },
   payload: { schedule: '0 3 * * 0' } };
@@ -79,6 +87,15 @@ const github = { rest: {
   git: { getRef: async ({ref}) => {
     assert.equal(ref, 'tags/' + tag);
     return { data: {ref: 'refs/tags/' + tag, object: {type: 'commit', sha: pin}} };
+  }},
+  repos: { getContent: async args => {
+    capabilityReads++;
+    const {request, ...selector} = args;
+    assert.deepEqual(selector, { owner: 'Rodgers31', repo: 'audit_app', path: workflowPath, ref: pin });
+    assert.ok(request.signal instanceof AbortSignal);
+    if (pinnedSource === null) throw Error('mock read failed');
+    return {data: {type: 'file', path: workflowPath, encoding: 'base64',
+      content: Buffer.from(pinnedSource).toString('base64')}};
   }},
   actions: { getWorkflowRun: async ({run_id}) => {
     assert.equal(run_id, child.id);
@@ -90,22 +107,33 @@ const github = { rest: {
     assert.equal(method, 'POST /repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches');
     assert.equal(params.workflow_id, 'seed.yml');
     assert.equal(params.ref, tag);
-    assert.deepEqual(params.inputs, {approved_schedule: '0 3 * * 0'});
+    assert.deepEqual(params.inputs, expectedInputs);
     assert.equal(params.return_run_details, true);
     return { status: 200, data: {workflow_run_id: child.id} };
 }};
 (async () => {
-  assert.equal(await dispatch(github, context, pin), child.id);
-  assert.equal(posts, 1);
-  assert.equal(reads, 1);
+  const oldInputs = {approved_schedule: '0 3 * * 0'};
+  const oldSource = currentSource.replace(/^      approved_monitor:.*$/m, '');
+  assert.notEqual(oldSource, currentSource);
+  for (const [attempt, source, expectMonitor] of [
+    ['1', currentSource, true], ['2', currentSource, false],
+    ['1', oldSource, false], ['1', null, false],
+  ]) {
+    pinnedSource = source;
+    expectedInputs = expectMonitor ? {...oldInputs, approved_monitor: 'true'} : oldInputs;
+    assert.equal(await dispatch(github, context, pin, attempt), child.id);
+  }
+  assert.equal(posts, 4);
+  assert.equal(reads, 4);
+  assert.equal(capabilityReads, 3);
   github.rest.git.getRef = async () => ({data: {
     ref: 'refs/tags/' + tag, object: {type: 'commit', sha: context.sha} }});
   await assert.rejects(dispatch(github, context, pin), /release tag/);
   await assert.rejects(dispatch(github, context, 'wrong'), /approved release/);
   await assert.rejects(dispatch(github, {...context, eventName: 'workflow_dispatch'}, pin), /schedule context/);
-  assert.equal(posts, 1);
+  assert.equal(posts, 4);
   console.log(JSON.stringify({posts, reads}));
 })().catch(error => { console.error(error); process.exitCode = 1; });
-""", str(script)], capture_output=True, text=True)
+""", str(script)], cwd=ROOT, capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
-    assert json.loads(result.stdout) == {'posts': 1, 'reads': 1}
+    assert json.loads(result.stdout) == {'posts': 4, 'reads': 4}

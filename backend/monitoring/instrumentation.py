@@ -6,6 +6,7 @@ import os
 import re
 import time
 from datetime import datetime, timezone
+from functools import partial
 from zoneinfo import ZoneInfo
 from typing import Callable
 
@@ -14,6 +15,7 @@ from fastapi import FastAPI, Request
 from prometheus_client import Counter, Gauge, Histogram
 from prometheus_fastapi_instrumentator import Instrumentator
 from sentry_sdk.integrations.fastapi import FastApiIntegration
+from sentry_sdk.integrations.logging import ignore_logger
 from sentry_sdk.integrations.sqlalchemy import SqlalchemyIntegration
 
 logger = logging.getLogger(__name__)
@@ -59,6 +61,12 @@ _STATUSES = frozenset({'ok', 'unknown_error', 'invalid_argument', 'deadline_exce
 _ERROR_TYPES = frozenset({'Exception', 'RuntimeError', 'ValueError', 'TypeError', 'KeyError',
     'OSError', 'TimeoutError', 'AssertionError', 'HTTPException', 'RequestValidationError',
     'ValidationError', 'OperationalError', 'IntegrityError', 'SocialError', 'CipherError', 'RecoveryError'})
+
+_ENVIRONMENTS = frozenset({'production', 'staging', 'preview', 'development', 'test', 'smoke'})
+_FALLBACK_ROUTES = {
+    'debt_mix_read': '/api/v1/dashboards/national/debt-mix',
+    'fiscal_outturns_read': '/api/v1/dashboards/national/fiscal-outturns',
+}
 
 
 class _UnsafeTelemetry(ValueError):
@@ -241,36 +249,53 @@ def setup_sentry(app: FastAPI, dsn: str = None):
     # Reject nonfinite/out-of-range configuration before SDK construction.
     # The startup boundary reports only a fixed configuration failure.
     try:
-        traces_sample_rate = float(os.getenv("SENTRY_TRACES_SAMPLE_RATE", "0.1"))
+        traces_sample_rate = float(os.getenv("SENTRY_TRACES_SAMPLE_RATE", "0"))
     except (ValueError, TypeError, OverflowError):
         raise ValueError("Sentry trace sampling configuration is invalid.") from None
     if not math.isfinite(traces_sample_rate) or not 0 <= traces_sample_rate <= 1:
         raise ValueError("Sentry trace sampling configuration is invalid.")
 
+    environment = os.getenv("SENTRY_ENVIRONMENT") or os.getenv("ENVIRONMENT", "production")
+    if environment not in _ENVIRONMENTS:
+        environment = "unknown"
+    release = os.getenv("SENTRY_RELEASE") or os.getenv("RENDER_GIT_COMMIT", "")
+    if re.fullmatch(r"[0-9a-f]{40}", release) is None:
+        release = "unversioned"
+    project_event = partial(before_send_filter, environment=environment, release=release)
+    # The access middleware logs exceptions and then rethrows them for FastAPI
+    # to capture. Preserve the local log while reporting the exception once.
+    ignore_logger("auditgava.http_completion")
     sentry_sdk.init(
         dsn=dsn,
         integrations=[
             FastApiIntegration(),
             SqlalchemyIntegration(),
         ],
-        traces_sample_rate=traces_sample_rate,
+        # A rate of 0.0 can still honor an incoming parent's sampling
+        # decision. None disables tracing even on sampled inbound requests.
+        traces_sample_rate=traces_sample_rate or None,
+        propagate_traces=bool(traces_sample_rate),
+        auto_session_tracking=False,
+        enable_metrics=False,
+        enable_logs=False,
+        send_client_reports=False,
         # Profiles are separate envelope items, outside the final payload hooks.
         profiles_sample_rate=0.0,
-        environment=os.getenv("ENVIRONMENT", "production"),
-        release=os.getenv("APP_VERSION", "1.0.0"),
+        environment=environment,
+        release=release,
         send_default_pii=False,  # Don't send PII
         include_local_variables=False,
         include_source_context=False,
         max_request_body_size='never',
-        before_send=before_send_filter,
-        before_send_transaction=before_send_filter,
+        before_send=project_event,
+        before_send_transaction=project_event,
         before_breadcrumb=before_breadcrumb_filter,
     )
 
     logger.info("Sentry initialized successfully")
 
 
-def before_send_filter(event, hint):
+def before_send_filter(event, hint, *, environment=None, release=None):
     """One fail-closed final projection for SDK error events and transactions.
 
     No URLs, arbitrary text, headers, SQL, user fields, vars or source context
@@ -278,10 +303,17 @@ def before_send_filter(event, hint):
     SDK hooks run after serialization; this does not protect upstream exporters.
     """
     try:
+        # The SDK adds attachments from the hint after running this hook.
+        _mapping(hint).pop('attachments', None)
         _bounded_payload(event)
         event = _mapping(event)
         result = {'event_id': _identity(event.get('event_id'), 32), 'platform': 'python',
                   'message': 'Details excluded by privacy policy.'}
+        # Deployment values come from init, never from the event or its scope.
+        if environment is not None:
+            result['environment'] = environment
+        if release is not None:
+            result['release'] = release
         if _known(event.get('level'), _LEVELS):
             result['level'] = event['level']
         if 'timestamp' in event:
@@ -295,6 +327,11 @@ def before_send_filter(event, hint):
             result['request'] = _http_metadata(event['request'])
         if 'tags' in event:
             result['tags'] = _status_tags(event['tags'])
+            failure_code = event['tags'].get('failure_code')
+            if _known(failure_code, _FALLBACK_ROUTES):
+                result['tags']['failure_code'] = failure_code
+                result['transaction'] = _FALLBACK_ROUTES[failure_code]
+                result['fingerprint'] = ['{{ default }}', failure_code]
         if 'contexts' in event:
             contexts, safe_contexts = _mapping(event['contexts']), {}
             if 'trace' in contexts:
@@ -313,6 +350,10 @@ def before_send_filter(event, hint):
                 value = _mapping(value)
                 safe = {'type': value.get('type') if _known(value.get('type'), _ERROR_TYPES) else 'Error',
                         'value': 'Details excluded by privacy policy.'}
+                if 'mechanism' in value:
+                    mechanism = _mapping(value['mechanism'])
+                    if type(mechanism.get('handled')) is bool:
+                        safe['mechanism'] = {'type': 'generic', 'handled': mechanism['handled']}
                 if 'stacktrace' in value:
                     safe['stacktrace'] = _stacktrace(value['stacktrace'])
                 result['exception']['values'].append(safe)
