@@ -67,7 +67,17 @@ export default function FigureEvidencePage({ table, id, initialReport }: {
                 <dd className='min-w-0 break-words font-semibold'>{receipt.retrieved}</dd>
               </div>
             </dl>
-            {report.reason && <p className='break-words text-neutral-muted'>{report.reason.replace(/_/g, ' ')}</p>}
+            {receipt.comparisonUnavailable ? (
+              <section aria-labelledby='figure-comparison-unavailable' className='audit-panel space-y-1 p-3'>
+                <h2 id='figure-comparison-unavailable' className='font-semibold'>{copy.comparisonUnavailable}</h2>
+                {receipt.recordedDates.length > 0 && (
+                  <p>{copy.recordedDates.replace('{dates}', receipt.recordedDates.join(' · '))}</p>
+                )}
+                <p className='text-neutral-muted'>{receipt.comparisonUnavailable}</p>
+              </section>
+            ) : report.reason && (
+              <p className='break-words text-neutral-muted'>{report.reason.replace(/_/g, ' ')}</p>
+            )}
             <FigureEvidence label='this observation' labelKey='evidence.label.this_observation' qualifications={report.qualifications} />
             {receipt.shareFigure && (
               <details className='border-y border-neutral-border'>

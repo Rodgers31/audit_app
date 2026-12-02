@@ -105,3 +105,45 @@ it.each<Partial<FigureQualification>>([
 it('withholds sharing when the public value is absent', () => {
   expect(figureReceipt('budget_lines', { ...report(allocation), value: null }, 'en').shareFigure).toBeNull();
 });
+
+it('shows a comparison unavailable only for a conflict on the displayed measure', () => {
+  const verified = report(allocation);
+  const conflict = {
+    ...allocation,
+    status: 'conflicting',
+    reason: 'multiple_observation_evidence',
+  } satisfies FigureQualification;
+  expect(figureReceipt('budget_lines', {
+    ...verified,
+    qualifications: {
+      ...verified.qualifications,
+      actual_spent: { ...conflict, identity: { ...allocation.identity, measure: 'actual_spent' } },
+    },
+  }, 'en').comparisonUnavailable).toBeUndefined();
+  expect(figureReceipt('budget_lines', report(conflict), 'en').comparisonUnavailable)
+    .toBe('The evidence for this figure conflicts. The details of the disagreement are unavailable.');
+  expect(figureReceipt('budget_lines', report({
+    ...conflict,
+    reason: 'conflicting_reporting_dates',
+    identity: { ...allocation.identity, period: 'conflicting_reporting_dates' },
+  }), 'en').comparisonUnavailable)
+    .toBe('A separate reported figure for each date is unavailable.');
+});
+
+it('shows only real conflicting loan dates and honors the explicit month period', () => {
+  const response: VerificationResponse = {
+    value: 'KES 800,000',
+    reason: 'conflicting_reporting_dates',
+    qualifications: { outstanding: {
+      ...allocation,
+      status: 'conflicting',
+      reason: 'conflicting_reporting_dates',
+      identity: { ...allocation.identity, measure: 'outstanding', period: 'conflicting_reporting_dates' },
+    } },
+  };
+  const read = (provenance_chain: unknown) => figureReceipt('loans', { ...response, provenance_chain }, 'en').recordedDates;
+  expect(read([{ as_at: '2026-06-30' }, { as_of: '2026-03-31' }])).toEqual(['31 March 2026', '30 June 2026']);
+  expect(read([{ measurement_period: '2026-06', as_at: '2099-01-01' }, { measurement_period: '2026-03' }]))
+    .toEqual(['March 2026', 'June 2026']);
+  expect(read([{ as_at: '2026-06-30' }, { as_of: '2026-02-31' }])).toEqual([]);
+});

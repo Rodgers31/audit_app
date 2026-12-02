@@ -79,33 +79,44 @@ test('names the exact balance and links to the cited PDF page without inventing 
   await expect(page.getByRole('button', { name: 'Refresh evidence' })).toHaveCount(0);
 });
 
-test('keeps disagreement visible without borrowing a document title or date from a different source', async ({ page }) => {
-  await page.route('**/api/v1/provenance/verify/budget_lines?record_id=9', route => route.fulfill({
+test('shows the recorded dates without inventing two figures or borrowing another source', async ({ page }) => {
+  await page.route('**/api/v1/provenance/verify/loans?record_id=9', route => route.fulfill({
     json: {
-      ...fixture.budget_lines,
+      ...fixture.loans,
       source_document: 'Another document',
       source_url: 'https://example.test/different.pdf',
       fetch_date: '2026-07-02T08:00:00Z',
       reason: 'conflicting_reporting_dates',
+      provenance_chain: [{ as_at: '2026-06-30' }, { as_of: '2026-03-31' }],
       qualifications: {
-        allocated_amount: {
-          ...fixture.budget_lines.qualifications.allocated_amount,
+        outstanding: {
+          ...fixture.loans.qualifications.outstanding,
           status: 'conflicting',
           reason: 'conflicting_reporting_dates',
           identity: {
-            ...fixture.budget_lines.qualifications.allocated_amount.identity,
+            ...fixture.loans.qualifications.outstanding.identity,
             period: 'conflicting_reporting_dates',
           },
         },
       },
     },
   }));
-  await page.goto('/sources/figures/budget_lines/9');
+  await page.goto('/sources/figures/loans/9');
   const receipt = page.locator('dl[aria-label="Source receipt"]');
   await expect(receipt.getByText('The source dates disagree')).toBeVisible();
   await expect(receipt.getByText('Retrieval date not recorded')).toBeVisible();
   await expect(receipt.getByRole('link', { name: 'Central Bank of Kenya' })).toHaveAttribute('href', 'https://www.centralbank.go.ke/data');
   await expect(receipt.getByText('Another document')).toHaveCount(0);
+  const disagreement = page.getByRole('region', { name: 'Comparison unavailable' });
+  await expect(disagreement).toContainText('The recorded reporting dates are 31 March 2026 · 30 June 2026.');
+  await expect(disagreement).toContainText('A separate reported figure for each date is unavailable.');
+  await expect(page.locator('main').getByText('conflicting reporting dates', { exact: true })).toBeHidden();
+  await expect(page.locator('summary').filter({ hasText: 'Share this figure' })).toHaveCount(0);
+  await page.locator('header summary').filter({ hasText: /^Language$/ }).click();
+  await page.getByRole('radio', { name: 'Kiswahili', exact: true }).check();
+  await expect(page.getByRole('region', { name: 'Ulinganisho haupatikani' }))
+    .toContainText('Takwimu ya kila tarehe haipatikani kwa ulinganisho.');
+  await page.getByRole('radio', { name: 'English', exact: true }).check();
   await page.locator('[data-figure-evidence]').getByRole('button').click();
   await expect(page.getByRole('dialog').getByText('Sources disagree', { exact: true })).toBeVisible();
 });

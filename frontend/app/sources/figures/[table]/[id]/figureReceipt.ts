@@ -11,6 +11,7 @@ export interface VerificationResponse {
   source_url?: string | null;
   publisher?: string | null;
   fetch_date?: string | null;
+  provenance_chain?: unknown;
 }
 
 // The provenance endpoint publishes one top-level value. Use the measure that
@@ -65,6 +66,21 @@ function observationPeriod(period: string | undefined, lang: Lang): string {
   return period;
 }
 
+function recordedLoanDates(provenance: unknown, lang: Lang): string[] {
+  const entries = (Array.isArray(provenance) ? provenance : [provenance])
+    .filter((entry): entry is Record<string, unknown> => !!entry && typeof entry === 'object' && !Array.isArray(entry));
+  // Match the loan identity rule: explicit month periods take precedence over day declarations.
+  const months = entries.flatMap(entry => 'measurement_period' in entry ? [entry.measurement_period] : []);
+  const keys = ['as_at', 'as_of', 'measurement_date'];
+  const raw = months.length ? months : entries.flatMap(entry => keys.flatMap(key => key in entry ? [entry[key]] : []));
+  const dates = Array.from(new Set(raw));
+  if (dates.length < 2 || !dates.every((date): date is string => typeof date === 'string' && (
+    months.length ? /^\d{4}-\d{2}$/.test(date) : /^\d{4}-\d{2}-\d{2}$/.test(date)
+  ))) return [];
+  const formatted = dates.sort().map(date => calendarDate(date, lang, months.length > 0));
+  return formatted.every((date): date is string => date !== undefined) ? formatted : [];
+}
+
 export function figureReceipt(table: QualificationTable, response: VerificationResponse, lang: Lang) {
   const copy = figureReceiptCopy[lang];
   const primary = primaryQualification(table, response.qualifications ?? {});
@@ -101,6 +117,11 @@ export function figureReceipt(table: QualificationTable, response: VerificationR
   ].filter(Boolean).join(' · ');
   const retrieved = useResponseSource && text(response.fetch_date)?.match(/^(\d{4}-\d{2}-\d{2})(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?)?$/)?.[1];
   const period = observationPeriod(text(primary?.identity.period), lang);
+  const datesConflict = period === copy.conflictingDates || primary?.reason === 'conflicting_reporting_dates';
+  const comparisonUnavailable = datesConflict
+    ? copy.dateComparisonUnavailable
+    : primary?.status === 'conflicting' ? copy.evidenceComparisonUnavailable : undefined;
+  const recordedDates = datesConflict && table === 'loans' ? recordedLoanDates(response.provenance_chain, lang) : [];
   const geography = text(primary?.identity.geography);
   const category = table === 'budget_lines' ? text(primary?.identity.dimensions?.category) : undefined;
   const shareLabel = [
@@ -109,7 +130,7 @@ export function figureReceipt(table: QualificationTable, response: VerificationR
     category !== 'Total' ? category : undefined,
   ].filter(Boolean).join(' · ');
   const shareFigure: PublicFigureShareInput | null =
-    qualificationMessageKey(primary) === 'evidence.status.verified' &&
+    !comparisonUnavailable && qualificationMessageKey(primary) === 'evidence.status.verified' &&
     measureUrl && sourceUrl && ![copy.noPeriod, copy.invalidDates, copy.conflictingDates].includes(period)
       ? {
           visibility: 'public',
@@ -126,6 +147,8 @@ export function figureReceipt(table: QualificationTable, response: VerificationR
     sourceUrl,
     period,
     retrieved: (retrieved && calendarDate(retrieved, lang)) || copy.noRetrieval,
+    comparisonUnavailable,
+    recordedDates,
     shareFigure: preparePublicFigure(shareFigure).status === 'ready' ? shareFigure : null,
   };
 }
