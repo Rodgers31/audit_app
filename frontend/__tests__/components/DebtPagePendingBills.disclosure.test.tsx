@@ -117,7 +117,7 @@ describe('debt page pending-bills disclosure (#321)', () => {
     fireEvent.click(within(section).getByRole('button', { name: 'Counties' }));
     expect(within(section).getByRole('button', { name: 'Counties' })).toHaveAttribute('aria-pressed', 'true');
     expect(within(section).getByRole('heading', { name: /reported counties by stalled payments/i })).toBeInTheDocument();
-    expect(section).toHaveTextContent(/ranking covers 46 of 47 counties/i);
+    expect(section).toHaveTextContent(/the ranking shown is incomplete/i);
   });
 
   it('discloses qualified county amounts without certifying the county sum', async () => {
@@ -280,7 +280,11 @@ describe('debt page pending-bills disclosure (#321)', () => {
     await mount({ ...pending, summary: {
       ...pending.summary, total_pending: 805_900_000_000, county_total: 280_000_000_000,
       total_absent_reason: null, coverage: complete, county_as_at: '2025-06-30',
-    } }, { ...summary, total_pending_amount: 805_900_000_000, total_absent_reason: null, coverage: complete });
+    } }, {
+      ...summary, total_pending_amount: 805_900_000_000, total_absent_reason: null, coverage: complete,
+      county_ranking_by_amount: Array.from({ length: 47 }, (_, i) =>
+        ({ county: `Fixture county ${i + 1}`, entity_id: i + 1, amount: 47 - i })),
+    });
     const section = stalledPayments();
     expect(section).toHaveTextContent('KES 805.9B');
     expect(section).toHaveTextContent('KES 280.0B');
@@ -311,6 +315,37 @@ describe('debt page pending-bills disclosure (#321)', () => {
     expect(section).not.toHaveTextContent('Ranking covers 47 of 47 counties');
     expect(within(section).getByRole('listitem')).toHaveTextContent('Nairobi');
     expect(within(section).getByRole('listitem')).not.toHaveTextContent('Mombasa');
+  });
+
+  it('discloses a trimmed legacy top 15 when the source covers 47 counties', async () => {
+    const complete = { ...coverage, county_count: 47, county_complete: true, missing_counties: [] };
+    await mount({ ...pending, summary: { ...pending.summary, coverage: complete } }, {
+      ...summary, coverage: complete,
+      top_counties_by_amount: Array.from({ length: 15 }, (_, i) => ({
+        county_id: String(i + 1), county_name: `Fixture county ${i + 1}`, amount: 15 - i,
+        per_capita: 0, population: 0,
+      })),
+    });
+    const section = stalledPayments();
+    fireEvent.click(within(section).getByRole('button', { name: 'Counties' }));
+    expect(within(section).getByRole('heading', { name: 'Reported counties by stalled payments' })).toBeInTheDocument();
+    expect(section).toHaveTextContent(/the ranking shown is incomplete/i);
+    expect(section).not.toHaveTextContent(/ranking covers 47 of 47 counties/i);
+    const list = within(section).getByRole('list', { name: 'Reported counties by stalled payments' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(10);
+    fireEvent.click(within(section).getByRole('button', { name: 'Show all 15 listed counties' }));
+    expect(within(list).getAllByRole('listitem')).toHaveLength(15);
+  });
+
+  it('keeps the coverage wording when the legacy list includes every reported county', async () => {
+    const smallerCoverage = { ...coverage, county_count: 1 };
+    await mount({ ...pending, summary: { ...pending.summary, coverage: smallerCoverage } },
+      { ...summary, coverage: smallerCoverage });
+    const section = stalledPayments();
+    fireEvent.click(within(section).getByRole('button', { name: 'Counties' }));
+    expect(section).toHaveTextContent(/ranking covers 1 of 47 counties/i);
+    expect(section).not.toHaveTextContent(/the ranking shown is incomplete/i);
+    expect(within(section).queryByRole('button', { name: /show all .* listed counties/i })).not.toBeInTheDocument();
   });
 
   it('shows an explicit published zero rather than an absent figure', async () => {

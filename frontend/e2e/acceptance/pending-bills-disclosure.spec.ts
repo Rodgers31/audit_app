@@ -80,7 +80,7 @@ for (const viewport of [
     await expect(section).toContainText('30 June 2026');
     await section.getByRole('button', { name: 'Counties' }).click();
     await expect(section.getByRole('heading', { name: 'Reported counties by stalled payments' })).toBeVisible();
-    await expect(section).toContainText('Ranking covers 46 of 47 counties with reported amounts.');
+    await expect(section).toContainText('The ranking shown is incomplete.');
     const ranked = section.getByRole('list', { name: 'Reported counties by stalled payments' });
     await expect(ranked.getByRole('listitem')).toHaveText(/Elgeyo Marakwet.*KES 12\.0B/);
     const exact = section.getByText('Read exact county amounts', { exact: true });
@@ -153,7 +153,10 @@ for (const viewport of [
         total_absent_reason: null, coverage: completeCoverage, county_as_at: '2025-06-30',
       }, sources: [sources[0], { ...sources[1], as_at: '2025-06-30' }] },
       { ...partialRanking, total_pending_amount: 805_900_000_000,
-        total_absent_reason: null, coverage: completeCoverage });
+        total_absent_reason: null, coverage: completeCoverage,
+        county_ranking_by_amount: Array.from({ length: 47 }, (_, i) =>
+          ({ county: `Fixture county ${i + 1}`, entity_id: i + 1, amount: 47 - i })),
+      });
     const section = page.getByRole('heading', { name: 'Stalled payments' }).locator('xpath=ancestor::section[1]');
     await expect(section).toContainText('KES 805.9B');
     await expect(section).toContainText('KES 280.0B');

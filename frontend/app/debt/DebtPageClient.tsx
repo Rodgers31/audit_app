@@ -230,8 +230,8 @@ export default function NationalDebtPage() {
 
   const pendingBillsSummary = useMemo(() => {
     if (!rawPendingBillsSummary) return null;
-    const publishedRanking = rawPendingBillsSummary.county_ranking_by_amount;
-    const rawRanking = publishedRanking ?? rawPendingBillsSummary.top_counties_by_amount ?? [];
+    const rawRanking = rawPendingBillsSummary.county_ranking_by_amount ?? rawPendingBillsSummary.top_counties_by_amount ?? [];
+    const reportedCount = rawPendingBillsSummary.coverage?.county_count;
     const countyRanking = Array.isArray(rawRanking) ? rawRanking.flatMap(row => {
       const amount = pendingAmount(row?.amount);
       if (amount == null) return [];
@@ -243,7 +243,8 @@ export default function NationalDebtPage() {
       ...rawPendingBillsSummary,
       countyRanking,
       rankingHasMissingRows: !Array.isArray(rawRanking) || rawRanking.length !== countyRanking.length ||
-        (publishedRanking != null && countyRanking.length !== rawPendingBillsSummary.coverage?.county_count),
+        (typeof reportedCount === 'number' && Number.isSafeInteger(reportedCount) && reportedCount >= 0
+          && countyRanking.length !== reportedCount),
     };
   }, [rawPendingBillsSummary]);
 
