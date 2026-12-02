@@ -4,6 +4,13 @@ import { evidenceUrl, type QualificationRows } from '@/lib/evidence/qualificatio
 import { fmtKES } from '@/lib/utils';
 import type { BudgetSource, CountyComprehensive } from '@/types';
 
+type AuditFindingCoverage = {
+  critical_count: number | null;
+  audit_periods: string[];
+  findings_without_period: number;
+  withheld_findings: number;
+};
+
 export interface CountySummary {
   id: string;
   name: string;
@@ -29,6 +36,7 @@ export interface CountySummary {
   debt_source_coverage?: BorrowingCoverage;
   financial_health_score?: number | null;
   audit_findings_count?: number | null;
+  audit_finding_coverage?: AuditFindingCoverage | null;
   budget_source?: BudgetSource;
   financial_summary?: {
     fiscal_period?: { label?: string | null; start_date?: string | null; end_date?: string | null } | null;
@@ -120,6 +128,27 @@ export function debtComparisonBasis(county: CountySummary): string | undefined {
 export function publishedFindingCount(county: CountySummary) {
   const count = reported(county.audit_findings_count);
   return Number.isSafeInteger(count) ? count : null;
+}
+
+export function countyAuditCoverage(county: CountySummary): AuditFindingCoverage | null {
+  const coverage = county.audit_finding_coverage;
+  const published = publishedFindingCount(county);
+  if (!coverage || published === null) return null;
+
+  const { critical_count, audit_periods, findings_without_period, withheld_findings } = coverage;
+  if (published === 0 ? critical_count !== null :
+    critical_count === null || !Number.isSafeInteger(critical_count) || critical_count < 0 || critical_count > published) {
+    return null;
+  }
+  if (!Number.isSafeInteger(findings_without_period) || findings_without_period < 0 || findings_without_period > published ||
+      !Number.isSafeInteger(withheld_findings) || withheld_findings < 0 || !Array.isArray(audit_periods) ||
+      !audit_periods.every(period => typeof period === 'string' && /^FY\d{4}\/\d{2}$/.test(period))) {
+    return null;
+  }
+  const dated = published - findings_without_period;
+  if (audit_periods.length > dated || (dated > 0 && !audit_periods.length) ||
+      new Set(audit_periods).size !== audit_periods.length) return null;
+  return coverage;
 }
 
 type LedgerValue = { amount: number | null; display: string; basis?: string };

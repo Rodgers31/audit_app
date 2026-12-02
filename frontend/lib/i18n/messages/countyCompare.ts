@@ -53,6 +53,20 @@ export const COUNTY_COMPARE_MESSAGES = {
     sw: 'Jumla ya matokeo yaliyochapishwa inahesabu rekodi za Ofisi ya Mkaguzi Mkuu wa Hesabu katika ripoti za ukaguzi zinazopatikana. Jumla ya matokeo mazito haipatikani.',
     plain: 'Published findings counts what we have from the Auditor-General. A count of serious findings is unavailable.',
   },
+  seriousScope: {
+    en: 'Serious findings are records marked Critical in the available published audits. Audit periods are separate from the budget year.',
+    sw: 'Matokeo mazito ni rekodi zilizowekwa katika daraja la “Critical” katika ripoti za ukaguzi zilizochapishwa. Vipindi vya ukaguzi ni tofauti na mwaka wa bajeti.',
+    plain: 'We count findings marked Critical in the published audit records we have. The audit periods can differ from the budget year.',
+  },
+  auditPeriods: {
+    en: 'Audit periods: {periods}', sw: 'Vipindi vya ukaguzi: {periods}', plain: 'Audit periods: {periods}',
+  },
+  auditUnassigned: {
+    en: 'Audit period unavailable: {count}', sw: 'Kipindi cha ukaguzi hakipatikani: {count}', plain: 'Audit period unavailable: {count}',
+  },
+  auditExcluded: {
+    en: 'Excluded findings: {count}', sw: 'Matokeo yaliyoondolewa: {count}', plain: 'Excluded findings: {count}',
+  },
   highest: { en: 'Highest', sw: 'Ya juu zaidi', plain: 'Highest' },
   lowest: { en: 'Lowest', sw: 'Ya chini zaidi', plain: 'Lowest' },
   moreMeasures: { en: 'More measures', sw: 'Vipimo zaidi', plain: 'More figures' },
