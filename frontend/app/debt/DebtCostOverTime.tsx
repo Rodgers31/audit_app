@@ -2,8 +2,11 @@
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import DebtServiceObservations from '@/components/debt/DebtServiceObservations';
+import FigureShareAction, { type ShareableObservation } from '@/components/sharing/FigureShareAction';
 import type { DebtServicePoint } from '@/lib/debt/debtServiceSeries';
 import { useLang } from '@/lib/i18n/LangProvider';
+import type { Lang } from '@/lib/i18n/messages';
+import { fiscalPdfShareSource } from '@/lib/sharing/fiscalPdfShareSource';
 import { chartFiscalYears, ratioPath, serviceTicks, type CostYear } from './debtCostPlot';
 import styles from './DebtCostOverTime.module.css';
 
@@ -33,13 +36,35 @@ function latestValue(years: CostYear[], measure: Measure) {
   return years.findLast(year => year.point?.[measure] != null);
 }
 
-function CostPlot({ measure, years, active, selected, onPreview, onSelect }: {
+function periodKey(year: string | null | undefined) {
+  return typeof year === 'string' ? year.replace(/^FY\s*/, '') : null;
+}
+
+function serviceShare(year: CostYear, points: DebtServicePoint[], metric: string, lang: Lang) {
+  const { point } = year;
+  const proof = point?.serviceQualification;
+  const amount = point?.service;
+  if (!proof || proof.basis !== 'total_debt_service_interest_and_principal' || proof.vintage !== 'Actual' ||
+      (proof.source?.column != null && proof.source.column !== proof.vintage) ||
+      periodKey(proof.fiscal_year) !== periodKey(year.year) ||
+      points.filter(item => periodKey(item.year) === periodKey(year.year)).length !== 1 ||
+      typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0 || proof.value_kes !== amount ||
+      !Number.isFinite(proof.precision_kes) || proof.precision_kes <= 0 || proof.precision_kes > 1e9) return null;
+  const source = fiscalPdfShareSource(proof.source, lang);
+  return source ? {
+    visibility: 'public' as const, metric, value: `KES ${amount.toLocaleString(lang === 'sw' ? 'sw-KE' : 'en-KE', { maximumFractionDigits: 20 })}`,
+    source: { ...source, period: year.year },
+  } : null;
+}
+
+function CostPlot({ measure, years, active, selected, onPreview, onSelect, sharing }: {
   measure: Measure;
   years: CostYear[];
   active: string | null;
   selected: string | null;
   onPreview: (year: string | null) => void;
   onSelect: (year: string | null) => void;
+  sharing?: readonly ShareableObservation[];
 }) {
   const { t } = useLang();
   const pointer = useRef<Scrub | null>(null);
@@ -174,12 +199,13 @@ function CostPlot({ measure, years, active, selected, onPreview, onSelect }: {
           <span key={year} className={index % 2 && index !== years.length - 1 ? styles.desktopYear : undefined}>{shortYear}</span>
         ))}
       </div>
+      {sharing && <div data-debt-cost-share><FigureShareAction label={t(key)} observations={sharing} /></div>}
     </div>
   );
 }
 
 export default function DebtCostOverTime({ points }: { points: DebtServicePoint[] }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const id = useId();
   const root = useRef<HTMLElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -189,12 +215,17 @@ export default function DebtCostOverTime({ points }: { points: DebtServicePoint[
   const current = years.find(year => year.year === active);
   const count = years.filter(year => year.point?.ratio != null).length;
   const anyValue = years.some(year => year.point?.service != null || year.point?.ratio != null);
+  const shareYears = selected ? years.filter(year => year.year === selected) : [...years].reverse();
+  const sharing = shareYears.map(year => ({
+    id: year.year,
+    figure: serviceShare(year, points, `Kenya · ${t('debt.cost.repayments')} · ${t('debt.cost.actual')}`, lang),
+  }));
 
   useEffect(() => {
     if (!selected) return;
     const clear = (event: globalThis.PointerEvent) => {
       if (event.target instanceof Element && root.current?.contains(event.target)
-        && event.target.closest('[data-debt-cost-targets]')) return;
+        && event.target.closest('[data-debt-cost-targets], [data-debt-cost-share]')) return;
       setPreview(null);
       setSelected(null);
     };
@@ -222,7 +253,7 @@ export default function DebtCostOverTime({ points }: { points: DebtServicePoint[
             )}
           </div>
           <div className={styles.pair}>
-            <CostPlot measure='service' {...{ years, active, selected, onPreview: setPreview, onSelect: setSelected }} />
+            <CostPlot measure='service' {...{ years, active, selected, onPreview: setPreview, onSelect: setSelected, sharing }} />
             <CostPlot measure='ratio' {...{ years, active, selected, onPreview: setPreview, onSelect: setSelected }} />
           </div>
           {count < years.length && <p className='text-sm text-neutral-muted'>

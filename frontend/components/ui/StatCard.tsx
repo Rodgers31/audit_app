@@ -1,7 +1,9 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import FigureShareAction from '@/components/sharing/FigureShareAction';
 import { useLang } from '@/lib/i18n/LangProvider';
+import type { PublicFigureShareInput } from '@/lib/sharing/figureShare';
 
 export type Signal = 'alarm' | 'caution' | 'good' | 'context';
 
@@ -16,11 +18,12 @@ export function Stamp({ signal, children }: { signal: Signal; children: ReactNod
   return <span className={`inline-block rounded border border-current px-1.5 py-0.5 text-audit-label font-semibold ${TEXT[signal]}`}>{children}</span>;
 }
 
-export default function StatCard({ label, value, comparison, source, missingReason, verdict, hero = false }: {
+export default function StatCard({ label, value, comparison, source, shareFigure, missingReason, verdict, hero = false }: {
   label: string;
   value: string | number | null;
   comparison?: ReactNode;
   source: ReactNode;
+  shareFigure?: PublicFigureShareInput | null;
   missingReason?: string;
   verdict?: { signal: Signal; word: string; rule: string; details: ReactNode };
   hero?: boolean;
@@ -42,6 +45,7 @@ export default function StatCard({ label, value, comparison, source, missingReas
         </div>
       )}
       {source}
+      {value != null && shareFigure && <FigureShareAction label={label} observations={[{ id: 'figure', figure: shareFigure }]} />}
     </div>
   );
 }

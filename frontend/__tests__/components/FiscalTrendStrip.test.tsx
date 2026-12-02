@@ -77,3 +77,18 @@ it('retains the legacy caption and marks amounts unconfirmed, while a per-measur
   expect(screen.getByText(/× = Withheld/)).toBeInTheDocument();
   expect(screen.queryByText('99B')).toBeNull();
 });
+
+it('offers an exact sourced trend observation only for a physical PDF page', () => {
+  const first = revenueRow('FY2024/25', 100, 'Actual');
+  const latest = revenueRow('FY2025/26', 125, 'Approved');
+  const proof = latest.measure_qualifications!.total_revenue;
+  const report = { ...proof.source, publisher: 'National Treasury' };
+  const withPage = (page: string): FiscalHistoryRow => ({
+    ...latest, measure_qualifications: { total_revenue: { ...proof, source: { ...report, page } } },
+  });
+  const { rerender } = render(<FiscalTrendStrip history={[first, withPage('Annex 2a, PDF p.63')]} />);
+  const share = () => screen.queryByRole('button', { name: 'Share this figure · Tax + non-tax revenue' });
+  expect(share()).toBeVisible();
+  rerender(<FiscalTrendStrip history={[first, withPage('Printed p.63')]} />);
+  expect(share()).toBeNull();
+});

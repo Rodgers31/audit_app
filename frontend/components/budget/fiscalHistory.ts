@@ -5,8 +5,7 @@ import { FISCAL_FRAMEWORK_BASIS } from '@/lib/fiscal/framework';
 export const HISTORY_MEASURES = ['appropriated_budget', 'total_revenue', 'total_borrowing', 'debt_service_cost'] as const;
 type HistoryMeasure = (typeof HISTORY_MEASURES)[number];
 
-type Source = FiscalMeasureQualification['source'] & { column?: string };
-type Proof = FiscalMeasureQualification & { source: Source };
+type Proof = FiscalMeasureQualification;
 
 export interface FiscalHistoryRow {
   fiscal_year: string;
@@ -61,7 +60,7 @@ export function historyPeriods(history: FiscalHistoryRow[]): Period[] {
   return Array.from(byYear).sort(([a], [b]) => a.localeCompare(b)).map(([year, row]) => ({ year, row }));
 }
 
-function qualifiedSource(source: Source | undefined) {
+function qualifiedSource(source: FiscalMeasureQualification['source'] | undefined) {
   const url = evidenceUrl(source?.url);
   const page = source?.page;
   return !!url && /^https:\/\/(www\.)?(treasury|cob)\.go\.ke\//.test(url) && !url.includes('#') &&

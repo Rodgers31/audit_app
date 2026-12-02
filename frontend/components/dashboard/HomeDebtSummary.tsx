@@ -8,10 +8,11 @@ import { evidenceUrl, qualificationMessageKey } from '@/lib/evidence/qualificati
 import { useLang } from '@/lib/i18n/LangProvider';
 import { HOME_DEBT_SUMMARY } from '@/lib/i18n/messages/homeDebtSummary';
 import { useDebtTimeline, useNationalDebtOverview } from '@/lib/react-query/useDebt';
+import { pdfShareSource } from '@/lib/sharing/shareQualifiedFigure';
 import { fmtBillionKES } from '@/lib/utils';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { homeDebtSummary } from './homeDebtFacts';
+import { homeDebtSummary, shareTimelineStock } from './homeDebtFacts';
 
 const WEO_SERIES = 'https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO/KEN';
 const CBK = 'Central Bank of Kenya';
@@ -71,12 +72,13 @@ export default function HomeDebtSummary() {
   const dsaValue = rating === 'high' ? copy('riskHigh') : rating === 'moderate' ? copy('riskModerate')
     : rating === 'low' ? copy('riskLow') : rating === 'in debt distress' ? copy('distressed')
       : dsa?.overall_risk_of_debt_distress ?? null;
+  const stockShare = register == null ? shareTimelineStock(latest, `Kenya · ${copy('stock')}`, lang) : null;
 
   return (
     <section aria-label={copy('heading')} data-home-debt-summary
       className='grid min-w-0 gap-3 md:grid-cols-3 [&_.audit-panel]:h-full'>
       <div data-summary-debt>
-        <StatCard label={copy(register == null ? 'stock' : 'register')} value={selectedDebt == null ? null : money(selectedDebt)}
+        <StatCard label={copy(register == null ? 'stock' : 'register')} value={selectedDebt == null ? null : money(selectedDebt)} shareFigure={stockShare}
           missingReason={copy('debtMissing')}
           comparison={register != null ? `${registerComparison} · ${coverage}`
             : stock ? copy('stockComparison', { period: month(stock.month) }) : null}
@@ -135,6 +137,10 @@ export default function HomeDebtSummary() {
       <div data-summary-dsa data-signal={alarm ? 'alarm' : 'context'}
         className={alarm ? '[&_.audit-figure]:text-signal-alarm' : undefined}>
         <StatCard label={copy('risk')} value={dsaValue} missingReason={t('home.hero.risk_unassessed_value')}
+          shareFigure={dsa && dsaSource && dsaValue ? {
+            visibility: 'public', metric: `Kenya · ${copy('risk')}`, value: dsaValue,
+            source: { publisher: copy('dsaSources'), period: when(dsa.source.dsa_date), ...pdfShareSource(dsaSource, dsa.source.page, lang) },
+          } : null}
           comparison={dsa ? copy(dsa.freshness?.status === 'recent_confirmation' ? 'dsaComparisonRecent' : 'dsaComparison', { date: when(dsa.source.dsa_date) }) : null}
           source={dsa && dsaSource && <SummarySource label='debt distress assessment' title={copy('risk')} publisher={copy('dsaSources')}>
             <p>{copy('dsaOfficial', { value: dsa.overall_risk_of_debt_distress })}</p>

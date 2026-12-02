@@ -7,6 +7,7 @@ import { DebtTimelineEntry } from '@/lib/api/debt';
 import { dsaCitation, dsaHref, dsaIsAlarm, dsaSourceLabel, dsaVintageLabel, readDsaRating } from '@/lib/debt/dsaRating';
 import { toRawKES } from '@/lib/utils';
 import { useLang } from '@/lib/i18n/LangProvider';
+import type { Lang } from '@/lib/i18n/messages';
 import {
   useDebtTimeline,
   useNationalDebtOverview,
@@ -24,6 +25,7 @@ import {
 } from '@/lib/debt/externalDomesticSplit';
 import InfoTip from '@/components/InfoTip';
 import NationalDebtChart, { type ChartEntry } from './NationalDebtChart';
+import { shareTimelineStock } from './homeDebtFacts';
 
 /** Legacy export retained for callers; numeric shape never establishes origin. */
 export function isRoundNumberEstimate(e: {
@@ -50,7 +52,7 @@ export function isRoundNumberEstimate(e: {
  * Reported as F1 on PR #136, and confirmed the hard way: this migration was
  * applied to production on 2026-08-30 and rolled back within the hour.
  */
-function toChartData(timeline: DebtTimelineEntry[]): ChartEntry[] {
+function toChartData(timeline: DebtTimelineEntry[], stockMetric: string, lang: Lang): ChartEntry[] {
   const toBillions = (v: number | null, unit?: string | null): number | null => {
     const raw = toRawKES(v, unit);
     return raw == null ? null : raw / 1e9;
@@ -64,6 +66,7 @@ function toChartData(timeline: DebtTimelineEntry[]): ChartEntry[] {
       total: toBillions(e.total, e.unit),
       gdpRatio: publishedTimelineRatio(e),
       stockMonth: e.period?.stock_as_of_month,
+      stockShare: shareTimelineStock(e, stockMetric, lang),
       gdpYear: e.period?.gdp_calendar_year,
     };
     return { ...row, modelled: isRoundNumberEstimate(row) };
@@ -82,7 +85,7 @@ function fmtKES(val: number | null | undefined): string {
 }
 
 export default function NationalDebtCard() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const { data: resp, isLoading } = useNationalDebtOverview();
   const { data: timelineResp, isLoading: isTimelineLoading } = useDebtTimeline();
   const { data: fiscal } = useFiscalSummary();
@@ -90,8 +93,8 @@ export default function NationalDebtCard() {
   // Transform API timeline → chart data (memoised)
   const debtTimeline = useMemo<ChartEntry[]>(() => {
     if (!timelineResp?.timeline?.length) return [];
-    return toChartData(timelineResp.timeline);
-  }, [timelineResp]);
+    return toChartData(timelineResp.timeline, `Kenya · ${t('home.debt.chart_nominal_short')}`, lang);
+  }, [timelineResp, t, lang]);
 
   // Extract live values from API, fallback to latest timeline entry
   const apiData = resp?.data || resp;

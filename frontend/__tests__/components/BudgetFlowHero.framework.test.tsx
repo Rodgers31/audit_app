@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 
 /**
  * Issue #237. The flow hero drew sources and uses against the COB gross
@@ -126,4 +126,48 @@ it('lists negative financing and reconciliation amounts without pretending they 
   expect(table.getByText('Net borrowing').closest('tr')).toHaveTextContent('KES -5,000,000,000');
   expect(table.getByText('Cash-basis adjustment').closest('tr')).toHaveTextContent('KES -5,000,000,000');
   expect(screen.getByRole('button', { name: 'Explore Where it goes' })).toBeVisible();
+});
+
+it('offers printed framework amounts with their period, vintage and PDF page', () => {
+  const { rerender } = render(<BudgetFlowHero data={FY_2026_27_BILLIONS} />);
+  const openShare = (chart: string) => screen.getByRole('button', { name: `Share this figure · ${chart}` });
+  const sources = openShare('Where the money comes from');
+  const sheet = document.getElementById(sources.getAttribute('aria-controls')!)!;
+  Object.defineProperty(sheet, 'showModal', { value: () => sheet.setAttribute('open', '') });
+  fireEvent.click(sources);
+
+  const preview = within(sheet);
+  expect(preview.getByLabelText('Figure to share')).toHaveValue('tax');
+  expect(preview.getByText('Kenya · Tax revenue · Approved')).toBeVisible();
+  expect(preview.getByText('KES 2,858,700,000,000')).toBeVisible();
+  expect(preview.getByRole('link', { name: 'The National Treasury · FY 2026/27 · PDF p. 63' }))
+    .toHaveAttribute('href', 'https://www.treasury.go.ke/rendering-fixture.pdf#page=63');
+  expect(preview.queryByRole('option', { name: /adjustment|%/i })).toBeNull();
+
+  const uses = openShare('Where it goes');
+  const usesSheet = document.getElementById(uses.getAttribute('aria-controls')!)!;
+  Object.defineProperty(usesSheet, 'showModal', { value: () => usesSheet.setAttribute('open', '') });
+  fireEvent.click(uses);
+  const usePreview = within(usesSheet);
+  expect(usePreview.getByRole('option', { name: 'Kenya · Development and net lending · Approved · FY 2026/27' })).toBeInTheDocument();
+  expect(usePreview.queryByRole('option', { name: /salaries|%/i })).toBeNull();
+
+  rerender(<BudgetFlowHero data={{
+    ...FY_2026_27_BILLIONS,
+    fiscal_year: 'FY 2025/26',
+  }} />);
+  expect(screen.queryByRole('button', { name: /Share this figure/ })).toBeNull();
+});
+
+it.each(['p.63', 'PDF p.62 and PDF p.63'])('keeps the chart visible with an ambiguous link for %s', page => {
+  const framework = {
+    ...FF_2026_27,
+    source: { ...FF_2026_27.source, page },
+    measure_qualifications: Object.fromEntries(Object.entries(FF_2026_27.measure_qualifications!).map(
+      ([field, proof]) => [field, { ...proof, source: { ...proof.source, page } }]
+    )),
+  };
+  render(<BudgetFlowHero data={{ ...FY_2026_27_BILLIONS, fiscal_framework: framework }} />);
+  expect(screen.getByRole('button', { name: 'Explore Where the money comes from' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: /Share this figure/ })).toBeNull();
 });

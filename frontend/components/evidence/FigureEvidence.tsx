@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
+import FigureShareAction, { type ShareableObservation } from '@/components/sharing/FigureShareAction';
 import InfoSheet from '@/components/ui/InfoSheet';
 import { useLang } from '@/lib/i18n/LangProvider';
 import type { TranslationKey } from '@/lib/i18n/messages';
@@ -22,10 +23,11 @@ export interface FigureEvidenceProps {
   /** Plain-language reading of this figure supplied by its caller. */
   explanation?: string;
   publisher?: string;
+  shareObservations?: readonly ShareableObservation[];
 }
 
 /** A disclosure describes individual observations; it never verifies their sum. */
-export default function FigureEvidence({ label, labelKey, labelValues, qualifications, rows, table, recordId, note, explanation, publisher }: FigureEvidenceProps) {
+export default function FigureEvidence({ label, labelKey, labelValues, qualifications, rows, table, recordId, note, explanation, publisher, shareObservations }: FigureEvidenceProps) {
   const { t } = useLang();
   const displayLabel = labelKey ? t(labelKey).replace(/\{(\w+)\}/g, (token, key: string) => labelValues?.[key] ?? token) : label;
   const words = (value: unknown) => typeof value === 'string' ? value.replace(/_/g, ' ') : t('evidence.unavailable');
@@ -89,6 +91,7 @@ export default function FigureEvidence({ label, labelKey, labelValues, qualifica
           </div>
         </details>
       </InfoSheet>
+      {shareObservations && <FigureShareAction label={displayLabel} observations={shareObservations} />}
     </div>
   );
 }
