@@ -324,7 +324,7 @@ def derive_federal_headline(
 
 
 def derive_unaccounted_cases(
-    db, *, entity_ids: Optional[Iterable[int]] = None
+    db, *, entity_ids: Optional[Iterable[int]] = None, finding_id: int | None = None
 ) -> Dict[str, Any]:
     """Findings the Auditor-General titled "Unaccounted …" or "Loss of Funds".
 
@@ -375,6 +375,9 @@ def derive_unaccounted_cases(
     )
     if entity_ids is not None:
         q = q.filter(Audit.entity_id.in_(list(entity_ids)))
+
+    if finding_id is not None:
+        q = q.filter(Audit.id == finding_id)
 
     matched = []
     rows = q.all()

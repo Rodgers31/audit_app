@@ -2013,6 +2013,10 @@ try:
 except Exception as e:
     logger.warning(f"Could not register user features router: {e}")
 
+from routers.corrections import router as corrections_router
+
+app.include_router(corrections_router)
+
 try:
     from routers.audit_dashboard import router as audit_dashboard_router
 
