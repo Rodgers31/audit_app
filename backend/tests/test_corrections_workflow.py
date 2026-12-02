@@ -1,10 +1,13 @@
 from datetime import datetime, timezone
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
+from scripts import corrections_operations
+from services import email_service
 from services.corrections import (
     CorrectionConflict, CorrectionDraft, CorrectionTargetUnavailable,
     Publication, list_moderation_queue, list_published_corrections, metadata, publish_correction,
@@ -30,6 +33,30 @@ def workflow_db(tmp_path):
 
 def finding_exists(page, finding_id):
     return (page, finding_id) in {("/audits", 101), ("/budget", None)}
+
+
+def test_corrections_delivery_uses_the_existing_transactional_smtp(monkeypatch, caplog):
+    settings = SimpleNamespace(
+        SMTP_HOST="smtp.example.com",
+        SMTP_USER="sender@example.com",
+        SMTP_PASSWORD="test-only-password",
+        SMTP_FROM="",
+    )
+    monkeypatch.setattr(corrections_operations, "settings", settings)
+    monkeypatch.setattr(email_service, "settings", settings)
+    sent = []
+    monkeypatch.setattr(email_service, "_send_message", sent.append)
+    send = corrections_operations.load_mail_sender()
+    assert send("recipient@example.com", "Test acknowledgment", "Sample submission received.")
+    assert sent[0]["To"] == "recipient@example.com"
+    assert sent[0].get_payload(decode=True) == b"Sample submission received."
+
+    def refuse(message):
+        raise RuntimeError(f"Refused {message['To']}")
+
+    monkeypatch.setattr(email_service, "_send_message", refuse)
+    assert not send("recipient@example.com", "Test acknowledgment", "Sample submission received.")
+    assert "recipient@example.com" not in caplog.text
 
 
 def draft(**overrides):
