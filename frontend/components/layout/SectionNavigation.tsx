@@ -43,26 +43,25 @@ export default function SectionNavigation({ sections, children }: { sections: re
   const heading = t('foundation.on_this_page');
   const location = t('foundation.section_position').replace('{position}', String(current + 1)).replace('{total}', String(sections.length));
 
-  function followSheetLink(event: MouseEvent<HTMLAnchorElement>, id: string) {
+  function followLink(event: MouseEvent<HTMLAnchorElement>, id: string) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const dialog = event.currentTarget.closest('dialog');
-    if (!dialog) return;
     event.preventDefault();
+    const dialog = event.currentTarget.closest('dialog');
+    if (!dialog) {
+      navigateToSection(id);
+      return;
+    }
     sheetTarget.current = id;
     dialog.close();
   }
 
-  function focusLinkedSection() {
-    const id = sheetTarget.current;
-    sheetTarget.current = null;
-    if (!id) return;
+  function navigateToSection(id: string) {
     const page = window.location.pathname + window.location.search;
     window.requestAnimationFrame(() => {
       if (window.location.pathname + window.location.search !== page) return;
       const target = document.getElementById(id);
       if (!target) return;
-      // A resize can reflow the destination while the dialog is closing.
-      // Resolve the fragment after that layout pass.
+      // Resolve the fragment after any responsive layout change.
       if (window.location.hash !== `#${id}`) window.location.hash = id;
       target.scrollIntoView({ block: 'start', behavior: 'instant' });
       if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
@@ -70,12 +69,20 @@ export default function SectionNavigation({ sections, children }: { sections: re
     });
   }
 
-  const list = (className: string, includeHint: boolean, sheet = false) => (
+  function focusLinkedSection() {
+    const id = sheetTarget.current;
+    sheetTarget.current = null;
+    if (id) navigateToSection(id);
+  }
+
+  const previous = sections[current - 1];
+  const next = sections[current + 1];
+  const list = (className: string, includeHint: boolean) => (
     <ul className={className}>
       {sections.map(({ id, label, hint }, index) => (
         <li key={id} className='min-w-0'>
           <a href={`#${id}`} aria-current={index === current ? 'location' : undefined}
-            onClick={sheet ? event => followSheetLink(event, id) : undefined}
+            onClick={event => followLink(event, id)}
             className='flex min-h-11 flex-col justify-center border-b border-neutral-border px-2 py-1.5 text-sm hover:bg-surface-sunken aria-[current=location]:font-semibold aria-[current=location]:text-signal-good'>
             <span>{label}</span>
             {includeHint && hint && <span className='text-xs font-normal text-neutral-muted'>{hint}</span>}
@@ -93,14 +100,16 @@ export default function SectionNavigation({ sections, children }: { sections: re
       </nav>
       {sticky && (
         <nav aria-label={t('foundation.sections')} className='fixed inset-x-0 top-[calc(var(--public-header-height)+1px)] z-30 flex min-h-12 items-center justify-between gap-1 border-b border-neutral-border bg-surface-base px-2 min-[900px]:hidden'>
-          <a href={current ? `#${sections[current - 1].id}` : undefined} aria-disabled={current === 0}
+          <a href={previous ? `#${previous.id}` : undefined} aria-disabled={!previous}
+            onClick={previous ? event => followLink(event, previous.id) : undefined}
             aria-label={t('foundation.previous_section')} className='audit-control min-w-11 px-0 aria-disabled:opacity-40'><ChevronLeft aria-hidden='true' size={18} /></a>
           <p className='min-w-0 text-xs'><span>{location}</span><strong className='ml-1'>{sections[current]?.label}</strong></p>
-          <a href={current < sections.length - 1 ? `#${sections[current + 1].id}` : undefined} aria-disabled={current === sections.length - 1}
+          <a href={next ? `#${next.id}` : undefined} aria-disabled={!next}
+            onClick={next ? event => followLink(event, next.id) : undefined}
             aria-label={t('foundation.next_section')} className='audit-control min-w-11 px-0 aria-disabled:opacity-40'><ChevronRight aria-hidden='true' size={18} /></a>
           <InfoSheet title={heading} onDismiss={focusLinkedSection}
             trigger={props => <button {...props} type='button' className='audit-control px-2'>{t('foundation.sections')}</button>}>
-            {list('space-y-1', false, true)}
+            {list('space-y-1', false)}
           </InfoSheet>
         </nav>
       )}
