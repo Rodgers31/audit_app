@@ -79,7 +79,7 @@ class ConfigurationTests(unittest.TestCase):
         expected = {
             "test-backend": backend_minutes, "test-frontend": 20, "test-etl": 10,
             "security-scan": 10, "test-browser": 20,
-            "test-browser-legacy": 20, "quality-gate": 5,
+            "test-browser-legacy": 30, "quality-gate": 5,
         }
         for name, minutes in expected.items():
             actual = workflow["jobs"][name].get("timeout-minutes")
@@ -95,9 +95,9 @@ class ConfigurationTests(unittest.TestCase):
         self.assertIs(type(preparation.get("timeout-minutes")), int)
         self.assertEqual(preparation["timeout-minutes"], 5)
 
-    def test_complete_backend_has_finite_budget_without_relaxing_other_deadlines(self):
-        # Keep each workflow bounded while allowing PR CI's current core
-        # inventory, legacy tests, coverage and cleanup to finish.
+    def test_workflows_keep_bounded_job_deadlines(self):
+        # Allow the current backend and browser cohorts time to finish while
+        # retaining an exact upper bound for every job.
         for name, workflow in self.workflows():
             with self.subTest(workflow=name):
                 self.assert_job_deadlines(workflow, 120 if name == "pr-ci.yml" else 60)
@@ -127,7 +127,7 @@ class ConfigurationTests(unittest.TestCase):
                     continue
                 with self.subTest(workflow=name, broadened_job=job):
                     mutated = deepcopy(valid)
-                    mutated["jobs"][job]["timeout-minutes"] = 30
+                    mutated["jobs"][job]["timeout-minutes"] += 10
                     with self.assertRaises(AssertionError):
                         self.assert_job_deadlines(mutated, backend_minutes)
             with self.subTest(workflow=name, broadened_image_preparation=True):

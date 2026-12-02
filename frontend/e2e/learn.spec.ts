@@ -73,6 +73,22 @@ test.describe('Learn Page', () => {
     await page.goForward();
     await expect(page.getByRole('heading', { name: 'Public debt', exact: true })).toBeVisible();
   });
+  test('Learn search dismisses suggestions with Escape and returns focus to the input', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 840 });
+    await page.goto('/learn');
+    const hero = page.getByRole('region', { name: /Understand Kenya/ });
+    const input = hero.getByRole('searchbox', { name: 'Search civic topics or the Constitution' });
+    await input.fill('Article 214');
+    const result = hero.getByRole('button', { name: /214.*Public debt/ });
+    await expect(result).toBeVisible();
+    await result.focus();
+    await result.press('Escape');
+    await expect(result).toBeHidden();
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue('Article 214');
+    expect((await hero.getByRole('button', { name: 'Clear search' }).boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    expect((await hero.getByRole('button', { name: 'Article 229', exact: true }).boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  });
   test('reader search groups highlighted articles and opens them through browser history', async ({ page }) => {
     await page.goto('/learn?article=229');
     const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });
@@ -471,9 +487,12 @@ test.describe('Learn Page Accessibility', () => {
       const readerHeading = name === 'Kiswahili'
         ? 'Soma sheria inayoongoza matumizi ya kila shilingi'
         : 'Read the law that shapes every shilling';
+      const searchLabel = name === 'Kiswahili'
+        ? 'Tafuta mada za uraia au vifungu vya Katiba'
+        : 'Search civic topics or the Constitution';
       await expect(page.getByRole('heading', { level: 3, name: readerHeading })).toBeVisible();
       await expect(page.getByRole('heading', { level: 3, name: 'Civic quiz', exact: true })).toBeVisible();
-      await expect(page.getByRole('searchbox', { name: 'Search civic topics or the Constitution' })).toBeVisible();
+      await expect(page.getByRole('searchbox', { name: searchLabel })).toBeVisible();
     }
   });
 });

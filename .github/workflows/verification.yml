@@ -450,7 +450,7 @@ jobs:
     if: ${{ inputs.verification_scope == 'full' }}
     name: Original Chromium end-to-end suite
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
     - name: Check out reviewed immutable image acquisition source
       uses: actions/checkout@v5
