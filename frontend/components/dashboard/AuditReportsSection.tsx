@@ -263,7 +263,7 @@ export default function AuditReportsSection() {
                         href={e.source_url}
                         target='_blank'
                         rel='noopener noreferrer'
-                        className='inline-flex min-h-11 items-center gap-0.5 text-gov-forest underline underline-offset-2 dark:text-emerald-100'>
+                        className='inline-flex min-h-11 min-w-11 items-center gap-0.5 text-gov-forest underline underline-offset-2 dark:text-emerald-100'>
                         {e.page_ref}
                         <ExternalLink className='w-2.5 h-2.5' />
                       </a>
@@ -358,7 +358,7 @@ export default function AuditReportsSection() {
             {s.unit && (
               <span className='text-xs text-neutral-muted'>
                 {s.href ? (
-                  <a href={s.href} target='_blank' rel='noopener noreferrer' className='inline-flex min-h-11 items-center underline underline-offset-2'>
+                  <a href={s.href} target='_blank' rel='noopener noreferrer' className='inline-flex min-h-11 min-w-11 items-center underline underline-offset-2'>
                     {s.unit}
                   </a>
                 ) : (
