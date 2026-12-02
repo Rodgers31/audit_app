@@ -74,4 +74,5 @@ export const COUNTY_EXPLORER_MESSAGES = {
 export const COUNTY_PIN_MESSAGES = {
   label: { en: 'Your county', sw: 'Kaunti yako', plain: 'Your county' },
   spent: { en: '{rate}% spent', sw: '{rate}% imetumika', plain: '{rate}% of budget spent' },
+  audit: { en: 'Audit record {grade}', sw: 'Rekodi ya ukaguzi {grade}', plain: 'Audit record grade {grade}' },
 } as const satisfies Record<string, Translation>;
