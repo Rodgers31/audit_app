@@ -1,5 +1,7 @@
 'use client';
 
+import ConstitutionLinks from '@/components/learn/constitution/ConstitutionLinks';
+
 import MoneyFlowHero, { nationalSpendingSummary } from '@/components/transparency/MoneyFlowHero';
 import MoneyFlowSourceReconciliation from '@/components/transparency/MoneyFlowSourceReconciliation';
 import MoneyFlowPeriodPicker from '@/components/transparency/MoneyFlowPeriodPicker';
@@ -16,7 +18,9 @@ import type {
 } from '@/components/transparency/moneyFlowPresentation';
 import PageShell from '@/components/layout/PageShell';
 import { useLang } from '@/lib/i18n/LangProvider';
-import { nationalSpendingMessages } from '@/lib/i18n/messages/transparency';
+import {
+  countySpendingMessages, nationalSpendingMessages, TRANSPARENCY_SECTION_MESSAGES,
+} from '@/lib/i18n/messages/transparency';
 import { useCountyFiscalYears } from '@/lib/react-query';
 import { SSR_HYDRATED_STALE_TIME_MS } from '@/lib/react-query/isr';
 import { useAllCountiesMoneyFlow, useNationalMoneyFlow } from '@/lib/react-query/useMoneyFlow';
@@ -126,7 +130,7 @@ function MilestoneChip({
     <div className='rounded-xl bg-white/70 dark:bg-surface-elevated border border-amber-200/50 px-3 py-2 flex items-start gap-2'>
       <div className='flex-shrink-0 mt-0.5 text-amber-700'>{icon}</div>
       <div className='min-w-0'>
-        <p className='text-[11px] font-semibold text-amber-900/60 uppercase tracking-wider'>
+        <p className='text-xs font-semibold text-amber-900/60 uppercase tracking-wider'>
           {label}
         </p>
         <p className='text-xs text-amber-900 font-medium mt-0.5 truncate'>{sub}</p>
@@ -139,17 +143,15 @@ function ProjectedFYBanner({ yearLabel }: { yearLabel: string }) {
   const milestones = projectedFYMilestones(yearLabel);
   const clean = stripFY(yearLabel);
   return (
-    <div className='rounded-2xl border border-amber-200/60 bg-gradient-to-br from-amber-50/70 to-white p-5 sm:p-6'>
+    <div className='rounded border border-neutral-border bg-surface-elevated p-5 sm:p-6'>
       <div className='flex items-start gap-4'>
-        <div className='flex-shrink-0 w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center'>
-          <Clock className='w-5 h-5 text-amber-700' />
-        </div>
+        <Clock size={20} className='mt-0.5 shrink-0 text-signal-caution' aria-hidden='true' />
         <div className='flex-1 min-w-0 space-y-3'>
           <div>
-            <h3 className='font-display text-base sm:text-lg text-amber-900'>
+            <h3 className='font-display text-base sm:text-lg text-neutral-text'>
               FY {clean} is still executing
             </h3>
-            <p className='text-sm text-amber-900/80 leading-relaxed mt-1'>
+            <p className='text-sm text-neutral-muted leading-relaxed mt-1'>
               Counties have been <strong>allocated</strong> their share of the Equitable Revenue,
               but spending and auditing happen over the full year. Execution figures appear here
               once the <strong>Controller of Budget</strong> publishes each quarterly County Budget
@@ -222,7 +224,7 @@ export default function TransparencyPage() {
   const [sortDir, setSortDir] = useState<SortDir>('asc');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const { lang } = useLang();
+  const { lang, t } = useLang();
   const {
     data: nationalFlow,
     isLoading: nationalLoading,
@@ -367,44 +369,58 @@ export default function TransparencyPage() {
     />
   );
 
+  const sectionCopy = TRANSPARENCY_SECTION_MESSAGES;
+  const showNationalFlow = pickerYears.length > 0 || !!selectedYear || nationalLoading || nationalError;
+  const sections = [
+    { id: 'transparency-flow', label: sectionCopy.flow[lang], hint: sectionCopy.flowHint[lang], visible: showNationalFlow },
+    { id: 'county-spending-heading', label: countySpendingMessages.title[lang], hint: sectionCopy.countiesHint[lang], visible: true },
+    { id: 'transparency-sources', label: t('shell.footer_sources'), hint: sectionCopy.sourcesHint[lang], visible: true },
+    { id: 'transparency-actions', label: sectionCopy.actions[lang], hint: sectionCopy.actionsHint[lang], visible: true },
+  ].filter(({ visible }) => visible);
+
   return (
-    <PageShell title='Follow the Money' subtitle={nationalSpendingMessages.subtitle[lang]}>
-      <MoneyFlowPeriodPicker
-        years={pickerYears}
-        selected={selectedYear}
-        onSelect={setPickedYear}
-      />
+    <PageShell title='Follow the Money' subtitle={nationalSpendingMessages.subtitle[lang]} sections={sections}>
+      <ConstitutionLinks articles={[203, 217, 218, 219]} />
+      {showNationalFlow && (
+        <div id='transparency-flow' className='min-w-0 space-y-6'>
+          <MoneyFlowPeriodPicker
+            years={pickerYears}
+            selected={selectedYear}
+            onSelect={setPickedYear}
+          />
 
-      {nationalLoading ? (
-        <p role='status' className='py-5 text-neutral-muted'>
-          {nationalSpendingMessages.loading[lang]}
-        </p>
-      ) : nationalError && !nationalFlow ? (
-        <div className='py-5'>
-          <p role='status'>{nationalSpendingMessages.error[lang]}</p>
-          <button
-            type='button'
-            className='min-h-11 text-sm font-semibold text-neutral-text underline underline-offset-4'
-            onClick={() => void retryNational()}>
-            {nationalSpendingMessages.retry[lang]}
-          </button>
+          {nationalLoading ? (
+            <p role='status' className='py-5 text-neutral-muted'>
+              {nationalSpendingMessages.loading[lang]}
+            </p>
+          ) : nationalError && !nationalFlow ? (
+            <div className='py-5'>
+              <p role='status'>{nationalSpendingMessages.error[lang]}</p>
+              <button
+                type='button'
+                className='min-h-11 text-sm font-semibold text-neutral-text underline underline-offset-4'
+                onClick={() => void retryNational()}>
+                {nationalSpendingMessages.retry[lang]}
+              </button>
+            </div>
+          ) : (
+            <MoneyFlowHero
+              data={nationalFlow}
+              selectedYear={selectedYear}
+              auditCoverageInSource={
+                nationalSpendingShare != null && auditAbsenceExplained && insights?.flagged == null
+              }
+            />
+          )}
+
+          {/* The verified verdict already covers allocation, the gap and spending share. */}
+          {nationalSpendingShare == null && nationalOverview}
+
+          {/* ═══ 4b. Projected-FY explainer (shown when no execution data yet) ═══ */}
+          {isProjectedFY && fiscalStartYear(selectedYear) === currentFiscalStartYear() && (
+            <ProjectedFYBanner yearLabel={selectedYear} />
+          )}
         </div>
-      ) : (
-        <MoneyFlowHero
-          data={nationalFlow}
-          selectedYear={selectedYear}
-          auditCoverageInSource={
-            nationalSpendingShare != null && auditAbsenceExplained && insights?.flagged == null
-          }
-        />
-      )}
-
-      {/* The verified verdict already covers allocation, the gap and spending share. */}
-      {nationalSpendingShare == null && nationalOverview}
-
-      {/* ═══ 4b. Projected-FY explainer (shown when no execution data yet) ═══ */}
-      {isProjectedFY && fiscalStartYear(selectedYear) === currentFiscalStartYear() && (
-        <ProjectedFYBanner yearLabel={selectedYear} />
       )}
 
       {/* ═══ 5. County comparison ═══ */}
@@ -435,13 +451,12 @@ export default function TransparencyPage() {
       {nationalSpendingShare != null && nationalOverview}
 
       {/* ═══ 6. Source reconciliation ═══ */}
-      <MoneyFlowSourceReconciliation
-        fiscalYear={selectedYear}
-        data={nationalPeriodFlow}
-      />
+      <div id='transparency-sources' className='min-w-0'>
+        <MoneyFlowSourceReconciliation fiscalYear={selectedYear} data={nationalPeriodFlow} />
+      </div>
 
       {/* ═══ 7. What can you do? ═══ */}
-      <section aria-labelledby='transparency-actions' className='rounded-2xl bg-gradient-to-br from-gov-forest/5 to-gov-sage/5 border border-gov-forest/10 p-6 sm:p-8'>
+      <section aria-labelledby='transparency-actions' className='rounded bg-surface-elevated border border-neutral-border p-6 sm:p-8'>
         <h2 id='transparency-actions' className='font-display text-xl text-gov-dark dark:text-white mb-2'>
           What can you do?
         </h2>
@@ -503,10 +518,10 @@ function ActionCard({
         {icon}
       </div>
       <h3 className='font-semibold text-gov-dark dark:text-white text-sm'>{title}</h3>
-      <p className='text-xs text-gov-dark/50 dark:text-white/50 leading-relaxed'>{description}</p>
+      <p className='text-xs leading-relaxed text-neutral-muted'>{description}</p>
       <Comp
         href={href}
-        className='inline-flex items-center gap-1 text-xs font-medium text-gov-sage hover:text-gov-forest dark:text-emerald-100 transition-colors'
+        className='inline-flex min-h-11 items-center gap-1 text-sm font-medium text-gov-sage transition-colors hover:text-gov-forest dark:text-emerald-100'
         {...extraProps}>
         {linkText}
         {external ? <ExternalLink size={11} /> : <ArrowRight size={11} />}

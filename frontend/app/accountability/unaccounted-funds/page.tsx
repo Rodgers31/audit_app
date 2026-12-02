@@ -12,12 +12,27 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { reportCitationParts, reportPageHref } from './reportCitation';
 
+interface QuestionedAmountCase extends UnaccountedCase {
+  amount_questioned_status?: 'reviewed' | 'not_stated' | 'unreviewed' | 'withheld';
+  amount_questioned?: string | null;
+  amount_questioned_source_quote?: string | null;
+  amount_questioned_reviewed_at?: string | null;
+}
+
+interface ReviewedAmountSummary {
+  currency: 'KES';
+  total: string | null;
+  reviewed_count: number;
+  finding_count: number;
+}
+
 interface UnaccountedResponse {
   total_cases: number;
   affected_counties: number;
   affected_national_entities: number;
   fiscal_years: string[];
-  cases: UnaccountedCase[];
+  cases: QuestionedAmountCase[];
+  reviewed_amount_summary?: ReviewedAmountSummary;
   withheld: { count: number; by_reason: Record<string, number> };
 }
 
@@ -27,10 +42,30 @@ const linkClass = 'rounded focus-visible:outline focus-visible:outline-2 focus-v
 
 type Copy = (key: keyof typeof UNACCOUNTED_MESSAGES) => string;
 
-function FindingCard({ finding, copy, qualifiedBasis }: {
-  finding: UnaccountedCase;
+function minorUnits(amount: string | null | undefined): bigint | null {
+  if (!amount || !/^[0-9]+(?:\.[0-9]{1,2})?$/.test(amount)) return null;
+  const [whole, fraction = ''] = amount.split('.');
+  return BigInt(whole + fraction.padEnd(2, '0'));
+}
+
+function reviewedAmount(finding: QuestionedAmountCase): bigint | null {
+  if (finding.amount_questioned_status !== 'reviewed'
+      || !finding.amount_questioned_source_quote || !finding.amount_questioned_reviewed_at) return null;
+  return minorUnits(finding.amount_questioned);
+}
+
+function formatAmount(amount: bigint, format: Intl.NumberFormat) {
+  const text = amount.toString().padStart(3, '0');
+  const fraction = text.slice(-2);
+  const decimal = format.formatToParts(1.1).find((part) => part.type === 'decimal')?.value ?? '.';
+  return `KES ${format.format(BigInt(text.slice(0, -2)))}${fraction === '00' ? '' : decimal + fraction}`;
+}
+
+function FindingCard({ finding, copy, qualifiedBasis, format }: {
+  finding: QuestionedAmountCase;
   copy: Copy;
   qualifiedBasis: string;
+  format: Intl.NumberFormat;
 }) {
   const { publisher, scope, volume } = reportCitationParts(finding.source);
   const report = [scope ? copy(scope) : null, finding.fiscal_year].filter(Boolean).join(' ');
@@ -45,6 +80,17 @@ function FindingCard({ finding, copy, qualifiedBasis }: {
   const heading = finding.heading?.toLowerCase() === 'basis for qualified opinion'
     ? qualifiedBasis : finding.heading;
 
+  const amount = reviewedAmount(finding);
+  const status = finding.amount_questioned_status;
+  const confirmedAbsent = status === 'not_stated' && finding.amount_questioned === null
+    && Boolean(finding.amount_questioned_source_quote && finding.amount_questioned_reviewed_at);
+  const hasEvidence = amount !== null || confirmedAbsent;
+  let amountLabel = copy('amountUnavailable');
+  if (amount !== null) amountLabel = formatAmount(amount, format);
+  else if (confirmedAbsent) amountLabel = copy('amountNotStated');
+  else if (status === 'withheld') amountLabel = copy('amountWithheld');
+  else if (status === 'unreviewed') amountLabel = copy('reviewedAmount');
+
   return (
     <article className='grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 py-3 lg:grid-cols-[minmax(0,1fr)_minmax(10rem,0.68fr)] lg:gap-x-6'>
       <h3 className='col-start-1 row-start-1 self-center break-words text-base font-semibold text-neutral-text'>
@@ -58,9 +104,14 @@ function FindingCard({ finding, copy, qualifiedBasis }: {
       <p className='col-start-2 row-start-1 max-w-36 self-center break-words text-right font-mono text-sm text-neutral-muted lg:row-start-2 lg:self-start lg:text-left'>
         {finding.fiscal_year}
       </p>
-      <p data-reviewed-amount className='col-span-2 row-start-2 self-center text-sm font-semibold text-neutral-text lg:col-span-1 lg:col-start-2 lg:row-start-1'>
-        {copy('reviewedAmount')}
-      </p>
+      <div className='col-span-2 row-start-2 self-center lg:col-span-1 lg:col-start-2 lg:row-start-1'>
+        <p data-reviewed-amount className='break-words text-sm font-semibold tabular-nums text-neutral-text'>{amountLabel}</p>
+        {hasEvidence && (
+          <blockquote lang='en' className='mt-1 break-words text-sm text-neutral-muted'>
+            “{finding.amount_questioned_source_quote}”
+          </blockquote>
+        )}
+      </div>
       <div className='col-span-2 row-start-3 min-w-0 lg:col-span-1 lg:col-start-1 lg:row-span-2 lg:row-start-2'>
         {heading && <p className='mb-1 break-words text-sm text-neutral-muted'>{heading}</p>}
         <blockquote lang='en' className='min-w-0 border-l-2 border-neutral-border pl-2.5'>
@@ -96,7 +147,8 @@ export default function UnaccountedFundsPage() {
     queryKey: ['accountability', 'missing-funds'],
     queryFn: async ({ signal }) =>
       (await api.get<UnaccountedResponse>('/accountability/missing-funds', { signal })).data,
-    staleTime: 10 * 60 * 1000,
+    staleTime: 0,
+    gcTime: 0,
   });
 
   const cases = data?.cases ?? [];
@@ -112,6 +164,24 @@ export default function UnaccountedFundsPage() {
   const visible = showAll ? filtered : filtered.slice(0, PAGE_SIZE);
   const settled = !isLoading && !isError && data;
   const format = new Intl.NumberFormat(lang === 'sw' ? 'sw-KE' : 'en-KE');
+  // Paginating the list never changes coverage. For a filter, count only
+  // published reviewed amounts in the full matching set, in exact cents.
+  let summaryTotal: bigint | null = null;
+  let reviewedCount = 0;
+  const summary = settled ? settled.reviewed_amount_summary : undefined;
+  if (summary && (activeCounty || term)) {
+    for (const finding of filtered) {
+      const amount = reviewedAmount(finding);
+      if (amount !== null) {
+        summaryTotal = (summaryTotal ?? BigInt(0)) + amount;
+        reviewedCount += 1;
+      }
+    }
+  } else if (summary?.finding_count === cases.length && summary.reviewed_count > 0) {
+    summaryTotal = minorUnits(summary.total);
+    reviewedCount = summaryTotal === null ? 0 : summary.reviewed_count;
+  }
+
 
   const withheldLabels: Record<string, keyof typeof UNACCOUNTED_MESSAGES> = {
     source_document_has_no_url: 'sourceUnavailable',
@@ -129,15 +199,20 @@ export default function UnaccountedFundsPage() {
           <dl className='divide-y divide-neutral-border border-y border-neutral-border'>
             <div className='flex items-baseline justify-between gap-3 py-2'>
               <dt className='text-sm font-semibold text-neutral-text'>{copy('findings')}</dt>
-              <dd className='font-display text-2xl font-semibold tabular-nums text-neutral-text'>{settled ? format.format(settled.total_cases) : '—'}</dd>
+              <dd className='font-display text-2xl font-semibold tabular-nums text-neutral-text'>{settled ? format.format(filtered.length) : '—'}</dd>
             </div>
             <div className='flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2 text-sm'>
               <dt className='font-semibold text-neutral-text'>{copy('amount')}</dt>
-              <dd className='font-semibold text-neutral-text'>{copy('reviewedTotal')}</dd>
+              <dd data-reviewed-total className='min-w-0 break-words font-semibold tabular-nums text-neutral-text'>
+                {summaryTotal === null ? copy('reviewedTotal') : formatAmount(summaryTotal, format)}
+              </dd>
             </div>
           </dl>
           {settled && <>
-            <p className='text-sm text-neutral-muted'>{copy('amountCoverage')}</p>
+            <p data-reviewed-coverage className='text-sm text-neutral-muted'>
+              {copy('amountCoverage').replace('{reviewed}', format.format(reviewedCount))
+                .replace('{findings}', format.format(filtered.length))}
+            </p>
             {settled.fiscal_years.length > 0 && (
               <p className='text-sm text-neutral-muted'>
                 {copy('periods').replace('{periods}', settled.fiscal_years.join(' · '))}
@@ -176,7 +251,7 @@ export default function UnaccountedFundsPage() {
               <div className='divide-y divide-neutral-border border-b border-neutral-border'>
                 {visible.map((finding) => (
                   <FindingCard key={finding.finding_id} finding={finding} copy={copy}
-                    qualifiedBasis={AUDITS_MESSAGES['audits.qualified_basis'][lang]} />
+                    qualifiedBasis={AUDITS_MESSAGES['audits.qualified_basis'][lang]} format={format} />
                 ))}
                 {visible.length === 0 && <p className='py-3 text-sm text-neutral-text'>{copy('noSearchResults')}</p>}
               </div>

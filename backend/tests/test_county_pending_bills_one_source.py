@@ -28,6 +28,7 @@ from datetime import datetime, timezone
 
 import pytest
 from models import DebtCategory, Entity, EntityType, Loan
+from services.county_identity import OFFICIAL_COUNTY_CODES
 
 NAIROBI_COB = 86_899_380_000  # CoB CBIRR FY 2025/26 Table 2.10, Nairobi City
 NAIROBI_BROP = 86_769_200_000  # Treasury BROP 2025 Table 10 — no longer served
@@ -193,6 +194,32 @@ def test_the_debt_page_ranks_counties_only_and_by_the_cob_figure(client, countie
     assert [(row["county"], row["amount"]) for row in top] == [
         ("Nairobi County", NAIROBI_COB)
     ]
+
+
+def test_the_full_ranking_uses_the_same_published_rows_as_the_legacy_top_fifteen(
+    client, db_session, counties, seed_country, seed_source_doc,
+):
+    expected = [("Nairobi County", NAIROBI_COB)]
+    for code in range(2, 18):
+        name = OFFICIAL_COUNTY_CODES[f"{code:03d}"]
+        county = Entity(
+            id=1000 + code, country_id=seed_country.id, type=EntityType.COUNTY,
+            canonical_name=name, slug=f"county-{code}",
+        )
+        db_session.add(county)
+        db_session.flush()
+        amount = (18 - code) * 1_000_000
+        db_session.add(_pending(county, seed_source_doc, amount, COB))
+        expected.append((name, amount))
+    db_session.flush()
+
+    body = _get(client, "/api/v1/pending-bills/summary")
+    ranking = body["county_ranking_by_amount"]
+
+    assert [(row["county"], row["amount"]) for row in ranking] == expected
+    assert body["top_counties_by_amount"] == ranking[:15]
+    assert body["coverage"]["county_count"] == len(ranking)
+    assert body["coverage"]["county_complete"] is False
 
 
 def test_partial_county_coverage_is_a_reported_sum_not_the_county_total(client, counties):

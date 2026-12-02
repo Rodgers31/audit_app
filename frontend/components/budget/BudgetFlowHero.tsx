@@ -32,6 +32,7 @@
 
 import type { FiscalMeasureQualification, FiscalTaxObservation } from '@/lib/api/fiscal';
 import { useLang } from '@/lib/i18n/LangProvider';
+import { pdfShareSource } from '@/lib/sharing/shareQualifiedFigure';
 import FiscalMeasureDisclosure from './FiscalMeasureDisclosure';
 import { ArrowDownRight, Info } from 'lucide-react';
 import BudgetFlowChart, { formatBudgetPart, formatBudgetShare, type BudgetFlowSegment } from './BudgetFlowChart';
@@ -74,6 +75,31 @@ interface Props {
   data: FlowHeroInput | null | undefined;
 }
 
+// Each choice is a printed cell. The chart also shows differences and shares.
+const FLOW_SHARE_CELLS = {
+  tax: ['tax_revenue_billion', 'budget.flow.tax'],
+  nonTax: ['non_tax_revenue_billion', 'budget.flow.nonTax'],
+  ordinary: ['ordinary_revenue_billion', 'budget.flow.ordinary'],
+  aia: ['ministerial_aia_billion', 'budget.flow.aia'],
+  grants: ['grants_billion', 'budget.flow.grants'],
+  borrowing: ['total_financing_billion', 'budget.flow.total_financing'],
+  interest: ['interest_payments_billion', 'budget.flow.interest'],
+  development: ['development_billion', 'budget.flow.development_and_net_lending'],
+  counties: ['county_transfers_billion', 'budget.flow.county_transfers'],
+  contingency: ['contingency_billion', 'budget.flow.contingency'],
+  total: ['total_expenditure_billion', 'budget.flow.spending_and_net_lending'],
+  equitableShare: ['county_equitable_share_billion', 'budget.flow.county_equitable_amount'],
+  recurrent: null,
+  cashAdjustment: null,
+} as const;
+
+const SHARE_VINTAGE = {
+  'Actual': 'budget.history.actual',
+  'Preliminary': 'budget.history.preliminary',
+  'Supplementary I': 'budget.history.supplementary',
+  'Approved': 'budget.history.approved',
+} as const;
+
 /* ────────────────────────────── helpers ────────────────────────────── */
 
 function fmtT(billionKES?: number | null): string {
@@ -81,7 +107,7 @@ function fmtT(billionKES?: number | null): string {
 }
 
 export default function BudgetFlowHero({ data }: Props) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
 
   const fy = data?.fiscal_year ?? '—';
   const budget = data?.appropriated_budget ?? null;
@@ -125,6 +151,31 @@ export default function BudgetFlowHero({ data }: Props) {
     { id: 'counties', amount: uses.counties },
     { id: 'contingency', amount: uses.contingency },
   ] : [];
+  const exactKes = new Intl.NumberFormat(lang === 'sw' ? 'sw-KE' : 'en-KE', { maximumFractionDigits: 2 });
+  function shareCell({ id, amount }: { id: keyof typeof FLOW_SHARE_CELLS; amount: number }) {
+    const cell = FLOW_SHARE_CELLS[id];
+    if (!cell || !data?.fiscal_year) return { id, figure: null };
+    const [field, label] = cell;
+    const proof = ff?.measure_qualifications?.[field];
+    const source = proof?.source;
+    const vintage = proof?.vintage;
+    // A physical page and the publication vintage must be unambiguous.
+    const pageText = typeof source?.page === 'string' ? source.page.trim() : '';
+    const page = Number(/\bPDF p\.\s*([1-9]\d*)$/i.exec(pageText)?.[1]);
+    if (qualifiedFrameworkValue(ff, field) !== amount || !proof || !source?.url
+        || !source.publisher || source.publisher !== ff?.source?.publisher
+        || !vintage || !Object.hasOwn(SHARE_VINTAGE, vintage) || !Number.isSafeInteger(page)
+        || (pageText.match(/\bPDF pp?\./gi)?.length ?? 0) !== 1) return { id, figure: null };
+    return {
+      id,
+      figure: {
+        visibility: 'public' as const,
+        metric: `Kenya · ${t(label)} · ${t(SHARE_VINTAGE[vintage as keyof typeof SHARE_VINTAGE])}`,
+        value: `KES ${exactKes.format(proof.value_kes)}`,
+        source: { publisher: source.publisher, period: fy, ...pdfShareSource(source.url, page, lang) },
+      },
+    };
+  }
   const sourceTakeaway = sources && sources.total > 0 ? [
     sources.tax != null
       ? t('budget.flow.tax_share').replace('{tax}', formatBudgetShare(sources.tax, sources.total))
@@ -286,6 +337,11 @@ export default function BudgetFlowHero({ data }: Props) {
               takeaway={sourceTakeaway}
               total={sources.total}
               segments={sourceSegments}
+              shareObservations={[
+                ...sourceSegments,
+                ...(sources.tax != null ? [{ id: 'ordinary' as const, amount: sources.ordinaryRevenue }] : []),
+                { id: 'total' as const, amount: sources.total },
+              ].map(shareCell)}
               notes={sourcesNotes}
             />
           ) : (
@@ -302,6 +358,11 @@ export default function BudgetFlowHero({ data }: Props) {
               takeaway={usesTakeaway}
               total={uses.total}
               segments={useSegments}
+              shareObservations={[
+                ...useSegments,
+                { id: 'total' as const, amount: uses.total },
+                ...(equitableShareB != null ? [{ id: 'equitableShare' as const, amount: equitableShareB }] : []),
+              ].map(shareCell)}
               notes={equitableShareB == null ? undefined : [
                 t('budget.flow.equitable_share').replace('{amount}', `KES ${fmtT(equitableShareB)}`),
               ]}

@@ -6,64 +6,36 @@
  * auth.admin.deleteUser(), which cascades to remove
  * the profiles row, watchlist entries, and alerts via FK constraints.
  */
-import { createServerClient } from '@supabase/ssr';
+import { createClient as createAuthenticatedClient } from '@/lib/supabase/server';
 import { createClient } from '@supabase/supabase-js';
-import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 
-export async function DELETE() {
-  /* ── 1. Authenticate the caller via their session cookie ── */
-  const cookieStore = await cookies();
-
-  const supabaseUser = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll: () => cookieStore.getAll(),
-        setAll: (c) => {
-          try {
-            c.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
-          } catch {
-            /* ignore in Server Component context */
-          }
-        },
-      },
-    }
-  );
-
+export async function DELETE(request: Request) {
+  const supabaseUser = await createAuthenticatedClient();
   const {
     data: { user },
+    error: authError,
   } = await supabaseUser.auth.getUser();
 
-  if (!user) {
+  if (authError || !user) {
     return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
   }
 
-  /* ── 2. Delete user-owned data first (profiles, watchlist, alerts) ── */
-  // FK CASCADE should handle most of it, but be explicit for safety
+  // The confirmation dialog belongs to the account displayed when it opened.
+  // A changed session must not delete the account that replaced it.
+  if (request.headers.get('x-auditgava-account-id') !== user.id) {
+    return NextResponse.json({ error: 'Account confirmation no longer matches' }, { status: 409 });
+  }
+
   const admin = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
     { auth: { autoRefreshToken: false, persistSession: false } }
   );
 
-  // Best-effort explicit cleanup (defense-in-depth). supabase-js returns
-  // { error } instead of throwing, so capture it. deleteUser() below is the
-  // authoritative step and cascades via ON DELETE CASCADE FKs, so we log any
-  // failures here but do NOT abort — a transient cleanup error must not block
-  // the user's deletion request.
-  const cleanup = await Promise.all([
-    admin.from('watchlist_items').delete().eq('user_id', user.id),
-    admin.from('data_alerts').delete().eq('user_id', user.id),
-    admin.from('profiles').delete().eq('id', user.id),
-  ]);
-  for (const { error: cleanupError } of cleanup) {
-    if (cleanupError) console.warn('[delete-account] cleanup:', cleanupError.message);
-  }
-
-  /* ── 3. Delete the auth user (authoritative; cascades to dependent rows) ── */
-  const { error } = await admin.auth.admin.deleteUser(user.id);
+  // The auth-project migration defines cascades for all three account tables.
+  // This single operation preserves dependent rows when account deletion fails.
+  const { error } = await admin.auth.admin.deleteUser(user.id, false);
 
   if (error) {
     console.error('[delete-account]', error.message);

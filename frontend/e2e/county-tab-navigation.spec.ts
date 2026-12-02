@@ -150,7 +150,7 @@ test.describe('sticky county tabs', () => {
     await expect(budget).toHaveAttribute('aria-selected', 'true');
     const budgetPanel = page.getByRole('tabpanel', { name: 'Budget' });
     await expect(budgetPanel).toHaveAttribute('aria-labelledby', (await budget.getAttribute('id'))!);
-    await expect(sticky.locator('..').locator(':scope > [role=tabpanel]:not([hidden])')).toHaveCount(1);
+    await expect(page.getByRole('tabpanel')).toHaveCount(1);
     await page.keyboard.press('Tab');
     await expect(budgetPanel).toBeFocused();
 

@@ -1,7 +1,9 @@
 'use client';
 
 import DataFreshnessBadge from '@/components/DataFreshnessBadge';
+import ConstitutionLinks from '@/components/learn/constitution/ConstitutionLinks';
 import InfoSheet from '@/components/ui/InfoSheet';
+import AuditCountyRanking from './AuditCountyRanking';
 import AuditFindingsDesktop from './AuditFindingsDesktop';
 import AuditRecurringFindings from './AuditRecurringFindings';
 import AuditSeverity from './AuditSeverity';
@@ -137,10 +139,19 @@ export default function AuditFindingsPage({ countyId }: { countyId?: number } = 
     );
   }
 
+  const sections = countyId === undefined ? [
+    { id: 'audit-collection-heading', label: copy('audits.sections.overview'), hint: copy('audits.sections.overview_hint') },
+    { id: 'audit-breakdown', label: copy('audits.sections.breakdown'), hint: copy('audits.sections.breakdown_hint') },
+    { id: 'audit-years-heading', label: copy('audits.sections.years'), hint: copy('audits.sections.years_hint') },
+    { id: 'audit-recurring-heading', label: copy('audits.sections.recurring'), hint: copy('audits.sections.recurring_hint') },
+    { id: 'audit-findings-heading', label: copy('audits.all_findings'), hint: copy('audits.sections.findings_hint') },
+  ] : undefined;
+
   return (
     <PageShell
       title={copy('audits.title')}
-      subtitle={copy('audits.intro')}>
+      subtitle={copy('audits.intro')}
+      sections={sections}>
       <section aria-labelledby='audit-collection-heading' className='space-y-2' data-audit-headline>
         <h2 id='audit-collection-heading' className='text-sm font-semibold text-neutral-text'>{copy('audits.headline')}</h2>
         <p className='audit-figure text-audit-title text-neutral-text'>
@@ -179,7 +190,10 @@ export default function AuditFindingsPage({ countyId }: { countyId?: number } = 
         <a href='#audit-findings-heading' className='flex min-h-11 items-center text-sm underline underline-offset-4'>{copy('audits.view_findings')}</a>
       </section>
 
-      <AuditSeverity collectionTotal={summary?.total_findings} retryCollection={() => void retrySummary()} />
+      <div id='audit-breakdown' className={countyId === undefined ? 'grid min-w-0 items-start gap-6 lg:grid-cols-2' : undefined}>
+        <AuditSeverity collectionTotal={summary?.total_findings} retryCollection={() => void retrySummary()} />
+        {countyId === undefined && <AuditCountyRanking />}
+      </div>
 
       <div>
         <div className='max-w-xl'>
@@ -403,6 +417,7 @@ export default function AuditFindingsPage({ countyId }: { countyId?: number } = 
 
       {/* Data freshness badge */}
       <DataFreshnessBadge sources="OAG" className="mt-6 justify-center" />
+      <ConstitutionLinks articles={[229]} />
     </PageShell>
   );
 }

@@ -7,7 +7,7 @@ import { useFiscalSummary } from '@/lib/react-query/useFiscal';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { HOME_TOPICS_MESSAGES } from '@/lib/i18n/messages/homeTopics';
 import { frameworkOf, frameworkUses } from '@/lib/fiscal/framework';
-import { fmtBillionKES, toRawKES } from '@/lib/utils';
+import { fmtBillionKES, fmtKES, toRawKES } from '@/lib/utils';
 import {
   Banknote,
   BarChart3,
@@ -135,7 +135,7 @@ export function KenyanGovCard() {
             <h3 className='text-[15px] font-bold text-white leading-tight tracking-tight'>
               {t('home.govcard.title')}
             </h3>
-            <p className='text-[11px] text-white/50 font-medium mt-0.5'>
+            <p className='text-xs text-white/50 font-medium mt-0.5'>
               {fyLabel} {t('home.govcard.fiscal_snapshot')}
             </p>
           </div>
@@ -148,7 +148,7 @@ export function KenyanGovCard() {
             <span className={`relative inline-flex rounded-full h-2 w-2 ${tier.dot}`} />
           </span>
           <span
-            className={`text-[11px] font-semibold uppercase tracking-widest ${healthTier === 'loading' ? 'text-white/40' : 'text-white/70'}`}>
+            className={`text-xs font-semibold uppercase tracking-widest ${healthTier === 'loading' ? 'text-white/40' : 'text-white/70'}`}>
             {t('home.govcard.fiscal_health')}: {tier.label}
           </span>
         </div>
@@ -227,7 +227,7 @@ export function KenyanGovCard() {
 
             <div className='mt-1 px-2 py-3 rounded-lg bg-white/50 dark:bg-surface-elevated border border-gray-100 dark:border-neutral-border'>
               <p className='text-xs'>Nominal debt-to-GDP: {debtToGdp != null ? `${debtToGdp.toFixed(1)}%` : '—'}</p>
-              <p className='text-[11px] text-neutral-muted mt-1'>
+              <p className='text-xs text-neutral-muted mt-1'>
                 The {anchorLine}% statutory anchor uses present value. A comparable ratio is unavailable.
               </p>
             </div>
@@ -276,38 +276,41 @@ export function KenyanGovCard() {
 
               return (
                 <div className='px-2 py-2.5 rounded-lg bg-white/50 dark:bg-surface-elevated border border-gray-100 dark:border-neutral-border'>
-                  <span className='text-[11px] uppercase tracking-wider text-gray-500 dark:text-neutral-muted font-semibold block mb-2'>
+                  <span className='text-xs uppercase tracking-wider text-gray-500 dark:text-neutral-muted font-semibold block mb-2'>
                     {t('home.govcard.where_money_goes')}
                   </span>
-                  <span className='text-[11px] text-gray-500 dark:text-neutral-muted block -mt-1.5 mb-2'>
+                  <span className='text-xs text-gray-500 dark:text-neutral-muted block -mt-1.5 mb-2'>
                     {t('home.govcard.framework_total').replace(
                       '{total}',
                       total >= 1000 ? `${(total / 1000).toFixed(2)}T` : `${total.toFixed(0)}B`
                     )}
                   </span>
                   {/* Stacked horizontal bar */}
-                  <div className='flex h-3 rounded-full overflow-hidden gap-[1px]'>
+                  <div aria-hidden='true' className='flex h-3 gap-px overflow-hidden rounded-full'>
                     {segments.map((seg) => (
                       <div
                         key={seg.label}
                         className={`${seg.color} transition-[width] duration-500 first:rounded-l-full last:rounded-r-full`}
                         style={{ width: `${((seg.value / total) * 100).toFixed(1)}%` }}
-                        title={`${seg.label}: KES ${(seg.value / 1000).toFixed(1)}T (${(seg.value / total) * 100 < 0.1 ? '<0.1' : ((seg.value / total) * 100).toFixed(0)}%)`}
                       />
                     ))}
                   </div>
-                  {/* Legend grid */}
-                  <div className='grid grid-cols-2 gap-x-3 gap-y-0.5 mt-2'>
-                    {segments.map((seg) => (
-                      <div key={seg.label} className='flex items-center gap-1.5 min-w-0'>
-                        <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${seg.dot}`} />
-                        <span className='text-[11px] text-gray-500 dark:text-neutral-muted truncate'>{seg.label}</span>
-                        <span className='text-[11px] font-semibold text-gov-dark dark:text-white tabular-nums ml-auto'>
-                          {(seg.value / total) * 100 < 0.1 ? '<0.1' : ((seg.value / total) * 100).toFixed(0)}%
-                        </span>
-                      </div>
-                    ))}
-                  </div>
+                  <dl className='mt-2 grid grid-cols-2 gap-x-3 gap-y-2 text-xs'>
+                    {segments.map((seg) => {
+                      const share = 100 * seg.value / total;
+                      return (
+                        <div key={seg.label} className='min-w-0'>
+                          <dt className='flex items-start gap-1.5 text-neutral-muted'>
+                            <span aria-hidden='true' className={`mt-1.5 size-1.5 shrink-0 rounded-full ${seg.dot}`} />
+                            <span className='min-w-0 break-words'>{seg.label}</span>
+                          </dt>
+                          <dd className='pl-3 font-semibold tabular-nums text-neutral-text'>
+                            {share < 0.1 ? '<0.1' : share.toFixed(0)}% · {fmtKES(seg.value * 1e9)}
+                          </dd>
+                        </div>
+                      );
+                    })}
+                  </dl>
                 </div>
               );
             })()}
@@ -318,7 +321,7 @@ export function KenyanGovCard() {
         <div className='px-3 pb-3 mt-auto'>
           <a
             href='/debt'
-            className='group w-full py-2.5 rounded-sm bg-gov-forest text-white text-sm font-semibold
+            className='group min-h-11 w-full py-2.5 rounded-sm bg-gov-forest text-white text-sm font-semibold
                        hover:bg-gov-dark
                        text-center flex items-center justify-center gap-2'>
             {t('home.govcard.explore_debt')}
@@ -369,7 +372,7 @@ function StatMiniCard({
         aria-hidden
         className='absolute -right-1.5 -bottom-1.5 w-8 h-8 opacity-[0.10] select-none pointer-events-none'
       />
-      <span className='text-[11px] uppercase tracking-wider text-gray-500 dark:text-neutral-muted font-medium leading-none'>
+      <span className='text-xs uppercase tracking-wider text-gray-500 dark:text-neutral-muted font-medium leading-none'>
         {label}
       </span>
       <div className='flex items-baseline gap-1 mt-0.5'>
@@ -382,7 +385,7 @@ function StatMiniCard({
           {value}
         </span>
       </div>
-      <span className='text-[11px] text-gray-400 dark:text-neutral-muted leading-none mt-0.5 block'>{sub}</span>
+      <span className='text-xs text-gray-400 dark:text-neutral-muted leading-none mt-0.5 block'>{sub}</span>
     </div>
   );
 }

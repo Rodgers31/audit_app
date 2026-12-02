@@ -1,12 +1,13 @@
 /**
  * prose.tsx — turn a Constitution paragraph into clickable JSX.
  *
- * Two transforms compose in a single pass so they don't fight each
+ * The transforms compose without wrapping links inside other links
  * other and produce double-wrapped markup:
  *   1. Cross-references — "Article 152", "Articles 154", "Chapter 12" —
  *      become buttons that invoke the caller's navigate handler.
  *   2. Search highlight — a case-insensitive literal match for `query`
  *      gets wrapped in <mark>.
+ *   3. An exact glossary phrase gets a disclosure in passage text.
  *
  * Unknown article/chapter numbers (e.g. a typo in the JSON) are left
  * as plain text, so we never ship a dead link.
@@ -14,6 +15,7 @@
 import type React from 'react';
 
 import { CONSTITUTION_META, findChapterForArticle } from '@/data/constitution';
+import { GlossaryInProse, glossaryMatches } from './GlossaryInProse';
 
 /**
  * Primary match — anchors the chain on an explicit keyword:
@@ -80,26 +82,38 @@ interface RenderProseOptions {
   query?: string;
   queryTerms?: string[];
   onRefClick?: (target: ReferenceTarget) => void;
+  glossarySeen?: Set<string>;
 }
 
 /** Single entry point — returns JSX ready to splat into a <p>. */
 export function renderProse(
   text: string,
-  { query, queryTerms, onRefClick }: RenderProseOptions = {},
+  { query, queryTerms, onRefClick, glossarySeen }: RenderProseOptions = {},
 ): React.ReactNode {
   const refs = findReferences(text);
   const out: React.ReactNode[] = [];
   let cursor = 0;
   let key = 0;
 
+  function appendText(segment: string) {
+    let offset = 0;
+    const matches = glossarySeen ? glossaryMatches(segment, glossarySeen) : [];
+    for (const match of matches) {
+      out.push(<span key={`t-${key++}`}>{highlightSearch(segment.slice(offset, match.start), query, queryTerms)}</span>);
+      out.push(<GlossaryInProse key={`g-${key++}`} termId={match.id}>
+        {highlightSearch(match.text, query, queryTerms)}
+      </GlossaryInProse>);
+      offset = match.start + match.text.length;
+    }
+    if (offset < segment.length) {
+      out.push(<span key={`t-${key++}`}>{highlightSearch(segment.slice(offset), query, queryTerms)}</span>);
+    }
+  }
+
   for (const ref of refs) {
     // Plain text before this reference — still needs search-highlight.
     if (ref.start > cursor) {
-      out.push(
-        <span key={`t-${key++}`}>
-          {highlightSearch(text.slice(cursor, ref.start), query, queryTerms)}
-        </span>,
-      );
+      appendText(text.slice(cursor, ref.start));
     }
     const label = text.slice(ref.start, ref.end);
     if (ref.target && onRefClick) {
@@ -122,11 +136,7 @@ export function renderProse(
     cursor = ref.end;
   }
   if (cursor < text.length) {
-    out.push(
-      <span key={`tail-${key++}`}>
-        {highlightSearch(text.slice(cursor), query, queryTerms)}
-      </span>,
-    );
+    appendText(text.slice(cursor));
   }
   return <>{out}</>;
 }

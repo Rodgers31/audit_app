@@ -17,12 +17,14 @@ export const nominalGdpReceipt: FigureQualification = {
   ...nationalReceipt,
   identity: { measure: 'total_national_gdp', entity_id: null, geography: 'KEN', period: '2025', unit: 'KES_millions', basis: 'actual', dimensions: {} },
   source_url: 'https://api.worldbank.org/v2/country/KEN/indicator/NY.GDP.MKTP.CN',
+  locator: { json_path: '$[1][0].value' },
 };
 
 export const realGrowthReceipt: FigureQualification = {
   ...nationalReceipt,
   identity: { ...nominalGdpReceipt.identity, measure: 'gdp_growth_rate', period: '2024', unit: 'percent' },
   source_url: 'https://api.worldbank.org/v2/country/KEN/indicator/NY.GDP.MKTP.KD.ZG',
+  locator: { json_path: '$[1][0].value' },
 };
 
 export function headlineInflationReceipt(period: string): FigureQualification {
@@ -32,6 +34,7 @@ export function headlineInflationReceipt(period: string): FigureQualification {
     source_kind: 'web',
     publisher: 'Central Bank of Kenya',
     source_url: 'https://www.centralbank.go.ke/inflation-rates/',
+    locator: { table: 'Inflation rates', edition: period },
   };
 }
 

@@ -328,7 +328,7 @@ test('refresh cannot replace a newer auth event', async () => {
 test('registration retains the citizen fallback without reviving a signed-out session', async () => {
   mockSignUp.mockImplementation(async () => {
     await mockSubscriber('SIGNED_IN', session(actorA));
-    return { data: { user: session(actorA).user }, error: null };
+    return { data: { user: session(actorA).user, session: session(actorA) }, error: null };
   });
   const pending = deferred<any>(); mockProfile.mockReturnValue(pending.promise);
   mount(); await waitFor(() => expect(screen.getByTestId('loading')).toHaveTextContent('false'));
@@ -339,6 +339,21 @@ test('registration retains the citizen fallback without reviving a signed-out se
   await act(async () => { pending.resolve({ data: null, error: null }); await registering; });
   expect(screen.getByTestId('identity')).toHaveTextContent('signed-out');
   expect(screen.getByTestId('profile')).toHaveTextContent('no-profile');
+});
+
+test('registration awaiting email confirmation does not authorize or write a profile', async () => {
+  mockSignUp.mockResolvedValue({ data: { user: session(actorA).user, session: null }, error: null });
+  mount(); await waitFor(() => expect(screen.getByTestId('loading')).toHaveTextContent('false'));
+  await act(async () => {
+    await expect(current.register('inert@example.test', 'inert-password')).resolves.toEqual({
+      status: 'confirmation_pending',
+    });
+  });
+  expect(current.isAuthenticated).toBe(false);
+  expect(screen.getByTestId('identity')).toHaveTextContent('signed-out');
+  expect(screen.getByTestId('profile')).toHaveTextContent('no-profile');
+  expect(mockProfile).not.toHaveBeenCalled();
+  expect(mockInsert).not.toHaveBeenCalled();
 });
 
 test('a rejected initial session read settles access verification', async () => {
@@ -398,10 +413,14 @@ test('registration returns and applies the trigger-created citizen profile', asy
   mockProfile.mockResolvedValue({ data: citizen, error: null });
   mockSignUp.mockImplementation(async () => {
     await mockSubscriber('SIGNED_IN', session(actorA));
-    return { data: { user: session(actorA).user }, error: null };
+    return { data: { user: session(actorA).user, session: session(actorA) }, error: null };
   });
   mount(); await waitFor(() => expect(screen.getByTestId('loading')).toHaveTextContent('false'));
-  await act(async () => { await expect(current.register('inert@example.test', 'inert-password', 'Reader')).resolves.toEqual(citizen); });
+  await act(async () => {
+    await expect(current.register('inert@example.test', 'inert-password', 'Reader')).resolves.toEqual({
+      status: 'signed_in', profile: citizen,
+    });
+  });
   expect(current.user).toEqual(citizen);
   expect(screen.getByTestId('loading')).toHaveTextContent('false');
   expect(mockInsert).not.toHaveBeenCalled();
@@ -412,11 +431,15 @@ test('registration preserves its citizen fallback when no trigger profile is ret
   mockProfile.mockResolvedValue({ data: null, error: null });
   mockSignUp.mockImplementation(async () => {
     await mockSubscriber('SIGNED_IN', session(actorA));
-    return { data: { user: session(actorA).user }, error: null };
+    return { data: { user: session(actorA).user, session: session(actorA) }, error: null };
   });
   mount(); await waitFor(() => expect(screen.getByTestId('loading')).toHaveTextContent('false'));
   const citizen = { ...profile(actorA), display_name: 'Reader', roles: ['citizen'] };
-  await act(async () => { await expect(current.register('inert@example.test', 'inert-password', 'Reader')).resolves.toEqual(citizen); });
+  await act(async () => {
+    await expect(current.register('inert@example.test', 'inert-password', 'Reader')).resolves.toEqual({
+      status: 'signed_in', profile: citizen,
+    });
+  });
   expect(current.user).toEqual(citizen);
   expect(screen.getByTestId('loading')).toHaveTextContent('false');
   expect(mockInsert).toHaveBeenCalledWith(citizen);
@@ -435,7 +458,7 @@ test('a queued profile lookup is cancelled when its provider unmounts', async ()
 });
 
 test('registration applies a fresh profile read after a same-identity refresh', async () => {
-  mockSignUp.mockResolvedValue({ data: { user: session(actorA).user }, error: null });
+  mockSignUp.mockResolvedValue({ data: { user: session(actorA).user, session: session(actorA) }, error: null });
   let available = false;
   mockProfile.mockImplementation(async id => ({ data: available ? profile(id) : null, error: null }));
   mount(); await waitFor(() => expect(screen.getByTestId('loading')).toHaveTextContent('false'));
@@ -445,13 +468,15 @@ test('registration applies a fresh profile read after a same-identity refresh', 
   await emit(actorA, 'TOKEN_REFRESHED');
   await waitFor(() => expect(mockProfile).toHaveBeenCalled());
   available = true;
-  await act(async () => { await expect(registering).resolves.toEqual(profile(actorA)); });
+  await act(async () => {
+    await expect(registering).resolves.toEqual({ status: 'signed_in', profile: profile(actorA) });
+  });
   expect(screen.getByTestId('profile')).toHaveTextContent(actorA);
   expect(screen.getByTestId('loading')).toHaveTextContent('false');
 });
 
 test('an older registration profile cannot overwrite newer same-identity role evidence', async () => {
-  mockSignUp.mockResolvedValue({ data: { user: session(actorA).user }, error: null });
+  mockSignUp.mockResolvedValue({ data: { user: session(actorA).user, session: session(actorA) }, error: null });
   const oldProfile = deferred<any>();
   mockProfile.mockReturnValue(oldProfile.promise);
   mount(); await waitFor(() => expect(screen.getByTestId('loading')).toHaveTextContent('false'));
@@ -467,7 +492,7 @@ test('an older registration profile cannot overwrite newer same-identity role ev
 });
 
 test('registration from a departed identity lifetime cannot restore its profile after that actor signs in again', async () => {
-  mockSignUp.mockResolvedValue({ data: { user: session(actorA).user }, error: null });
+  mockSignUp.mockResolvedValue({ data: { user: session(actorA).user, session: session(actorA) }, error: null });
   const oldProfile = deferred<any>();
   mockProfile.mockReturnValue(oldProfile.promise);
   mount(); await waitFor(() => expect(screen.getByTestId('loading')).toHaveTextContent('false'));

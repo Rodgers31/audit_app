@@ -8,6 +8,7 @@ import { useMemo, useState } from 'react';
 import styles from '../../CountyExperience.module.css';
 import { fmtKES, hasIngestedAudit } from '../shared';
 import CountyAuditFindingsList, { CATEGORY_LABELS, STATUS_LABELS } from './CountyAuditFindingsList';
+import CountyAuditSummary from './CountyAuditSummary';
 
 export default function AuditTab({ data }: { data: CountyComprehensive }) {
   const { t } = useLang();
@@ -55,6 +56,7 @@ export default function AuditTab({ data }: { data: CountyComprehensive }) {
 
   return (
     <div className='space-y-5'>
+      {ingested && <CountyAuditSummary countyName={data.name} findings={audit.findings} reportedCount={audit.findings_count} />}
       {/* ── What this means (plain language intro) ── */}
       <div className={styles.note}>
         <h3 className='text-sm font-semibold text-gov-dark dark:text-white mb-1'>
@@ -86,7 +88,7 @@ export default function AuditTab({ data }: { data: CountyComprehensive }) {
           <div className='text-2xl font-bold text-gray-900 dark:text-neutral-text'>
             {ingested ? audit.findings_count : '—'}
           </div>
-          <div className='text-[11px] text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
+          <div className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
             {t('county.audit.kpi_total_findings')}
           </div>
         </div>
@@ -96,7 +98,7 @@ export default function AuditTab({ data }: { data: CountyComprehensive }) {
               ? fmtKES(audit.total_amount_involved)
               : '—'}
           </div>
-          <div className='text-[11px] text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
+          <div className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
             {t('county.audit.kpi_money_questioned')}
           </div>
           {(audit.period_labels?.length ?? 0) > 0 && (
@@ -117,7 +119,7 @@ export default function AuditTab({ data }: { data: CountyComprehensive }) {
               {ingested ? audit.by_severity.critical || 0 : '—'}
             </span>
           </div>
-          <div className='text-[11px] text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
+          <div className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
             {t('county.audit.kpi_critical_issues')}
           </div>
         </div>
@@ -125,7 +127,7 @@ export default function AuditTab({ data }: { data: CountyComprehensive }) {
           <div className='text-2xl font-bold text-green-700'>
             {statusCounts.size > 0 ? statusCounts.get('resolved') ?? 0 : '—'}
           </div>
-          <div className='text-[11px] text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
+          <div className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
             {t('county.audit.kpi_resolved')}
           </div>
         </div>

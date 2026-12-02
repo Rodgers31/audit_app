@@ -1,6 +1,17 @@
 import type { Translation } from '../messages';
 
 export const DEBT_MESSAGES = {
+  'debt.nav.lenders': { en: 'Who we owe', sw: 'Tunaowadai', plain: 'Who we owe' },
+  'debt.nav.lenders_hint': { en: 'Lenders and instruments', sw: 'Wakopeshaji na aina za mikopo', plain: 'Lenders and types of loans' },
+  'debt.nav.maturity_hint': { en: 'Treasury bonds by year', sw: 'Hatifungani za Hazina kwa mwaka', plain: 'Treasury bonds by year' },
+  'debt.nav.revenue': { en: 'Per KES 100', sw: 'Kwa kila KES 100', plain: 'Per KES 100' },
+  'debt.nav.revenue_hint': { en: 'Where revenue goes', sw: 'Jinsi mapato yanavyotumika', plain: 'Where collected money goes' },
+  'debt.nav.cost': { en: 'Cost over time', sw: 'Gharama kwa miaka', plain: 'Cost over time' },
+  'debt.nav.cost_hint': { en: 'Repayments and debt-to-GDP', sw: 'Marejesho na uwiano wa deni kwa Pato la Taifa', plain: 'Repayments and the size of the economy' },
+  'debt.nav.pending': { en: 'Unpaid bills', sw: 'Madeni ambayo hayajalipwa', plain: 'Unpaid bills' },
+  'debt.nav.pending_hint': { en: 'National and county bills', sw: 'Madeni ya serikali ya kitaifa na kaunti', plain: 'National and county bills' },
+  'debt.nav.register': { en: 'Loan register', sw: 'Daftari la mikopo', plain: 'Loan register' },
+  'debt.nav.register_hint': { en: 'Published loan records', sw: 'Rekodi za mikopo zilizochapishwa', plain: 'Published loan records' },
   'debt.revenue.title': { en: 'For every KES 100 collected', sw: 'Kwa kila KES 100 zinazokusanywa', plain: 'For every KES 100 collected' },
   'debt.revenue.comparison': { en: 'Collected, spent and financed', sw: 'Makusanyo, matumizi na ufadhili', plain: 'What the government collects and spends' },
   'debt.revenue.collected': { en: 'Collected in taxes and fees', sw: 'Zilizokusanywa kwa kodi na ada', plain: 'Collected in taxes and fees' },
@@ -29,6 +40,40 @@ export const DEBT_MESSAGES = {
   },
   'debt.pending.national_government': { en: 'National government', sw: 'Serikali ya kitaifa', plain: 'National government' },
   'debt.pending.combined_total': { en: 'Combined total', sw: 'Jumla ya pamoja', plain: 'Combined total' },
+  'debt.pending.county_governments': { en: 'County governments', sw: 'Serikali za kaunti', plain: 'County governments' },
+  'debt.pending.national_coverage': {
+    en: '{reported} of {expected} national components reported',
+    sw: 'Sehemu {reported} kati ya {expected} za serikali ya kitaifa zimeripotiwa',
+    plain: 'Reports cover {reported} of {expected} national government groups',
+  },
+  'debt.pending.county_coverage': {
+    en: '{reported} of {expected} counties reported',
+    sw: 'Kaunti {reported} kati ya {expected} zimeripotiwa',
+    plain: 'Reports cover {reported} of {expected} counties',
+  },
+  'debt.pending.county_total_unavailable': {
+    en: 'Full county total unavailable',
+    sw: 'Jumla kamili ya kaunti haipatikani',
+    plain: 'A total for all counties is unavailable',
+  },
+  'debt.pending.as_at': { en: 'At {date}', sw: 'Hadi {date}', plain: 'At {date}' },
+  'debt.pending.date_unavailable': { en: 'Date unavailable', sw: 'Tarehe haipatikani', plain: 'Date unavailable' },
+  'debt.pending.source_document': { en: 'Source document', sw: 'Hati ya chanzo', plain: 'Source document' },
+  'debt.pending.source_unavailable': {
+    en: 'Source link unavailable', sw: 'Kiungo cha chanzo hakipatikani', plain: 'Source link unavailable',
+  },
+  'debt.pending.show_all_counties': {
+    en: 'Show all {count} listed counties', sw: 'Onyesha kaunti zote {count} zilizoorodheshwa',
+    plain: 'Show all {count} counties in the list',
+  },
+  'debt.pending.show_top_counties': {
+    en: 'Show the first 10 counties', sw: 'Onyesha kaunti 10 za kwanza', plain: 'Show the first 10 counties',
+  },
+  'debt.pending.incomplete_ranking': {
+    en: 'Some county amounts could not be listed. The ranking shown is incomplete.',
+    sw: 'Kiasi cha baadhi ya kaunti hakikuweza kuorodheshwa. Orodha hii haijakamilika.',
+    plain: 'Some county amounts are missing from this ranking.',
+  },
   'debt.pending.exact_counties': { en: 'Read exact county amounts', sw: 'Soma kiasi kamili kwa kila kaunti', plain: 'Read exact county amounts' },
   'debt.pending.county': { en: 'County', sw: 'Kaunti', plain: 'County' },
   'debt.pending.amount': { en: 'Amount (KES)', sw: 'Kiasi (KES)', plain: 'Amount (KES)' },
@@ -444,5 +489,33 @@ export const DEBT_MESSAGES = {
     en: "Count unavailable",
     sw: "Idadi haipatikani",
     plain: "Count unavailable",
+  },
+  'debt.stock.title': { en: 'Public debt over time', sw: 'Deni la umma kwa miaka', plain: 'How public debt changed' },
+  'debt.stock.empty': {
+    en: 'No dated, verified debt amounts are available.',
+    sw: 'Hakuna kiasi cha deni kilichothibitishwa chenye tarehe.',
+    plain: 'There are no checked debt amounts with dates.',
+  },
+  'debt.stock.coverage': {
+    en: 'Verified amounts are available for {count} of {total} years. Gaps show years without a verified amount.',
+    sw: 'Kiasi kilichothibitishwa kinapatikana kwa miaka {count} kati ya {total}. Mapengo yanaonyesha miaka isiyo na kiasi kilichothibitishwa.',
+    plain: 'We have checked debt amounts for {count} of {total} years. Gaps show years without a checked amount.',
+  },
+  'debt.stock.source_link': { en: 'Central Bank of Kenya source', sw: 'Chanzo cha Benki Kuu ya Kenya', plain: 'Central Bank of Kenya source' },
+  'debt.stock.date': { en: 'Reporting date', sw: 'Tarehe ya taarifa', plain: 'Reporting date' },
+  'debt.stock.rose': {
+    en: 'Debt rose {change} from {start} to {end}.',
+    sw: 'Deni liliongezeka kwa {change} kutoka {start} hadi {end}.',
+    plain: 'Debt rose {change} from {start} to {end}.',
+  },
+  'debt.stock.fell': {
+    en: 'Debt fell {change} from {start} to {end}.',
+    sw: 'Deni lilipungua kwa {change} kutoka {start} hadi {end}.',
+    plain: 'Debt fell {change} from {start} to {end}.',
+  },
+  'debt.stock.same': {
+    en: 'Debt was unchanged from {start} to {end}.',
+    sw: 'Deni halikubadilika kutoka {start} hadi {end}.',
+    plain: 'Debt stayed the same from {start} to {end}.',
   },
 } as const satisfies Record<string, Translation>;

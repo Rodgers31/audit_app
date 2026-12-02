@@ -1,9 +1,11 @@
 'use client';
 
 import { useId } from 'react';
+import FigureShareAction from '@/components/sharing/FigureShareAction';
 import InfoSheet from '@/components/ui/InfoSheet';
 import ResponsiveTable from '@/components/ui/ResponsiveTable';
 import { useLang } from '@/lib/i18n/LangProvider';
+import { fiscalPdfShareSource } from '@/lib/sharing/fiscalPdfShareSource';
 import {
   comparableHistory, HISTORY_MEASURES, historyChange, historyPeriods, observeHistory,
   type FiscalHistoryRow, type HistoryCode, type HistoryObservation,
@@ -94,6 +96,17 @@ export default function FiscalTrendStrip({ history }: { history: FiscalHistoryRo
   const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
   const formatAmount = (value: number) => value >= 1000 ? `${trillions.format(value / 1000)}T` : `${billions.format(value)}B`;
 
+  function sharePoint(name: string, { year, proof, code }: HistoryObservation) {
+    const source = fiscalPdfShareSource(proof?.source, lang);
+    if (!proof || !code || !source) return null;
+    return {
+      visibility: 'public' as const,
+      metric: `Kenya · ${name} · ${t(`budget.history.${code}`)}`,
+      value: `KES ${exactKes.format(proof.value_kes)}`,
+      source: { ...source, period: `FY ${year}` },
+    };
+  }
+
   const charts = HISTORY_MEASURES.map(measure => {
     const all = periods.map(period => observeHistory(period, measure));
     const observations = all.slice(-recent.length);
@@ -121,6 +134,7 @@ export default function FiscalTrendStrip({ history }: { history: FiscalHistoryRo
             <MiniTrend observations={observations} max={max} debt={measure === 'debt_service_cost'} />
             <TrendBars observations={observations.slice(-2)} max={max} debt={measure === 'debt_service_cost'} formatAmount={formatAmount} className='grid min-[400px]:hidden' />
             <TrendBars observations={observations} max={max} debt={measure === 'debt_service_cost'} formatAmount={formatAmount} className='hidden min-[400px]:grid' />
+            <FigureShareAction label={name} observations={observations.map(point => ({ id: point.year, figure: sharePoint(name, point) }))} />
           </article>
         ))}
       </div>

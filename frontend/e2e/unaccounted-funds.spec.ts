@@ -2,8 +2,8 @@
  * Unaccounted Funds (/accountability/unaccounted-funds, formerly /missing-funds)
  *
  * Lists findings the Auditor-General's report itself heads "Unaccounted …" or
- * "Loss of Funds", each linked to its page (issue #233). It publishes no money
- * total in any state. Explicit synthetic responses exercise both populated and empty states.
+ * "Loss of Funds", each linked to its page (issues #233 and #939).
+ * Synthetic responses exercise legacy, unavailable and reviewed states.
  */
 import { expect, test } from '@playwright/test';
 import { pageShell, waitForAppReady } from './utils/selectors';
@@ -63,6 +63,70 @@ test.describe(PATH, () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect.poll(async () => (await link.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(1440);
+  });
+
+  test('reviewed coverage follows filters and keeps amounts beyond the first ten', async ({ page }) => {
+    const quote = 'Kshs. 25,000.25 was unsupported.';
+    const cases = Array.from({ length: 12 }, (_, index) => {
+      const county = index < 10 ? 'Fixture North' : 'Fixture South';
+      const review = index === 0 || index === 10 || index === 11;
+      return {
+        finding_id: index + 1, entity: county + ' County Assembly', entity_type: 'county',
+        county_name: county, county_slug: county.toLowerCase().replace(' ', '-'),
+        title: 'Unaccounted fixture expenditure ' + (index + 1),
+        excerpt: index === 0 ? 'An account-line total was reported. ' + quote : 'Synthetic evidence.',
+        heading: 'Basis for Qualified Opinion', fiscal_year: 'FY2025/26', page_ref: 'p.2',
+        source: { document_id: 901, title: 'County Assemblies Vol. 1', publisher: 'Office of the Auditor-General',
+          url: 'https://example.invalid/report.pdf', page_url: 'https://example.invalid/report.pdf#page=2' },
+        amount_questioned_status: index === 1 ? 'withheld' : index === 11 ? 'not_stated' : review ? 'reviewed' : 'unreviewed',
+        amount_questioned: index === 0 ? '25000.25' : index === 10 ? '9007199254740999.50' : null,
+        amount_questioned_reviewed_at: review ? '2026-11-15T18:02:00Z' : null,
+        amount_questioned_source_quote: index === 11 ? 'Supporting documents were unavailable.' : review ? quote : null,
+      };
+    });
+    await page.route('**/api/v1/accountability/missing-funds*', r => r.fulfill({ json: {
+      basis: 'oag_finding_title', total_amount: null, total_cases: cases.length,
+      affected_counties: 2, affected_national_entities: 0, fiscal_years: ['FY2025/26'], cases,
+      withheld: { count: 0, by_reason: {} },
+      reviewed_amount_summary: { currency: 'KES', total: '9007199254765999.75', reviewed_count: 2, finding_count: 12 },
+    } }));
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.goto(PATH);
+    await waitForAppReady(page);
+
+    const reader = page.locator('[data-unaccounted-reader]');
+    const articles = reader.getByRole('article');
+    const total = reader.locator('[data-reviewed-total]');
+    const coverage = reader.locator('[data-reviewed-coverage]');
+    await expect(articles).toHaveCount(10);
+    await expect(total).toHaveText('KES 9,007,199,254,765,999.75');
+    await expect(coverage).toHaveText('Reviewed amounts in 2 of 12 findings');
+    await expect(articles.first().locator('[data-reviewed-amount]')).toHaveText('KES 25,000.25');
+    await expect(articles.first().getByText('“' + quote + '”')).toBeVisible();
+    await expect(reader.getByText('Reviewed amount withheld')).toBeVisible();
+    await expect(reader.getByText('Amount review pending').first()).toBeVisible();
+
+    for (const width of [360, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      const heights = await reader.locator('a, button, input, select').evaluateAll(
+        elements => elements.map(element => element.getBoundingClientRect().height),
+      );
+      expect(heights.every(height => height >= 44)).toBe(true);
+    }
+    await reader.getByRole('button', { name: 'Show all 12' }).click();
+    await expect(articles).toHaveCount(12);
+    await expect(coverage).toHaveText('Reviewed amounts in 2 of 12 findings');
+
+    await reader.getByRole('combobox', { name: 'County' }).selectOption('Fixture South');
+    await expect(articles).toHaveCount(2);
+    await expect(reader.getByText('No amount stated in the report')).toBeVisible();
+    await expect(total).toHaveText('KES 9,007,199,254,740,999.50');
+    await expect(coverage).toHaveText('Reviewed amounts in 1 of 2 findings');
+    await reader.getByRole('searchbox', { name: 'Search findings' }).fill('expenditure 12');
+    await expect(articles).toHaveCount(1);
+    await expect(total).toHaveText('Reviewed total unavailable');
+    await expect(coverage).toHaveText('Reviewed amounts in 0 of 1 findings');
   });
 
   test('the empty state explains itself and does not imply a clean bill of health', async ({ page }) => {

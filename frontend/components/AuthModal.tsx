@@ -1,6 +1,8 @@
 'use client';
 
 import { useAuth } from '@/lib/auth/AuthProvider';
+import { useLang } from '@/lib/i18n/LangProvider';
+import { ACCOUNT_MESSAGES as accountCopy } from '@/lib/i18n/messages/account';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
@@ -14,7 +16,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 type Mode = 'login' | 'register' | 'forgot';
 
@@ -26,6 +28,7 @@ interface AuthModalProps {
 
 export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: AuthModalProps) {
   const { login, register, resetPassword } = useAuth();
+  const { lang, t } = useLang();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -34,7 +37,10 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [resetSent, setResetSent] = useState(false);
+  const [signupPending, setSignupPending] = useState(false);
   const [errorHint, setErrorHint] = useState<'login-failed' | 'generic' | null>(null);
+  const signupStatus = useRef<HTMLParagraphElement>(null);
+  const signupView = useRef(0);
 
   // Reset form when modal opens/closes
   useEffect(() => {
@@ -46,9 +52,18 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
       setError('');
       setShowPassword(false);
       setResetSent(false);
+      setSignupPending(false);
       setErrorHint(null);
     }
   }, [isOpen, initialMode]);
+
+  useEffect(() => {
+    signupView.current += 1;
+  }, [isOpen, initialMode, mode]);
+
+  useEffect(() => {
+    if (isOpen && mode === 'register' && signupPending) signupStatus.current?.focus();
+  }, [isOpen, mode, signupPending]);
 
   // Close on ESC
   useEffect(() => {
@@ -73,8 +88,16 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
           await login(email, password);
           onClose();
         } else {
-          await register(email, password, displayName || undefined);
-          onClose();
+          const submittedView = signupView.current;
+          const result = await register(email, password, displayName || undefined);
+          if (submittedView !== signupView.current) return;
+          if (result.status === 'confirmation_pending') {
+            setPassword('');
+            setShowPassword(false);
+            setSignupPending(true);
+          } else {
+            onClose();
+          }
         }
       } catch (err: any) {
         const raw = err?.message || err?.code || '';
@@ -119,7 +142,7 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className='fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm'
+            className='fixed inset-0 z-[100] bg-black/50'
             onClick={onClose}
           />
 
@@ -130,21 +153,18 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
             exit={{ opacity: 0, x: 60 }}
             transition={{ type: 'spring', stiffness: 300, damping: 30 }}
             className='fixed right-0 top-0 bottom-0 z-[101] w-full max-w-md overflow-y-auto'>
-            <div className='min-h-full bg-gradient-to-b from-gov-dark via-gov-forest to-gov-dark p-8 flex flex-col'>
+            <div className='min-h-full bg-gov-dark p-8 flex flex-col'>
               {/* Close */}
               <button
                 onClick={onClose}
-                className='self-end p-2 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition-colors'>
-                <X className='w-5 h-5' />
+                type='button'
+                aria-label={t('foundation.close')}
+                className='inline-flex min-h-11 min-w-11 items-center justify-center self-end rounded border border-white/25 text-white transition-colors hover:bg-white/10'>
+                <X className='w-5 h-5' aria-hidden='true' />
               </button>
 
               {/* Header */}
               <div className='mt-8 mb-10'>
-                <div className='w-14 h-14 rounded-2xl bg-gov-sage/30 flex items-center justify-center mb-6 border border-gov-sage/40'>
-                  <span className='text-2xl' suppressHydrationWarning>
-                    🇰🇪
-                  </span>
-                </div>
                 <h2 className='text-2xl font-bold text-white'>
                   {mode === 'login'
                     ? 'Welcome back'
@@ -161,8 +181,24 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
                 </p>
               </div>
 
-              {/* ── Forgot-password success state ── */}
-              {mode === 'forgot' && resetSent ? (
+              {mode === 'register' && signupPending ? (
+                <div className='flex-1'>
+                  <p ref={signupStatus} role='status' tabIndex={-1}
+                    className='rounded-2xl border border-gov-sage/30 bg-gov-sage/15 p-6 text-sm text-white'>
+                    {accountCopy.signupPending[lang]}
+                  </p>
+                  <button
+                    type='button'
+                    onClick={() => {
+                      setSignupPending(false);
+                      setMode('login');
+                    }}
+                    className='mt-6 flex min-h-11 items-center gap-2 text-sm text-white/80 hover:text-white'>
+                    <ArrowLeft className='h-4 w-4' aria-hidden='true' />
+                    {accountCopy.signupBackToSignIn[lang]}
+                  </button>
+                </div>
+              ) : mode === 'forgot' && resetSent ? (
                 <motion.div
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}

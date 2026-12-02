@@ -296,3 +296,12 @@ export const countyDistributionMessages = {
   previous: { en: 'Previous county', sw: 'Kaunti iliyotangulia', plain: 'Previous county' },
   next: { en: 'Next county', sw: 'Kaunti inayofuata', plain: 'Next county' },
 } as const;
+
+export const TRANSPARENCY_SECTION_MESSAGES = {
+  flow: { en: 'Money flow', sw: 'Mtiririko wa fedha', plain: 'Money flow' },
+  flowHint: { en: 'Allocated, spent and unspent', sw: 'Mgao, matumizi na salio', plain: 'Budget and spending' },
+  countiesHint: { en: 'Compare spending by county', sw: 'Linganisha matumizi ya kaunti', plain: 'Compare county spending' },
+  sourcesHint: { en: 'Reports and coverage', sw: 'Ripoti na wigo wake', plain: 'Reports and what they cover' },
+  actions: { en: 'Take action', sw: 'Chukua hatua', plain: 'What you can do' },
+  actionsHint: { en: 'Explore, read and learn', sw: 'Chunguza, soma na ujifunze', plain: 'Find out more' },
+} as const;

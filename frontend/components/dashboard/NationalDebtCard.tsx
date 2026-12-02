@@ -7,6 +7,7 @@ import { DebtTimelineEntry } from '@/lib/api/debt';
 import { dsaCitation, dsaHref, dsaIsAlarm, dsaSourceLabel, dsaVintageLabel, readDsaRating } from '@/lib/debt/dsaRating';
 import { toRawKES } from '@/lib/utils';
 import { useLang } from '@/lib/i18n/LangProvider';
+import type { Lang } from '@/lib/i18n/messages';
 import {
   useDebtTimeline,
   useNationalDebtOverview,
@@ -24,6 +25,7 @@ import {
 } from '@/lib/debt/externalDomesticSplit';
 import InfoTip from '@/components/InfoTip';
 import NationalDebtChart, { type ChartEntry } from './NationalDebtChart';
+import { shareTimelineStock } from './homeDebtFacts';
 
 /** Legacy export retained for callers; numeric shape never establishes origin. */
 export function isRoundNumberEstimate(e: {
@@ -50,7 +52,7 @@ export function isRoundNumberEstimate(e: {
  * Reported as F1 on PR #136, and confirmed the hard way: this migration was
  * applied to production on 2026-08-30 and rolled back within the hour.
  */
-function toChartData(timeline: DebtTimelineEntry[]): ChartEntry[] {
+function toChartData(timeline: DebtTimelineEntry[], stockMetric: string, lang: Lang): ChartEntry[] {
   const toBillions = (v: number | null, unit?: string | null): number | null => {
     const raw = toRawKES(v, unit);
     return raw == null ? null : raw / 1e9;
@@ -64,6 +66,7 @@ function toChartData(timeline: DebtTimelineEntry[]): ChartEntry[] {
       total: toBillions(e.total, e.unit),
       gdpRatio: publishedTimelineRatio(e),
       stockMonth: e.period?.stock_as_of_month,
+      stockShare: shareTimelineStock(e, stockMetric, lang),
       gdpYear: e.period?.gdp_calendar_year,
     };
     return { ...row, modelled: isRoundNumberEstimate(row) };
@@ -82,7 +85,7 @@ function fmtKES(val: number | null | undefined): string {
 }
 
 export default function NationalDebtCard() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const { data: resp, isLoading } = useNationalDebtOverview();
   const { data: timelineResp, isLoading: isTimelineLoading } = useDebtTimeline();
   const { data: fiscal } = useFiscalSummary();
@@ -90,8 +93,8 @@ export default function NationalDebtCard() {
   // Transform API timeline → chart data (memoised)
   const debtTimeline = useMemo<ChartEntry[]>(() => {
     if (!timelineResp?.timeline?.length) return [];
-    return toChartData(timelineResp.timeline);
-  }, [timelineResp]);
+    return toChartData(timelineResp.timeline, `Kenya · ${t('home.debt.chart_nominal_short')}`, lang);
+  }, [timelineResp, t, lang]);
 
   // Extract live values from API, fallback to latest timeline entry
   const apiData = resp?.data || resp;
@@ -226,7 +229,7 @@ export default function NationalDebtCard() {
               (`loans_table`, `debt_timeline_table`). They were being printed to
               the public. The divergence is worth telling the reader about; the
               schema is not. */}
-          <p className='text-[11px] leading-snug text-amber-800 dark:text-amber-200'>
+          <p className='text-xs leading-snug text-amber-800 dark:text-amber-200'>
             Two official figures for this total differ by{' '}
             {Math.abs(Number(apiData.reconciliation.percent_diff) || 0).toFixed(1)}%
             and we cannot yet say which is right.{' '}
@@ -310,7 +313,7 @@ export default function NationalDebtCard() {
             the tiles for the composition of the register and finds /debt's
             cards adding to something else. Disappears when the two agree. */}
         {splitGapKes != null && (
-          <p className='mt-3 text-[11px] leading-snug text-neutral-muted'>
+          <p className='mt-3 text-xs leading-snug text-neutral-muted'>
             <span className='font-semibold text-gov-dark dark:text-white'>
               Two sources disagree by {fmtKES(splitGapKes)}.
             </span>{' '}
@@ -448,7 +451,7 @@ function StatCard({
       className={`rounded-sm ${bgMap[accent] || bgMap.copper} border border-neutral-border/30 px-3 py-2.5`}>
       <div className='flex items-center gap-1.5 mb-1'>
         {icon}
-        <span className='text-[11px] text-neutral-muted font-medium uppercase tracking-wider leading-none'>
+        <span className='text-xs text-neutral-muted font-medium uppercase tracking-wider leading-none'>
           {label}
         </span>
       </div>
@@ -456,7 +459,7 @@ function StatCard({
         className={`text-sm font-bold ${textMap[accent] || textMap.copper} tabular-nums leading-none block`}>
         {value}
       </span>
-      <span className='text-[11px] text-neutral-muted mt-0.5 block'>{sub}</span>
+      <span className='text-xs text-neutral-muted mt-0.5 block'>{sub}</span>
     </div>
   );
 }
@@ -483,7 +486,7 @@ function InsightPill({
           className={`text-xs font-semibold block ${highlight ? 'text-gov-copper' : 'text-gov-dark dark:text-white'}`}>
           {title}
         </span>
-        <span className='text-[11px] text-neutral-muted leading-tight'>{desc}</span>
+        <span className='text-xs text-neutral-muted leading-tight'>{desc}</span>
       </div>
     </div>
   );

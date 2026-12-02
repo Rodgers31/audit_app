@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { useLang } from '@/lib/i18n/LangProvider';
+import FigureShareAction, { type ShareableObservation } from '@/components/sharing/FigureShareAction';
 import ResponsiveTable from '@/components/ui/ResponsiveTable';
 
 export type ChartDatum = { id: string; label: string; value: string | null };
@@ -35,12 +36,13 @@ export function useChartReadout() {
   };
 }
 
-export default function ChartReadout({ takeaway, columns, data, activeId, children }: {
+export default function ChartReadout({ takeaway, columns, data, activeId, children, sharing }: {
   takeaway: string;
   columns: [string, string];
   data: readonly ChartDatum[];
   activeId: string | null;
   children: ReactNode;
+  sharing?: { label: string; observations: readonly ShareableObservation[] };
 }) {
   const { t } = useLang();
   const current = data.find(datum => datum.id === activeId);
@@ -66,6 +68,7 @@ export default function ChartReadout({ takeaway, columns, data, activeId, childr
           </table>
         </ResponsiveTable>
       </details>
+      {sharing && <FigureShareAction {...sharing} />}
     </figure>
   );
 }

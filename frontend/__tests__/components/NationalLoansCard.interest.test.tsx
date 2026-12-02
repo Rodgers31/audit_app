@@ -8,7 +8,7 @@
  * fiscal year's published debt service.
  */
 import '@testing-library/jest-dom';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import type { NationalLoansResponse } from '@/lib/api/debt';
 
 const absent = {
@@ -125,6 +125,40 @@ describe('NationalLoansCard', () => {
     render(<NationalLoansCard />);
     expect(screen.getByText('Finland')).toBeInTheDocument();
     expect(screen.getByText('China')).toBeInTheDocument();
+  });
+
+  it('shows the five largest register balances using the published outstanding amount', () => {
+    const loans = [
+      { ...row('Smallest balance', 1e9), principal_numeric: 100e9, annual_service_cost: 90e9 },
+      row('Second balance', 70e9),
+      row('No outstanding balance', 0),
+      row('Fifth balance', 5e9),
+      row('Largest balance', 80e9),
+      row('Third balance', 60e9),
+      row('Fourth balance', 40e9),
+    ];
+    mockLoans.mockReturnValue({
+      data: { ...PAYLOAD, loans, total_loans: loans.length },
+      isLoading: false,
+      error: null,
+    });
+
+    render(<NationalLoansCard />);
+    const preview = screen.getByRole('list', { name: 'debt.register.sort_balance' });
+    const rows = within(preview).getAllByRole('listitem');
+    expect(rows).toHaveLength(5);
+    [
+      ['Largest balance', 'KES 80.0B'],
+      ['Second balance', 'KES 70.0B'],
+      ['Third balance', 'KES 60.0B'],
+      ['Fourth balance', 'KES 40.0B'],
+      ['Fifth balance', 'KES 5.0B'],
+    ].forEach(([name, balance], index) => {
+      expect(within(rows[index]).getByText(name)).toBeVisible();
+      expect(within(rows[index]).getByText(balance)).toBeVisible();
+    });
+    expect(screen.getByRole('link', { name: 'home.loans.see_all_n' }))
+      .toHaveAttribute('href', '/debt#loan-register');
   });
 
   it('recognizes the commercial category capitalization in the loan fixture', () => {

@@ -1,5 +1,7 @@
 export const FIGURE_SHARE_MESSAGES = {
   open: { en: 'Share this figure', sw: 'Shiriki takwimu hii', plain: 'Share this figure' },
+  chooseFigure: { en: 'Figure to share', sw: 'Takwimu ya kushiriki', plain: 'Figure to share' },
+  pdfPage: { en: 'PDF p. {page}', sw: 'PDF uk. {page}', plain: 'PDF page {page}' },
   card: { en: 'Shareable figure', sw: 'Takwimu ya kushiriki', plain: 'Figure to share' },
   missingFigure: { en: 'A public figure is unavailable.', sw: 'Takwimu ya umma haipatikani.', plain: 'There is no published figure to share.' },
   missingSource: { en: 'The source and reporting period are incomplete.', sw: 'Taarifa za chanzo na kipindi cha ripoti hazijakamilika.', plain: 'The figure needs a source and reporting period.' },

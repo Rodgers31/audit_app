@@ -141,6 +141,8 @@ export interface AuditStatistics {
   by_severity: Record<string, number>;
   /** Eligible Kenyan COUNTY entities, ranked by critical findings across all periods. */
   top_flagged_counties: { county: string; critical_count: number }[];
+  /** All eligible Kenyan counties with positive critical counts, sorted by count then name. */
+  county_critical_ranking?: { entity_id: number; county: string; critical_count: number }[];
   report_title?: string;
   /** Latest covered period; totals span every fiscal_years_covered entry. */
   fiscal_year?: string | null;
@@ -358,12 +360,23 @@ export interface AuditTrendsData {
   opinion_per_year_reason: string | null;
 }
 
+export interface RecurringReportingScope {
+  kind: 'county_assembly' | 'county_executive' | 'county' | 'national' | 'unclassified';
+  years_appeared: number[];
+  sources: Array<{ document_id: number; title: string; publisher: string; page: number; url: string }>;
+  source_status: 'available' | 'partial' | 'unavailable';
+  more_sources: boolean;
+}
+
 export interface RecurringFindingItem {
   county_name: string;
   query_type: string;
   years_appeared: number[];
   total_amount: number;
   finding_ids: number[];
+  entity_id?: number | null;
+  entity_name?: string | null;
+  reporting_scopes?: RecurringReportingScope[];
 }
 
 export interface RecurringFindingsData {

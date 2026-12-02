@@ -24,6 +24,8 @@ import { toRawKES } from '@/lib/utils';
 import DataFreshnessBadge from '@/components/DataFreshnessBadge';
 import DataIntegrityBanner from '@/components/DataIntegrityBanner';
 import PageShell from '@/components/layout/PageShell';
+import ConstitutionLinks from '@/components/learn/constitution/ConstitutionLinks';
+import InfoSheet from '@/components/ui/InfoSheet';
 import { PageSkeleton } from '@/components/ui/Skeleton';
 import PDFExportButton from '@/components/PDFExportButton';
 import BudgetFlowHero, {
@@ -34,110 +36,44 @@ import BudgetSourceReconciliation, {
 } from '@/components/budget/BudgetSourceReconciliation';
 import CountyUtilizationStrip from '@/components/budget/CountyUtilizationStrip';
 import EconomicContextStrip from '@/components/budget/EconomicContextStrip';
-import ExecutionAuditLens from '@/components/budget/ExecutionAuditLens';
+import ExecutionAuditLens, { type ExecutionRow } from '@/components/budget/ExecutionAuditLens';
 import FiscalTrendStrip from '@/components/budget/FiscalTrendStrip';
 import FiscalYearPicker from '@/components/budget/FiscalYearPicker';
 import RevenueMix from '@/components/budget/RevenueMix';
+import { revenueRanking, type RevFy } from '@/components/budget/RevenueMix.data';
+import { historyPeriods } from '@/components/budget/fiscalHistory';
 import { useBudgetEnhanced, useBudgetOverview } from '@/lib/react-query';
 import { useFiscalSummary } from '@/lib/react-query/useFiscal';
-import { motion } from 'framer-motion';
-import { AlertTriangle, ExternalLink, Info, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLang } from '@/lib/i18n/LangProvider';
+import { AlertTriangle, ExternalLink, Info } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { DATA_SOURCES } from './dataSources';
 
-/* ═══════════════════════════════════════════════════════
-   Data sources panel (explanation modal)
-
-   DATA_SOURCES moved to ./dataSources so the standing credits can be pinned
-   by a test on their own — the page's provider tree needs Supabase at import
-   time, which put the only claims on this page beyond reach of one.
-   ═══════════════════════════════════════════════════════ */
-
-function DataSourcesModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const overlayRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [open, onClose]);
-
-  useEffect(() => {
-    if (open) document.body.style.overflow = 'hidden';
-    else document.body.style.overflow = '';
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [open]);
-
-  if (!open) return null;
+function BudgetSources() {
+  const { t } = useLang();
 
   return (
-    <div
-      ref={overlayRef}
-      className='fixed inset-0 z-[200] flex items-center justify-center p-4'
-      onClick={(e) => {
-        if (e.target === overlayRef.current) onClose();
-      }}>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className='absolute inset-0 bg-black/40 backdrop-blur-sm'
-      />
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 12 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ type: 'spring', duration: 0.4 }}
-        className='relative z-10 w-full max-w-lg max-h-[80vh] overflow-y-auto rounded-2xl bg-white dark:bg-surface-base shadow-2xl border border-gray-100 dark:border-neutral-border'>
-        <div className='sticky top-0 z-10 flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-neutral-border bg-white/95 backdrop-blur-sm rounded-t-2xl'>
-          <div>
-            <h3 className='text-lg font-bold text-gray-900 dark:text-neutral-text'>Data Sources</h3>
-            <p className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
-              Official resources used on this page
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className='p-1.5 rounded-lg hover:bg-gray-100 dark:bg-surface-elevated transition-colors text-gray-400 dark:text-neutral-muted/80 hover:text-gray-600 dark:text-neutral-muted'
-            aria-label='Close'>
-            <X size={18} />
-          </button>
-        </div>
-        <div className='px-6 py-4 space-y-5'>
-          {DATA_SOURCES.map((src) => (
-            <div key={src.section} className='group'>
-              <h4 className='text-sm font-semibold text-gray-800 dark:text-neutral-text mb-1'>{src.section}</h4>
-              <p className='text-xs text-gray-500 dark:text-neutral-muted/80 leading-relaxed mb-1.5'>
-                {src.description}
-              </p>
-              {src.methodology && (
-                <p className='text-[11px] text-gray-400 dark:text-neutral-muted/80 italic mb-1.5'>
-                  Methodology: {src.methodology}
-                </p>
-              )}
-              <div className='flex items-center gap-2 text-xs'>
-                <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gov-forest/10 text-gov-forest dark:text-emerald-100 font-medium'>
-                  {src.authority}
-                </span>
-                <a
-                  href={src.url}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  className='inline-flex items-center gap-1 text-gov-forest dark:text-emerald-100 hover:underline'>
-                  {src.urlLabel}
-                  <ExternalLink size={11} />
-                </a>
-              </div>
-              <div className='mt-3 border-b border-gray-100 dark:border-neutral-border group-last:border-0' />
-            </div>
-          ))}
-        </div>
-      </motion.div>
-    </div>
+    <InfoSheet title={t('shell.footer_sources')} trigger={props => (
+      <button {...props} type='button' className='audit-control gap-2 text-sm'>
+        <Info size={16} aria-hidden='true' />
+        {t('shell.footer_sources')}
+      </button>
+    )}>
+      <ul role='list' className='divide-y divide-neutral-border text-sm leading-relaxed' lang='en'>
+        {DATA_SOURCES.map(source => (
+          <li key={source.section} className='space-y-2 py-3 first:pt-0'>
+            <h3 className='text-base font-semibold'>{source.section}</h3>
+            <p className='font-semibold text-neutral-muted'>{source.authority}</p>
+            <p>{source.description}</p>
+            {source.methodology && <p>{source.methodology}</p>}
+            <a href={source.url} target='_blank' rel='noopener noreferrer' className='audit-receipt break-words'>
+              {source.urlLabel}
+              <ExternalLink size={14} aria-hidden='true' className='shrink-0' />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </InfoSheet>
   );
 }
 
@@ -149,6 +85,7 @@ function DataSourcesModal({ open, onClose }: { open: boolean; onClose: () => voi
 const fyKeyOf = (v?: string | null) => (v ?? '').replace(/\D/g, '').slice(0, 6);
 
 export default function BudgetSpendingPage() {
+  const { t } = useLang();
   const {
     data: overview,
     isLoading: loadingOverview,
@@ -163,8 +100,6 @@ export default function BudgetSpendingPage() {
   } = useFiscalSummary();
   const { data: enhanced } = useBudgetEnhanced();
 
-  const [sourcesOpen, setSourcesOpen] = useState(false);
-  const closeSourcesModal = useCallback(() => setSourcesOpen(false), []);
 
   const isLoading = loadingOverview || loadingFiscal;
   const isError = errorOverview || errorFiscal;
@@ -331,8 +266,8 @@ export default function BudgetSpendingPage() {
 
   const countyUtil = overview?.county_utilization ?? {};
   const hasCountyUtilization = Boolean(countyUtil.top_5?.length || countyUtil.bottom_5?.length);
-  const executionBySector = enhanced?.execution_by_sector ?? [];
-  const revenueBySource = enhanced?.revenue_by_source ?? [];
+  const executionBySector: ExecutionRow[] = enhanced?.execution_by_sector ?? [];
+  const revenueBySource: RevFy[] = enhanced?.revenue_by_source ?? [];
   const economicContext = enhanced?.economic_context ?? null;
 
   const meta: BudgetMeta | undefined = (overview as any)?._meta;
@@ -369,12 +304,33 @@ export default function BudgetSpendingPage() {
     );
   }
 
+  const showHistory = historyPeriods(fiscalHistoryRaw).length > 1;
+  const showRevenue = revenueRanking(revenueBySource) != null;
+  const showSectorExecution = viewingExecutionFY && executionBySector.some(row => row.allocated > 0);
+  const showCountyUtilization = viewingCurrentFY && hasCountyUtilization;
+  const showExecution = showSectorExecution || showCountyUtilization;
+  const sections = [
+    { id: 'budget-flow', label: t('budget.sections.flow'), hint: t('budget.sections.flow_hint'), visible: !!selectedFiscal },
+    { id: 'budget-history', label: t('budget.history.title'), hint: t('budget.sections.history_hint'), visible: showHistory },
+    { id: 'budget-revenue', label: t('budget.sections.revenue'), hint: t('budget.sections.revenue_hint'), visible: showRevenue },
+    {
+      id: 'budget-execution', label: t('budget.sections.execution'), visible: showExecution,
+      hint: t(showCountyUtilization
+        ? (showSectorExecution ? 'budget.sections.execution_both' : 'budget.sections.execution_counties')
+        : 'budget.sections.execution_sectors'),
+    },
+    { id: 'budget-economy', label: t('budget.context.title'), hint: t('budget.sections.context_hint'), visible: !!economicContext },
+    { id: 'budget-sources', label: t('shell.footer_sources'), hint: t('budget.sections.sources_hint'), visible: true },
+  ].filter(({ visible }) => visible);
+
   return (
     <PageShell
       title="Kenya's Budget & Spending"
-      subtitle='How public funds are raised, allocated, and spent — with the audit lens on what actually reached citizens.'>
+      subtitle='How public funds are raised, allocated, and spent — with the audit lens on what actually reached citizens.'
+      sections={sections.length > 1 ? sections : undefined}>
       {/* Freshness + toolbar */}
       <DataFreshnessBadge sources='COB/Treasury' variant='banner' />
+      <ConstitutionLinks articles={[201]} />
 
       {!overview && !fiscal && (
         <DataIntegrityBanner
@@ -383,17 +339,9 @@ export default function BudgetSpendingPage() {
         />
       )}
 
-      <DataSourcesModal open={sourcesOpen} onClose={closeSourcesModal} />
-
       <div className='flex justify-end items-center gap-2 -mb-2'>
         <PDFExportButton compact documentTitle='Kenya Budget & Spending Report' />
-        <button
-          onClick={() => setSourcesOpen(true)}
-          className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-400 dark:text-neutral-muted/80 hover:text-gov-forest dark:text-emerald-100 hover:bg-gov-forest/5 rounded-lg transition-colors'
-          title='View data sources'>
-          <Info size={14} />
-          <span>Sources</span>
-        </button>
+        <BudgetSources />
       </div>
 
       {/* ─── Fiscal-year picker ─── */}
@@ -403,33 +351,31 @@ export default function BudgetSpendingPage() {
         onSelect={setSelectedFY}
       />
 
-      {/* ─── 1. Hero flow ─── */}
-      <BudgetFlowHero data={selectedFiscal} />
+      {selectedFiscal && <div id='budget-flow' className='min-w-0'><BudgetFlowHero data={selectedFiscal} /></div>}
 
-      {/* ─── 2. Multi-year trend strip ─── */}
-      <FiscalTrendStrip history={fiscalHistoryRaw} />
+      {showHistory && <div id='budget-history' className='min-w-0'><FiscalTrendStrip history={fiscalHistoryRaw} /></div>}
 
-      {/* ─── 3. Where revenue comes from ─── */}
-      <RevenueMix revenueBySource={revenueBySource as any} />
+      {showRevenue && <div id='budget-revenue' className='min-w-0'><RevenueMix revenueBySource={revenueBySource} /></div>}
 
-      {/* ─── 4. The audit lens: execution by sector ─── */}
-      {viewingExecutionFY && (
-        <ExecutionAuditLens
-          rows={executionBySector as any}
-          fiscalYear={executionFY ?? undefined}
-          source={(enhanced as any)?.execution_source ?? null}
-          coverage={(enhanced as any)?.execution_coverage ?? null}
-          excludes={(enhanced as any)?.execution_excludes ?? null}
-        />
-      )}
-
-      {/* ─── 5. County best/worst absorbers ─── */}
-      {viewingCurrentFY && (
-        <CountyUtilizationStrip
-          top={countyUtil?.top_5 ?? []}
-          bottom={countyUtil?.bottom_5 ?? []}
-          average={countyUtil?.average}
-        />
+      {showExecution && (
+        <div id='budget-execution' className='min-w-0 space-y-6'>
+          {showSectorExecution && (
+            <ExecutionAuditLens
+              rows={executionBySector}
+              fiscalYear={executionFY ?? undefined}
+              source={(enhanced as any)?.execution_source ?? null}
+              coverage={(enhanced as any)?.execution_coverage ?? null}
+              excludes={(enhanced as any)?.execution_excludes ?? null}
+            />
+          )}
+          {showCountyUtilization && (
+            <CountyUtilizationStrip
+              top={countyUtil?.top_5 ?? []}
+              bottom={countyUtil?.bottom_5 ?? []}
+              average={countyUtil?.average}
+            />
+          )}
+        </div>
       )}
 
       {/* Help readers find a year with both qualified breakdowns. */}
@@ -479,15 +425,11 @@ export default function BudgetSpendingPage() {
         </div>
       )}
 
-      {/* ─── 6. Economic context ─── */}
-      <EconomicContextStrip ctx={economicContext} />
+      {economicContext && <div id='budget-economy' className='min-w-0'><EconomicContextStrip ctx={economicContext} /></div>}
 
-      {/* ─── 7. Sources & reconciliation ─── */}
-      <BudgetSourceReconciliation
-        meta={meta}
-        lastUpdated={overview?.last_updated}
-        fiscalPeriod={fiscalPeriod}
-      />
+      <div id='budget-sources' className='min-w-0'>
+        <BudgetSourceReconciliation meta={meta} lastUpdated={overview?.last_updated} fiscalPeriod={fiscalPeriod} />
+      </div>
 
       {/* Attribution footer */}
       <p className='pt-2 text-center text-xs text-neutral-muted'>

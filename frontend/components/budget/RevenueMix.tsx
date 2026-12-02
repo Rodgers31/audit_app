@@ -2,6 +2,7 @@
 
 import ChartReadout from '@/components/charts/ChartReadout';
 import { useLang } from '@/lib/i18n/LangProvider';
+import { shareQualifiedFigure } from '@/lib/sharing/shareQualifiedFigure';
 import { useEffect, useId, useRef, useState } from 'react';
 import { compactRevenue, hasAmount, isTotal, revenuePublisher, revenueRanking, withheldResidual, type RevFy, type RevSource } from './RevenueMix.data';
 import RevenueSourceSheet from './RevenueSourceSheet';
@@ -88,12 +89,23 @@ export default function RevenueMix({ revenueBySource }: { revenueBySource: RevFy
   const kra = ranked.length > 0 && ranked.every(row => row.basis === 'published' && revenuePublisher(row) === 'KRA');
   const period = t(kra ? 'budget.revenue.kra_period' : 'budget.revenue.period').replace('{year}', latest.fiscal_year);
   const missing = latest.sources.filter(row => !isTotal(row) && !withheldResidual(row) && !hasAmount(row)).map(label);
+  const sharing = ranked.map(row => ({
+    id: row.revenue_type,
+    figure: row.basis === 'published' && latest.start != null && !row.source_absent_reason &&
+      ranked.filter(candidate => candidate.revenue_type === row.revenue_type).length === 1
+      ? shareQualifiedFigure(row.qualifications?.amount_billion_kes, {
+        measure: 'amount_billion_kes', entity_id: null, geography: 'KEN', period: latest.fiscal_year,
+        unit: 'billion_KES', basis: 'actual', dimensions: { revenue_type: row.revenue_type, category: row.category ?? null },
+      }, { metric: `Kenya · ${label(row)}`, value: exact(row.amount) }, lang)
+      : null,
+  }));
 
   return (
     <section aria-labelledby={headingId} className='min-w-0 space-y-2'>
       <h2 id={headingId} className='font-display text-2xl font-bold sm:text-3xl'>{t('budget.revenue.title')}</h2>
       <ChartReadout takeaway={`${period} ${yearTakeaway}`} activeId={preview ?? selected}
-        columns={[t('budget.revenue.tax_head'), t('budget.revenue.amount_growth')]} data={rowData}>
+        columns={[t('budget.revenue.tax_head'), t('budget.revenue.amount_growth')]} data={rowData}
+        sharing={{ label: t('budget.revenue.title'), observations: sharing }}>
         {missing.length > 0 && <p className='text-sm text-neutral-muted'>
           {t('budget.revenue.missing_heads').replace('{heads}', () => new Intl.ListFormat(locale).format(missing))}
         </p>}

@@ -39,7 +39,7 @@ import Link from 'next/link';
 import SmartBackLink from '@/lib/navigation/SmartBackLink';
 import { useReconcileInitialQuery } from '@/lib/navigation/useReconcileInitialQuery';
 import { useParams, useSearchParams } from 'next/navigation';
-import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { fmtKES, fmtLabel, fmtPop, hasIngestedAudit, pct, Tab } from './shared';
 import TabSkeleton from './tabs/TabSkeleton';
 import TabErrorBoundary from './tabs/TabErrorBoundary';
@@ -75,6 +75,13 @@ const AccountabilityTab = dynamic(() => import('./tabs/AccountabilityTab'), {
 });
 // Projects remain withdrawn after the source review in #230.
 const TABS: readonly Tab[] = ['overview', 'money', 'budget', 'audit', 'accountability'];
+const desktopRailQuery = '(min-width: 900px)';
+
+function subscribeToDesktopRail(notify: () => void) {
+  const query = window.matchMedia(desktopRailQuery);
+  query.addEventListener('change', notify);
+  return () => query.removeEventListener('change', notify);
+}
 
 /** Tiny inline SVG sparkline — renders a trend without pulling in a chart lib.
  * Used under the HEALTH and AUDIT badges to show whether a county is trending
@@ -170,7 +177,7 @@ function GradeBadge({
       data-grade={grade ?? 'unavailable'}>
       <div>
         {grade != null && (
-          <span className={styles.gradeLetter}>
+          <span className={`${styles.gradeLetter} ${tabStyles.headerGradeLetter}`}>
             {grade}
           </span>
         )}
@@ -270,7 +277,7 @@ function HealthScoreModal({
 
   return (
     <div
-      className='fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'
+      className='fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50'
       onClick={onClose}>
       <motion.div
         ref={modalRef}
@@ -284,7 +291,7 @@ function HealthScoreModal({
         onClick={(e) => e.stopPropagation()}
         className='bg-white dark:bg-surface-base rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto'>
         {/* Header */}
-        <div className='bg-gradient-to-r from-gov-dark to-gov-forest px-6 py-5 rounded-t-2xl flex items-center justify-between'>
+        <div className='bg-gov-dark px-6 py-5 rounded-t flex items-center justify-between'>
           <div>
             <h2 id='county-health-modal-title' className='text-lg font-bold text-white'>{t('county.healthmodal.title')}</h2>
             <p className='text-sm text-white/70 mt-0.5'>
@@ -555,7 +562,7 @@ function SourcesFooter() {
 
   return (
     <div className={styles.sourceLinks}>
-      <span className='text-[11px] text-gray-400 dark:text-neutral-muted/80 uppercase tracking-wider font-semibold'>
+      <span className='text-xs text-gray-400 dark:text-neutral-muted/80 uppercase tracking-wider font-semibold'>
         {t('county.sources.prefix')}
       </span>
       {sources.map((s) => (
@@ -564,7 +571,7 @@ function SourcesFooter() {
           href={s.url}
           target='_blank'
           rel='noopener noreferrer'
-          className='inline-flex items-center gap-1 text-[11px] text-gov-forest dark:text-emerald-100 hover:underline'>
+          className='inline-flex min-w-11 items-center gap-1 text-xs text-gov-forest hover:underline dark:text-emerald-100'>
           {t(s.labelKey)}
           <ExternalLink size={9} />
         </a>
@@ -610,21 +617,31 @@ export default function CountyDetailClient() {
   const urlTab: Tab = TABS.find((id) => id === requestedTab) ?? 'overview';
   const [tab, setTab] = useState<Tab>(urlTab);
   const [focusedTab, setFocusedTab] = useState<Tab | null>(null);
+  const hasDesktopRail = useSyncExternalStore(
+    subscribeToDesktopRail,
+    () => window.matchMedia(desktopRailQuery).matches,
+    () => false
+  );
   const tabsId = useId();
-  const tabAnchorRef = useRef<HTMLDivElement>(null);
+  const compactAnchorRef = useRef<HTMLDivElement>(null);
+  const desktopAnchorRef = useRef<HTMLDivElement>(null);
+  const railRef = useRef<HTMLDivElement>(null);
   const tabListRef = useRef<HTMLDivElement>(null);
   const tabButtons = useRef<Partial<Record<Tab, HTMLButtonElement>>>({});
   useEffect(() => setTab(urlTab), [urlTab]);
 
   const revealTab = useCallback((id: Tab) => {
-    const list = tabListRef.current;
+    const scroller = hasDesktopRail ? railRef.current : tabListRef.current;
     const button = tabButtons.current[id];
-    if (!list || !button) return;
-    const strip = list.getBoundingClientRect();
+    if (!scroller || !button) return;
+    const bounds = scroller.getBoundingClientRect();
     const target = button.getBoundingClientRect();
-    if (target.left < strip.left) list.scrollLeft += target.left - strip.left;
-    else if (target.right > strip.right) list.scrollLeft += target.right - strip.right;
-  }, []);
+    if (hasDesktopRail) {
+      if (target.top < bounds.top) scroller.scrollTop += target.top - bounds.top;
+      else if (target.bottom > bounds.bottom) scroller.scrollTop += target.bottom - bounds.bottom;
+    } else if (target.left < bounds.left) scroller.scrollLeft += target.left - bounds.left;
+    else if (target.right > bounds.right) scroller.scrollLeft += target.right - bounds.right;
+  }, [hasDesktopRail]);
   const hasCounty = Boolean(data && !isLoading && !error);
   const viewedCountyName = hasCounty ? data?.name : undefined;
   useEffect(() => {
@@ -638,10 +655,10 @@ export default function CountyDetailClient() {
   function moveTabFocus(event: React.KeyboardEvent<HTMLButtonElement>, index: number) {
     let next: number;
     switch (event.key) {
-      case 'ArrowLeft':
+      case hasDesktopRail ? 'ArrowUp' : 'ArrowLeft':
         next = (index + TABS.length - 1) % TABS.length;
         break;
-      case 'ArrowRight':
+      case hasDesktopRail ? 'ArrowDown' : 'ArrowRight':
         next = (index + 1) % TABS.length;
         break;
       case 'Home':
@@ -679,13 +696,14 @@ export default function CountyDetailClient() {
       }
       window.history.replaceState(null, '', `${current.pathname}${current.search}${current.hash}`);
 
-      // The strip is already visible when sticky. Its in-flow anchor still
-      // marks the start of the newly selected report.
+      // The sticky navigation can already be visible when the reader is
+      // far down the page. Scroll to the start of the newly selected report.
       requestAnimationFrame(() => {
-        tabAnchorRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+        const anchor = hasDesktopRail ? desktopAnchorRef.current : compactAnchorRef.current;
+        anchor?.scrollIntoView({ block: 'start', behavior: 'instant' });
       });
     },
-    []
+    [hasDesktopRail]
   );
 
   /* Loading */
@@ -768,177 +786,189 @@ export default function CountyDetailClient() {
               </SmartBackLink>
             )}
           </nav>
-          <header className={styles.detailHeader}>
-            <div className={styles.detailIdentity}>
-              <div>
-                <p className={styles.eyebrow}>{t('county.hero.eyebrow')}</p>
-                <h1>
-                  {data.name} {t('county.page.name_suffix')}
-                </h1>
-                <p className={styles.detailDescription}>{t('county.page.subtitle')}</p>
-                <p className={styles.detailDescription}>
+          <div className={tabStyles.layout}>
+            <div ref={desktopAnchorRef} className={`${tabStyles.anchor} ${tabStyles.desktopAnchor}`} aria-hidden='true' />
+            <div ref={railRef} className={tabStyles.rail}>
+              <header className={`${styles.detailHeader} ${tabStyles.header}`}>
+                <div className={`${styles.detailIdentity} ${tabStyles.headerIdentity}`}>
+                  <div>
+                    <p className={`${styles.eyebrow} ${tabStyles.headerContext}`}>{t('county.hero.eyebrow')}</p>
+                    <h1>
+                      {data.name} {t('county.page.name_suffix')}
+                    </h1>
+                    <p className={`${styles.detailDescription} ${tabStyles.headerContext}`}>{t('county.page.subtitle')}</p>
+                    <p className={styles.detailDescription}>
+                      {[
+                        data.demographics.population != null
+                          ? `${fmtPop(data.demographics.population)} ${t('county.hero.residents')}`
+                          : null,
+                        data.economic_profile.economic_base
+                          ? `${fmtLabel(data.economic_profile.economic_base)} ${t('county.hero.economy_suffix')}`
+                          : null,
+                        data.governor ? `${t('county.hero.governor_short')} ${data.governor}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                    <p className={styles.detailYear} aria-hidden={!data.budget.fiscal_year || undefined}>
+                      {data.budget.fiscal_year && (
+                        <>
+                          <Clock size={13} aria-hidden='true' />
+                          {t('county.hero.fy_badge')} {data.budget.fiscal_year}
+                        </>
+                      )}
+                    </p>
+                  </div>
+                  <div className={`${styles.detailActions} ${tabStyles.headerActions}`}>
+                    <WatchButton
+                      itemType='county'
+                      itemId={countyId}
+                      label={`${data.name} ${t('county.page.name_suffix')}`}
+                    />
+                    <PDFExportButton
+                      compact
+                      documentTitle={`${data.name} ${t('county.pdf.report_suffix')}`}
+                    />
+                    <div className={styles.detailGrades}>
+                      <GradeBadge
+                        scale='health'
+                        grade={data.financial_summary.grade}
+                        score={data.financial_summary.health_score}
+                        label={t('county.grade.health')}
+                        title={t('county.grade.health_tooltip')}
+                        onClick={() => setShowHealthModal(true)}
+                        sparklineValues={data.health_history?.map((h) => h.score)}
+                      />
+                      <GradeBadge
+                        scale='audit'
+                        grade={acctData?.accountability_grade ?? null}
+                        score={
+                          typeof acctData?.accountability_score === 'number'
+                            ? acctData.accountability_score
+                            : null
+                        }
+                        label={t('county.grade.audit')}
+                        title={t('county.grade.audit_tooltip')}
+                        onClick={() => {
+                          handleTabChange('accountability');
+                          tabButtons.current.accountability?.focus({ preventScroll: true });
+                        }}
+                        sparklineValues={acctData?.audit_severity_history?.map((h) => h.score)}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className={`${styles.detailMetrics} ${tabStyles.headerMetrics}`}>
                   {[
-                    data.demographics.population != null
-                      ? `${fmtPop(data.demographics.population)} ${t('county.hero.residents')}`
-                      : null,
-                    data.economic_profile.economic_base
-                      ? `${fmtLabel(data.economic_profile.economic_base)} ${t('county.hero.economy_suffix')}`
-                      : null,
-                    data.governor ? `${t('county.hero.governor_short')} ${data.governor}` : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </p>
-                <p className={styles.detailYear} aria-hidden={!data.budget.fiscal_year || undefined}>
+                    {
+                      label: t('county.hero.kpi.budget'),
+                      value: fmtKES(data.budget.total_allocated),
+                      tone: 'neutral',
+                    },
+                    {
+                      label: t('county.hero.kpi.execution'),
+                      value: pct(data.budget.utilization_rate),
+                      tone:
+                        data.budget.utilization_rate == null
+                          ? 'neutral'
+                          : data.budget.utilization_rate >= 70
+                            ? 'good'
+                            : data.budget.utilization_rate >= 40
+                              ? 'fair'
+                              : 'low',
+                    },
+                    {
+                      label: t('county.hero.kpi.total_debt'),
+                      value: fmtKES(data.debt.total_debt),
+                      tone: 'neutral',
+                    },
+                    {
+                      label: t('county.hero.kpi.pending_bills'),
+                      value: fmtKES(data.debt.pending_bills),
+                      tone: 'neutral',
+                    },
+                    {
+                      label: t('county.hero.kpi.audit_issues'),
+                      value: hasIngestedAudit(data.audit) ? String(data.audit.findings_count) : '—',
+                      tone: data.audit.findings_count > 0 ? 'low' : 'neutral',
+                    },
+                  ].map((kpi) => (
+                    <div key={kpi.label}>
+                      <strong data-tone={kpi.tone}>{kpi.value}</strong>
+                      <p>{kpi.label}</p>
+                    </div>
+                  ))}
+                </div>
+              </header>
+              <div ref={compactAnchorRef} className={`${tabStyles.anchor} ${tabStyles.compactAnchor}`} aria-hidden='true' />
+              <div className={tabStyles.sticky}>
+                <div className={tabStyles.identity}>
+                  <span>{data.name} {t('county.page.name_suffix')}</span>
                   {data.budget.fiscal_year && (
-                    <>
-                      <Clock size={13} aria-hidden='true' />
-                      {t('county.hero.fy_badge')} {data.budget.fiscal_year}
-                    </>
+                    <span className={tabStyles.period}>
+                      FY{data.budget.fiscal_year.replace(/^FY\s*/i, '')}
+                    </span>
                   )}
-                </p>
-              </div>
-              <div className={styles.detailActions}>
-                <WatchButton
-                  itemType='county'
-                  itemId={countyId}
-                  label={`${data.name} ${t('county.page.name_suffix')}`}
-                />
-                <PDFExportButton
-                  compact
-                  documentTitle={`${data.name} ${t('county.pdf.report_suffix')}`}
-                />
-                <div className={styles.detailGrades}>
-                  <GradeBadge
-                    scale='health'
-                    grade={data.financial_summary.grade}
-                    score={data.financial_summary.health_score}
-                    label={t('county.grade.health')}
-                    title={t('county.grade.health_tooltip')}
-                    onClick={() => setShowHealthModal(true)}
-                    sparklineValues={data.health_history?.map((h) => h.score)}
-                  />
-                  <GradeBadge
-                    scale='audit'
-                    grade={acctData?.accountability_grade ?? null}
-                    score={
-                      typeof acctData?.accountability_score === 'number'
-                        ? acctData.accountability_score
-                        : null
-                    }
-                    label={t('county.grade.audit')}
-                    title={t('county.grade.audit_tooltip')}
-                    onClick={() => {
-                      handleTabChange('accountability');
-                      tabButtons.current.accountability?.focus({ preventScroll: true });
-                    }}
-                    sparklineValues={acctData?.audit_severity_history?.map((h) => h.score)}
-                  />
+                </div>
+                <div
+                  ref={tabListRef}
+                  role='tablist'
+                  aria-orientation={hasDesktopRail ? 'vertical' : 'horizontal'}
+                  aria-label={t('county.sections.label')}
+                  className={tabStyles.list}
+                  onBlur={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget)) setFocusedTab(null);
+                  }}>
+                  {TABS.map((id, index) => (
+                    <button
+                      key={id}
+                      ref={(button) => { tabButtons.current[id] = button ?? undefined; }}
+                      id={`${tabsId}-${id}-tab`}
+                      type='button'
+                      role='tab'
+                      aria-selected={tab === id}
+                      aria-controls={`${tabsId}-${id}-panel`}
+                      tabIndex={(focusedTab ?? tab) === id ? 0 : -1}
+                      onFocus={() => {
+                        setFocusedTab(id);
+                        if (hasDesktopRail) {
+                          tabButtons.current[id]?.scrollIntoView({
+                            block: 'nearest', inline: 'nearest', behavior: 'instant',
+                          });
+                        } else {
+                          revealTab(id);
+                        }
+                      }}
+                      onKeyDown={(event) => moveTabFocus(event, index)}
+                      onClick={() => handleTabChange(id)}>
+                      {COUNTY_TAB_LABELS[id][lang]}
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>
-            <div className={styles.detailMetrics}>
-              {[
-                {
-                  label: t('county.hero.kpi.budget'),
-                  value: fmtKES(data.budget.total_allocated),
-                  tone: 'neutral',
-                },
-                {
-                  label: t('county.hero.kpi.execution'),
-                  value: pct(data.budget.utilization_rate),
-                  tone:
-                    data.budget.utilization_rate == null
-                      ? 'neutral'
-                      : data.budget.utilization_rate >= 70
-                        ? 'good'
-                        : data.budget.utilization_rate >= 40
-                          ? 'fair'
-                          : 'low',
-                },
-                {
-                  label: t('county.hero.kpi.total_debt'),
-                  value: fmtKES(data.debt.total_debt),
-                  tone: 'neutral',
-                },
-                {
-                  label: t('county.hero.kpi.pending_bills'),
-                  value: fmtKES(data.debt.pending_bills),
-                  tone: 'neutral',
-                },
-                {
-                  label: t('county.hero.kpi.audit_issues'),
-                  value: hasIngestedAudit(data.audit) ? String(data.audit.findings_count) : '—',
-                  tone: data.audit.findings_count > 0 ? 'low' : 'neutral',
-                },
-              ].map((kpi) => (
-                <div key={kpi.label}>
-                  <strong data-tone={kpi.tone}>{kpi.value}</strong>
-                  <p>{kpi.label}</p>
-                </div>
-              ))}
-            </div>
-          </header>
-          <div ref={tabAnchorRef} className={tabStyles.anchor} aria-hidden='true' />
-          <div className={tabStyles.sticky}>
-            <div className={tabStyles.identity}>
-              <span>{data.name} {t('county.page.name_suffix')}</span>
-              {data.budget.fiscal_year && (
-                <span className={tabStyles.period}>
-                  FY{data.budget.fiscal_year.replace(/^FY\s*/i, '')}
-                </span>
-              )}
-            </div>
-            <div
-              ref={tabListRef}
-              role='tablist'
-              aria-label={t('county.sections.label')}
-              className={tabStyles.list}
-              onBlur={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget)) setFocusedTab(null);
-              }}>
-              {TABS.map((id, index) => (
-                <button
-                  key={id}
-                  ref={(button) => { tabButtons.current[id] = button ?? undefined; }}
-                  id={`${tabsId}-${id}-tab`}
-                  type='button'
-                  role='tab'
-                  aria-selected={tab === id}
-                  aria-controls={`${tabsId}-${id}-panel`}
-                  tabIndex={(focusedTab ?? tab) === id ? 0 : -1}
-                  onFocus={() => {
-                    setFocusedTab(id);
-                    revealTab(id);
-                  }}
-                  onKeyDown={(event) => moveTabFocus(event, index)}
-                  onClick={() => handleTabChange(id)}>
-                  {COUNTY_TAB_LABELS[id][lang]}
-                </button>
-              ))}
-            </div>
+            {TABS.map((id) => (
+              <div
+                key={id}
+                id={`${tabsId}-${id}-panel`}
+                role='tabpanel'
+                aria-labelledby={`${tabsId}-${id}-tab`}
+                hidden={tab !== id}
+                tabIndex={tab === id ? 0 : undefined}
+                className={`${styles.reportBody} ${tabStyles.panel}`}>
+                {tab === id && (
+                  <TabErrorBoundary key={`${countyId}:${tab}`} tab={tab}>
+                    {tab === 'overview' ? <OverviewTab data={data} onOpenTab={(next) => {
+                      handleTabChange(next);
+                      tabButtons.current[next]?.focus({ preventScroll: true });
+                    }} /> : tab === 'money'
+                      ? <MoneyFlowTab data={data} onOpenAudit={() => handleTabChange('audit')} />
+                      : <TabContent data={data} />}
+                  </TabErrorBoundary>
+                )}
+              </div>
+            ))}
           </div>
-          {TABS.map((id) => (
-            <div
-              key={id}
-              id={`${tabsId}-${id}-panel`}
-              role='tabpanel'
-              aria-labelledby={`${tabsId}-${id}-tab`}
-              hidden={tab !== id}
-              tabIndex={tab === id ? 0 : undefined}
-              className={styles.reportBody}>
-              {tab === id && (
-                <TabErrorBoundary key={`${countyId}:${tab}`} tab={tab}>
-                  {tab === 'overview' ? <OverviewTab data={data} onOpenTab={(next) => {
-                    handleTabChange(next);
-                    tabButtons.current[next]?.focus({ preventScroll: true });
-                  }} /> : tab === 'money'
-                    ? <MoneyFlowTab data={data} onOpenAudit={() => handleTabChange('audit')} />
-                    : <TabContent data={data} />}
-                </TabErrorBoundary>
-              )}
-            </div>
-          ))}
           <SourcesFooter />
         </div>
       </div>

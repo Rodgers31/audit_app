@@ -183,10 +183,11 @@ describe('G3 — an absent risk assessment is not a risk band', () => {
       isLoading: false,
     });
     render(<NationalDebtCard />);
-    expect(screen.queryByText(/Risk: High/)).toBeNull();
+    const card = within(screen.getByRole('region', { name: 'Kenya’s National Debt' }));
+    expect(card.queryByText(/Risk: High/)).toBeNull();
     // The card names the IMF elsewhere, correctly, as the basis of its GDP
     // ratio. What must not appear is a distress rating credited to anyone.
-    expect(screen.queryByText(/debt distress|classification|\bDSA\b/i)).toBeNull();
+    expect(card.queryByText(/debt distress|classification|\bDSA\b/i)).toBeNull();
   });
 
   it('renders the rating the IMF publishes, with its date', () => {

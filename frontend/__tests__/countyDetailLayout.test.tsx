@@ -26,28 +26,37 @@ jest.mock('@/components/PDFExportButton', () => function PDFExportButton() { ret
 
 beforeEach(() => { mockLoading = true; mockCounty = JSON.parse(JSON.stringify(MERU)); });
 
-it.each(['stream', 'client'])('%s loading keeps the same title predecessors as the loaded hero', (path) => {
+function expectCountyHeadingLayout(title: HTMLElement) {
+  const header = title.closest('header');
+  const layout = title.closest('.layout');
+  expect(layout?.previousElementSibling).toHaveClass('backLinks');
+  expect(header).toHaveClass('header');
+  expect(header?.parentElement).toHaveClass('rail');
+  expect(title.previousElementSibling).toHaveClass('headerContext');
+  expect(title.previousElementSibling).toHaveTextContent('County Government');
+  expect(layout?.querySelector('.panel')).toBeInTheDocument();
+}
+
+it.each(['stream', 'client'])('%s loading keeps the same responsive title layout as the loaded hero', (path) => {
   const pending = render(<LangProvider>{path === 'stream' ? <CountyDetailLoading /> : <CountyDetailClient />}</LangProvider>);
   const title = screen.getByRole('heading', { level: 1 });
-  // Both loading entry points previously omit the back-link row AND eyebrow,
-  // moving the title by 96.5px on the observed desktop navigation.
-  const pendingHeader = title.closest('header')!;
-  expect(pendingHeader.previousElementSibling).toHaveClass('backLinks');
-  expect(title.previousElementSibling).toHaveTextContent('County Government');
+  expect(title).toHaveTextContent('County Details');
+  expectCountyHeadingLayout(title);
   expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
-  expect(pendingHeader.querySelectorAll('.detailMetrics > div')).toHaveLength(5);
+  expect(title.closest('header')?.querySelectorAll('.detailMetrics > div')).toHaveLength(5);
   pending.unmount();
   mockLoading = false;
   render(<LangProvider><CountyDetailClient /></LangProvider>);
   const loadedTitle = screen.getByRole('heading', { level: 1 });
-  expect(loadedTitle.closest('header')!.previousElementSibling).toHaveClass('backLinks');
-  expect(loadedTitle.previousElementSibling).toHaveTextContent('County Government');
+  expect(loadedTitle).toHaveTextContent('Meru County');
+  expectCountyHeadingLayout(loadedTitle);
 });
 
 it('keeps the loading placeholders out of the accessible grade and financial record', () => {
   render(<LangProvider><CountyDetailLoading /></LangProvider>);
   expect(screen.queryByText(/KES|FY20/)).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /grade:|score.*out of/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('tab')).not.toBeInTheDocument();
 });
 
 it('retains an empty hidden year row when no fiscal period is sourced', () => {
