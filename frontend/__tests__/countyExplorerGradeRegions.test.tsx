@@ -10,6 +10,12 @@ function renderExplorer() {
     wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
   });
 }
+
+function openCountyContext() {
+  const summary = screen.getByText('County totals and sources', { exact: true });
+  fireEvent.click(summary);
+  expect(summary.parentElement).toHaveAttribute('open');
+}
 import type { County } from '@/types';
 import { financialHealthBand } from '@/lib/counties/financialHealth';
 import { getCountyRegion, normalizeCountyName } from '@/lib/counties/regions';
@@ -58,6 +64,7 @@ it('uses the same health bands for regional averages and the sidebar filter', ()
     county('Mombasa', null, '047'),
   ];
   renderExplorer();
+  openCountyContext();
   expect(screen.getByText('B (60.5)')).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
@@ -104,6 +111,7 @@ it('does not call an ungraded county a worst health performer', () => {
     county('Lamu', 76, '005'), county('Kwale', 45, '002'), county('Mombasa', null, '047'),
   ];
   renderExplorer();
+  openCountyContext();
   const needsAttention = screen.getByRole('heading', { name: 'Needs Attention' }).parentElement!;
   expect(needsAttention).toHaveTextContent('Kwale');
   expect(needsAttention).not.toHaveTextContent('Mombasa');
@@ -112,6 +120,7 @@ it('does not call an ungraded county a worst health performer', () => {
 it('shows an unavailable state when no county has a health score', () => {
   mockCounties = [county('Lamu', null, '005'), county('Mombasa', Number.NaN, '047')];
   renderExplorer();
+  openCountyContext();
   expect(screen.getByText('No financial-health grades are available for this selection.')).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: 'Needs Attention' })).not.toBeInTheDocument();
 });
@@ -119,6 +128,7 @@ it('shows an unavailable state when no county has a health score', () => {
 it('classifies the same rounded average health score the reader sees', () => {
   mockCounties = [county('Lamu', 84.9, '005'), county('Mombasa', 85, '047')];
   renderExplorer();
+  openCountyContext();
   expect(screen.getByText('A (85.0)')).toBeInTheDocument();
 });
 

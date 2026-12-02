@@ -945,12 +945,14 @@ function CountyInsightsPanel({ counties }: { counties: County[] }) {
           </span>
           <span className='tabular-nums'>{fmtKESorDash(stats.totalBudget.total)}</span>
         </div>
-        <div className='flex items-center gap-1.5 text-xs text-gray-500 dark:text-neutral-muted/80'>
-          <span className='font-semibold text-gray-700 dark:text-neutral-muted'>
-            {t('counties.insights.debt')}:
-          </span>
-          <span className='tabular-nums text-red-600'>{fmtKESorDash(stats.totalDebt.total)}</span>
-        </div>
+        {stats.totalDebt.total !== null && (
+          <div className='flex items-center gap-1.5 text-xs text-gray-500 dark:text-neutral-muted/80'>
+            <span className='font-semibold text-gray-700 dark:text-neutral-muted'>
+              {t('counties.insights.debt')}:
+            </span>
+            <span className='tabular-nums'>{fmtKESorDash(stats.totalDebt.total)}</span>
+          </div>
+        )}
         <div className='flex items-center gap-1.5 text-xs text-gray-500 dark:text-neutral-muted/80'>
           <span className='font-semibold text-gray-700 dark:text-neutral-muted'>
             {t('counties.insights.avg_exec')}:
@@ -1075,12 +1077,7 @@ function InsightRow({
             <span className='text-xs text-gray-500 dark:text-neutral-muted/80'>
               {t('counties.insights.debt_short')}
             </span>
-            <span
-              className={`text-xs font-bold tabular-nums ${
-                ratio != null && ratio > 50
-                  ? 'text-red-600'
-                  : 'text-gray-600 dark:text-neutral-muted'
-              }`}>
+            <span className='text-xs font-semibold tabular-nums text-neutral-text'>
               {debtRatio != null ? `${debtRatio}%` : '—'}
             </span>
             <span className='text-xs text-gray-400 dark:text-neutral-muted/80 tabular-nums'>
@@ -1647,17 +1644,6 @@ function CountyRankingsTable({
                     <Link
                       href={`${base}${base.includes('?') ? '&' : '?'}tab=budget`}
                       className='flex items-center gap-1.5 text-sm text-gray-700 dark:text-neutral-muted tabular-nums hover:text-gov-forest dark:text-emerald-100 transition-colors'>
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
-                          debt == null
-                            ? 'bg-gray-300'
-                            : debt > 50e9
-                              ? 'bg-red-500'
-                              : debt > 15e9
-                                ? 'bg-amber-500'
-                                : 'bg-emerald-500'
-                        }`}
-                      />
                       {fmtKESorDash(debt)}
                     </Link>
                   </td>
@@ -2176,12 +2162,12 @@ export default function CountyExplorerPage() {
         </div>
         {!desktop && view === 'map' && renderCountyMap()}
         <ModelledDataNote budgetSource={filtered.map(c => c.budgetSource)} />
-        {!auditRecord && <CountyInsightsPanel counties={filtered} />}
         <details className='audit-panel px-4 py-2'>
           <summary className='min-h-11 cursor-pointer py-3 text-sm font-semibold'>
             {t('counties.spending.more_context')}
           </summary>
           <KPICards counties={counties} reportedRates={reportedRates} />
+          {!auditRecord && <CountyInsightsPanel counties={filtered} />}
           <ConstitutionLinks articles={[203, 217, 218, 219]} />
         </details>
         <DataFreshnessBadge sources={auditRecord ? 'OAG' : 'COB'} className={styles.sourceFooter} />
