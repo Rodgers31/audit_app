@@ -6,7 +6,7 @@ import type { TranslationKey } from '@/lib/i18n/messages';
 import type { Qualifications } from '@/lib/evidence/qualification';
 import type { PublicFigureShareInput } from '@/lib/sharing/figureShare';
 import { ChevronDown } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId, useState, type PointerEvent, type ReactNode } from 'react';
 
 export interface ChartEntry {
   year: string;
@@ -23,6 +23,7 @@ export interface ChartEntry {
 
 type PlotKey = 'total' | 'gdpRatio';
 type PlotRow = Pick<ChartEntry, 'year' | 'total' | 'gdpRatio' | 'domestic' | 'external' | 'stockMonth' | 'stockShare' | 'gdpYear'>;
+type PlotObservation = Pick<PlotRow, 'year' | 'total'> & Partial<Pick<PlotRow, 'gdpRatio'>>;
 type Format = (value: number) => string;
 
 function reportedAmount(row: ChartEntry, field: 'total' | 'external' | 'domestic') {
@@ -66,7 +67,7 @@ function scaleTicks(highest: number) {
   return Array.from({ length: Math.ceil(highest / step) + 1 }, (_, index) => index * step);
 }
 
-function plotSegments(rows: PlotRow[], key: PlotKey, ceiling: number) {
+function plotSegments(rows: PlotObservation[], key: PlotKey, ceiling: number) {
   const segments: Array<Array<{ x: number; y: number; index: number }>> = [];
   let segment: (typeof segments)[number] = [];
   for (const [index, row] of Array.from(rows.entries())) {
@@ -87,10 +88,13 @@ function yearX(index: number, length: number) {
   return length === 1 ? 50 : edges + (100 - 2 * edges) * index / (length - 1);
 }
 
-function TimelinePlot({ rows, metric, selected, select, title, empty, format, axisFormat, sharing }: {
-  rows: PlotRow[]; metric: PlotKey; selected: number; select: (year: string) => void;
+export function TimelinePlot({ rows, metric, selected, select, title, empty, format, axisFormat, sharing, dates, scrub = false, children }: {
+  rows: PlotObservation[]; metric: PlotKey; selected: number; select: (year: string) => void;
   title: TranslationKey; empty: TranslationKey; format: Format; axisFormat: Format;
   sharing?: readonly ShareableObservation[];
+  dates?: ReadonlyMap<string, string>;
+  scrub?: boolean;
+  children?: ReactNode;
 }) {
   const { t } = useLang();
   const heading = useId();
@@ -105,28 +109,35 @@ function TimelinePlot({ rows, metric, selected, select, title, empty, format, ax
   const yearMarks = Array.from({ length: markCount }, (_, index) =>
     Math.round(index * (rows.length - 1) / Math.max(1, markCount - 1)));
 
+  const dateLabel = (row: PlotObservation) => dates?.get(row.year) ?? row.year;
+  function selectPoint(event: PointerEvent<HTMLDivElement>) {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const fraction = ((event.clientX - bounds.left) / bounds.width * 100 - 5) / 90;
+    const next = Math.min(rows.length - 1, Math.max(0, Math.round(fraction * (rows.length - 1))));
+    select(rows[next].year);
+  }
+
   return (
-    <figure aria-labelledby={heading} className='min-w-0 space-y-2' data-home-debt-plot={metric}>
+    <figure aria-labelledby={heading} className='min-w-0 space-y-2' data-home-debt-plot={scrub ? undefined : metric}>
       <figcaption id={heading} className='font-display text-xl font-semibold text-neutral-text'>{t(title)}</figcaption>
       {available.length === 0 ? <p className='text-sm text-neutral-muted'>{t(empty)}</p> : <>
         <p className='text-sm text-neutral-muted'>
           {first === last
-            ? t('home.debt.chart_single').replace('{year}', last.year).replace('{value}', format(last[metric]!))
-            : t('home.debt.chart_range').replace('{first_year}', first.year).replace('{first_value}', format(first[metric]!))
-                .replace('{last_year}', last.year).replace('{last_value}', format(last[metric]!))}
+            ? t('home.debt.chart_single').replace('{year}', dateLabel(last)).replace('{value}', format(last[metric]!))
+            : t('home.debt.chart_range').replace('{first_year}', dateLabel(first)).replace('{first_value}', format(first[metric]!))
+                .replace('{last_year}', dateLabel(last)).replace('{last_value}', format(last[metric]!))}
         </p>
-        <div className='grid min-w-0 grid-cols-[4rem_minmax(0,1fr)] pb-2 pt-2' aria-hidden='true'>
+        {children}
+        <div className={`grid min-w-0 pb-2 pt-2 ${scrub ? 'grid-cols-[3rem_minmax(0,1fr)]' : 'grid-cols-[4rem_minmax(0,1fr)]'}`} aria-hidden='true'>
           <div className='relative text-right text-xs tabular-nums text-neutral-muted'>
             {ticks.map(tick => <span key={tick} className='absolute right-2 -translate-y-1/2'
               style={{ top: `${100 - 100 * tick / ceiling}%` }}>{axisFormat(tick)}</span>)}
           </div>
-          <div className={`relative cursor-crosshair border-x border-neutral-border ${metric === 'total' ? 'h-[clamp(8rem,30vw,14rem)]' : 'h-[clamp(6.5rem,22vw,10.5rem)]'}`}
-            data-debt-plot-target onPointerUp={event => {
-              const bounds = event.currentTarget.getBoundingClientRect();
-              const fraction = ((event.clientX - bounds.left) / bounds.width * 100 - 5) / 90;
-              const next = Math.min(rows.length - 1, Math.max(0, Math.round(fraction * (rows.length - 1))));
-              select(rows[next].year);
-            }}>
+          <div className={`relative cursor-crosshair border-x border-neutral-border ${scrub
+            ? 'h-[clamp(10rem,28vw,12.5rem)] touch-pan-y' : metric === 'total'
+            ? 'h-[clamp(8rem,30vw,14rem)]' : 'h-[clamp(6.5rem,22vw,10.5rem)]'}`}
+            data-debt-plot-target onPointerUp={selectPoint}
+            onPointerMove={scrub ? selectPoint : undefined}>
             <svg viewBox='0 0 100 100' preserveAspectRatio='none' className='pointer-events-none absolute inset-0 h-full w-full' focusable='false'>
               {ticks.map(tick => <line key={tick} x1={0} x2={100} y1={100 - 100 * tick / ceiling} y2={100 - 100 * tick / ceiling}
                 vectorEffect='non-scaling-stroke' stroke='rgb(var(--c-neutral-border))' />)}

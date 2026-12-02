@@ -37,7 +37,7 @@ function dateStamp(value: string | undefined) {
 }
 
 /** CBK's dated stock is separate from any sum over the loan register. */
-function timelineStock(row: DebtTimelineEntry | null | undefined) {
+export function timelineStock(row: DebtTimelineEntry | null | undefined) {
   const proof = row?.qualifications?.total;
   const identity = proof?.identity;
   const declaredUnit = row?.unit ?? 'billion_KES';

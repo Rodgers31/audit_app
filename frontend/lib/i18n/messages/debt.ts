@@ -479,4 +479,32 @@ export const DEBT_MESSAGES = {
     sw: "Idadi haipatikani",
     plain: "Count unavailable",
   },
+  'debt.stock.title': { en: 'Public debt over time', sw: 'Deni la umma kwa miaka', plain: 'How public debt changed' },
+  'debt.stock.empty': {
+    en: 'No dated, verified debt amounts are available.',
+    sw: 'Hakuna kiasi cha deni kilichothibitishwa chenye tarehe.',
+    plain: 'There are no checked debt amounts with dates.',
+  },
+  'debt.stock.coverage': {
+    en: 'Verified amounts are available for {count} of {total} years. Gaps show years without a verified amount.',
+    sw: 'Kiasi kilichothibitishwa kinapatikana kwa miaka {count} kati ya {total}. Mapengo yanaonyesha miaka isiyo na kiasi kilichothibitishwa.',
+    plain: 'We have checked debt amounts for {count} of {total} years. Gaps show years without a checked amount.',
+  },
+  'debt.stock.source_link': { en: 'Central Bank of Kenya source', sw: 'Chanzo cha Benki Kuu ya Kenya', plain: 'Central Bank of Kenya source' },
+  'debt.stock.date': { en: 'Reporting date', sw: 'Tarehe ya taarifa', plain: 'Reporting date' },
+  'debt.stock.rose': {
+    en: 'Debt rose {change} from {start} to {end}.',
+    sw: 'Deni liliongezeka kwa {change} kutoka {start} hadi {end}.',
+    plain: 'Debt rose {change} from {start} to {end}.',
+  },
+  'debt.stock.fell': {
+    en: 'Debt fell {change} from {start} to {end}.',
+    sw: 'Deni lilipungua kwa {change} kutoka {start} hadi {end}.',
+    plain: 'Debt fell {change} from {start} to {end}.',
+  },
+  'debt.stock.same': {
+    en: 'Debt was unchanged from {start} to {end}.',
+    sw: 'Deni halikubadilika kutoka {start} hadi {end}.',
+    plain: 'Debt stayed the same from {start} to {end}.',
+  },
 } as const satisfies Record<string, Translation>;

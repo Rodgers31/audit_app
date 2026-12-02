@@ -2,6 +2,7 @@
 
 import ConstitutionLinks from '@/components/learn/constitution/ConstitutionLinks';
 import DebtGdpContext from './DebtGdpContext';
+import DebtStockHistory from './DebtStockHistory';
 import DebtRevenueComparison from './DebtRevenueComparison';
 import PendingBillsAgingPanel from './PendingBillsAgingPanel';
 import LoanRegister from './LoanRegister';
@@ -41,8 +42,6 @@ import {
 import FiscalMeasureDisclosure from '@/components/budget/FiscalMeasureDisclosure';
 import {
   AlertTriangle,
-  ArrowDown,
-  ArrowUp,
   ChevronDown,
   CircleDollarSign,
   FileWarning,
@@ -56,11 +55,6 @@ import {
 } from '@/lib/debt/lenderBreakdown';
 import { formatAsAt } from '@/lib/counties/pendingBillsNotes';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Area,
-  AreaChart,
-  ResponsiveContainer,
-} from 'recharts';
 
 /* ═══════════════════════════════════════════════════════
    Helpers
@@ -150,44 +144,6 @@ function DebtHeadline({ amount, source, date }: { amount: number | null; source:
           )}
         </>
       )}
-    </div>
-  );
-}
-
-/* RingGauge was removed with the sustainability gauges (F5/F10). */
-
-function Sparkline({
-  data,
-  color = '#C94A4A',
-  height = 40,
-}: {
-  data: (number | null)[];
-  color?: string;
-  height?: number;
-}) {
-  if (data.length < 2) return null;
-  const series = data.map((v, i) => ({ i, v }));
-  return (
-    <div style={{ height }} className='w-full'>
-      <ResponsiveContainer>
-        <AreaChart data={series} margin={{ top: 2, right: 2, left: 2, bottom: 2 }}>
-          <defs>
-            <linearGradient id='spark-grad' x1='0' y1='0' x2='0' y2='1'>
-              <stop offset='0%' stopColor={color} stopOpacity={0.45} />
-              <stop offset='100%' stopColor={color} stopOpacity={0.02} />
-            </linearGradient>
-          </defs>
-          <Area
-            type='monotone'
-            dataKey='v'
-            stroke={color}
-            strokeWidth={2}
-            fill='url(#spark-grad)'
-            dot={false}
-            isAnimationActive={false}
-          />
-        </AreaChart>
-      </ResponsiveContainer>
     </div>
   );
 }
@@ -305,21 +261,6 @@ export default function NationalDebtPage() {
     };
   }, [overview, fetchedPopulation]);
 
-  // Normalise both series to RAW KES once, on each row's declared unit
-  // (raw KES since the stage1 3a migration; bare billions from an older
-  // backend). Everything below works in raw KES.
-  const timeline = useMemo(
-    () =>
-      (timelineResp?.timeline || []).map((t) => ({
-        ...t,
-        external: toRawKES(t.external, t.unit),
-        domestic: toRawKES(t.domestic, t.unit),
-        total: toRawKES(t.total, t.unit),
-        gdp: toRawKES(t.gdp, t.unit),
-      })),
-    [timelineResp]
-  );
-
   const fiscal = useMemo(() => {
     if (!fiscalResp) return null;
     const normalise = (y: any) =>
@@ -350,15 +291,6 @@ export default function NationalDebtPage() {
   }, [fiscalResp]);
 
   const debtServiceSeries = useMemo(() => buildDebtServiceSeries(fiscal?.years ?? []), [fiscal]);
-
-  const yoyGrowth = useMemo(() => {
-    if (timeline.length < 2) return null;
-    const last = timeline[timeline.length - 1];
-    const prev = timeline[timeline.length - 2];
-    if (last.total == null || prev.total == null || prev.total <= 0) return null;
-    const change = ((last.total - prev.total) / prev.total) * 100;
-    return { change, amount: last.total - prev.total, year: last.year };
-  }, [timeline]);
 
   const pb = useMemo(() => {
     if (!pendingBillsData || pendingBillsData.status !== 'success') return null;
@@ -495,31 +427,6 @@ export default function NationalDebtPage() {
               Outstanding public debt — money borrowed by the Kenyan government that must be
               repaid, with interest, from taxes you pay.
             </p>
-            {yoyGrowth && (
-              <div className='mt-4 flex flex-wrap items-center gap-2 text-sm'>
-                <span
-                  className={`inline-flex items-center gap-1 font-semibold ${
-                    yoyGrowth.change >= 0
-                      ? 'text-signal-alarm'
-                      : 'text-signal-good'
-                  }`}>
-                  {yoyGrowth.change >= 0 ? <ArrowUp size={14} /> : <ArrowDown size={14} />}
-                  {yoyGrowth.change >= 0 ? '+' : ''}
-                  {yoyGrowth.change.toFixed(1)}% YoY
-                </span>
-                <span className='text-neutral-muted'>
-                  Added KES {fmtT(Math.abs(yoyGrowth.amount))} in {yoyGrowth.year}
-                </span>
-              </div>
-            )}
-            {timeline.length > 1 && (
-              <div className='mt-4'>
-                <p className='mb-1 text-audit-label font-semibold text-neutral-muted'>
-                  10-year trajectory
-                </p>
-                <Sparkline data={timeline.map((t) => t.total)} color='var(--signal-alarm)' height={48} />
-              </div>
-            )}
           </div>
 
           <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3'>
@@ -558,6 +465,8 @@ export default function NationalDebtPage() {
           </div>
         </div>
       </section>
+
+      <DebtStockHistory timeline={timelineResp?.timeline ?? []} />
 
       {/* ═══════════ SECTION 1B — SOURCE DIVERGENCE ═══════════
           What used to sit here was withdrawn (credibility audit F8/F9):
@@ -610,7 +519,7 @@ export default function NationalDebtPage() {
 
       <FigureEvidence label='debt register operands' labelKey='evidence.label.debt_register' rows={(overview?.data ?? overview)?.figure_qualifications?.loans} table='loans' />
       <FigureEvidence label='GDP observations' labelKey='evidence.label.gdp_observations' rows={(overview?.data ?? overview)?.figure_qualifications?.gdp_data} table='gdp_data' />
-      <FigureEvidence label='debt timeline observations' labelKey='evidence.label.timeline_observations' rows={Object.fromEntries(timeline.map(row => [String(row.year), row.qualifications ?? {}]))} />
+      <FigureEvidence label='debt timeline observations' labelKey='evidence.label.timeline_observations' rows={Object.fromEntries((timelineResp?.timeline ?? []).map(row => [String(row.year), row.qualifications ?? {}]))} />
       {/* ═══════════ SECTION 2 — WHO KENYA OWES ═══════════ */}
       <RankedLenders categories={lenderCategories} totalOutstanding={lenderTotal} />
 
