@@ -6,6 +6,9 @@ const publicApi = validateHttpBaseUrl(
     : suppliedApi,
   'NEXT_PUBLIC_API_URL'
 );
+const requestedEnvironment = process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT || process.env.VERCEL_ENV || process.env.NODE_ENV;
+const sentryEnvironment = ['production', 'preview', 'development', 'test', 'smoke', 'staging'].includes(requestedEnvironment)
+  ? requestedEnvironment : 'development';
 const publicBrowserFixture =
   process.env.BATCH9_CI_BROWSER === 'true' &&
   process.env.BROWSER_TEST_COHORT === 'public' &&
@@ -60,7 +63,9 @@ const nextConfig = {
   },
   env: {
     NEXT_PUBLIC_API_URL: publicApi,
-    NEXT_PUBLIC_SENTRY_ENVIRONMENT: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT || process.env.VERCEL_ENV || process.env.NODE_ENV,
+    // An explicit empty string lets Webpack remove the inactive browser SDK.
+    NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN || '',
+    NEXT_PUBLIC_SENTRY_ENVIRONMENT: sentryEnvironment,
     NEXT_PUBLIC_APP_NAME: process.env.NEXT_PUBLIC_APP_NAME || 'Kenya Audit Transparency',
     NEXT_PUBLIC_APP_VERSION: process.env.NEXT_PUBLIC_APP_VERSION || '1.0.0',
   },
@@ -119,12 +124,17 @@ const nextConfig = {
 if (process.env.NEXT_PUBLIC_SENTRY_DSN) {
   const { withSentryConfig } = require('@sentry/nextjs/config');
   const upload = Boolean(process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT);
+  const release = process.env.SENTRY_RELEASE || process.env.VERCEL_GIT_COMMIT_SHA;
+  if ((upload || release) && !/^[0-9a-f]{40}$/.test(release || '')) {
+    throw new Error('Sentry releases require a full Git commit SHA in SENTRY_RELEASE or VERCEL_GIT_COMMIT_SHA');
+  }
+  nextConfig.env.NEXT_PUBLIC_SENTRY_RELEASE = release || '';
   module.exports = withSentryConfig(nextConfig, {
     org: process.env.SENTRY_ORG,
     project: process.env.SENTRY_PROJECT,
     authToken: process.env.SENTRY_AUTH_TOKEN,
     telemetry: false,
-    release: { name: process.env.SENTRY_RELEASE || process.env.VERCEL_GIT_COMMIT_SHA, create: upload, finalize: upload },
+    release: { name: release, create: upload, finalize: upload },
     sourcemaps: { disable: !upload, delete: true },
     suppressOnRouterTransitionStartWarning: true,
     webpack: {

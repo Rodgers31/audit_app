@@ -3,26 +3,31 @@ import { webMonitoringOptions } from '@/lib/monitoring/sentry';
 
 test('the outgoing error retains symbolication and route grouping without carrying request data', () => {
   const secret = 'sensitive-fixture@example.test';
-  const file = 'app:///_next/static/chunks/123-abcdef.js';
+  const generated = '/_next/static/chunks/app/counties/%5Bid%5D/page-0123456789abcdef.js';
+  const file = window.location.origin + generated;
+  const normalized = 'app:///_next/static/chunks/page-0123456789abcdef.js';
+  const foreignFile = 'https://oauth.example/_next/static/chunks/123-1111111111111111.js';
   const id = 'c1d60b7a-bcd5-47e8-b483-6b61d3fd36a0';
   const event: ErrorEvent = {
-    type: undefined,
+    type: undefined, environment: secret, platform: secret, release: secret,
     message: secret, request: { url: 'https://app.example/counties/045?token=' + secret, cookies: { session: secret } },
     user: { email: secret }, contexts: { nextjs: { request_path: secret } },
     tags: { access_token: secret }, extra: { body: secret }, breadcrumbs: [{ message: secret }],
     exception: { values: [{ type: 'TypeError', value: secret, stacktrace: { frames: [
       { filename: file + '?token=' + secret, lineno: 12, colno: 34, vars: { key: secret }, context_line: secret },
+      { filename: foreignFile },
+      { filename: window.location.origin + '/_next/static/chunks/secret_key_from_callback.js' },
       { filename: 'https://oauth.example/reset/' + secret, function: secret },
     ] } }] },
-    debug_meta: { images: [{ type: 'sourcemap', code_file: file, debug_id: id }] },
+    debug_meta: { images: [{ type: 'sourcemap', code_file: file, debug_id: id }, { type: 'sourcemap', code_file: foreignFile, debug_id: id }] },
   };
   const output = webMonitoringOptions('browser').beforeSend(event);
   expect(JSON.stringify(output)).not.toContain(secret);
   expect(output).toMatchObject({
-    tags: { runtime: 'browser', route: '/counties/[id]' },
+    platform: 'javascript', environment: 'test', tags: { runtime: 'browser', route: '/counties/[id]' },
     exception: { values: [{ type: 'TypeError', stacktrace: { frames: [
-      { filename: file, lineno: 12, colno: 34 },
+      { filename: normalized, lineno: 12, colno: 34 },
     ] } }] },
-    debug_meta: { images: [{ type: 'sourcemap', code_file: file, debug_id: id }] },
+    debug_meta: { images: [{ type: 'sourcemap', code_file: normalized, debug_id: id }] },
   });
 });

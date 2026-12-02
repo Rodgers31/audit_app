@@ -44,16 +44,18 @@ it('reports a monitored read once after its final HTTP attempt and ignores recov
   jest.spyOn(console, 'error').mockImplementation(() => undefined);
   jest.spyOn(console, 'warn').mockImplementation(() => undefined);
   try {
-    for (const [family, statuses, reports] of [
+    for (const [family, statuses, reports, retryAfter] of [
       ['debt', [502, 502, 502], 1], ['budget', [504, 200], 0], ['counties', [404], 0],
-      ['audits', [503], 0], ['admin', [500], 0],
+      ['audits', [503], 0], ['admin', [500], 0], ['counties', [503, 503, 503], 1, '1'],
+      ['debt', [503], 1, '30'],
     ] as const) {
       captureException.mockClear();
       let attempts = 0;
       apiClient.defaults.adapter = async config => {
         expect(captureException).not.toHaveBeenCalled();
         const status = statuses[attempts++];
-        const response = { config, status, data: {}, headers: {}, statusText: 'test' };
+        const headers = retryAfter ? { 'Retry-After': retryAfter } : {};
+        const response = { config, status, data: {}, headers, statusText: 'test' };
         if (status === 200) return response;
         throw new AxiosError('private upstream message', AxiosError.ERR_BAD_RESPONSE, config, undefined, response);
       };
@@ -64,7 +66,7 @@ it('reports a monitored read once after its final HTTP attempt and ignores recov
       await settled;
       expect(attempts).toBe(statuses.length);
       expect(captureException).toHaveBeenCalledTimes(reports);
-      if (reports) expect(captureException.mock.calls[0][1].tags).toEqual({ data_family: 'debt', http_status: 502 });
+      if (reports) expect(captureException.mock.calls[0][1].tags).toEqual({ data_family: family, http_status: statuses.at(-1) });
     }
   } finally {
     if (oldDsn === undefined) delete process.env.NEXT_PUBLIC_SENTRY_DSN;

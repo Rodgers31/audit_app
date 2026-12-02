@@ -75,7 +75,7 @@ process.stdout.write(JSON.stringify(cases.map(({github,vars,inputs,needs}) =>
 class NightlySentryTests(unittest.TestCase):
     def test_gate_selects_only_original_scheduled_writer(self):
         cases = []
-        default = dict(approved_schedule=DAILY, domain='all', run_validation=True, dry_run=False,
+        default = dict(approved_schedule=DAILY, approved_monitor=True, domain='all', run_validation=True, dry_run=False,
                        run_bootstrap=False, reacquire_pending_pdf=False, audits_review='none',
                        audits_source_acceptance='none')
         for legacy in (True, False):

@@ -68,7 +68,9 @@ Copy `.env.example` to `.env` and configure:
 | `REDIS_URL`               | `redis://localhost:6379` | Redis connection (optional)          |
 | `SENTRY_ENABLED`          | `false`                  | Exact lowercase `true` enables Sentry; `false` disables it |
 | `SENTRY_DSN`              | —                        | Valid nonempty DSN required when enabled; ignored when disabled |
-| `SENTRY_TRACES_SAMPLE_RATE` | `0.1`                  | Finite number from 0 to 1, inclusive; used only when enabled |
+| `SENTRY_TRACES_SAMPLE_RATE` | `0`                    | Finite number from 0 to 1, inclusive. Zero disables tracing. |
+| `SENTRY_ENVIRONMENT`      | `ENVIRONMENT`            | Deployment environment for issue alerts |
+| `SENTRY_RELEASE`          | `RENDER_GIT_COMMIT`      | Full Git SHA for reports tied to a release |
 | `ADMIN_API_AUTH_REQUIRED` | `false`                  | Require auth for admin endpoints     |
 
 ### AWS S3 (Document Storage)
@@ -362,9 +364,9 @@ Set the backend in `config/settings.py` or via environment variables.
   app construction with `Sentry startup configuration is invalid.` Enabled
   monitoring also stops startup for missing/invalid DSNs, nonfinite or
   out-of-range sampling, or SDK initialization failure. No configuration values
-  or underlying exception text appear in that message. Traces default to 0.1
-  only after opt-in; profiles stay disabled. Deployed capture/privacy acceptance
-  remains tracked in #525.
+  or underlying exception text appear in that message. The rollout collects
+  redacted errors by default. Render supplies its commit SHA as the release.
+  Set `SENTRY_ENVIRONMENT=production` for production issue alerts.
 - **Structured logging** — JSON logs via `python-json-logger` (output to `main_backend.log`)
 
 ## Troubleshooting

@@ -6,7 +6,7 @@ const dataFamilies = new Set(['audit', 'audits', 'budget', 'counties', 'debt', '
 const exceptionTypes = new Set(['Error', 'TypeError', 'ReferenceError', 'RangeError', 'SyntaxError', 'AxiosError']);
 const errorIntegrations = new Set([
   'EventFilters', 'Dedupe', 'GlobalHandlers', 'BrowserApiErrors', 'OnUncaughtException',
-  'OnUnhandledRejection', 'DistDirRewriteFrames', 'NextjsClientStackFrameNormalization',
+  'OnUnhandledRejection', 'DistDirRewriteFrames',
 ]);
 const debugId = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 
@@ -23,10 +23,28 @@ function publicRoute(input: unknown): string | undefined {
 
 // Keep generated Next.js code paths for symbolication. An arbitrary frame can
 // be a document URL, OAuth callback, local filesystem path or browser extension.
-function bundleFilename(filename?: string): string | undefined {
-  const path = filename?.split(/[?#]/, 1)[0];
-  const chunk = path?.match(/\/(?:_next|\.next)\/((?:static\/chunks|server)\/[\w./()[\]-]+\.js)$/);
-  if (chunk && !chunk[1].includes('..')) return 'app:///_next/' + chunk[1];
+function bundleFilename(filename: string | undefined, runtime: Runtime): string | undefined {
+  if (!filename) return;
+  if (runtime === 'browser') {
+    // The SDK's default browser frame rewriter strips third-party origins.
+    // Keep originals until this check, then drop every route directory.
+    if (typeof window === 'undefined') return;
+    let url: URL;
+    try { url = new URL(filename); } catch { return; }
+    if (url.origin !== window.location.origin || !/^https?:$/.test(url.protocol) || url.username || url.password) return;
+    if (!url.pathname.startsWith('/_next/static/chunks/')) return;
+    const name = url.pathname.split('/').pop()!;
+    if (!/^(?:[0-9a-f]{1,8}|page|route|layout|loading|not-found|global-error|main(?:-app)?|webpack|framework|polyfills)[.-][0-9a-f]{16}\.js$/.test(name)) return;
+    return 'app:///_next/static/chunks/' + name;
+  }
+
+  // Server frames may be rewritten app URLs or absolute paths to .next.
+  // Only the emitted module name survives, never a worker or route path.
+  const path = filename.split(/[?#]/, 1)[0];
+  if (!path.startsWith('app:///_next/server/') && !/^\/(?!\/).*\/\.next\/server\//.test(path)) return;
+  const name = path.split('/').pop()!;
+  if (!/^(?:[0-9a-f]{1,8}|page|route|middleware|instrumentation|webpack(?:-api)?-runtime)\.js$/.test(name)) return;
+  return 'app:///_next/server/' + name;
 }
 
 export function isPublicDataFamily(value: unknown): value is string {
@@ -34,9 +52,11 @@ export function isPublicDataFamily(value: unknown): value is string {
 }
 
 export function webMonitoringOptions(runtime: Runtime) {
+  const environment = process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT || process.env.NODE_ENV;
+  const release = process.env.NEXT_PUBLIC_SENTRY_RELEASE;
   return {
     dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
-    environment: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT || process.env.NODE_ENV,
+    environment,
     tracePropagationTargets: [],
     maxBreadcrumbs: 0,
     sendClientReports: false,
@@ -67,18 +87,19 @@ export function webMonitoringOptions(runtime: Runtime) {
       if (family && typeof status === 'number' && Number.isInteger(status) && status >= 500 && status < 600) tags.http_status = status;
 
       const safeFrames = frames.flatMap(frame => {
-        const filename = bundleFilename(frame.filename || frame.abs_path);
+        const filename = bundleFilename(frame.filename || frame.abs_path, runtime);
         return filename ? [{ filename, lineno: frame.lineno, colno: frame.colno, in_app: frame.in_app }] : [];
       });
       const images = event.debug_meta?.images?.flatMap(image => {
-        const file = image.type === 'sourcemap' && bundleFilename(image.code_file);
+        const file = image.type === 'sourcemap' && bundleFilename(image.code_file, runtime);
         return file && debugId.test(image.debug_id) ? [{ type: 'sourcemap' as const, code_file: file, debug_id: image.debug_id }] : [];
       });
       // Exception messages and SDK contexts can contain complete upstream
       // responses. Construct the wire event from the fields needed for triage.
       return {
         type: undefined, event_id: event.event_id, timestamp: event.timestamp,
-        environment: event.environment, release: event.release, platform: event.platform,
+        environment, release: release && /^[0-9a-f]{40}$/.test(release) ? release : undefined,
+        platform: runtime === 'node' ? 'node' : 'javascript',
         level: 'error', tags,
         ...(family ? { fingerprint: ['public-data', family, String(tags.http_status || 'read')] } : {}),
         exception: { values: [{

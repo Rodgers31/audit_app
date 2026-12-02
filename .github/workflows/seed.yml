@@ -72,6 +72,8 @@ on:
         required: false
         type: string
         default: ''
+      # The dispatcher recognizes this declaration on the exact pinned writer.
+      approved_monitor: {type: boolean, required: false, default: false}
       run_validation:
         description: 'Run data validation after seeding'
         required: false
@@ -180,7 +182,7 @@ jobs:
           ((github.event_name == 'schedule' && github.ref == 'refs/heads/main' &&
             vars.INGESTION_APPROVED_TAG_SCHEDULE_ENABLED != 'true' &&
             (github.event.schedule == '0 2 * * 1-6' || github.event.schedule == '0 3 * * 0')) ||
-           (github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' &&
+           (github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' && inputs.approved_monitor &&
             vars.INGESTION_APPROVED_TAG_SCHEDULE_ENABLED == 'true' &&
             github.ref == format('refs/tags/ingestion-release-{0}', github.sha) &&
             (inputs.approved_schedule == '0 2 * * 1-6' || inputs.approved_schedule == '0 3 * * 0') &&
