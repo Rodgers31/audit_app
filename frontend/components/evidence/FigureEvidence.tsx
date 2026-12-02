@@ -21,6 +21,7 @@ export interface FigureEvidenceProps {
   table?: QualificationTable;
   recordId?: number | string;
   note?: { status: string; reason: string } | null;
+  technicalNote?: string;
   /** Plain-language reading of this figure supplied by its caller. */
   explanation?: string;
   children?: ReactNode;
@@ -29,7 +30,7 @@ export interface FigureEvidenceProps {
 }
 
 /** A disclosure describes individual observations; it never verifies their sum. */
-export default function FigureEvidence({ label, labelKey, labelValues, qualifications, rows, table, recordId, note, explanation, children, publisher, shareObservations }: FigureEvidenceProps) {
+export default function FigureEvidence({ label, labelKey, labelValues, qualifications, rows, table, recordId, note, technicalNote, explanation, children, publisher, shareObservations }: FigureEvidenceProps) {
   const { t } = useLang();
   const displayLabel = labelKey ? t(labelKey).replace(/\{(\w+)\}/g, (token, key: string) => labelValues?.[key] ?? token) : label;
   const words = (value: unknown) => typeof value === 'string' ? value.replace(/_/g, ' ') : t('evidence.unavailable');
@@ -74,6 +75,7 @@ export default function FigureEvidence({ label, labelKey, labelValues, qualifica
         <details className='border-b border-neutral-border pb-2'>
           <summary className='min-h-11 cursor-pointer py-2 font-semibold'>{t('foundation.technical_details')}</summary>
           <div className='space-y-3'>
+            {technicalNote && <p className='break-words'>{words(technicalNote)}</p>}
             {!observations.length && <p>{note?.reason ? words(note.reason) : t('evidence.no_qualification')}{' '}{t('evidence.listing_limit')}</p>}
             {observations.map(({ id, measure, q }, index) => {
               const source = evidenceUrl(q?.source_url);

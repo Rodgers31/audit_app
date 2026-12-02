@@ -129,8 +129,10 @@ export function figureReceipt(table: QualificationTable, response: VerificationR
     geography !== 'KEN' ? geography : undefined,
     category !== 'Total' ? category : undefined,
   ].filter(Boolean).join(' · ');
+  const verified = qualificationMessageKey(primary) === 'evidence.status.verified';
+  const reason = text(response.reason);
   const shareFigure: PublicFigureShareInput | null =
-    !comparisonUnavailable && qualificationMessageKey(primary) === 'evidence.status.verified' &&
+    !comparisonUnavailable && verified &&
     measureUrl && sourceUrl && ![copy.noPeriod, copy.invalidDates, copy.conflictingDates].includes(period)
       ? {
           visibility: 'public',
@@ -147,6 +149,8 @@ export function figureReceipt(table: QualificationTable, response: VerificationR
     sourceUrl,
     period,
     retrieved: (retrieved && calendarDate(retrieved, lang)) || copy.noRetrieval,
+    sourceNote: amount && sourceUrl && reason && !verified ? copy.sourceMatchUnconfirmed : undefined,
+    technicalNote: reason === primary?.reason ? undefined : reason,
     comparisonUnavailable,
     recordedDates,
     shareFigure: preparePublicFigure(shareFigure).status === 'ready' ? shareFigure : null,

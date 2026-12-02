@@ -77,10 +77,15 @@ export default function FigureEvidencePage({ table, id, initialReport }: {
                   )}
                   <p className='text-neutral-muted'>{receipt.comparisonUnavailable}</p>
                 </section>
-              ) : report.reason && (
-                <p className='break-words text-neutral-muted'>{report.reason.replace(/_/g, ' ')}</p>
+              ) : receipt.sourceNote && (
+                <p className='text-neutral-muted'>{receipt.sourceNote}</p>
               )}
-              <FigureEvidence label='this observation' labelKey='evidence.label.this_observation' qualifications={report.qualifications} />
+              <FigureEvidence
+                label='this observation'
+                labelKey='evidence.label.this_observation'
+                qualifications={report.qualifications}
+                technicalNote={receipt.technicalNote}
+              />
               {receipt.shareFigure && (
                 <details className='border-y border-neutral-border'>
                   <summary className='min-h-11 cursor-pointer py-3 font-semibold'>

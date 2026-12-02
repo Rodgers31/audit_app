@@ -79,6 +79,23 @@ test('names the exact balance and links to the cited PDF page without inventing 
   await expect(page.getByRole('button', { name: 'Refresh evidence' })).toHaveCount(0);
 });
 
+test('explains a linked source in plain language and keeps the original reason under technical details', async ({ page }) => {
+  const reason = 'resolves to a source document; the document itself has not been fetched or validated by this endpoint';
+  await page.route('**/api/v1/provenance/verify/budget_lines?record_id=1', route => route.fulfill({
+    json: { ...fixture.budget_lines, value: 'KES 1,000', reason, qualifications: {} },
+  }));
+  await page.goto('/sources/figures/budget_lines/1');
+  await expect(page.getByRole('heading', { name: 'Budget allocation: KES 1,000' })).toBeVisible();
+  await expect(page.getByText('The source is linked. A match between the figure and the document has yet to be confirmed.')).toBeVisible();
+  const details = page.getByText(reason, { exact: true });
+  await expect(details).toBeHidden();
+  await page.locator('[data-figure-evidence]').getByRole('button').press('Enter');
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByText(reason, { exact: true })).toBeHidden();
+  await sheet.getByText('Technical details', { exact: true }).press('Enter');
+  await expect(sheet.getByText(reason, { exact: true })).toBeVisible();
+});
+
 test('receipt rows stack when enlarged text leaves insufficient space for two columns', async ({ page }) => {
   await page.route('**/api/v1/provenance/verify/loans?record_id=8', route => route.fulfill({
     json: { ...fixture.loans, fetch_date: null },
