@@ -136,26 +136,23 @@ test.describe('Share public figures without leaving the page', () => {
     await page.setViewportSize({ width: 360, height: 860 });
     await page.clock.setFixedTime(Date.now() + 2 * 60 * 60 * 1_000);
     await registerApiMocks(page);
-    await page.route('**/api/v1/fiscal/summary', async route => {
-      const response = await route.fetch();
-      const base = await response.json();
-      const periods = [
-        ['FY 2022/23', 60000000000, 60000000000, 'Actual'],
-        ['FY 2023/24', 61000000000, 62000000000, 'Actual'],
-        ['FY 2024/25', 63000000000, 63000000000, 'Approved'],
-      ] as const;
-      const history = periods.map(([fiscal_year, amount, value_kes, vintage]) => ({
-        ...base.current, fiscal_year, debt_service_cost: amount, debt_service_per_shilling: 50,
-        measure_qualifications: {
-          ...base.current.measure_qualifications,
-          debt_service_cost: {
-            value_kes, fiscal_year, vintage, basis: 'total_debt_service_interest_and_principal', precision_kes: 1e6,
-            source: { publisher: 'The National Treasury', url: pdf, sha256: 'a'.repeat(64), page: 'Table 4.1-1, PDF p.37' },
-          },
+    const periods = [
+      ['FY 2022/23', 60000000000, 60000000000, 'Actual'],
+      ['FY 2023/24', 61000000000, 62000000000, 'Actual'],
+      ['FY 2024/25', 63000000000, 63000000000, 'Approved'],
+    ] as const;
+    const history = periods.map(([fiscal_year, amount, value_kes, vintage]) => ({
+      fiscal_year, unit: 'KES', total_revenue: amount * 2, debt_service_cost: amount, debt_service_per_shilling: 50,
+      measure_qualifications: {
+        debt_service_cost: {
+          value_kes, fiscal_year, vintage, basis: 'total_debt_service_interest_and_principal', precision_kes: 1e6,
+          source: { publisher: 'The National Treasury', url: pdf, sha256: 'a'.repeat(64), page: 'Table 4.1-1, PDF p.37' },
         },
-      }));
-      await route.fulfill({ response, json: { ...base, history, current: history.at(-1) } });
-    });
+      },
+    }));
+    await page.route('**/api/v1/fiscal/summary', route => route.fulfill({
+      json: { history, current: history.at(-1) },
+    }));
     await page.goto('/debt');
     const chart = page.getByRole('figure', { name: 'The cost of debt over time', exact: true });
     const button = (year: string) => chart.getByRole('button', { name: new RegExp(`^FY ${year} · Debt repayments`) });
