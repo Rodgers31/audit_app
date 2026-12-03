@@ -169,6 +169,25 @@ def test_zero_inventory_fixture_failure_remains_a_warning_and_nonzero_exit(db, m
         assert any("served from fixture" in error for error in job.errors)
 
 
+def test_learning_hub_loads_curated_questions_without_a_publisher_error(db, monkeypatch):
+    from models import QuickQuestion
+    from seeding.domains.learning_hub import run
+
+    for _ in range(2):
+        assert invoke(monkeypatch, run, domain="learning_hub") == 0
+    with db() as session:
+        first, repeat = session.scalars(select(IngestionJob).order_by(IngestionJob.id)).all()
+        assert first.items_created == first.items_processed > 0
+        assert repeat.items_processed == first.items_processed
+        assert (repeat.items_created, repeat.items_updated) == (0, 0)
+        assert session.query(QuickQuestion).count() == first.items_created
+        for job in (first, repeat):
+            assert job.status == IngestionStatus.COMPLETED
+            assert job.errors == []
+            assert job.meta["source_mode"] == "fixture"
+            assert job.meta["source_fallback_reason"] == "no_live_source"
+
+
 def test_discovery_only_plan_cannot_claim_processed_inventory(db, monkeypatch):
     def handler(**_kwargs):
         return DomainRunResult(domain="audits", dry_run=True, items_processed=1,

@@ -209,6 +209,65 @@ def test_known_native_hold_is_distinct_from_arbitrary_audit_failure():
     assert classify(jobs,plan,context)['cache_eligible'] is False
 
 
+def test_oag_503_keeps_audits_incomplete_but_allows_verified_cache_refresh():
+    jobs, plan, context = audit_fixture()
+    audit = jobs[0]
+    audit.meta['documents'].pop()
+    audit.errors = ['OAG county discovery: listing unreachable: HTTPStatusError: 503 Service Unavailable']
+    audit.meta['oag_publisher_unavailable_errors'] = audit.errors.copy()
+    report = classify(jobs, plan, context)
+    assert report['classification'] == 'required_source_incomplete', report
+    assert report['jobs'][0]['required_completion'] == 'incomplete'
+    assert report['cache_eligible'] is True
+    needs = needs_fixture()
+    needs['source_plan']['outputs'].update(domains=json.dumps(list(plan.domains)),
+                                            plan_sha256=report['plan_sha256'])
+    needs['seed']['outputs'].update(report=json.dumps(report), plan_sha256=report['plan_sha256'])
+    assert selected(needs)
+
+    for field, value in (('publisher_unavailable', 'true'), ('source_mode', 'live'),
+                         ('accepted_documents', 0), ('error_count', 0)):
+        invalid = copy.deepcopy(report)
+        invalid['jobs'][0][field] = value
+        needs['seed']['outputs']['report'] = json.dumps(invalid)
+        assert not selected(needs), field
+
+    audit.errors.append('Database connection closed during audit load')
+    audit.meta['refresh_completion']['errors'] = len(audit.errors)
+    assert classify(jobs, plan, context)['cache_eligible'] is False
+
+
+@pytest.mark.parametrize('errors,status,eligible', [
+    ([], 'completed', True),
+    (['served from fixture, not the publisher (reason=no_live_source)'], 'completed_with_errors', True),
+    (['Write failed: unavailable'], 'completed_with_errors', False),
+])
+def test_curated_questions_can_complete_without_publisher_and_keep_real_errors_red(errors, status, eligible):
+    jobs, _, context = execution_fixture()
+    plan = SourcePlan(('learning_hub',), False, False)
+    context['planned_identity'] = plan_identity(plan)
+    job = jobs[0]
+    job.domain = 'learning_hub'
+    job.items_updated = 0
+    job.status = status
+    job.errors = errors
+    job.meta = {
+        'source_mode': 'fixture',
+        'source_fallback_reason': 'no_live_source',
+        'execution_plan': {'planned_domains': ['learning_hub'], 'execution_order': ['learning_hub']},
+    }
+    report = classify([job], plan, context)
+    assert report['cache_eligible'] is eligible, report
+    if eligible:
+        needs = needs_fixture()
+        needs['source_plan']['outputs'].update(domains=json.dumps(list(plan.domains)),
+                                                plan_sha256=report['plan_sha256'])
+        needs['seed']['result'] = 'success'
+        needs['seed']['outputs'].update(report=json.dumps(report), plan_sha256=report['plan_sha256'],
+                                        classification='complete')
+        assert selected(needs)
+
+
 @pytest.mark.parametrize('mutation',['error','proposal_sha','source_sha','document_id','deferred','accepted','retire_bool','missing_proposal'])
 def test_unknown_or_inconsistent_hold_is_not_the_safe_subtype(mutation):
     jobs,plan,context=audit_fixture(); job=jobs[0]; attempt=job.meta['documents'][1]['extraction_attempt']

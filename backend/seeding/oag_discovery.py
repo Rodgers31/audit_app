@@ -49,11 +49,23 @@ from dataclasses import dataclass, field
 from typing import Dict, Iterable, List, Optional, Tuple
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
+import httpx
+
 logger = logging.getLogger("seeding.oag_discovery")
 
 OAG_ORIGIN = "https://www.oagkenya.go.ke"
 LISTING_URL = f"{OAG_ORIGIN}/county-executives-assemblies-reports/"
 SITEMAP_INDEX_URL = f"{OAG_ORIGIN}/wp-sitemap.xml"
+
+
+def is_oag_service_unavailable(exc: Exception) -> bool:
+    """Identify a 503 from the official OAG origin without interpreting error text."""
+    if not isinstance(exc, httpx.HTTPStatusError) or exc.response.status_code != 503:
+        return False
+    url = exc.request.url
+    return (url.scheme == "https" and url.host in {"oagkenya.go.ke", "www.oagkenya.go.ke"}
+            and url.port in {None, 443} and not url.username and not url.password)
+
 
 #: The first fiscal year the nightly ingests. Earlier years are still REPORTED
 #: in ``listing_fiscal_years``, so the freshness gate and anyone reading the
@@ -149,6 +161,13 @@ class CountyAuditDiscovery:
     #: government's audit (schools, municipalities, revenue funds). Counted,
     #: not registered.
     sitemap_not_county_audit: int = 0
+    unavailable_errors: List[str] = field(default_factory=list)
+
+    def record_request_failure(self, label: str, exc: Exception) -> None:
+        message = f"{label} unreachable: {type(exc).__name__}: {exc}"[:300]
+        self.errors.append(message)
+        if is_oag_service_unavailable(exc):
+            self.unavailable_errors.append(message)
 
     def volumes(self) -> List[OagDocument]:
         """Combined volumes, newest fiscal year first, executives first."""
@@ -426,7 +445,7 @@ def discover_county_audit_documents(
     try:
         listing = client.get(LISTING_URL, raise_for_status=True).text
     except Exception as exc:
-        result.errors.append(f"listing unreachable: {type(exc).__name__}: {exc}"[:300])
+        result.record_request_failure("listing", exc)
         listing = ""
     pages = parse_listing(listing)
     if listing and not pages:
@@ -446,9 +465,7 @@ def discover_county_audit_documents(
         try:
             body = client.get(page.url, raise_for_status=True).text
         except Exception as exc:
-            result.errors.append(
-                f"year page {page.fiscal_year} unreachable: {type(exc).__name__}: {exc}"[:300]
-            )
+            result.record_request_failure(f"year page {page.fiscal_year}", exc)
             continue
         docs, conflicts = parse_year_page(body, page)
         if not docs:
@@ -468,18 +485,14 @@ def discover_county_audit_documents(
             try:
                 locs = parse_sitemap_locs(client.get(sm, raise_for_status=True).text)
             except Exception as exc:
-                result.errors.append(
-                    f"sitemap {sm} unreachable: {type(exc).__name__}: {exc}"[:300]
-                )
+                result.record_request_failure(f"sitemap {sm}", exc)
                 continue
             docs, unplaced, other = documents_from_sitemap(locs, sm)
             sitemap_docs.extend(docs)
             result.sitemap_unplaced += unplaced
             result.sitemap_not_county_audit += other
     except Exception as exc:
-        result.errors.append(
-            f"sitemap index unreachable: {type(exc).__name__}: {exc}"[:300]
-        )
+        result.record_request_failure("sitemap index", exc)
 
     merged = merge(page_docs, sitemap_docs)
     placed_by_page = {d.url for d in page_docs}

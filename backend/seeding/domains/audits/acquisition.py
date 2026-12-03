@@ -15,6 +15,7 @@ from models import Country, DocumentStatus, DocumentType, Extraction, IngestionJ
 from sqlalchemy import select, text
 
 from ...native_report_authority import DOMAINS, digest, source_identity
+from ...oag_discovery import is_oag_service_unavailable
 from ...pdf_artifact import artifact_matches_document, file_identity
 from ...retained_report_receipts import aware, original_fields, _check_origin, verified_retained_pdf
 from services.receipt_store import configured_receipt_store
@@ -164,7 +165,8 @@ def ensure_audit_origin(session, context, source_id, client, settings, *, max_se
                 except AuditOriginUnavailable:
                     raise
                 except Exception as exc:
-                    raise AuditOriginUnavailable('acquisition_failed') from exc
+                    reason = 'publisher_unavailable' if is_oag_service_unavailable(exc) else 'acquisition_failed'
+                    raise AuditOriginUnavailable(reason) from exc
         if not acquisition_is_intact(receipt):
             raise AuditOriginUnavailable('origin_unconfirmed')
         # A native/cell parser seal is not reinterpreted as an acquisition.
