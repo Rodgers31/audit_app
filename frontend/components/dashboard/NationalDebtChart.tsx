@@ -133,7 +133,7 @@ export function TimelinePlot({ rows, metric, selected, select, title, empty, for
             {ticks.map(tick => <span key={tick} className='absolute right-2 -translate-y-1/2'
               style={{ top: `${100 - 100 * tick / ceiling}%` }}>{axisFormat(tick)}</span>)}
           </div>
-          <div className={`relative cursor-crosshair touch-[pan-y_pinch-zoom] border-x border-neutral-border ${stockHistory
+          <div className={`relative cursor-crosshair touch-pan-y touch-pinch-zoom border-x border-neutral-border ${stockHistory
             ? 'h-[clamp(10rem,28vw,12.5rem)]' : metric === 'total'
             ? 'h-[clamp(8rem,30vw,14rem)]' : 'h-[clamp(6.5rem,22vw,10.5rem)]'}`}
             data-debt-plot-target onPointerUp={selectPoint} onPointerMove={selectPoint}>

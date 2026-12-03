@@ -85,6 +85,7 @@ test.describe('Home debt timeline', () => {
     await expect(ratio.locator('[data-debt-line-segment]')).toHaveCount(2);
 
     await expect(year).toHaveValue('2025');
+    await expect(plot).toHaveCSS('touch-action', 'pan-y pinch-zoom');
     await plot.scrollIntoViewIfNeeded();
     const bounds = (await plot.boundingBox())!;
     expect((await current.boundingBox())!.y).toBeLessThan(bounds.y);
