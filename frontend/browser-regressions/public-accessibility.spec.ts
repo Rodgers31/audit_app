@@ -94,4 +94,34 @@ test.describe('Public WCAG 2.1 AA checks', () => {
     expect(violations).toEqual([]);
     await expect(status).toHaveText('Fiscal Health: Risk not assessed');
   });
+
+  test('Home county audit finding count has readable contrast', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 820 });
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('/');
+    await waitForAppReady(page);
+    const map = page.locator('#home-map');
+    await map.locator('path.rsm-geography').first().click();
+    await expect(map).toContainText('Synthetic browser finding');
+
+    const header = map.getByText('OAG Audit Findings', { exact: true }).locator('../..');
+    const count = header.getByText(/^\d+$/);
+    await expect(count).toBeVisible();
+    await count.scrollIntoViewIfNeeded();
+    const contrast = await count.evaluate(element => {
+      // The badge uses opaque foreground and background tokens.
+      const luminance = (color: string) => {
+        const rgb = color.match(/[\d.]+/g)!.slice(0, 3).map(Number);
+        const linear = rgb.map(value => {
+          const channel = value / 255;
+          return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+      };
+      const { color, backgroundColor } = getComputedStyle(element);
+      const [dark, light] = [luminance(color), luminance(backgroundColor)].sort((a, b) => a - b);
+      return (light + 0.05) / (dark + 0.05);
+    });
+    expect(contrast).toBeGreaterThanOrEqual(4.5);
+  });
 });
