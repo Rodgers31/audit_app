@@ -49,6 +49,10 @@ The `nightly-ingestion` Sentry monitor uses the `SENTRY_INGESTION_DSN`
 Actions secret. The writer starts a check-in after checkout and completes it
 using the same run's source, validation, and signed cache-refresh results.
 A required source can fail even when independent data is eligible for refresh.
+During an Auditor-General HTTP 503 outage, the workflow can refresh both
+caches after accepted audit counts reconcile and the remaining integrity checks
+pass. Sentry still records incomplete audit ingestion as an error. The Actions
+run records each signed cache acknowledgement.
 Manual runs and reruns do not report against the scheduled run's check-in.
 
 The monitor expects one start by 04:00 UTC each day. This includes the Sunday

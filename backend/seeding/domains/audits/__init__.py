@@ -344,6 +344,7 @@ def run(
 
     started_at = datetime.now(timezone.utc)
     errors: List[str] = []
+    publisher_unavailable_errors: List[str] = []
     created = updated = processed = skipped = 0
     metadata: dict = {"documents": [], "deferred_documents": [], "deferred_discovery": []}
 
@@ -372,6 +373,7 @@ def run(
         discover_county_audit_documents,
         fiscal_year_in_name,
         fy_start,
+        is_oag_service_unavailable,
     )
     from .candidates import (
         split_county_audit_candidates,
@@ -489,6 +491,9 @@ def run(
                 errors.extend(
                     f"OAG county discovery: {e}" for e in discovery.errors
                 )
+                publisher_unavailable_errors.extend(
+                    f"OAG county discovery: {e}" for e in discovery.unavailable_errors
+                )
                 if not context.dry_run:
                     metadata["oag_county_registration"] = register_discovered_documents(
                         session,
@@ -599,6 +604,10 @@ def run(
                     errors.extend(
                         f"OAG national discovery: {failure}"
                         for failure in national_discovery["failures"]
+                    )
+                    publisher_unavailable_errors.extend(
+                        f"OAG national discovery: {failure}"
+                        for failure in national_discovery.get("unavailable_errors", ())
                     )
                 # Filter and dedupe the whole discovery result before the
                 # fetch cap. Otherwise a digest or repeated URL can consume a
@@ -741,7 +750,10 @@ def run(
                         raise AuditSourceScopeError(
                             f"scoped fetch refused: {url}: {exc}"
                         ) from exc
-                    errors.append(f"fetch failed for {url}: {exc}")
+                    message = f"fetch failed for {url}: {exc}"
+                    errors.append(message)
+                    if is_oag_service_unavailable(exc):
+                        publisher_unavailable_errors.append(message)
                     if is_volume:
                         volume_report["failed"].append(f"{label}: fetch: {str(exc)[:160]}")
                         # The FAILED status and fetch_error are worth keeping.
@@ -756,7 +768,10 @@ def run(
                 if origin is not None:
                     doc_stat['acquisition_origin'] = deepcopy(origin)
                     if origin.get('origin_qualified') is not True:
-                        errors.append(f"document {doc.id}: acquisition origin held ({origin.get('reason')})")
+                        message = f"document {doc.id}: acquisition origin held ({origin.get('reason')})"
+                        errors.append(message)
+                        if origin.get("reason") == "publisher_unavailable":
+                            publisher_unavailable_errors.append(message)
                 if parser is not None:
                     try:
                         from ...extractors.reconciliation import extract_and_load
@@ -989,6 +1004,8 @@ def run(
         'errors': len(errors),
         'deferred': deferred,
     }
+    if publisher_unavailable_errors:
+        metadata['oag_publisher_unavailable_errors'] = publisher_unavailable_errors
     from ...refresh_completion import audit_inventory_complete
     coverage_complete = audit_inventory_complete(metadata, metadata['refresh_completion'], processed)
     metadata['refresh_completion']['complete'] = bool(

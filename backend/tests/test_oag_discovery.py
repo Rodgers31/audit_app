@@ -8,6 +8,7 @@ county PDFs and returned 154, the newest from 2023-11. The nightly logged
 
 from __future__ import annotations
 
+import httpx
 import pytest
 
 from seeding import oag_discovery as od
@@ -44,6 +45,32 @@ FY2122_HTML = """
 <a href="https://www.oagkenya.go.ke/wp-content/uploads/2023/10/County-Executive-of-Garissa-2021-2022-.pdf">Garissa again</a>
 <a href="https://www.oagkenya.go.ke/wp-content/uploads/2023/11/County-Assemby-of-Garissa-2021-2022.pdf">misspelt</a>
 """
+
+
+@pytest.mark.parametrize("status,origin,unavailable", [
+    (503, od.OAG_ORIGIN, True),
+    (403, od.OAG_ORIGIN, False),
+    (503, "https://unrelated.example", False),
+])
+def test_county_and_national_discovery_record_only_official_503_as_unavailable(status, origin, unavailable):
+    from seeding.domains.audits import fetcher
+
+    class Publisher:
+        def get(self, url, **_options):
+            request = httpx.Request("GET", origin + httpx.URL(url).path)
+            return httpx.Response(status, request=request).raise_for_status()
+
+    client = Publisher()
+    result = od.discover_county_audit_documents(client)
+    assert len(result.errors) == 2
+    assert result.documents == []
+    assert result.unavailable_errors == (result.errors if unavailable else [])
+
+    diagnostics = {"attempted_queries": 0, "successful_queries": 0, "failures": []}
+    assert fetcher._discover_audit_pdfs_via_wp_api(client, diagnostics=diagnostics) == []
+    assert diagnostics["successful_queries"] == 0
+    assert len(diagnostics["failures"]) == diagnostics["attempted_queries"] > 0
+    assert diagnostics.get("unavailable_errors", []) == (diagnostics["failures"] if unavailable else [])
 
 
 class TestListing:

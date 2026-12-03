@@ -594,7 +594,9 @@ def run_seed_command(args: argparse.Namespace, settings: SeedingSettings) -> int
 
                     if result.errors:
                         job.status = IngestionStatus.COMPLETED_WITH_ERRORS
-                    elif provenance.get("mode") == freshness.FIXTURE:
+                    elif provenance.get("mode") == freshness.FIXTURE and not freshness.is_curated_reference(
+                        domain, provenance.get("mode"), provenance.get("reason")
+                    ):
                         # Not an error, but NOT a clean success either: nothing
                         # authoritative was ingested. Surfacing it as
                         # completed_with_errors makes the nightly print [WARN]

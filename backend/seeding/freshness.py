@@ -84,6 +84,11 @@ REFUSED = "refused"
 UNKNOWN = "unknown"
 
 
+def is_curated_reference(domain: str, mode: str | None, reason: str | None) -> bool:
+    """Recognize the questions curated for Learning Hub without a live publisher."""
+    return domain == "learning_hub" and mode == FIXTURE and reason == "no_live_source"
+
+
 def _store() -> Dict[str, dict]:
     try:
         return _SOURCE_MODE.get()
@@ -161,6 +166,9 @@ def mark_fixture(domain: str, *, reason: str, detail: Optional[str] = None) -> N
     so downstream gates can branch on it rather than parsing prose.
     """
     _store()[domain] = {"mode": FIXTURE, "reason": reason, "detail": detail}
+    if is_curated_reference(domain, FIXTURE, reason):
+        logger.info("%s: data source = curated reference. %s", domain, detail or "-")
+        return
     logger.warning(
         "%s: data source = FIXTURE (reason=%s). This run published NOTHING "
         "new from the publisher; any unchanged row counts below reflect a "

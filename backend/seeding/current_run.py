@@ -16,6 +16,7 @@ import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from .freshness import is_curated_reference
 from .source_plan import environment_plan, validate_plan
 from .refresh_completion import REQUIRED_DOMAINS, accepted_records, fiscal_components_complete, audit_inventory_complete, required_refresh_failures
 
@@ -261,6 +262,20 @@ def _audit_holds(job):
     return held
 
 
+def _audit_publisher_outage(job):
+    """Prove the audit gap only consists of official 503s and reconcile accepted writes."""
+    meta = job.meta
+    unavailable = meta.get('oag_publisher_unavailable_errors')
+    completion = meta.get('refresh_completion')
+    documents = meta.get('documents')
+    if (type(unavailable) is not list or not unavailable or unavailable != job.errors
+            or type(documents) is not list or not 1 <= len(documents) <= 2000
+            or type(completion) is not dict or completion.get('complete') is not False
+            or type(completion.get('errors')) is not int or completion['errors'] != len(unavailable)):
+        return False
+    return audit_inventory_complete(meta, dict(completion, errors=0), job.items_processed)
+
+
 def _fiscal_gap(job):
     """The native fiscal writer and source-component partition must agree."""
     completion = job.meta.get('refresh_completion')
@@ -403,16 +418,20 @@ def classify(jobs, plan, context, *, job_times=None):
                 or set(execution['execution_order']) != set(plan.domains)):
             reasons.append('job_plan_refused')
         mode = meta.get('source_mode')
-        nonpublisher = domain == 'learning_hub' and mode == 'fixture' and meta.get('source_fallback_reason') == 'no_live_source'
+        nonpublisher = is_curated_reference(domain, mode, meta.get('source_fallback_reason'))
         held = []
+        publisher_unavailable = False
         if nonpublisher:
-            expected = ['served from fixture, not the publisher (reason=no_live_source)']
-            if result != 'completed_with_errors' or job.errors != expected:
+            reference_notice = ['served from fixture, not the publisher (reason=no_live_source)']
+            if (result, job.errors) not in (('completed', []), ('completed_with_errors', reference_notice)):
                 reasons.append('job_errors_refused')
         elif domain == 'audits' and result == 'completed_with_errors' and mode == 'partial':
-            held = _audit_holds(job)
-            if held is None or meta.get('source_fallback_reason') != 'audit_refresh_incomplete':
-                reasons.append('job_errors_refused'); held = []
+            if meta.get('source_fallback_reason') == 'audit_refresh_incomplete':
+                publisher_unavailable = _audit_publisher_outage(job)
+                if not publisher_unavailable:
+                    held = _audit_holds(job) or []
+            if not (held or publisher_unavailable):
+                reasons.append('job_errors_refused')
         elif result != 'completed' or job.errors:
             reasons.append('job_errors_refused')
         if type(mode) is not str or mode not in ('live', 'partial') and not nonpublisher:
@@ -428,7 +447,8 @@ def classify(jobs, plan, context, *, job_times=None):
                 # False claims of complete coverage are malformed, not the known subtype.
                 if completion['complete'] and required_state != 'complete':
                     reasons.append('completion_inconsistent')
-                if required_state == 'incomplete' and not held and not (domain == 'fiscal_summary' and _fiscal_gap(job)):
+                if (required_state == 'incomplete' and not (held or publisher_unavailable)
+                        and not (domain == 'fiscal_summary' and _fiscal_gap(job))):
                     reasons.append('incomplete_subtype_unknown')
         from services.receipt_retention import safe_retention_summary
         retention = safe_retention_summary(meta.get('receipt_retention'))
@@ -440,6 +460,8 @@ def classify(jobs, plan, context, *, job_times=None):
                      'processed': counts[0], 'created': counts[1], 'updated': counts[2], 'error_count': len(job.errors),
                      'required_completion': required_state, 'document_count': doc_count,
                      'accepted_documents': accepted_docs, 'held_proposals': held, 'retention': retention})
+        if publisher_unavailable:
+            rows[-1]['publisher_unavailable'] = True
     if (len(domains) != len(plan.domains) or len(set(domains)) != len(domains)
             or set(domains) != set(plan.domains) or len(set(ids)) != len(ids)):
         reasons.append('selected_inventory_mismatch')

@@ -47,6 +47,7 @@ from urllib.parse import quote_plus, urljoin
 from ...config import SeedingSettings
 from ...http_client import SeedingHttpClient
 from ...isolated_parser import isolated
+from ...oag_discovery import is_oag_service_unavailable
 from ...utils import load_json_resource, slugify_entity
 from ...freshness import mark_fixture, mark_live
 from .transport import PDF_MAX_BYTES, get_official_body
@@ -214,9 +215,10 @@ def _discover_audit_pdfs_via_wp_api(
         except Exception as exc:
             logger.info("OAG WP media API query failed (%s): %s", term, exc)
             if diagnostics is not None:
-                diagnostics["failures"].append(
-                    f"{term}: {type(exc).__name__}: {str(exc)[:160]}"
-                )
+                message = f"{term}: {type(exc).__name__}: {str(exc)[:160]}"
+                diagnostics["failures"].append(message)
+                if is_oag_service_unavailable(exc):
+                    diagnostics.setdefault("unavailable_errors", []).append(message)
             continue
         if not isinstance(items, list):
             if diagnostics is not None:
