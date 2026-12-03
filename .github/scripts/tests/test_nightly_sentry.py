@@ -135,15 +135,22 @@ class NightlySentryTests(unittest.TestCase):
             self.assertNotIn('audits', logs)
 
     def test_preserves_failed_required_source_even_with_acknowledged_refresh(self):
-        needs = signed_needs()
-        outputs = needs['seed']['outputs']
-        receipt = json.loads(outputs['report'])
-        receipt.update(selected_domains=['fiscal_summary'], classification='required_source_incomplete')
-        receipt['jobs'][0].update(domain='fiscal_summary', required_completion='incomplete', source_mode='partial')
-        needs['source_plan']['outputs']['domains'] = json.dumps(receipt['selected_domains'])
-        needs['seed']['result'] = 'failure'
-        outputs.update(report=json.dumps(receipt), classification='required_source_incomplete')
-        self.assertEqual(execute(FINISH, needs)[0]['body']['status'], 'error')
+        for domain, extra in [
+            ('fiscal_summary', {}),
+            ('audits', {'publisher_unavailable': True, 'status': 'completed_with_errors',
+                        'error_count': 3, 'document_count': 2, 'accepted_documents': 2}),
+        ]:
+            with self.subTest(domain=domain):
+                needs = signed_needs()
+                outputs = needs['seed']['outputs']
+                receipt = json.loads(outputs['report'])
+                receipt.update(selected_domains=[domain], classification='required_source_incomplete')
+                receipt['jobs'][0].update(domain=domain, required_completion='incomplete',
+                                           source_mode='partial', **extra)
+                needs['source_plan']['outputs']['domains'] = json.dumps(receipt['selected_domains'])
+                needs['seed']['result'] = 'failure'
+                outputs.update(report=json.dumps(receipt), classification='required_source_incomplete')
+                self.assertEqual(execute(FINISH, needs)[0]['body']['status'], 'error')
 
     def test_missing_or_failed_phase_receipt_stale_identity_or_unreadable_input_stays_red(self):
         for phase in JOBS['notify']['needs']:

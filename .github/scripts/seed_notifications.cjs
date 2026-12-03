@@ -72,7 +72,10 @@ function currentRun(needs, context) {
   if (!Array.isArray(planned) || JSON.stringify(planned) !== JSON.stringify(r.selected_domains)) return null;
   const seenDomains = new Set(), seenIds = new Set();
   for (const j of r.jobs) {
-    if (!keys(j,['domain','job_id','status','source_mode','processed','created','updated','error_count','required_completion','document_count','accepted_documents','held_proposals','retention']) || !r.selected_domains.includes(j.domain) || seenDomains.has(j.domain) ||
+    const fields = ['domain','job_id','status','source_mode','processed','created','updated','error_count','required_completion','document_count','accepted_documents','held_proposals','retention'];
+    const hasOutage = object(j) && Object.hasOwn(j, 'publisher_unavailable');
+    if (hasOutage) fields.push('publisher_unavailable');
+    if (!keys(j,fields) || !r.selected_domains.includes(j.domain) || seenDomains.has(j.domain) ||
         !count(j.job_id) || j.job_id <= r.job_floor || seenIds.has(j.job_id) ||
         !['completed','completed_with_errors'].includes(j.status) || !['live','partial','fixture','unknown'].includes(j.source_mode) ||
         ![j.processed,j.created,j.updated,j.error_count].every(count) || j.processed < 1 ||
@@ -94,17 +97,24 @@ function currentRun(needs, context) {
         (!count(j.accepted_documents) || j.accepted_documents < 1 || !count(j.document_count) ||
          j.document_count < j.accepted_documents)) return null;
     if (j.held_proposals.length && (j.domain !== 'audits' || j.required_completion !== 'incomplete' || j.source_mode !== 'partial')) return null;
+    const outage = hasOutage && j.publisher_unavailable === true && j.domain === 'audits' &&
+      j.required_completion === 'incomplete' && j.source_mode === 'partial' &&
+      j.status === 'completed_with_errors' && j.error_count > 0 && j.held_proposals.length === 0 &&
+      count(j.accepted_documents) && j.accepted_documents > 0 &&
+      count(j.document_count) && j.document_count >= j.accepted_documents;
+    if (hasOutage && !outage) return null;
     if (r.classification === 'complete' && (isRequired && j.required_completion !== 'complete' ||
         !isRequired && j.required_completion !== 'not_required')) return null;
     if (r.cache_eligible) {
       const editorial=j.domain === 'learning_hub' && j.source_mode === 'fixture' &&
-        j.status === 'completed_with_errors' && j.error_count === 1 && j.required_completion === 'not_required';
+        j.required_completion === 'not_required' &&
+        (j.status === 'completed' && j.error_count === 0 || j.status === 'completed_with_errors' && j.error_count === 1);
       const held=j.domain === 'audits' && j.required_completion === 'incomplete' && j.source_mode === 'partial' &&
         j.status === 'completed_with_errors' && j.held_proposals.length > 0 && j.held_proposals.length <= 16 &&
         j.error_count === j.held_proposals.length && count(j.accepted_documents) && j.accepted_documents > 0 &&
         count(j.document_count) && j.document_count >= j.accepted_documents+j.held_proposals.length;
-      if (!editorial && !held && (j.status !== 'completed' || j.error_count !== 0 || !['live','partial'].includes(j.source_mode))) return null;
-      if (isRequired && j.required_completion === 'incomplete' && !held &&
+      if (!editorial && !held && !outage && (j.status !== 'completed' || j.error_count !== 0 || !['live','partial'].includes(j.source_mode))) return null;
+      if (isRequired && j.required_completion === 'incomplete' && !held && !outage &&
           !(j.domain === 'fiscal_summary' && j.status === 'completed' && j.error_count === 0 && j.source_mode === 'partial')) return null;
       if (['fiscal_summary','pending_bills'].includes(j.domain) && j.created+j.updated !== j.processed) return null;
     }
@@ -158,6 +168,7 @@ function fiveOutcomes(r, needs) {
     r.jobs.some(j=>j.required_completion === 'incomplete') ? 'incomplete' :
     r.jobs.some(j=>j.source_mode === 'partial') ? 'partial' :
     r.jobs.every(j=>j.domain === 'learning_hub' && j.source_mode === 'fixture') ? 'curated reference; no live publisher claim' : 'reported live plus explicit reference domains; component authority unverified';
+  const auditOutage = known && r.jobs.some(j=>j.publisher_unavailable === true);
   const retention = r?.jobs.some(j=>j.retention.state === 'missing_bytes') ? 'missing bytes (other domains may also be unverified)' :
     !known || r.jobs.some(j=>['unverified','not_observed'].includes(j.retention.state) && j.domain !== 'learning_hub') ? 'unverified' :
     r.jobs.every(j=>j.domain === 'learning_hub') ? 'reference inventory; publisher retention not applicable' : 'bytes confirmed; acquisition authority separate';
@@ -168,7 +179,7 @@ function fiveOutcomes(r, needs) {
     !known ? 'inspect execution and source diagnostics before retry' : !refreshAcknowledged(r,needs) ? 'inspect signed refresh receipts' : 'none requested';
   return `Execution: ${known && r.cli_executed && r.cli_exit_zero ? 'verified' : 'unverified'}.\n` +
     `Stored integrity: ${needs.validate?.result === 'success' ? 'passed stored-state checks' : 'unverified'}.\n` +
-    `Source coverage: ${source}.\nEvidence retention: ${retention}.\n` +
+    `Source coverage: ${source}.${auditOutage ? ' The Auditor-General returned HTTP 503.' : ''}\nEvidence retention: ${retention}.\n` +
     `Cache/page freshness: ${refreshAcknowledged(r, needs) ? 'signed invocation and serving census acknowledged' : 'unverified'}.\n` +
     `First material gate failure: ${first || (source === 'partial' ? 'source coverage partial' : 'none recorded')}. Retry classification: ${retry}. Data changed: ${changed}.\n`;
 }
