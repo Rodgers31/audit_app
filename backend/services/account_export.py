@@ -1,6 +1,6 @@
 """The portable view of an authenticated account's personal data."""
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Literal
 
 from pydantic import BaseModel
@@ -8,6 +8,9 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from models import NewsletterSubscriber
+from services.newsletter_consent import (
+    consented_digest_recipients, has_current_confirmation_request, reviewed_newsletter_notices,
+)
 from supabase_admin import get_account_records
 
 
@@ -44,7 +47,8 @@ class AccountExport(BaseModel):
     watchlist: list[WatchlistExport]
     alerts: list[AlertExport]
     newsletter_status: Literal[
-        "subscribed", "unsubscribed", "not_subscribed", "unverified_email"
+        "subscribed", "unsubscribed", "not_subscribed", "unverified_email",
+        "confirmation_pending", "confirmation_required",
     ]
 
 
@@ -61,12 +65,24 @@ def export_account(user_id: str, db: Session) -> AccountExport:
     if user.email and user.email_confirmed_at:
         # Newsletter records live in the data DB and are keyed on the current email.
         # The verified auth record is the only authority for this lookup.
+        address = user.email.lower()
         subscriptions = (
             db.query(NewsletterSubscriber.unsubscribed_at)
-            .filter(func.lower(NewsletterSubscriber.email) == user.email.lower())
+            .filter(func.lower(NewsletterSubscriber.email) == address)
             .all()
         )
-        if not subscriptions:
+        if reviewed_newsletter_notices():
+            if subscriptions and all(row.unsubscribed_at is not None for row in subscriptions):
+                newsletter_status = "unsubscribed"
+            elif db.execute(
+                consented_digest_recipients().where(func.lower(NewsletterSubscriber.email) == address)
+            ).scalar_one_or_none() is not None:
+                newsletter_status = "subscribed"
+            elif has_current_confirmation_request(db, address, datetime.now(timezone.utc)):
+                newsletter_status = "confirmation_pending"
+            else:
+                newsletter_status = "confirmation_required" if subscriptions else "not_subscribed"
+        elif not subscriptions:
             newsletter_status = "not_subscribed"
         elif any(row.unsubscribed_at is None for row in subscriptions):
             newsletter_status = "subscribed"

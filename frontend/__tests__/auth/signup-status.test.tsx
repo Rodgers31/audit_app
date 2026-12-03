@@ -8,11 +8,16 @@ jest.mock('@/lib/auth/AuthProvider', () => ({
   useAuth: () => ({ register: mockRegister }),
 }));
 
-function fillAndSubmit(container: HTMLElement) {
+function fillAndSubmit(container: HTMLElement, signupLabel = 'Create an account') {
   fireEvent.change(container.querySelector('input[type=email]')!, { target: { value: 'reader@example.test' } });
   fireEvent.change(container.querySelector('input[type=password]')!, { target: { value: 'example-only' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Create Account' }));
+  fireEvent.click(screen.getByRole('button', { name: signupLabel }));
 }
+
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  HTMLDialogElement.prototype.close = function () { this.open = false; };
+});
 
 beforeEach(() => {
   mockRegister.mockReset();
@@ -28,7 +33,7 @@ it('keeps pending signup open and focuses the localized confirmation instruction
   const onClose = jest.fn();
   const { container } = render(<LangProvider><AuthModal isOpen onClose={onClose} initialMode='register' /></LangProvider>);
 
-  fillAndSubmit(container);
+  fillAndSubmit(container, 'Fungua akaunti');
   const status = await screen.findByRole('status');
   expect(status).toHaveTextContent('Ukipokea kiungo cha kuthibitisha');
   expect(status).toHaveFocus();
@@ -44,7 +49,7 @@ it('preserves the optional display name and closes immediately signed-in signup'
   mockRegister.mockResolvedValue({ status: 'signed_in' });
   const onClose = jest.fn();
   const { container } = render(<AuthModal isOpen onClose={onClose} initialMode='register' />);
-  fireEvent.change(screen.getByPlaceholderText('e.g. Wanjiku'), { target: { value: 'Reader' } });
+  fireEvent.change(screen.getByLabelText('Display name (optional)'), { target: { value: 'Reader' } });
   fillAndSubmit(container);
   await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   expect(mockRegister).toHaveBeenCalledWith('reader@example.test', 'example-only', 'Reader');
@@ -57,7 +62,7 @@ it('does not replace a later sign-in view with an older signup confirmation', as
   const onClose = jest.fn();
   const { container } = render(<AuthModal isOpen onClose={onClose} initialMode='register' />);
   fillAndSubmit(container);
-  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Back to sign in' }));
   await act(async () => { complete({ status: 'confirmation_pending' }); });
   expect(screen.queryByRole('status')).toBeNull();
   expect(screen.getByRole('button', { name: 'Sign In' })).toBeEnabled();
