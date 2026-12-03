@@ -59,7 +59,7 @@ test('Home Budget cites the accepted period and distinguishes observed zero from
 test.describe('Home debt timeline', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 780 } });
 
-  test('aligns the plots, reads a tapped year, and exposes the gaps in a table', async ({ page }) => {
+  test('reads a year above the aligned plots and exposes the gaps in a table', async ({ page, browserName }) => {
     const latest = syntheticDebtTimeline20261105(65.9);
     const previous = syntheticDebtTimeline20261105(50);
     previous.year = 2023;
@@ -84,7 +84,26 @@ test.describe('Home debt timeline', () => {
     await expect(nominal.locator('[data-debt-line-segment]')).toHaveCount(2);
     await expect(ratio.locator('[data-debt-line-segment]')).toHaveCount(2);
 
+    await expect(year).toHaveValue('2025');
+    await plot.scrollIntoViewIfNeeded();
     const bounds = (await plot.boundingBox())!;
+    expect((await current.boundingBox())!.y).toBeLessThan(bounds.y);
+    if (browserName === 'chromium') {
+      const touch = await page.context().newCDPSession(page);
+      const y = bounds.y + bounds.height / 2;
+      try {
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: bounds.x + bounds.width * 0.95, y }] });
+        try {
+          await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: bounds.x + bounds.width * 0.5, y }] });
+          await expect(year).toHaveValue('2024');
+          await expect(current.getByText('Unavailable', { exact: true })).toHaveCount(4);
+        } finally {
+          await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        }
+      } finally {
+        await touch.detach();
+      }
+    }
     await plot.tap({ position: { x: bounds.width / 2, y: bounds.height / 2 } });
     await expect(current.getByText('2024')).toBeVisible();
     await expect(current.getByText('Unavailable', { exact: true })).toHaveCount(4);
