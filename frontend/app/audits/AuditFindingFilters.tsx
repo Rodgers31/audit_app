@@ -97,7 +97,7 @@ export default function AuditFindingFilters({
             <button {...props} type='button' onClick={() => {
               if (filter.key === 'county_id') setWantsCounties(true);
               props.onClick();
-            }} className='audit-control min-w-0 justify-between text-left'>
+            }} className='audit-control min-w-0 justify-between text-left disabled:text-neutral-muted disabled:opacity-100'>
               <span className='min-w-0 break-words'>{filter.label}</span><ChevronDown aria-hidden='true' size={16} className='shrink-0' />
             </button>
           )}>

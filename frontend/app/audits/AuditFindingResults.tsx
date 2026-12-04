@@ -1,5 +1,6 @@
 'use client';
 
+import CorrectionEntry from '@/components/corrections/CorrectionEntry';
 import { getAuditFindings, type FindingsFilters, type FindingsListData } from '@/lib/api/audits';
 import type { Lang } from '@/lib/i18n/messages';
 import { AUDITS_MESSAGES, auditSectionLabel } from '@/lib/i18n/messages/audits';
@@ -211,6 +212,7 @@ function MobileFindingCard({ finding, lang }: { finding: FindingsListData['items
           <ExternalLink className='h-3 w-3 shrink-0' aria-hidden='true' />
         </a>
       )}
+      {finding.source_document_url && <CorrectionEntry path='/audits' findingId={finding.id} />}
     </li>
   );
 }

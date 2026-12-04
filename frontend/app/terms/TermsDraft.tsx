@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { termsMessages } from './messages';
+import PolicyContents from './PolicyContents';
 import { Placeholder, termsSections } from './termsSections';
 import styles from './terms.module.css';
 
@@ -18,18 +18,6 @@ const summary = [
 export function TermsDraft() {
   const { lang } = useLang();
   const copy = (key: keyof typeof termsMessages) => termsMessages[key][lang];
-  const [currentSection, setCurrentSection] = useState(termsSections[0].id);
-
-  useEffect(() => {
-    function updateSection() {
-      const anchor = window.location.hash.slice(1);
-      const section = termsSections.find(({ id }) => id === anchor);
-      setCurrentSection(section?.id ?? termsSections[0].id);
-    }
-    updateSection();
-    window.addEventListener('hashchange', updateSection);
-    return () => window.removeEventListener('hashchange', updateSection);
-  }, []);
 
   return (
     <div className='bg-gov-sand pt-[var(--public-header-height)] text-neutral-text dark:bg-surface-sunken'>
@@ -76,19 +64,9 @@ export function TermsDraft() {
           </section>
         </div>
 
-        <nav aria-labelledby='terms-contents' className={styles.contents}>
-          <h2 id='terms-contents'>{copy('contents')}</h2>
-          <ol lang='en'>
-            {termsSections.map(({ id, title }, index) => (
-              <li key={id}>
-                <a href={`#${id}`} aria-current={id === currentSection ? 'location' : undefined}>
-                  <span>{index + 1}. {title}</span>
-                  <span aria-hidden='true'>›</span>
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
+        <PolicyContents title={copy('contents')} sections={termsSections.map(({ id, title }, index) => ({
+          id, label: `${index + 1}. ${title}`,
+        }))} />
 
         <article aria-labelledby='terms-full-text' className={styles.article} lang='en'>
           <h2 id='terms-full-text' className='sr-only'>Full draft of the Terms of Use</h2>

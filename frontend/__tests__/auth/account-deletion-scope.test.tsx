@@ -15,11 +15,11 @@ beforeAll(() => {
   HTMLDialogElement.prototype.close = function () { this.open = false; };
 });
 
-it('passes the displayed account only after explicit deletion confirmation', async () => {
+it('explains current deletion and backup scope before requesting an explicit confirmation', async () => {
   let completed!: () => void;
   mockDeleteAccount.mockReturnValueOnce(new Promise<void>(resolve => { completed = resolve; }));
   render(<AccountDataActions accountId='synthetic-account' />);
-  const scope = 'Deletes your account, watchlist and alerts now. Your newsletter subscription stays as it is.';
+  const scope = 'Deletes your account, watchlist and alerts now. Your newsletter subscription stays as it is. Backup copies may remain until they expire.';
   const launch = screen.getByRole('button', { name: 'Delete my account' });
   expect(launch).toHaveAccessibleDescription(scope);
   fireEvent.click(launch);

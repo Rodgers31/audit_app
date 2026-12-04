@@ -40,6 +40,7 @@ import {
   CountyAuditStandingSummary, useCountyAuditComparison, type CountyAuditMeasure,
 } from './CountyAuditRecord';
 import { UnpaidBillsDate, UnpaidBillsLegend, UnpaidBillsSummary } from './CountyUnpaidBills';
+import CountyExplorerSpendingDistribution from './CountyExplorerSpendingDistribution';
 import unpaidBillsStyles from './CountyExplorerUnpaidBills.module.css';
 import { countyDebtRatio } from '@/components/map/MapUtilities';
 import { useCounties, useCountyFiscalYears } from '@/lib/react-query';
@@ -2161,6 +2162,9 @@ export default function CountyExplorerPage() {
           />
         </div>
         {!desktop && view === 'map' && renderCountyMap()}
+        {measure === 'spending' && (
+          <CountyExplorerSpendingDistribution counties={counties} rates={spendingRates} fiscalYear={selectedYear} />
+        )}
         <ModelledDataNote budgetSource={filtered.map(c => c.budgetSource)} />
         <details className='audit-panel px-4 py-2'>
           <summary className='min-h-11 cursor-pointer py-3 text-sm font-semibold'>

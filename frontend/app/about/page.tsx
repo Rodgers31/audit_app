@@ -1,7 +1,9 @@
 'use client';
 
+import CorrectionEntry from '@/components/corrections/CorrectionEntry';
 import { useDataFreshness } from '@/components/DataFreshnessBadge';
 import PageShell from '@/components/layout/PageShell';
+import { useCorrectionsAvailable } from '@/components/corrections/CorrectionsAvailability';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { SOURCES_MESSAGES } from '@/lib/i18n/messages/sources';
 import { ArrowRight } from 'lucide-react';
@@ -28,6 +30,7 @@ const LINK = 'inline-flex min-h-11 min-w-11 max-w-full items-center text-sm font
 
 export default function AboutPage() {
   const { lang } = useLang();
+  const correctionsAvailable = useCorrectionsAvailable();
   const { data, isError } = useDataFreshness();
   const copy = (key: keyof typeof ABOUT_MESSAGES) => ABOUT_MESSAGES[key][lang];
   const sources = !isError && Array.isArray(data?.sources) ? data.sources : [];
@@ -44,6 +47,12 @@ export default function AboutPage() {
                 <p className='mt-1 max-w-[70ch] text-sm leading-relaxed text-neutral-muted'>{copy(detail)}</p>
               </li>
             ))}
+            {correctionsAvailable && (
+              <li className='py-3'>
+                <h3 className='text-base font-semibold text-neutral-text'>{copy('corrections')}</h3>
+                <Link href='/corrections#corrections-log-title' className={LINK}>{copy('correctionsLog')}</Link>
+              </li>
+            )}
           </ul>
           <p className='mt-4 max-w-[70ch] text-sm leading-relaxed text-neutral-muted'>{copy('name')}</p>
         </section>
@@ -81,6 +90,7 @@ export default function AboutPage() {
             <h2 id='about-contact' className={HEADING}>{copy('contact')}</h2>
             <p className='mt-2 max-w-[70ch] text-sm leading-relaxed text-neutral-muted'>{copy('contactDetail')}</p>
             <a href={`mailto:${CONTACT_EMAIL}`} className={LINK}>{CONTACT_EMAIL}</a>
+            <CorrectionEntry path='/about' />
           </section>
 
           <nav aria-label={copy('policies')}>

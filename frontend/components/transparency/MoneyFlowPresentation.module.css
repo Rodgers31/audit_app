@@ -1,5 +1,6 @@
-/* Scoped to Follow the Money: the surrounding page and shared controls keep their styles. */
-.presentation {
+/* Shared presentation and county distribution keep these tokens local. */
+.presentation,
+.distribution {
   --flow-ink: rgb(var(--c-neutral-text));
   --flow-muted: rgb(var(--c-neutral-muted));
   --flow-line: rgb(var(--c-neutral-border));
@@ -16,9 +17,11 @@
   color: var(--flow-ink);
   font-family: "Public Sans", system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
+}
+.presentation {
   container: money-flow / inline-size;
 }
-:global(.dark) .presentation {
+:global(.dark) :is(.presentation, .distribution) {
   --flow-divider: #576c5e;
   --flow-report-rule: #536c5c;
   --flow-paper: rgb(var(--c-surface-base));
@@ -36,7 +39,7 @@
 .presentation :is(h2, h3) {
   font-family: inherit;
 }
-.presentation :is(button, input, select, summary, a):focus-visible {
+:is(.presentation, .distribution) :is(button, input, select, summary, a):focus-visible {
   outline: 2px solid var(--flow-good);
   outline-offset: 4px;
 }
@@ -756,6 +759,9 @@
   border: 1px solid var(--flow-paper);
   border-radius: 50%;
   background: var(--signal-good);
+}
+.distributionDot:not([data-below]) {
+  background: var(--flow-allocation);
 }
 .distributionDot[data-below='true'] {
   background: var(--signal-caution);

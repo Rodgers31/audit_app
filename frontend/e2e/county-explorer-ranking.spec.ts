@@ -122,6 +122,26 @@ test.describe('mobile Explorer rankings', () => {
     await expect(list.getByRole('listitem').nth(2)).toContainText('Kisumu0.0%');
     await expect(list.getByRole('listitem').nth(3)).toContainText('No published rate');
     await expect(list.getByText('Well below target', { exact: true })).toHaveCount(2);
+
+    const distribution = page.getByRole('region', { name: 'County spending distribution' });
+    await expect(distribution).toContainText('2 of 3 reporting counties spent less than the 70% target.');
+    await expect(distribution).toContainText('Reported spending shares for 3 of 47 counties.');
+    const plot = distribution.getByRole('button', { name: 'Explore county spending shares' });
+    await expect(plot.locator('[data-selected]')).toHaveCount(3);
+    await plot.press('Home');
+    await expect(distribution.getByText('Kisumu · 0%', { exact: true })).toBeVisible();
+    await plot.press('End');
+    await expect(distribution.getByText('Mombasa · 72%', { exact: true })).toBeVisible();
+    await plot.press('Escape');
+    await expect(distribution.getByText('Mombasa · 72%', { exact: true })).toHaveCount(0);
+    await plot.locator('[data-below="false"][data-selected]').tap();
+    await expect(distribution.getByText('Mombasa · 72%', { exact: true })).toBeVisible();
+    await distribution.getByText('Read chart data').press('Enter');
+    const distributionRows = distribution.getByRole('table');
+    await expect(distributionRows.getByRole('row', { name: 'Baringo Not published' })).toBeVisible();
+    await expect(distributionRows.getByRole('row', { name: 'Nairobi 60%' })).toBeVisible();
+    await distribution.getByText('Read chart data').press('Enter');
+
     await page.getByRole('button', { name: /reverse sort direction/i }).click();
     await expect(list.getByRole('listitem').nth(0)).toContainText('Kisumu0.0%');
     await expect(list.getByRole('listitem').nth(2)).toContainText('Mombasa72.0%');

@@ -1,4 +1,4 @@
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, render, waitFor } from '@testing-library/react';
 import NavTrailTracker from '@/lib/navigation/NavTrailTracker';
 import { retainHistoryTracking, useUnsavedHistoryGuard } from '@/lib/navigation/historyGuard';
 
@@ -59,7 +59,9 @@ it.each(['clean','save','unmount','actor'] as const)('%s retires the dirty guard
   if(mode==='save')tree.rerender(<Tree dirty={false}/>);
   if(mode==='actor')tree.rerender(<Tree dirty={false} actor='B'/>);
   if(mode==='unmount')tree.rerender(<NavTrailTracker/>);
-  await traverse(-1);expect(window.location.pathname).toBe('/previous');expect(confirm).not.toHaveBeenCalled();
+  act(() => window.history.back());
+  await waitFor(() => expect(window.location.pathname).toBe('/previous'));
+  expect(confirm).not.toHaveBeenCalled();
 });
 
 it('releasing one tracker owner keeps the other owner active and finally restores method identities',()=>{

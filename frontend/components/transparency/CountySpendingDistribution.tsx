@@ -11,10 +11,11 @@ import styles from './MoneyFlowPresentation.module.css';
 const ROW_STEP = 14;
 const ROW_COUNT = 6;
 
-type PlotPoint = CountySpendingPoint & { x: number; y: number; below: boolean };
+type PlotPoint = CountySpendingPoint & { x: number; y: number; below?: boolean };
 
-function scale(counties: CountySpendingPoint[], national: number | null) {
-  const values = [TARGET, ...counties.flatMap(({ percentage }) => percentage == null ? [] : [percentage])];
+function scale(counties: { percentage: number }[], national: number | null, target: number | null) {
+  const values = counties.map(({ percentage }) => percentage);
+  if (target != null) values.push(target);
   if (national != null) values.push(national);
   const minimum = Math.floor(Math.min(...values) / 10) * 10;
   const maximum = Math.max(minimum + 10, Math.ceil(Math.max(...values) / 10) * 10);
@@ -24,15 +25,17 @@ function scale(counties: CountySpendingPoint[], national: number | null) {
 export default function CountySpendingDistribution({
   counties,
   national,
-  belowCount,
-  filtering,
+  belowCount: suppliedBelowCount,
+  target = TARGET,
+  filtering = false,
   onFilter,
 }: {
   counties: CountySpendingPoint[];
   national: number | null;
-  belowCount: number;
-  filtering: boolean;
-  onFilter: () => void;
+  belowCount?: number;
+  target?: number | null;
+  filtering?: boolean;
+  onFilter?: () => void;
 }) {
   const { lang, t } = useLang();
   const helpId = useId();
@@ -57,19 +60,22 @@ export default function CountySpendingDistribution({
   const sorted = counties.filter(
     (point): point is CountySpendingPoint & { percentage: number } => point.percentage != null
   ).sort((left, right) => left.percentage - right.percentage || left.label.localeCompare(right.label));
-  if (sorted.length === 0) return <p className={styles.distributionMissing}>{copy('unavailable')}</p>;
+  if (sorted.length === 0) {
+    return <p className={`${styles.distribution} ${styles.distributionMissing}`}>{copy('unavailable')}</p>;
+  }
 
-  const { minimum, maximum, x } = scale(counties, national);
+  const { minimum, maximum, x } = scale(sorted, national, target);
   const plotted = sorted.map((point, index): PlotPoint => ({
     ...point, x: x(point.percentage), y: 8 + (index % ROW_COUNT) * ROW_STEP,
-    below: point.percentage < TARGET,
+    below: target == null ? undefined : point.percentage < target,
   }));
   const active = hovered ?? selected;
   const data = counties.map(({ id, label, percentage }) => ({
     id, label, value: percentage == null ? null : `${format.format(percentage)}%`,
   }));
-  const guides = [
-    { label: copy('targetGuide', { percent: TARGET }), value: TARGET, target: true },
+  const belowCount = suppliedBelowCount ?? plotted.filter(({ below }) => below).length;
+  const guides = target == null ? [] : [
+    { label: copy('targetGuide', { percent: target }), value: target, target: true },
   ];
   if (national != null) guides.push({
     label: copy('nationalGuide', { percent: format.format(national) }), value: national, target: false,
@@ -148,17 +154,21 @@ export default function CountySpendingDistribution({
           activeId={active}
           data={data}
           columns={[t('foundation.county'), t('foundation.spent_share')]}
-          takeaway={copy('takeaway', { below: belowCount, reported: plotted.length, target: TARGET })}>
-          {plotted.length !== 47 && (
+          takeaway={target == null
+            ? copy('coverage', { reported: plotted.length })
+            : copy('takeaway', { below: belowCount, reported: plotted.length, target })}>
+          {target != null && plotted.length !== 47 && (
             <p className={styles.distributionCoverage}>{copy('coverage', { reported: plotted.length })}</p>
           )}
-          <div className={styles.distributionGuides}>
-            {guides.map((guide) => (
-              <span className={styles.distributionGuide} key={guide.label} data-target={guide.target}>
-                {guide.label}
-              </span>
-            ))}
-          </div>
+          {guides.length > 0 && (
+            <div className={styles.distributionGuides}>
+              {guides.map((guide) => (
+                <span className={styles.distributionGuide} key={guide.label} data-target={guide.target}>
+                  {guide.label}
+                </span>
+              ))}
+            </div>
+          )}
           <button
             type='button'
             className={styles.distributionPlot}
@@ -171,7 +181,7 @@ export default function CountySpendingDistribution({
             }}
             onPointerLeave={() => setHovered(null)}>
             <span ref={plot} className={styles.distributionBounds} aria-hidden='true'>
-              <span className={styles.targetArea} style={{ width: `${x(TARGET) * 100}%` }} />
+              {target != null && <span className={styles.targetArea} style={{ width: `${x(target) * 100}%` }} />}
               {guides.map((guide) => (
                 <span
                   key={guide.label}
@@ -204,7 +214,7 @@ export default function CountySpendingDistribution({
           </div>
         </ChartReadout>
       </div>
-      {belowCount > 0 && (
+      {onFilter && belowCount > 0 && (
         <button
           type='button'
           className={`audit-control ${styles.sortChip}`}

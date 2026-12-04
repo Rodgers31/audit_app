@@ -82,6 +82,21 @@ test('fiscal selector waits for hydration before accepting a year change', async
   await expect(page.getByRole('heading', { name: 'KES 150B approved for FY 2024/25' })).toBeVisible();
 });
 
+test('phone audit filters stay readable while bootstrap is pending', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const releaseBootstrap = await holdBootstrap(page);
+  const filter = page.getByRole('button', { name: 'Severity', exact: true });
+  try {
+    await page.goto('/audits', { waitUntil: 'domcontentloaded' });
+    await expect(filter).toBeVisible();
+    await expect(filter).toBeDisabled();
+    await expect(filter).toHaveCSS('opacity', '1');
+  } finally {
+    releaseBootstrap();
+  }
+  await expect(filter).toBeEnabled();
+});
+
 test('county rankings and budget figures lead the optional explanation on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/counties');

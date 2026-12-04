@@ -1,5 +1,6 @@
 'use client';
 
+import CorrectionEntry from '@/components/corrections/CorrectionEntry';
 import { evidenceUrl } from '@/lib/evidence/qualification';
 import { useLang } from '@/lib/i18n/LangProvider';
 import type { TranslationKey } from '@/lib/i18n/messages';
@@ -127,6 +128,7 @@ function FindingCard({ finding, sourceCase, focusHeading }: {
           </div>
         </details>
       )}
+      {source && <CorrectionEntry findingId={finding.id} />}
     </article>
   );
 }

@@ -2,6 +2,7 @@
 
 import { ChevronDown, Coffee } from 'lucide-react';
 import Link from 'next/link';
+import { useCorrectionsAvailable } from '@/components/corrections/CorrectionsAvailability';
 import { useLang } from '@/lib/i18n/LangProvider';
 import styles from './Footer.module.css';
 import FooterSocialLinks from './FooterSocialLinks';
@@ -18,6 +19,7 @@ const FOOTER_LINKS = [
 
 export default function Footer() {
   const { t } = useLang();
+  const correctionsAvailable = useCorrectionsAvailable();
   const [noticeStart, noticeEnd] = t('shell.footer_notice').split('{terms}');
   const supportTitle = t('shell.footer_support_title');
   const supportMessage = t('shell.footer_support_message');
@@ -33,7 +35,11 @@ export default function Footer() {
             {FOOTER_LINKS.map(([label, href]) => <Link key={href} href={href} className='inline-flex min-h-11 items-center border-b border-gov-cream/20 text-sm font-medium underline-offset-4 hover:underline'>{t(label)}</Link>)}
           </nav>
           <div>
-            <a href='mailto:auditgava@gmail.com' className='inline-flex min-h-11 max-w-full items-center text-sm underline-offset-4 hover:underline [overflow-wrap:anywhere]'>{t('shell.corrections')}: auditgava@gmail.com</a>
+            {correctionsAvailable ? (
+              <Link href='/corrections' className='inline-flex min-h-11 max-w-full items-center text-sm underline-offset-4 hover:underline [overflow-wrap:anywhere]'>{t('shell.corrections')}</Link>
+            ) : (
+              <a href='mailto:auditgava@gmail.com' className='inline-flex min-h-11 max-w-full items-center text-sm underline-offset-4 hover:underline [overflow-wrap:anywhere]'>{t('shell.corrections')}: auditgava@gmail.com</a>
+            )}
             <FooterSocialLinks label={t('shell.footer_social')} />
           </div>
         </div>

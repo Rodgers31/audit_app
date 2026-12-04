@@ -1,5 +1,7 @@
 'use client';
 
+import { useCorrectionsAvailable } from './corrections/CorrectionsAvailability';
+import { correctionsHref } from '@/lib/corrections/contracts';
 import { evidenceUrl } from '@/lib/evidence/qualification';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { fmtKES } from '@/lib/utils';
@@ -24,7 +26,6 @@ const actions = [
   { title: 'readAudit', label: 'choose', href: '/counties' },
   { title: 'budgetMeeting', label: 'article', href: '/learn?article=201#constitution-book' },
   { title: 'askMca', label: 'findings', href: '/audits' },
-  { title: 'correct', label: 'email', href: 'mailto:auditgava@gmail.com' },
 ] as const;
 
 function sourceLink(observation?: CountyServiceObservation) {
@@ -41,6 +42,12 @@ export default function WhyThisMatters({ observations = {} }: {
   observations?: Partial<Record<Service, CountyServiceObservation>>;
 }) {
   const { lang } = useLang();
+  const correctionsAvailable = useCorrectionsAvailable();
+  const actionItems = [...actions, {
+    title: 'correct',
+    label: correctionsAvailable ? 'corrections' : 'email',
+    href: correctionsAvailable ? correctionsHref('/learn/why-it-matters') : 'mailto:auditgava@gmail.com',
+  }] as const;
   const percent = new Intl.NumberFormat(lang === 'sw' ? 'sw-KE' : 'en-KE', { style: 'percent', maximumFractionDigits: 1 });
 
   return (
@@ -76,7 +83,7 @@ export default function WhyThisMatters({ observations = {} }: {
       <section aria-labelledby='why-action-title' className='min-w-0'>
         <h2 id='why-action-title' className='font-display text-audit-heading font-semibold'>{copy.actions[lang]}</h2>
         <ul className='mt-2 divide-y divide-neutral-border border-y border-neutral-border'>
-          {actions.map(({ title, label, href }) => (
+          {actionItems.map(({ title, label, href }) => (
             <li key={title}>
               <Link href={href} className='flex min-h-11 flex-col items-start gap-1 rounded py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal-good'>
                 <span>{copy[title][lang]}</span>

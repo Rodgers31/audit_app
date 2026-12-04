@@ -1,6 +1,7 @@
 'use client';
 
 import { skipToken, useQuery } from '@tanstack/react-query';
+import CorrectionEntry from '@/components/corrections/CorrectionEntry';
 import PageShell from '@/components/layout/PageShell';
 import FigureEvidence from '@/components/evidence/FigureEvidence';
 import FigureShareCard from '@/components/sharing/FigureShareCard';
@@ -86,6 +87,7 @@ export default function FigureEvidencePage({ table, id, initialReport }: {
                 qualifications={report.qualifications}
                 technicalNote={receipt.technicalNote}
               />
+              <CorrectionEntry path={`/sources/figures/${table}/${id}`} />
               {receipt.shareFigure && (
                 <details className='border-y border-neutral-border'>
                   <summary className='min-h-11 cursor-pointer py-3 font-semibold'>

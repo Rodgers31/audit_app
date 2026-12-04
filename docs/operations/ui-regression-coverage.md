@@ -1,0 +1,30 @@
+# AuditGava UI regression coverage
+
+[The route inventory](../../frontend/e2e/route-coverage.json) names the tests and representative URLs for all 49 Next.js pages. The frontend unit-test gate compares it with the App Router tree. The required PR Chromium jobs build the real Next.js app against isolated data and inert identities. The hosted browser checks visit the production URL as an anonymous reader.
+
+| Area | Required PR checks | Hosted checks |
+| --- | --- | --- |
+| Home, Budget, Debt, Counties, Audits, Follow the Money | Desktop and mobile journeys, fiscal and entity selection, figures and their scope, source links, measured zero and unavailable data | Page delivery, selected sections, and the Audits headline count against the public API |
+| Learning Hub and guides | Search, Constitution reading, glossary and quiz, every Budget Guide step with its qualified value and source, Government Explorer, old video redirect | All Learn routes, Budget Guide touch navigation, Government Explorer disclosure |
+| Reports and figure evidence | Exact report scope and value, publisher link, error and retry, localized evidence and withheld figures | Representative figure evidence page and safe unavailable state for an unpinned report URL |
+| Editorial, policies and password/newsletter routes | Statement sections and contact, policy archive round trips, reset and unsubscribe validation and recovery | Page delivery and selected sections |
+| Account and operations | Anonymous access redirects across all 18 restricted routes, plus isolated signed-in account, status, users, audit-log, ETL and ingestion scenarios | Anonymous public monitoring only |
+| Social admin | Signed-in navigation through every Social workspace in Chromium, component tests for workflows and local browser layout fixtures | Sentry runtime events |
+
+The new budget and report fixtures use synthetic values to detect formatting, measurement and disclosure regressions. The live Audits total compares what the browser displays with what the deployed API returns. Publisher correctness also depends on [source acceptance and reconciliation](2026-11-03-source-acceptance/) in the data pipeline. Check the inventory for representative IDs and explicit gaps. Full authenticated Social workflows, email delivery, provider actions, every record, and every browser or viewport still require additional coverage.
+
+The legacy Chromium suite retains four quarantined cases from [issue #291](https://github.com/Rodgers31/audit_app/issues/291). They name the old county slider, a togglable chart legend, chart zoom and a tooltip for a breakdown absent from the fixture. Active tests exercise the current map selection, chart readouts and how the UI presents unavailable data.
+
+## Production incident workflow
+
+[Production UI checks](../../.github/workflows/production-ui.yml) are scheduled at 17 and 47 minutes past the hour on `main`. GitHub Actions can delay scheduled runs. A maintainer can also run the workflow manually from `main`.
+
+Each run uses an anonymous Chromium session. A check that fails twice in a complete run opens or updates one tracked GitHub issue with affected routes, the expected behavior, the test commit and the Actions run. Failed runs retain screenshots, traces and the runner log as artifacts for seven days. A clean run closes the tracked incident. Setup failures remain visible in Actions, and checks that pass on retry are reported in the run without creating an issue. The reporter uses repository-defined check names and expectations in the issue body.
+
+To investigate, open the latest run linked on the issue and download the browser evidence. The Playwright report names the failed assertion. The trace shows its browser and network activity. Run this command from `frontend` with Node 24 and Chromium installed.
+
+```sh
+npm exec -- playwright test --config playwright.production-smoke.config.ts --grep audit-headline
+```
+
+Sentry continues to report runtime events in the browser, the API and scheduled jobs. The workflow sends browser-check incidents directly to GitHub. Runtime alert routing from Sentry to GitHub requires its own repository connection and alert configuration.

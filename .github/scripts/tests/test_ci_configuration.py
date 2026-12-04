@@ -79,7 +79,7 @@ class ConfigurationTests(unittest.TestCase):
         expected = {
             "test-backend": backend_minutes, "test-frontend": 20, "test-etl": 10,
             "security-scan": 10, "test-browser": 20,
-            "test-browser-legacy": 30, "quality-gate": 5,
+            "test-browser-legacy": 45, "quality-gate": 5,
         }
         for name, minutes in expected.items():
             actual = workflow["jobs"][name].get("timeout-minutes")

@@ -1,3 +1,5 @@
+import { CorrectionsAvailability } from '@/components/corrections/CorrectionsAvailability';
+import { builtCorrectionsTransport } from './corrections/draft-mode';
 import Footer from '@/components/Footer';
 import Navigation from '@/components/Navigation';
 import { AuthProvider } from '@/lib/auth/AuthProvider';
@@ -115,11 +117,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <Suspense fallback={null}>
                   <NavTrailTracker />
                 </Suspense>
-                <Navigation />
-                <main id='main-content' tabIndex={-1} className='relative z-[1]'>
-                  {children}
-                </main>
-                <Footer />
+                <CorrectionsAvailability transport={builtCorrectionsTransport()}>
+                  <Navigation />
+                  <main id='main-content' tabIndex={-1} className='relative z-[1]'>
+                    {children}
+                  </main>
+                  <Footer />
+                </CorrectionsAvailability>
               </WatchlistProvider>
             </AuthProvider>
           </LangProvider>
