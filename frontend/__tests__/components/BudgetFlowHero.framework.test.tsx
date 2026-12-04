@@ -39,6 +39,8 @@ describe('BudgetFlowHero on the fiscal framework', () => {
     // The reconciliation is computed from API values:
     // 5,485.7 - 1,061.6 + 420.0 = 4,844.1 -> 4.84T.
     expect(t).toMatch(/about KES 4\.84T/);
+    expect(t).toMatch(/county equitable share from Treasury's fiscal framework \(KES 420B\)/);
+    expect(t).toContain('Treasury’s fiscal framework shows a county equitable share of KES 420B.');
   });
 
   it('keeps the gross budget as the headline', () => {
@@ -150,6 +152,7 @@ it('offers printed framework amounts with their period, vintage and PDF page', (
   fireEvent.click(uses);
   const usePreview = within(usesSheet);
   expect(usePreview.getByRole('option', { name: 'Kenya · Development and net lending · Approved · FY 2026/27' })).toBeInTheDocument();
+  expect(usePreview.getByRole('option', { name: 'Kenya · County equitable share in Treasury’s framework · Approved · FY 2026/27' })).toBeInTheDocument();
   expect(usePreview.queryByRole('option', { name: /salaries|%/i })).toBeNull();
 
   rerender(<BudgetFlowHero data={{
