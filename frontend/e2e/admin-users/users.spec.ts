@@ -96,3 +96,45 @@ test('malformed payload is recoverable and empty later page has Prev', async ({ 
   await expect(page.getByText('No users match.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Prev' })).toBeEnabled();
 });
+
+test('signed-in account can retry alerts and remove a saved county', async ({ page }) => {
+  const item = { id: 8, user_id: actor, item_type: 'county', item_id: 'nairobi', label: 'Nairobi County', notify: true };
+  let alertsReads = 0;
+  await page.route('**/rest/v1/watchlist_items?*', route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: [item] });
+    expect(route.request().method()).toBe('DELETE');
+    expect(new URL(route.request().url()).searchParams.get('id')).toBe('eq.8');
+    return route.fulfill({ status: 204 });
+  });
+  await page.route('**/rest/v1/data_alerts?*', route => {
+    if (route.request().method() === 'PATCH') {
+      expect(new URL(route.request().url()).searchParams.get('id')).toBe('eq.19');
+      expect(route.request().postDataJSON()).toEqual({ read: true });
+      return route.fulfill({ status: 204 });
+    }
+    alertsReads += 1;
+    if (alertsReads === 1) return route.fulfill({ status: 400, json: { message: 'Synthetic read failure' } });
+    return route.fulfill({ json: [{
+      id: 19, user_id: actor, title: 'New county audit', body: '', read: false, created_at: '2026-11-25T08:00:00Z',
+    }] });
+  });
+
+  await page.goto('/account');
+  await expect(page.getByRole('heading', { level: 1, name: 'Your account' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Your details' })).toBeVisible();
+  const watchlist = page.getByRole('region', { name: /^Watchlist/ });
+  const county = watchlist.getByRole('link', { name: 'Nairobi County', exact: true });
+  await expect(county).toHaveAttribute('href', '/counties/nairobi');
+
+  const alerts = page.getByRole('region', { name: 'Alerts', exact: true });
+  await expect(alerts.getByRole('alert')).toHaveText('Could not load your alerts.');
+  await alerts.getByRole('button', { name: 'Try again', exact: true }).click();
+  await expect(alerts.getByText('New county audit', { exact: true })).toBeVisible();
+  await alerts.getByRole('button', { name: 'Mark as read', exact: true }).click();
+  await expect(alerts.getByText('Unread', { exact: true })).toHaveCount(0);
+
+  await watchlist.getByRole('button', { name: 'Remove Nairobi County' }).press('Enter');
+  await expect(county).toHaveCount(0);
+  await expect(watchlist.getByRole('heading', { name: 'Watchlist · 0' })).toBeFocused();
+  await expect(watchlist.getByRole('link', { name: 'Find a county' })).toHaveAttribute('href', '/counties');
+});

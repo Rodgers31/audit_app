@@ -388,12 +388,10 @@ test.describe('Interactive Glossary', () => {
   });
 });
 
-test.describe('Explainer Videos', () => {
-  // No video gallery/modal/category controls are mounted on the current Learn
-  // routes. Track each original unsupported case explicitly under #291.
-  test.fixme('video cards are displayed', async () => {});
-  test.fixme('clicking video card opens modal', async () => {});
-  test.fixme('video category filter works', async () => {});
+test('old video bookmarks lead to the Learning Hub', async ({ page }) => {
+  await page.goto('/learn/videos');
+  await expect(page).toHaveURL(/\/learn$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Learning Hub' })).toBeVisible();
 });
 
 test.describe('Engagement Quiz', () => {

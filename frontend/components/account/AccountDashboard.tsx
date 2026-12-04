@@ -129,11 +129,14 @@ export default function AccountDashboard({ accountId }: { accountId: string }) {
     }
   }
 
-  async function removeItem(id: number) {
+  async function removeItem(id: number, control: HTMLButtonElement) {
     setWatchRemoval(id);
     setWatchError(false);
     try {
       await removeWatch(id);
+      if (document.activeElement === control || document.activeElement === document.body) {
+        watchHeading.current?.focus();
+      }
     } catch {
       setWatchError(true);
     } finally {
@@ -235,7 +238,7 @@ export default function AccountDashboard({ accountId }: { accountId: string }) {
                     )}
                     <button type='button' className='audit-control' disabled={watchRemoval !== null}
                       aria-label={copy.removeItem[lang].replace('{item}', item.label)}
-                      onClick={() => void removeItem(item.id)}>{copy.remove[lang]}</button>
+                      onClick={event => void removeItem(item.id, event.currentTarget)}>{copy.remove[lang]}</button>
                   </div>
                 </li>
               ))}
