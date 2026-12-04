@@ -18,7 +18,7 @@ export default function CountyDetailSkeleton() {
           <span className={styles.loadingBackLink}><Skeleton className='h-4 w-28' /></span>
         </div>
         <div className={tabStyles.layout}>
-          <div className={tabStyles.rail}>
+          <div className={`${tabStyles.rail} ${tabStyles.loadingRail}`}>
             <header className={`${styles.detailHeader} ${tabStyles.header}`}>
               <div className={`${styles.detailIdentity} ${tabStyles.headerIdentity}`}>
                 <div>

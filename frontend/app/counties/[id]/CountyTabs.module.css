@@ -106,6 +106,12 @@
     scroll-padding-block: 4px;
   }
 
+  /* The loading placeholders have no focusable controls. */
+  .rail.loadingRail,
+  .rail.loadingRail .header {
+    overflow: clip;
+  }
+
   .rail .header h1 {
     font-size: 1.75rem;
     overflow-wrap: anywhere;

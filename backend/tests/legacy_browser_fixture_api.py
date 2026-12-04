@@ -3,6 +3,7 @@
 Uses production readers with a disposable SQLite database. Every fiscal amount,
 finding and document here is invented solely for browser contracts, not Kenya data.
 """
+import asyncio
 import os
 import sys
 import tempfile
@@ -119,12 +120,16 @@ main.app.router.on_startup.clear(); main.app.router.on_shutdown.clear()
 assert not main.AUTO_SEEDER_ENABLED and not main._WARMUP_ENABLED
 assert str(database.engine.url).startswith('sqlite:///')
 @main.app.middleware('http')
-async def absent_national_prefetch(request, call_next):
+async def fixture_prefetch_responses(request, call_next):
     # A successful prefetched query would hide browser-only hostile responses
     # behind its staleTime. Only national observation inputs are per-test.
     if request.url.path == '/api/v1/debt/national':
         from fastapi.responses import JSONResponse
         return JSONResponse({'status':'unavailable','reason':'synthetic_browser_prefetch_absence'}, status_code=503)
+    if (request.url.path == '/api/v1/counties/047/comprehensive'
+            and request.query_params.get('fiscal_year') == '2021/22'):
+        # Keep the real loading frame available for the desktop rail regression.
+        await asyncio.sleep(1)
     return await call_next(request)
 if __name__ == '__main__':
     import uvicorn
