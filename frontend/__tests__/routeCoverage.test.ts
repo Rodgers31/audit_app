@@ -12,6 +12,7 @@ test('every application page has one browser coverage entry', () => {
     .sort();
   expect(routes.map(({ route }) => route).sort()).toEqual(pages);
   for (const { route, access, sample, heading, coverage } of routes) {
+    expect(['public', 'account', 'admin', 'gated']).toContain(access);
     const path = new URL(sample, 'https://www.auditgava.com');
     const pattern = route.split('/').map(segment => segment.startsWith('[') ? '[^/]+' : segment).join('/');
     expect(path.origin).toBe('https://www.auditgava.com');
