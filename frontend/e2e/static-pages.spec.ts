@@ -1,5 +1,5 @@
 /**
- * Static pages — /about, /privacy, /terms, /status.
+ * Static pages — /about, /privacy, /terms.
  *
  * Low-risk pages but still need to render + have the correct footer
  * links. Cheap coverage that catches regressions in `layout.tsx`.
@@ -23,12 +23,6 @@ test.describe('Static pages', () => {
     });
   }
 });
-
-// /status is an authenticated operator page, not a public status heading.
-// Preserve the original case by name until an isolated operator-auth fixture is
-// approved; tracking #291 (coordinator to retain a follow-up before closure).
-test.fixme('/status — renders with a page heading matching /Status|ETL|Ingestion/i', async () => {});
-
 
 test('the compact footer preserves support, corrections and social links at public widths', async ({ page }, testInfo) => {
   const supportTitle = SHELL_MESSAGES['shell.footer_support_title'].en;

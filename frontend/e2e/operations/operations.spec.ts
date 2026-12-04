@@ -1,4 +1,5 @@
 import {test,expect, type BrowserContext} from '@playwright/test';
+import { GET as readSocialFixture } from '../../browser-fixtures/admin-redesign/api';
 const adminId='00000000-0000-4000-8000-000000000001';
 const viewerId='00000000-0000-4000-8000-000000000002';
 function session(id=adminId) {
@@ -119,4 +120,66 @@ test('middleware and real route admin guards reject inert viewer and anonymous a
   expect(response.status()).toBe(403);
   await context.clearCookies();await page.goto('/admin/etl');
   await expect(page).toHaveURL(/authRequired=1/);
+});
+
+test('operator status refresh shows current observations and links to worker receipts', async ({ page }) => {
+  let requests = 0;
+  await page.route('**/api/v1/system/pipeline-health/v2', route => {
+    requests += 1;
+    return route.fulfill({ json: {
+      schema_version: 2, status: 'unknown', checked_at: new Date().toISOString(), auto_seeder: null,
+      database: {}, alerts: [], summary: { errors: 0, warnings: 0, total_alerts: 0 },
+      execution: { owner: 'dedicated seeding runner', status: 'not_observed', evidence_url: '/admin/etl' },
+      source_checks_in_progress: false,
+      sources: {
+        knbs: {
+          key: 'knbs', name: 'KNBS', url: 'https://www.knbs.or.ke',
+          ...(requests === 1
+            ? { freshness: 'unknown', outcome: 'not_observed', reachable: null }
+            : { freshness: 'fresh', outcome: 'timeout', reachable: false, observed_at: new Date().toISOString() }),
+        },
+      },
+    } });
+  });
+  await page.goto('/status');
+  await expect(page.getByRole('heading', { name: 'System status', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Government source homepages' })).toBeVisible();
+  const source = page.getByRole('article').filter({ hasText: 'KNBS' });
+  await expect(source.getByText('Not yet observed', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Refresh observations', exact: true }).click();
+  await expect(source.getByText('Timeout', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Check worker & command receipts' }).click();
+  await expect(page).toHaveURL(/\/admin\/etl$/);
+});
+
+test('operator can reach every Social workspace from the actual navigation', async ({ page }) => {
+  await page.route('**/api/v1/admin/social/**', async route => {
+    if (route.request().method() !== 'GET') return route.fulfill({ status: 403, json: { detail: 'Fixture holds all writes' } });
+    const response = await readSocialFixture(new Request(route.request().url()));
+    return route.fulfill({ status: response.status, contentType: 'application/json', body: await response.text() });
+  });
+
+  await page.goto('/admin/social');
+  const navigation = page.getByRole('navigation', { name: 'Social workspace' });
+  await expect(page.getByRole('heading', { name: 'Social drafts', level: 1 })).toBeVisible();
+  await page.getByRole('link', { name: /Open draft: Mombasa County pending bills/ }).click();
+  await expect(page.getByRole('heading', { name: 'Review draft', level: 1 })).toBeVisible();
+  await navigation.getByRole('link', { name: 'Write a post' }).click();
+  await expect(page.getByRole('heading', { name: 'Write a post', level: 1 })).toBeVisible();
+  await navigation.getByRole('link', { name: 'Studio & calendar' }).click();
+  await expect(page.getByRole('heading', { name: 'Social studio', level: 1 })).toBeVisible();
+
+  for (const [link, title] of [
+    ['Draft automation', 'Source checks & draft controls'],
+    ['Media library', 'Media library'],
+    ['Connected accounts', 'Connected accounts'],
+    ['Privacy & retention', 'Privacy review'],
+  ]) {
+    const target = navigation.getByRole('link', { name: link, exact: true });
+    if (!await target.isVisible()) await navigation.getByText('Manage social', { exact: true }).press('Enter');
+    await target.click();
+    await expect(page.getByRole('heading', { name: title, level: 1, exact: true })).toBeVisible();
+  }
+  await navigation.getByRole('link', { name: 'Review drafts' }).click();
+  await expect(page.getByRole('heading', { name: 'Social drafts', level: 1 })).toBeVisible();
 });
