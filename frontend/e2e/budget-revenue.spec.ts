@@ -54,7 +54,8 @@ test.describe('Budget tax revenue', () => {
     await expect(section.getByText(/KRA collections, FY 2025\/26/)).toBeVisible();
   });
 
-  test('opens one source sheet and retains edition, reconciliation, totals and exact historical data', async ({ page }) => {
+  test('opens the source sheet with exact reconciliation even without Array.findLast', async ({ page }) => {
+    await page.addInitScript(() => Reflect.deleteProperty(Array.prototype, 'findLast'));
     await page.goto('/budget');
     const section = page.getByRole('region', { name: 'Where tax revenue comes from' });
     const chip = section.getByRole('button', { name: 'Source: KRA annual performance (dashboard edition)' });

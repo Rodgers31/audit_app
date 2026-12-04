@@ -22,6 +22,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import desc, func
+from sqlalchemy.exc import TimeoutError as DatabaseTimeout
 from sqlalchemy.orm import Session
 
 from services.figure_qualification import FigureQualification, qualify_rows
@@ -1920,7 +1921,7 @@ async def verify_data_point(
                 ),
             )
 
-    except HTTPException:
+    except (HTTPException, DatabaseTimeout):
         raise
     except Exception as e:
         logger.error("Verification error for %s: %s", table_name, e)

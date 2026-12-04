@@ -5,6 +5,7 @@ import { timelineStock } from '@/components/dashboard/homeDebtFacts';
 import type { DebtTimelineEntry } from '@/lib/api/debt';
 import { registerDateLabel } from '@/lib/debt/registerScope';
 import { useLang } from '@/lib/i18n/LangProvider';
+import { lastMatchingIndex } from '@/lib/lastMatchingIndex';
 import { fmtKES } from '@/lib/utils';
 import { ChevronDown } from 'lucide-react';
 import { useId, useState } from 'react';
@@ -33,7 +34,7 @@ export default function DebtStockHistory({ timeline }: { timeline: DebtTimelineE
   const selectId = useId();
   const [year, selectYear] = useState<string>();
   const rows = stockYears(timeline);
-  const latestIndex = rows.findLastIndex(row => row.stock !== null);
+  const latestIndex = lastMatchingIndex(rows, row => row.stock !== null);
   const latest = rows[latestIndex]?.stock;
   const selectedIndex = rows.findIndex(row => row.year === year);
   const selection = selectedIndex < 0 ? latestIndex : selectedIndex;

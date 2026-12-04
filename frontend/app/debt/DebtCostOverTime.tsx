@@ -5,6 +5,7 @@ import DebtServiceObservations from '@/components/debt/DebtServiceObservations';
 import FigureShareAction, { type ShareableObservation } from '@/components/sharing/FigureShareAction';
 import type { DebtServicePoint } from '@/lib/debt/debtServiceSeries';
 import { useLang } from '@/lib/i18n/LangProvider';
+import { lastMatchingIndex } from '@/lib/lastMatchingIndex';
 import type { Lang } from '@/lib/i18n/messages';
 import { fiscalPdfShareSource } from '@/lib/sharing/fiscalPdfShareSource';
 import { chartFiscalYears, ratioPath, serviceTicks, type CostYear } from './debtCostPlot';
@@ -33,7 +34,8 @@ function labelFor(measure: Measure, value: number) {
 }
 
 function latestValue(years: CostYear[], measure: Measure) {
-  return years.findLast(year => year.point?.[measure] != null);
+  const index = lastMatchingIndex(years, year => year.point?.[measure] != null);
+  return index < 0 ? undefined : years[index];
 }
 
 function periodKey(year: string | null | undefined) {

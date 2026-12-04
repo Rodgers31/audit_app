@@ -105,3 +105,97 @@ def test_pipeline_snapshot_thread_retains_request_factory_and_deadline(monkeypat
             request_deadline.reset(token)
     asyncio.run(exercise())
     assert selected == [('request',deadline)]
+
+
+def test_http_admission_refuses_the_sixth_request_before_it_waits_on_the_database(tmp_path, monkeypatch):
+    import asyncio
+    import database
+    from fastapi import Depends, FastAPI
+    from httpx import ASGITransport, AsyncClient
+    from middleware import security
+    from request_database import create_request_engine, install_database_exception_handlers
+    from sqlalchemy import text
+    from sqlalchemy.orm import Session, sessionmaker
+
+    engine = create_request_engine(f"sqlite:///{tmp_path / 'serving.sqlite'}", {})
+    monkeypatch.setattr(database, 'RequestSessionLocal', sessionmaker(bind=engine))
+    allowed_origin = 'https://frontend.test'
+    monkeypatch.setattr(security.settings, 'CORS_ORIGINS', [allowed_origin])
+    app = FastAPI()
+    install_database_exception_handlers(app)
+    security.install_security(app)
+
+    async def exercise():
+        ready = asyncio.Queue()
+        release = asyncio.Event()
+        dispatched = []
+
+        @app.get('/read')
+        async def read(db: Session = Depends(database.get_db)):
+            dispatched.append(True)
+            result = db.execute(text('SELECT 1')).scalar_one()
+            await ready.put(result)
+            await release.wait()
+            return {'value': result}
+
+        @app.get('/health/live')
+        async def health():
+            return {'status': 'ok'}
+
+        async with AsyncClient(transport=ASGITransport(app=app), base_url='http://test') as client:
+            requests = [asyncio.create_task(client.get('/read')) for _ in range(5)]
+            try:
+                assert [await asyncio.wait_for(ready.get(), 2) for _ in requests] == [1] * 5
+                assert engine.pool.checkedout() == 5
+                saturated = await client.get('/read', headers={'Origin': allowed_origin})
+                assert saturated.status_code == 503
+                assert saturated.json() == {'detail': 'REQUEST_CAPACITY_EXCEEDED'}
+                assert saturated.headers['Retry-After'] == '1'
+                assert saturated.headers['Access-Control-Allow-Origin'] == allowed_origin
+                assert saturated.headers['Access-Control-Expose-Headers'] == 'Retry-After'
+                denied = await client.get('/read', headers={'Origin': 'https://other.test'})
+                assert denied.status_code == 503
+                assert 'Access-Control-Allow-Origin' not in denied.headers
+                assert len(dispatched) == 5
+                assert (await client.get('/health/live')).json() == {'status': 'ok'}
+            finally:
+                release.set()
+                responses = await asyncio.gather(*requests)
+            assert [response.json() for response in responses] == [{'value': 1}] * 5
+            assert (await client.get('/read')).json() == {'value': 1}
+            assert engine.pool.checkedout() == 0
+
+    try:
+        asyncio.run(exercise())
+    finally:
+        engine.dispose()
+
+
+def test_figure_verification_reports_a_pool_timeout_as_retryable(tmp_path, monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    import request_database as policy
+    from routers import data_provenance
+    from sqlalchemy.orm import Session
+
+    monkeypatch.setattr(policy, 'POOL_SIZE', 1)
+    monkeypatch.setattr(policy, 'POOL_TIMEOUT', .02)
+    engine = policy.create_request_engine(f"sqlite:///{tmp_path / 'evidence.sqlite'}", {})
+    app = FastAPI()
+    policy.install_database_exception_handlers(app)
+    app.include_router(data_provenance.router)
+
+    def session():
+        with Session(engine) as db:
+            yield db
+
+    app.dependency_overrides[data_provenance.get_db] = session
+    try:
+        with engine.connect(), TestClient(app) as client:
+            refusal = client.get('/api/v1/provenance/verify/budget_lines?record_id=1')
+        assert refusal.status_code == 503
+        assert refusal.headers['Retry-After'] == '1'
+        assert refusal.headers['Cache-Control'] == 'no-store'
+        assert refusal.json() == {'detail': 'Database request capacity unavailable'}
+    finally:
+        engine.dispose()
