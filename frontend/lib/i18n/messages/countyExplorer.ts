@@ -27,6 +27,8 @@ export const COUNTY_EXPLORER_MESSAGES = {
   'counties.rankings.health_explanation': { en: 'Explain {county} financial health grade {grade}', sw: 'Eleza daraja {grade} la afya ya kifedha ya {county}', plain: 'Explain the money health grade {grade} for {county}' },
   'counties.map.open': { en: 'Open {county}', sw: 'Fungua {county}', plain: 'Open {county}' },
   'counties.spending.measure': { en: 'Spending rate', sw: 'Kiwango cha matumizi', plain: 'Share of budget spent' },
+  'counties.spending.distribution': { en: 'County spending distribution', sw: 'Mgawanyo wa matumizi ya kaunti', plain: 'How county spending rates compare' },
+  'counties.spending.distribution_all': { en: 'All 47 counties at a glance', sw: 'Muhtasari wa kaunti zote 47', plain: 'Spending in all 47 counties at a glance' },
   'counties.spending.map_title': { en: 'County spending map', sw: 'Ramani ya matumizi ya kaunti', plain: 'County spending map' },
   'counties.spending.view': { en: 'County view', sw: 'Mwonekano wa kaunti', plain: 'County view' },
   'counties.spending.list': { en: 'List', sw: 'Orodha', plain: 'List' },
