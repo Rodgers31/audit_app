@@ -290,6 +290,8 @@ jobs:
         npm test -- --ci --coverage --passWithNoTests
 
         '
+    - name: Verify production UI incident routing
+      run: node --test .github/scripts/production_ui.test.cjs
     - name: Verify production dependency boundary
       run: 'cd frontend
 
@@ -450,7 +452,8 @@ jobs:
     if: ${{ inputs.verification_scope == 'full' }}
     name: Original Chromium end-to-end suite
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Leave time for the full suite when the hosted Ubuntu mirror is slow.
+    timeout-minutes: 45
     steps:
     - name: Check out reviewed immutable image acquisition source
       uses: actions/checkout@v5
