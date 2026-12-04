@@ -61,7 +61,7 @@ export default function DebtStockHistory({ timeline }: { timeline: DebtTimelineE
   return (
     <section aria-label={t('debt.stock.title')} className='min-w-0 space-y-3'>
       <TimelinePlot rows={rows} metric='total' selected={selection} select={selectYear}
-        title='debt.stock.title' empty='debt.stock.empty' dates={dates} scrub
+        title='debt.stock.title' empty='debt.stock.empty' dates={dates} stockHistory
         format={value => fmtKES(value * 1e9)}
         axisFormat={value => value === 0 ? '0' : value >= 1000 ? `${ticks.format(value / 1000)}T` : `${ticks.format(value)}B`}>
         {compare && <p className='text-sm text-neutral-muted'>

@@ -88,12 +88,12 @@ function yearX(index: number, length: number) {
   return length === 1 ? 50 : edges + (100 - 2 * edges) * index / (length - 1);
 }
 
-export function TimelinePlot({ rows, metric, selected, select, title, empty, format, axisFormat, sharing, dates, scrub = false, children }: {
+export function TimelinePlot({ rows, metric, selected, select, title, empty, format, axisFormat, sharing, dates, stockHistory = false, children }: {
   rows: PlotObservation[]; metric: PlotKey; selected: number; select: (year: string) => void;
   title: TranslationKey; empty: TranslationKey; format: Format; axisFormat: Format;
   sharing?: readonly ShareableObservation[];
   dates?: ReadonlyMap<string, string>;
-  scrub?: boolean;
+  stockHistory?: boolean;
   children?: ReactNode;
 }) {
   const { t } = useLang();
@@ -118,7 +118,7 @@ export function TimelinePlot({ rows, metric, selected, select, title, empty, for
   }
 
   return (
-    <figure aria-labelledby={heading} className='min-w-0 space-y-2' data-home-debt-plot={scrub ? undefined : metric}>
+    <figure aria-labelledby={heading} className='min-w-0 space-y-2' data-home-debt-plot={stockHistory ? undefined : metric}>
       <figcaption id={heading} className='font-display text-xl font-semibold text-neutral-text'>{t(title)}</figcaption>
       {available.length === 0 ? <p className='text-sm text-neutral-muted'>{t(empty)}</p> : <>
         <p className='text-sm text-neutral-muted'>
@@ -128,16 +128,15 @@ export function TimelinePlot({ rows, metric, selected, select, title, empty, for
                 .replace('{last_year}', dateLabel(last)).replace('{last_value}', format(last[metric]!))}
         </p>
         {children}
-        <div className={`grid min-w-0 pb-2 pt-2 ${scrub ? 'grid-cols-[3rem_minmax(0,1fr)]' : 'grid-cols-[4rem_minmax(0,1fr)]'}`} aria-hidden='true'>
+        <div className={`grid min-w-0 pb-2 pt-2 ${stockHistory ? 'grid-cols-[3rem_minmax(0,1fr)]' : 'grid-cols-[4rem_minmax(0,1fr)]'}`} aria-hidden='true'>
           <div className='relative text-right text-xs tabular-nums text-neutral-muted'>
             {ticks.map(tick => <span key={tick} className='absolute right-2 -translate-y-1/2'
               style={{ top: `${100 - 100 * tick / ceiling}%` }}>{axisFormat(tick)}</span>)}
           </div>
-          <div className={`relative cursor-crosshair border-x border-neutral-border ${scrub
-            ? 'h-[clamp(10rem,28vw,12.5rem)] touch-pan-y' : metric === 'total'
+          <div className={`relative cursor-crosshair touch-pan-y touch-pinch-zoom border-x border-neutral-border ${stockHistory
+            ? 'h-[clamp(10rem,28vw,12.5rem)]' : metric === 'total'
             ? 'h-[clamp(8rem,30vw,14rem)]' : 'h-[clamp(6.5rem,22vw,10.5rem)]'}`}
-            data-debt-plot-target onPointerUp={selectPoint}
-            onPointerMove={scrub ? selectPoint : undefined}>
+            data-debt-plot-target onPointerUp={selectPoint} onPointerMove={selectPoint}>
             <svg viewBox='0 0 100 100' preserveAspectRatio='none' className='pointer-events-none absolute inset-0 h-full w-full' focusable='false'>
               {ticks.map(tick => <line key={tick} x1={0} x2={100} y1={100 - 100 * tick / ceiling} y2={100 - 100 * tick / ceiling}
                 vectorEffect='non-scaling-stroke' stroke='rgb(var(--c-neutral-border))' />)}
@@ -195,10 +194,6 @@ export default function NationalDebtChart({ data }: { data: ChartEntry[] }) {
 
   return (
     <div className='min-w-0 space-y-4' data-home-debt-charts>
-      <TimelinePlot rows={rows} metric='total' selected={selection} select={selectYear}
-        title='home.debt.chart_nominal' empty='home.debt.chart_no_nominal' format={money} axisFormat={axisMoney} sharing={stockObservations} />
-      <TimelinePlot rows={rows} metric='gdpRatio' selected={selection} select={selectYear}
-        title='home.debt.chart_gdp' empty='home.debt.chart_no_ratio' format={ratio} axisFormat={ratio} />
       <div className='flex flex-wrap items-center gap-2'>
         <label htmlFor={selectId} className='shrink-0 text-sm font-semibold text-neutral-text'>{t('home.debt.chart_year')}</label>
         <div className='relative'>
@@ -223,6 +218,10 @@ export default function NationalDebtChart({ data }: { data: ChartEntry[] }) {
             : t('home.debt.chart_stock_basis').replace('{month}', row.stockMonth)}
         </p>}
       </div>
+      <TimelinePlot rows={rows} metric='total' selected={selection} select={selectYear}
+        title='home.debt.chart_nominal' empty='home.debt.chart_no_nominal' format={money} axisFormat={axisMoney} sharing={stockObservations} />
+      <TimelinePlot rows={rows} metric='gdpRatio' selected={selection} select={selectYear}
+        title='home.debt.chart_gdp' empty='home.debt.chart_no_ratio' format={ratio} axisFormat={ratio} />
       <details>
         <summary className='inline-flex min-h-11 cursor-pointer items-center gap-2 rounded text-sm font-semibold text-neutral-text underline underline-offset-4'>
           <ChevronDown size={16} aria-hidden='true' /> {t('home.debt.chart_table')}
