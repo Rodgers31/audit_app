@@ -1,3 +1,4 @@
+import { lastMatchingIndex } from '@/lib/lastMatchingIndex';
 import { evidenceUrl, type Qualifications } from '@/lib/evidence/qualification';
 
 export interface RevSource {
@@ -57,8 +58,10 @@ function growthFor(row: RevSource & { amount: number }, previous?: RevFy) {
 export function revenueRanking(revenueBySource: RevFy[]) {
   const releases = revenueBySource.map(release => ({ ...release, start: fiscalStart(release.fiscal_year) }))
     .sort((left, right) => (left.start ?? -Infinity) - (right.start ?? -Infinity));
-  const latest = releases.findLast(release => release.sources.some(row => hasAmount(row) && row.basis !== 'projected'));
-  if (!latest) return null;
+  const latestIndex = lastMatchingIndex(releases, release =>
+    release.sources.some(row => hasAmount(row) && row.basis !== 'projected'));
+  if (latestIndex < 0) return null;
+  const latest = releases[latestIndex];
   const previous = releases.find(release => latest.start != null && release.start === latest.start - 1);
   const ranked = latest.sources.filter(hasAmount)
     .filter(row => !isTotal(row) && row.basis !== 'projected')
