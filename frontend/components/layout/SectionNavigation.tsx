@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import InfoSheet from '@/components/ui/InfoSheet';
 import { useLang } from '@/lib/i18n/LangProvider';
+import { lastMatchingIndex } from '@/lib/lastMatchingIndex';
 
 export type PageSection = { id: string; label: string; hint?: string };
 
@@ -23,9 +24,9 @@ export default function SectionNavigation({ sections, children }: { sections: re
       // Give the 120px anchor inset one CSS pixel for fractional layout.
       const edge = 121;
       setSticky(Boolean(overview.current && overview.current.getBoundingClientRect().bottom <= 64));
-      const lastReached = sections.findLastIndex(({ id }) => {
+      const lastReached = lastMatchingIndex(sections, ({ id }) => {
         const target = document.getElementById(id);
-        return target && target.getBoundingClientRect().top <= edge;
+        return target !== null && target.getBoundingClientRect().top <= edge;
       });
       setCurrentIndex(Math.max(0, lastReached));
     };

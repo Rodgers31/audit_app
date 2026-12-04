@@ -33,6 +33,21 @@ test('reads dates and exact stock through the keyboard without mixing GDP or une
   await expect(table.getByRole('rowheader', { name: '2014', exact: true }).locator('..')).toContainText('Unavailable');
 });
 
+test('the debt chart and section navigation work without Array.findLast or Array.findLastIndex', async ({ page }) => {
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(Array.prototype, 'findLast');
+    Reflect.deleteProperty(Array.prototype, 'findLastIndex');
+  });
+  await page.goto('/debt');
+  const history = page.getByRole('region', { name: 'Public debt over time' });
+  await expect(history.locator('[aria-live=polite]')).toHaveText('June 2025 · KES 11.10T');
+  const sections = page.getByRole('navigation', { name: 'On this page', exact: true });
+  const cost = sections.getByRole('link', { name: /Cost over time/ });
+  await cost.click();
+  await expect(page.getByRole('heading', { name: 'The cost of debt over time' })).toBeVisible();
+  await expect(cost).toHaveAttribute('aria-current', 'location');
+});
+
 test.describe('on a phone', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 820 }, reducedMotion: 'reduce' });
 

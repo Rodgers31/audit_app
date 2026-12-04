@@ -9,6 +9,7 @@ from contextvars import ContextVar
 from threading import BoundedSemaphore
 from time import monotonic
 
+from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 
 # PostDocument admits master + 25 overrides, each with 20k text, 35*2k
@@ -96,7 +97,7 @@ class RequestResourceMiddleware:
                  max_headers=MAX_HEADER_BYTES, max_buffered=MAX_BUFFERED_BYTES,
                  max_inflight=MAX_INFLIGHT, body_timeout=BODY_TIMEOUT,
                  max_body_inflight=MAX_BODY_INFLIGHT,
-                 request_timeout=REQUEST_TIMEOUT, status=None,
+                 request_timeout=REQUEST_TIMEOUT, status=None, cors_origins=(),
                  max_json_containers=MAX_JSON_CONTAINERS, max_json_depth=MAX_JSON_DEPTH,
                  max_json_separators=MAX_JSON_SEPARATORS):
         if any(type(value) is not int or value < 1 for value in
@@ -118,6 +119,7 @@ class RequestResourceMiddleware:
         self._scan_gate = BoundedSemaphore(1)
         self._scan_executor = self._active_scan = None
         self._scanner_closed = False
+        self.cors_origins = frozenset(cors_origins)
         self.status = status if status is not None else {}
         self.status.update(resource_guard=True, max_inflight=max_inflight,
                            max_body_inflight=self.max_body_inflight, max_json_scans=1,
@@ -389,8 +391,21 @@ class RequestResourceMiddleware:
                     raise
                 raise RequestRefused(504, 'REQUEST_TIME_BUDGET_EXCEEDED') from None
         except RequestRefused as error:
+            headers = {'Cache-Control': 'no-store'}
+            if error.status == 503:
+                headers['Retry-After'] = '1'
+                origins = Headers(scope=scope).getlist('origin')
+                # Ingress refusals bypass the inner CORS middleware. Expose
+                # retry advice to the same explicitly allowed browser origins.
+                if len(origins) == 1 and origins[0] in self.cors_origins:
+                    headers.update({
+                        'Access-Control-Allow-Origin': origins[0],
+                        'Access-Control-Allow-Credentials': 'true',
+                        'Access-Control-Expose-Headers': 'Retry-After',
+                        'Vary': 'Origin',
+                    })
             await JSONResponse({'detail':error.code}, status_code=error.status,
-                headers={'Cache-Control':'no-store', **({'Retry-After':'1'} if error.status == 503 else {})})(scope, receive, send)
+                headers=headers)(scope, receive, send)
         finally:
             # Cancellation/timeout abandons the wait, never the ownership of
             # bytes or slots. The worker clears its inputs before completion.

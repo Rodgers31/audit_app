@@ -11,6 +11,7 @@ from typing import Callable
 import redis.asyncio as aioredis
 from config.settings import settings
 from fastapi import Request
+from request_database import POOL_SIZE
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
 
@@ -283,5 +284,8 @@ def install_security(app):
     app.add_middleware(selected, calls=600, aggregate_calls=900, period=60, status=state)
     app.add_middleware(AuditLogMiddleware)
     app.add_middleware(SecurityHeadersMiddleware)
-    app.add_middleware(RequestResourceMiddleware, status=state)
+    # Admitted requests can hold a serving connection until their response
+    # finishes. Refuse excess work at ingress before it queues for checkout.
+    app.add_middleware(RequestResourceMiddleware, max_inflight=POOL_SIZE,
+                       status=state, cors_origins=settings.CORS_ORIGINS)
     logger.info('Required request/security middleware registered; one-process admission active')
