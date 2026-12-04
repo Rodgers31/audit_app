@@ -97,6 +97,24 @@ test('phone audit filters stay readable while bootstrap is pending', async ({ pa
   await expect(filter).toBeEnabled();
 });
 
+test('county loading placeholders keep the desktop rail free of scroll containers', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 820 });
+  await holdStreamPromotion(page);
+  try {
+    await page.goto('/counties/047?fy=2021%2F22', { waitUntil: 'commit' });
+    const heading = page.getByRole('heading', { name: 'County Details', exact: true });
+    await expect(heading).toBeVisible();
+    const header = heading.locator('xpath=ancestor::header');
+    await expect(header).toHaveCSS('overflow-y', 'clip', { timeout: 2000 });
+    await expect(header.locator('..')).toHaveCSS('overflow-y', 'clip');
+  } finally {
+    await page.evaluate(() => window.__batch12ReleaseStream());
+  }
+  const heading = page.getByRole('heading', { name: 'Mombasa County', exact: true });
+  await expect(heading).toBeVisible();
+  await expect(heading.locator('xpath=ancestor::header')).toHaveCSS('overflow-y', 'auto');
+});
+
 test('county rankings and budget figures lead the optional explanation on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/counties');
