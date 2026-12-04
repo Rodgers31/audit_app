@@ -1,3 +1,4 @@
+import CorrectionEntry from '@/components/corrections/CorrectionEntry';
 import type { FindingDetailItem } from '@/lib/api/audits';
 import type { Lang } from '@/lib/i18n/messages';
 import { AUDITS_MESSAGES, auditSectionLabel } from '@/lib/i18n/messages/audits';
@@ -138,6 +139,7 @@ function FindingDetailPane({ finding, copy, lang, id, onClose }: {
         {finding.source_document_url
           ? <FindingSourceLink finding={finding} copy={copy} />
           : <p className='text-neutral-muted'>{copy('audits.finding_source_unavailable')}</p>}
+        {finding.source_document_url && <CorrectionEntry path='/audits' findingId={finding.id} />}
       </div>
     </aside>
   );

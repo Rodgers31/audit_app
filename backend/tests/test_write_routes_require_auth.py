@@ -74,6 +74,11 @@ PUBLIC_WRITE_ROUTES = {
     ("OPTIONS", "/api/v1/counties"): (
         "CORS probe: returns an empty 204 and does no work."
     ),
+    ("POST", "/api/v1/corrections/submissions"): (
+        "The corrections form accepts reports without an account. The gated route bounds, "
+        "validates, and rate-limits intake, persists only privately, and requires an administrator "
+        "to publish through a separate route. The corrections tests exercise those boundaries."
+    ),
     ("POST", "/api/v1/newsletter/subscribe"): (
         "Newsletter sign-up needs no account by design (NewsletterBanner). "
         "Creates at most one subscriber and welcome email per normalized address; signed proof is required to reverse an opt-out."
@@ -175,6 +180,28 @@ def _mounted_write_routes(application=app) -> list[tuple[str, str, object, objec
     return list(walk(application.routes))
 
 
+@pytest.fixture
+def write_route_inventory(monkeypatch):
+    # The serving app intentionally omits this router by default. Inspect the
+    # same registration in its configured state as well as the main surface.
+    from fastapi import FastAPI
+    from routers.corrections import register_corrections_routes
+
+    configured = FastAPI()
+    with monkeypatch.context() as flags:
+        flags.setenv("AUDITGAVA_CORRECTIONS_ENABLED", "true")
+        register_corrections_routes(configured)
+    optional = _mounted_write_routes(configured)
+    public = ("POST", "/api/v1/corrections/submissions")
+    admin = ("POST", "/api/v1/admin/corrections/{correction_id}")
+    assert {(method, path) for method, path, *_ in optional} == {public, admin}
+    for method, path, _, dependant in optional:
+        authenticated = bool(AUTH_DEPENDENCIES.intersection(_dependency_calls(dependant)))
+        assert authenticated is ((method, path) == admin)
+
+    return [*_mounted_write_routes(), *optional]
+
+
 def _dependency_calls(dependant) -> list:
     calls = []
     for sub in getattr(dependant, "dependencies", ()):
@@ -183,8 +210,8 @@ def _dependency_calls(dependant) -> list:
     return calls
 
 
-def test_every_write_route_verifies_the_caller():
-    routes = _mounted_write_routes()
+def test_every_write_route_verifies_the_caller(write_route_inventory):
+    routes = write_route_inventory
     keys = {(m, p) for m, p, _, _ in routes}
 
     # Not vacuous: the scan must see write routes from main.py and from
@@ -264,11 +291,11 @@ def _router_modules() -> list[str]:
     )
 
 
-def test_every_router_write_route_is_mounted():
+def test_every_router_write_route_is_mounted(write_route_inventory):
     modules = _router_modules()
     assert "routers.etl_admin" in modules and "routers.user_features" in modules
 
-    mounted = {endpoint for _, _, endpoint, _ in _mounted_write_routes()}
+    mounted = {endpoint for _, _, endpoint, _ in write_route_inventory}
     unmounted = []
     for name in modules:
         module = importlib.import_module(name)  # an import error fails the test
@@ -286,8 +313,8 @@ def test_every_router_write_route_is_mounted():
     )
 
 
-def test_write_allowlists_have_no_stale_entries():
-    keys = {(m, p) for m, p, _, _ in _mounted_write_routes()}
+def test_write_allowlists_have_no_stale_entries(write_route_inventory):
+    keys = {(m, p) for m, p, _, _ in write_route_inventory}
     stale = sorted(
         f"{m} {p}"
         for m, p in [*PUBLIC_WRITE_ROUTES, *KNOWN_UNGATED_WRITE_ROUTES,
