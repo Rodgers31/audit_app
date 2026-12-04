@@ -414,8 +414,9 @@ jobs:
   test-browser-legacy:
     name: Original Chromium end-to-end suite
     runs-on: ubuntu-latest
-    # The public tests and several isolated cohorts each start a fresh fixture.
-    timeout-minutes: 30
+    # Playwright dependency installation can take 17 minutes on hosted runners.
+    # Leave time to run every browser cohort after a slow Ubuntu mirror.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - name: Pull the pinned browser PostgreSQL image
