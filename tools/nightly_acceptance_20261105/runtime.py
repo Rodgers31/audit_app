@@ -28,7 +28,7 @@ from common import Refusal, digest, fields, identity, integer, publish, read_jso
 
 ROOT = Path(__file__).resolve().parents[2]
 LOCK = ROOT / 'backend/ingestion-runtime.lock.json'
-APPROVED_LOCK_IDS = {'a4066dc41ce4d3f42bbf44e5df967d2bb90f50537d43db329b774935a7546ce8', 'dab4db7f4443c6035f9fc34f950dfad63351847f15231cd6c1c61b20c636ed44'}
+APPROVED_LOCK_IDS = {'9d114f7916a6c3b7300e7f92790cdc1745492c28c9d8b29cbe98fa91aeebfacd', '44411e9e7d6c91c962e344fc3b2b93913d5eb8d8c2fac963204f17000dce69e5'}
 PAYLOAD_SHA256 = '0d527709b1b2279c90a4ec0513975b522e0bfc2103302bfcca818f3839af5282'
 MANIFESTS = ('backend/requirements.txt', 'backend/security-constraints.txt')
 
