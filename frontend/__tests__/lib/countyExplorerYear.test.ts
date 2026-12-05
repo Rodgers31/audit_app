@@ -107,6 +107,24 @@ describe('serviceableFiscalYear', () => {
     expect(serviceableFiscalYear('FY2023/24', META)).toBe('FY2023/24');
   });
 
+  it.each(['2024/25', 'FY 2024/25', 'fy2024-2025'])(
+    'keeps the requested alias %s when its canonical year is offered',
+    (requested) => {
+      expect(serviceableFiscalYear(requested, undefined)).toBe(requested);
+      expect(serviceableFiscalYear(requested, META)).toBe(requested);
+    },
+  );
+
+  it('keeps the requested reporting period distinct from the annual year', () => {
+    const partial = {
+      years: [{ label: 'FY2025/26 9M', source: 'cob_cbirr' as const, counties: 47 }],
+      default: 'FY2025/26 9M',
+    };
+    expect(serviceableFiscalYear('2025/26 9m', partial)).toBe('2025/26 9m');
+    expect(serviceableFiscalYear('2025/26', partial)).toBeUndefined();
+    expect(serviceableFiscalYear('FY2025/26 H1', partial)).toBeUndefined();
+  });
+
   it('drops a year the API would refuse', () => {
     // The API resolves the period itself, and the page labels the year it
     // shows — so this is a dropped request, not a substituted figure.
