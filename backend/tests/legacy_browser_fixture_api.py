@@ -59,8 +59,11 @@ with database.SessionLocal() as db:
     for route_id, name in main.COUNTY_MAPPING.items():
         entity = db.query(Entity).filter(Entity.canonical_name == name + ' County').one_or_none()
         if entity is None:
+            # Findings link to the stored county slug. Match the published
+            # Murang’a slug while the canonical name still resolves by code.
+            slug = 'muranga-county' if name == "Murang'a" else name.lower().replace(' ', '-')
             entity = Entity(country_id=1, type=EntityType.COUNTY, canonical_name=name + ' County',
-                            slug=name.lower().replace(' ', '-'), alt_names=[],
+                            slug=slug, alt_names=[],
                             meta={'county_code': official_county_code(name), 'synthetic': True},
                             created_at=FIXTURE_TIMESTAMP)
             db.add(entity); db.flush()
