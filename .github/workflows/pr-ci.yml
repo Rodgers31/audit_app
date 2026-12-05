@@ -276,8 +276,8 @@ jobs:
           # Run Jest/Vitest unit tests
           npm test -- --ci --coverage --passWithNoTests
 
-      - name: Verify production UI incident routing
-        run: node --test .github/scripts/production_ui.test.cjs
+      - name: Verify production incident routing
+        run: node --test .github/scripts/production_ui.test.cjs .github/scripts/sentry_incidents.test.cjs
 
       - name: Verify production dependency boundary
         run: |

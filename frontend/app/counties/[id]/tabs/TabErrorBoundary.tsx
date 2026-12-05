@@ -1,29 +1,13 @@
 'use client';
 
+import SectionErrorBoundary from '@/components/SectionErrorBoundary';
 import { useLang } from '@/lib/i18n/LangProvider';
-import { captureException } from '@sentry/nextjs';
 import { AlertTriangle } from 'lucide-react';
-import { Component, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { Tab } from '../shared';
 
-/** Keep a rejected tab chunk from replacing the county shell with an app error. */
-export default class TabErrorBoundary extends Component<
-  { tab: Tab; children: ReactNode },
-  { failed: boolean }
-> {
-  state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  componentDidCatch(error: Error) {
-    if (process.env.NEXT_PUBLIC_SENTRY_DSN) captureException(error);
-  }
-
-  render() {
-    return this.state.failed ? <TabLoadError tab={this.props.tab} /> : this.props.children;
-  }
+export default function TabErrorBoundary({ tab, children }: { tab: Tab; children: ReactNode }) {
+  return <SectionErrorBoundary fallback={<TabLoadError tab={tab} />}>{children}</SectionErrorBoundary>;
 }
 
 function TabLoadError({ tab }: { tab: Tab }) {

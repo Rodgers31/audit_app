@@ -3,7 +3,7 @@ import type { ErrorEvent, EventHint, getDefaultIntegrations } from '@sentry/next
 type Runtime = 'browser' | 'node' | 'edge';
 const routes = new Set(['/', '/debt', '/budget', '/counties', '/counties/compare', '/audits']);
 const dataFamilies = new Set(['audit', 'audits', 'budget', 'counties', 'debt', 'fiscal']);
-const exceptionTypes = new Set(['Error', 'TypeError', 'ReferenceError', 'RangeError', 'SyntaxError', 'AxiosError']);
+const exceptionTypes = new Set(['Error', 'TypeError', 'ReferenceError', 'RangeError', 'SyntaxError', 'AxiosError', 'ChunkLoadError']);
 const errorIntegrations = new Set([
   'EventFilters', 'Dedupe', 'GlobalHandlers', 'BrowserApiErrors', 'OnUncaughtException',
   'OnUnhandledRejection', 'DistDirRewriteFrames',
