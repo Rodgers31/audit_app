@@ -1,10 +1,7 @@
-"""Bounded official release observation, separate from extraction approval.
+"""Bounded official release discovery for source-bound extraction only.
 
-Only the already reviewed URL/content pair may reach the pinned parser/writer.
-An unknown edition, including a structurally compatible reissue, is a review
-candidate until its units, labels and discrepancies have edition-specific review.
-No raw HTML/workbook is saved to disk. Conditional state is a small native-job
-receipt; a 304 reuses only observed links, never certifies financial freshness.
+Conditional listing receipts retain observed links. Workbook bytes are always
+read, so a listing 304 cannot conceal a publisher revision.
 """
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -256,7 +253,7 @@ def _client(transport):
 
 
 def discover(settings, previous=None, *, transport=None):
-    """Observe latest official report. Return receipt + approved pinned bytes.
+    """Observe the latest official report and return eligible workbook bytes.
 
     Injected transport is for owned fixtures; it cannot bypass URL, byte,
     request, retry or hard runtime checks. All production ceilings are fixed.
@@ -277,23 +274,40 @@ def discover(settings, previous=None, *, transport=None):
         digest = sha256(payload).hexdigest()
         pinned = (report_url == source.REPORT_URL and workbook_url == source.URL
                   and digest == source.SHA256 and len(payload) == source.ARTIFACT_BYTES)
-        reason = None if pinned else 'unreviewed_edition_or_url_or_content_identity'
+        report_year = int(re.fullmatch(REPORT_PATH, urlsplit(report_url).path)[1])
+        parsed = None
+        reason = 'unreviewed_edition_or_url_or_content_identity'
+        status = 'quarantined_review_candidate'
         if pinned:
-            # Validate the real accepted contract before declaring extraction eligible.
-            parser.parse_publication(payload)
+            parsed = parser.parse_publication(payload)
+            status = 'pinned_contract_eligible'
+            reason = None
+        elif report_year > 2026 and digest != source.SHA256:
+            upload_year = int(urlsplit(workbook_url).path.split('/')[3])
+            if upload_year not in (report_year, report_year + 1):
+                reason = 'edition_workbook_url_period_drift'
+            else:
+                try:
+                    parsed = parser.parse_compatible_publication(payload, report_year)
+                except source.OpenDataSourceRefused as refusal:
+                    reason = str(refusal)
+                else:
+                    status = 'compatible_contract_eligible'
+                    reason = None
         checked = datetime.now(timezone.utc)
         receipt = {'version': RECEIPT_VERSION, 'checked_at': checked.isoformat(),
             'generated_by': 'seeding/domains/opendata/discovery.py',
             'generator_sha256': sha256(Path(__file__).read_bytes()).hexdigest(),
             'parser_sha256': sha256(Path(parser.__file__).read_bytes()).hexdigest(),
-            'status': 'pinned_contract_eligible' if pinned else 'quarantined_review_candidate',
+            'status': status,
             'reason': reason, 'report_url': report_url,
-            'report_year_label': re.fullmatch(REPORT_PATH, urlsplit(report_url).path)[1],
-            'publication_date': None, 'reference_periods': None if not pinned else '2015/16-2025/26; raw labels in extraction',
+            'report_year_label': str(report_year),
+            'publication_date': None, 'reference_periods': (
+                sorted({column['fiscal_year'] for column in parsed['columns']}) if parsed else None),
             'workbook_url': workbook_url, 'artifact_sha256': digest, 'artifact_bytes': len(payload),
             'public_qualification': 'not_granted', 'pages': {INDEX: index, report_url: report},
             'requests': budget.requests, 'response_bytes': budget.bytes,
             'elapsed_seconds': round(time.monotonic() - started, 6),
             'budgets': {'requests': MAX_REQUESTS, 'response_bytes': MAX_BYTES,
                         'runtime_seconds': MAX_SECONDS, 'redirects': 0, 'retries_per_request': 1}}
-        return receipt, payload if pinned else None, checked
+        return receipt, payload if parsed is not None else None, checked

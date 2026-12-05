@@ -336,3 +336,34 @@ def test_present_malformed_receipt_is_not_legacy_absence(monkeypatch,receipt):
     monkeypatch.setattr(d,'discover',lambda *a:pytest.fail('Corrupt receipt silently became absence'))
     with pytest.raises(source.OpenDataSourceRefused,match='receipt version'):
         opendata.run(Session(),SETTINGS,DomainRunContext(None,False,job_id=1))
+
+
+@pytest.mark.parametrize(('mutation', 'expectation'), [
+    (None, 'compatible_contract_eligible'),
+    ('units', 'edition_workbook_units_unverified'),
+    ('county', 'edition_county_population_drift'),
+    ('period', 'edition_reference_period_drift'),
+    ('extent', 'edition_status_footnote_drift'),
+])
+def test_genuinely_new_edition_checks_independently_declared_source_contract(mutation, expectation):
+    from b66_sources.compatible_workbook import compatible_workbook
+
+    report = source.REPORT_URL.replace('2026', '2027')
+    workbook = source.URL.replace('/2026/', '/2027/')
+    payload = compatible_workbook(PAYLOAD, mutation=mutation)
+    receipt, accepted, _ = d.discover(SETTINGS, transport=transport(pages(report, workbook, payload)))
+    assert receipt['report_year_label'] == '2027'
+    assert receipt['publication_date'] is None
+    if mutation:
+        assert receipt['reason'] == expectation
+        assert accepted is None
+    else:
+        assert receipt['status'] == expectation
+        assert accepted == payload
+        parsed = parser.parse_compatible_publication(accepted, 2027)
+        assert [len(parsed['rows']), parsed['numeric_cells'], parsed['missing_cells']] == [48, 2125, 83]
+        assert {column['status'] for column in parsed['columns']} == {'revised', 'provisional', 'unspecified'}
+        assert any(row['status'] == 'published_discrepancy' for row in parsed['reconciliations'])
+        assert any(cell['missing'] and cell['amount_million_2dp'] is None
+                   for row in parsed['rows'] for cell in row['cells'].values())
+        assert parsed['unit_attribution'] == {'workbook_table_5_13': {'AU2': 'Ksh Million'}}
