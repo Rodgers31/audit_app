@@ -13,6 +13,7 @@ import { useAuth } from '@/lib/auth/AuthProvider';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import AdminNav from '@/components/admin/AdminNav';
+import styles from '@/components/admin/admin.module.css';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { isAdmin } = useAdmin();
@@ -33,9 +34,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     };
   }, [actorId, isAdmin, queryClient]);
   return (
-    <AdminGuard>
-      <AdminNav />
-      {children}
-    </AdminGuard>
+    <div className={styles.adminViewport}>
+      <AdminGuard>
+        <AdminNav />
+        {children}
+      </AdminGuard>
+    </div>
   );
 }
