@@ -4,6 +4,8 @@ import { source as axeSource } from 'axe-core';
 const route = '/learn/glossary';
 const pending = 'Pending bills';
 const source = 'https://bomet.go.ke/wp-content/uploads/2026/03/CGBIRR.pdf';
+const article203Source = 'https://klrc.go.ke/index.php/constitution-of-kenya/146-chapter-twelve-public-finance/147-part-1-principles-and-framework-of-public-finance/372-203-equitable-share-and-other-financial-laws';
+const article218Source = 'https://klrc.go.ke/index.php/constitution-of-kenya/146-chapter-twelve-public-finance/150-part-4-revenue-allocation/387-218-annual-division-and-allocation-of-revenue-bills';
 const civicFigures = '**/api/v1/learn/civic-figures';
 const projectedGdp = {
   available: true,
@@ -134,13 +136,20 @@ test('the desktop equitable share definition shows the approved Treasury reading
   await expect(definition.getByText('The Treasury fiscal framework figure is unavailable.')).toBeVisible();
   await expect(amount).toHaveCount(0);
   await expect(definition.getByRole('link', { name: 'Open source' })).toHaveCount(0);
-  await expect(definition.getByRole('link', { name: /Article 203\(2\)–\(3\)/ })).toHaveAttribute(
-    'href', 'https://klrc.go.ke/index.php/constitution-of-kenya/146-chapter-twelve-public-finance/147-part-1-principles-and-framework-of-public-finance/372-203-equitable-share-and-other-financial-laws',
-  );
-  await expect(definition.getByRole('link', { name: /Article 218\(1\)/ })).toHaveAttribute(
-    'href', 'https://klrc.go.ke/index.php/constitution-of-kenya/146-chapter-twelve-public-finance/150-part-4-revenue-allocation/387-218-annual-division-and-allocation-of-revenue-bills',
-  );
+  await expect(definition.getByRole('link', { name: /Article 203\(2\)–\(3\)/ })).toHaveAttribute('href', article203Source);
+  await expect(definition.getByRole('link', { name: /Article 218\(1\)/ })).toHaveAttribute('href', article218Source);
   await expect(definition.getByRole('link', { name: /Article 202/ })).toHaveAttribute('href', '/learn?article=202');
+});
+
+test('the Constitution reader shares both official sources for equitable share', async ({ page }) => {
+  await page.goto('/learn?article=203');
+  const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });
+  await reader.getByRole('radio', { name: 'Official text' }).press('Space');
+  await reader.getByRole('button', { name: 'equitable share', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Equitable Share' });
+  await expect(sheet.getByRole('link', { name: /Article 203\(2\)–\(3\)/ })).toHaveAttribute('href', article203Source);
+  await expect(sheet.getByRole('link', { name: /Article 218\(1\)/ })).toHaveAttribute('href', article218Source);
+  await expect(sheet.getByRole('link', { name: 'Open the glossary' })).toHaveAttribute('href', '/learn/glossary#term-equitable-share');
 });
 
 test.describe('Glossary phone disclosure', () => {
