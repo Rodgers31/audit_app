@@ -9801,8 +9801,8 @@ async def get_civic_figures(db: Session = Depends(get_db)):
 
     Every fiscal magnitude the glossary cites — nominal GDP, the national
     budget, public debt, the county equitable share — is resolved HERE from
-    its one canonical DB source, with the period it refers to and its
-    provenance, so the glossary renders current numbers and self-updates as
+    its qualified DB source, including separate statutory and Treasury
+    observations, with the period and provenance so Learn self-updates as
     new data is seeded instead of carrying hardcoded literals that silently
     go stale (the exact failure mode behind the 14.6T→15.0T→16.2T GDP drift).
 
@@ -9814,6 +9814,7 @@ async def get_civic_figures(db: Session = Depends(get_db)):
     There is intentionally NO hardcoded magnitude in this endpoint.
     """
     from provenance import vintage_iso
+    from services.enacted_equitable_share import get_enacted_equitable_share
 
     def _figure(value, period, source, as_of, data_quality="official"):
         val = float(value) if value not in (None, 0) else None
@@ -9910,6 +9911,7 @@ async def get_civic_figures(db: Session = Depends(get_db)):
         )
         figures["equitable_share"]["citation"] = share_citation
         figures["equitable_share"]["as_of_absent_reason"] = "Source publication date is unconfirmed; the fiscal period and edition citation are supplied."
+        figures["enacted_equitable_share"] = get_enacted_equitable_share(db)
 
         # ── Public debt — outstanding stock of national debt loans, excluding
         #    pending bills (the `_is_debt_loan` rule used by /debt/national so
