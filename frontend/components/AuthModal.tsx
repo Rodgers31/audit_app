@@ -1,6 +1,7 @@
 'use client';
 
 import { browserConsentFixture, submitConsentDraft } from '@/lib/auth/consent';
+import { createSignupIntent, useSignupOffer } from '@/lib/auth/signupConsent';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { ACCOUNT_MESSAGES as accountCopy } from '@/lib/i18n/messages/account';
 import { consent } from '@/lib/i18n/messages/consent';
@@ -367,7 +368,13 @@ function SignupForm({ onClose, signIn }: { onClose: () => void; signIn: () => vo
   const { register } = useAuth();
   const { lang } = useLang();
   const fixture = browserConsentFixture();
-  const [agreed, setAgreed] = useState(false);
+  const { offer, retry } = useSignupOffer(lang, !fixture);
+  const [agreement, setAgreement] = useState<string | null>(null);
+  const notice = typeof offer !== 'string' && offer.active ? offer.notice : null;
+  const agreementKey = fixture ? lang : notice?.sha256;
+  const agreed = agreementKey !== undefined && agreement === agreementKey;
+  const unavailable = !fixture && (offer === 'failed' || (typeof offer !== 'string' && offer.active && !notice));
+  const canSubmit = fixture ? agreed : typeof offer !== 'string' && (!offer.active || (!!notice && agreed));
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [received, setReceived] = useState<'draft_received' | 'confirmation_pending' | null>(null);
@@ -383,7 +390,7 @@ function SignupForm({ onClose, signIn }: { onClose: () => void; signIn: () => vo
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (inFlight.current || (fixture && !agreed)) return;
+    if (inFlight.current || !canSubmit) return;
     const fields = new FormData(event.currentTarget);
     const email = String(fields.get('email') ?? '');
     inFlight.current = true;
@@ -394,7 +401,11 @@ function SignupForm({ onClose, signIn }: { onClose: () => void; signIn: () => vo
         const result = await submitConsentDraft('signup', email, lang, agreed);
         if (alive.current) setReceived(result);
       } else {
-        const result = await register(email, String(fields.get('password')), String(fields.get('name') || '') || undefined);
+        const password = String(fields.get('password'));
+        const name = String(fields.get('name') || '') || undefined;
+        const intent = notice ? await createSignupIntent(email, notice, agreed) : null;
+        if (!alive.current) return;
+        const result = intent ? await register(email, password, name, intent) : await register(email, password, name);
         if (!alive.current) return;
         if (result.status === 'confirmation_pending') setReceived(result.status);
         else onClose();
@@ -414,8 +425,8 @@ function SignupForm({ onClose, signIn }: { onClose: () => void; signIn: () => vo
 
   const field = 'mt-1 block min-h-11 w-full rounded border border-neutral-muted bg-surface-base px-3 text-base text-neutral-text';
   const legalLink = 'inline-flex min-h-11 min-w-11 items-center underline underline-offset-2';
-  const terms = <a href='/terms' target='_blank' rel='noreferrer' className={legalLink}>{consent.terms[lang]}</a>;
-  const privacy = <a href='/privacy' target='_blank' rel='noreferrer' className={legalLink}>{consent.privacy[lang]}</a>;
+  const terms = <a href={notice?.terms_path ?? '/terms'} target='_blank' rel='noreferrer' className={legalLink}>{notice?.terms_label ?? consent.terms[lang]}</a>;
+  const privacy = <a href={notice?.privacy_path ?? '/privacy'} target='_blank' rel='noreferrer' className={legalLink}>{notice?.privacy_label ?? consent.privacy[lang]}</a>;
   return (
     <section className='min-h-full bg-surface-base p-5 text-neutral-text sm:p-8'>
       <div className='flex items-center justify-between gap-3 border-b border-neutral-border pb-3'>
@@ -440,17 +451,21 @@ function SignupForm({ onClose, signIn }: { onClose: () => void; signIn: () => vo
           </div>
           <p id='signup-password-hint' className='mt-1 text-neutral-muted'>{consent.passwordHint[lang]}</p>
         </div>
-        {fixture ? <div className='flex items-start'>
+        {fixture || notice ? <div className='flex items-start'>
           <label htmlFor='signup-agreement' className='flex h-11 w-11 shrink-0 items-center justify-center'>
             <input id='signup-agreement' type='checkbox' required aria-labelledby='signup-wording'
-              checked={agreed} onChange={event => setAgreed(event.target.checked)} className='h-5 w-5 accent-gov-forest' />
+              checked={agreed} onChange={event => setAgreement(event.target.checked ? agreementKey ?? null : null)} className='h-5 w-5 accent-gov-forest' />
           </label>
           <p id='signup-wording' className='pt-2'>
-            <label htmlFor='signup-agreement'>{consent.agreement[lang]} </label>{terms} {consent.and[lang]} {privacy}.
+            <label htmlFor='signup-agreement'>{notice?.wording ?? consent.agreement[lang]} </label>
+            {terms} {consent.and[lang]} {privacy}{fixture ? '.' : ''}
           </p>
         </div> : <p className='text-neutral-muted'>{consent.signupNotice[lang]} {terms} · {privacy}</p>}
+        {unavailable && <p role='alert' className='text-signal-alarm'>
+          {consent.failed[lang]} <button type='button' onClick={retry} className='min-h-11 underline'>{consent.tryAgain[lang]}</button>
+        </p>}
         {error && <p role='alert' className='text-signal-alarm'>{consent[error][lang]}</p>}
-        <button type='submit' disabled={busy || (!!fixture && !agreed)}
+        <button type='submit' disabled={busy || !canSubmit}
           className='min-h-11 w-full rounded bg-gov-forest px-4 font-semibold text-white disabled:opacity-60'>
           {(busy ? consent.sending : consent.signup)[lang]}
         </button>

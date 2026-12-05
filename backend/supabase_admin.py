@@ -89,7 +89,7 @@ def _request(method: str, path: str, **kwargs) -> dict:
     return _raw_request(method, _admin_url(path), **kwargs)
 
 
-def _raw_request(method: str, url: str, *, headers=None, **kwargs):
+def _raw_request(method: str, url: str, *, headers=None, allow_missing_rpc=False, **kwargs):
     """Make an authenticated request to an arbitrary URL and unwrap.
 
     Returns the parsed JSON body, or ``{}`` for empty/204 responses.
@@ -116,6 +116,13 @@ def _raw_request(method: str, url: str, *, headers=None, **kwargs):
         raise SupabaseAdminError(503, None) from None
     except httpx.InvalidURL:
         raise SupabaseAdminError(500, None) from None
+    if allow_missing_rpc and resp.status_code == 404:
+        try:
+            problem = resp.json()
+        except (ValueError, RecursionError):
+            problem = None
+        if isinstance(problem, dict) and problem.get("code") == "PGRST202":
+            return None
     if not 200 <= resp.status_code < 300:
         raise SupabaseAdminError(resp.status_code, None)
     if resp.status_code == 204 or not resp.content:
@@ -251,6 +258,38 @@ def get_account_records(user_id: str) -> tuple[dict, Optional[dict], List[dict],
         "id,user_id,alert_type,title,body,item_type,item_id,read,created_at",
     )
     return user, profile, watchlist, alerts
+
+
+def signup_consent_enabled() -> bool:
+    value = _raw_request("POST", _rest_url("/rpc/auditgava_signup_consent_enabled"), json={})
+    if type(value) is not bool:
+        raise SupabaseAdminError(502, None)
+    return value
+
+
+def issue_signup_intent(email: str, notice: dict) -> str | None:
+    return _raw_request(
+        "POST", _rest_url("/rpc/auditgava_issue_signup_intent"),
+        json={"p_email": email, "p_notice": notice},
+    )
+
+
+def account_terms_receipt(user_id: str) -> dict | None:
+    identity = _profile_identity(user_id, status_code=400)
+    # Code can serve before the auth-project migration. Only the provider's
+    # missing-function result represents a legacy installation.
+    return _raw_request(
+        "POST", _rest_url("/rpc/auditgava_read_terms_receipt"),
+        allow_missing_rpc=True, json={"p_account_id": identity},
+    )
+
+
+def accept_account_terms(user_id: str, notice: dict) -> dict | None:
+    identity = _profile_identity(user_id, status_code=400)
+    return _raw_request(
+        "POST", _rest_url("/rpc/auditgava_accept_account_terms"),
+        json={"p_account_id": identity, "p_notice": notice},
+    )
 
 
 def verify_account_session(user_id: str, access_token: str) -> None:

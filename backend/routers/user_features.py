@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 import secrets
 from collections import OrderedDict
 from datetime import datetime, timezone
@@ -23,16 +24,21 @@ from threading import BoundedSemaphore, Lock
 from typing import List, Literal, Optional
 
 from database import get_db
+import supabase_admin
 from supabase_admin import SupabaseAdminError
 from supabase_auth import get_current_db_user as get_current_user
 from supabase_auth import get_verified_account_id
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
 from middleware.security import _memory_allows
 from models import DataAlert, NewsletterSubscriber, User, WatchlistItem
-from pydantic import ConfigDict, BaseModel, EmailStr, Field, SecretStr, ValidationError
+from pydantic import ConfigDict, BaseModel, EmailStr, Field, SecretStr, StrictBool, ValidationError
 from services.account_export import AccountExport, export_account
 from services.newsletter_consent import (
     ConsentNotice, Language, Version, begin_confirmation, confirm_subscription, reviewed_newsletter_notices,
+)
+from services.signup_consent import (
+    AcceptedSignupNotice, Digest, Language as SignupLanguage, SignupNotice, TermsAcceptance,
+    Version as SignupVersion, reviewed_signup_notices,
 )
 from sqlalchemy.orm import Session
 from sqlalchemy import func
@@ -107,6 +113,99 @@ def get_account_export(
         raise HTTPException(502, "Account data is unavailable.", headers=headers) from None
     response.headers.update(headers)
     return account
+
+
+class SignupOffer(BaseModel):
+    active: bool
+    notice: AcceptedSignupNotice | None = None
+
+
+class SignupAgreement(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    accepted: StrictBool
+    notice_version: SignupVersion
+    notice_language: SignupLanguage
+    notice_sha256: Digest
+
+
+class SignupIntentRequest(SignupAgreement):
+    email: EmailStr
+
+
+class SignupIntent(BaseModel):
+    token: str
+
+
+_SIGNUP_PRIVATE = {"Cache-Control": "private, no-store"}
+
+
+def _approved_signup_notice(body: SignupAgreement) -> SignupNotice:
+    if not body.accepted:
+        raise HTTPException(422, "Registration agreement required.", headers=_SIGNUP_PRIVATE)
+    notices = reviewed_signup_notices()
+    if not notices:
+        raise HTTPException(503, "Registration agreement unavailable.", headers=_SIGNUP_PRIVATE)
+    notice = next((item for item in notices if item.language == body.notice_language), None)
+    if notice and (notice.version, notice.digest()) == (body.notice_version, body.notice_sha256):
+        return notice
+    raise HTTPException(409, "Registration notice has changed.", headers=_SIGNUP_PRIVATE)
+
+
+@router.get("/api/v1/signup/consent-notice", response_model=SignupOffer)
+def get_signup_consent_notice(response: Response, language: SignupLanguage = "en"):
+    response.headers.update(_SIGNUP_PRIVATE)
+    notices = reviewed_signup_notices()
+    try:
+        active = bool(notices) and supabase_admin.signup_consent_enabled()
+    except SupabaseAdminError:
+        raise HTTPException(503, "Registration agreement unavailable.", headers=_SIGNUP_PRIVATE) from None
+    notice = next((item for item in notices if item.language == language), None) if active else None
+    return SignupOffer(active=active, notice=notice.reviewed_payload() if notice else None)
+
+
+@router.post("/api/v1/signup/consent-intent", response_model=SignupIntent)
+def post_signup_consent_intent(body: SignupIntentRequest, response: Response):
+    notice = _approved_signup_notice(body)
+    try:
+        token = supabase_admin.issue_signup_intent(body.email, notice.reviewed_payload())
+    except SupabaseAdminError:
+        token = None
+    if not isinstance(token, str) or re.fullmatch(r"[0-9a-f]{64}", token) is None:
+        raise HTTPException(503, "Registration agreement unavailable.", headers=_SIGNUP_PRIVATE)
+    response.headers.update(_SIGNUP_PRIVATE)
+    return SignupIntent(token=token)
+
+
+@router.post("/api/v1/user/terms-acceptance", response_model=TermsAcceptance)
+def post_account_terms_acceptance(
+    body: SignupAgreement,
+    response: Response,
+    account_id: str = Depends(get_verified_account_id),
+):
+    notice = _approved_signup_notice(body)
+    try:
+        receipt = supabase_admin.accept_account_terms(account_id, notice.reviewed_payload())
+        if receipt is None:
+            raise HTTPException(409, "Registration agreement unavailable.", headers=_SIGNUP_PRIVATE)
+        acceptance = TermsAcceptance.model_validate(receipt)
+    except (SupabaseAdminError, ValidationError):
+        raise HTTPException(503, "Registration agreement unavailable.", headers=_SIGNUP_PRIVATE) from None
+    response.headers.update(_SIGNUP_PRIVATE)
+    return acceptance
+
+
+@router.get("/api/v1/user/terms-acceptance", response_model=TermsAcceptance | None)
+def get_account_terms_acceptance(
+    response: Response, account_id: str = Depends(get_verified_account_id),
+):
+    try:
+        receipt = supabase_admin.account_terms_receipt(account_id)
+        acceptance = TermsAcceptance.model_validate(receipt) if receipt is not None else None
+    except (SupabaseAdminError, ValidationError):
+        raise HTTPException(502, "Account data is unavailable.", headers=_SIGNUP_PRIVATE) from None
+    response.headers.update(_SIGNUP_PRIVATE)
+    return acceptance
 
 
 # ── Watchlist ───────────────────────────────────────────────────────

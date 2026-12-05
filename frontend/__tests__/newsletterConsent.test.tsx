@@ -107,6 +107,7 @@ it('preserves the existing signup call shape and links both policies', async () 
   expect(screen.queryByRole('checkbox')).toBeNull();
   expect(screen.getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '/terms');
   expect(screen.getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', '/privacy');
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Create an account' })).toBeEnabled());
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'reader@example.test' } });
   fireEvent.change(screen.getByLabelText('Password', { exact: true }), { target: { value: 'example-only' } });
   fireEvent.click(screen.getByRole('button', { name: 'Create an account' }));
