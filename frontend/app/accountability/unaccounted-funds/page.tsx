@@ -11,12 +11,13 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
-import { reportCitationParts, reportPageHref } from './reportCitation';
+import { reportCitationParts, reportPageHref, reportQuotePageHref } from './reportCitation';
 
 interface QuestionedAmountCase extends UnaccountedCase {
   amount_questioned_status?: 'reviewed' | 'not_stated' | 'unreviewed' | 'withheld';
   amount_questioned?: string | null;
   amount_questioned_source_quote?: string | null;
+  amount_questioned_source_page?: number | null;
   amount_questioned_reviewed_at?: string | null;
 }
 
@@ -86,6 +87,8 @@ function FindingCard({ finding, copy, qualifiedBasis, format }: {
   const confirmedAbsent = status === 'not_stated' && finding.amount_questioned === null
     && Boolean(finding.amount_questioned_source_quote && finding.amount_questioned_reviewed_at);
   const hasEvidence = amount !== null || confirmedAbsent;
+  const quotePage = finding.amount_questioned_source_page;
+  const quoteHref = hasEvidence ? reportQuotePageHref(href, quotePage) : null;
   let amountLabel = copy('amountUnavailable');
   if (amount !== null) amountLabel = formatAmount(amount, format);
   else if (confirmedAbsent) amountLabel = copy('amountNotStated');
@@ -111,6 +114,12 @@ function FindingCard({ finding, copy, qualifiedBasis, format }: {
           <blockquote lang='en' className='mt-1 break-words text-sm text-neutral-muted'>
             “{finding.amount_questioned_source_quote}”
           </blockquote>
+        )}
+        {quoteHref && (
+          <a href={quoteHref} target='_blank' rel='noopener noreferrer' className={'audit-receipt min-w-11 ' + linkClass}>
+            {copy('quotePage').replace('{page}', String(quotePage))}
+            <ChevronRight size={15} aria-hidden='true' className='shrink-0' />
+          </a>
         )}
       </div>
       <div className='col-span-2 row-start-3 min-w-0 lg:col-span-1 lg:col-start-1 lg:row-span-2 lg:row-start-2'>

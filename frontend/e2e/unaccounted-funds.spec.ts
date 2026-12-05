@@ -81,6 +81,7 @@ test.describe(PATH, () => {
         amount_questioned_status: index === 1 ? 'withheld' : index === 11 ? 'not_stated' : review ? 'reviewed' : 'unreviewed',
         amount_questioned: index === 0 ? '25000.25' : index === 10 ? '9007199254740999.50' : null,
         amount_questioned_reviewed_at: review ? '2026-11-15T18:02:00Z' : null,
+        amount_questioned_source_page: index <= 1 ? 3 : null,
         amount_questioned_source_quote: index === 11 ? 'Supporting documents were unavailable.' : review ? quote : null,
       };
     });
@@ -103,6 +104,11 @@ test.describe(PATH, () => {
     await expect(coverage).toHaveText('Reviewed amounts in 2 of 12 findings');
     await expect(articles.first().locator('[data-reviewed-amount]')).toHaveText('KES 25,000.25');
     await expect(articles.first().getByText('“' + quote + '”')).toBeVisible();
+    const quoteLink = articles.first().getByRole('link', { name: 'Read the quote on PDF page 3' });
+    await expect(quoteLink).toHaveAttribute('href', 'https://example.invalid/report.pdf#page=3');
+    await expect(articles.first().getByRole('link', { name: /OAG.*p\.2/ }))
+      .toHaveAttribute('href', 'https://example.invalid/report.pdf#page=2');
+    await expect(reader.getByRole('link', { name: 'Read the quote on PDF page 3' })).toHaveCount(1);
     await expect(reader.getByText('Reviewed amount withheld')).toBeVisible();
     await expect(reader.getByText('Amount review pending').first()).toBeVisible();
 

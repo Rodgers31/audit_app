@@ -25,6 +25,11 @@ export const UNACCOUNTED_MESSAGES = {
     sw: 'Kiasi kilichohakikiwa hakijachapishwa',
     plain: 'Checked amount withheld',
   },
+  quotePage: {
+    en: 'Read the quote on PDF page {page}',
+    sw: 'Soma nukuu kwenye ukurasa wa PDF wa {page}',
+    plain: 'Read the quote on PDF page {page}',
+  },
   amountCoverage: {
     en: 'Reviewed amounts in {reviewed} of {findings} findings',
     sw: 'Kiasi kimehakikiwa katika hoja {reviewed} kati ya {findings}',
