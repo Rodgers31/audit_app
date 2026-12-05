@@ -13,13 +13,15 @@ export function countyMoneyAmounts(data: MoneyFlowData) {
   const overspent = difference != null && difference < 0 ? -difference : null;
   const ratio = allocated != null && allocated > 0 && spent != null && spent >= 0
     ? spent / allocated * 100 : null;
-  const committed = typeof data.committed_amount === 'number' && Number.isFinite(data.committed_amount)
-    ? data.committed_amount : null;
+  // Legacy API responses have an amount but no qualification status.
+  const commitmentStatus = data.commitment_status ??
+    (typeof data.committed_amount === 'number' && Number.isFinite(data.committed_amount)
+      ? 'withheld' : 'unavailable');
   const flagged = readStage('Flagged');
   const chartable = allocated != null && allocated >= 0 && spent != null && spent >= 0 &&
     Math.max(allocated, spent) > 0;
   const scale = chartable ? Math.max(allocated!, spent!) : null;
-  return { allocated, spent, unspent, overspent, ratio, committed, flagged, chartable, scale };
+  return { allocated, spent, unspent, overspent, ratio, commitmentStatus, flagged, chartable, scale };
 }
 
 export function countySpendShare(value: number) {
