@@ -105,6 +105,20 @@ async def asgi_call(app, *, body=b'', query=b'', headers=(), method='POST', path
     return out
 
 
+@pytest.mark.parametrize('chunks', [
+    [{'type': 'http.disconnect'}],
+    [{'type': 'http.request', 'body': b'{', 'more_body': True}, {'type': 'http.disconnect'}],
+])
+def test_production_stack_reports_an_ingress_disconnect_as_a_client_cancellation(chunks, caplog):
+    """A closed client should not be reported as a server with no response."""
+    from main import app
+
+    messages = run(asgi_call(app, method='GET', path='/api/v1/pending-bills/summary', chunks=chunks))
+    assert [m['status'] for m in messages if m['type'] == 'http.response.start'] == [499]
+    assert all(not m.get('body') for m in messages)
+    assert 'http_request_failed' not in caplog.text
+
+
 def bounded(app, **kwargs):
     # Frozen service had no resource guard. Exercise its unguarded behavior as
     # the red control; the installed middleware is the green entry point.

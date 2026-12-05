@@ -673,6 +673,7 @@ export const MESSAGES = {
 
   // Map legend + view toggles
   'home.map.title': { en: 'County Explorer', sw: 'Kivinjari cha Kaunti', plain: 'Kenya Map' },
+  'home.map.load_error': { en: 'Could not load the county map.', sw: 'Ramani ya kaunti haikuweza kupakiwa.', plain: 'The county map could not open.' },
   'home.map.subtitle_prefix': { en: 'counties', sw: 'kaunti', plain: 'counties' },
   'home.map.subtitle_suffix': {
     en: 'colours show published audit opinions',
