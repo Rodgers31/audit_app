@@ -2,13 +2,15 @@ import { render, screen, within } from '@testing-library/react';
 import TermsPage from './page';
 import { TermsDraft } from './TermsDraft';
 import ArchivedTermsPage from './2026-03-01/page';
+import DecemberTerms from './2026-12-05/page';
 
 describe('Terms of Use', () => {
   it('serves the current published terms on the public route', () => {
     render(<TermsPage />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Terms of Use' })).toBeInTheDocument();
-    expect(screen.getByText('March 1, 2026')).toHaveAttribute('datetime', '2026-03-01');
+    expect(screen.getByText('December 5, 2026')).toHaveAttribute('datetime', '2026-12-05');
+    expect(screen.getByRole('link', { name: 'MIT License' })).toHaveAttribute('href', 'https://github.com/Rodgers31/audit_app/blob/main/LICENSE');
     expect(screen.getByRole('link', { name: 'View the 1 March 2026 copy' })).toHaveAttribute('href', '/terms/2026-03-01');
     const summary = screen.getByRole('region', { name: 'The short version' });
     expect(within(summary).getAllByRole('listitem')).toHaveLength(5);
@@ -49,13 +51,13 @@ describe('Terms of Use', () => {
     });
   });
 
-  it('leaves unconfirmed routes and licences bracketed in the policy text', () => {
+  it('keeps the unconfirmed routes bracketed and links the approved content licence', () => {
     render(<TermsDraft />);
 
     expect(screen.getByText('[auditgava.com/corrections]').closest('a')).toBeNull();
     expect(screen.getByText('[corrections@domain]').closest('a')).toBeNull();
     expect(screen.getByText('[legal@domain]').closest('a')).toBeNull();
-    expect(screen.getByText('[Creative Commons Attribution 4.0 (CC BY 4.0)]')).toBeVisible();
+    expect(screen.getByRole('link', { name: /Creative Commons Attribution/ })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/');
     expect(screen.getByRole('link', { name: 'Previous version' })).toHaveAttribute(
       'href', '/terms/2026-03-01'
     );
@@ -64,6 +66,8 @@ describe('Terms of Use', () => {
   it('identifies the previous document as the 1 March 2026 archive', () => {
     const { rerender } = render(<TermsPage />);
     const publishedBody = screen.getByRole('article', { name: 'Full Terms of Use' }).textContent;
+    rerender(<DecemberTerms />);
+    expect(screen.getByRole('article', { name: 'Full Terms of Use' }).textContent).toBe(publishedBody);
     rerender(<ArchivedTermsPage />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Terms of Use archive' })).toBeVisible();
@@ -73,6 +77,7 @@ describe('Terms of Use', () => {
     expect(screen.getByRole('link', { name: 'See the current Terms of Use' })).toHaveAttribute(
       'href', '/terms'
     );
-    expect(screen.getByRole('article', { name: 'Full Terms of Use' }).textContent).toBe(publishedBody);
+    expect(screen.getByText(/The AuditGava platform code is open source/)).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'MIT License' })).not.toBeInTheDocument();
   });
 });
