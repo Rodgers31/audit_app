@@ -10,7 +10,7 @@ from threading import BoundedSemaphore
 from time import monotonic
 
 from starlette.datastructures import Headers
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, Response
 
 # PostDocument admits master + 25 overrides, each with 20k text, 35*2k
 # media alt text and 50*100 hashtags. Worst escaped Unicode is about 31 MB.
@@ -309,6 +309,10 @@ class RequestResourceMiddleware:
                         check_body_deadline()
                         event = await receive()
                         if event['type'] == 'http.disconnect':
+                            # Complete the outer Starlette middleware exchange.
+                            # The closed client cannot receive this status, but
+                            # returning without one looks like a server error.
+                            await Response(status_code=499, headers={'Cache-Control': 'no-store'})(scope, receive, send)
                             return
                         check_body_deadline()
                         chunk = event.get('body', b'')
