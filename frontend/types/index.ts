@@ -142,6 +142,22 @@ export interface CountyFinancialHealth {
 
 import type { QualificationRows, Qualifications } from '@/lib/evidence/qualification';
 
+export interface CountyGcpHistory {
+  county_code: string;
+  unit: 'KES';
+  precision_kes: number;
+  source: { title: string; publisher: string; url: string; report_url: string; published_month: string; sha256: string };
+  observations: {
+    year: number;
+    amount_kes: number;
+    price_basis: 'current_prices' | 'constant_2016_prices';
+    base_year: 2016 | null;
+    vintage: 'provisional' | 'revised';
+    table: 'Table 8' | 'Table 10';
+    pdf_page: number;
+  }[];
+}
+
 export interface CountyComprehensive {
   id: string;
   name: string;
@@ -168,6 +184,7 @@ export interface CountyComprehensive {
     population_density?: number;
   };
   economic_profile: {
+    gcp_history?: CountyGcpHistory | null;
     latest_gcp?: { id: number; record_id: number; entity_id: number; year: number; quarter: string | null; gdp_value: number | null; gdp_growth_rate: number | null; currency: string; qualifications: Qualifications } | null;
     latest_poverty?: { id: number; record_id: number; entity_id: number; year: number; poverty_headcount_rate: number | null; extreme_poverty_rate: number | null; gini_coefficient: number | null; qualifications: Qualifications } | null;
     // Null: nobody publishes a county's "economic base". The fixture said
