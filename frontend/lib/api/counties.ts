@@ -236,7 +236,7 @@ export const transformCountyData = (value: unknown): County => {
 // Raw county list shared by transformed readers and the comparison's SSR/client
 // readers. Only identity is validated; each reader retains its financial schema.
 export const getCountyList = async <T extends { id: string; name: string } = BackendCountyResponse>(
-  filters?: CountyFilters,
+  filters?: CountyFilters & { includeGcp?: boolean },
   signal?: AbortSignal
 ): Promise<T[]> => {
   const queryParams: Record<string, any> = {};
@@ -251,6 +251,7 @@ export const getCountyList = async <T extends { id: string; name: string } = Bac
   if (filters?.fiscalYear) queryParams.fiscal_year = filters.fiscalYear;
   if (filters?.page) queryParams.page = filters.page;
   if (filters?.limit) queryParams.limit = filters.limit;
+  if (filters?.includeGcp) queryParams.include_gcp = true;
 
   const url = buildUrlWithParams(COUNTIES_ENDPOINTS.LIST, queryParams);
   const response = await apiGet<T[]>(apiClient, url, signal);

@@ -32,7 +32,7 @@ import { comparisonHref, MAX_COMPARE_COUNTIES, type CountySummary } from './ledg
 export function useCompareCounties() {
   return useQuery<CountySummary[]>({
     queryKey: compareCountiesKey(),
-    queryFn: ({ signal }) => getCountyList<CountySummary>({ limit: 50 }, signal),
+    queryFn: ({ signal }) => getCountyList<CountySummary>({ limit: 50, includeGcp: true }, signal),
     staleTime: SSR_HYDRATED_STALE_TIME_MS, // read from SSR state; see ./isr
   });
 }

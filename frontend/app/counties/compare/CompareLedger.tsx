@@ -10,6 +10,7 @@ import { fmtKES } from '@/lib/utils';
 import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import type { KeyboardEvent, ReactNode } from 'react';
+import { COUNTY_PRODUCT_COPY } from '../[id]/tabs/CountyProductHistory';
 import CompareDebtInfo from './CompareDebtInfo';
 import CompareShare from './CompareShare';
 import {
@@ -28,6 +29,7 @@ type Measure = {
   badgeClass?: (kind: 'highest' | 'lowest', amount: number) => string;
   titleExtra?: ReactNode;
   showPeriod?: boolean;
+  showRanks?: boolean;
   coverage?: (county: CountySummary) => string[];
 };
 
@@ -94,7 +96,7 @@ function LedgerTable({ counties, measures, title, header, linkNames }: {
                   </th>
                   {values.map(({ amount, display }, index) => {
                     const county = counties[index];
-                    const rank = ranks[index];
+                    const rank = measure.showRanks === false ? null : ranks[index];
                     return (
                       <td key={county.id} className='relative border-b border-neutral-border px-2 py-2 text-right align-middle tabular-nums [overflow-wrap:anywhere]'>
                         {amount === null ? (
@@ -171,6 +173,23 @@ export default function CompareLedger({ counties }: { counties: CountySummary[] 
     { id: 'health', name: t('compare.row.health_score'), hint: t('compare.row.health_score_sub'), amount: (county) => reported(county.financial_health_score), display: (value) => value.toFixed(0) },
   ];
 
+  const gcpStrings = COUNTY_PRODUCT_COPY[lang];
+  const gcpReference = counties.find((county) => county.gcp_history?.observations.length)?.gcp_history;
+  const gcpYear = gcpReference && Math.max(...gcpReference.observations.map((observation) => observation.year));
+  const gcpVintage = gcpReference?.observations.find((observation) => observation.year === gcpYear)?.vintage;
+  const gcpMeasures: Measure[] = (['current_prices', 'constant_2016_prices'] as const).map((basis) => ({
+    id: basis,
+    name: basis === 'current_prices' ? gcpStrings.current : gcpStrings.constant,
+    amount: (county) => {
+      if (!gcpReference || county.gcp_history?.source.sha256 !== gcpReference.source.sha256) return null;
+      return reported(county.gcp_history.observations.find((observation) =>
+        observation.year === gcpYear && observation.price_basis === basis && observation.vintage === gcpVintage,
+      )?.amount_kes);
+    },
+    display: (value) => `KES ${new Intl.NumberFormat(lang === 'sw' ? 'sw-KE' : 'en-KE').format(value)}`,
+    showRanks: false,
+  }));
+
   return (
     <div data-compare-ledger className='min-w-0 space-y-3'>
       <LedgerTable counties={counties} measures={mainMeasures} title={messages.table[lang]} header={commonPeriod || messages.measure[lang]} linkNames />
@@ -186,6 +205,16 @@ export default function CompareLedger({ counties }: { counties: CountySummary[] 
         </summary>
         <LedgerTable counties={counties} measures={more} title={messages.moreMeasures[lang]} header={messages.measure[lang]} />
       </details>
+      {gcpReference && gcpYear && gcpVintage && (
+        <details className='space-y-2'>
+          <summary className='audit-control inline-flex cursor-pointer'>
+            {gcpStrings.title} · {gcpYear}
+          </summary>
+          <p className='text-sm text-neutral-muted'>{gcpStrings.description} {gcpStrings[gcpVintage]}.</p>
+          <LedgerTable counties={counties} measures={gcpMeasures} title={gcpStrings.title} header={String(gcpYear)} />
+          <a className='audit-control inline-flex text-link underline' href={gcpReference.source.url}>{gcpStrings.source}</a>
+        </details>
+      )}
       {key && <p role='note' className='text-sm text-neutral-muted'>{t(key)}</p>}
       <div className='flex flex-wrap gap-2'>
         {counties.map((county) => (

@@ -39,6 +39,18 @@ class SeedingSettings(BaseSettings):
             raise ValueError("KNBS discovery opt-in requires true or false")
         return value
 
+    knbs_gcp_context_enabled: bool = Field(
+        default=False,
+        description="Include the separately reviewed KNBS GCP 2025 edition in an owned OpenData run.",
+    )
+
+    @field_validator("knbs_gcp_context_enabled", mode="before")
+    @classmethod
+    def explicit_knbs_gcp_opt_in(cls, value):
+        if type(value) is not bool and (type(value) is not str or value not in ("true", "false")):
+            raise ValueError("KNBS GCP context opt-in requires true or false")
+        return value
+
     opendata_ingestion_enabled: bool = Field(
         default=False,
         description="Explicit opt-in to the pinned KNBS 2026 Table 5.13 workbook; publication remains separately gated.",

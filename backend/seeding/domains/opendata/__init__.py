@@ -98,14 +98,25 @@ def run(session, settings, context):
         if compatible:
             year, _, _ = writer.compatible_arguments(discovery_receipt, payload)
             parsed = parser.parse_compatible_publication(payload, year)
+        else:
+            parsed = parser.parse_publication(payload)
+
+        gcp_result = None
+        if settings.knbs_gcp_context_enabled is True:
+            from . import gcp
+
+            gcp_receipt, gcp_reconciliation = gcp.acquire(settings)
+
+        if compatible:
             try:
                 stats = writer.persist(session, context, payload, parsed, fetched_at, edition=discovery_receipt)
             except writer.EditionRevisionRefused as refusal:
                 discovery_receipt.update(status='quarantined_review_candidate', reason=str(refusal))
                 return quarantined(session, started, context, discovery_receipt)
         else:
-            parsed = parser.parse_publication(payload)
             stats = writer.persist(session, context, payload, parsed, fetched_at)
+        if settings.knbs_gcp_context_enabled is True:
+            gcp_result = gcp.persist(session, context, gcp_receipt, gcp_reconciliation)
         if discovery_receipt is not None:
             # Include newly inserted extraction history in the terminal receipt.
             discovery_receipt['last_recorded_edition'] = last_recorded_edition(session)
@@ -122,6 +133,9 @@ def run(session, settings, context):
                   "publication_stage": "mixed_as_published", "sheet": parsed["sheet"],
                   "missing_cells": parsed["missing_cells"], "table": "5.13",
                   "verification_status": parsed["verification_status"], "unchanged": stats["unchanged"]})
+    if gcp_result is not None:
+        result.metadata["gcp_context"] = gcp_result
+        result.items_created += gcp_result["created"]
     if discovery_receipt is not None:
         result.metadata['release_discovery'] = discovery_receipt
         scope = 'compatible' if compatible else 'pinned'
