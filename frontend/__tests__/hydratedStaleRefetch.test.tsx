@@ -163,6 +163,9 @@ const ROUTES: Route[] = [
   {
     path: '/counties',
     load: () => import('@/app/counties/page') as never,
+    snapshotRevalidate: () => jest.mocked(unstable_cache).mock.calls.find(
+      ([, key]) => key?.[0] === 'county-explorer-snapshot'
+    )?.[2]?.revalidate,
     readers: {
       '["counties","filtered",null]': {
         useReader: () => useCounties({ fiscalYear: undefined }),
