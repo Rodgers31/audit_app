@@ -146,7 +146,16 @@ export default function ArticleViewer({
       )}
 
       {currentMode === 'plain' && article.summary ? (
-        <p lang='en' className={proseClass}>{renderProse(article.summary, proseOptions)}</p>
+        <>
+          <p lang='en' className={proseClass}>{renderProse(article.summary, proseOptions)}</p>
+          {article.summarySourcePage && (
+            <a href={`https://parliament.go.ke/sites/default/files/2025-04/The_Constitution_of_Kenya_2010.pdf#page=${article.summarySourcePage}`}
+              target='_blank' rel='noopener noreferrer'
+              className='inline-flex min-h-11 items-center text-sm font-semibold text-gov-sage underline underline-offset-2'>
+              {learnCopy(lang, 'summarySource', { number: article.number, page: article.summarySourcePage })}
+            </a>
+          )}
+        </>
       ) : (
         <div className={`space-y-3 ${proseClass}`}>
           {!article.summary && <p className='text-sm text-neutral-text'>{learnCopy(lang, 'plainUnavailable')}</p>}
