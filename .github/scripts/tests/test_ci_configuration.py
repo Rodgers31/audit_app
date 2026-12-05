@@ -23,6 +23,7 @@ class ConfigurationTests(unittest.TestCase):
             "backend/.ci-test-results/collection-*.json",
             "backend/.ci-test-results/results-*.xml",
             "backend/.ci-test-results/summary.json",
+            "backend/.ci-test-results/audit-epoch-prepare-failure.json",
             "backend/coverage.xml",
         ])
 
