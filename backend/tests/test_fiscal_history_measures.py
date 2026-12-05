@@ -1,0 +1,109 @@
+from decimal import Decimal
+
+import pytest
+
+from seeding.domains.fiscal_summary.history_measures import (
+    BUDGETS, DEBT, _observation, read_original_budget, read_paid_debt_service,
+)
+from seeding.domains.fiscal_summary.history_measure_writer import _register_observation, register_history
+from models import FiscalSummary
+from services.fiscal_qualification import VERSION, measure_evidence, qualify_measure
+
+DEBT_COVER = "ANNUAL PUBLIC DEBT MANAGEMENT REPORT\n2025/2026"
+DEBT_PAGE = """Table 4: Trend in Public Debt Service (FY 2021/22 – FY 2025/26) (KSh Million)
+FY FY 2022/23 FY2023/24 FY 2024/25 FY 2025/26*
+2021/22
+Total Debt Service 30 39 100 170 0
+External Debt Service 10 13 40 25 0
+External Principal 6 6 14 10 0
+External Interest 4 7 26 15 0
+Domestic Debt 20 26 60 145 0
+Domestic Interest 10 13 25 65 0
+Domestic Principal 10 13 35 80 0
+Total interest 14 20 51 80 0
+Memorandum items
+Total Debt Service 180 180 180 180 180"""
+DEBT_NOTES = "*Domestic Principal excludes Treasury Bills Redemptions"
+GROSS_COVER = "NATIONAL GOVERNMENT BUDGET IMPLEMENTATION REVIEW REPORT\nFY 2022/23"
+GROSS_PAGE = """Table 3.1: Overall Budget Performance
+First Three Months FY 2022/23 First Three Months FY 2021/22
+Gross Net esti-
+(Kshs. Bn) (%) (Kshs. Bn) %
+Recurrent 6.01 6.00
+: MDAs 2.01 2.00
+: CFS 4.00 4.00
+Develop-
+2.10 1.09
+ment
+NG Total 8.11 7.09
+Counties 90.01 77.81
+Grand Total 98.12 84.90"""
+
+
+def test_original_budget_reads_national_gross_excluding_counties():
+    year = "FY 2022/23"
+    observation = _observation(read_original_budget(year, GROSS_COVER, GROSS_PAGE), BUDGETS[year])
+    assert observation["raw_value"] == "8.11"
+    assert observation["raw_unit"] == "billion_KES"
+    assert observation["value"] == "8110000000"
+    assert observation["identity"]["dimensions"] == {"vintage": "Approved"}
+    assert observation["locator"]["page"] == 36
+
+
+@pytest.mark.parametrize(("cover", "page"), [
+    (GROSS_COVER.replace("2022/23", "2021/22"), GROSS_PAGE),
+    (GROSS_COVER, GROSS_PAGE.replace("FY 2022/23", "FY 2023/24")),
+    (GROSS_COVER, GROSS_PAGE.replace("Kshs. Bn", "Kshs. Millions")),
+    (GROSS_COVER, GROSS_PAGE.replace("Gross Net esti-", "Net esti- Gross")),
+    (GROSS_COVER, GROSS_PAGE.replace("NG Total 8.11", "NG Total 98.12")),
+])
+def test_original_budget_refuses_wrong_period_units_and_totals(cover, page):
+    with pytest.raises(ValueError):
+        read_original_budget("FY 2022/23", cover, page)
+
+
+@pytest.mark.parametrize(("page", "notes"), [
+    (DEBT_PAGE.replace("KSh Million", "KSh Billion"), DEBT_NOTES),
+    (DEBT_PAGE.replace("FY2023/24", "FY2022/23"), DEBT_NOTES),
+    (DEBT_PAGE.replace("Total Debt Service 30 39 100", "Total Debt Service 30 39 90"), DEBT_NOTES),
+    (DEBT_PAGE.replace("Domestic Principal 10 13 35", "Domestic Principal 10 13 37"), DEBT_NOTES),
+    (DEBT_PAGE.replace("Total Debt Service 30 39 100 170 0", "Total Debt Service 30 39 100 170"), DEBT_NOTES),
+    (DEBT_PAGE, ""),
+])
+def test_paid_service_refuses_incompatible_period_unit_component_or_missing_column(page, notes):
+    with pytest.raises(ValueError):
+        read_paid_debt_service(DEBT_COVER, page, notes)
+
+
+def test_paid_zero_is_an_independently_qualified_observation():
+    values = read_paid_debt_service(DEBT_COVER, DEBT_PAGE, DEBT_NOTES)
+    assert [value.raw for value in values] == [39, 100, 170, 0]
+    row = FiscalSummary(fiscal_year="FY2025/26", unit="KES")
+    observation = _observation(values[-1], DEBT)
+    result = _register_observation(row, DEBT, observation, 10, 20)
+    amount, proof, failure = qualify_measure(row, "debt_service_cost")
+    assert failure is None
+    assert amount == 0
+    assert proof["vintage"] == "Actual"
+    assert proof["extraction_id"] == 20
+    assert result["outcome"] == "qualified"
+
+
+def test_different_qualified_edition_is_preserved():
+    value = read_paid_debt_service(DEBT_COVER, DEBT_PAGE, DEBT_NOTES)[1]
+    proof = measure_evidence(
+        44_000_000, value.period, value.basis, "Preliminary", 1_000_000,
+        {"url": "https://treasury.go.ke/previous.pdf", "page": "PDF p.19", "sha256": "b" * 64},
+    )
+    row = FiscalSummary(fiscal_year=value.period, unit="KES", debt_service_cost=Decimal(44_000_000),
+                        meta={"fiscal_measure_contract": {"version": VERSION, "measures": {value.field: proof}}})
+    result = _register_observation(row, DEBT, _observation(value, DEBT), 10, 20)
+    assert result["outcome"] == "retained_other_qualified_edition"
+    assert qualify_measure(row, value.field) == (44_000_000, proof, None)
+
+
+def test_forged_or_incomplete_inventory_never_opens_db_transaction():
+    with pytest.raises(ValueError, match="one receipt for each"):
+        register_history(None, [(DEBT, {})])
+    with pytest.raises(ValueError, match="Unqualified fiscal history receipt"):
+        register_history(None, [(edition, {}) for edition in (*BUDGETS.values(), DEBT)])

@@ -12,7 +12,10 @@ export interface FiscalMeasureQualification {
   basis: string;
   vintage: string;
   precision_kes: number;
-  source: { title?: string; publisher?: string; column?: string; url: string; page: string | number; sha256: string };
+  source: {
+    title?: string; publisher?: string; column?: string; column_identification?: string;
+    url: string; page: string | number; sha256: string;
+  };
 }
 
 export interface FiscalTaxObservation {
