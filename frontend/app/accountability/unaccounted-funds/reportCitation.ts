@@ -38,3 +38,17 @@ export function reportPageHref(finding: UnaccountedCase) {
     return null;
   }
 }
+
+/** The quote can have a separate locator in the same report, never a separate URL. */
+export function reportQuotePageHref(findingHref: string | null, page: number | null | undefined) {
+  if (!findingHref || typeof page !== 'number' || !Number.isSafeInteger(page)) return null;
+  const url = new URL(findingHref);
+  if (!url.pathname.toLowerCase().endsWith('.pdf')) return null;
+  const fragment = new URLSearchParams(url.hash.slice(1));
+  const findingPages = fragment.getAll('page');
+  if (findingPages.length !== 1 || !/^[1-9][0-9]{0,8}$/.test(findingPages[0])
+    || page !== Number(findingPages[0]) + 1) return null;
+  fragment.set('page', String(page));
+  url.hash = fragment.toString();
+  return url.href;
+}
