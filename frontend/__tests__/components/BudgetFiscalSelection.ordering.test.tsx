@@ -44,6 +44,7 @@ jest.mock('@/lib/react-query', () => ({
   useBudgetOverview: () => ({ data: {}, isLoading: false, isError: false }),
   useBudgetEnhanced: () => ({ data: {} }),
 }));
+jest.mock('@/lib/react-query/useCivicFigures', () => ({ useCivicFigures: () => ({ data: undefined }) }));
 jest.mock('@/lib/react-query/useFiscal', () => ({
   useFiscalSummary: () => ({ data: mockFiscal, isLoading: false, isError: false }),
 }));
