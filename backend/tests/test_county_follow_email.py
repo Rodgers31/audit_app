@@ -217,6 +217,25 @@ def test_requires_new_explicit_consent_and_current_verified_watch(fixture, monke
         assert db.scalar(select(CountyFollowEmailPreference)).opted_out_at
 
 
+@pytest.mark.parametrize("stale_field", ["notice_version", "notice_digest", "notice_language"])
+def test_explicit_reconsent_replaces_stale_receipt(fixture, stale_field):
+    factory, client, _, _ = fixture
+    consent_before_publication(factory, client)
+    with factory.begin() as db:
+        row = db.scalar(select(CountyFollowEmailPreference))
+        setattr(row, stale_field, {"notice_version": "earlier", "notice_digest": "0" * 64,
+                                  "notice_language": "other"}[stale_field])
+    status = client.get("/api/v1/user/county-follow/001/email").json()
+    assert status["state"] == "notice_changed"
+    assert preference(client, enabled=True).json()["state"] == "on"
+    with factory() as db:
+        row = db.scalar(select(CountyFollowEmailPreference))
+        assert row.notice_version == status["notice_version"]
+        assert row.notice_digest == status["notice_digest"]
+        assert row.notice_language == "en"
+        assert row.consented_at > HISTORY
+
+
 @pytest.mark.parametrize("control", ["replay", "optout", "unfollow", "changed_mailbox", "transient", "ambiguous"])
 def test_exact_source_admission_and_mail_sink(fixture, tmp_path, control):
     factory, client, provider, counties = fixture

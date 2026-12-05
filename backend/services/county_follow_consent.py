@@ -99,6 +99,14 @@ def notice_digest(language):
     return hashlib.sha256(NOTICE[language].encode()).hexdigest()
 
 
+def has_current_notice(receipt):
+    return (
+        receipt.notice_version == NOTICE_VERSION
+        and receipt.notice_language in NOTICE
+        and receipt.notice_digest == notice_digest(receipt.notice_language)
+    )
+
+
 def get_status(db, *, account_id, county):
     if not storage_ready(db):
         return "unavailable"
@@ -113,7 +121,7 @@ def get_status(db, *, account_id, county):
         return "follow_required"
     if (existing is not None and existing.opted_out_at is None and existing.watchlist_id == watch_id
             and existing.email_binding == mailbox_binding(account_id, email)):
-        return "on"
+        return "on" if has_current_notice(existing) else "notice_changed"
     return "off"
 
 
@@ -140,7 +148,7 @@ def save_preference(db, *, account_id, county, subscribe, notice_version=None, l
         return "follow_required"
     binding = mailbox_binding(account_id, email)
     if (existing is not None and existing.opted_out_at is None and existing.watchlist_id == watch_id
-            and existing.email_binding == binding):
+            and existing.email_binding == binding and has_current_notice(existing)):
         return "on"
     if existing is None:
         existing = CountyFollowEmailPreference(account_id=account_id, county_id=county.id)

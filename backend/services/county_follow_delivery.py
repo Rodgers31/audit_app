@@ -14,7 +14,7 @@ from config.settings import settings
 from county_follow_models import CountyFollowEmailDelivery, CountyFollowEmailPreference, CountyFollowPublication
 from models import Entity
 from seeding.source_observations import SourceObservationUnavailable
-from services.county_follow_consent import NOTICE, NOTICE_VERSION, current_watch_id, launch_day, mailbox_binding, notice_digest, verified_email
+from services.county_follow_consent import current_watch_id, has_current_notice, launch_day, mailbox_binding, verified_email
 from services.county_follow_publications import verified_county_report
 from services.county_identity import legacy_county_route_id
 from supabase_admin import SupabaseAdminError
@@ -125,8 +125,7 @@ def _process_claim(db, claim, send):
             or preference is None or preference.opted_out_at is not None
             or preference.county_id != publication.county_id
             or preference.consented_at != delivery.consented_at
-            or preference.notice_version != NOTICE_VERSION or preference.notice_language not in NOTICE
-            or preference.notice_digest != notice_digest(preference.notice_language)):
+            or not has_current_notice(preference)):
         return _finish(db, delivery, "suppressed", "consent_or_publication_withdrawn")
     county = db.get(Entity, publication.county_id)
     try:
