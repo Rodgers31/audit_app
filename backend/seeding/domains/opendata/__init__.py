@@ -1,5 +1,6 @@
 """Opt-in KNBS workbook ingestion through native OpenData ownership."""
 from datetime import datetime, timezone
+import re
 
 from ...freshness import mark_live, mark_refused
 from ...registries import register_domain
@@ -29,6 +30,26 @@ def last_recorded_edition(session):
     """Read-side history only; this is not fresh source/financial verification."""
     from sqlalchemy import select
     from models import SourceDocument, Extraction
+    compatible = session.execute(select(
+        SourceDocument.id, Extraction.id, SourceDocument.meta,
+        Extraction.extracted_json['artifact_sha256'].astext)
+        .join(Extraction, Extraction.source_document_id == SourceDocument.id)
+        .where(SourceDocument.publisher == source.PUBLISHER, Extraction.extractor == parser.EDITION_EXTRACTOR)
+        .order_by(SourceDocument.meta['report_year'].astext.desc(), Extraction.id.desc())
+        .limit(1)).one_or_none()
+    if compatible:
+        from .discovery import official_url
+        document_id, extraction_id, meta, digest = compatible
+        if (type(meta) is not dict or type(digest) is not str or re.fullmatch(r'[0-9a-f]{64}', digest) is None
+                or meta.get('artifact_sha256') != digest or type(meta.get('report_year')) is not int
+                or not 2027 <= meta['report_year'] <= 2099):
+            raise source.OpenDataSourceRefused('KNBS recorded edition provenance differs')
+        report = official_url(meta.get('report_url'), 'report')
+        if not report.endswith(f"/{meta['report_year']}-economic-survey/"):
+            raise source.OpenDataSourceRefused('KNBS recorded edition report differs')
+        return {'source_document_id': document_id, 'extraction_id': extraction_id,
+                'artifact_sha256': digest, 'report_url': report,
+                'evidence': 'recorded_source_extraction_only_not_fresh_verification'}
     rows = session.execute(select(SourceDocument.id, Extraction.id,
         Extraction.extracted_json['artifact_sha256'].astext)
         .join(Extraction, Extraction.source_document_id == SourceDocument.id)
@@ -46,6 +67,16 @@ def last_recorded_edition(session):
             'evidence': 'recorded_source_extraction_only_not_fresh_verification'}
 
 
+def quarantined(session, started, context, receipt):
+    receipt['last_recorded_edition'] = last_recorded_edition(session)
+    mark_refused('opendata', reason='release_quarantined', detail=receipt['reason'])
+    return DomainRunResult(domain='opendata', started_at=started,
+        finished_at=datetime.now(timezone.utc), dry_run=context.dry_run,
+        errors=['KNBS review candidate quarantined: ' + receipt['reason']],
+        metadata={'release_discovery': receipt, 'extraction_status': 'not_accepted',
+                  'verification_status': 'source_candidate_not_publication_qualified'})
+
+
 @register_domain("opendata")
 def run(session, settings, context):
     started = datetime.now(timezone.utc)
@@ -60,17 +91,21 @@ def run(session, settings, context):
             # Re-prove ownership after transport even when there are no fact writes.
             writer.require_ownership(session, context)
             if payload is None:
-                discovery_receipt['last_recorded_edition'] = last_recorded_edition(session)
-                mark_refused('opendata', reason='release_quarantined', detail=discovery_receipt['reason'])
-                return DomainRunResult(domain='opendata', started_at=started,
-                    finished_at=datetime.now(timezone.utc), dry_run=context.dry_run,
-                    errors=['KNBS review candidate quarantined: ' + discovery_receipt['reason']],
-                    metadata={'release_discovery': discovery_receipt, 'extraction_status': 'not_accepted',
-                              'verification_status': 'source_candidate_not_publication_qualified'})
+                return quarantined(session, started, context, discovery_receipt)
         else:
             payload, fetched_at = source.fetch_publication()
-        parsed = parser.parse_publication(payload)
-        stats = writer.persist(session, context, payload, parsed, fetched_at)
+        compatible = discovery_receipt is not None and discovery_receipt['status'] == 'compatible_contract_eligible'
+        if compatible:
+            year, _, _ = writer.compatible_arguments(discovery_receipt, payload)
+            parsed = parser.parse_compatible_publication(payload, year)
+            try:
+                stats = writer.persist(session, context, payload, parsed, fetched_at, edition=discovery_receipt)
+            except writer.EditionRevisionRefused as refusal:
+                discovery_receipt.update(status='quarantined_review_candidate', reason=str(refusal))
+                return quarantined(session, started, context, discovery_receipt)
+        else:
+            parsed = parser.parse_publication(payload)
+            stats = writer.persist(session, context, payload, parsed, fetched_at)
         if discovery_receipt is not None:
             # Include newly inserted extraction history in the terminal receipt.
             discovery_receipt['last_recorded_edition'] = last_recorded_edition(session)
@@ -80,14 +115,18 @@ def run(session, settings, context):
         detail = str(exc) if isinstance(exc, source.OpenDataSourceRefused) else type(exc).__name__
         mark_refused("opendata", reason="supported_workbook_unavailable_or_invalid", detail=detail)
         raise
-    mark_live("opendata", detail="KNBS 2026 Table 5.13 workbook cells extracted with source discrepancies and labels retained; publication unqualified")
+    mark_live("opendata", detail="KNBS Table 5.13 workbook cells extracted with source discrepancies and labels retained; publication unqualified")
     result = DomainRunResult(domain="opendata", started_at=started, finished_at=datetime.now(timezone.utc),
         dry_run=context.dry_run, items_processed=parsed["numeric_cells"], items_created=stats["created"],
-        metadata={"source_url": source.URL, "artifact_sha256": parsed["artifact_sha256"],
+        metadata={"source_url": discovery_receipt["workbook_url"] if compatible else source.URL, "artifact_sha256": parsed["artifact_sha256"],
                   "publication_stage": "mixed_as_published", "sheet": parsed["sheet"],
                   "missing_cells": parsed["missing_cells"], "table": "5.13",
                   "verification_status": parsed["verification_status"], "unchanged": stats["unchanged"]})
     if discovery_receipt is not None:
         result.metadata['release_discovery'] = discovery_receipt
-        result.metadata['extraction_status'] = 'accepted_pinned_replay' if stats['unchanged'] else 'pinned_preview' if context.dry_run else 'accepted_pinned_extraction'
+        scope = 'compatible' if compatible else 'pinned'
+        result.metadata['extraction_status'] = (
+            f'{scope}_preview' if context.dry_run
+            else f'accepted_{scope}_replay' if stats['unchanged'] else f'accepted_{scope}_extraction'
+        )
     return result

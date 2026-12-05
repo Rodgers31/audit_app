@@ -29,7 +29,7 @@ class SeedingSettings(BaseSettings):
 
     knbs_release_discovery_enabled: bool = Field(
         default=False,
-        description="Bounded official KNBS discovery; unreviewed editions remain quarantined in native job receipts.",
+        description="Bounded official KNBS release discovery and extraction of compatible editions. Default off.",
     )
 
     @field_validator("knbs_release_discovery_enabled", mode="before")
