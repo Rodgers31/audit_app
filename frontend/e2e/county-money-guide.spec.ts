@@ -7,6 +7,7 @@ const civicFigure = {
   value: 313_000_000_000,
   unit: 'kes',
   period: 'FY 2026/27',
+  source: 'National Treasury fiscal framework',
   data_quality: 'official',
   citation: {
     column: 'Approved', url: 'https://www.treasury.go.ke/fixture.pdf', publisher: 'National Treasury',
@@ -96,5 +97,40 @@ test('withholds amounts when approval basis or county report evidence is missing
     await expect(card(page).getByRole('status')).toHaveText('A figure with a report citation is unavailable for this step.');
     await expect(card(page).locator('dd')).toHaveCount(0);
     await expect(card(page).getByRole('link', { name: 'Next' })).toBeVisible();
+  }
+});
+
+test('shows the original period for an older approved framework figure', async ({ page }) => {
+  await page.route('**/api/v1/learn/civic-figures', route => route.fulfill({
+    json: { figures: { equitable_share: { ...civicFigure, period: 'FY2025/26' } } },
+  }));
+  await page.goto(path);
+  await expect(card(page).getByText('FY2025/26 · Treasury Budget Summary, approved column')).toBeVisible();
+  await expect(card(page).locator('dd')).toHaveText('KES 313 billion');
+});
+
+test('shows an explicitly available zero with its approved Treasury citation', async ({ page }) => {
+  await page.route('**/api/v1/learn/civic-figures', route => route.fulfill({
+    json: { figures: { equitable_share: { ...civicFigure, value: 0 } } },
+  }));
+  await page.goto(path);
+  await expect(card(page).locator('dd')).toHaveText('KES 0');
+  await expect(card(page).locator('a[href^="https://"]')).toHaveAttribute('href', 'https://www.treasury.go.ke/fixture.pdf#page=17');
+});
+
+test('withholds unavailable figures and contradictory sources from the Treasury example', async ({ page }) => {
+  const unqualified = [
+    { available: false, value: 0 },
+    { source: 'Division of Revenue Bill' },
+    { source: 'Controller of Budget' },
+    { citation: { ...civicFigure.citation, publisher: 'Controller of Budget' } },
+  ];
+  for (const override of unqualified) {
+    await page.route('**/api/v1/learn/civic-figures', route => route.fulfill({
+      json: { figures: { equitable_share: { ...civicFigure, ...override } } },
+    }));
+    await page.goto(path);
+    await expect(card(page).getByRole('status')).toHaveText('A figure with a report citation is unavailable for this step.');
+    await expect(card(page).locator('dd')).toHaveCount(0);
   }
 });

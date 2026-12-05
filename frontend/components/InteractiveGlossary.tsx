@@ -4,7 +4,7 @@ import {
   filterTerms, getCategoryCounts, GLOSSARY_CATEGORIES, glossaryById, glossaryTerms, glossaryTranslations,
   type GlossaryCategoryId, type GlossaryExample, type GlossaryTerm,
 } from '@/data/glossaryTerms';
-import { type CivicFigure, type CivicFigureKey, getCivicFigures } from '@/lib/api/civic';
+import { type CivicFigure, type CivicFigureKey, getCivicFigures, treasuryEquitableShare } from '@/lib/api/civic';
 import { evidenceUrl } from '@/lib/evidence/qualification';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { learnCopy } from '@/lib/i18n/messages/learn';
@@ -35,6 +35,12 @@ const categories = {
 const focusClass = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-forest dark:focus-visible:outline-emerald-100';
 const linkClass = `inline-flex min-h-11 min-w-11 items-center gap-1 rounded text-sm font-semibold text-gov-forest underline underline-offset-4 dark:text-emerald-100 ${focusClass}`;
 const desktopQuery = '(min-width: 1024px)';
+const glossaryTreasuryColumns = {
+  Actual: 'budget.history.actual',
+  Preliminary: 'budget.history.preliminary',
+  'Supplementary I': 'budget.history.supplementary',
+  'Vintage unconfirmed': 'budget.history.unconfirmed',
+} as const;
 
 function subscribeToDesktop(update: () => void) {
   const media = window.matchMedia?.(desktopQuery);
@@ -59,9 +65,31 @@ function orderedTerms(terms: GlossaryTerm[], featured: boolean) {
 }
 
 function GlossaryExampleRow({ example, figures }: { example: GlossaryExample; figures?: CivicFigures }) {
-  const { lang } = useLang();
+  const { lang, t } = useLang();
   if (typeof example === 'string') return <li lang='en'>{example}</li>;
   const fig = figures?.[example.figure];
+  if (example.figure === 'equitable_share') {
+    const share = treasuryEquitableShare(fig);
+    if (!share) return <li>{learnCopy(lang, 'glossaryTreasuryShareUnavailable')}</li>;
+    const value = new Intl.NumberFormat(lang === 'sw' ? 'sw-KE' : 'en-KE', {
+      notation: 'compact', compactDisplay: 'long', maximumFractionDigits: 2,
+    }).format(share.amountKes);
+    const { period, column } = share;
+    const text = column === 'Approved'
+      ? learnCopy(lang, 'glossaryTreasuryShare', { value, period })
+      : learnCopy(lang, 'glossaryTreasuryFrameworkShare', {
+        value, period, column: t(glossaryTreasuryColumns[column as keyof typeof glossaryTreasuryColumns]),
+      });
+    return (
+      <li>
+        <p>{text}</p>
+        <p className='mt-0.5 text-neutral-muted'>
+          {learnCopy(lang, 'glossaryExampleSource')}{' '}<span lang='en'>{share.sourceLabel}</span>
+        </p>
+        <a href={share.sourceHref} className={linkClass}>{learnCopy(lang, 'glossaryOpenSource')} <ArrowUpRight size={16} aria-hidden='true' /></a>
+      </li>
+    );
+  }
   const period = typeof fig?.period === 'string' ? fig.period.trim() : '';
   if (fig?.available !== true || !period || typeof fig.value !== 'number' || !Number.isFinite(fig.value) ||
       fig.value < 0 || typeof fig.unit !== 'string' || fig.unit.toLowerCase() !== 'kes' ||
@@ -71,17 +99,13 @@ function GlossaryExampleRow({ example, figures }: { example: GlossaryExample; fi
 
   const value = formatKesWords(fig.value);
   const official = fig.data_quality === 'official';
-  const treasuryBudget = official && example.figure === 'equitable_share' &&
-    fig.source === 'National Treasury fiscal framework' && fig.citation?.column === 'Approved';
   const text = official
-    ? treasuryBudget
-      ? learnCopy(lang, 'glossaryTreasuryShare', { value, period })
-      : example.template.replace('{value}', value).replace('{period}', period)
+    ? example.template.replace('{value}', value).replace('{period}', period)
     : learnCopy(lang, fig.data_quality === 'projected' ? 'glossaryForecast' : 'glossaryEstimate', { value, period });
   const sourceLink = evidenceUrl(fig.citation?.url);
   return (
     <li>
-      <p lang={official && !treasuryBudget ? 'en' : undefined}>{text}</p>
+      <p lang={official ? 'en' : undefined}>{text}</p>
       {typeof fig.source === 'string' && fig.source.trim() && (
         <p className='mt-0.5 text-neutral-muted'>
           {learnCopy(lang, 'glossaryExampleSource')}{' '}<span lang='en'>{fig.source}</span>

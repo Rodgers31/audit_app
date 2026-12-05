@@ -4,7 +4,7 @@
  * The glossary's fiscal example magnitudes (GDP, budget, debt, equitable
  * share) are no longer hardcoded literals; they are fetched from
  * /learn/civic-figures and interpolated into each term's template. When the
- * API is unavailable, the dated last-known fallback is shown instead.
+ * API is unavailable, each term can show an appropriate fallback.
  *
  * Covers:
  *  - live figures resolve into the example text (trillion + billion paths)
@@ -15,6 +15,7 @@
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { LangProvider } from '@/lib/i18n/LangProvider';
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ back: jest.fn() }),
@@ -25,7 +26,7 @@ jest.mock('next/link', () => ({
   default: ({ children, href }: any) => <a href={href}>{children}</a>,
 }));
 
-jest.mock('@/lib/api/civic', () => ({ getCivicFigures: jest.fn() }));
+jest.mock('@/lib/api/civic', () => ({ ...jest.requireActual('@/lib/api/civic'), getCivicFigures: jest.fn() }));
 import { getCivicFigures } from '@/lib/api/civic';
 const mockGetCivicFigures = getCivicFigures as jest.MockedFunction<
   typeof getCivicFigures
@@ -33,11 +34,12 @@ const mockGetCivicFigures = getCivicFigures as jest.MockedFunction<
 
 import InteractiveGlossary from '@/components/InteractiveGlossary';
 
-function renderGlossary() {
+function renderGlossary(lang: 'en' | 'plain' | 'sw' = 'en') {
+  window.localStorage.setItem('auditgava-lang', lang);
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <InteractiveGlossary />
+      <LangProvider><InteractiveGlossary /></LangProvider>
     </QueryClientProvider>
   );
 }
@@ -57,18 +59,23 @@ const FIGURES = {
     },
     equitable_share: {
       available: true,
-      value: 405_000_000_000,
+      value: 420_000_000_000,
       unit: 'kes',
-      period: 'FY2025/26',
-      source: 'Division of Revenue Act / CRA',
-      as_of: '2025-06-30',
+      period: 'FY 2026/27',
+      source: 'National Treasury fiscal framework',
+      as_of: null,
       data_quality: 'official',
+      citation: {
+        column: 'Approved', url: 'https://www.treasury.go.ke/budget-summary.pdf',
+        publisher: 'The National Treasury', title: 'Budget Summary', page: 'Annex Table 2a, PDF p.63',
+      },
     },
   },
 };
 
 afterEach(() => {
   jest.clearAllMocks();
+  window.localStorage.removeItem('auditgava-lang');
   window.history.replaceState(null, '', '/');
 });
 
@@ -88,9 +95,12 @@ it('interpolates live GDP (trillion) and equitable share (billion) figures', asy
   fireEvent.click(screen.getByText('Equitable Share'));
   expect(
     await screen.findByText(
-      /For FY2025\/26, the source records about KES 405 billion/
+      'The approved column in Treasury’s Budget Summary shows an equitable share of about KES 420 billion for FY 2026/27.'
     )
   ).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Open source' })).toHaveAttribute(
+    'href', 'https://www.treasury.go.ke/budget-summary.pdf#page=63',
+  );
 });
 
 it('falls back to the dated example when the API fails', async () => {
@@ -132,31 +142,85 @@ it('indexes the glossary and data-page terms, keeps search aliases and disables 
 it('keeps the projected basis and only links a supplied live-example receipt', async () => {
   mockGetCivicFigures.mockResolvedValue({
     ...FIGURES,
-    figures: { ...FIGURES.figures, equitable_share: {
-      ...FIGURES.figures.equitable_share, data_quality: 'projected',
+    figures: { ...FIGURES.figures, nominal_gdp: {
+      ...FIGURES.figures.nominal_gdp, data_quality: 'projected',
       citation: { url: 'https://www.treasury.go.ke/source.pdf' },
     } },
   } as Awaited<ReturnType<typeof getCivicFigures>>);
   renderGlossary();
-  fireEvent.click(screen.getByText('Equitable Share'));
-  expect(await screen.findByText('FY2025/26 projection: about KES 405 billion.')).toBeInTheDocument();
+  fireEvent.click(screen.getByText('Gross Domestic Product'));
+  expect(await screen.findByText('2024 projection: about KES 16.22 trillion.')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Open source' })).toHaveAttribute('href', 'https://www.treasury.go.ke/source.pdf');
-  expect(screen.queryByText(/the source records about KES 405 billion/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Kenya's nominal GDP was about/)).not.toBeInTheDocument();
 });
 
-it('labels the Treasury approved column when an equitable share comes from the Budget Summary', async () => {
+it('preserves an older approved Treasury observation and its own page', async () => {
   mockGetCivicFigures.mockResolvedValue({
     ...FIGURES,
     figures: { ...FIGURES.figures, equitable_share: {
       ...FIGURES.figures.equitable_share,
-      source: 'National Treasury fiscal framework',
-      citation: { column: 'Approved', url: 'https://www.treasury.go.ke/source.pdf' },
+      period: 'FY2025/26',
+      value: 405_000_000_000,
+      citation: { ...FIGURES.figures.equitable_share.citation, page: 57 },
     } },
   });
   renderGlossary();
   fireEvent.click(screen.getByText('Equitable Share'));
   expect(await screen.findByText('The approved column in Treasury’s Budget Summary shows an equitable share of about KES 405 billion for FY2025/26.')).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Open source' })).toHaveAttribute('href', 'https://www.treasury.go.ke/source.pdf');
+  expect(screen.getByRole('link', { name: 'Open source' })).toHaveAttribute('href', 'https://www.treasury.go.ke/budget-summary.pdf#page=57');
+});
+
+it('keeps the source and labels an earlier supplementary observation', async () => {
+  mockGetCivicFigures.mockResolvedValue({
+    ...FIGURES,
+    figures: { ...FIGURES.figures, equitable_share: {
+      ...FIGURES.figures.equitable_share,
+      period: 'FY 2024/25',
+      value: 418_300_000_000,
+      citation: { ...FIGURES.figures.equitable_share.citation, column: 'Supplementary I', page: 'PDF p. 62' },
+    } },
+  });
+  renderGlossary();
+  fireEvent.click(screen.getByText('Equitable Share'));
+  expect(await screen.findByText('Treasury’s fiscal framework shows an equitable share of about KES 418.3 billion for FY 2024/25 (Supplementary I).')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Open source' })).toHaveAttribute('href', 'https://www.treasury.go.ke/budget-summary.pdf#page=62');
+});
+
+it.each([
+  ['sw', 'Fungua chanzo', 'KES bilioni 420'],
+  ['plain', 'Open source', 'KES 420 billion'],
+] as const)('localizes the Treasury reading and keeps its source link in %s', async (lang, linkName, amount) => {
+  mockGetCivicFigures.mockResolvedValue(FIGURES);
+  renderGlossary(lang);
+  fireEvent.click(screen.getByText('Equitable Share'));
+  expect(await screen.findByText(new RegExp(amount, 'i'))).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: linkName })).toHaveAttribute('href', 'https://www.treasury.go.ke/budget-summary.pdf#page=63');
+});
+
+it.each([
+  ['a draft bill', { source: 'Division of Revenue Bill' }],
+  ['an enactment in the Treasury slot', { source: 'Kenya Law', value: 428_000_000_000 }],
+  ['a reported receipt', { source: 'Controller of Budget' }],
+  ['a conflicting citation publisher', {
+    citation: { ...FIGURES.figures.equitable_share.citation, publisher: 'Controller of Budget' },
+  }],
+  ['a projected framework column', {
+    citation: { ...FIGURES.figures.equitable_share.citation, column: 'Projected' },
+  }],
+  ['a missing edition citation', { citation: undefined }],
+  ['a missing fiscal year', { period: null }],
+])('withholds the glossary amount with %s', async (_scenario, override) => {
+  mockGetCivicFigures.mockResolvedValue({
+    ...FIGURES,
+    figures: { ...FIGURES.figures, equitable_share: { ...FIGURES.figures.equitable_share, ...override } },
+  });
+  renderGlossary();
+  fireEvent.click(screen.getByText('Gross Domestic Product'));
+  await screen.findByText(/Kenya's nominal GDP was about KES 16\.22 trillion/);
+  fireEvent.click(screen.getByText('Equitable Share'));
+  expect(screen.getByText('The Treasury fiscal framework figure is unavailable.')).toBeInTheDocument();
+  expect(screen.queryByText(/KES (400B|420 billion|428 billion)/)).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Open source' })).not.toBeInTheDocument();
 });
 
 it('keeps constitutional context separate from the definition source', () => {
