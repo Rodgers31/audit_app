@@ -21,14 +21,18 @@ from urllib.parse import urljoin, urlsplit
 
 import httpx
 
+from ... import tls_chain
 from . import parser, source
 
-INDEX = 'https://www.knbs.or.ke/reports/'
+INDEX = 'https://www.knbs.or.ke/economic-surveys/'
+LEGACY_INDEX = 'https://www.knbs.or.ke/reports/'
 MAX_REQUESTS = 6
 MAX_BYTES = 2 * 1024 * 1024
 MAX_PAGE_BYTES = 256 * 1024
 MAX_SECONDS = 45
 MAX_PAGES = 2
+MAX_REPORT_LINKS = 100
+MAX_WORKBOOK_LINKS = 16
 RECEIPT_VERSION = 'knbs-discovery-v1'
 _ACTIVE_DEADLINE = ContextVar('knbs_active_deadline', default=None)
 REPORT_PATH = r'/reports/(20[0-9]{2})-economic-survey/'
@@ -39,7 +43,10 @@ def official_url(url, kind):
     if type(url) is not str or len(url) > 512 or not url.isascii():
         raise source.OpenDataSourceRefused('KNBS URL shape refused')
     parsed = urlsplit(url)
-    path = REPORT_PATH if kind == 'report' else WORKBOOK_PATH if kind == 'workbook' else r'/reports/' if kind == 'index' else None
+    path = {
+        'report': REPORT_PATH, 'workbook': WORKBOOK_PATH,
+        'index': r'/economic-surveys/', 'legacy_index': r'/reports/',
+    }.get(kind)
     if (path is None or parsed.scheme != 'https' or parsed.netloc != 'www.knbs.or.ke'
             or parsed.query or parsed.fragment or re.fullmatch(path, parsed.path) is None):
         raise source.OpenDataSourceRefused('KNBS URL is outside the official discovery contract')
@@ -100,10 +107,12 @@ class Links(HTMLParser):
             url = urljoin(self.base, href)
             path = urlsplit(url).path
             # Ignore ordinary navigation; a source-shaped hostile link refuses.
-            relevant = 'economic-survey' in path if self.kind == 'report' else 'Chapter-5-Public-Finance' in path
+            relevant = (re.fullmatch(REPORT_PATH, path) is not None if self.kind == 'report'
+                        else 'Chapter-5-Public-Finance' in path)
             if relevant:
                 self.links.add(official_url(url, self.kind))
-                if len(self.links) > 16:
+                limit = MAX_REPORT_LINKS if self.kind == 'report' else MAX_WORKBOOK_LINKS
+                if len(self.links) > limit:
                     raise source.OpenDataSourceRefused('KNBS source candidate count exceeded')
 
 
@@ -117,24 +126,32 @@ def page_state(value, url):
         if v is not None and (type(v) is not str or not v or len(v) > 256 or any(ord(c) < 32 or ord(c) > 126 for c in v)):
             raise source.OpenDataSourceRefused('KNBS conditional validator refused')
     links = value['links']
-    if type(links) is not list or not 1 <= len(links) <= 16 or len(set(links)) != len(links):
+    link_kind = 'report' if url in (INDEX, LEGACY_INDEX) else 'workbook'
+    limit = MAX_REPORT_LINKS if link_kind == 'report' else MAX_WORKBOOK_LINKS
+    if (type(links) is not list or not 1 <= len(links) <= limit or
+            any(type(link) is not str for link in links) or len(set(links)) != len(links)):
         raise source.OpenDataSourceRefused('KNBS conditional links refused')
     for link in links:
-        official_url(link, 'report' if url == INDEX else 'workbook')
+        official_url(link, link_kind)
     return value
 
 
 def prior_pages(value):
     """A retained receipt is distinct from absence; never downgrade corruption."""
-    if type(value) is not dict or len(value) != MAX_PAGES or INDEX not in value:
+    if type(value) is not dict or len(value) != MAX_PAGES:
+        raise source.OpenDataSourceRefused('KNBS prior pages refused')
+    index_url = INDEX if INDEX in value else LEGACY_INDEX
+    if index_url not in value:
         raise source.OpenDataSourceRefused('KNBS prior pages refused')
     for url, state in value.items():
-        official_url(url, 'index' if url == INDEX else 'report')
+        kind = 'report' if url != index_url else 'index' if index_url == INDEX else 'legacy_index'
+        official_url(url, kind)
         page_state(state, url)
-    reports = [url for url in value if url != INDEX]
-    if len(reports) != 1 or reports[0] not in value[INDEX]['links']:
+    reports = [url for url in value if url != index_url]
+    if len(reports) != 1 or reports[0] not in value[index_url]['links']:
         raise source.OpenDataSourceRefused('KNBS prior pages association refused')
     return value
+
 
 
 class FetchBudget:
@@ -232,6 +249,12 @@ def _page(budget, url, kind, prior):
         'etag': state.get('etag'), 'last_modified': state.get('last-modified'), 'links': sorted(links.links)}, url)
 
 
+def _client(transport):
+    if transport is None:
+        return tls_chain.verified_client(INDEX, timeout=10, follow_redirects=False)
+    return httpx.Client(trust_env=False, follow_redirects=False, timeout=10, transport=transport)
+
+
 def discover(settings, previous=None, *, transport=None):
     """Observe latest official report. Return receipt + approved pinned bytes.
 
@@ -241,9 +264,9 @@ def discover(settings, previous=None, *, transport=None):
     if settings.opendata_ingestion_enabled is not True or settings.knbs_release_discovery_enabled is not True:
         raise source.OpenDataSourceRefused('KNBS discovery disabled; both explicit opt-ins required')
     prior = {} if previous is None else prior_pages(previous)
-    with deadline() as started, httpx.Client(trust_env=False, follow_redirects=False,
-            timeout=10, transport=transport) as client:
+    with deadline() as started, _client(transport) as client:
         budget = FetchBudget(client, started)
+        # A retained validator applies only to its original URL.
         index = _page(budget, INDEX, 'index', prior.get(INDEX))
         report_url = max(index['links'], key=lambda u: int(re.fullmatch(REPORT_PATH, urlsplit(u).path)[1]))
         report = _page(budget, report_url, 'report', prior.get(report_url))
