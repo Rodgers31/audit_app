@@ -255,15 +255,35 @@ def test_long_running_reconnect_flow_does_not_age_new_credential_generation(db,c
     assert all(c.revoked_at is None for c in db.scalars(select(SocialCredential)))
 
 
-def test_same_second_issuance_is_explicitly_ambiguous(db,config,graph):
-    connected(db,config,graph)
-    owner=db.scalar(select(SocialPrivacyOwnership))
-    from social.service import utc
-    issued=int(utc(owner.generation_at).timestamp())
-    db.rollback()
-    out=privacy(db,config).receive(signed(config,payload={'algorithm':'HMAC-SHA256','user_id':'701','issued_at':issued}),kind='deauthorization')
-    assert out['resolution']=='indexed_partial_timestamp_ambiguous'
-    assert all(c.revoked_at is None for c in db.scalars(select(SocialCredential)))
+@pytest.mark.parametrize(('generation_offset', 'expected_resolution'), [
+    pytest.param(timedelta(milliseconds=250), 'indexed_partial_timestamp_ambiguous', id='same-second'),
+    pytest.param(timedelta(seconds=1), 'indexed_partial', id='next-second'),
+])
+def test_issuance_resolution_at_credential_generation_boundary(
+    db, config, graph, generation_offset, expected_resolution,
+):
+    boundary = datetime(2024, 1, 1, tzinfo=timezone.utc)
+    credential_generation_at = boundary + generation_offset
+
+    def set_fixture_generation(session, _flush_context, _instances):
+        for row in session.new:
+            if isinstance(row, SocialPrivacyOwnership):
+                row.generation_at = boundary if row.credential_id is None else credential_generation_at
+
+    # Pin discovery to the cutoff and selection to the requested offset.
+    event.listen(db, 'before_flush', set_fixture_generation)
+    try:
+        connected(db, config, graph)
+    finally:
+        event.remove(db, 'before_flush', set_fixture_generation)
+
+    payload = {'algorithm': 'HMAC-SHA256', 'user_id': '701', 'issued_at': int(boundary.timestamp())}
+    result = privacy(db, config).receive(signed(config, payload=payload), kind='deauthorization')
+
+    assert result['resolution'] == expected_resolution
+    credentials = list(db.scalars(select(SocialCredential)))
+    assert len(credentials) == 2
+    assert all(credential.revoked_at is None for credential in credentials)
 
 
 def test_expiry_only_delayed_callback_cannot_revoke_later_generation(db,config,graph):
