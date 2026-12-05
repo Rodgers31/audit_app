@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import nationalObservation from './fixtures/debt_overview.json';
+import debtGdpHistory from './fixtures/debt_gdp_history.json';
 import lenderGroups from './fixtures/debt_lender_groups.json';
 import { registerApiMocks } from './utils/mockApi';
 
@@ -102,6 +103,47 @@ test('a failed debt snapshot can be retried without a substitute figure', async 
   available = true;
   await page.getByRole('button', { name: 'Retry fetch' }).click();
   await expect(page.getByTestId('national-debt-outstanding')).toHaveText('KES 12.00T');
+});
+
+test('WEO debt-to-GDP history keeps gaps and the exact release citation', async ({ page }) => {
+  let history = debtGdpHistory;
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.route('**/api/v1/debt/national', route => route.fulfill({ json: {
+    ...nationalObservation,
+    data: {
+      ...nationalObservation.data,
+      debt_to_gdp_ratio: 71.3,
+      debt_to_gdp_vintage: debtGdpHistory.acquired_at,
+      debt_to_gdp_history: history,
+    },
+  } }));
+  await page.goto('/debt');
+
+  const section = page.getByRole('region', { name: 'Debt-to-GDP', exact: true });
+  const chart = section.getByRole('img', { name: 'Observed annual debt-to-GDP' });
+  await expect(chart).toBeVisible();
+  // A missing 2023 starts a fresh path segment at 2024 rather than drawing
+  // through the missing year. The first, isolated observation has its own dot.
+  await expect(chart.locator('path')).toHaveAttribute('d', /^M[^ ]+ M[^ ]+ L[^ ]+$/);
+  await expect(section.getByRole('link', { name: 'October 2026 IMF workbook' }))
+    .toHaveAttribute('href', debtGdpHistory.release.url);
+  expect(await section.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThan(2);
+
+  const disclosure = section.getByText('Read chart data', { exact: true });
+  expect((await disclosure.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await disclosure.focus();
+  await disclosure.press('Enter');
+  const table = section.getByRole('table', { name: 'Observed annual debt-to-GDP' });
+  await expect(table.getByRole('row', { name: '2023 Not published' })).toBeVisible();
+  await expect(table.getByRole('row', { name: '2025 71.3%' })).toBeVisible();
+  await expect(table.getByRole('row', { name: /2026/ })).toHaveCount(0);
+  await disclosure.press('Enter');
+  await expect(table).toBeHidden();
+
+  history = { ...debtGdpHistory, acquired_at: '2027-02-03T12:00:00+00:00' };
+  await page.reload();
+  await expect(section).toContainText('71.3%');
+  await expect(chart).toHaveCount(0);
 });
 
 test('national debt page shows key stats and charts', async ({ page }) => {
