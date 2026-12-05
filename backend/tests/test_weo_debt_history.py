@@ -1,0 +1,134 @@
+"""Release-bound WEO ratio history through the public national debt response."""
+import json
+from datetime import datetime
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+from sqlalchemy import update
+
+import main
+from models import DebtCategory, Entity, EntityType, ImfWeoObservation, Loan
+
+CURRENT_ACQUISITION = '2026-11-23T02:21:39.918793+00:00'
+OCTOBER_EXPORT = Path(__file__).parent / 'fixtures/imf/accepted-2026-10-27.json'
+
+
+@pytest.fixture
+def register(db_session, seed_country, seed_source_doc, monkeypatch):
+    monkeypatch.setattr(main, 'DATABASE_AVAILABLE', True)
+    monkeypatch.setattr(main, 'redis_cache', None)
+    entity = Entity(country_id=seed_country.id, type=EntityType.NATIONAL,
+                    canonical_name='Synthetic Treasury', slug='weo-test-treasury')
+    db_session.add(entity)
+    db_session.flush()
+    db_session.add(Loan(entity_id=entity.id, lender='Synthetic Treasury Bill',
+                        debt_category=DebtCategory.DOMESTIC_BONDS,
+                        principal=100, outstanding=100, currency='KES',
+                        issue_date=datetime(2020, 1, 1),
+                        source_document_id=seed_source_doc.id))
+    db_session.commit()
+
+
+def national(client):
+    main._endpoint_memory_cache.clear()
+    response = client.get('/api/v1/debt/national')
+    assert response.status_code == 200
+    assert response.json()['status'] == 'success'
+    return response.json()['data']
+
+
+def add_reviewed_snapshot(db, vintage=CURRENT_ACQUISITION):
+    rows = json.loads(OCTOBER_EXPORT.read_text())['rows']
+    db.add_all([
+        ImfWeoObservation(**{
+            **row,
+            'vintage': datetime.fromisoformat(vintage),
+            'value': Decimal(row['value']),
+        })
+        for row in rows if row['indicator'] == 'GGXWDG_NGDP'
+    ])
+    db.commit()
+
+
+def test_current_snapshot_matches_publisher_cutoff_and_national_ratio(client, db_session, register):
+    # The November broader response and October export matched on all 34
+    # GGXWDG_NGDP values. GDP in USD is deliberately absent from this DB.
+    add_reviewed_snapshot(db_session)
+    body = national(client)
+    history = body['debt_to_gdp_history']
+    assert body['debt_to_gdp_ratio'] == 71.3
+    assert body['debt_to_gdp_year'] == 2025
+    assert history['acquired_at'] == body['debt_to_gdp_vintage']
+    assert history['release']['dataset_id'] == 'IMF.RES:WEO(9.0.0)'
+    assert history['release']['published_at'] == '2026-10-13T02:00:00Z'
+    assert history['series'] == 'KEN.GGXWDG_NGDP.A'
+    assert history['latest_actual_year'] == 2025
+    assert history['reporting_period'] == 'calendar_year_average_of_fiscal_years'
+    assert history['coverage'] == 'central_government'
+    assert history['release']['locator']['actual_year_cell'] == 'P7698'
+    assert history['release']['locator']['series_row'] == 7698
+    assert history['points'][0] == {'year': 1998, 'value': 38.5}
+    assert history['points'][-1] == {'year': 2025, 'value': 71.3}
+    assert len(history['points']) == 28
+
+
+def test_unknown_identical_acquisition_cannot_borrow_reviewed_release(client, db_session, register):
+    add_reviewed_snapshot(db_session)
+    add_reviewed_snapshot(db_session, '2026-12-01T12:00:00.000001+00:00')
+    body = national(client)
+    assert body['debt_to_gdp_ratio'] == 71.3
+    assert body['debt_to_gdp_history'] is None
+
+
+@pytest.mark.parametrize('field', [
+    {'value': Decimal('38.5001')},
+    {'source': 'imf_weo_workbook'},
+    {'value': None},
+])
+def test_exact_approved_acquisition_cannot_qualify_a_changed_point(client, db_session, register, field):
+    add_reviewed_snapshot(db_session)
+    db_session.execute(update(ImfWeoObservation).where(ImfWeoObservation.year == 1998).values(**field))
+    db_session.commit()
+    body = national(client)
+    assert body['debt_to_gdp_ratio'] == 71.3
+    assert body['debt_to_gdp_history'] is None
+
+
+def test_cutoff_precedes_acquisition_boundary_without_filling_a_gap(client, db_session, register, monkeypatch):
+    from dataclasses import replace
+    from services import weo_debt_history
+
+    acquired = datetime.fromisoformat('2027-02-02T12:00:00+00:00')
+    ratios = {2023: Decimal('73.4000'), 2025: Decimal('71.3000'), 2026: Decimal('72.9000')}
+    digest = weo_debt_history.ratio_digest(ratios)
+    release = replace(weo_debt_history.REVIEWED_RELEASE,
+                      datamapper_snapshots={acquired: digest})
+    monkeypatch.setattr(weo_debt_history, 'REVIEWED_RELEASE', release)
+    db_session.add_all([
+        ImfWeoObservation(country_code='KEN', indicator='GGXWDG_NGDP',
+                          year=year, value=ratio, is_projection=year == 2026,
+                          vintage=acquired, source='imf_datamapper')
+        for year, ratio in ratios.items()
+    ])
+    db_session.commit()
+
+    assert national(client)['debt_to_gdp_history']['points'] == [
+        {'year': 2023, 'value': 73.4}, {'year': 2024, 'value': None},
+        {'year': 2025, 'value': 71.3},
+    ]
+    monkeypatch.setattr(weo_debt_history, 'REVIEWED_RELEASE', replace(release, actual_year=None))
+    body = national(client)
+    assert body['debt_to_gdp_ratio'] == 71.3
+    assert body['debt_to_gdp_history'] is None
+
+    # The old acquisition-year approximation can admit 2026 as the headline.
+    # Preserve that API behavior while refusing to place it on the chart.
+    monkeypatch.setattr(weo_debt_history, 'REVIEWED_RELEASE', release)
+    db_session.execute(update(ImfWeoObservation).where(ImfWeoObservation.year == 2026)
+                       .values(is_projection=False))
+    db_session.commit()
+    body = national(client)
+    assert body['debt_to_gdp_ratio'] == 72.9
+    assert body['debt_to_gdp_year'] == 2026
+    assert body['debt_to_gdp_history'] is None
