@@ -206,3 +206,39 @@ test('loading a saved draft keeps the public footer below the private workspace'
   await expect(page.getByRole('heading', { name: 'Mombasa County pending bills · illustrative' })).toBeVisible();
   expect(await page.getByRole('contentinfo').evaluate(node => node.getBoundingClientRect().top >= innerHeight)).toBe(true);
 });
+
+test('connected account sections use settled initial data without blocking later refreshes', async ({ page }) => {
+  let releaseAccounts!: () => void;
+  const accountsReady = new Promise<void>(resolve => { releaseAccounts = resolve; });
+  let releaseRefresh!: () => void;
+  const refreshReady = new Promise<void>(resolve => { releaseRefresh = resolve; });
+  let accountsRequests = 0;
+  await page.route('**/api/v1/admin/social/**', async route => {
+    if (route.request().method() !== 'GET') return route.fulfill({ status: 403 });
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/accounts')) {
+      accountsRequests++;
+      await (accountsRequests === 1 ? accountsReady : refreshReady);
+    }
+    const response = await readSocialFixture(new Request(route.request().url()));
+    return route.fulfill({ status: response.status, contentType: 'application/json', body: await response.text() });
+  });
+
+  try {
+    await page.goto('/admin/social/accounts');
+    await expect(page.getByRole('heading', { name: 'Connected accounts', exact: true })).toBeVisible();
+    await expect(page.getByText('Threads, X and TikTok connections', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Loading connected accounts…', { exact: true })).toBeVisible();
+  } finally {
+    releaseAccounts();
+  }
+  await expect(page.getByRole('heading', { name: 'Connected identities' })).toBeVisible();
+  await expect(page.getByText('Threads, X and TikTok connections', { exact: true })).toBeVisible();
+  try {
+    await page.getByRole('button', { name: 'Refresh accounts', exact: true }).click();
+    await expect.poll(() => accountsRequests).toBe(2);
+    await expect(page.getByRole('heading', { name: /Facebook Page · AuditGava facebook/ })).toBeVisible();
+  } finally {
+    releaseRefresh();
+  }
+});
