@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from models import DocumentStatus, Extraction, SourceDocument
 from scripts import register_enacted_equitable_share as importer
 from services import enacted_equitable_share as enacted
-from test_civic_figures import _framework_row
+from tests.test_civic_figures import _framework_row
 
 CIVIC_URL = "/api/v1/learn/civic-figures"
 VERIFY_URL = "/api/v1/provenance/verify/extractions"
