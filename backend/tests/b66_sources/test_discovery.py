@@ -367,3 +367,51 @@ def test_genuinely_new_edition_checks_independently_declared_source_contract(mut
         assert any(cell['missing'] and cell['amount_million_2dp'] is None
                    for row in parsed['rows'] for cell in row['cells'].values())
         assert parsed['unit_attribution'] == {'workbook_table_5_13': {'AU2': 'Ksh Million'}}
+
+
+@pytest.mark.parametrize('edition_mutation', [None, 'units'])
+def test_gcp_opt_in_follows_the_verified_workbook_decision(monkeypatch, edition_mutation):
+    from b66_sources.compatible_workbook import compatible_workbook
+    from seeding.domains.opendata import gcp
+
+    # Both publications belong to one native command. A quarantined workbook
+    # must not cause a partially accepted GCP result for that command.
+    settings = SETTINGS.model_copy(update={'knbs_gcp_context_enabled': True})
+    payload = compatible_workbook(PAYLOAD, mutation=edition_mutation)
+    report = source.REPORT_URL.replace('2026', '2027')
+    workbook = source.URL.replace('/2026/', '/2027/')
+    original_discover = d.discover
+    fixture_transport = transport(pages(report, workbook, payload))
+    monkeypatch.setattr(d, 'discover', lambda settings, previous: original_discover(settings, previous, transport=fixture_transport))
+    monkeypatch.setattr(opendata, 'previous_pages', lambda *args: None)
+    monkeypatch.setattr(opendata, 'last_recorded_edition', lambda *args: None)
+    monkeypatch.setattr(opendata.writer, 'require_ownership', lambda *args, **kwargs: None)
+    events = []
+
+    def acquire_gcp(settings):
+        events.append('gcp_acquisition')
+        return {'edition': 'fixture'}, {}
+
+    def persist_workbook(session, context, payload, parsed, fetched_at, *, edition):
+        assert edition['report_year_label'] == '2027'
+        events.append('workbook_persist')
+        return {'created': 1, 'unchanged': 0}
+
+    def persist_gcp(session, context, receipt, reconciliation):
+        assert receipt == {'edition': 'fixture'}
+        events.append('gcp_persist')
+        return {'created': 1}
+
+    monkeypatch.setattr(gcp, 'acquire', acquire_gcp)
+    monkeypatch.setattr(gcp, 'persist', persist_gcp)
+    monkeypatch.setattr(opendata.writer, 'persist', persist_workbook)
+    result = opendata.run(None, settings, DomainRunContext(None, False, job_id=1))
+    if edition_mutation:
+        assert events == []
+        assert result.metadata['extraction_status'] == 'not_accepted'
+        assert 'gcp_context' not in result.metadata
+    else:
+        assert events == ['gcp_acquisition', 'workbook_persist', 'gcp_persist']
+        assert result.metadata['extraction_status'] == 'accepted_compatible_extraction'
+        assert result.metadata['gcp_context']['created'] == 1
+        assert result.items_created == 2
