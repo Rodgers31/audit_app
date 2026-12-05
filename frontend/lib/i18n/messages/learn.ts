@@ -149,6 +149,16 @@ const LEARN_MESSAGES = {
     sw: 'Safu iliyoidhinishwa katika Muhtasari wa Bajeti wa Hazina inaonyesha mgao wa haki wa karibu KES {value} kwa {period}.',
     plain: 'Treasury’s approved budget column shows about KES {value} for the counties’ equitable share in {period}.',
   },
+  glossaryTreasuryFrameworkShare: {
+    en: 'Treasury’s fiscal framework shows an equitable share of about KES {value} for {period} ({column}).',
+    sw: 'Mfumo wa fedha wa Hazina unaonyesha mgao wa haki wa karibu KES {value} kwa {period} ({column}).',
+    plain: 'Treasury’s budget framework shows about KES {value} for the counties’ equitable share in {period} ({column}).',
+  },
+  glossaryTreasuryShareUnavailable: {
+    en: 'The Treasury fiscal framework figure is unavailable.',
+    sw: 'Takwimu ya mfumo wa fedha wa Hazina haipatikani.',
+    plain: 'The figure from Treasury’s budget framework is unavailable.',
+  },
   glossaryDebt: { en: 'Debt', sw: 'Deni', plain: 'Debt' },
   glossaryCounties: { en: 'Counties', sw: 'Kaunti', plain: 'Counties' },
   glossaryMoneyFlow: { en: 'Follow the money', sw: 'Fuatilia fedha', plain: 'Follow the money' },

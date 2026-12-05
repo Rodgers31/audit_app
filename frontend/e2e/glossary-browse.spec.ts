@@ -4,6 +4,17 @@ import { source as axeSource } from 'axe-core';
 const route = '/learn/glossary';
 const pending = 'Pending bills';
 const source = 'https://bomet.go.ke/wp-content/uploads/2026/03/CGBIRR.pdf';
+const article203Source = 'https://klrc.go.ke/index.php/constitution-of-kenya/146-chapter-twelve-public-finance/147-part-1-principles-and-framework-of-public-finance/372-203-equitable-share-and-other-financial-laws';
+const article218Source = 'https://klrc.go.ke/index.php/constitution-of-kenya/146-chapter-twelve-public-finance/150-part-4-revenue-allocation/387-218-annual-division-and-allocation-of-revenue-bills';
+const civicFigures = '**/api/v1/learn/civic-figures';
+const projectedGdp = {
+  available: true,
+  value: 16_224_478_000_000,
+  unit: 'kes',
+  period: '2024',
+  data_quality: 'projected',
+  citation: { url: 'https://www.treasury.go.ke/synthetic-gdp.pdf' },
+};
 
 test('keeps one exact definition across mobile, tablet and the 40/60 desktop split', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 840 });
@@ -76,28 +87,69 @@ test('desktop keyboard selection, related terms and browser history keep one sha
   await expect(pane.getByRole('link', { name: /Office of the Auditor-General/ })).toHaveAttribute('href', /^https:\/\/libraryir\.parliament\.go\.ke\//);
 });
 
-test('the desktop definition keeps the supplied figure basis and drops its link if unavailable', async ({ page }) => {
+test('the desktop GDP definition keeps the projected basis and falls back to a dated example', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 840 });
   let available = true;
-  const citation = 'https://www.treasury.go.ke/synthetic-source.pdf';
-  await page.route('**/api/v1/learn/civic-figures', route => route.fulfill({ json: {
+  await page.route(civicFigures, route => route.fulfill({ json: {
     status: 'success', data_source: 'fixture',
-    figures: { equitable_share: {
-      available, value: 405e9, unit: 'kes', period: 'FY2025/26', data_quality: 'projected',
-      citation: { url: citation },
-    } },
+    figures: { nominal_gdp: { ...projectedGdp, available } },
+  } }));
+  await page.goto(`${route}#term-gdp`);
+  const definition = page.getByRole('region', { name: 'Term definition' });
+  await expect(definition.getByText('2024 projection: about KES 16.22 trillion.')).toBeVisible();
+  await expect(definition.getByRole('link', { name: 'Open source' })).toHaveAttribute('href', projectedGdp.citation.url);
+  available = false;
+  const response = page.waitForResponse(civicFigures);
+  await page.reload();
+  await response;
+  await expect(definition.getByText(/Kenya's nominal GDP was approximately KES 15\.0 trillion in 2023/)).toBeVisible();
+  await expect(definition.getByText(/2024 projection/)).toHaveCount(0);
+  await expect(definition.getByRole('link', { name: 'Open source' })).toHaveCount(0);
+});
+
+test('the desktop equitable share definition shows the approved Treasury reading and its exact page when available', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 840 });
+  let available = true;
+  const url = 'https://www.treasury.go.ke/synthetic-budget-summary.pdf';
+  await page.route(civicFigures, route => route.fulfill({ json: {
+    status: 'success', data_source: 'fixture',
+    figures: {
+      nominal_gdp: projectedGdp,
+      equitable_share: {
+        available, value: available ? 420e9 : null, unit: 'kes', period: 'FY 2026/27',
+        source: 'National Treasury fiscal framework', data_quality: 'official',
+        citation: { url, page: 'Annex Table 2a, PDF p.63', title: 'Budget Summary', publisher: 'The National Treasury', column: 'Approved' },
+      },
+    },
   } }));
   await page.goto(`${route}#term-equitable-share`);
   const definition = page.getByRole('region', { name: 'Term definition' });
-  await expect(definition.getByText('FY2025/26 projection: about KES 405 billion.')).toBeVisible();
-  await expect(definition.getByRole('link', { name: 'Open source' })).toHaveAttribute('href', citation);
+  const amount = definition.getByText('The approved column in Treasury’s Budget Summary shows an equitable share of about KES 420 billion for FY 2026/27.');
+  await expect(amount).toBeVisible();
+  await expect(definition.getByRole('link', { name: 'Open source' })).toHaveAttribute('href', `${url}#page=63`);
+
   available = false;
-  const response = page.waitForResponse('**/api/v1/learn/civic-figures');
   await page.reload();
-  await response;
-  await expect(definition.getByText(/For FY2024\/25, counties were allocated around KES 400B/)).toBeVisible();
-  await expect(definition.getByText(/FY2025\/26 projection/)).toHaveCount(0);
+  await page.getByRole('button', { name: /^Gross Domestic Product/ }).click();
+  await expect(definition.getByText('2024 projection: about KES 16.22 trillion.')).toBeVisible();
+  await page.getByRole('button', { name: 'Equitable Share', exact: true }).click();
+  await expect(definition.getByText('The Treasury fiscal framework figure is unavailable.')).toBeVisible();
+  await expect(amount).toHaveCount(0);
   await expect(definition.getByRole('link', { name: 'Open source' })).toHaveCount(0);
+  await expect(definition.getByRole('link', { name: /Article 203\(2\)–\(3\)/ })).toHaveAttribute('href', article203Source);
+  await expect(definition.getByRole('link', { name: /Article 218\(1\)/ })).toHaveAttribute('href', article218Source);
+  await expect(definition.getByRole('link', { name: /Article 202/ })).toHaveAttribute('href', '/learn?article=202');
+});
+
+test('the Constitution reader shares both official sources for equitable share', async ({ page }) => {
+  await page.goto('/learn?article=203');
+  const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });
+  await reader.getByRole('radio', { name: 'Official text' }).press('Space');
+  await reader.getByRole('button', { name: 'equitable share', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Equitable Share' });
+  await expect(sheet.getByRole('link', { name: /Article 203\(2\)–\(3\)/ })).toHaveAttribute('href', article203Source);
+  await expect(sheet.getByRole('link', { name: /Article 218\(1\)/ })).toHaveAttribute('href', article218Source);
+  await expect(sheet.getByRole('link', { name: 'Open the glossary' })).toHaveAttribute('href', '/learn/glossary#term-equitable-share');
 });
 
 test.describe('Glossary phone disclosure', () => {

@@ -1,7 +1,7 @@
 'use client';
 
 import PageShell from '@/components/layout/PageShell';
-import { getCivicFigures } from '@/lib/api/civic';
+import { getCivicFigures, treasuryEquitableShare } from '@/lib/api/civic';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { COUNTY_MONEY_GUIDE_MESSAGES, COUNTY_MONEY_GUIDE_STEP_COPY } from '@/lib/i18n/messages/countyMoneyGuide';
 import { useCountyComprehensive } from '@/lib/react-query/useCounties';
@@ -11,7 +11,7 @@ import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import {
   COUNTY_MONEY_GUIDE_COUNTY, COUNTY_MONEY_GUIDE_ENTRY, COUNTY_MONEY_GUIDE_STEPS,
-  countyMoneyGuideHref, countyReceipts, nationalShare, type CountyMoneyGuideStep,
+  countyMoneyGuideHref, countyReceipts, type CountyMoneyGuideStep,
 } from './countyMoneyGuideData';
 
 const focusClass = 'rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal-good';
@@ -38,9 +38,9 @@ export default function CountyMoneyGuide({ step, linkedStep }: { step: CountyMon
   });
   const county = useCountyComprehensive(COUNTY_MONEY_GUIDE_COUNTY, undefined, { enabled: !isNational });
   const query = isNational ? civic : county;
-  const figure = step.key === 'national-share'
-    ? nationalShare(civic.data?.figures.equitable_share)
-    : countyReceipts(county.data?.revenue, step);
+  const treasuryShare = treasuryEquitableShare(civic.data?.figures.equitable_share);
+  const approvedShare = treasuryShare?.column === 'Approved' ? treasuryShare : null;
+  const figure = isNational ? approvedShare : countyReceipts(county.data?.revenue, step);
   const position = COUNTY_MONEY_GUIDE_STEPS.findIndex(item => item.key === step.key);
   const previous = COUNTY_MONEY_GUIDE_STEPS[position - 1];
   const next = COUNTY_MONEY_GUIDE_STEPS[position + 1];

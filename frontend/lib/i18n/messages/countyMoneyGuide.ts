@@ -32,9 +32,9 @@ export const COUNTY_MONEY_GUIDE_STEP_COPY = {
   'national-share': {
     title: { en: 'Parliament sets the total for counties', sw: 'Bunge huamua jumla ya mgao wa kaunti', plain: 'Parliament sets the amount for all counties' },
     description: {
-      en: 'The Division of Revenue Act splits nationally raised revenue between the national and county levels of government. The Treasury’s budget reports the equitable share for all counties.',
-      sw: 'Sheria ya Mgawanyo wa Mapato hugawa mapato yaliyokusanywa kitaifa kati ya serikali ya kitaifa na serikali za kaunti. Bajeti ya Hazina ya Kitaifa inaonyesha mgao wa haki wa kaunti zote.',
-      plain: 'The law divides revenue raised nationally between the national government and the counties. The Treasury budget shows the share set aside for all counties.',
+      en: 'The Division of Revenue Act sets the total for counties from nationally raised revenue. This example uses Treasury’s approved fiscal framework.',
+      sw: 'Sheria ya Mgawanyo wa Mapato huweka jumla ya mgao wa kaunti kutoka kwa mapato yaliyokusanywa kitaifa. Mfano huu unatoka katika mfumo wa fedha ulioidhinishwa wa Hazina ya Taifa.',
+      plain: 'The law sets the counties’ total share of national revenue. This example uses Treasury’s approved budget framework.',
     },
     measure: { en: 'Equitable share for all counties', sw: 'Mgao wa haki kwa kaunti zote', plain: 'Equitable share for all counties' },
     destination: { en: 'Open the national Budget', sw: 'Fungua Bajeti ya Taifa', plain: 'Open the national budget' },

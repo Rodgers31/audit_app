@@ -108,7 +108,7 @@ const CELLS: Record<string, string> = {
 const SIGNED = new Set(['fiscal_deficit_incl_grants_billion', 'total_financing_billion',
   'net_foreign_financing_billion', 'net_domestic_financing_billion',
   'adjustment_to_cash_basis_billion', 'statistical_discrepancy_billion']);
-const fiscalYear = (value: unknown): string | null => {
+export const fiscalYear = (value: unknown): string | null => {
   if (typeof value !== 'string') return null;
   const m = value.match(/^(?:FY\s*)?(\d{4})\/(\d{2})$/);
   return m && (+m[1] + 1) % 100 === +m[2] ? `${m[1]}/${m[2]}` : null;
