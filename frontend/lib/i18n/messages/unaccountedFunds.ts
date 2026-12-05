@@ -2,9 +2,9 @@ export const UNACCOUNTED_MESSAGES = {
   title: { en: 'Unaccounted funds', sw: 'Fedha zisizo na maelezo', plain: 'Unaccounted funds' },
   back: { en: 'Audit findings', sw: 'Hoja za ukaguzi', plain: 'Audit findings' },
   definition: {
-    en: '“Unaccounted for” is the Auditor-General’s heading for spending without the supporting documents the law requires. It is not a finding of theft.',
-    sw: '“Fedha zisizo na maelezo” ni kichwa ambacho Mkaguzi Mkuu hutumia kwa matumizi yasiyo na nyaraka za uthibitisho zinazohitajika kisheria. Haimaanishi wizi ulibainika.',
-    plain: 'The Auditor-General uses “unaccounted for” when spending lacks the documents the law requires. This does not mean money was stolen.',
+    en: 'These findings come from the Auditor-General’s reports. Their headings begin with “Unaccounted” or include “Loss of Funds”. Open the cited page to read each finding in full.',
+    sw: 'Hoja hizi zimetoka katika ripoti za Mkaguzi Mkuu wa Hesabu za Serikali. Vichwa vyake vinaanza na “Unaccounted” au vina maneno “Loss of Funds”. Fungua ukurasa uliotajwa ili usome hoja nzima.',
+    plain: 'The Auditor-General wrote these findings. Each heading starts with “Unaccounted” or includes “Loss of Funds”. Follow the page link to read the full finding.',
   },
   findings: { en: 'Findings', sw: 'Hoja', plain: 'Findings' },
   amount: { en: 'Amount questioned', sw: 'Kiasi kinachohojiwa', plain: 'Amount questioned' },
