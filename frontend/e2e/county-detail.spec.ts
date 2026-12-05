@@ -318,7 +318,14 @@ test('county overview shows the three cited observations and preserves tab focus
   expect(response.ok()).toBe(true);
   const profile = await response.json();
   const budgetSource = { title: 'Synthetic budget report', publisher: 'Controller of Budget', url: 'https://example.test/budget.pdf' };
-  await page.route(url => url.pathname === path, route => route.fulfill({ json: {
+  const fiscalYearsPath = '/api/v1/counties/fiscal-years';
+  let releaseFiscalYears!: () => void;
+  const allowFiscalYears = new Promise<void>(resolve => { releaseFiscalYears = resolve; });
+  await page.route(url => url.pathname === fiscalYearsPath, async route => {
+    await allowFiscalYears;
+    await route.continue();
+  });
+  const citedProfile = {
     ...profile,
     budget: {
       ...profile.budget, total_allocated: 10e9, total_spent: 7.6e9, utilization_rate: 76,
@@ -341,7 +348,12 @@ test('county overview shows the three cited observations and preserves tab focus
           source_url: 'https://example.test/audit.pdf#page=4', page_ref: 'p. 4', audit_year: null },
       ],
     },
-  } }));
+  };
+  const requestedYears: (string | null)[] = [];
+  await page.route(url => url.pathname === path, route => {
+    requestedYears.push(new URL(route.request().url()).searchParams.get('fiscal_year'));
+    return route.fulfill({ json: citedProfile });
+  });
   await page.goto(`/counties/${COUNTY_ID}?fy=2024%2F25&from=transparency#overview`);
   const highlights = page.getByRole('region', { name: '3 things to know' });
   await expect(highlights.getByRole('heading', { level: 3 })).toHaveText([
@@ -353,6 +365,14 @@ test('county overview shows the three cited observations and preserves tab focus
   const pendingReceipt = highlights.getByRole('button', { name: /Unpaid bills source and caveat/ });
   await pendingReceipt.click();
   const pending = page.getByRole('dialog', { name: 'Unpaid bills source and caveat' });
+  await expect(pending).toBeVisible();
+  // The bare year already loaded. Resolve the canonical year list while the sheet is open.
+  const fiscalYearsResponse = page.waitForResponse(response => new URL(response.url()).pathname === fiscalYearsPath);
+  releaseFiscalYears();
+  const fiscalYears = await fiscalYearsResponse;
+  expect(fiscalYears.ok()).toBe(true);
+  const metadata = await fiscalYears.json();
+  expect(metadata.years.map((year: { label: string }) => year.label)).toContain('FY2024/25');
   await expect(pending.getByText(/trade payables at 30 June/)).toBeVisible();
   await expect(pending.getByText(/published budget of KES 10,000,000,000/)).toBeVisible();
   await expect(pending.getByRole('link', { name: 'Synthetic pending bills table' })).toHaveAttribute('href', 'https://example.test/bills.pdf');
@@ -385,4 +405,5 @@ test('county overview shows the three cited observations and preserves tab focus
     await countyTabs.overview(page).press('Enter');
     await expect(highlights).toBeVisible();
   }
+  expect(requestedYears).toEqual(['2024/25']);
 });

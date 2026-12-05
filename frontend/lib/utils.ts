@@ -151,7 +151,13 @@ export function serviceableFiscalYear(
   meta: CountyFiscalYears | undefined
 ): string | undefined {
   if (!requested || !meta) return requested;
-  return meta.years.some((y) => y.label === requested) ? requested : undefined;
+
+  // Match the API's fiscal-year aliases while retaining the original hydration query key.
+  const alias = /^(?:FY\s*)?(\d{4})[-/](\d{2,4})(?:\s+(H[12]|Q[1-4]|\d+M))?$/i.exec(requested.trim());
+  const canonical = alias
+    ? `FY${Number(alias[1])}/${alias[2].slice(-2)} ${alias[3]?.toUpperCase() ?? ''}`.trimEnd()
+    : requested;
+  return meta.years.some(({ label }) => label === requested || label === canonical) ? requested : undefined;
 }
 
 /**
