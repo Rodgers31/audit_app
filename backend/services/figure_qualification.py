@@ -609,9 +609,10 @@ def row_identities(table, row, entities=None, periods=None):
     }
 
 
-def _repeated_county_pdf_observation(identity, value, source, candidates, receipts, origin):
-    """Return one proof only if every acquisition verifies the same CoB cell."""
-    if source is None or source.publisher != "Controller of Budget":
+def _county_pdf_edition(source):
+    if source is None or source.publisher not in (
+        "Controller of Budget", "Office of the Controller of Budget (OCOB)",
+    ):
         return None
     try:
         url = urlsplit(source.url)
@@ -621,30 +622,78 @@ def _repeated_county_pdf_observation(identity, value, source, candidates, receip
             or url.username is not None
             or url.password is not None
             or url.port not in (None, 443)
+            or url.fragment
         ):
             return None
     except (TypeError, ValueError):
         return None
     digest = source.meta.get("sha256") if isinstance(source.meta, dict) else None
-    first = candidates[0]
-    first_ref = first.get("receipt")
-    if (
-        not digest
-        or not isinstance(first_ref, dict)
-        or type(first_ref.get("source_document_id")) is not int
-        or first_ref["source_document_id"] != source.id
-        or first_ref.get("digest") != digest
-    ):
+    if not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
         return None
-    seen = set()
-    result = None
+    return source.country_id, source.url, digest
+
+
+def _same_unbound_county_cell(candidate, verified):
+    # persist_evidence writes this exact marker when it refuses a parser
+    # envelope. The unbound parse supplies no authority for the value.
+    return candidate == {
+        **verified,
+        "receipt": {"extraction_id": None, "digest": None},
+        "identity": {**verified["identity"], "entity_id": None},
+        "checks": dict.fromkeys(("identity", "value", "transport", "bytes", "locator"), False),
+        "reconciliation": {
+            "status": "not_checked",
+            "reason": "untrusted_or_changed_acquisition_envelope",
+        },
+    }
+
+
+def _receipt_cell(receipt, locator):
+    observations = receipt.get("observations")
+    if not isinstance(observations, list):
+        return None
+    matches = [entry for entry in observations if isinstance(entry, dict) and entry.get("locator") == locator]
+    return matches[0] if len(matches) == 1 else None
+
+
+def _same_retained_county_cell(candidate, receipt, verified, authoritative_receipt, edition):
+    if candidate != {**verified, "checks": {**verified["checks"], "transport": False}}:
+        return False
+    if (
+        receipt.get("acquisition_kind") != "local_cached_bytes"
+        or any(receipt.get(field) is not None for field in ("status", "acquired_at", "content_type"))
+        or receipt.get("source_kind") != "pdf"
+        or receipt.get("request_url") != edition[1]
+        or receipt.get("byte_size") != authoritative_receipt["byte_size"]
+        or not receipt.get("storage_key")
+    ):
+        return False
+    # evaluate_qualification already checked the retained digest. Here we
+    # require the local extraction to describe that same certified PDF cell.
+    return _receipt_cell(receipt, verified["locator"]) == _receipt_cell(authoritative_receipt, verified["locator"])
+
+
+def _repeated_county_pdf_observation(identity, value, source, candidates, docs, receipts, origin):
+    """Use one independently verified CoB cell when all candidates agree on it."""
+    edition = _county_pdf_edition(source)
+    if edition is None:
+        return None
+    seen, unbound, bound = set(), [], []
+    verified = None
     for candidate in candidates:
         ref = candidate.get("receipt")
-        receipt_id = ref.get("extraction_id") if isinstance(ref, dict) else None
+        if ref == {"extraction_id": None, "digest": None}:
+            unbound.append(candidate)
+            continue
+        if not isinstance(ref, dict):
+            return None
+        receipt_id, document_id = ref.get("extraction_id"), ref.get("source_document_id")
         if (
             type(receipt_id) is not int
             or receipt_id in seen
-            or candidate != {**first, "receipt": {**first_ref, "extraction_id": receipt_id}}
+            or type(document_id) is not int
+            or ref.get("digest") != edition[2]
+            or _county_pdf_edition(docs.get(document_id)) != edition
         ):
             return None
         seen.add(receipt_id)
@@ -652,17 +701,37 @@ def _repeated_county_pdf_observation(identity, value, source, candidates, receip
         if (
             extraction is None
             or extraction.extractor != "pdf-receipt-v1"
-            or extraction.source_document_id != source.id
+            or extraction.source_document_id != document_id
         ):
             return None
+        receipt = extraction.response_receipt
         proof = evaluate_qualification(
-            identity, value, source=source, evidence=candidate,
-            receipt=extraction.response_receipt, origin=origin,
+            identity, value, source=docs[document_id], evidence=candidate, receipt=receipt, origin=origin,
         )
-        if proof.status != "verified" or proof.source_kind != "pdf":
+        if proof.status == "verified" and proof.source_kind == "pdf":
+            if verified is None:
+                verified = candidate, receipt, proof
+        elif proof.reason != "unsuccessful_response":
             return None
-        if result is None:
-            result = proof
+        bound.append((candidate, receipt, proof))
+    if verified is None:
+        return None
+    reference, authoritative_receipt, result = verified
+    if any(not _same_unbound_county_cell(candidate, reference) for candidate in unbound):
+        return None
+    for candidate, receipt, proof in bound:
+        # The edition and both FKs were checked above. Only the registered
+        # document and acquisition IDs may differ on a verified candidate.
+        ref = candidate["receipt"]
+        if ref != {**reference["receipt"], "extraction_id": ref["extraction_id"],
+                   "source_document_id": ref["source_document_id"]}:
+            return None
+        same_reference = {**reference, "receipt": ref}
+        if proof.status == "verified":
+            if candidate != same_reference:
+                return None
+        elif not _same_retained_county_cell(candidate, receipt, same_reference, authoritative_receipt, edition):
+            return None
     return result
 
 
@@ -898,7 +967,7 @@ def qualify_rows(db, table, rows, *, refresh_identity_map=False):
                 and measure in ("allocated_amount", "actual_spent")
             ):
                 q = _repeated_county_pdf_observation(
-                    identity, value, doc, matching, receipts, origin
+                    identity, value, doc, matching, docs, receipts, origin
                 ) or q
             if (
                 table == "loans"
