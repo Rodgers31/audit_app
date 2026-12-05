@@ -62,12 +62,17 @@ main.app.router.on_startup.clear()
 main.app.router.on_shutdown.clear()
 block_external_http()
 
+county_source_available = True
 debt_fixture_state = "unavailable"
 debt_fixture_amounts = {"initial": 12_000_000_000_000, "updated": 13_000_000_000_000, "zero": 0}
 
 
 @main.app.middleware("http")
-async def national_debt_fixture(request, call_next):
+async def public_data_fixture(request, call_next):
+    if request.url.path == "/api/v1/counties" and not county_source_available:
+        from fastapi.responses import JSONResponse
+
+        return JSONResponse({"reason": "browser_fixture_absence"}, status_code=503)
     # Default to absence so browser-only observations can use their own data.
     if request.url.path == "/api/v1/debt/national":
         from fastapi.responses import JSONResponse
@@ -92,6 +97,13 @@ async def national_debt_fixture(request, call_next):
 def change_debt(state: Literal["unavailable", "no-data", "initial", "updated", "zero"]):
     global debt_fixture_state
     debt_fixture_state = state
+    return {"state": state}
+
+
+@main.app.post("/__fixture/counties/{state}")
+def change_county_source(state: Literal["available", "unavailable"]):
+    global county_source_available
+    county_source_available = state == "available"
     return {"state": state}
 
 

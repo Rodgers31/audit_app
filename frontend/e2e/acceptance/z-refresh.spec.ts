@@ -10,6 +10,30 @@ async function refresh(secret = 'browser-test-only-secret') {
   })).stdout;
 }
 
+test('county server rendering recovers on the first reload after source availability returns', async ({ page, request }) => {
+  const setSource = async (state: 'available' | 'unavailable') => {
+    expect((await request.post(`${api}/__fixture/counties/${state}`)).ok()).toBeTruthy();
+  };
+  await page.route('**/api/v1/counties', route => route.abort());
+  try {
+    await setSource('unavailable');
+    await refresh();
+    await page.goto('/counties');
+    await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeVisible();
+
+    await setSource('available');
+    expect((await request.get(`${api}/api/v1/counties`)).ok()).toBeTruthy();
+    await page.reload();
+    const table = page.getByRole('button', { name: 'Table view', exact: true });
+    await expect(table).toBeVisible();
+    await table.click();
+    await expect(page.getByRole('row').filter({ hasText: 'Nairobi' })).toContainText('100.0B');
+  } finally {
+    await setSource('available');
+    await refresh();
+  }
+});
+
 test('accepted fixture change reaches rendered county page through the signed workflow without deployment', async ({ page, request }) => {
   const before = await request.get(`${api}/api/v1/counties`);
   expect(before.status()).toBe(200);
