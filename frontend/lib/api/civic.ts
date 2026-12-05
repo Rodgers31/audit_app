@@ -8,6 +8,7 @@
  * seeded instead of going stale. See backend `/learn/civic-figures`.
  */
 import { evidenceUrl } from '@/lib/evidence/qualification';
+import { fiscalYear } from '@/lib/fiscal/framework';
 import { apiClient } from './axios';
 import { apiGet } from './request';
 import { LEARN_ENDPOINTS } from './endpoints';
@@ -61,24 +62,27 @@ export function civicSourcePageHref(value?: string | null, page?: string | numbe
 /** The civic API's equitable_share figure is the Treasury framework line. */
 export function treasuryEquitableShare(figure?: CivicFigure) {
   const citation = figure?.citation;
-  const column = citation?.column;
-  const publisher = typeof citation?.publisher === 'string' ? citation.publisher.trim() : '';
+  const column = citation?.column ?? 'Vintage unconfirmed';
+  const publisher = citation?.publisher;
   const period = typeof figure?.period === 'string' ? figure.period.trim() : '';
   const title = citation?.edition ?? citation?.title;
   const href = civicSourcePageHref(citation?.url, citation?.page);
   if (figure?.available !== true || typeof figure.value !== 'number' || !Number.isFinite(figure.value)
       || figure.value < 0 || typeof figure.unit !== 'string' || figure.unit.toLowerCase() !== 'kes'
       || figure.source !== 'National Treasury fiscal framework' || figure.data_quality !== 'official'
-      || !period || !/^FY\s*\d{4}\s*\/\s*(?:\d{2}|\d{4})$/.test(period)
-      || !/^(?:the )?national treasury$/i.test(publisher) || !title || !citation?.page || !href
-      || !column || !['Approved', 'Actual', 'Preliminary', 'Supplementary I', 'Vintage unconfirmed'].includes(column)) return null;
+      || !fiscalYear(period)
+      || !citation?.page || !href
+      || !['Approved', 'Actual', 'Preliminary', 'Supplementary I', 'Vintage unconfirmed'].includes(column)) return null;
+
+  if (!['https://treasury.go.ke', 'https://www.treasury.go.ke'].includes(new URL(href).origin)
+      || (publisher != null && (typeof publisher !== 'string' || !/^(?:the )?national treasury$/i.test(publisher.trim())))) return null;
 
   return {
     amountKes: figure.value,
     period,
     column,
     sourceHref: href,
-    sourceLabel: `${publisher} · ${title} · ${citation.page}`,
+    sourceLabel: [publisher?.trim() ?? 'The National Treasury', title, citation.page].filter(Boolean).join(' · '),
   };
 }
 

@@ -154,20 +154,37 @@ it('keeps the projected basis and only links a supplied live-example receipt', a
   expect(screen.queryByText(/Kenya's nominal GDP was about/)).not.toBeInTheDocument();
 });
 
-it('preserves an older approved Treasury observation and its own page', async () => {
+it('preserves an older approved Treasury observation with a bare fiscal year and no publisher field', async () => {
   mockGetCivicFigures.mockResolvedValue({
     ...FIGURES,
     figures: { ...FIGURES.figures, equitable_share: {
       ...FIGURES.figures.equitable_share,
-      period: 'FY2025/26',
+      period: '2025/26',
       value: 405_000_000_000,
-      citation: { ...FIGURES.figures.equitable_share.citation, page: 57 },
+      citation: {
+        column: 'Approved', url: 'https://www.treasury.go.ke/synthetic-test-fixture.pdf',
+        page: 'Annex Table 2a, PDF p.63', title: 'SYNTHETIC TEST EVIDENCE',
+      },
     } },
   });
   renderGlossary();
   fireEvent.click(screen.getByText('Equitable Share'));
-  expect(await screen.findByText('The approved column in Treasury’s Budget Summary shows an equitable share of about KES 405 billion for FY2025/26.')).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Open source' })).toHaveAttribute('href', 'https://www.treasury.go.ke/budget-summary.pdf#page=57');
+  expect(await screen.findByText('The approved column in Treasury’s Budget Summary shows an equitable share of about KES 405 billion for 2025/26.')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Open source' })).toHaveAttribute('href', 'https://www.treasury.go.ke/synthetic-test-fixture.pdf#page=63');
+});
+
+it('shows the citation when the framework column is unconfirmed', async () => {
+  mockGetCivicFigures.mockResolvedValue({
+    ...FIGURES,
+    figures: { ...FIGURES.figures, equitable_share: {
+      ...FIGURES.figures.equitable_share,
+      citation: { ...FIGURES.figures.equitable_share.citation, column: undefined },
+    } },
+  });
+  renderGlossary();
+  fireEvent.click(screen.getByText('Equitable Share'));
+  expect(await screen.findByText('Treasury’s fiscal framework shows an equitable share of about KES 420 billion for FY 2026/27 (Basis unconfirmed).')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Open source' })).toHaveAttribute('href', 'https://www.treasury.go.ke/budget-summary.pdf#page=63');
 });
 
 it('keeps the source and labels an earlier supplementary observation', async () => {
@@ -204,11 +221,18 @@ it.each([
   ['a conflicting citation publisher', {
     citation: { ...FIGURES.figures.equitable_share.citation, publisher: 'Controller of Budget' },
   }],
+  ['an inferred publisher on a non-Treasury host', {
+    citation: { ...FIGURES.figures.equitable_share.citation, publisher: undefined, url: 'https://www.cob.go.ke/budget-summary.pdf' },
+  }],
+  ['an explicit Treasury publisher with a conflicting CoB URL', {
+    citation: { ...FIGURES.figures.equitable_share.citation, url: 'https://cob.go.ke/budget-summary.pdf' },
+  }],
   ['a projected framework column', {
     citation: { ...FIGURES.figures.equitable_share.citation, column: 'Projected' },
   }],
   ['a missing edition citation', { citation: undefined }],
   ['a missing fiscal year', { period: null }],
+  ['a nonconsecutive fiscal year', { period: 'FY 2025/27' }],
 ])('withholds the glossary amount with %s', async (_scenario, override) => {
   mockGetCivicFigures.mockResolvedValue({
     ...FIGURES,

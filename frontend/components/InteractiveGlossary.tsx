@@ -143,6 +143,7 @@ function GlossaryDetail({ term, figures }: { term: GlossaryTerm; figures?: Civic
   const { lang, t } = useLang();
   const localizedBody = glossaryTranslations[term.id]?.body;
   const body = localizedBody && lang !== 'en' ? t(localizedBody) : term.longDef;
+  const definitionSources = [term.definitionSource ?? []].flat();
   return (
     <>
       {body !== term.shortDef && <p lang={localizedBody && lang !== 'en' ? undefined : 'en'}>{body}</p>}
@@ -154,13 +155,19 @@ function GlossaryDetail({ term, figures }: { term: GlossaryTerm; figures?: Civic
           </ul>
         </div>
       )}
-      {term.definitionSource && (
+      {definitionSources.length > 0 && (
         <div>
           <h3 className='font-semibold'>{learnCopy(lang, 'glossarySource')}</h3>
-          <a href={term.definitionSource.href} className={linkClass} lang='en'>
-            <span className='min-w-0 break-words'>{term.definitionSource.label}</span>
-            <ArrowUpRight size={16} aria-hidden='true' className='shrink-0' />
-          </a>
+          <ul>
+            {definitionSources.map(source => (
+              <li key={source.href}>
+                <a href={source.href} className={linkClass} lang='en'>
+                  <span className='min-w-0 break-words'>{source.label}</span>
+                  <ArrowUpRight size={16} aria-hidden='true' className='shrink-0' />
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       {term.relatedArticle && !term.articleContext && (

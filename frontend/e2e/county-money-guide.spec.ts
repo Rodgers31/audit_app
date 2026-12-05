@@ -100,13 +100,20 @@ test('withholds amounts when approval basis or county report evidence is missing
   }
 });
 
-test('shows the original period for an older approved framework figure', async ({ page }) => {
+test('shows an older approved framework figure with its original fiscal year and legacy Treasury citation', async ({ page }) => {
   await page.route('**/api/v1/learn/civic-figures', route => route.fulfill({
-    json: { figures: { equitable_share: { ...civicFigure, period: 'FY2025/26' } } },
+    json: { figures: { equitable_share: {
+      ...civicFigure, period: '2025/26',
+      citation: {
+        column: 'Approved', url: 'https://treasury.go.ke/synthetic-test-fixture.pdf',
+        page: 'Annex Table 2a, PDF p.63', title: 'SYNTHETIC TEST EVIDENCE',
+      },
+    } } },
   }));
   await page.goto(path);
-  await expect(card(page).getByText('FY2025/26 · Treasury Budget Summary, approved column')).toBeVisible();
+  await expect(card(page).getByText('2025/26 · Treasury Budget Summary, approved column')).toBeVisible();
   await expect(card(page).locator('dd')).toHaveText('KES 313 billion');
+  await expect(card(page).locator('a[href^="https://"]')).toHaveAttribute('href', 'https://treasury.go.ke/synthetic-test-fixture.pdf#page=63');
 });
 
 test('shows an explicitly available zero with its approved Treasury citation', async ({ page }) => {
@@ -124,6 +131,8 @@ test('withholds unavailable figures and contradictory sources from the Treasury 
     { source: 'Division of Revenue Bill' },
     { source: 'Controller of Budget' },
     { citation: { ...civicFigure.citation, publisher: 'Controller of Budget' } },
+    { citation: { ...civicFigure.citation, publisher: undefined, url: 'https://www.cob.go.ke/fixture.pdf' } },
+    { citation: { ...civicFigure.citation, url: 'https://cob.go.ke/fixture.pdf' } },
   ];
   for (const override of unqualified) {
     await page.route('**/api/v1/learn/civic-figures', route => route.fulfill({

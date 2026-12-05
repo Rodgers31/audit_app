@@ -61,6 +61,8 @@ export type LiveExample = {
 /** A glossary example is either static prose or a live, self-updating figure. */
 export type GlossaryExample = string | LiveExample;
 
+type GlossarySource = { href: string; label: string };
+
 export interface GlossaryTerm {
   id: string;
   term: string;
@@ -77,7 +79,7 @@ export interface GlossaryTerm {
   articleContext?: boolean;
   relatedTerms?: string[];
   seenOn?: Array<{ href: string; label: 'glossaryDebt' | 'glossaryCounties' | 'glossaryMoneyFlow' | 'audits' | 'budget' }>;
-  definitionSource?: { href: string; label: string };
+  definitionSource?: GlossarySource | GlossarySource[];
 }
 
 export interface GlossaryCategoryMeta {
@@ -313,11 +315,20 @@ export const glossaryTerms: GlossaryTerm[] = [
     icon: Scale,
     shortDef: 'The counties’ share of revenue raised nationally.',
     longDef:
-      'The Constitution guarantees counties at least 15% of national revenue, measured using the most recent audited accounts approved by the National Assembly. The Division of Revenue Act sets the total for all counties. The County Allocation of Revenue Act sets each county’s share.',
+      'Counties are entitled to at least 15% of revenue collected by the national government, calculated from the latest audited revenue accounts approved by the National Assembly. Each year the Division of Revenue Bill proposes the total for all counties. The County Allocation of Revenue Bill proposes how to divide that total among individual counties.',
     examples: [
       { figure: 'equitable_share' },
       'The Controller of Budget reports how much each county received.',
-      'Equitable-share transfers must reach a county within five days of release.',
+    ],
+    definitionSource: [
+      {
+        href: 'https://klrc.go.ke/index.php/constitution-of-kenya/146-chapter-twelve-public-finance/147-part-1-principles-and-framework-of-public-finance/372-203-equitable-share-and-other-financial-laws',
+        label: 'Constitution of Kenya, Article 203(2)–(3) · Minimum share and audited revenue',
+      },
+      {
+        href: 'https://klrc.go.ke/index.php/constitution-of-kenya/146-chapter-twelve-public-finance/150-part-4-revenue-allocation/387-218-annual-division-and-allocation-of-revenue-bills',
+        label: 'Constitution of Kenya, Article 218(1) · Division and allocation of revenue bills',
+      },
     ],
     relatedArticle: {
       chapter: 12,
