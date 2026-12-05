@@ -13,7 +13,7 @@ jest.mock('next/navigation', () => ({
   useParams: () => ({ id: '012' }),
   usePathname: () => '/counties/012',
   useSearchParams: () => new URLSearchParams(),
-  useRouter: () => ({ back: jest.fn() }),
+  useRouter: () => ({ back: jest.fn(), refresh: jest.fn() }),
 }));
 jest.mock('@/lib/react-query/useCounties', () => ({
   useCountyComprehensive: () => ({ data: mockLoading ? undefined : mockCounty, isLoading: mockLoading }),
@@ -24,7 +24,11 @@ jest.mock('next/dynamic', () => () => function Tab() { return <div>Tab body</div
 jest.mock('@/components/WatchButton', () => function WatchButton() { return <button>Watch</button>; });
 jest.mock('@/components/PDFExportButton', () => function PDFExportButton() { return <button>Export PDF</button>; });
 
-beforeEach(() => { mockLoading = true; mockCounty = JSON.parse(JSON.stringify(MERU)); });
+beforeEach(() => {
+  window.history.replaceState(null, '');
+  mockLoading = true;
+  mockCounty = JSON.parse(JSON.stringify(MERU));
+});
 
 function expectCountyHeadingLayout(title: HTMLElement) {
   const header = title.closest('header');
