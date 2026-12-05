@@ -186,7 +186,7 @@ def _loan_observations(db, loan, identity):
         if proof.status != "verified" or proof.source_kind != "pdf":
             continue
         locator = proof.locator
-        key = (period, value, proof.digest, _document_url(document.url), locator["page"], locator["table"], locator["cell"])
+        key = (period, value, document.publisher, proof.digest, locator["page"], locator["table"], locator["cell"])
         # Reacquisition or a second registry entry for these bytes is still
         # the same cell. Prefer its binding to the currently stored document.
         existing = result.get(key)
@@ -229,9 +229,8 @@ def _compare(observations, selected):
     a_precision, b_precision = Decimal(left.precision_kes), Decimal(right.precision_kes)
     precision = max(a_precision, b_precision)
     quantized = [(amount / precision).quantize(Decimal(1), rounding=ROUND_HALF_UP) for amount in (a, b)]
-    # Keep a discrepancy out when the underlying values could agree given
-    # both reports' printed rounding intervals, even at a boundary.
-    agrees = quantized[0] == quantized[1] or abs(a - b) <= (a_precision + b_precision) / 2
+    # Compare the printed figures at the coarser published precision.
+    agrees = quantized[0] == quantized[1]
     return result.model_copy(update={
         "status": "agreement" if agrees else "difference",
         "reason": "values_agree_at_common_precision" if agrees else "values_differ_at_common_precision",

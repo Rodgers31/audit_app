@@ -17,7 +17,7 @@ JUNE = "2026-06"
 
 
 def add_observation(db, loan, *, period=JUNE, raw="6021154.1", bureau="cbk",
-                    document_id, verified=True, locator_change=None):
+                    document_id, verified=True, locator_change=None, edition_digest=None):
     cbk = bureau == "cbk"
     publisher = "Central Bank of Kenya" if cbk else "National Treasury"
     document = db.get(SourceDocument, document_id)
@@ -39,7 +39,7 @@ def add_observation(db, loan, *, period=JUNE, raw="6021154.1", bureau="cbk",
     raw_unit, factor = ("million_KES", "1000000") if cbk else ("billion_KES", "1000000000")
     transformation = {"operation": "multiply", "factor": factor}
     normalized = str(Decimal(raw) * Decimal(factor))
-    digest = sha256(document.url.encode()).hexdigest()
+    digest = edition_digest or sha256(document.url.encode()).hexdigest()
     stored_observation = {"identity": {**identity, "entity_id": None}, "locator": dict(locator),
                           "raw_value": raw, "raw_unit": raw_unit, "transformation": transformation}
     receipt = {
@@ -110,12 +110,26 @@ def test_separate_months_and_duplicate_acquisitions_keep_one_observation_each(cl
     assert response["qualifications"]["outstanding"]["status"] == "verified"
 
 
-@pytest.mark.parametrize("alternate,expected,difference", [
-    ("6021.15", "agreement", None),
-    ("6020.20", "difference", Decimal("950000000")),
-    ("0.00", "difference", Decimal("6021150000000")),
+def test_publisher_alias_of_one_pdf_keeps_the_independent_pair(client, db_session, register):
+    original = add_observation(db_session, register, document_id=32)
+    add_observation(db_session, register, document_id=34, edition_digest=original["receipt"]["digest"])
+    add_observation(db_session, register, raw="6021.15", bureau="treasury", document_id=33)
+    register.source_document_id = 34
+    db_session.commit()
+    history = verify(client, register)["loan_evidence"]
+    assert len(history["observations"]) == 2
+    selected = history["observations"][history["selected_observation"]]
+    assert selected["qualification"]["source_document_id"] == 34
+    assert history["comparison"]["status"] == "agreement"
+
+
+@pytest.mark.parametrize("alternate,expected,difference,precision", [
+    ("6021.15", "agreement", None, 10_000_000),
+    ("6021.1542", "difference", Decimal("100000"), 100_000),
+    ("6020.20", "difference", Decimal("950000000"), 10_000_000),
+    ("0.00", "difference", Decimal("6021150000000"), 10_000_000),
 ])
-def test_compare_independent_sources_at_published_precision(client, db_session, register, alternate, expected, difference):
+def test_compare_independent_sources_at_published_precision(client, db_session, register, alternate, expected, difference, precision):
     add_observation(db_session, register, document_id=32)
     add_observation(db_session, register, raw=alternate, bureau="treasury", document_id=33)
     register.source_document_id = 32
@@ -126,7 +140,7 @@ def test_compare_independent_sources_at_published_precision(client, db_session, 
     compared = history["comparison"]
     assert compared["status"] == expected
     assert compared["observation_indices"] == [0, 1]
-    assert Decimal(compared["precision_kes"]) == 10_000_000
+    assert Decimal(compared["precision_kes"]) == precision
     assert (Decimal(compared["difference_kes"]) if compared["difference_kes"] is not None else None) == difference
 
 
