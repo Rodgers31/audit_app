@@ -27,4 +27,6 @@ To investigate, open the latest run linked on the issue and download the browser
 npm exec -- playwright test --config playwright.production-smoke.config.ts --grep audit-headline
 ```
 
-Sentry continues to report runtime events in the browser, the API and scheduled jobs. The workflow sends browser-check incidents directly to GitHub. Runtime alert routing from Sentry to GitHub requires its own repository connection and alert configuration.
+Sentry emails the AuditGava team for new production issue groups and regressions. [Sentry production incidents](../../.github/workflows/sentry-incidents.yml) checks all three projects every five minutes, subject to GitHub Actions scheduling. It opens one GitHub issue per new production group using its event link, verified release identifier, and recognized route and code location when available. Event messages, user data and raw stack traces stay in Sentry. Closing a GitHub issue retains its deduplication marker.
+
+Set `SENTRY_INCIDENT_READ_TOKEN` as a repository secret with the Sentry Events read scope. Set `SENTRY_INCIDENT_START_AT` to the UTC timestamp from which to file new groups. An operator can dispatch the workflow from `main` to check immediately. Use a uniquely fingerprinted synthetic event with `environment=production` and `auditgava_probe=incident-routing` to test alert and issue delivery.
