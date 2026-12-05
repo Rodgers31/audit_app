@@ -32,6 +32,7 @@ review_events = sa.Table(
     sa.Column("decision", sa.String(16), nullable=False),
     sa.Column("amount_kes", sa.Numeric(20, 2)),
     sa.Column("source_quote", sa.Text),
+    sa.Column("quote_pdf_page", sa.Integer),
     sa.Column("reviewed_by", sa.Uuid, nullable=False),
     sa.Column("recorded_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
     schema=_SCHEMA,
@@ -65,6 +66,7 @@ class ReviewCommand(BaseModel):
     decision: Literal["reviewed", "not_stated"]
     amount_kes: Annotated[str, StringConstraints(pattern=r"^[0-9]{1,18}(?:\.[0-9]{1,2})?$")] | None = None
     source_quote: _QUOTE
+    quote_pdf_page: PositiveInt | None = None
     reviewed_by: UUID4
     previous_event_id: PositiveInt | None = None
 
@@ -80,6 +82,7 @@ class PublicQuestionedAmount(BaseModel):
     amount_questioned_status: Literal["reviewed", "not_stated", "unreviewed", "withheld"]
     amount_questioned: Decimal | None = None
     amount_questioned_source_quote: str | None = None
+    amount_questioned_source_page: int | None = None
     amount_questioned_reviewed_at: datetime | None = None
 
 
@@ -106,9 +109,12 @@ def _normalize(text):
     return " ".join(text.split()) if isinstance(text, str) else ""
 
 
+def _occurrences(text: str, quote: str) -> list[re.Match[str]]:
+    return list(re.finditer(rf"(?<!\w){re.escape(quote)}(?!\w)", text))
+
+
 def _single_occurrence(text: str, quote: str) -> bool:
-    pattern = rf"(?<!\w){re.escape(quote)}(?!\w)"
-    return len(re.findall(pattern, text)) == 1
+    return len(_occurrences(text, quote)) == 1
 
 
 def _qualified_quote(decision, quote, amount, finding_text):
@@ -133,6 +139,13 @@ def _table_exists(db):
             sa.text("SELECT to_regclass(:relation)"), {"relation": f"{_SCHEMA}.{_TABLE}"},
         ) is not None
     return sa.inspect(db.connection()).has_table(_TABLE, schema=_SCHEMA)
+
+
+def _has_quote_page(db):
+    return any(
+        column["name"] == "quote_pdf_page"
+        for column in sa.inspect(db.connection()).get_columns(_TABLE, schema=_SCHEMA)
+    )
 
 
 def _published_evidence(db, cases):
@@ -216,16 +229,18 @@ def attach_reviewed_questioned_amounts(db, cases):
     reviews = {}
     evidence = {}
     if cases:
+        quote_page = review_events.c.quote_pdf_page if _has_quote_page(db) else sa.null().label("quote_pdf_page")
         reviews = _head_events(
             db, [case["finding_id"] for case in cases],
             review_events.c.finding_id, review_events.c.finding_identity, review_events.c.decision,
-            review_events.c.amount_kes, review_events.c.source_quote, review_events.c.recorded_at,
+            review_events.c.amount_kes, review_events.c.source_quote, review_events.c.recorded_at, quote_page,
         )
         if reviews:
             evidence = _published_evidence(db, cases)
     repeated_findings = Counter(item.deduplication_key for item in evidence.values())
     repeated_quotes = Counter(
-        (evidence[finding_id].document_md5, evidence[finding_id].page, _normalize(review.source_quote))
+        (evidence[finding_id].document_md5, review.quote_pdf_page or evidence[finding_id].page,
+         _normalize(review.source_quote))
         for finding_id, review in reviews.items()
         if finding_id in evidence and review.decision == "reviewed"
         and review.finding_identity == evidence[finding_id].identity
@@ -242,13 +257,17 @@ def attach_reviewed_questioned_amounts(db, cases):
                 item is not None
                 and review.finding_identity == item.identity
                 and repeated_findings[item.deduplication_key] == 1
-                and repeated_quotes[item.document_md5, item.page, _normalize(review.source_quote)] <= 1
+                and review.quote_pdf_page in (None, item.page, item.page + 1)
+                and repeated_quotes[
+                    item.document_md5, review.quote_pdf_page or item.page, _normalize(review.source_quote)
+                ] <= 1
                 and _qualified_quote(review.decision, review.source_quote, review.amount_kes, item.finding_text)
             ):
                 public = PublicQuestionedAmount(
                     amount_questioned_status=review.decision,
                     amount_questioned=review.amount_kes,
                     amount_questioned_source_quote=review.source_quote,
+                    amount_questioned_source_page=review.quote_pdf_page,
                     amount_questioned_reviewed_at=review.recorded_at,
                 )
                 if review.amount_kes is not None:
@@ -299,9 +318,41 @@ def review_locator(db, finding_id):
     }
 
 
-def _check_pdf(pdf_path, document_sha256, item, quote):
-    """Directly read the hash-bound page in the supplied, already reviewed artifact."""
+def _check_continuation(pdf, item, quote_pdf_page, quote):
+    import pdfplumber
+
+    with pdfplumber.open(pdf) as document:
+        if quote_pdf_page > len(document.pages):
+            raise ValueError("Quote page is outside the supplied PDF.")
+        texts = []
+        for number in (item.page, quote_pdf_page):
+            page = document.pages[number - 1]
+            lines = (page.within_bbox(page.bbox).extract_text() or "").splitlines()
+            if lines and lines[-1].strip().isascii() and lines[-1].strip().isdigit():
+                lines.pop()  # The parser excludes the printed page footer.
+            texts.append(_normalize(" ".join(lines)))
+
+    start, continuation = texts
+    combined = f"{start} {continuation}"
+    # Bind the complete finding and the unique quote to their exact spans.
+    # This excludes an identical quote that only appears in a neighbouring finding.
+    findings = _occurrences(combined, item.finding_text)
+    quotes = _occurrences(combined, quote)
+    if len(findings) != 1 or len(quotes) != 1:
+        raise ValueError("The quote is not anchored to one occurrence of the same finding.")
+    finding, quote_match = findings[0], quotes[0]
+    if not (finding.start() < len(start) < quote_match.start() < quote_match.end() <= finding.end()):
+        raise ValueError("The quote is not on the continuation of the same finding.")
+
+
+def _check_pdf(pdf_path, document_sha256, item, quote, *, quote_pdf_page=None):
+    """Read the quote from the supplied hash-bound artifact."""
     import pypdfium2
+
+    quote_page = item.page if quote_pdf_page is None else quote_pdf_page
+    if quote_page not in (item.page, item.page + 1):
+        raise ValueError("Use the finding's physical PDF page or the next physical page.")
+    normalized_quote = _normalize(quote)
 
     with open(pdf_path, "rb") as pdf:
         sha256 = hashlib.sha256()
@@ -312,6 +363,9 @@ def _check_pdf(pdf_path, document_sha256, item, quote):
         if sha256.hexdigest() != document_sha256 or md5.hexdigest() != item.document_md5:
             raise ValueError("Supplied PDF differs from the reviewed and registered bytes.")
         pdf.seek(0)
+        if quote_page != item.page:
+            _check_continuation(pdf, item, quote_page, normalized_quote)
+            return
         with pypdfium2.PdfDocument(pdf) as document:
             if item.page > len(document):
                 raise ValueError("Report page is outside the supplied PDF.")
@@ -324,7 +378,7 @@ def _check_pdf(pdf_path, document_sha256, item, quote):
                     textpage.close()
             finally:
                 page.close()
-            if not _single_occurrence(text, _normalize(quote)):
+            if not _single_occurrence(text, normalized_quote):
                 raise ValueError("Quote is absent or ambiguous on the exact PDF page.")
 
 
@@ -340,11 +394,17 @@ def record_review(db, command: ReviewCommand, pdf_path):
     amount = Decimal(command.amount_kes) if command.amount_kes is not None else None
     if not _qualified_quote(command.decision, command.source_quote, amount, item.finding_text):
         raise ValueError("The exact quote does not qualify the explicit review decision.")
-    _check_pdf(pdf_path, command.document_sha256, item, command.source_quote)
+    quote_page = command.quote_pdf_page
+    locator = {}
+    if quote_page is not None and quote_page != item.page:
+        if not _has_quote_page(db):
+            raise ValueError("The private review ledger does not support continuation pages yet.")
+        locator["quote_pdf_page"] = quote_page
+    _check_pdf(pdf_path, command.document_sha256, item, command.source_quote, quote_pdf_page=quote_page)
     return db.scalar(review_events.insert().values(
         finding_id=command.finding_id, finding_identity=item.identity,
         document_sha256=command.document_sha256, decision=command.decision,
-        amount_kes=amount, source_quote=command.source_quote, reviewed_by=command.reviewed_by,
+        amount_kes=amount, source_quote=command.source_quote, reviewed_by=command.reviewed_by, **locator,
     ).returning(review_events.c.id))
 
 
