@@ -68,9 +68,9 @@ export const UNACCOUNTED_MESSAGES = {
   retry: { en: 'Try again', sw: 'Jaribu tena', plain: 'Try again' },
   empty: { en: 'No finding is listed here yet', sw: 'Hakuna hoja iliyoorodheshwa hapa bado', plain: 'No finding is listed here yet' },
   emptyDetail: {
-    en: 'No extracted finding from a published report is headed “Unaccounted” or “Loss of Funds”. That is not a finding that public money is fully accounted for.',
-    sw: 'Hakuna hoja iliyotolewa katika ripoti iliyochapishwa yenye kichwa “Unaccounted” au “Loss of Funds”. Hii haimaanishi fedha zote za umma zimeelezewa.',
-    plain: 'No published report findings with either of these two headings are listed. This does not show that all public money is accounted for.',
+    en: 'This list has no published findings that match the heading rule above. That is not a finding that public money is fully accounted for.',
+    sw: 'Kwa sasa orodha hii haina hoja iliyochapishwa yenye kichwa kinacholingana na maelezo hapo juu. Hii haimaanishi fedha zote za umma zimeelezewa.',
+    plain: 'There are no entries with a matching heading in this list. This does not show that all public money is accounted for.',
   },
   entityUnknown: { en: 'Audited institution not identified', sw: 'Taasisi iliyokaguliwa haijatambuliwa', plain: 'Audited institution not identified' },
   headingOnly: {
@@ -95,9 +95,9 @@ export const UNACCOUNTED_MESSAGES = {
   withheldOther: { en: 'Publication requirements are not met', sw: 'Masharti ya uchapishaji hayajatimizwa', plain: 'Publication requirements are not met' },
   methodology: { en: 'What this list covers', sw: 'Orodha hii inahusu nini', plain: 'What this list covers' },
   methodologyDetail: {
-    en: 'These findings have headings that begin “Unaccounted” or read “Loss of Funds”, and link to pages of published reports. The list reflects those headings and reports. It does not track the status of investigations.',
-    sw: 'Vichwa vya hoja hizi vinaanza “Unaccounted” au vinasema “Loss of Funds”, na vina viungo vya kurasa za ripoti zilizochapishwa. Orodha hii inaonyesha vichwa na ripoti hizo. Haifuatilii hali ya uchunguzi.',
-    plain: 'The list is based on two report headings, “Unaccounted” and “Loss of Funds”. Each result points to a report page. The list does not track investigations.',
+    en: 'Each entry links to the report page where the finding begins. A finding may continue on the next page.',
+    sw: 'Kila hoja ina kiungo cha ukurasa wa ripoti ambapo hoja hiyo inaanza. Hoja inaweza kuendelea kwenye ukurasa unaofuata.',
+    plain: 'Each link opens the page where the finding starts. You may need to turn the page to read the rest.',
   },
   allAudits: { en: 'Read all audit findings', sw: 'Soma hoja zote za ukaguzi', plain: 'Read all audit findings' },
 } as const;
