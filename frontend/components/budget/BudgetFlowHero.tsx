@@ -258,8 +258,8 @@ export default function BudgetFlowHero({ data }: Props) {
                     figure is about KES {fmtT(budget - redemptionB)}
                     {quotedScaleB != null && (
                       <>
-                        ; add the county equitable share (KES {fmtT(equitableShareB)})
-                        back and it is about KES {fmtT(quotedScaleB)}, the scale of
+                        . Add the county equitable share from Treasury&apos;s fiscal framework
+                        (KES {fmtT(equitableShareB)}) and the total is about KES {fmtT(quotedScaleB)}, the scale of
                         the total usually quoted in budget coverage
                       </>
                     )}
