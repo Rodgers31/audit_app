@@ -53,6 +53,33 @@ test('a Constitution glossary phrase opens the shared definition and restores fo
   await expect(term).toBeFocused();
 });
 
+test('the selected article links to its page in Uraia Trust’s Kiswahili translation', async ({ page, browserName }) => {
+  await page.goto('/learn?article=201#constitution-book');
+  const translation = page.getByRole('link', { name: 'Article 201 in Kiswahili · Uraia Trust translation (PDF)' });
+  const source = 'https://uraia.or.ke/wp-content/uploads/2026/09/Katiba-ya-Kenya.pdf';
+  await expect(translation).toHaveAttribute('href', source + '#page=165');
+  await expect(translation).toHaveAttribute('hreflang', 'sw');
+  await translation.focus();
+  await expect(translation).toBeFocused();
+  if (browserName === 'chromium') {
+    for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const box = await translation.boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    }
+  }
+  await page.locator('header summary').filter({ hasText: /^Language$/ }).click();
+  await page.locator('header').getByRole('radio', { name: 'Kiswahili', exact: true }).check();
+  const sw = page.getByRole('link', { name: 'Kifungu cha 201 kwa Kiswahili · Tafsiri ya Uraia Trust (PDF)' });
+  await expect(sw).toHaveAttribute('href', source + '#page=165');
+  await expect(page).toHaveURL(/article=201/);
+  await page.goto('/learn?article=264#constitution-book');
+  const last = page.getByRole('link', { name: /Kifungu cha 264 kwa Kiswahili/ });
+  await expect(last).toHaveAttribute('href', source + '#page=224');
+  await expect(page.getByRole('heading', { name: /Repeal of previous constitution/i })).toBeVisible();
+});
+
 test('Budget links the exact Constitution article and the reader links back', async ({ page }) => {
   await page.goto('/budget');
   const article = page.getByRole('link', { name: 'Article 201', exact: true });
