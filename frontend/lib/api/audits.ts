@@ -349,9 +349,17 @@ export interface AuditDashboardSummary {
   year_range: { min_year: number | null; max_year: number | null };
 }
 
+export interface AuditReportCoverage {
+  reports_read: number | null;
+  basis: 'reviewed_oag_report_editions' | null;
+  reason: string | null;
+  reports: Array<{ title: string; url: string; sha256: string; fiscal_year: string }>;
+}
+
 export interface AuditTrendsData {
   years: number[];
   findings_per_year: Record<string, number>;
+  report_coverage_per_year?: Record<string, AuditReportCoverage>;
   amount_per_year: Record<string, number | null>;
   amount_coverage_per_year?: Record<string, AuditAmountCoverage>;
   amount_coverage?: AuditAmountCoverage;
