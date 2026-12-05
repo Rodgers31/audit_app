@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Route } from '@playwright/test';
 
 const explorer = 'County Explorer';
 const countyOptions = {
@@ -43,6 +43,38 @@ async function expectCounty(page: Page, county: County, href: string) {
   )).toEqual([countyOptions[county].canonical]);
 }
 
+async function omitCountyMetadata(route: Route) {
+  const real = await route.fetch({ maxRetries: 0 });
+  expect(real.status()).toBe(200);
+  const headers = real.headers();
+  expect(headers['content-type']).toMatch(/^text\/x-component/);
+  const body = await real.body();
+  // Omit a referenced metadata row from the HTTP 200 stream. Keep the Flight
+  // envelope intact even when Next emits rows in a different order, so the
+  // URL commits and only rendering the incomplete stream fails.
+  const metadataRows = Array.from(body.toString('latin1').matchAll(/^[\da-f]+:\{"metadata":.*\n/gm));
+  expect(metadataRows).toHaveLength(1);
+  const [metadata] = metadataRows;
+  const from = metadata.index!;
+  const interrupted = Buffer.concat([body.subarray(0, from), body.subarray(from + metadata[0].length)]);
+  delete headers['content-encoding'];
+  delete headers['content-length'];
+  delete headers['transfer-encoding'];
+  await route.fulfill({ status: 200, headers, body: interrupted });
+}
+
+function documentAppearance(page: Page) {
+  return page.evaluate(() => {
+    const root = getComputedStyle(document.documentElement);
+    return {
+      dark: document.documentElement.classList.contains('dark'),
+      foreground: getComputedStyle(document.body).color,
+      background: getComputedStyle(document.body).backgroundColor,
+      fonts: ['sans', 'display', 'mono'].map(font => root.getPropertyValue('--font-audit-' + font).trim()),
+    };
+  });
+}
+
 test('an ordinary Explorer click and browser history keep the correct county', async ({ page }) => {
   await page.goto('/counties');
   const originalDocument = await page.evaluate(() => performance.timeOrigin);
@@ -71,31 +103,21 @@ test('a cancelled Flight request before response headers falls back to the count
   expect(aborted).toBe(1);
 });
 
-test('an incomplete 200 Flight response offers a county reload and preserves history across repeats', async ({ page }) => {
+test('an incomplete 200 Flight response offers a county reload and preserves history across repeats', async ({ browserName, page }) => {
   let interruptions = 0;
   await page.route(url => isCountyFlight(url, 'Nairobi') || isCountyFlight(url, 'Mombasa'), async route => {
     if (route.request().headers()['next-router-prefetch']) return route.continue();
-    const real = await route.fetch({ maxRetries: 0 });
-    expect(real.status()).toBe(200);
-    const headers = real.headers();
-    expect(headers['content-type']).toMatch(/^text\/x-component/);
-    const body = await real.body();
-    // Omit a referenced metadata row from the HTTP 200 stream. Keep the Flight
-    // envelope intact even when Next emits rows in a different order, so the
-    // URL commits and only rendering the incomplete stream fails.
-    const metadataRows = Array.from(body.toString('latin1').matchAll(/^[\da-f]+:\{"metadata":.*\n/gm));
-    expect(metadataRows).toHaveLength(1);
-    const [metadata] = metadataRows;
-    const from = metadata.index!;
-    const interrupted = Buffer.concat([body.subarray(0, from), body.subarray(from + metadata[0].length)]);
-    delete headers['content-encoding'];
-    delete headers['content-length'];
-    delete headers['transfer-encoding'];
     interruptions++;
-    await route.fulfill({ status: 200, headers, body: interrupted });
+    await omitCountyMetadata(route);
   });
 
+  // A saved dark preference overrides the browser's light system theme.
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
   await page.goto('/counties');
+  const appearance = await documentAppearance(page);
+  expect(appearance.dark).toBe(true);
+  expect(appearance.fonts.every(Boolean)).toBe(true);
   const documents: string[] = [];
   page.on('request', request => {
     if (request.isNavigationRequest()) documents.push(new URL(request.url()).pathname);
@@ -105,7 +127,8 @@ test('an incomplete 200 Flight response offers a county reload and preserves his
     const historyBeforeReload = documents.length;
     const href = await openCounty(page, county);
     await expect(page).toHaveURL(new URL(href, page.url()).href);
-    await expect(page.getByRole('heading', { name: 'County Details', level: 1 })).toBeVisible();
+    const heading = page.getByRole('heading', { name: 'County Details', level: 1 });
+    await expect(heading).toBeVisible();
     const retry = page.getByRole('button', { name: 'Retry', exact: true });
     await expect(retry).toBeVisible();
     await expect(page.getByRole('alert').getByText('Failed to load county data')).toBeVisible();
@@ -124,14 +147,25 @@ test('an incomplete 200 Flight response offers a county reload and preserves his
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       }
     }
+    await page.setViewportSize({ width: county === 'Nairobi' ? 360 : 1280, height: 900 });
+    await expect.poll(() => documentAppearance(page)).toEqual({ ...appearance, background: 'rgb(13, 23, 17)' });
+    await expect(heading).toHaveCSS('font-family', /barlowCondensed/);
+    await expect(retry).toHaveCSS('border-radius', '4px');
     const historyLength = await page.evaluate(() => history.length);
     expect(documents).toHaveLength(historyBeforeReload);
-    await retry.focus();
+    // WebKit on macOS uses Option-Tab to include buttons and links.
+    await page.keyboard.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
     await expect(retry).toBeFocused();
+    await expect(retry).toHaveCSS('outline-style', 'solid');
+    await expect(retry).toHaveCSS('outline-width', '2px');
+    await expect(retry).toHaveCSS('outline-offset', '3px');
+    await expect(retry).toHaveCSS('outline-color', 'rgb(63, 167, 111)');
     await retry.press('Enter');
     await expectCounty(page, county, href);
     expect(documents.slice(historyBeforeReload)).toEqual(['/counties/' + countyOptions[county].id]);
     expect(await page.evaluate(() => history.length)).toBe(historyLength);
+    await expect.poll(() => documentAppearance(page)).toEqual(appearance);
+    await page.setViewportSize({ width: 1280, height: 900 });
 
     await page.goBack();
     await expect(page.getByRole('heading', { name: explorer, level: 1 })).toBeVisible();
@@ -141,4 +175,27 @@ test('an incomplete 200 Flight response offers a county reload and preserves his
     await expect(page.getByRole('heading', { name: explorer, level: 1 })).toBeVisible();
   }
   expect(interruptions).toBe(2);
+});
+
+test('a finding’s published Murang’a link recovers the exact county slug', async ({ page, request }) => {
+  const target = '/counties/muranga-county';
+  const response = await request.get('/api/v1/counties/021/comprehensive');
+  expect(response.ok()).toBe(true);
+  const county = await response.json();
+  expect(county.audit.entity_id).toBeGreaterThan(0);
+  await page.route(url => url.pathname === target && url.searchParams.has('_rsc'), route =>
+    route.request().headers()['next-router-prefetch'] ? route.continue() : omitCountyMetadata(route));
+
+  await page.goto('/audits/county/' + county.audit.entity_id + '#audit-findings-heading');
+  await page.getByRole('table').getByRole('button', { name: /Unaccounted test payment/ }).first().click();
+  const countyLink = page.getByRole('complementary').getByRole('link', { name: /Murang.a County/ });
+  await expect(countyLink).toHaveAttribute('href', target);
+  await countyLink.click();
+  await expect(page).toHaveURL(new URL(target, page.url()).href);
+  const retry = page.getByRole('button', { name: 'Retry', exact: true });
+  await expect(retry).toBeVisible();
+  await retry.click();
+  await expect(page).toHaveURL(new URL(target, page.url()).href);
+  await expect(page.getByRole('heading', { name: "Murang'a County", level: 1 })).toBeVisible();
+  await expect(page.locator('link[rel="canonical"]').first()).toHaveAttribute('href', /\/counties\/Murang%27a$/);
 });
