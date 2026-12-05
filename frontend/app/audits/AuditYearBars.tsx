@@ -89,11 +89,6 @@ export default function AuditYearBars({ trends }: { trends: AuditTrendsData }) {
             {data.map(datum => (
               <button key={datum.id} type='button' data-audit-year={datum.id}
                 aria-pressed={selected === datum.id}
-                aria-label={[
-                  datum.label,
-                  `${datum.value ?? copy('audits.unavailable')} ${copy('audits.year_count')}`,
-                  ...(qualifiedYears.length ? [datum.detail ?? copy('audits.reports_unavailable')] : []),
-                ].join(' · ')}
                 className='relative flex min-h-11 min-w-11 flex-col rounded text-sm text-neutral-text focus-visible:outline-offset-[-2px]'
                 onPointerEnter={event => { if (event.pointerType === 'mouse') setPreview(datum.id); }}
                 onPointerLeave={() => setPreview(null)}
@@ -103,11 +98,6 @@ export default function AuditYearBars({ trends }: { trends: AuditTrendsData }) {
                   setSelected(current => current === datum.id ? null : datum.id);
                 }}>
                 <span className={`order-2 block w-full py-2 tabular-nums ${activeId === datum.id ? 'font-bold underline underline-offset-4' : ''}`}>{datum.label}</span>
-                {qualifiedYears.length > 0 && (
-                  <span className='order-3 w-full break-words text-xs text-neutral-muted'>
-                    {datum.detail ?? copy('audits.unavailable')}
-                  </span>
-                )}
                 <span className='sr-only'> · </span>
                 <span className='order-1 flex min-h-24 w-full flex-1 flex-col items-center justify-end border-b border-neutral-muted'>
                   <span className='w-full break-words pb-1 tabular-nums'>{datum.value ?? copy('audits.unavailable')}</span>
@@ -117,6 +107,12 @@ export default function AuditYearBars({ trends }: { trends: AuditTrendsData }) {
                       style={{ height: `${datum.count / max * 64}px` }} />
                   )}
                 </span>
+                {qualifiedYears.length > 0 && (
+                  <span className='order-3 w-full break-words text-xs text-neutral-muted'>
+                    <span className='sr-only'> · </span>
+                    {datum.detail ?? <><span className='sr-only'>{copy('audits.coverage_sources')} · </span>{copy('audits.unavailable')}</>}
+                  </span>
+                )}
               </button>
             ))}
           </div>
