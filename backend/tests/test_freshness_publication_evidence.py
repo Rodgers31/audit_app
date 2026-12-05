@@ -151,6 +151,54 @@ def test_download_is_reported_separately_from_publication(
     assert result["last_updated"] is None
 
 
+@pytest.mark.parametrize("code", ["COB", "OAG"])
+def test_verified_coverage_and_other_document_dates_do_not_supply_a_publication_day(
+    client, db_session, seed_country, seed_entity, seed_fiscal_period, code
+):
+    checked = datetime.now(timezone.utc) - timedelta(days=2)
+    fields = dict(entity_id=seed_entity.id, period_id=seed_fiscal_period.id, publishable=True)
+    if code == "COB":
+        publisher = "Office of the Controller of Budget (OCOB)"
+        doc_type = DocumentType.BUDGET
+        url = "https://cob.go.ke/example-county-budget.pdf"
+        # The report cover names a month; the Senate records the later tabling.
+        meta = {"publication_date": "2026-08", "tabled_on": "2026-09-30"}
+        row = BudgetLine(**fields, category="Total", allocated_amount=100, currency="KES")
+    else:
+        publisher = "Office of the Auditor-General"
+        doc_type = DocumentType.AUDIT
+        url = "https://www.oagkenya.go.ke/example-county-audit.pdf"
+        # The catalogue path records an upload month, and tabling is dated separately.
+        meta = {"upload_month": "2026-05", "tabled_on": "2026-02-18"}
+        row = Audit(
+            **fields,
+            finding_text="An audit finding with a verified page.",
+            severity=Severity.WARNING,
+            page_ref="5",
+        )
+    doc = document(
+        db_session,
+        seed_country,
+        publisher=publisher,
+        doc_type=doc_type,
+        url=url,
+        http_status=200,
+        md5="a" * 32,
+        last_verified_at=checked,
+        meta=meta,
+    )
+    row.source_document_id = doc.id
+    db_session.add(row)
+    db_session.commit()
+
+    result = source(client, code)
+    assert result["last_checked"] == checked.date().isoformat()
+    assert result["covers_through"] == seed_fiscal_period.label
+    assert result["latest_accepted_edition"]["source_document_id"] == doc.id
+    assert result["last_updated"] is None
+    assert result["status"] == "unknown"
+
+
 @pytest.mark.parametrize(
     "code,publisher,doc_type",
     [
