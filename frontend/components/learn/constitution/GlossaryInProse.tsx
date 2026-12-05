@@ -32,6 +32,7 @@ export function GlossaryInProse({ termId, children }: { termId: string; children
   const { t, lang } = useLang();
   const term = glossaryById.get(termId);
   if (!term) return children;
+  const definitionSources = [term.definitionSource ?? []].flat();
   return (
     <InfoSheet inline title={term.term} trigger={props => (
       <button {...props} type='button'
@@ -40,11 +41,11 @@ export function GlossaryInProse({ termId, children }: { termId: string; children
       </button>
     )}>
       <p lang='en' className='text-base'>{term.shortDef}</p>
-      {term.definitionSource && (
-        <a href={term.definitionSource.href} target='_blank' rel='noopener noreferrer' className='audit-receipt'>
-          {learnCopy(lang, 'glossarySource')}
+      {definitionSources.map(source => (
+        <a key={source.href} href={source.href} target='_blank' rel='noopener noreferrer' className='audit-receipt'>
+          {definitionSources.length === 1 ? learnCopy(lang, 'glossarySource') : <span lang='en'>{source.label}</span>}
         </a>
-      )}
+      ))}
       <Link href={`/learn/glossary#term-${term.id}`} className='audit-receipt'>{t('foundation.glossary_link')}</Link>
     </InfoSheet>
   );

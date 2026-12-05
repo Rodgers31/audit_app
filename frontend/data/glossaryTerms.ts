@@ -48,17 +48,20 @@ export interface RelatedArticleLink {
  *   `{period}` → the fiscal year or data year it refers to, e.g. "FY2025/26"
  *
  * If the figure was never seeded or the API is unavailable, `fallback` is
- * shown instead — which MUST be an honest, dated historical fact, never a
- * fabricated current number (DESIGN §1: last-known-good, dated).
+ * shown instead. Any historical figure in a fallback must be dated.
  */
-export interface LiveExample {
-  figure: CivicFigureKey;
+export type LiveExample = {
+  figure: Exclude<CivicFigureKey, 'equitable_share'>;
   template: string;
   fallback: string;
-}
+} | {
+  figure: 'equitable_share';
+};
 
 /** A glossary example is either static prose or a live, self-updating figure. */
 export type GlossaryExample = string | LiveExample;
+
+type GlossarySource = { href: string; label: string };
 
 export interface GlossaryTerm {
   id: string;
@@ -76,7 +79,7 @@ export interface GlossaryTerm {
   articleContext?: boolean;
   relatedTerms?: string[];
   seenOn?: Array<{ href: string; label: 'glossaryDebt' | 'glossaryCounties' | 'glossaryMoneyFlow' | 'audits' | 'budget' }>;
-  definitionSource?: { href: string; label: string };
+  definitionSource?: GlossarySource | GlossarySource[];
 }
 
 export interface GlossaryCategoryMeta {
@@ -310,19 +313,22 @@ export const glossaryTerms: GlossaryTerm[] = [
     term: 'Equitable Share',
     category: 'devolution',
     icon: Scale,
-    shortDef: 'The slice of national revenue that is automatically sent to counties.',
+    shortDef: 'The counties’ share of revenue raised nationally.',
     longDef:
-      'The Constitution guarantees counties at least 15% of the most recently audited national revenue. The exact split between counties is decided by a formula from the Commission on Revenue Allocation and enacted through the annual Division of Revenue Act.',
+      'Counties are entitled to at least 15% of revenue collected by the national government, calculated from the latest audited revenue accounts approved by the National Assembly. Each year the Division of Revenue Bill proposes the total for all counties. The County Allocation of Revenue Bill proposes how to divide that total among individual counties.',
     examples: [
+      { figure: 'equitable_share' },
+      'The Controller of Budget reports how much each county received.',
+    ],
+    definitionSource: [
       {
-        figure: 'equitable_share',
-        template:
-          'For {period}, the source records about KES {value} as the counties’ equitable share.',
-        fallback:
-          'For FY2024/25, counties were allocated around KES 400B as their equitable share.',
+        href: 'https://klrc.go.ke/index.php/constitution-of-kenya/146-chapter-twelve-public-finance/147-part-1-principles-and-framework-of-public-finance/372-203-equitable-share-and-other-financial-laws',
+        label: 'Constitution of Kenya, Article 203(2)–(3) · Minimum share and audited revenue',
       },
-      'The formula weights population, poverty, health, land area, and fiscal effort.',
-      'Equitable-share transfers must reach a county within five days of release.',
+      {
+        href: 'https://klrc.go.ke/index.php/constitution-of-kenya/146-chapter-twelve-public-finance/150-part-4-revenue-allocation/387-218-annual-division-and-allocation-of-revenue-bills',
+        label: 'Constitution of Kenya, Article 218(1) · Division and allocation of revenue bills',
+      },
     ],
     relatedArticle: {
       chapter: 12,
@@ -563,9 +569,10 @@ export function getCategoryCounts(): Record<GlossaryCategoryId | 'all', number> 
   return counts;
 }
 
-/** Searchable/plain text for an example (the dated fallback for live ones). */
+/** Searchable text available without a civic-figures response. */
 export function exampleText(ex: GlossaryExample): string {
-  return typeof ex === 'string' ? ex : ex.fallback;
+  if (typeof ex === 'string') return ex;
+  return ex.figure === 'equitable_share' ? '' : ex.fallback;
 }
 
 function normalizeGlossarySearch(value: string): string {
