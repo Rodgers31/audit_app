@@ -63,6 +63,28 @@ test('Budget links the exact Constitution article and the reader links back', as
   await expect(reader.getByRole('link', { name: 'Budget', exact: true })).toHaveAttribute('href', '/budget');
 });
 
+test('source-linked county finance summaries point to the correct articles and keep the transcription available', async ({ page }) => {
+  const cases = [
+    [209, 124, 'Only the national government can impose income tax'],
+    [217, 128, 'Every five years, the Senate decides'],
+    [218, 129, 'At least two months before the financial year ends'],
+    [219, 130, 'without undue delay or deductions'],
+  ] as const;
+  for (const [number, pdfPage, excerpt] of cases) {
+    await page.goto(`/learn?article=${number}`);
+    const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });
+    await reader.getByText('Plain English', { exact: true }).click();
+    await expect(reader.getByText(excerpt, { exact: false })).toBeVisible();
+    const source = reader.getByRole('link', { name: `Read Article ${number} in the Constitution (PDF p. ${pdfPage})` });
+    await expect(source).toHaveAttribute('href', `https://parliament.go.ke/sites/default/files/2025-04/The_Constitution_of_Kenya_2010.pdf#page=${pdfPage}`);
+    await reader.getByText('Official text', { exact: true }).click();
+    await expect(reader.getByRole('link', { name: /Authoritative text from Kenya Law/ })).toBeVisible();
+    await expect(source).toHaveCount(0);
+  }
+  await page.goto('/learn?article=211');
+  await expect(page.getByRole('radio', { name: 'Plain English' })).toBeDisabled();
+});
+
 test('the Article 206 summary explains both the receipts exceptions and approvals', async ({ page }) => {
   await page.goto('/learn?article=206');
   const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });
