@@ -114,9 +114,12 @@ def _discover_bulletin_url(
     from datetime import date, timedelta
 
     from ...discovery import discover_latest_pdf
+    from ...cbk_catalogue import cbk_catalogue_uses_widget, discover_cbk_bulletin
 
     page_url = settings.cbk_statistical_bulletin_page_url
     try:
+        if cbk_catalogue_uses_widget(page_url):
+            return discover_cbk_bulletin()
         response = client.get(page_url, raise_for_status=True)
     except Exception as exc:
         logger.warning("CBK bulletin listing unreachable (%s): %s", page_url, exc)
@@ -226,7 +229,16 @@ def _download_pdf(client: SeedingHttpClient, url: str) -> bytes:
         from ...pdf_evidence import receipt_for_pdf
         body.receipt = receipt_for_pdf(client, getattr(client, "_settings", None), path, url, "cbk-debt-bulletin-v1")
         return body
-    response = client.get(url, raise_for_status=True)
+    from ...cbk_catalogue import cbk_document_url
+    if cbk_document_url(url):
+        response = client.get(url, raise_for_status=True, max_seconds=30,
+                              max_bytes=32 * 1024 * 1024, allowed_hosts={"centralbank.go.ke"})
+        media_type = response.headers.get("content-type", "").split(";")[0].strip().lower()
+        if (str(response.url) != url or response.status_code != 200
+                or media_type != "application/pdf" or not response.content.startswith(b"%PDF-")):
+            raise ValueError("Migrated CBK bulletin requires a complete PDF at the selected URL")
+    else:
+        response = client.get(url, raise_for_status=True)
     body = _PdfBody(response.content)
     from ...pdf_evidence import receipt_for_response
     if hasattr(response, "request"):
