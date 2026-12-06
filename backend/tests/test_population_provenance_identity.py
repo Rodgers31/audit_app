@@ -14,6 +14,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
+from cache.redis_cache import invalidate_cache
 from models import Base, Country, Entity, Extraction, PopulationData, SourceDocument
 from routers import data_provenance, economic
 from seeding.domains.population import census_counties
@@ -122,6 +123,22 @@ def document(db):
     db.add(extraction)
     db.flush()
     return doc, extraction
+
+
+def test_latest_national_population_does_not_borrow_the_county_census_label(population_db, population_client):
+    doc, extraction = document(population_db)
+    row(population_db, entity_id=1, total_population=4_397_073,
+        source_document_id=doc.id, extraction_id=extraction.id, source_page=17)
+    row(population_db, year=2025, total_population=57_532_493,
+        meta={**WB_META, "source": "World Bank Development Indicators (2025)"})
+    invalidate_cache("economic:population_latest*")
+
+    response = population_client.get("/api/v1/economic/population/latest")
+
+    assert response.status_code == 200
+    assert response.json()["population"] == 57_532_493
+    assert response.json()["year"] == 2025
+    assert response.json()["source"] is None
 
 
 @pytest.mark.parametrize("total", [4_397_073, 0])
