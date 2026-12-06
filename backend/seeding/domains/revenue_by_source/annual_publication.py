@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from io import BytesIO
 import re
+from typing import Literal
 from urllib.parse import urlsplit
 
 from services.response_receipts import copy_receipt, receipt_is_sealed, response_receipt, seal_receipt
@@ -177,10 +178,11 @@ def retained(receipt):
 class AnnualArtifacts:
     fiscal_year: str
     source_url: str
-    dashboard: dict
+    web: dict
     report: dict | None
     correction: ReviewedCorrection | None = None
     correction_receipt: dict | None = None
+    web_kind: Literal["dashboard", "press"] = "dashboard"
 
     def supersedes(self, source, name):
         correction = self.correction
@@ -189,27 +191,27 @@ class AnnualArtifacts:
             correction is not None and correction in REVIEWED_CORRECTIONS and retained(receipt)
             and isinstance(source, dict) and source.get("sha256") == correction.prior_amount_digest
             and name in correction.measures and correction.fiscal_year == self.fiscal_year
-            and correction.new_dashboard_digest == self.dashboard.get("digest")
+            and self.web_kind == "dashboard" and correction.new_dashboard_digest == self.web.get("digest")
             and correction.new_report_digest == self.report.get("digest")
             and receipt["request_url"] == receipt["response_url"] == correction.authority_url
             and receipt["digest"] == correction.authority_digest
         )
 
     def comparisons(self):
-        if not retained(self.dashboard) or not retained(self.report):
+        if not retained(self.web) or not retained(self.report):
             return {}
         report_url = self.report.get("response_url")
         if not annual_pdf_url(report_url) or report_url != self.report.get("request_url"):
             return {}
-        dashboard_cells = self._cells(self.dashboard)
+        web_cells = self._cells(self.web)
         pdf_cells = self._cells(self.report)
         result = {}
-        for name in dashboard_cells.keys() & pdf_cells.keys():
-            dash_cell, dash_value = dashboard_cells[name]
+        for name in web_cells.keys() & pdf_cells.keys():
+            web_cell, web_value = web_cells[name]
             pdf_cell, pdf_value = pdf_cells[name]
             result[name] = {
-                "status": "matched" if dash_value == pdf_value else "disputed",
-                "dashboard": self._public_cell(self.dashboard, dash_cell, dash_value),
+                "status": "matched" if web_value == pdf_value else "disputed",
+                self.web_kind: self._public_cell(self.web, web_cell, web_value),
                 "report": self._public_cell(self.report, pdf_cell, pdf_value),
             }
         return result
@@ -244,26 +246,26 @@ def capture_pdf(client, response, fiscal_year, cells):
     receipt = response_receipt(response, getattr(client, "receipt_store", None), source_kind="pdf")
     receipt = copy_receipt(receipt, parser_version="kra-annual-print-layout-v1")
     return seal_receipt(receipt, [
-        {"identity": cell_identity(fiscal_year, name), **cell, "transformation": _print_transform(cell)}
+        {"identity": cell_identity(fiscal_year, name), **cell, "transformation": print_transform(cell)}
         for name, cell in cells.items()
     ])
 
 
-def _print_transform(cell):
+def print_transform(cell):
     return {
         "operation": "multiply", "factor": "1000" if cell["raw_unit"] == "trillion_KES" else "1",
         "rounding": 2, "rounding_mode": "ROUND_HALF_UP",
     }
 
 
-def print_evidence(record, cell, receipt):
+def print_evidence(record, cell, receipt, *, reconciliation="Checked KRA dashboard and annual PDF agree on this cell."):
     return [{
         "identity": cell_identity(record.fiscal_year, record.revenue_type),
         "version": 1, "source_kind": "pdf", "locator": cell["locator"],
         "raw_value": cell["raw_value"], "raw_unit": cell["raw_unit"],
         "value": str(record.amount_billion_kes), "unit": "billion_KES",
-        "transformation": _print_transform(cell),
+        "transformation": print_transform(cell),
         "_response_receipt": receipt, "receipt": {"digest": receipt["digest"]},
         "checks": dict.fromkeys(("identity", "value", "transport", "bytes", "locator"), True),
-        "reconciliation": {"status": "matched", "reason": "Checked KRA dashboard and annual PDF agree on this cell."},
+        "reconciliation": {"status": "matched", "reason": reconciliation},
     }]

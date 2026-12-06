@@ -125,15 +125,18 @@ export default function RevenueSourceSheet({ latest, releases, label, basis, exa
                     {source && <p>{publication ? t('budget.revenue.published_on').replace('{value}', () => publication.slice(0, 10))
                       : t('budget.revenue.publication_unavailable')}</p>}
                     {reconciliation && <p>{reconciliation}</p>}
-                    {annual && annual.status !== 'matched' && <>
-                      <p>{t(annual.status === 'disputed' ? 'budget.revenue.annual_disputed'
+                    {annual && (annual.press || annual.status !== 'matched') && <>
+                      {annual.status !== 'matched' && <p>{t(annual.status === 'disputed' ? 'budget.revenue.annual_disputed'
                         : annual.status === 'unproven_revision' ? 'budget.revenue.annual_revision'
-                          : 'budget.revenue.annual_incomplete')}</p>
-                      {([['dashboard', annual.dashboard], ['report', annual.report]] as const).map(([kind, cell]) => {
+                          : 'budget.revenue.annual_incomplete')}</p>}
+                      {([['dashboard', annual.dashboard], ['press', annual.press], ['report', annual.report]] as const).map(([kind, cell]) => {
                         if (!cell) return null;
                         const href = annualCellUrl(cell);
-                        const description = t(kind === 'dashboard' ? 'budget.revenue.dashboard_cell' : 'budget.revenue.report_cell')
-                          .replace('{value}', () => cell.amount_billion_kes);
+                        const message = kind === 'dashboard' ? 'budget.revenue.dashboard_cell'
+                          : kind === 'press' ? 'budget.revenue.press_cell'
+                            : annual.press ? 'budget.revenue.infographic_cell' : 'budget.revenue.report_cell';
+                        const description = t(message).replace('{value}', () => cell.amount_billion_kes)
+                          .replace('{date}', () => cell.locator.publication_date ?? '—');
                         return href ? <a key={kind} className={sourceLinkClass} href={href}>{description}</a>
                           : <p key={kind}>{description}</p>;
                       })}

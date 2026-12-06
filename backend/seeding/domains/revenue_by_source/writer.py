@@ -342,11 +342,11 @@ def _observed_value(source, prior):
         return prior
 
 
-def _matches_cell(record, cell):
+def _matches_cell(record, cell, web_kind):
     return (
         cell and cell["status"] == "matched" and record.amount_billion_kes is not None
         and record.category == ("total" if record.revenue_type in ANNUAL_TOTALS else "tax")
-        and Decimal(cell["dashboard"]["amount_billion_kes"]).quantize(
+        and Decimal(cell[web_kind]["amount_billion_kes"]).quantize(
             Decimal(".01"), rounding=ROUND_HALF_UP,
         ) == record.amount_billion_kes
     )
@@ -362,9 +362,26 @@ def _unavailable_annual(record, meta, comparison):
                    performance_pct=None, yoy_growth_pct=None, metadata=meta)
 
 
+def _same_legacy_press_cell(prior, old, record, value):
+    """Upgrade a known prior display rounding to its actual issued precision."""
+    source = old.meta.get("source") or {}
+    return (
+        prior.document_url == record.source_url and prior.release_version in (None, "press_release")
+        and isinstance(source, dict) and not source.get("sha256")
+        and not old.meta.get("source_evidence") and not old.meta.get("annual_publication")
+        and _observed_value(source, value) == value
+        and prior.measure_label in (record.revenue_type, _measure_label(record.revenue_type, record.metadata))
+        and prior.amount in (
+            value.quantize(Decimal(".1"), rounding=ROUND_HALF_UP),
+            value.quantize(Decimal(".01"), rounding=ROUND_HALF_UP),
+        )
+    )
+
+
 def _publish_annual(session, records, settings, context, stats):
     artifacts = records[0].metadata["_annual_artifacts"]
     if (not isinstance(artifacts, AnnualArtifacts) or not official_url(artifacts.source_url, "revenue_by_source")
+            or artifacts.web_kind not in ("dashboard", "press")
             or len({_record_key(record) for record in records}) != len(records)
             or any(record.metadata["_annual_artifacts"] is not artifacts
                    or record.source_url != artifacts.source_url or record.fiscal_year != artifacts.fiscal_year
@@ -372,9 +389,19 @@ def _publish_annual(session, records, settings, context, stats):
                    or record.publisher not in (None, _DEFAULT_PUBLISHER) for record in records)):
         stats.errors.append("KRA annual publication candidate has an invalid release identity")
         return stats
-    if not retained(artifacts.dashboard):
-        stats.errors.append("KRA annual candidate dashboard was not retained")
+    if not retained(artifacts.web):
+        stats.errors.append("KRA annual candidate web edition was not retained")
         return stats
+    web_kind = artifacts.web_kind
+    historical = web_kind == "press"
+    if historical:
+        from . import historical_annual
+
+        try:
+            historical_annual.validate_artifacts(artifacts)
+        except (ValueError, OSError):
+            stats.errors.append("KRA historical annual publisher artifacts could not be verified")
+            return stats
     cells = artifacts.comparisons()
     country_id = _resolve_country_id(session)
     if country_id is None:
@@ -393,11 +420,27 @@ def _publish_annual(session, records, settings, context, stats):
     accepted = _accepted_kra_heads(session, {(artifacts.fiscal_year, name) for name in NAMES},
                                    include_pending_financial_admission=True)
     payload = {r.revenue_type: r for r in records}
-    complete = all(name in payload and _matches_cell(payload[name], cells.get(name)) for name in NAMES)
+    complete = all(name in payload and _matches_cell(payload[name], cells.get(name), web_kind) for name in NAMES)
+    if historical and not complete:
+        stats.errors.append("KRA historical annual candidate must match all eight reviewed cells")
+        return stats
     retained_rows, proposed = [], []
     with session.begin_nested() as receipt_stage:
         source = _ensure_source_document(session, country_id, settings, records[0])
-        dashboard_id = _annual_receipt(session, source, artifacts.dashboard, "kra-annual-dashboard-comparison-v1")
+        press = None
+        if historical:
+            try:
+                press = historical_annual.previous_receipt(
+                    session, source.id, artifacts.web, extractor=historical_annual.PRESS_EXTRACTOR,
+                )
+            except (TypeError, KeyError, ValueError, OSError):
+                receipt_stage.rollback()
+                stats.errors.append("Previously retained KRA historical press receipt could not be verified")
+                return stats
+        web_id, web_digest = press if press else (
+            _annual_receipt(session, source, artifacts.web, f"kra-annual-{web_kind}-comparison-v1"),
+            artifacts.web["digest"],
+        )
         report_id = None
         report_url = None
         if retained(artifacts.report):
@@ -405,8 +448,20 @@ def _publish_annual(session, records, settings, context, stats):
             report_source = _ensure_source_document(session, country_id, settings, replace(
                 records[0], source_url=report_url, source_title=f"KRA Annual Revenue Performance {artifacts.fiscal_year}",
             ))
-            report_id = _annual_receipt(session, report_source, artifacts.report, "kra-annual-report-comparison-v1")
-        if dashboard_id is None or retained(artifacts.report) and report_id is None:
+            prior_report = None
+            if historical:
+                try:
+                    prior_report = historical_annual.previous_receipt(
+                        session, report_source.id, artifacts.report, extractor=historical_annual.REPORT_EXTRACTOR,
+                    )
+                except (TypeError, KeyError, ValueError, OSError):
+                    receipt_stage.rollback()
+                    stats.errors.append("Previously retained KRA historical infographic receipt could not be verified")
+                    return stats
+            report_id = prior_report[0] if prior_report else _annual_receipt(
+                session, report_source, artifacts.report, "kra-annual-report-comparison-v1",
+            )
+        if web_id is None or retained(artifacts.report) and report_id is None:
             receipt_stage.rollback()
             stats.errors.append("KRA annual publication candidate failed retained-byte readback")
             return stats
@@ -424,18 +479,19 @@ def _publish_annual(session, records, settings, context, stats):
             prior = accepted.get(_record_key(record))
             old = existing.get(name)
             cell = cells.get(name)
-            value = Decimal(cell["dashboard"]["amount_billion_kes"]) if cell else None
-            comparable = _matches_cell(record, cell)
+            value = Decimal(cell[web_kind]["amount_billion_kes"]) if cell else None
+            comparable = _matches_cell(record, cell, web_kind)
             status = "matched" if comparable else "disputed" if cell and cell["status"] == "disputed" else "unavailable"
             old_source = old.meta.get("source") if prior else None
-            changes_prior = prior and comparable and (
+            legacy_precision = historical and prior and comparable and _same_legacy_press_cell(prior, old, record, value)
+            changes_prior = prior and comparable and not legacy_precision and (
                 prior.document_url not in (record.source_url, report_url)
                 or _observed_value(old_source, prior.amount) != value
                 or (prior.release_version == "annual_pdf" and old_source.get("sha256") != cell["report"]["sha256"])
             )
             changes_identity = prior and (
                 prior.identity.dimensions["category"] != record.category
-                or prior.measure_label != _measure_label(record.revenue_type, meta)
+                or not legacy_precision and prior.measure_label != _measure_label(record.revenue_type, meta)
             )
             correction = changes_prior and artifacts.supersedes(old_source, name)
             if correction:
@@ -448,9 +504,11 @@ def _publish_annual(session, records, settings, context, stats):
             if not accepted and not complete and status == "matched":
                 status = "edition_incomplete"
             comparison = {
-                **(cell or {}), "status": status, "dashboard_extraction_id": dashboard_id,
+                **(cell or {}), "status": status, f"{web_kind}_extraction_id": web_id,
                 "report_extraction_id": report_id,
             }
+            if historical and cell:
+                comparison["press"] = {**cell["press"], "sha256": web_digest}
             if correction:
                 comparison["supersession"] = {"url": artifacts.correction.authority_url,
                                              "sha256": artifacts.correction.authority_digest,
@@ -473,17 +531,25 @@ def _publish_annual(session, records, settings, context, stats):
             if status == "matched":
                 meta.pop("absent_reason", None)
                 report = cell["report"]
+                reconciliation = (
+                    "KRA’s dated press release and annual infographic agree on this collection."
+                    if historical else "This PDF cell matches KRA's dashboard for the same measure and period."
+                )
                 meta.update(
-                    source_evidence=print_evidence(record, report, artifacts.report),
+                    source_evidence=print_evidence(record, report, artifacts.report, reconciliation=reconciliation),
                     source={
                         **meta["source"], "url": report_url, "version": "annual_pdf",
                         "data_url": f"{report_url}#page={report['locator']['page']}",
                         "publisher_release_url": record.source_url, "sha256": report["sha256"],
-                        "reconciliation": "This PDF cell matches KRA's dashboard for the same measure and period.",
+                        "reconciliation": reconciliation,
                     },
                 )
                 meta.pop("_native_report_authority", None)
-                proposed.append(replace(record, source_url=report_url, metadata=meta))
+                proposed.append(replace(
+                    record, source_url=report_url, metadata=meta,
+                    source_title=(f"KRA Annual Revenue Performance {artifacts.fiscal_year}" if historical
+                                  else record.source_title),
+                ))
             else:
                 stats.withheld_replacements.append({
                     "fiscal_year": record.fiscal_year, "revenue_type": record.revenue_type,

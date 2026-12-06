@@ -4,7 +4,7 @@ import { evidenceUrl, type Qualifications } from '@/lib/evidence/qualification';
 export interface AnnualCell {
   url: string;
   sha256: string;
-  locator: { page?: number; cell: string };
+  locator: { page?: number; cell: string; publication_date?: string };
   amount_billion_kes: string;
 }
 
@@ -23,6 +23,7 @@ export interface RevSource {
   annual_publication?: {
     status: 'matched' | 'disputed' | 'unavailable' | 'edition_incomplete' | 'unproven_revision';
     dashboard?: AnnualCell;
+    press?: AnnualCell;
     report?: AnnualCell;
   } | null;
   source?: {

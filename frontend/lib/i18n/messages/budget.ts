@@ -132,6 +132,8 @@ export const budgetMessages = {
   'budget.revenue.annual_incomplete': { en: 'The annual observation is still being checked.', sw: 'Takwimu hizi za mwaka bado zinahakikiwa.', plain: 'We are still checking this figure.' },
   'budget.revenue.dashboard_cell': { en: 'KRA dashboard · KES {value} billion', sw: 'Dashibodi ya KRA · KES bilioni {value}', plain: 'KRA dashboard · KES {value} billion' },
   'budget.revenue.report_cell': { en: 'KRA annual report · KES {value} billion', sw: 'Ripoti ya mwaka ya KRA · KES bilioni {value}', plain: 'KRA annual report · KES {value} billion' },
+  'budget.revenue.press_cell': { en: 'KRA press release ({date}) · KES {value} billion', sw: 'Taarifa ya KRA kwa vyombo vya habari ({date}) · KES bilioni {value}', plain: 'KRA press release ({date}) · KES {value} billion' },
+  'budget.revenue.infographic_cell': { en: 'KRA annual infographic · KES {value} billion', sw: 'Infografiki ya mwaka ya KRA · KES bilioni {value}', plain: 'KRA annual infographic · KES {value} billion' },
   'budget.revenue.period': { en: "Collections, {year}.", sw: "Makusanyo, {year}.", plain: "Collections for {year}." },
   'budget.revenue.kra_period': { en: "KRA collections, {year}.", sw: "Makusanyo ya KRA, {year}.", plain: "KRA collections for {year}." },
   'budget.revenue.largest': {

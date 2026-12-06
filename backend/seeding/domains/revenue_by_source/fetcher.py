@@ -114,7 +114,21 @@ def fetch_revenue_payload(
     2. Load row templates and overlay observed KRA collections.
     3. Return only this run's observations and explicit withdrawals.
     """
-    from ...freshness import mark_live, mark_partial
+    from ...freshness import mark_live, mark_partial, mark_refused, record_publisher_edition
+    from . import historical_annual
+
+    if settings.kra_revenue_url == historical_annual.PRESS_URL:
+        try:
+            reviewed = historical_annual.fetch_reviewed_annual(client)
+        except (ValueError, OSError, httpx.HTTPError) as exc:
+            logger.warning("Reviewed KRA historical edition withheld (%s)", type(exc).__name__)
+            mark_refused("revenue_by_source", reason="kra_historical_edition_unverified")
+            raise ValueError("KRA FY 2023/24 historical publisher evidence could not be verified") from exc
+        first = reviewed[0]
+        record_publisher_edition("revenue_by_source", dataset="kra_annual_revenue_performance",
+                                 edition=first["fiscal_year"], url=historical_annual.PRESS_URL)
+        mark_live("revenue_by_source", detail="Exact FY 2023/24 KRA press and infographic receipts agree.")
+        return reviewed
 
     live_records: List[Dict[str, Any]] = []
 

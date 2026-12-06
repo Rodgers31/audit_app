@@ -101,3 +101,23 @@ it('retains the accepted year and links both issuer figures for a disputed new e
   expect(pending.getByRole('link', { name: /598\.807 billion/ })).toHaveAttribute('href', report.url);
   expect(pending.getByRole('link', { name: /598\.803 billion/ })).toHaveAttribute('href', `${pdf}#page=13`);
 });
+
+it('shows both matched historical receipts with the issuer’s original precision', () => {
+  const pressUrl = 'https://www.kra.go.ke/news-center/press-release/2122-kra-records-11-1-growth-in-revenue-collection';
+  const printUrl = 'https://www.kra.go.ke/images/publications/ANNUAL-REVENUE-PERFORMANCE-FY-2023-2024.-080724.pdf';
+  render(<RevenueMix revenueBySource={[{
+    fiscal_year: 'FY 2023/24', sources: [{
+      ...heads[0], amount: 543.19, source: { url: printUrl, version: 'annual_pdf' },
+      annual_publication: {
+        status: 'matched',
+        press: { url: pressUrl, sha256: 'a'.repeat(64), locator: { cell: 'PAYE', publication_date: '2024-07-08' }, amount_billion_kes: '543.186' },
+        report: { url: printUrl, sha256: 'b'.repeat(64), locator: { cell: 'PAYE', page: 1 }, amount_billion_kes: '543.186' },
+      },
+    }],
+  }]} />);
+  revenueDetails();
+  const paye = publishedObservation('PAYE', 'FY 2023/24');
+  expect(paye.getByRole('link', { name: 'KRA press release (2024-07-08) · KES 543.186 billion' })).toHaveAttribute('href', pressUrl);
+  expect(paye.getByRole('link', { name: 'KRA annual infographic · KES 543.186 billion' })).toHaveAttribute('href', `${printUrl}#page=1`);
+  expect(paye.queryByText(/KRA dashboard/)).not.toBeInTheDocument();
+});
