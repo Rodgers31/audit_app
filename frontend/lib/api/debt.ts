@@ -1,8 +1,9 @@
 /**
  * Debt API service
  */
-import type { Qualifications } from '@/lib/evidence/qualification';
+import { evidenceUrl, type Qualifications } from '@/lib/evidence/qualification';
 import { readDebtHeadline } from '@/lib/debt/headline';
+import { normalizeCountyName } from '@/lib/counties/regions';
 import { apiClient } from './axios';
 import { apiGet } from './request';
 import { COUNTIES_ENDPOINTS, DEBT_ENDPOINTS, buildUrlWithParams } from './endpoints';
@@ -419,8 +420,45 @@ export const getPendingBillsSummary = async (signal?: AbortSignal): Promise<Pend
   return response.data;
 };
 
+export interface CountyTreasuryPendingBillsHistory {
+  county_code: '029';
+  as_at: string;
+  currency: 'KES';
+  measure: 'outstanding_trade_payables';
+  basis: 'county_treasury_self_report';
+  total_pending: number;
+  executive_pending: number;
+  assembly_pending: number;
+  assembly_basis: 'explicit_nil_in_narrative';
+  component_difference_kes: number;
+  aging_buckets: null;
+  aging_absent_reason: 'published_aging_repeats_opening_stock';
+  source: DebtHeadlineSource & { table: string; sha256: string };
+}
+
+const nandiHistoricalReport = 'https://nandi.go.ke/wp-content/uploads/Q2%20COUNTY%20BUDGET%20IMPLEMENTATION%20REVIEW%20REPORT%20FY%202025-2026.pdf';
+
+function validCountyTreasuryHistory(value: CountyTreasuryPendingBillsHistory, county?: string, asAt?: string): boolean {
+  const source = value?.source;
+  const url = evidenceUrl(source?.url);
+  return asAt === '2025-12-31' && value?.as_at === asAt && value.county_code === '029'
+    && typeof county === 'string' && normalizeCountyName(county) === 'nandi'
+    && value.currency === 'KES' && value.measure === 'outstanding_trade_payables'
+    && value.basis === 'county_treasury_self_report' && Number.isSafeInteger(value.total_pending)
+    && value.total_pending >= 0 && value.executive_pending === value.total_pending
+    && value.assembly_pending === 0 && value.assembly_basis === 'explicit_nil_in_narrative'
+    && Number.isSafeInteger(value.component_difference_kes) && value.aging_buckets === null
+    && value.aging_absent_reason === 'published_aging_repeats_opening_stock'
+    && url === nandiHistoricalReport && source.publisher === 'Nandi County Treasury'
+    && source.title === 'Quarter Two Nandi County Budget Implementation Review Report, FY 2025/26'
+    && source.table === 'Table 1.2' && source.page === 7
+    && source.sha256 === '4a392367aab6fe629fba716c733ac2dde0942efc98d05145c98e6cb1a3d8e3b0';
+}
+
 // County-level pending bills breakdown
 export interface CountyPendingBillsResponse {
+  county?: string;
+  county_treasury_observation?: CountyTreasuryPendingBillsHistory;
   pending_bills_as_at?: string | null;
   pending_bills_source?: { publisher?: string; title?: string; url?: string } | null;
   pending_bills_notes?: Array<{ code: string } & Record<string, unknown>>;
@@ -456,6 +494,7 @@ export const getCountyPendingBills = async (countyId: string, signal?: AbortSign
         return note.code === 'chapter_table_differs' && !(typeof note.chapter_total === 'string' &&
           /^\d+(?:\.\d+)?$/.test(note.chapter_total) && note.chapter_total === note.chapter_total.trim() && Number.isFinite(Number(note.chapter_total)));
       })) ||
+      value.county_treasury_observation !== undefined && !validCountyTreasuryHistory(value.county_treasury_observation, value.county, asAt) ||
       asAt && (value.selection?.as_at !== asAt || value.total_pending !== null && value.pending_bills_as_at !== asAt)) {
     throw new Error('Pending bills response does not match the requested county and reporting date.');
   }

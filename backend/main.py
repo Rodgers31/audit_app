@@ -11689,6 +11689,8 @@ async def get_pending_bills_by_county(county_id: str, db: Session = Depends(get_
         # figure for.
         reporting_date = as_at.isoformat() if as_at else county_pending_reporting_date(db)
         selection = select_county_pending_bills(pending_loans, as_at=reporting_date)
+        from services.nandi_pending_bills_history import county_treasury_observation
+        county_treasury = county_treasury_observation(db, entity, as_at)
         pending_observations = pending_loans
         pending_loans = selection["rows"]
         total = selection["amount"]
@@ -11725,6 +11727,7 @@ async def get_pending_bills_by_county(county_id: str, db: Session = Depends(get_
                 pending_observations, total, reporting_date=reporting_date
             ),
             "selection": {k: v for k, v in selection.items() if k != "rows"},
+            **({"county_treasury_observation": county_treasury} if county_treasury is not None else {}),
             "breakdown_by_type": by_type,
             "breakdown_by_type_absent_reason": (
                 "loans_table_carries_no_bill_type"
