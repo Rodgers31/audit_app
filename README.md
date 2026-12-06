@@ -380,7 +380,10 @@ docker-compose up -d
 
 ## License
 
-MIT License - see LICENSE file for details
+AuditGava’s original software is available under the [MIT License](LICENSE).
+Its original explanatory text and charts are available under [CC BY 4.0](LICENSE-CONTENT).
+When reusing them, credit AuditGava, link to the page and licence, and indicate changes.
+Government publications and other third-party material retain their own terms.
 
 ## Support
 

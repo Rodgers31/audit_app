@@ -457,12 +457,8 @@ def test_api_serves_the_split_with_its_total(db_session, seed_country):
     )
     # Stand in for the budget books step, which sets the enacted budget.
     row = next(r for r in payload["fiscal_years"] if r["fiscal_year"] == "FY 2026/27")
-    from fiscal_evidence import SYNTHETIC_SHA
-    row["fiscal_framework"]["source"]["sha256"] = SYNTHETIC_SHA
-    for proof in row["fiscal_measure_contract"]["measures"].values():
-        proof["source"]["sha256"] = SYNTHETIC_SHA
-    from fiscal_evidence import bind_framework
-    bind_framework(row["fiscal_framework"])
+    # The retained publisher extraction supplies the reviewed digest and
+    # exact Approved column. A synthetic digest is now a conflicting edition.
     row.update(
         appropriated_budget=5485.7,
         budget_basis="cob_gross",

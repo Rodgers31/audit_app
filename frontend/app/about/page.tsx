@@ -97,6 +97,7 @@ export default function AboutPage() {
             <ul className='flex flex-wrap gap-x-5'>
               <li><Link href='/privacy' className={LINK}>{copy('privacy')}</Link></li>
               <li><Link href='/terms' className={LINK}>{copy('terms')}</Link></li>
+              <li><Link href='/terms#intellectual-property' className={LINK}>{copy('reuse')}</Link></li>
             </ul>
           </nav>
         </div>

@@ -69,6 +69,7 @@ export const ABOUT_MESSAGES = {
     sw: 'Gava ni neno la mtaani nchini Kenya linalomaanisha serikali.',
     plain: 'In Kenya, people use “Gava” as an informal word for government.',
   },
+  reuse: { en: 'Code (MIT) and original text and charts (CC BY 4.0)', sw: 'Msimbo (MIT), maandishi na chati zetu (CC BY 4.0)', plain: 'Our code (MIT) and our text and charts (CC BY 4.0)' },
   policies: { en: 'About policies', sw: 'Sera za AuditGava', plain: 'Privacy and terms' },
   privacy: { en: 'Privacy policy', sw: 'Sera ya faragha', plain: 'Privacy policy' },
   terms: { en: 'Terms of use', sw: 'Masharti ya matumizi', plain: 'Terms of use' },

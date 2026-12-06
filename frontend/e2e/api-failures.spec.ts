@@ -29,7 +29,7 @@ for (const path of ['/counties', '/counties/001', '/sources', '/accountability/u
       failed = false;
       await unavailable.getByRole('button', { name: 'Try again' }).click();
       await expect(page.getByRole('button', { name: /^Allocated KES/ })).toContainText('KES 10.00B');
-      await expect(page.getByText(/Reported procurement commitments KES/).first()).toBeVisible();
+      await expect(page.getByText('Procurement commitments withheld', { exact: true })).toBeVisible();
       await expect(unavailable).toHaveCount(0);
       expect(calls).toBe(2);
     } else {

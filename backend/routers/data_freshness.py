@@ -31,7 +31,8 @@ from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
-from sqlalchemy import func
+from sqlalchemy import func, literal
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
 from cache.redis_cache import cached
@@ -51,6 +52,7 @@ try:
         Audit,
         BudgetLine,
         DebtTimeline,
+        Extraction,
         FiscalPeriod,
         GDPData,
         Loan,
@@ -330,6 +332,24 @@ def _accepted_document_ids(db: Session, domain: str):
     return ids
 
 
+def _publication_date_documents(db: Session):
+    metadata = SourceDocument.meta
+    # A present null claim is invalid. It cannot inherit the legacy bare-date
+    # behavior that applies when the publisher receipt key is absent.
+    if db.get_bind().dialect.name == "sqlite":
+        proof_declared = func.json_type(metadata, "$.publication_date_evidence").is_not(None)
+    else:
+        proof_declared = metadata.has_key("publication_date_evidence")
+    return db.query(
+        SourceDocument.id,
+        SourceDocument.url,
+        metadata["publication_date"].label("publication_date"),
+        metadata["publication_date_evidence"].label("publication_date_evidence"),
+        metadata["sha256"].label("document_checksum"),
+        proof_declared.label("proof_declared"),
+    )
+
+
 def _source_publication_date(
     db: Session, publisher_pattern: str, domain: str
 ) -> Optional[date]:
@@ -337,13 +357,16 @@ def _source_publication_date(
     ids = _accepted_document_ids(db, domain)
     if not ids:
         return None
-    publication_dates = (
-        db.query(SourceDocument.meta["publication_date"])
-        .filter(_publisher_criterion(publisher_pattern), SourceDocument.id.in_(ids))
+    documents = (
+        _publication_date_documents(db)
+        .filter(
+            _publisher_criterion(publisher_pattern),
+            SourceDocument.id.in_(ids),
+            publisher_inventory_criterion(),
+        )
         .all()
     )
-    dates = [day for (raw,) in publication_dates if (day := _publication_day(raw))]
-    return max(dates, default=None)
+    return max(_document_publication_days(db, documents).values(), default=None)
 
 
 def _publication_day(raw: object) -> Optional[date]:
@@ -365,6 +388,75 @@ def _publication_day(raw: object) -> Optional[date]:
     except (ValueError, OverflowError):
         return None
     return published_at.date() if published_utc <= datetime.now(timezone.utc) else None
+
+
+def _document_publication_days(db: Session, documents) -> dict[int, date]:
+    days, pending = {}, []
+    for doc in documents:
+        day = _publication_day(doc.publication_date)
+        if day is None:
+            continue
+        if not doc.proof_declared:
+            # Preserve the legacy asserted-date contract for existing sources.
+            days[doc.id] = day
+            continue
+        proof = doc.publication_date_evidence
+        if (
+            type(proof) is not dict or type(proof.get("extraction_id")) is not int
+            or type(proof.get("version")) is not int or proof["version"] != 1
+            or proof.get("publication_date") != day.isoformat()
+            or not isinstance(proof.get("digest"), str) or not re.fullmatch("[0-9a-f]{64}", proof["digest"])
+            or proof["digest"] != doc.document_checksum or proof.get("request_url") != doc.url
+            or not isinstance(proof.get("locator"), dict) or not safe_source_url(doc.url)
+        ):
+            continue
+        pending.append((doc, day, proof))
+    if not pending:
+        return days
+    extractions = {
+        item.id: item for item in db.query(
+            Extraction.id,
+            Extraction.source_document_id,
+            Extraction.page_number,
+            Extraction.extractor,
+            Extraction.extracted_json["response_receipt"].label("publication_receipt"),
+        ).filter(Extraction.id.in_({proof["extraction_id"] for _, _, proof in pending}))
+    }
+    for doc, day, proof in pending:
+        if _matches_publication_receipt(doc, day, proof, extractions.get(proof["extraction_id"])):
+            days[doc.id] = day
+    return days
+
+
+def _matches_publication_receipt(doc, day, proof, extraction) -> bool:
+    url = urlsplit(doc.url)
+    page = proof["locator"].get("page")
+    if (
+        url.scheme != "https" or url.hostname not in ("cob.go.ke", "www.cob.go.ke")
+        or url.port not in (None, 443)
+        or type(page) is not int or page not in (1, 2, 3)
+        or not proof["locator"].get("text_span")
+        or extraction is None or extraction.source_document_id != doc.id or extraction.page_number != page
+        or extraction.extractor != "cob-publication-date-v1"
+    ):
+        return False
+    receipt = extraction.publication_receipt
+    if not isinstance(receipt, dict):
+        return False
+    byte_check = receipt.get("byte_check")
+    acquired_day = _publication_day(receipt.get("acquired_at"))
+    observation = {key: value for key, value in proof.items() if key != "extraction_id"}
+    return (
+        receipt.get("parser_version") == extraction.extractor
+        and receipt.get("source_kind") == "pdf"
+        and type(receipt.get("status")) is int and receipt["status"] == 200
+        and str(receipt.get("content_type", "")).split(";")[0].strip().lower() == "application/pdf"
+        and receipt.get("request_url") == receipt.get("response_url") == doc.url
+        and receipt.get("digest") == proof["digest"] and receipt.get("observations") == [observation]
+        and isinstance(byte_check, dict) and byte_check.get("status") == "matched"
+        and byte_check.get("sha256") == proof["digest"] and bool(receipt.get("storage_key"))
+        and acquired_day is not None and day <= acquired_day
+    )
 
 
 def _latest_accepted_edition(
@@ -393,12 +485,18 @@ def _latest_accepted_edition(
         if domain == "audit"
         else model.publishable.is_(True)
     )
+    fallback_key = "national_debt_title_is_display_fallback"
+    metadata = SourceDocument.meta
+    if db.get_bind().dialect.name == "sqlite":
+        # SQLite projects a JSON boolean as 1 or 0. Check its JSON type
+        # to distinguish true from the number 1 or the string "true".
+        display_fallback = func.json_type(metadata, f"$.{fallback_key}") == "true"
+    else:
+        display_fallback = metadata[fallback_key] == literal(True, type_=JSONB)
     documents = (
-        db.query(
-            SourceDocument.id,
+        _publication_date_documents(db).add_columns(
             SourceDocument.title,
-            SourceDocument.url,
-            SourceDocument.meta,
+            display_fallback.label("display_fallback"),
         )
         .filter(
             SourceDocument.id.in_(linked.filter(accepted).statement),
@@ -411,14 +509,8 @@ def _latest_accepted_edition(
         return None
     if len(documents) > 1:
         # A newer check or newer registration cannot break an edition tie.
-        days = [
-            (
-                _publication_day(doc.meta.get("publication_date"))
-                if isinstance(doc.meta, dict)
-                else None
-            )
-            for doc in documents
-        ]
+        publication_days = _document_publication_days(db, documents)
+        days = [publication_days.get(doc.id) for doc in documents]
         if None in days:
             return None
         newest = max(days)
@@ -428,10 +520,9 @@ def _latest_accepted_edition(
     else:
         doc = documents[0]
 
-    meta = doc.meta if isinstance(doc.meta, dict) else {}
     if (
         not doc.title.strip()
-        or meta.get("national_debt_title_is_display_fallback") is True
+        or doc.display_fallback is True
         or not safe_source_url(doc.url)
     ):
         return None

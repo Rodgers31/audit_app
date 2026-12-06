@@ -119,6 +119,12 @@ export const budgetMessages = {
   'budget.flow.missing_uses': { en: 'A complete uses breakdown is withheld until the reported figures reconcile.', sw: 'Mchanganuo kamili wa matumizi hautolewi hadi takwimu zilizoripotiwa zilingane.', plain: 'The full spending breakdown is unavailable until the figures add up.' },
   'budget.flow.partial': { en: 'The available breakdown below comes from one column of Treasury’s fiscal framework for the same year.', sw: 'Mchanganuo unaopatikana hapa umetolewa kwenye safu moja ya mfumo wa fedha wa Hazina kwa mwaka huo huo.', plain: 'The breakdown shown comes from the Treasury’s budget figures for the same year.' },
   'budget.flow.complete': { en: 'Both breakdowns use Treasury’s fiscal framework for this year, with KES {total} of spending and net lending.', sw: 'Chati zote mbili zinatumia mfumo wa fedha wa Hazina wa mwaka huu, wenye matumizi na mikopo halisi ya KES {total}.', plain: 'Both breakdowns use the Treasury’s KES {total} spending and net lending total for this year.' },
+  'budget.plans.title': { en: 'Treasury budget editions', sw: 'Matoleo ya bajeti ya Hazina', plain: 'Treasury budget editions' },
+  'budget.plans.original_approved': { en: 'Original approved gross budget', sw: 'Jumla ya bajeti ya awali iliyoidhinishwa', plain: 'Original approved gross budget' },
+  'budget.plans.supplementary_i': { en: 'Supplementary I gross budget', sw: 'Jumla ya Bajeti ya Ziada I', plain: 'Gross budget after the first supplement' },
+  'budget.plans.framework_budget': { en: 'Fiscal framework plan for expenditure and net lending', sw: 'Mpango wa mfumo wa fedha wa matumizi na mikopo halisi', plain: 'Treasury plan for spending and net lending' },
+  'budget.plans.page': { en: 'Treasury PDF, page {page}', sw: 'PDF ya Hazina, ukurasa wa {page}', plain: 'Treasury PDF, page {page}' },
+  'budget.plans.cfs': { en: 'Consolidated Fund Services, page {page}', sw: 'Huduma za Mfuko Mkuu, ukurasa wa {page}', plain: 'Consolidated Fund Services, page {page}' },
   'budget.flow.debt_source': { en: 'Treasury APDMR · {year}', sw: 'Ripoti ya deni ya Hazina · {year}', plain: 'Treasury debt report · {year}' },
   'budget.flow.debt_ratio': {
     en: 'of every KES 100 of ordinary revenue services the debt (interest + principal)',
