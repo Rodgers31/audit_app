@@ -45,12 +45,25 @@ it('keeps commitment out of the spent bar and names selected and aggregate findi
   const openAudit = jest.fn();
   render(<FollowTheMoney data={flow(10e9, 6e9)} findingsCount={196} onOpenAudit={openAudit} />);
   expect(screen.getByText(/spent 60% of its allocation in FY2025\/26 9M/)).toBeVisible();
-  expect(screen.getByText(/Reported procurement commitments KES 8.00B. Accounting scope is unconfirmed./)).toBeVisible();
+  expect(screen.getByText('Procurement commitments withheld')).toBeVisible();
+  expect(screen.queryByText(/KES 8.00B|KES 8,000,000,000/)).toBeNull();
   expect(screen.getAllByText('No audit findings are recorded for FY2025/26 9M in this dataset.')[0]).toBeVisible();
   expect(screen.getByText(/Audit tab lists 196 findings across its recorded periods/)).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'See Audit' }));
   expect(openAudit).toHaveBeenCalledTimes(1);
   expect(screen.queryByText(/No audit covers|2021–2025/)).toBeNull();
+});
+
+it.each([
+  { committed_amount: 0, expected: 'Withheld' },
+  { committed_amount: null, commitment_status: 'withheld', expected: 'Withheld' },
+  { committed_amount: null, commitment_status: 'unavailable', expected: 'Unavailable' },
+] as const)('uses the commitment status instead of a raw amount in the chart table (%j)', ({ expected, ...commitment }) => {
+  render(<FollowTheMoney data={{ ...flow(10e9, 6e9), ...commitment }} />);
+  fireEvent.click(screen.getByText('Read chart data'));
+  expect(screen.getByRole('row', { name: `Procurement commitments ${expected}` })).toBeVisible();
+  expect(screen.getByRole('row', { name: 'Spent KES 6,000,000,000' })).toBeVisible();
+  expect(screen.getByRole('row', { name: 'Unspent KES 4,000,000,000' })).toBeVisible();
 });
 
 it('shows overspending in words and exact data while preserving keyboard and outside reset', () => {
