@@ -18,6 +18,7 @@
  * Payload: GET /api/v1/debt/national, 2026-09-06 (production, `5ff5fa9`).
  */
 import '@testing-library/jest-dom';
+import { JUNE_2026_DEBT_HEADLINE } from '../../test/fixtures/debtHeadline';
 import { render, screen, within } from '@testing-library/react';
 
 const LIVE_OVERVIEW = {
@@ -48,6 +49,7 @@ let overview: any = LIVE_OVERVIEW;
 let mockTimeline: any = undefined;
 
 jest.mock('@/lib/react-query/useDebt', () => ({
+  useDebtHeadline: () => ({ data: JUNE_2026_DEBT_HEADLINE }),
   useDebtTimeline: () => ({ data: mockTimeline }),
   useNationalDebtOverview: () => ({ data: overview }),
 }));
@@ -72,10 +74,10 @@ beforeEach(() => {
   mockTimeline = undefined;
 });
 
-describe('hero source line — the set the headline was summed over', () => {
+describe('separate Home loan-register evidence', () => {
   it('states 47 rows, the rows behind KES 11.86T', () => {
     render(<SummaryStrip />);
-    expect(screen.getByText(/Sum of 47 loan rows.*No single reporting date/i, { selector: '.audit-panel > p' })).toBeVisible();
+    expect(screen.getByText(/Sum of 47 loan rows.*No single reporting date/i)).toBeInTheDocument();
   });
 
   it('never states the 60 rows in the table', () => {
@@ -85,7 +87,7 @@ describe('hero source line — the set the headline was summed over', () => {
 
   it('says which rows are excluded, so 47-vs-60 is explained rather than merely correct', () => {
     render(<SummaryStrip />);
-    expect(screen.getByText(/pending bills excluded/i, { selector: '.audit-panel > p' })).toBeInTheDocument();
+    expect(screen.getByText(/pending bills excluded/i)).toBeInTheDocument();
   });
 
   it('does not call the loans table "the instrument register"', () => {
@@ -98,12 +100,12 @@ describe('hero source line — the set the headline was summed over', () => {
   });
 });
 
-describe('hero source line — when the count cannot be established', () => {
+describe('loan-register evidence when the count cannot be established', () => {
   it('states no count at all rather than an unverified one', () => {
     // Categories absent: the label must not fall back to `loan_count`.
     overview = { data: { ...LIVE_OVERVIEW.data, categories: undefined } };
     render(<SummaryStrip />);
-    expect(screen.getByText(/Sum of our loans table, excluding pending bills/i, { selector: '.audit-panel > p' })).toBeInTheDocument();
+    expect(screen.getByText(/Sum of our loans table, excluding pending bills/i)).toBeInTheDocument();
     expect(screen.queryByText(/\d+ rows/)).not.toBeInTheDocument();
   });
 
@@ -117,7 +119,7 @@ describe('hero source line — when the count cannot be established', () => {
   it('still renders the headline figure itself', () => {
     overview = { data: { ...LIVE_OVERVIEW.data, categories: undefined } };
     render(<SummaryStrip />);
-    expect(screen.getByText(/11\.86T/)).toBeInTheDocument();
+    expect(screen.getByText('KES 13.10T')).toBeInTheDocument();
   });
 });
 

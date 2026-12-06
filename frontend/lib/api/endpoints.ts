@@ -97,6 +97,7 @@ export const BUDGET_ENDPOINTS = {
 export const DEBT_ENDPOINTS = {
   // National overview
   NATIONAL: '/debt/national',
+  HEADLINE: '/debt/headline',
   // IMF's General-Government Gross Debt — the "broader measure" we
   // display alongside CBK's central-gov figure. Source-of-truth for
   // the shape: backend/main.py `get_debt_broader`.
