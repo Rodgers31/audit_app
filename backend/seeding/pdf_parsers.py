@@ -1968,6 +1968,8 @@ class CoBQuarterlyReportParser:
         if not re.search(r"County Budget Allocation,\s*Expenditure,\s*and Absorption Rate", page_text, re.I):
             raise CountyTableIncomplete("County execution caption is absent from the selected pages")
         self.tables = []
+        # The execution reread's locators must come from the selected tables.
+        self._row_sources = None
         for original in extract_all_tables(self.pdf_path, pages=pages):
             table = flatten_grouped_headers(original)
             if (find_column_index(table.headers, [["budget", "estimates", "total"]]) is not None

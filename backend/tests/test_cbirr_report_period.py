@@ -198,6 +198,26 @@ class TestParserReadsTheCover:
         assert {r["fiscal_year"] for r in records} == {None}
 
 
+def test_execution_reread_rebuilds_locators_from_its_own_pages():
+    headers = ["County", "Budget Estimates (KES Million) Total", "Expenditure (KES Million) Total"]
+    rows = [[county, "10", "5"] for county in KENYAN_COUNTIES]
+    rows.append(["Total", str(10 * len(KENYAN_COUNTIES)), str(5 * len(KENYAN_COUNTIES))])
+    previous = ExtractedTable(41, 0, headers, rows, (0, 0, 0, 0))
+    selected = ExtractedTable(43, 0, headers, rows, (0, 0, 0, 0))
+    parser = CoBQuarterlyReportParser(Path(CACHED_NAME))
+    parser.tables = [previous]
+    assert parser._source_cells(rows[0], {"allocated_amount": 1})["allocated_amount"]["locator"]["page"] == 41
+
+    with patch("seeding.pdf_parsers.extract_text_from_pdf",
+               return_value="County Budget Allocation, Expenditure, and Absorption Rate"), patch(
+        "seeding.pdf_parsers.extract_all_tables", return_value=[selected]
+    ), patch("seeding.pdf_parsers.pdfplumber.open", _fake_pdf(NINE_MONTH_COVER)):
+        exact = parser.execution_totals_on_pages([43])
+
+    assert len(exact) == len(KENYAN_COUNTIES)
+    assert {cell["locator"]["page"] for row in exact for cell in row["_pdf_cells"].values()} == {43}
+
+
 def _settings(tmp_path) -> SeedingSettings:
     settings = SeedingSettings(
         storage_path=tmp_path / "storage",
