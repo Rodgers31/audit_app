@@ -360,6 +360,7 @@ def evaluate_qualification(
             "billion_KES": Decimal(1000000000),
             "billion_kes": Decimal(1000000000),
             "billions_kes": Decimal(1000000000),
+            "trillion_KES": Decimal(1000000000000),
             "percent": Decimal("0.01"),
             "coefficient": Decimal(1),
         }
