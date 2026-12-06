@@ -19,10 +19,8 @@ Caveats
   data cell gets concatenated with newlines. We use
   ``extract_text()`` and parse line-by-line, which produces clean
   per-month rows.
-* The bulletin URL pattern at CBK changes each release. When the
-  configured URL 404s or the parser can't find Table 4.1.4 (CBK
-  occasionally renumbers tables between issues), we degrade silently
-  to fixture and log a warning.
+* The bulletin URL pattern at CBK changes each release. A failed discovery
+  or parse leaves the live writer without the required domestic edition.
 """
 
 from __future__ import annotations
@@ -143,9 +141,8 @@ def fetch_domestic_debt_from_cbk_bulletin(
     """Download the CBK Statistical Bulletin, locate Table 4.1.4, and
     return loan dicts in fixture format.
 
-    Returns ``[]`` on any failure — fetch, missing table, or unparseable
-    rows. Caller (``fetcher._overlay_loans``) treats an empty result as
-    "no overlay applied" and the fixture stays.
+    Returns ``[]`` on a source or parser failure. The live writer requires
+    a complete, qualified domestic edition before it will change the register.
     """
     url = settings.cbk_statistical_bulletin_url
     if not url:
@@ -157,7 +154,7 @@ def fetch_domestic_debt_from_cbk_bulletin(
         logger.warning(
             "No CBK Statistical Bulletin could be resolved (neither "
             "SEED_CBK_STATISTICAL_BULLETIN_URL nor discovery from %s); "
-            "domestic debt stays on fixture values.",
+            "no domestic publisher edition is available.",
             settings.cbk_statistical_bulletin_page_url,
         )
         return []
@@ -187,6 +184,9 @@ def fetch_domestic_debt_from_cbk_bulletin(
         return []
 
     measurement_date, fiscal_year_start, values = latest
+    if values[2] != 0:
+        logger.warning("CBK bulletin reports government stocks outside the domestic instrument mapping.")
+        return []
     loans = _build_loan_records(
         measurement_date=measurement_date,
         fiscal_year_start=fiscal_year_start,
@@ -269,8 +269,13 @@ def _parse_latest_month_row(
         m_fy = _FY_HEADER_RE.match(line)
         if m_fy:
             fy_start = int(m_fy.group(1))
+            if int(m_fy.group(2)) != fy_start + 1:
+                return None
             continue
         m_row = _MONTH_ROW_RE.match(line)
+        first_word = line.split(maxsplit=1)
+        if fy_start is not None and first_word and first_word[0] in _MONTH_NAMES and not m_row:
+            return None
         if m_row and fy_start is not None:
             month_name = m_row.group("month")
             month_idx = _MONTH_NAMES.index(month_name) + 1
@@ -279,7 +284,10 @@ def _parse_latest_month_row(
                 Decimal(m_row.group(f"c{i}").replace(",", ""))
                 for i in range(7)
             ]
-            last = (date(cal_year, month_idx, 1), fy_start, values)
+            month = date(cal_year, month_idx, 1)
+            if last and month <= last[0]:
+                return None
+            last = (month, fy_start, values)
     return last
 
 
@@ -302,7 +310,7 @@ def _build_loan_records(
     loans: List[Dict[str, Any]] = []
     for col_idx, lender, category in _COLUMN_MAPPINGS:
         kes_value = values[col_idx] * _KES_MILLIONS_SCALE
-        if kes_value <= 0:
+        if kes_value < 0:
             continue
         loans.append(
             {
