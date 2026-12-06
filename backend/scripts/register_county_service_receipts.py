@@ -7,7 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from seeding.config import get_settings
-from seeding.county_service_sources import EDITIONS, PARSER, acquire
+from seeding.county_service_sources import EDITIONS, NYANDARUA, PARSER, acquire, publisher_for, reviewed_nyandarua_manifest
 from seeding.http_client import SeedingHttpClient
 from services.receipt_store import LocalReceiptStore, configured_receipt_store
 from services.response_receipts import persist_receipt, receipt_is_sealed
@@ -16,8 +16,8 @@ from services.response_receipts import persist_receipt, receipt_is_sealed
 def register(session, entries):
     from models import Country, DocumentStatus, DocumentType, Extraction, SourceDocument
 
-    if tuple(edition for edition, _ in entries) != EDITIONS:
-        raise ValueError("Expected the complete reviewed county service edition inventory")
+    if tuple(edition for edition, _ in entries) not in (EDITIONS, (NYANDARUA,)):
+        raise ValueError("Expected the complete reviewed county service edition inventory or the named Nyandarua example")
     ids = []
     with session.begin_nested():
         kenya = session.query(Country).filter_by(iso_code="KEN").with_for_update().one()
@@ -27,7 +27,9 @@ def register(session, entries):
                     or receipt.get("response_url") != edition.url or receipt.get("status") != 200
                     or receipt.get("byte_check", {}).get("status") != "matched"):
                 raise ValueError("Unverified county service receipt")
-            publisher = f"{edition.county} County Treasury"
+            if edition == NYANDARUA and not reviewed_nyandarua_manifest(receipt.get("observations")):
+                raise ValueError("The selected Nyandarua observations differ from the verified manifest")
+            publisher = publisher_for(edition)
             metadata = {"dataset": "named_county_service_programmes", "artifact_sha256": edition.sha256}
             documents = session.query(SourceDocument).filter_by(url=edition.url).all()
             if len(documents) > 1:
@@ -35,6 +37,7 @@ def register(session, entries):
             if documents:
                 document = documents[0]
                 if (document.country_id != kenya.id or document.publisher != publisher
+                        or document.title != edition.title or document.doc_type != DocumentType.REPORT
                         or document.meta != metadata or document.http_status != 200
                         or document.status != DocumentStatus.AVAILABLE):
                     raise ValueError("Conflicting stored county service edition")
@@ -68,13 +71,14 @@ def main(argv=None):
     storage = parser.add_mutually_exclusive_group(required=True)
     storage.add_argument("--receipt-dir", type=Path)
     storage.add_argument("--configured-receipt-store", action="store_true")
+    parser.add_argument("--nyandarua", action="store_true", help="Scope the operation to the selected Nyandarua development rows")
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args(argv)
     settings = get_settings()
     store = (configured_receipt_store(settings) if args.configured_receipt_store
              else LocalReceiptStore(args.receipt_dir))
     with TemporaryDirectory() as directory, SeedingHttpClient(settings, receipt_store=store) as client:
-        entries = list(acquire(client, Path(directory)))
+        entries = list(acquire(client, Path(directory), (NYANDARUA,) if args.nyandarua else EDITIONS))
     result = {
         "mode": "apply" if args.apply else "preview",
         "sources": [

@@ -2,7 +2,8 @@
 
 from dataclasses import dataclass
 from decimal import Decimal
-from hashlib import file_digest
+from hashlib import file_digest, sha256
+import json
 from pathlib import Path
 import re
 
@@ -44,6 +45,12 @@ MAKUENI_PBB = Edition(
     "https://makueni.go.ke/sandbox/site/files/2023/10/Makueni-County-Approved-FY-202526-Supplementary-2-Program-Based-Budget-on-13th-April-2026-.pdf",
     "9e6ffa8873bee5f03d3cec90e27128da6a493131e47bbb54d1d9363810506c59", 5571425, (22, 23, 104),
 )
+NYANDARUA = Edition(
+    "Nyandarua", "018", "Nyandarua Fourth Quarter Budget Implementation Report FY 2025/26",
+    "https://www.nyandarua.go.ke/wp-content/uploads/2026/09/Q4-Budget-Implementation-Report-for-2025-26-FY-1.pdf",
+    "f0064a4067620be9c47cabd1e7593bf52bc388f3887d3df41a700fcd878bb39a", 2298820, (1, 19, 22, 24),
+)
+NYANDARUA_MANIFEST = "c86f471b95dea64181e6cfd5eb63b1fba42d7724f44dd15adb68c58ce5b3a8ab"
 EDITIONS = (MAKUENI, MOMBASA, MOMBASA_Q4, MAKUENI_PBB)
 _NUM = re.compile(r"(?:0|[1-9]\d*|[1-9]\d{0,2}(?:,\d{3})+)(?:\.\d+)?\Z")
 
@@ -233,11 +240,63 @@ def _makueni_pbb(pages):
     return rows
 
 
-def acquire(client, directory: Path):
+def publisher_for(edition):
+    return "County Government of Nyandarua" if edition == NYANDARUA else f"{edition.county} County Treasury"
+
+
+def reviewed_nyandarua_manifest(rows):
+    if not isinstance(rows, list) or len(rows) != 3:
+        return False
+    canonical = json.dumps(rows, sort_keys=True, separators=(",", ":")).encode()
+    return sha256(canonical).hexdigest() == NYANDARUA_MANIFEST
+
+
+def _nyandarua(pages):
+    _require(pages[1], "County Government of Nyandarua", "2025/26 FY Fourth Quarter Budget Implementation Report",
+             "Implementation status as at 30th June 2026")
+    _require(pages[19], "Table 9: summary of expenditures", "Expenditure in Kes.",
+             "Table 10: Budget Execution By Programmes and Sub-Programmes Report As At 30th June 2026 (Fy 2025-26)",
+             "Recurrent Development Recurrent Development")
+    summary = pages[19].extract_tables()[0]
+    development = summary[_find(summary, "Development", 0)]
+    tables = {number: pages[number].extract_tables()[0] for number in (22, 24)}
+    for number in tables:
+        _require(pages[number], "Sub-Programme Approved Estimates Actual Expenditure as of",
+                 "30th June, 2026")
+    executive = tables[24][_find(tables[24], "Grand Total", 1)]
+    if _pair(development, (3, 6)) != _pair(executive, (10, 16)):
+        raise ValueError("Nyandarua programme and executive development columns disagree")
+
+    selected = (
+        ("health", "Health infrastructure and equipment", "Infrastructure and Equipment", 22, 3,
+         "Named infrastructure and equipment row. Other health programmes are reported separately."),
+        ("education", "Early childhood development education", "ECDE", 22, 4,
+         "ECDE line only. Youth training and other education-related rows are separate."),
+        ("roads", "Road transport", "Transport (Including fuel level, General Administration & Support Services)", 24, 3,
+         "The row includes a fuel line, general administration and support services. Public Works has a separate row."),
+    )
+    report = []
+    for service, name, label, number, column, notes in selected:
+        table = tables[number]
+        amounts = _pair(table[_find(table, label, column)], (column + 6, column + 12))
+        report.append({
+            **_observation(
+                NYANDARUA, name, "Table 10", number,
+                "Approved Estimates — Development Expenditure and Actual Expenditure — Development Expenditure",
+                None, "county_reported_development", stage="named_programme", totals=amounts,
+                row_label=label, notes=notes,
+            ),
+            "service": service,
+            "coverage": "selected_development_programme",
+        })
+    return report
+
+
+def acquire(client, directory: Path, editions=EDITIONS):
     import pdfplumber
 
-    readers = (_makueni, _mombasa, _mombasa_q4, _makueni_pbb)
-    for n, (edition, reader) in enumerate(zip(EDITIONS, readers, strict=True)):
+    readers = dict(zip((*EDITIONS, NYANDARUA), (_makueni, _mombasa, _mombasa_q4, _makueni_pbb, _nyandarua), strict=True))
+    for n, edition in enumerate(editions):
         path = directory / f"{n}.pdf"
         client.download_to_file(edition.url, path, max_seconds=90, max_bytes=edition.size)
         receipt = client.download_receipt(edition.url)
@@ -249,5 +308,7 @@ def acquire(client, directory: Path):
                 or receipt["status"] != 200 or receipt["byte_check"]["status"] != "matched"):
             raise ValueError(f"Reviewed county service edition authentication failed: {edition.title}")
         with pdfplumber.open(path) as pdf:
-            rows = reader({number: pdf.pages[number - 1] for number in edition.pages})
+            rows = readers[edition]({number: pdf.pages[number - 1] for number in edition.pages})
+        if edition == NYANDARUA and not reviewed_nyandarua_manifest(rows):
+            raise ValueError("Nyandarua manifest differs from the reviewed three development observations")
         yield edition, seal_receipt(copy_receipt(receipt, parser_version=PARSER), rows)
