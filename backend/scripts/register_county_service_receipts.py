@@ -7,7 +7,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from seeding.config import get_settings
-from seeding.county_service_sources import EDITIONS, NYANDARUA, PARSER, acquire, publisher_for, reviewed_nyandarua_manifest
+from seeding.county_service_sources import (
+    EDITIONS, NYANDARUA, NYERI, PARSER, PUBLISHED_EDITIONS, PUBLISHED_SEARCH_PAGES,
+    acquire, publisher_for, reviewed_public_receipt,
+)
 from seeding.http_client import SeedingHttpClient
 from services.receipt_store import LocalReceiptStore, configured_receipt_store
 from services.response_receipts import persist_receipt, receipt_is_sealed
@@ -16,8 +19,8 @@ from services.response_receipts import persist_receipt, receipt_is_sealed
 def register(session, entries):
     from models import Country, DocumentStatus, DocumentType, Extraction, SourceDocument
 
-    if tuple(edition for edition, _ in entries) not in (EDITIONS, (NYANDARUA,)):
-        raise ValueError("Expected the complete reviewed county service edition inventory or the named Nyandarua example")
+    if tuple(edition for edition, _ in entries) not in (EDITIONS, *((edition,) for edition in PUBLISHED_EDITIONS)):
+        raise ValueError("Expected the complete reviewed county service edition inventory or one published county example")
     ids = []
     with session.begin_nested():
         kenya = session.query(Country).filter_by(iso_code="KEN").with_for_update().one()
@@ -27,8 +30,9 @@ def register(session, entries):
                     or receipt.get("response_url") != edition.url or receipt.get("status") != 200
                     or receipt.get("byte_check", {}).get("status") != "matched"):
                 raise ValueError("Unverified county service receipt")
-            if edition == NYANDARUA and not reviewed_nyandarua_manifest(receipt.get("observations")):
-                raise ValueError("The selected Nyandarua observations differ from the verified manifest")
+            public_example = edition in PUBLISHED_EDITIONS
+            if public_example and not reviewed_public_receipt(edition, receipt):
+                raise ValueError(f"The selected {edition.county} receipt differs from the approved edition or manifest")
             publisher = publisher_for(edition)
             metadata = {"dataset": "named_county_service_programmes", "artifact_sha256": edition.sha256}
             documents = session.query(SourceDocument).filter_by(url=edition.url).all()
@@ -58,9 +62,16 @@ def register(session, entries):
                 session, document, receipt, extractor="pdf-receipt-v1",
                 page_number=receipt["observations"][0]["locator"]["page"],
             )
-            retained = extraction.extracted_json.get("response_receipt", {})
-            if (extraction.extractor != "pdf-receipt-v1" or retained.get("byte_check", {}).get("status") != "matched"
-                    or any(retained.get(key) != receipt[key] for key in ("digest", "observations", "parser_version"))):
+            payload = extraction.extracted_json
+            retained = payload.get("response_receipt") if isinstance(payload, dict) else None
+            if extraction.extractor != "pdf-receipt-v1" or not isinstance(retained, dict):
+                raise ValueError("Conflicting stored county service extraction")
+            if public_example:
+                matches = extraction.page_number == PUBLISHED_SEARCH_PAGES[edition] and reviewed_public_receipt(edition, retained)
+            else:
+                matches = (retained.get("byte_check", {}).get("status") == "matched"
+                           and all(retained.get(key) == receipt[key] for key in ("digest", "observations", "parser_version")))
+            if not matches:
                 raise ValueError("Conflicting stored county service extraction")
             ids.append({"source_document_id": document.id, "extraction_id": extraction.id, "created": not rows})
     return ids
@@ -71,14 +82,18 @@ def main(argv=None):
     storage = parser.add_mutually_exclusive_group(required=True)
     storage.add_argument("--receipt-dir", type=Path)
     storage.add_argument("--configured-receipt-store", action="store_true")
-    parser.add_argument("--nyandarua", action="store_true", help="Scope the operation to the selected Nyandarua development rows")
+    examples = parser.add_mutually_exclusive_group()
+    examples.add_argument("--nyandarua", action="store_const", dest="example", const=NYANDARUA,
+                          help="Scope the operation to the selected Nyandarua development rows")
+    examples.add_argument("--nyeri", action="store_const", dest="example", const=NYERI,
+                          help="Scope the operation to the three approved Nyeri CBROP rows")
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args(argv)
     settings = get_settings()
     store = (configured_receipt_store(settings) if args.configured_receipt_store
              else LocalReceiptStore(args.receipt_dir))
     with TemporaryDirectory() as directory, SeedingHttpClient(settings, receipt_store=store) as client:
-        entries = list(acquire(client, Path(directory), (NYANDARUA,) if args.nyandarua else EDITIONS))
+        entries = list(acquire(client, Path(directory), (args.example,) if args.example else EDITIONS))
     result = {
         "mode": "apply" if args.apply else "preview",
         "sources": [

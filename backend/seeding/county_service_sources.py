@@ -51,6 +51,15 @@ NYANDARUA = Edition(
     "f0064a4067620be9c47cabd1e7593bf52bc388f3887d3df41a700fcd878bb39a", 2298820, (1, 19, 22, 24),
 )
 NYANDARUA_MANIFEST = "c86f471b95dea64181e6cfd5eb63b1fba42d7724f44dd15adb68c58ce5b3a8ab"
+NYERI = Edition(
+    "Nyeri", "019", "Nyeri County Budget Review and Outlook Paper 2026 (approved)",
+    "https://www.nyeri.go.ke/wp-content/uploads/2026/10/APPROVED-CBROP-2026-WL.pdf",
+    "4e8113f82348e2be5367291752d57a43f1d3940679eda0a51381b5a59c47764b", 1734062,
+    (2, 17, 18, 19, 20, 21, 23, 24),
+)
+PUBLISHED_EDITIONS = (NYANDARUA, NYERI)
+PUBLISHED_MANIFESTS = {NYANDARUA: NYANDARUA_MANIFEST, NYERI: "0ea2c1fa5cd58d268434caf0b56512c2d00e951c49bcbeee5c91d12b70e7f1cf"}
+PUBLISHED_SEARCH_PAGES = {NYANDARUA: 22, NYERI: 21}
 EDITIONS = (MAKUENI, MOMBASA, MOMBASA_Q4, MAKUENI_PBB)
 _NUM = re.compile(r"(?:0|[1-9]\d*|[1-9]\d{0,2}(?:,\d{3})+)(?:\.\d+)?\Z")
 
@@ -245,10 +254,27 @@ def publisher_for(edition):
 
 
 def reviewed_nyandarua_manifest(rows):
+    return reviewed_public_manifest(NYANDARUA, rows)
+
+
+def reviewed_public_manifest(edition, rows):
     if not isinstance(rows, list) or len(rows) != 3:
         return False
     canonical = json.dumps(rows, sort_keys=True, separators=(",", ":")).encode()
-    return sha256(canonical).hexdigest() == NYANDARUA_MANIFEST
+    return sha256(canonical).hexdigest() == PUBLISHED_MANIFESTS[edition]
+
+
+def reviewed_public_receipt(edition, receipt):
+    if not isinstance(receipt, dict) or not isinstance(receipt.get("byte_check"), dict):
+        return False
+    return (
+        receipt.get("parser_version") == PARSER and receipt.get("source_kind") == "pdf"
+        and receipt.get("status") == 200 and receipt.get("request_url") == edition.url
+        and receipt.get("response_url") == edition.url and receipt.get("byte_size") == edition.size
+        and receipt.get("digest") == edition.sha256 and receipt.get("storage_key") == edition.sha256
+        and receipt["byte_check"].get("status") == "matched" and receipt["byte_check"].get("sha256") == edition.sha256
+        and reviewed_public_manifest(edition, receipt.get("observations"))
+    )
 
 
 def _nyandarua(pages):
@@ -292,10 +318,80 @@ def _nyandarua(pages):
     return report
 
 
+def _nyeri(pages):
+    _require(pages[2], "County Government of Nyeri", "County Budget Review and Outlook Paper 2026", "September 2026")
+    _require(pages[17], "Table 4 : Performance of Recurrent Budget in FY 2025/26",
+             "Revised Actual Deviation Performance", "(Kshs) (Kshs) (Kshs)")
+    _require(pages[18], "Table 5: Performance of the Development Budget in FY 2025/26",
+             "figures on the tables may change slightly due to year-end adjustments")
+    _require(pages[19], "Table 6: Performance of the Budget by Programme and Sub-Programme FY 2025/26")
+    department = "Health Services and Public Health"
+    _require(pages[20], department)
+
+    columns = (6, 9, 12, 15)
+    tables = {}
+    for number in (21, 23, 24):
+        _require(pages[number], "Approved Budget Estimates Actual Expenditure Percentage Performance",
+                 "Recurrent Development Recurrent Development Recurrent Development")
+        tables[number] = pages[number].extract_tables()[0]
+
+    health_table = tables[21]
+    start = _find(health_table, "Health Services", 0)
+    tail = health_table[start:]
+    subtotal = _find(tail[:16], "Total", 4)
+    total = _pair(tail[subtotal], (7, 10, 13, 16))
+    leaves = [_pair(row, columns) for row in tail[:subtotal] if row[columns[0]]]
+    if len(leaves) != 3 or tuple(map(sum, zip(*leaves, strict=True))) != total:
+        raise ValueError("Nyeri Health Services programme leaves no longer reconcile")
+
+    recurrent, development = [pages[number].extract_tables()[5] for number in (17, 18)]
+    rec_check = _pair(recurrent[_find(recurrent, department, 0)], (3, 4))
+    dev_check = _pair(development[_find(development, department, 0)], (4, 5))
+    if rec_check != (total[0], total[2]) or dev_check[0] != total[1] or dev_check[1] - total[3] != 2:
+        raise ValueError("Nyeri published Health Services comparison changed")
+
+    education_table = tables[23]
+    start = _find(education_table, "Education, Training and Devolution", 1)
+    ecde = education_table[_find(education_table, "ECDE Manage ment", 3)]
+    if education_table[start + 1] != ecde:
+        raise ValueError("Nyeri ECDE Management scope changed")
+
+    roads_table = tables[24]
+    start = _find(roads_table, "Roads, Transport, Public Works, Infrastructure and Energy", 1)
+    tail = roads_table[start + 1:]
+    roads = tail[:_find(tail[:30], "Total", 4)]
+    row_index = _find(roads, "County", 4)
+    if " ".join(_words(row[4]) for row in roads[row_index:row_index + 7]) != "county access and feeder roads improve ment":
+        raise ValueError("Nyeri County access and feeder roads improvement scope changed")
+
+    selection = (
+        ("health", department, 21, total,
+         "Department programme subtotal. The county reports the Health Services Fund separately for revenue."),
+        ("education", "ECDE Management", 23, _pair(ecde, columns),
+         "Includes the ECDE Management programme. The education vote reports shared support, donor support and youth training separately."),
+        ("roads", "County access and feeder roads improvement", 24, _pair(roads[row_index], columns),
+         "County access and feeder roads improvement programme. Shared support, buildings and bridges, energy and municipal works are outside this row."),
+    )
+    report = []
+    for service, scope, number, amounts, notes in selection:
+        row = _observation(NYERI, scope, "Table 6", number,
+                           "Approved Budget Estimates and Actual Expenditure — Recurrent and Development",
+                           amounts, "county_reported", stage="named_programme", notes=notes)
+        row.update(service=service, coverage="selected_county_programme")
+        if service == "health":
+            row["development_actual_comparison"] = {
+                "table": "Table 5", "page": 18, "reported_kes": dev_check[1],
+                "difference_kes": dev_check[1] - total[3],
+            }
+        report.append(row)
+    return report
+
+
 def acquire(client, directory: Path, editions=EDITIONS):
     import pdfplumber
 
-    readers = dict(zip((*EDITIONS, NYANDARUA), (_makueni, _mombasa, _mombasa_q4, _makueni_pbb, _nyandarua), strict=True))
+    readers = dict(zip((*EDITIONS, *PUBLISHED_EDITIONS),
+                       (_makueni, _mombasa, _mombasa_q4, _makueni_pbb, _nyandarua, _nyeri), strict=True))
     for n, edition in enumerate(editions):
         path = directory / f"{n}.pdf"
         client.download_to_file(edition.url, path, max_seconds=90, max_bytes=edition.size)
@@ -309,6 +405,6 @@ def acquire(client, directory: Path, editions=EDITIONS):
             raise ValueError(f"Reviewed county service edition authentication failed: {edition.title}")
         with pdfplumber.open(path) as pdf:
             rows = readers[edition]({number: pdf.pages[number - 1] for number in edition.pages})
-        if edition == NYANDARUA and not reviewed_nyandarua_manifest(rows):
-            raise ValueError("Nyandarua manifest differs from the reviewed three development observations")
+        if edition in PUBLISHED_EDITIONS and not reviewed_public_manifest(edition, rows):
+            raise ValueError(f"{edition.county} manifest differs from its three reviewed observations")
         yield edition, seal_receipt(copy_receipt(receipt, parser_version=PARSER), rows)

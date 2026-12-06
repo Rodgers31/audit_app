@@ -115,3 +115,103 @@ def test_nyandarua_refuses_development_columns_that_do_not_reconcile(nyandarua_p
     nyandarua_pages[24].extract_tables()[0][1][16] = "1,814,667,437"
     with pytest.raises(ValueError, match="development columns disagree"):
         _nyandarua(nyandarua_pages)
+
+
+@pytest.fixture
+def nyeri_pages():
+    from hashlib import file_digest
+    import os
+    from pathlib import Path
+
+    import pdfplumber
+
+    from seeding.county_service_sources import NYERI
+
+    location = os.environ.get("NYERI_FIXTURE_PDF")
+    if not location:
+        pytest.skip("Set NYERI_FIXTURE_PDF to the exact approved Nyeri CBROP PDF")
+    path = Path(location)
+    with path.open("rb") as body:
+        assert file_digest(body, "sha256").hexdigest() == NYERI.sha256
+    with pdfplumber.open(path) as pdf:
+        yield {number: pdf.pages[number - 1] for number in NYERI.pages}
+
+
+def test_nyeri_keeps_three_disclosed_table_6_rows_and_the_table_5_comparison(nyeri_pages):
+    from seeding.county_service_sources import NYERI, _nyeri, reviewed_public_manifest
+
+    rows = _nyeri(nyeri_pages)
+    assert reviewed_public_manifest(NYERI, rows)
+    assert [row["service"] for row in rows] == ["health", "education", "roads"]
+    assert [row["locator"]["page"] for row in rows] == [21, 23, 24]
+    assert [row["approved_budget_kes"] for row in rows] == [3_100_995_754, 136_658_365, 440_328_094]
+    assert [row["actual_expenditure_kes"] for row in rows] == [3_004_306_202, 37_392_818, 373_314_820]
+    assert rows[0]["development_actual_comparison"] == {
+        "table": "Table 5", "page": 18, "reported_kes": 248_053_651, "difference_kes": 2,
+    }
+    assert {row["coverage"] for row in rows} == {"selected_county_programme"}
+
+
+def test_nyeri_refuses_a_missing_cell_wrong_period_or_changed_comparator(nyeri_pages, monkeypatch):
+    from seeding.county_service_sources import _nyeri, _words
+
+    pages = nyeri_pages.copy()
+    original = pages[18]
+    tables = original.extract_tables()
+    comparison = next(row for row in tables[5] if _words(row[0]) == "health services and public health")
+    comparison[5] = "248,053,650"
+    pages[18] = SimpleNamespace(extract_text=original.extract_text, extract_tables=lambda: tables)
+    with pytest.raises(ValueError, match="comparison changed"):
+        _nyeri(pages)
+
+    pages = nyeri_pages.copy()
+    original = pages[23]
+    tables = original.extract_tables()
+    ecde = next(row for row in tables[0] if _words(row[3]) == "ecde manage ment")
+    ecde[15] = "-"
+    pages[23] = SimpleNamespace(extract_text=original.extract_text, extract_tables=lambda: tables)
+    with pytest.raises(ValueError, match="missing or malformed"):
+        _nyeri(pages)
+
+    with monkeypatch.context() as context:
+        context.setattr(nyeri_pages[19], "extract_text", lambda: "Table 6 FY 2024/25")
+        with pytest.raises(ValueError, match="period, column, units or basis changed"):
+            _nyeri(nyeri_pages)
+
+
+def test_nyeri_different_pdf_response_cannot_supply_the_approved_manifest(tmp_path):
+    import httpx
+    from seeding.config import SeedingSettings
+    from seeding.county_service_sources import NYERI, acquire
+    from seeding.http_client import SeedingHttpClient
+    from services.receipt_store import LocalReceiptStore
+
+    returned = b"%PDF-1.7\nDifferent immutable edition\n%%EOF"
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, content=returned))
+    with SeedingHttpClient(SeedingSettings(), client=httpx.Client(transport=transport),
+                           receipt_store=LocalReceiptStore(tmp_path / "receipts")) as client:
+        with pytest.raises(ValueError, match="edition authentication failed"):
+            list(acquire(client, tmp_path, (NYERI,)))
+
+
+def test_nyeri_receipt_rejects_draft_locator_even_with_the_reviewed_observations(nyeri_pages):
+    from seeding.county_service_sources import NYERI, PARSER, _nyeri, reviewed_public_receipt
+
+    receipt = {
+        "parser_version": PARSER,
+        "source_kind": "pdf",
+        "status": 200,
+        "request_url": NYERI.url,
+        "response_url": NYERI.url,
+        "byte_size": NYERI.size,
+        "digest": NYERI.sha256,
+        "storage_key": NYERI.sha256,
+        "byte_check": {"status": "matched", "sha256": NYERI.sha256},
+        "observations": _nyeri(nyeri_pages),
+    }
+    assert reviewed_public_receipt(NYERI, receipt)
+    receipt["response_url"] = (
+        "https://www.nyeri.go.ke/wp-content/uploads/2026/07/"
+        "Draft-Fourth-Quarter-Budget-Implementation-and-Project-Status-Report-2025-2026.pdf"
+    )
+    assert not reviewed_public_receipt(NYERI, receipt)
