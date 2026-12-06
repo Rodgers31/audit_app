@@ -9390,7 +9390,6 @@ async def get_budget_enhanced(db: Session = Depends(get_db)):
 
 
 @app.get("/api/v1/debt/headline")
-@cached(key_prefix="debt:headline", ttl=NIGHTLY_REFRESH_TTL)
 async def get_national_debt_headline(db: Session = Depends(get_db)):
     """A dated national stock from a verified publisher table."""
     from services.national_debt_headline import national_debt_headline

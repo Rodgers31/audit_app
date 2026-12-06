@@ -63,3 +63,27 @@ def test_empty_timeline_does_not_substitute_the_loan_register(client, db_session
     response = client.get("/api/v1/debt/headline")
     assert response.status_code == 200
     assert response.json() == {"status": "no_data", "observation": None}
+
+
+def test_newly_registered_stock_and_db_unavailability_are_visible_immediately(client, monkeypatch):
+    from sqlalchemy.exc import OperationalError
+    from services import national_debt_headline as reader
+
+    path = "/api/v1/debt/headline"
+    registered = {"as_of": "2026-09-30"}
+    answers = iter([None, registered])
+
+    def read(_db):
+        return next(answers)
+
+    monkeypatch.setattr(reader, "national_debt_headline", read)
+    assert client.get(path).json() == {"status": "no_data", "observation": None}
+    response = client.get(path)
+    assert response.json() == {"status": "success", "observation": registered}
+    assert response.headers["cache-control"] == "no-store"
+
+    def database_offline(_db):
+        raise OperationalError("read", {}, RuntimeError("unavailable"))
+
+    monkeypatch.setattr(reader, "national_debt_headline", database_offline)
+    assert client.get(path).status_code == 503
