@@ -14,6 +14,7 @@ import sys
 from datetime import date
 from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode, quote_plus
 
+from .cbk_catalogue import CBK_CATALOGUE_URL, cbk_catalogue_uses_widget, cbk_document_url
 from .registries import _BUILTIN_DOMAIN_PACKAGES
 
 LEGACY_DOMAINS = tuple(sorted(p.rsplit('.', 1)[1] for p in _BUILTIN_DOMAIN_PACKAGES))
@@ -74,7 +75,7 @@ def _literal_table_schema(name, value):
                 raise ValueError('Wrong IDS source entry')
         elif name=='_CBK_ARCHIVES':
             for url, entry in value.items():
-                if (not url.startswith('https://www.centralbank.go.ke/uploads/statistical_bulletin/')
+                if (not cbk_document_url(url)
                         or type(entry) is not tuple or len(entry)!=3
                         or type(entry[0]) is not str or not re.fullmatch(r'[a-f0-9]{64}', entry[0])
                         or any(type(year) is not int for year in entry[1:])
@@ -315,6 +316,12 @@ def health_source_lines(plan, settings=None):
     from .config import SeedingSettings
     validate_plan(plan)
     settings = SeedingSettings() if settings is None else settings
+    if settings.cbk_statistical_bulletin_url:
+        cbk_bulletins = ('configured bulletin', settings.cbk_statistical_bulletin_url)
+    elif cbk_catalogue_uses_widget(settings.cbk_statistical_bulletin_page_url):
+        cbk_bulletins = ('bulletins', CBK_CATALOGUE_URL, 'cbk_bulletins')
+    else:
+        cbk_bulletins = ('bulletins', settings.cbk_statistical_bulletin_page_url)
     contracts = {}
     def literals(module):
         if module not in contracts:
@@ -363,9 +370,7 @@ def health_source_lines(plan, settings=None):
                 ('budget books',settings.treasury_budget_books_page_url),
                 ('revenue and framework editions',settings.treasury_budget_summary_page_url,'treasury_editions')],
             'pending_bills': [('Treasury actuals',settings.treasury_brop_page_url)]+county_listings,
-            'national_debt': [('public debt',settings.cbk_public_debt_page_url),
-                ('configured bulletin',settings.cbk_statistical_bulletin_url) if settings.cbk_statistical_bulletin_url
-                else ('bulletins',settings.cbk_statistical_bulletin_page_url)],
+            'national_debt': [('public debt',settings.cbk_public_debt_page_url), cbk_bulletins],
         })
         if national_reports != settings.cob_birr_page_url:
             mapping['national_budget'].append(('national reports catalogue',national_reports,False))
@@ -385,8 +390,7 @@ def health_source_lines(plan, settings=None):
             mapping[domain] = [('live PDF sources disabled','missing')]
     # The timeline's native bulletin overlay is independent of the global PDF
     # switch. A configured edition replaces discovery in the real resolver.
-    mapping['debt_timeline'] = ([('configured bulletin',settings.cbk_statistical_bulletin_url)]
-        if settings.cbk_statistical_bulletin_url else [('bulletins',settings.cbk_statistical_bulletin_page_url)])
+    mapping['debt_timeline'] = [cbk_bulletins]
     if not settings.cbk_statistical_bulletin_url:
         archives = literals('domains/debt_timeline/fetcher.py')['_CBK_ARCHIVES']
         mapping['debt_timeline'] += [(f'CBK historical balances {start}-{end}',url)
