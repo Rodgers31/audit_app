@@ -32,7 +32,7 @@
 
 import EnactedEquitableShare from '@/components/evidence/EnactedEquitableShare';
 import { enactedEquitableShare, type CivicFigure } from '@/lib/api/civic';
-import type { FiscalMeasureQualification, FiscalTaxObservation } from '@/lib/api/fiscal';
+import type { FiscalMeasureQualification, FiscalTaxObservation, TreasuryPlanEdition } from '@/lib/api/fiscal';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { pdfShareSource } from '@/lib/sharing/shareQualifiedFigure';
 import FiscalMeasureDisclosure from './FiscalMeasureDisclosure';
@@ -54,6 +54,7 @@ export interface FlowHeroInput {
   absent_reasons?: Record<string, string>;
   measure_qualifications?: Record<string, FiscalMeasureQualification>;
   tax_split_observation?: FiscalTaxObservation | null;
+  treasury_plan_editions?: TreasuryPlanEdition[];
   /** Billions KES of the gross budget that is redemption of maturing debt. */
   debt_redemption_billion?: number | null;
   /** The enacted headline, once sourced for this year. Absent until then. */
@@ -232,7 +233,8 @@ export default function BudgetFlowHero({ data, enactedShareFigure }: Props) {
               )}
             </p>
 
-            <FiscalMeasureDisclosure qualifications={data?.measure_qualifications} absentReasons={data?.absent_reasons} taxObservation={data?.tax_split_observation} />
+            <FiscalMeasureDisclosure qualifications={data?.measure_qualifications} absentReasons={data?.absent_reasons}
+              taxObservation={data?.tax_split_observation} plans={data?.treasury_plan_editions} />
             <p className='text-xs text-neutral-muted mt-1'>Fiscal framework: {fiscalColumnLabel(data)} · {ff?.source?.edition ?? 'Edition unconfirmed'}</p>
 
             {/*
