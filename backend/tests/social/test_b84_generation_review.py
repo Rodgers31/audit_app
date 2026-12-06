@@ -36,8 +36,24 @@ elif entry=='dispatch':
     assert subject.dispatch_committed_generation(lambda:None,domain='counties_budget',ingestion_id=1,dry_run=False) is None
 elif entry=='preview':
     subject=importlib.import_module(prefix+'social.generation.preview')
-    result=subject.preview(lambda: (_ for _ in ()).throw(AssertionError('reader')),dict(domain='opendata',record_ids=[1],ingestion_id=1))
-    assert result['results'][0]['status']=='unsupported_source'
+    def forbidden_factory():
+        raise AssertionError('Unsupported preview reached the reader')
+    for domain,reports in [('population',True),('opendata',False)]:
+        result=subject.preview(forbidden_factory,dict(domain=domain,record_ids=[1],ingestion_id=1,reports=reports))
+        assert result['results'][0]['status']=='unsupported_source',result
+    # The scoped OpenData report adapter exists. Its real committed reader
+    # must refuse this local, non-PostgreSQL session without making a request.
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    engine=create_engine('sqlite://')
+    try:
+        subject.preview(sessionmaker(bind=engine),dict(domain='opendata',record_ids=[1],ingestion_id=1,reports=True))
+    except importlib.import_module(prefix+'social.service').SocialError as error:
+        assert error.code=='SOURCE_ADAPTER_UNAVAILABLE' and error.status==503
+    else:
+        raise AssertionError('OpenData report preview accepted a fixture session')
+    finally:
+        engine.dispose()
     models=importlib.import_module(prefix+'models')
     social=importlib.import_module(prefix+'social.models')
     assert models.Base is social.Base
