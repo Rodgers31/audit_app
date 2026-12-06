@@ -1,13 +1,21 @@
+from dataclasses import replace
 from decimal import Decimal
+from hashlib import sha256
 
+import httpx
 import pytest
 
+from seeding.domains.fiscal_summary import history_measure_writer, history_measures
 from seeding.domains.fiscal_summary.history_measures import (
     BUDGETS, TREASURY_EDITION, _observation, read_original_budget, read_paid_debt_service,
 )
 from seeding.domains.fiscal_summary.history_measure_writer import _register_observation, register_history
 from seeding.domains.fiscal_summary import treasury_plan_editions as plans
 from models import FiscalSummary
+from seeding.config import SeedingSettings
+from seeding.http_client import SeedingHttpClient
+from services.receipt_store import LocalReceiptStore
+from services.response_receipts import capture_response, copy_receipt, seal_receipt
 from services.fiscal_qualification import VERSION, measure_evidence, qualify_measure
 
 DEBT_COVER = "ANNUAL PUBLIC DEBT MANAGEMENT REPORT\n2025/2026"
@@ -74,6 +82,52 @@ def test_original_budget_refuses_wrong_period_units_and_totals(cover, page):
 def test_paid_service_refuses_incompatible_period_unit_component_or_missing_column(page, notes):
     with pytest.raises(ValueError):
         read_paid_debt_service(DEBT_COVER, page, notes)
+
+
+def test_acquisition_retains_complete_pdf_with_only_the_three_paid_observations(tmp_path, monkeypatch):
+    original = b"%PDF-1.4\nfixture bytes represent the complete source"
+    values = read_paid_debt_service(DEBT_COVER, DEBT_PAGE, DEBT_NOTES)
+    approved = [_observation(value, TREASURY_EDITION) for value in values[1:]]
+    edition = replace(TREASURY_EDITION, sha256=sha256(original).hexdigest(), size=len(original),
+                      manifest_sha256=history_measures.manifest_digest(approved))
+    monkeypatch.setattr(history_measures, "EDITIONS", (edition,))
+    monkeypatch.setattr(history_measures, "TREASURY_EDITION", edition)
+    monkeypatch.setattr(history_measures, "_read_pdf", lambda path, edition: values)
+    transport = httpx.MockTransport(lambda request: httpx.Response(
+        200, content=original, headers={"Content-Type": "application/pdf"},
+    ))
+    store = LocalReceiptStore(tmp_path / "receipts")
+    settings = SeedingSettings(_env_file=None, cache_path=tmp_path / "cache")
+
+    with SeedingHttpClient(settings, client=httpx.Client(transport=transport), receipt_store=store) as client:
+        (_, receipt), = history_measures.acquire_history(client, tmp_path)
+
+    assert store.read(receipt["storage_key"]) == original
+    assert receipt["digest"] == edition.sha256
+    assert [row["identity"]["period"] for row in receipt["observations"]] == [
+        "FY 2023/24", "FY 2024/25", "FY 2025/26",
+    ]
+
+
+@pytest.mark.parametrize("changed_field", ["extra observation", "value", "raw_unit", "locator"])
+def test_resealed_unapproved_fiscal_history_never_opens_db(tmp_path, monkeypatch, changed_field):
+    original = b"%PDF-1.4\nfixture bytes represent the complete source"
+    treasury = [_observation(value, TREASURY_EDITION)
+                for value in read_paid_debt_service(DEBT_COVER, DEBT_PAGE, DEBT_NOTES)]
+    observation_manifest = treasury[1:]
+    edition = replace(TREASURY_EDITION, sha256=sha256(original).hexdigest(), size=len(original),
+                      manifest_sha256=history_measures.manifest_digest(observation_manifest))
+    monkeypatch.setattr(history_measure_writer, "EDITIONS", (edition,))
+    response = httpx.Response(200, content=original, request=httpx.Request("GET", edition.url))
+    acquisition = capture_response(response, LocalReceiptStore(tmp_path), source_kind="pdf")
+    if changed_field == "extra observation":
+        observation_manifest.insert(0, treasury[0])
+    else:
+        observation_manifest[0][changed_field] = "invalid"
+    candidate = seal_receipt(copy_receipt(acquisition, parser_version=history_measures.PARSER), observation_manifest)
+
+    with pytest.raises(ValueError, match="Unexpected fiscal history observations"):
+        register_history(None, [(edition, candidate)])
 
 
 def test_paid_zero_is_an_independently_qualified_observation():
