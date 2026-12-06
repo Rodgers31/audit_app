@@ -81,11 +81,14 @@ function agreement(notice: SignupNotice, accepted: boolean) {
   };
 }
 
+export class SignupNoticeChangedError extends Error {}
+
 export async function createSignupIntent(email: string, notice: SignupNotice, accepted: boolean) {
   const response = await fetch(endpoint('signup/consent-intent'), {
     ...request, method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, ...agreement(notice, accepted) }),
   });
+  if (response.status === 409) throw new SignupNoticeChangedError('Registration notice has changed');
   if (response.status === 429) throw new Error('rate limit');
   if (!response.ok) throw new Error('Registration agreement unavailable');
   const result = await response.json();

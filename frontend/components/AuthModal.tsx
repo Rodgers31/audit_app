@@ -1,7 +1,7 @@
 'use client';
 
 import { browserConsentFixture, submitConsentDraft } from '@/lib/auth/consent';
-import { createSignupIntent, useSignupOffer } from '@/lib/auth/signupConsent';
+import { createSignupIntent, SignupNoticeChangedError, useSignupOffer } from '@/lib/auth/signupConsent';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { ACCOUNT_MESSAGES as accountCopy } from '@/lib/i18n/messages/account';
 import { consent } from '@/lib/i18n/messages/consent';
@@ -412,6 +412,11 @@ function SignupForm({ onClose, signIn }: { onClose: () => void; signIn: () => vo
       }
     } catch (reason) {
       if (alive.current) {
+        if (reason instanceof SignupNoticeChangedError) {
+          setAgreement(null);
+          retry();
+          return;
+        }
         const failure = reason as { message?: string; code?: string } | null;
         const reasonText = String(failure?.message ?? '') + ' ' + String(failure?.code ?? '');
         setError(/rate[ _]limit/i.test(reasonText) ? 'rateLimited' :

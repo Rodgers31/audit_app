@@ -112,3 +112,23 @@ it('withholds signup if the active offer lacks a notice in the selected language
   expect(screen.getByRole('button', { name: 'Create an account' })).toBeDisabled();
   expect(mockRegister).not.toHaveBeenCalled();
 });
+
+it('refreshes an expired signup offer and requires agreement to the replacement notice', async () => {
+  const oldNotice = {
+    version: 'synthetic-v1', language: 'en', wording: 'Earlier rehearsal agreement.',
+    terms_version: 't1', terms_path: '/terms/t1', terms_label: 'Test terms',
+    privacy_version: 'p1', privacy_path: '/privacy/p1', privacy_label: 'Test privacy',
+    sha256: 'a'.repeat(64),
+  };
+  const notice = { ...oldNotice, version: 'synthetic-v2', wording: 'Replacement rehearsal agreement.', sha256: 'b'.repeat(64) };
+  consentFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ active: true, notice: oldNotice }) })
+    .mockResolvedValueOnce({ ok: false, status: 409 })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ active: true, notice }) });
+  const { container } = render(<AuthModal isOpen onClose={jest.fn()} initialMode='register' />);
+  fireEvent.click(await screen.findByRole('checkbox'));
+  await fillAndSubmit(container);
+  expect(await screen.findByText(notice.wording)).toBeVisible();
+  expect(screen.getByRole('checkbox')).not.toBeChecked();
+  expect(screen.getByRole('button', { name: 'Create an account' })).toBeDisabled();
+  expect(mockRegister).not.toHaveBeenCalled();
+});
