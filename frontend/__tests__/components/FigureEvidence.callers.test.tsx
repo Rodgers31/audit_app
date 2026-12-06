@@ -1,4 +1,5 @@
 import React from 'react';
+import { JUNE_2026_DEBT_HEADLINE } from '../../test/fixtures/debtHeadline';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { LangProvider, useLang } from '@/lib/i18n/LangProvider';
 import FigureEvidence from '@/components/evidence/FigureEvidence';
@@ -14,6 +15,9 @@ import type { CountyComprehensive } from '@/types';
 jest.mock('framer-motion', () => ({ motion: new Proxy({}, { get: () => ({ children, initial: _i, animate: _a, whileInView: _w, viewport: _v, transition: _t, ...props }: any) => <div {...props}>{children}</div> }) }));
 jest.mock('@/components/dashboard/DebtExplainerModal', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/lib/react-query/useDebt', () => ({
+  useDebtHeadline: () => ({ data: {
+    ...JUNE_2026_DEBT_HEADLINE, observation: { ...JUNE_2026_DEBT_HEADLINE.observation, total_debt_kes: 0 },
+  } }),
   useDebtTimeline: () => ({ data: undefined }),
   useNationalDebtOverview: () => ({ data: { status: 'success', data: { total_outstanding: 0, gdp: 0, debt_to_gdp_ratio: 0,
     reconciliation: { primary_source: 'loans_table', primary_value_kes: 0 },
@@ -68,12 +72,12 @@ it.each([
 });
 
 it.each([
-  ['sw', 'Ushahidi wa vipengele vya rejesta ya deni', 'Ushahidi wa takwimu ya deni ikilinganishwa na GDP'],
-  ['plain', 'Evidence for debt register inputs', 'Evidence for debt compared with GDP'],
+  ['sw', 'Ushahidi wa Deni la umma lililochapishwa', 'Ushahidi wa takwimu ya deni ikilinganishwa na GDP'],
+  ['plain', 'Evidence for Published government debt', 'Evidence for debt compared with GDP'],
 ])('localizes the Home debt and ratio source labels in %s and retains published zero', (lang, loans, ratio) => {
   subject(<SummaryStrip />);
   fireEvent.click(screen.getByRole('button', { name: lang }));
-  expect(evidence('debt register operands').getByRole('button', { name: name => name.endsWith(loans) })).toBeInTheDocument();
+  expect(evidence('published public debt').getByRole('button', { name: name => name.endsWith(loans) })).toBeInTheDocument();
   expect(evidence('debt-to-GDP observation').getByRole('button', { name: name => name.endsWith(ratio) })).toBeInTheDocument();
   expect(screen.getByText('0.0%')).toBeInTheDocument();
   expect(screen.getByText('KES 0')).toBeInTheDocument();
