@@ -34,7 +34,7 @@ LOCAL_ENV = {
     'PYTHON_DOTENV_DISABLED': '1',
 }
 PROBES = {
-    'migrate': (('/opt/ingestion/bin/alembic', 'heads'), 'a939e1206001 (head)'),
+    'migrate': (('/opt/ingestion/bin/alembic', 'heads'), 'f1077e000002 (head)'),
     'bootstrap': (('-B', '-c', 'from bootstrap import initialize_reference_data; '
                    'from github_database_tls import bundle_bytes; '
                    'print(initialize_reference_data.__name__, len(bundle_bytes()) > 1367)'),
