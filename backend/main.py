@@ -7140,6 +7140,19 @@ def _sector_bucket(raw: str) -> str:
     return "Other"
 
 
+@app.get("/api/v1/sectors/county-programmes")
+def get_county_service_programmes(db: Session = Depends(get_db)):
+    """Selected named development programmes with matching reported actuals."""
+    from services.county_service_programmes import public_county_service_programmes
+
+    if db is None:
+        raise HTTPException(status_code=503, detail="County service reports unavailable")
+    try:
+        return public_county_service_programmes(db)
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=503, detail="County service reports unavailable") from exc
+
+
 @app.get("/api/v1/sectors/spending")
 @cached(key_prefix="sectors:spending", ttl=600)
 async def get_sector_spending():
