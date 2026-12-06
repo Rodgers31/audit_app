@@ -23,6 +23,7 @@ from services.publication_gate import (
 )
 from sqlalchemy.orm import Session, joinedload
 from .parser import PendingBillRecord, require_pending_amount
+from .stock_publication import require_stock_acquisition, require_stock_replacement
 
 logger = logging.getLogger("seeding.pending_bills.writer")
 
@@ -40,6 +41,7 @@ def _write_pending_bills(
     assembly_aging: dict | None = None,
     native_report_authority=None,
     context=None,
+    require_native_stock: bool = False,
 ) -> tuple[int, int]:
     """
     Write pending bills records to the loans table.
@@ -123,6 +125,8 @@ def _write_pending_bills(
         raise ValueError("Pending bills entity type and category must be strings")
     off_side = [r for r in records if _is_county_record(r) != writes_county]
     if off_side:
+        if require_native_stock:
+            raise ValueError("Pending bills stock mixes obligation populations")
         logger.warning(
             "pending bills: not writing %d %s record(s) from a %s payload — it "
             "is not the source for that side",
@@ -144,7 +148,17 @@ def _write_pending_bills(
             require_stock_binding(cohort, records)
 
     if writes_county:
-        _require_forward_county_edition(session, records, county_table)
+        current_rows = _require_forward_county_edition(session, records, county_table)
+    if require_native_stock:
+        day, digest = require_stock_acquisition(records, source_url, publisher, county_table, county=writes_county)
+        if not writes_county:
+            current_rows = _lock_pending_rows(session, EntityType.NATIONAL)
+        require_stock_replacement(
+            current_rows, {_build_lender_name(record): record for record in records},
+            publication, day, digest, source_url, county_table,
+        )
+
+    if writes_county:
         # Resolve the whole county edition before creating its source or
         # retiring any prior figure. A skipped identity is not a missing row
         # in the publisher's table, and may not erase a known county amount.
@@ -182,9 +196,9 @@ def _write_pending_bills(
     ).hexdigest()
 
     # Get or create the source document
-    source_doc = _get_or_create_source_document(
+    source_doc = None if require_native_stock and dry_run else _get_or_create_source_document(
         session, source_url, source_title, publisher=publisher,
-        native_report_authority=native_report_authority,
+        native_report_authority=native_report_authority, exact_source=require_native_stock,
     )
     previous_meta = dict(source_doc.meta) if source_doc and isinstance(source_doc.meta, dict) else {}
     stock_observations = []
@@ -212,6 +226,8 @@ def _write_pending_bills(
             else _get_or_create_entity(session, record.entity_name, record.entity_type)
         )
         if not entity:
+            if require_native_stock:
+                raise ValueError(f"Unresolved pending-bills entity: {record.entity_name}")
             logger.warning(
                 f"Could not resolve entity: {record.entity_name} "
                 f"({record.entity_type}). Skipping."
@@ -222,16 +238,14 @@ def _write_pending_bills(
         lender_name = _build_lender_name(record)
         written.add((entity.id, lender_name))
 
-        # Look for existing loan with same entity + lender
-        existing = (
-            session.query(Loan)
-            .filter(
-                Loan.entity_id == entity.id,
-                Loan.lender == lender_name,
-                Loan.debt_category == DebtCategory.PENDING_BILLS,
-            )
-            .first()
+        matching = session.query(Loan).filter(
+            Loan.entity_id == entity.id,
+            Loan.lender == lender_name,
+            Loan.debt_category == DebtCategory.PENDING_BILLS,
         )
+        if require_native_stock:
+            matching = matching.filter(Loan.provenance["as_at"].astext == day)
+        existing = matching.first()
 
         provenance = {
             "source": "cob_pending_bills_etl",
@@ -270,6 +284,11 @@ def _write_pending_bills(
                           "period": record.as_at, "unit": "KES", "basis": "actual",
                           "dimensions": {"lender": lender_name, "debt_category": "pending_bills"}},
                 values={"outstanding": record.total_pending})
+            if require_native_stock and not all(
+                all(evidence["checks"].values()) and evidence["receipt"]["digest"] == digest
+                for evidence in provenance["source_evidence"]
+            ):
+                raise ValueError("Pending bills row does not match its retained PDF cell")
         if writes_county:
             stock_observations.append((record, entity, provenance.get("source_evidence", [])))
 
@@ -343,7 +362,12 @@ def _write_pending_bills(
         persist_native_report(session, source_doc, None,
             context=DomainRunContext(None, False), domain="pending_bills")
 
-    if not dry_run and writes_county:
+    if not dry_run and require_native_stock and not writes_county:
+        for row in current_rows:
+            prior = row.provenance
+            if isinstance(prior, dict) and prior.get("publication") == publication and prior.get("as_at") != day:
+                row.provenance = {**prior, "publication": None, "superseded_by_edition": records[0].fiscal_year}
+    if not dry_run and writes_county and not require_native_stock:
         editions = {r.fiscal_year for r in records}
         _retire_county_rows_not_written(
             session, written, editions.pop() if len(editions) == 1 else None
@@ -475,20 +499,7 @@ def _require_forward_county_edition(session, records, county_table):
         raise ValueError(
             "County pending-bills table and records disagree on as-at date"
         )
-    # Serialize county writers even when no loan rows exist yet. PostgreSQL
-    # holds these locks through the writer's caller-owned transaction.
-    session.query(Entity).filter(Entity.type == EntityType.COUNTY).order_by(
-        Entity.id
-    ).with_for_update().all()
-    rows = (
-        session.query(Loan)
-        .join(Entity, Entity.id == Loan.entity_id)
-        .filter(
-            Entity.type == EntityType.COUNTY,
-            Loan.debt_category == DebtCategory.PENDING_BILLS,
-        )
-        .all()
-    )
+    rows = _lock_pending_rows(session, EntityType.COUNTY)
     for row in rows:
         entries = (
             row.provenance if isinstance(row.provenance, list) else [row.provenance]
@@ -502,6 +513,14 @@ def _require_forward_county_edition(session, records, county_table):
                     raise ValueError(
                         f"Stale county edition {incoming}: published row {row.id} is dated {entry['as_at']}"
                     )
+    return rows
+
+
+def _lock_pending_rows(session, side):
+    # Serialize each publisher's writes even before its first loan exists.
+    session.query(Entity).filter(Entity.type == side).order_by(Entity.id).with_for_update().all()
+    return (session.query(Loan).join(Entity, Entity.id == Loan.entity_id)
+            .filter(Entity.type == side, Loan.debt_category == DebtCategory.PENDING_BILLS).all())
 
 
 def _is_county_record(record: PendingBillRecord) -> bool:
@@ -638,6 +657,7 @@ def _get_or_create_source_document(
     publisher: str | None = None,
     *,
     native_report_authority=None,
+    exact_source=False,
 ) -> SourceDocument | None:
     """Get or create the source document a pending-bills payload came from.
 
@@ -666,6 +686,7 @@ def _get_or_create_source_document(
                 or not receipt_is_sealed(authority.receipt)
                 or authority.receipt.get('observations') != [authority.value]):
             raise ValueError('Intact native pending bills source required')
+    if exact_source or native_report_authority is not None:
         # The preceding budget domain refreshes this shared PDF's display
         # title. Pending-bills native sources use the REPORT model lane; the
         # budget lane can have its own BUDGET row for these same PDF bytes.
@@ -679,19 +700,20 @@ def _get_or_create_source_document(
         if len(matches) > 1:
             raise ValueError('Ambiguous native pending bills source identity')
         doc = matches[0] if matches else None
-        proof = authority.receipt.get('retained_pdf_validation')
+        proof = native_report_authority.receipt.get('retained_pdf_validation') if native_report_authority is not None else None
         if proof is not None and (type(proof) is not dict
                 or type(proof.get('source_document_id')) is not int
                 or doc is None or proof['source_document_id'] != doc.id):
             raise ValueError('Exact retained PDF lineage required')
         if doc is not None:
-            if (doc.publisher != DOMAINS['pending_bills'][2]
+            expected_publisher = DOMAINS['pending_bills'][2] if native_report_authority is not None else declared
+            if (doc.publisher != expected_publisher
                     or doc.meta is not None and not isinstance(doc.meta, dict)):
                 raise ValueError('Current native pending bills source identity required')
             return doc
 
     # Legacy unqualified writes retain their established title/edition behavior.
-    doc = None if native_report_authority is not None else (
+    doc = None if exact_source or native_report_authority is not None else (
         session.query(SourceDocument)
         .populate_existing()
         .options(joinedload(SourceDocument.country).load_only(Country.id, Country.iso_code))

@@ -1,0 +1,101 @@
+"""Admission and replacement checks for the native pending-bills stock job."""
+
+from datetime import date, datetime
+from urllib.parse import urlsplit
+
+from services.county_identity import OFFICIAL_COUNTY_CODES, official_county_code
+from services.response_receipts import receipt_is_sealed
+from ...pdf_evidence import PdfCellEvidence
+from ...utils import normalize_fiscal_label
+
+_COUNTS = {"state_corporation", "mda"}
+
+
+def require_stock_acquisition(records, source_url, publisher, county_table, *, county):
+    """Require a coherent dated cohort independently of the amounts' size."""
+    days = {record.as_at for record in records}
+    if len(days) != 1 or None in days:
+        raise ValueError("Pending bills require one stated stock date")
+    day = date.fromisoformat(days.pop())
+    fiscal_year = f"FY{day.year - 1}/{day.year % 100:02d}"
+    if (day.month, day.day) != (6, 30) or any(
+        normalize_fiscal_label(record.fiscal_year) != fiscal_year for record in records
+    ):
+        raise ValueError("Pending bills require the stated fiscal year-end stock date")
+
+    if county:
+        _require_county_coverage(records, county_table)
+        hosts = {"cob.go.ke", "www.cob.go.ke"}
+        parser = "cob-year-end-payables-v1"
+        expected_publisher = "Office of the Controller of Budget (OCOB)"
+    else:
+        if (len(records) != 2 or {record.category for record in records} != _COUNTS
+                or any(record.entity_type != "national" for record in records)):
+            raise ValueError("Treasury pending bills require both national components")
+        hosts = {"treasury.go.ke", "www.treasury.go.ke", "newsite.treasury.go.ke"}
+        parser = "treasury-brop-pending-v1"
+        expected_publisher = "National Treasury"
+    if publisher != expected_publisher:
+        raise ValueError("Pending bills publisher differs from the obligation population")
+
+    digests = set()
+    for record in records:
+        evidence = record.source_evidence
+        if len(evidence) != 1 or not isinstance(evidence[0], PdfCellEvidence):
+            raise ValueError("Pending bills require native PDF cell evidence")
+        receipt = evidence[0].get("_response_receipt")
+        if not receipt_is_sealed(receipt):
+            raise ValueError("Pending bills require an intact PDF manifest")
+        request = urlsplit(receipt["request_url"])
+        response = urlsplit(receipt["response_url"])
+        if (receipt["request_url"] != source_url or receipt["parser_version"] != parser
+                or request.scheme != "https" or response.scheme != "https"
+                or request.hostname not in hosts or response.hostname not in hosts
+                or day > datetime.fromisoformat(receipt["acquired_at"]).date()
+                or len(receipt["observations"]) != len(records)
+                or not all(evidence[0]["checks"].values())):
+            raise ValueError("Pending bills require matched official PDF stock evidence")
+        digests.add(receipt["digest"])
+    if len(digests) != 1:
+        raise ValueError("Pending bills stock mixes publisher editions")
+    return day.isoformat(), digests.pop()
+
+
+def _require_county_coverage(records, county_table):
+    if not isinstance(county_table, dict):
+        raise ValueError("County pending bills require publisher coverage")
+    unreported = county_table.get("not_reported")
+    withheld = county_table.get("withheld")
+    if not isinstance(unreported, list) or not isinstance(withheld, dict):
+        raise ValueError("County pending bills require explicit omissions")
+    codes = [official_county_code(name) for name in
+             [*(record.entity_name for record in records), *unreported, *withheld]]
+    if len(codes) != len(OFFICIAL_COUNTY_CODES) or set(codes) != set(OFFICIAL_COUNTY_CODES):
+        raise ValueError("County pending bills do not account for all 47 county identities")
+
+
+def require_stock_replacement(rows, records_by_lender, publication, day, digest, url, county_table):
+    """Allow a forward day or an exact replay. Keep conflicting editions quarantined."""
+    published = [row for row in rows if isinstance(row.provenance, dict)
+                 and row.provenance.get("publication") == publication]
+    if any(isinstance(row.provenance.get("as_at"), str) and row.provenance["as_at"] > day for row in published):
+        raise ValueError("Stale pending-bills stock date")
+    if any(row.provenance.get("source_url") == url and row.provenance.get("as_at") != day for row in published):
+        raise ValueError("Pending-bills stock date changed at the accepted source URL")
+    same_day = [row for row in published if row.provenance.get("as_at") == day]
+    if not same_day:
+        return
+    if (len(same_day) != len(records_by_lender)
+            or {row.lender for row in same_day} != set(records_by_lender)):
+        raise ValueError("Same-date pending-bills replacement changes the accepted coverage")
+    for row in same_day:
+        provenance = row.provenance
+        record = records_by_lender[row.lender]
+        evidence = provenance.get("source_evidence") or []
+        stored_document = row.source_document
+        if (row.outstanding != record.total_pending or provenance.get("source_url") != url
+                or (provenance.get("reader_notes") or []) != record.reader_notes
+                or any(entry.get("receipt", {}).get("digest") != digest for entry in evidence)
+                or (county_table is not None and (stored_document is None
+                    or (stored_document.meta or {}).get("county_payables") != county_table))):
+            raise ValueError("Same-date pending-bills replacement needs a verified publisher revision")

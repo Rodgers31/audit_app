@@ -1,0 +1,233 @@
+"""Opt-in native stock replacement rehearsal with four exact publisher PDFs."""
+from copy import deepcopy
+from decimal import Decimal
+from hashlib import sha256
+import os
+from pathlib import Path
+import re
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from models import Country, Entity, EntityType, IngestionJob, IngestionStatus, Loan
+from seeding import freshness
+from seeding.cob_cbirr import LISTING_URL
+from seeding.config import SeedingSettings
+from seeding.domains import pending_bills
+from seeding.http_client import SeedingHttpClient
+from seeding.types import DomainRunContext
+from services.receipt_store import LocalReceiptStore
+from test_pending_bills_aging_persistence import populate_counties
+from test_pending_bills_aging_postgres import pg_engine  # noqa: F401
+
+
+COB_2026_POST = "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/"
+COB_2025_POST = "https://cob.go.ke/download/county-governments-budget-implementation-review-report-fy-2024-25/"
+COB_2026 = COB_2026_POST + "?wpdmdl=16482"
+COB_2025 = COB_2025_POST + "?wpdmdl=16263"
+BROP_LISTING = "https://www.treasury.go.ke/budget-review-and-outlook-paper/"
+BROP_2026 = (
+    "https://www.treasury.go.ke/sites/default/files/BROP%20-%20Budget%20Review%20Outlook%20Paper/"
+    "2026%20Budget%20Review%20and%20Outlook%20Paper....pdf"
+)
+BROP_2025 = "https://www.treasury.go.ke/sites/default/files/2025-Budget-Review-and-Outlook-Paper-1.pdf"
+BROP_2026_DIGEST = "39c2e290ecdb6be0d8768344514711a5b0c6a350f0416ed81e529cded60def24"
+BROP_2025_DIGEST = "e0479eca5a318aa97d6daf11672880433b7d6a4686a09fa3d4895e09d93cf1f4"
+COB_2026_DIGEST = "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+COB_2025_DIGEST = "825edf1e1a347016a61477002471761e5f826e540ac153d74764087bb920b213"
+
+
+@pytest.fixture
+def native_payables(pg_engine, monkeypatch, tmp_path):
+    location = os.environ.get("PENDING_BILLS_848_ARTIFACT_DIR")
+    if not location:
+        pytest.skip("Set PENDING_BILLS_848_ARTIFACT_DIR to the exact retained publisher editions")
+    root = Path(location)
+    bodies = {}
+    for url, file, digest in (
+        (COB_2026, "16482.pdf", COB_2026_DIGEST),
+        (COB_2025, "cob-annual-2025.pdf", COB_2025_DIGEST),
+        (BROP_2026, "brop-2026.pdf", BROP_2026_DIGEST),
+        (BROP_2025, "brop-2025.pdf", BROP_2025_DIGEST),
+        (COB_2026_POST, "cob-fy26-wrapper.html", None),
+        (COB_2025_POST, "cob-annual-2025-post.html", None),
+        (BROP_LISTING, "treasury-brop-listing.html", None),
+        (LISTING_URL, "cob-listing.html", None),
+    ):
+        bodies[url] = (root / file).read_bytes()
+        if digest:
+            assert sha256(bodies[url]).hexdigest() == digest
+
+    def publisher(request):
+        body = bodies[str(request.url)]
+        if body is None:
+            return httpx.Response(503)
+        media_type = "application/pdf" if body.startswith(b"%PDF-") else "text/html"
+        return httpx.Response(200, headers={"content-type": media_type, "content-length": str(len(body))},
+                              content=b"" if request.method == "HEAD" else body)
+
+    def client(settings):
+        return SeedingHttpClient(settings, client=httpx.Client(transport=httpx.MockTransport(publisher)),
+                                 receipt_store=LocalReceiptStore(settings.cache_path / "receipts"))
+
+    monkeypatch.setattr(pending_bills, "create_http_client", client)
+    monkeypatch.setattr("seeding.cob_cbirr._FINGERPRINTS", {})
+    for flag in ("SEED_NATIVE_FINANCIAL_SOURCE_ADMISSION_ENABLED", "SEED_PENDING_BILLS_AGING_ENABLED",
+                 "SEED_PENDING_BILLS_ASSEMBLY_AGING_ENABLED"):
+        monkeypatch.setenv(flag, "false")
+
+    with Session(pg_engine) as db:
+        country = db.scalar(select(Country.id))
+        populate_counties(db, country)
+        db.add(Entity(country_id=country, type=EntityType.NATIONAL, canonical_name="National Government", slug="national"))
+        db.commit()
+
+    def execute(attempt, *, commit=True):
+        freshness.reset("pending_bills")
+        settings = SeedingSettings(cache_path=tmp_path / attempt, storage_path=tmp_path / attempt,
+            max_retries=1, live_pdf_fetch_enabled=True, parse_cache_enabled=False,
+            counties_budget_cob_reports_url=LISTING_URL, treasury_brop_page_url=BROP_LISTING, treasury_brop_url=BROP_2026)
+        with Session(pg_engine) as db:
+            job = IngestionJob(domain="pending_bills", status=IngestionStatus.RUNNING, dry_run=False)
+            db.add(job)
+            db.flush()
+            result = pending_bills.run(db, settings, DomainRunContext(None, False, job.id))
+            if commit:
+                job.status = IngestionStatus.COMPLETED_WITH_ERRORS if result.errors else IngestionStatus.COMPLETED
+                job.finished_at = result.finished_at
+                db.commit()
+            return result
+
+    def snapshot():
+        with Session(pg_engine) as db:
+            return {
+                r.id: (r.entity.canonical_name, r.outstanding, r.source_document_id, deepcopy(r.provenance))
+                for r in db.scalars(select(Loan).order_by(Loan.id))
+            }
+
+    return bodies, execute, snapshot
+
+
+def _routes(monkeypatch, pg_engine):
+    import main
+    from database import get_db
+
+    def owned_db():
+        with Session(pg_engine) as db:
+            yield db
+
+    monkeypatch.setitem(main.app.dependency_overrides, get_db, owned_db)
+    return TestClient(main.app)
+
+
+def test_pending_bills_older_actual_editions_cannot_replace_current(native_payables, pg_engine, monkeypatch):
+    bodies, execute, snapshot = native_payables
+    assert execute("accepted").errors == []
+    before = snapshot()
+    bodies.update(_older_catalogues(bodies))
+    outcome = execute("older-publishers")
+    assert outcome.metadata["refresh_components"]["national"]["reason"] == "brop_edition_behind"
+    assert len(outcome.errors) == 2
+    assert any("Stale county edition" in error for error in outcome.errors)
+    assert snapshot() == before
+    with _routes(monkeypatch, pg_engine) as api:
+        summary = api.get("/api/v1/pending-bills/summary").json()
+        assert summary["national_as_at"] == summary["county_as_at"] == "2026-06-30"
+        assert summary["total_pending_amount"] is None
+
+
+def _older_catalogues(bodies):
+    # Replay the original older approved PDFs. Suppress only the links to the
+    # future documents so discovery selects the earlier catalogue entries.
+    return {
+        BROP_LISTING: re.sub(rb'<a\b[^>]*2026[^>]*>[^<]*2026\s*Budget[^<]*</a>', b'', bodies[BROP_LISTING], flags=re.I),
+        LISTING_URL: bodies[LISTING_URL].replace(COB_2026.encode(), b"https://example.invalid/omitted-from-earlier-catalogue"),
+    }
+
+
+def _stable_rows(rows):
+    result = deepcopy(rows)
+    for _, _, _, provenance in result.values():
+        provenance.pop("extracted_at", None)
+        provenance.pop("ingestion_job_id", None)
+        for cell in provenance["source_evidence"]:
+            cell["receipt"].pop("extraction_id", None)
+    return result
+
+
+def test_real_later_partial_preserves_prior_dated_rows_and_latest_api(native_payables, pg_engine, monkeypatch):
+    bodies, execute, snapshot = native_payables
+    current_catalogues = {url: bodies[url] for url in (BROP_LISTING, LISTING_URL)}
+    bodies.update(_older_catalogues(bodies))
+    older = execute("official-2025")
+    assert older.errors == []
+    historical = snapshot()
+    assert {row[3]["as_at"] for row in historical.values()} == {"2025-06-30"}
+    prior_counties = {key: row for key, row in historical.items() if row[3]["category"] == "county"}
+    assert len(prior_counties) == 47
+    assert sum(bool(row[3].get("reader_notes")) for row in prior_counties.values()) == 9
+    assert all(row[3]["source_evidence"][0]["receipt"]["digest"] == COB_2025_DIGEST for row in prior_counties.values())
+    bodies.update(current_catalogues)
+    committed = execute("official-2026")
+    assert committed.errors == []
+    assert committed.items_created == 48
+    both = snapshot()
+    assert {key: both[key] for key in prior_counties} == prior_counties
+    latest = {key: row for key, row in both.items() if row[3]["as_at"] == "2026-06-30"}
+    assert {row[3]["source_evidence"][0]["receipt"]["digest"] for row in latest.values()} == {COB_2026_DIGEST, BROP_2026_DIGEST}
+    assert execute("idempotent-2026").items_created == 0
+    assert _stable_rows(snapshot()) == _stable_rows(both)
+    baseline = snapshot()
+    execute("caller-rollback", commit=False)
+    assert snapshot() == baseline
+
+    with _routes(monkeypatch, pg_engine) as api:
+        summary = api.get("/api/v1/pending-bills/summary").json()
+        listing = api.get("/api/v1/pending-bills").json()
+        nandi = api.get("/api/v1/pending-bills/counties/nandi").json()
+        old_mombasa = api.get("/api/v1/pending-bills/counties/mombasa?as_at=2025-06-30").json()
+    assert summary["county_as_at"] == summary["national_as_at"] == "2026-06-30"
+    assert summary["reported_county_sum"] == 172_526_690_000
+    assert summary["coverage"]["missing_counties"] == ["Nandi"]
+    assert summary["total_pending_amount"] is None
+    assert listing["summary"]["national_total"] == 475_500_000_000
+    assert listing["summary"]["total_pending"] is None
+    assert {(row["category"], row["total_pending"], row["page"]) for row in listing["pending_bills"]
+            if row["entity_type"] == "national"} == {("state_corporation", 365_600_000_000, 18), ("mda", 109_900_000_000, 18)}
+    assert nandi["total_pending"] is None
+    assert nandi["selection"]["absent_reason"] == "not_reported_at_latest_date"
+    assert old_mombasa["selection"]["as_at"] == "2025-06-30"
+    assert old_mombasa["total_pending"] is not None
+
+
+def test_pending_bills_higher_lower_and_mis_scoped_inputs_keep_exact_accepted_rows(native_payables, monkeypatch):
+    _, execute, snapshot = native_payables
+    assert execute("accepted").errors == []
+    baseline = snapshot()
+    fetch_national = pending_bills.fetcher.fetch_pending_bills_payload
+    fetch_counties = pending_bills.fetcher.fetch_county_payables_payload
+
+    for offset in (1_000_000, -1_000_000, "omitted", "mis-scoped"):
+        def changed(fetch):
+            def fetch_and_change(*args, **kwargs):
+                payload = fetch(*args, **kwargs)
+                first = payload["pending_bills"][0]
+                if offset == "omitted":
+                    payload["pending_bills"].pop(0)
+                elif offset == "mis-scoped":
+                    first["entity_type"] = "county" if first["entity_type"] == "national" else "national"
+                else:
+                    first["total_pending"] = str(Decimal(first["total_pending"]) + offset)
+                return payload
+            return fetch_and_change
+
+        with monkeypatch.context() as patch:
+            patch.setattr(pending_bills.fetcher, "fetch_pending_bills_payload", changed(fetch_national))
+            patch.setattr(pending_bills.fetcher, "fetch_county_payables_payload", changed(fetch_counties))
+            result = execute(f"refused-{offset}")
+        assert len(result.errors) == 2
+        assert result.items_created == result.items_updated == 0
+        assert snapshot() == baseline
