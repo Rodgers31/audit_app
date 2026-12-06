@@ -229,6 +229,35 @@ def _expenditure_line(fy, common, sector, gross, spent, page):
     )
 
 
+def test_national_headline_excludes_an_unverified_annual_candidate(client, db_session, seed_country, seed_source_doc):
+    _, fy2526, common = _seed_national(db_session, seed_country, seed_source_doc)
+    line = _expenditure_line(fy2526, common, "Health", 164.92e9, 157.20e9, "p.425")
+    line.provenance = [{**line.provenance[-1], "execution_cohort": "ministerial_annual"}]
+    db_session.add(line)
+    db_session.commit()
+
+    response = client.get("/api/v1/budget/national", params={"fiscal_year": "FY 2025/26"})
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["allocations"] == []
+    assert data["allocation_has_observation"] is False
+    assert data["execution_rate_has_spending_observation"] is False
+
+
+def test_explicit_national_quarter_discloses_releases_separately(client, db_session, seed_country, seed_source_doc):
+    _, fy2526, common = _seed_national(db_session, seed_country, seed_source_doc)
+    db_session.add(_expenditure_line(fy2526, common, "Health", 164.92e9, 157.20e9, "p.243"))
+    db_session.commit()
+
+    response = client.get("/api/v1/budget/national", params={"fiscal_year": "FY 2025/26 H1"})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["_meta"]["fiscal_period"] == "FY2025/26 H1"
+    assert payload["data"]["total_spent"] is None
+    assert payload["data"]["execution_rate"] is None
+    assert payload["data"]["exchequer_issues"] == 40.90e9
+
+
 def test_enhanced_serves_the_live_expenditure_rows(client, db_session, seed_country, seed_source_doc):
     """RED on the pre-#241 handler: its ``committed_amount IS NOT NULL`` filter
     drops every live row, so this returned []."""
