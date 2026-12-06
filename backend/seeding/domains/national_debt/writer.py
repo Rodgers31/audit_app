@@ -143,6 +143,9 @@ def _get_or_create_source_document(
         )
 
     if doc:
+        if (record.publisher == "Central Bank of Kenya" and source_url and source_url.startswith("https://")
+                and doc.url and " " in doc.url and source_url == doc.url.replace(" ", "%20")):
+            doc.url = source_url
         if (
             source_url
             and source_title
@@ -365,9 +368,13 @@ def _stored_terms(loan: Loan):
 
 
 def _lock_debt_register(session):
-    if session.get_bind().dialect.name == "postgresql" and not session.scalar(
-        text("SELECT pg_try_advisory_xact_lock(945, 1)")
-    ):
+    if session.get_bind().dialect.name != "postgresql":
+        return
+    # The register read after the lock must see the preceding writer's commit.
+    # Acquiring an advisory lock cannot refresh a previously opened snapshot.
+    if session.scalar(text("SHOW transaction_isolation")) != "read committed":
+        raise DomesticAdmissionError("National-debt writes require a PostgreSQL READ COMMITTED transaction")
+    if not session.scalar(text("SELECT pg_try_advisory_xact_lock(945, 1)")):
         raise DomesticAdmissionError("A national-debt write is already active")
 
 

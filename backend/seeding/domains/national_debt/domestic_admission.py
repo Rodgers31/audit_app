@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 import re
+from types import SimpleNamespace
 from urllib.parse import urlsplit
 
 from models import Country, Entity, EntityType, Extraction, Loan, SourceDocument
@@ -140,6 +141,7 @@ def stored_domestic_batch(session, *, head_only=False):
         receipt = extraction.extracted_json.get("response_receipt") if isinstance(extraction.extracted_json, dict) else None
         if (not isinstance(receipt, dict) or receipt.get("parser_version") != _PARSER or source.publisher != _PUBLISHER
                 or ref.get("source_document_id") != source.id or not _official_pdf(source.url)
+                or receipt.get("request_url") != source.url.replace(" ", "%20")
                 or (head_only and (row.source_document_id != source.id or row.principal != row.outstanding or row.currency != "KES"))):
             continue
         declared = evidence.get("identity")
@@ -149,7 +151,10 @@ def stored_domestic_batch(session, *, head_only=False):
             identity = _identity(row.lender, period.strftime("%Y-%m"), row.entity_id)
         except (DomesticAdmissionError, InvalidOperation, KeyError, TypeError):
             continue
-        if evaluate_qualification(identity, value, source=source, evidence=evidence, receipt=receipt).status != "verified":
+        # Earlier editions can retain a literal-space catalogue URL. The
+        # exact encoded URL was checked against the receipt just above.
+        citation = SimpleNamespace(id=source.id, publisher=source.publisher, url=receipt["request_url"])
+        if evaluate_qualification(identity, value, source=citation, evidence=evidence, receipt=receipt).status != "verified":
             continue
         observation = DomesticObservation(period, receipt["digest"], value)
         latest, editions = candidates.get(row.lender, (period, set()))

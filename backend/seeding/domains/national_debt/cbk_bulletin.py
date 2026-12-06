@@ -159,6 +159,11 @@ def fetch_domestic_debt_from_cbk_bulletin(
         )
         return []
 
+    # The legacy catalogue can emit literal spaces while HTTP receipts use
+    # percent encoding. Use the same wire URL for acquisition and provenance.
+    if url.startswith(("https://", "http://")):
+        url = url.replace(" ", "%20")
+
     try:
         pdf_bytes = _download_pdf(client, url)
     except Exception as exc:
