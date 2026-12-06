@@ -2,6 +2,7 @@ import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
 
 jest.mock('@/lib/react-query/useDebt', () => ({
+  useDebtHeadline: () => ({ data: undefined }),
   useDebtTimeline: () => ({ data: undefined }),
   useNationalDebtOverview: () => ({ data: undefined }),
 }));

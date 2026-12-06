@@ -126,7 +126,7 @@ assert str(database.engine.url).startswith('sqlite:///')
 async def fixture_prefetch_responses(request, call_next):
     # A successful prefetched query would hide browser-only hostile responses
     # behind its staleTime. Only national observation inputs are per-test.
-    if request.url.path == '/api/v1/debt/national':
+    if request.url.path in {'/api/v1/debt/national', '/api/v1/debt/headline'}:
         from fastapi.responses import JSONResponse
         return JSONResponse({'status':'unavailable','reason':'synthetic_browser_prefetch_absence'}, status_code=503)
     if (request.url.path == '/api/v1/counties/047/comprehensive'

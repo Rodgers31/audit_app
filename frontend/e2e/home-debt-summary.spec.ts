@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { JUNE_2026_DEBT_HEADLINE, SEPTEMBER_2026_DEBT_HEADLINE } from '../test/fixtures/debtHeadline';
 
-const stockSource = 'https://www.centralbank.go.ke/synthetic-statement.pdf';
+const stockSource = JUNE_2026_DEBT_HEADLINE.observation.source.url;
 const dsaSource = 'https://www.imf.org/synthetic-dsa.pdf';
 const publishedStock = {
   status: 'success', timeline: [{
@@ -14,10 +15,11 @@ const publishedStock = {
   }],
 };
 
-test('Home keeps the register, WEO ratio and dated DSA distinct in their receipts', async ({ page }) => {
+test('Home keeps published debt, the register, WEO ratio and dated DSA distinct in their receipts', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 840 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.setFixedTime(new Date(Date.now() + 2 * 60 * 60 * 1000));
+  await page.route('**/api/v1/debt/headline', route => route.fulfill({ json: JUNE_2026_DEBT_HEADLINE }));
   await page.route(url => url.pathname === '/api/v1/debt/timeline', route => route.fulfill({ json: publishedStock }));
   await page.route(url => url.pathname === '/api/v1/debt/national', route => route.fulfill({ json: {
     status: 'success', data: {
@@ -35,21 +37,21 @@ test('Home keeps the register, WEO ratio and dated DSA distinct in their receipt
   } }));
   await page.goto('/');
   const region = page.getByRole('region', { name: 'Headline public finance figures' });
-  await expect(region.getByRole('heading', { level: 3 })).toHaveText(['Debt in the loans register', 'Debt-to-GDP', 'Debt distress risk']);
-  await expect(region.locator('[data-summary-debt]')).toContainText('KES 13.00T');
-  await expect(region.locator('[data-summary-debt]')).toContainText('Sum of 49 loan rows, pending bills excluded · No single reporting date');
+  await expect(region.getByRole('heading', { level: 3 })).toHaveText(['Published public debt', 'Debt-to-GDP', 'Debt distress risk']);
+  await expect(region.locator('[data-summary-debt]')).toContainText('KES 13.10T');
+  await expect(region.locator('[data-summary-debt]')).toContainText('30 June 2026 · Central Bank of Kenya · Provisional');
   await expect(region.locator('[data-summary-ratio]')).toContainText('KES 71.3 for every KES 100 of 2025 economic output');
   await expect(region.locator('[data-summary-dsa]')).toContainText('18 October 2024 · current status unverified');
   await expect(region).not.toContainText('55%');
   await expect(region.locator('[data-summary-ratio] .audit-figure')).toHaveCSS('color', 'rgb(16, 27, 20)');
   await expect(region.locator('[data-summary-dsa] .audit-figure')).toHaveCSS('color', 'rgb(158, 47, 38)');
 
-  const register = region.getByRole('button', { name: /Evidence for debt register operands/i });
+  const register = region.getByRole('button', { name: /Evidence for Published public debt/i });
   await register.press('Enter');
-  const registerReceipt = page.getByRole('dialog', { name: /debt register operands/i });
-  await expect(registerReceipt.getByText(/Exact total KES 12,996,438,428,526.28/)).toBeVisible();
-  await expect(registerReceipt.getByText(/separately reports KES 13,097,471,100,000 for June 2026/)).toBeVisible();
-  await expect(registerReceipt.getByRole('link', { name: /Central Bank debt observation/ })).toHaveAttribute('href', stockSource + '#page=56');
+  const registerReceipt = page.getByRole('dialog', { name: /Published public debt/i });
+  await expect(registerReceipt.getByText(/Exact total KES 13,097,471,100,000/)).toBeVisible();
+  await expect(registerReceipt.getByText(/Debt in the loans register.*Sum of 49 loan rows.*No single reporting date/)).toBeVisible();
+  await expect(registerReceipt.getByRole('link', { name: /Statistical Bulletin, June 2026/ })).toHaveAttribute('href', stockSource + '#page=56');
   await registerReceipt.press('Escape');
   await expect(register).toBeFocused();
   await region.getByRole('button', { name: /Evidence for Debt distress risk/ }).click();
@@ -61,10 +63,10 @@ test('Home keeps the register, WEO ratio and dated DSA distinct in their receipt
   const explanation = page.getByRole('dialog', { name: 'Why do the debt figures differ?', exact: true });
   await expect(explanation.getByRole('region', { name: 'Loan register' })).toContainText('A common reporting date is unavailable.');
   const published = explanation.getByRole('region', { name: 'Published debt series' });
-  await expect(published).toContainText('Central Bank of Kenya · June 2026.');
-  await expect(published.getByRole('link', { name: 'Central Bank debt observation · Table 4.1.3' }))
+  await expect(published).toContainText('Reporting date 30 June 2026');
+  await expect(published.getByRole('link', { name: 'Statistical Bulletin, June 2026 · PDF page 56' }))
     .toHaveAttribute('href', stockSource + '#page=56');
-  await expect(explanation).toContainText('Difference between the two figures: KES 101.0B.');
+  await expect(explanation).not.toContainText(/Difference between the two figures/);
   await expect(explanation).not.toContainText(/April 2025|December/);
 });
 
@@ -72,18 +74,18 @@ test('Home keeps the register, WEO ratio and dated DSA distinct in their receipt
 const modes = [
   {
     lang: 'en', title: 'Why do the debt figures differ?', register: 'Loan register', history: 'Published debt series',
-    date: 'Reporting date: 30 June 2026.', publication: 'Central Bank of Kenya · June 2026.',
-    source: 'Central Bank debt observation · Table 4.1.3', dismiss: 'Got it',
+    date: 'Reporting date: 30 June 2026.', publication: 'Reporting date 30 June 2026',
+    source: 'Statistical Bulletin, June 2026 · PDF page 56', dismiss: 'Got it',
   },
   {
     lang: 'sw', title: 'Kwa nini takwimu za deni zinatofautiana?', register: 'Rejesta ya mikopo', history: 'Takwimu za deni zilizochapishwa',
-    date: 'Tarehe ya taarifa: 30 Juni 2026.', publication: 'Benki Kuu ya Kenya · Juni 2026.',
-    source: 'Takwimu ya deni ya Benki Kuu · Table 4.1.3', dismiss: 'Nimeelewa',
+    date: 'Tarehe ya taarifa: 30 Juni 2026.', publication: 'Tarehe ya taarifa ni 30 Juni 2026',
+    source: 'Statistical Bulletin, June 2026 · Ukurasa wa PDF 56', dismiss: 'Nimeelewa',
   },
   {
     lang: 'plain', title: 'Why are there two debt totals?', register: 'Debt in the loan records', history: 'Published debt total',
-    date: 'Reported for 30 June 2026.', publication: 'Central Bank of Kenya report for June 2026.',
-    source: 'Central Bank source for this debt amount · Table 4.1.3', dismiss: 'Done',
+    date: 'Reported for 30 June 2026.', publication: 'Reported for 30 June 2026',
+    source: 'Statistical Bulletin, June 2026 · PDF page 56', dismiss: 'Done',
   },
 ] as const;
 
@@ -101,6 +103,7 @@ for (const mode of modes) {
     await page.setViewportSize({ width: 390, height: 850 });
     await page.addInitScript(lang => localStorage.setItem('auditgava-lang', lang), mode.lang);
     await page.clock.setFixedTime(new Date(Date.now() + 2 * 60 * 60 * 1000));
+    await page.route('**/api/v1/debt/headline', route => route.fulfill({ json: JUNE_2026_DEBT_HEADLINE }));
     await page.route('**/api/v1/debt/national', route => route.fulfill({ json: {
       status: 'success',
       data: {
@@ -125,3 +128,27 @@ for (const mode of modes) {
     await expect(opener).toBeFocused();
   });
 }
+
+test('Home and Debt use the September Treasury receipt when it is selected', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(Date.now() + 2 * 60 * 60 * 1000));
+  await page.route('**/api/v1/debt/headline', route => route.fulfill({ json: SEPTEMBER_2026_DEBT_HEADLINE }));
+  await page.route('**/api/v1/debt/loans', route => route.fulfill({ status: 503, json: { status: 'unavailable' } }));
+  await page.goto('/');
+  const home = page.locator('[data-summary-debt]');
+  await expect(home).toContainText('KES 13.53T');
+  await expect(home).toContainText('30 September 2026 · The National Treasury · Provisional');
+  await home.getByRole('button', { name: /Evidence for Published public debt/ }).click();
+  const receipt = page.getByRole('dialog', { name: 'Published public debt' });
+  await expect(receipt).toContainText('KES 13,532,780,000,000');
+  await expect(receipt).toContainText('The published components differ from the printed total by KES 10,000,000 because of rounding.');
+  const { source, corroboration } = SEPTEMBER_2026_DEBT_HEADLINE.observation;
+  await expect(receipt.getByRole('link', { name: /September 2026 Monthly Bulletin/ })).toHaveAttribute('href', source.url + '#page=1');
+  await expect(receipt.getByRole('link', { name: /First Quarterly Economic and Budgetary Review/ })).toHaveAttribute('href', corroboration.source.url + '#page=36');
+  await page.keyboard.press('Escape');
+  await page.goto('/debt');
+  await expect(page.getByTestId('national-debt-outstanding')).toHaveText('KES 13.53T');
+  await expect(page.getByText('KES 7.78T', { exact: true })).toBeVisible();
+  await expect(page.getByText('KES 5.75T', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /The National Treasury.*Published public debt/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Published public debt' })).toContainText('KES 13,532,780,000,000');
+});
