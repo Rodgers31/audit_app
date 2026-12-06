@@ -65,7 +65,7 @@ test('freezes the published body and links in a distinct dated edition with the 
   function policyContents() {
     const summary = screen.getByRole('region', { name: 'The short version' });
     const article = screen.getByRole('article', { name: 'Full Privacy Policy' });
-    return [summary, ...article.querySelectorAll('section')].map(section => ({
+    return [summary, ...Array.from(article.querySelectorAll('section'))].map(section => ({
       text: section.textContent?.replace(/\s+/g, ' ').trim(),
       links: Array.from(section.querySelectorAll('a'), link => [link.textContent, link.getAttribute('href')]),
     }));
