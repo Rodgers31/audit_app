@@ -129,6 +129,7 @@ def _seed_national(
             source_title=payload.get("source_title"),
             publication=payload.get("publication"),
             publisher=payload.get("publisher"),
+            require_native_stock=True,
             dry_run=context.dry_run,
         )
     except Exception as exc:
@@ -194,6 +195,7 @@ def _seed_counties(
             assembly_aging=payload.get("assembly_aging"),
             native_report_authority=payload.get("_native_report_authority"),
             context=context,
+            require_native_stock=True,
             dry_run=context.dry_run,
         )
     except Exception as exc:

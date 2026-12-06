@@ -847,7 +847,17 @@ def pending_bills_row_as_at(loan: Any) -> Optional[str]:
     """
     from datetime import date
 
-    for entry in _pending_bills_entries(loan):
+    entries = _pending_bills_entries(loan)
+    provenance = getattr(loan, "provenance", None)
+    if isinstance(provenance, list):
+        national = [entry for entry in entries if entry.get("publication") == NATIONAL_PENDING_BILLS_PUBLICATION]
+        if national:
+            # The national reader uses the first declaration for the amount's
+            # other provenance. An inactive receipt cannot supply its date.
+            if len(national) != 1 or provenance[0] is not national[0]:
+                return None
+            entries = national
+    for entry in entries:
         value = entry.get("as_at")
         if isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
             try:
