@@ -61,6 +61,8 @@ def upgrade():
 
 def downgrade():
     db = op.get_bind()
+    if db.scalar(sa.text("SHOW transaction_isolation")) != "read committed":
+        raise RuntimeError("Newsletter consent downgrade requires READ COMMITTED")
     op.execute("SET LOCAL lock_timeout = '2s'")
     op.execute("SET LOCAL statement_timeout = '30s'")
     op.execute(f"LOCK TABLE {SCHEMA}.{TABLE} IN ACCESS EXCLUSIVE MODE")
