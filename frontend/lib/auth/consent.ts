@@ -51,6 +51,8 @@ export async function loadNewsletterOffer(lang: Lang, signal: AbortSignal): Prom
   throw new Error('Invalid newsletter notice');
 }
 
+export class NewsletterNoticeChangedError extends Error {}
+
 export async function requestNewsletterConfirmation(
   email: string, notice: NewsletterNotice,
 ): Promise<'confirmation_requested'> {
@@ -60,6 +62,7 @@ export async function requestNewsletterConfirmation(
       email, notice_version: notice.version, notice_language: notice.language, notice_sha256: notice.sha256,
     }),
   });
+  if (response.status === 409) throw new NewsletterNoticeChangedError('Newsletter notice has changed');
   if (!response.ok || (await response.json())?.status !== 'pending') {
     throw new Error('Newsletter confirmation unavailable');
   }

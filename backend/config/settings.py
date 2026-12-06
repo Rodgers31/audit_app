@@ -177,6 +177,7 @@ class Settings(BaseSettings):
         return get_secret("SMTP_PASSWORD", os.getenv("SMTP_PASSWORD", ""))
 
     SMTP_FROM: str = ""
+    NEWSLETTER_CONFIRMATION_ENABLED: bool = False
 
     # Frontend URL — used for building links in emails (unsubscribe, etc.)
     FRONTEND_URL: str = os.getenv("FRONTEND_URL", "http://localhost:3000")

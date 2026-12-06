@@ -14,7 +14,7 @@ from routers import user_features
 from services import account_export, email_service
 from services.newsletter_consent import (
     ConsentNotice, begin_confirmation, confirm_subscription, consented_digest_recipients,
-    expire_pending_confirmations, metadata, requests,
+    expire_pending_confirmations, metadata, requests, reviewed_newsletter_notices,
 )
 
 NOW = datetime(2026, 12, 2, 13, 30, tzinfo=timezone.utc)
@@ -83,6 +83,7 @@ def consent_api(client, consent_db, monkeypatch):
     monkeypatch.setattr(user_features, "reviewed_newsletter_notices", lambda: (NOTICE,))
     monkeypatch.setattr(user_features, "_confirmation_dispatch", user_features._NewsletterDispatch())
     monkeypatch.setattr(email_service, "_smtp_configured", lambda: True)
+    monkeypatch.setattr(email_service.settings, "FRONTEND_URL", "https://www.auditgava.com")
     monkeypatch.setattr(email_service, "_send_message", provider)
     monkeypatch.setattr(email_service, "send_welcome_email", welcome)
     try:
@@ -146,6 +147,92 @@ def test_legacy_unsubscribe_is_never_overwritten_by_pending_confirmation(consent
         assert begin_confirmation(db, "legacy@example.com", NOTICE, NOW) is None
         assert db.execute(select(SUBSCRIBERS.c.confirmed)).scalar_one() is False
         assert db.execute(select(requests.c.confirmed_at)).scalar_one() is None
+
+
+def test_revoked_confirmation_never_reports_an_active_subscription(consent_db):
+    db = consent_db
+    address = "reader@example.com"
+    with db.begin():
+        token = begin_confirmation(db, address, NOTICE, NOW)
+        assert confirm_subscription(db, token, NOW) == "confirmed"
+        assert confirm_subscription(db, token, NOW) == "already_confirmed"
+        db.execute(update(SUBSCRIBERS).values(unsubscribed_at=NOW))
+        assert confirm_subscription(db, token, NOW) is None
+        assert begin_confirmation(db, address, NOTICE, NOW) is None
+        assert db.execute(consented_digest_recipients()).all() == []
+        assert db.scalar(select(requests.c.confirmed_at)) is not None
+
+
+def test_existing_pending_and_confirmed_receipts_survive_notice_rotation(consent_db):
+    db = consent_db
+    address = "reader@example.com"
+    rotated = NOTICE.model_copy(update={"version": "test.2"})
+    with db.begin():
+        original = begin_confirmation(db, address, NOTICE, NOW)
+        assert original
+        assert begin_confirmation(db, address, rotated, NOW) is None
+        assert confirm_subscription(db, original, NOW) == "confirmed"
+        assert begin_confirmation(db, address, rotated, NOW) is None
+        assert db.scalar(select(requests.c.wording_version)) == NOTICE.version
+
+
+def test_rotated_notice_can_subscribe_after_an_older_link_expires(consent_db):
+    with consent_db.begin():
+        address = "reader@example.com"
+        original = begin_confirmation(consent_db, address, NOTICE, NOW)
+        rotated = NOTICE.model_copy(update={"version": "test.2"})
+        later = NOW + timedelta(days=1)
+        second = begin_confirmation(consent_db, address, rotated, later)
+        assert second and second != original
+        assert confirm_subscription(consent_db, original, later) is None
+        assert confirm_subscription(consent_db, second, later) == "confirmed"
+
+
+def test_reviewed_candidate_keeps_legacy_intake_until_enabled(monkeypatch):
+    monkeypatch.setattr(email_service.settings, "NEWSLETTER_CONFIRMATION_ENABLED", False)
+    assert reviewed_newsletter_notices() == ()
+    monkeypatch.setattr(email_service.settings, "NEWSLETTER_CONFIRMATION_ENABLED", True)
+    notices = reviewed_newsletter_notices()
+    assert [notice.language for notice in notices] == ["en", "sw", "plain"]
+    assert len({notice.version for notice in notices}) == 1
+    assert len({notice.sha256 for notice in notices}) == 3
+    assert {notice.privacy_path for notice in notices} == {"/privacy/2026-10-22-sentry-disclosure"}
+
+
+@pytest.mark.parametrize("environment,value,expected", [
+    ("production", "https://www.auditgava.com/", "https://www.auditgava.com"),
+    ("production", "https://auditgava.com", "https://www.auditgava.com"),
+    ("production", "http://www.auditgava.com", None),
+    ("production", "https://www.auditgava.com:444/", None),
+    ("production", "https://www.auditgava.com/unexpected", None),
+    ("production", "https://www.auditgava.com@another.test", None),
+    ("production", "https://www.auditgava.com.example.test", None),
+    ("production", "https://www.auditgava.com#fragment", None),
+    ("production", "http://127.0.0.1:54220", None),
+    ("test", "http://127.0.0.1:54220", "http://127.0.0.1:54220"),
+    ("test", "http://127.0.0.1:54220?redirect=ignored", None),
+])
+def test_confirmation_and_active_unsubscribe_use_the_scoped_origin(monkeypatch, environment, value, expected):
+    monkeypatch.setattr(email_service.settings, "ENVIRONMENT", environment)
+    monkeypatch.setattr(email_service.settings, "FRONTEND_URL", value)
+    monkeypatch.setattr(email_service.settings, "NEWSLETTER_CONFIRMATION_ENABLED", True)
+    monkeypatch.setattr(email_service, "_smtp_configured", lambda: True)
+    monkeypatch.setattr(email_service, "send_transactional_email", sender := Mock(return_value=True))
+    email = "reader@example.com"
+    assert email_service.newsletter_link_origin() == expected
+    assert email_service.unsubscribe_email_ready() is bool(expected)
+    assert email_service.send_newsletter_confirmation(email, "a" * 43, "sw") is bool(expected)
+    if expected is None:
+        sender.assert_not_called()
+        with pytest.raises(ValueError):
+            email_service.build_unsubscribe_url(email)
+    else:
+        recipient, subject, body = sender.call_args.args
+        assert recipient == email
+        assert subject.startswith("Thibitisha usajili")
+        assert expected + "/newsletter/confirm#confirm=" in body
+        assert email not in body
+        assert email_service.build_unsubscribe_url(email).startswith(expected + "/newsletter/unsubscribe?")
 
 
 def test_account_export_uses_current_confirmation_receipt(consent_db, monkeypatch):
@@ -231,6 +318,16 @@ def test_registered_api_replays_one_confirmation_and_preserves_source_notice(con
         assert confirmed_at is not None
         signup_at, expires_at = consent_db.execute(select(requests.c.requested_at, requests.c.expires_at)).one()
         assert signup_at <= confirmed_at < expires_at
+
+
+def test_live_confirmation_intake_refuses_an_unapproved_link_origin(consent_api, consent_db, monkeypatch):
+    client, delivered = consent_api
+    monkeypatch.setattr(email_service.settings, "FRONTEND_URL", "https://unexpected.example")
+    response = client.post(SUBSCRIBE, json=subscribe_body("reader@example.com"))
+    assert response.status_code == 503 and response.headers["Cache-Control"] == "no-store"
+    assert not delivered
+    with consent_db.begin():
+        assert consent_db.execute(select(requests)).all() == []
 
 
 def test_older_or_ambiguous_addresses_stay_out_of_digest(consent_db):
