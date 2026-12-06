@@ -12,7 +12,8 @@ from services.county_follow_privacy import CountyEmailPreferenceExport, export_c
 from services.newsletter_consent import (
     consented_digest_recipients, has_current_confirmation_request, reviewed_newsletter_notices,
 )
-from supabase_admin import get_account_records
+from services.signup_consent import TermsAcceptance
+from supabase_admin import account_terms_receipt, get_account_records
 
 
 class ProfileExport(BaseModel):
@@ -20,7 +21,7 @@ class ProfileExport(BaseModel):
     email: str | None
     display_name: str | None
     created_at: datetime
-    terms_acceptance: None = None
+    terms_acceptance: TermsAcceptance | None = None
 
 
 class WatchlistExport(BaseModel):
@@ -71,6 +72,7 @@ class AccountAuthRecord(BaseModel):
 def export_account(user_id: str, db: Session) -> AccountExport:
     auth_record, profile, watchlist, alerts = get_account_records(user_id)
     user = AccountAuthRecord.model_validate(auth_record)
+    receipt = account_terms_receipt(user_id) if user.email_confirmed_at else None
     newsletter_status = "unverified_email"
     if user.email and user.email_confirmed_at:
         # Newsletter records live in the data DB and are keyed on the current email.
@@ -105,6 +107,7 @@ def export_account(user_id: str, db: Session) -> AccountExport:
             email=user.email,
             display_name=profile.get("display_name") if profile else None,
             created_at=user.created_at,
+            terms_acceptance=TermsAcceptance.model_validate(receipt) if receipt is not None else None,
         ),
         watchlist=[WatchlistExport.model_validate(row) for row in watchlist],
         alerts=[AlertExport.model_validate(row) for row in alerts],

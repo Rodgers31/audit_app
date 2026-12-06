@@ -1,5 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
+import { createHash } from 'node:crypto';
 import ArchivedPrivacyPage from './2026-10-22/page';
+import ArchivedPrivacyWithSentryDisclosurePage from './2026-10-22-sentry-disclosure/page';
 import PrivacyPage from './page';
 import { PrivacyDraft } from './PrivacyDraft';
 
@@ -57,4 +59,27 @@ test('archives the original dated policy with a link to the current document', (
   expect(screen.getByText('October 22, 2026')).toBeVisible();
   const archivedBody = normalize(screen.getByRole('article', { name: 'Full Privacy Policy' }).textContent);
   expect(archivedBody).toBe(publishedBody?.replace(sentryDisclosure + ' ', ''));
+});
+
+test('freezes the published body and links in a distinct dated edition with the Sentry disclosure', () => {
+  function policyContents() {
+    const summary = screen.getByRole('region', { name: 'The short version' });
+    const article = screen.getByRole('article', { name: 'Full Privacy Policy' });
+    return [summary, ...article.querySelectorAll('section')].map(section => ({
+      text: section.textContent?.replace(/\s+/g, ' ').trim(),
+      links: Array.from(section.querySelectorAll('a'), link => [link.textContent, link.getAttribute('href')]),
+    }));
+  }
+
+  const { rerender } = render(<PrivacyPage />);
+  const published = policyContents();
+  rerender(<ArchivedPrivacyWithSentryDisclosurePage />);
+  expect(screen.getByRole('heading', { level: 1, name: 'Privacy Policy archive' })).toBeVisible();
+  expect(screen.getByText('This copy includes the Sentry disclosure added after 22 October 2026.')).toBeVisible();
+  expect(screen.getByRole('link', { name: 'See the current Privacy Policy' })).toHaveAttribute('href', '/privacy');
+  const archived = policyContents();
+  expect(archived).toEqual(published);
+  expect(createHash('sha256').update(JSON.stringify(archived)).digest('hex')).toBe(
+    '7e3047d9c1b6bdb361deebd0db766b860135af68dbc1d2b7f3d7b995049585c7',
+  );
 });

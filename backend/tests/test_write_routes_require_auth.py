@@ -84,6 +84,10 @@ PUBLIC_WRITE_ROUTES = {
         "Newsletter sign-up needs no account by design (NewsletterBanner). "
         "Creates at most one subscriber and welcome email per normalized address; signed proof is required to reverse an opt-out."
     ),
+    ("POST", "/api/v1/signup/consent-intent"): (
+        "An approved notice can reserve a short-lived email-bound token under the API rate limit. "
+        "Only the Auth insert may consume it, and a confirmed subject is required to read its receipt."
+    ),
     ("POST", "/api/v1/newsletter/unsubscribe-verify"): (
         "Called from the emailed unsubscribe link; the handler 403s unless "
         "verify_unsubscribe_token(email, token) passes."
