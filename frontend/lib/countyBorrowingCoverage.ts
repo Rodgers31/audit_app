@@ -7,10 +7,24 @@ export type BorrowingSource = {
   reporting_period_end?: string | null;
   scope_reviewed_on?: string | null;
 };
+
+type ReviewedBorrowingSource = BorrowingSource & {
+  publisher: string;
+  title: string;
+  artifact_sha256: string;
+};
+
+type BorrowingScopeReview = {
+  scope_reviewed_on: string;
+  limitation: Record<'en' | 'sw' | 'plain', string>;
+  sources: ReadonlyArray<ReviewedBorrowingSource>;
+};
+
 export type BorrowingCoverage = {
   status?: string;
   complete_liability_coverage?: false;
   sources?: ReadonlyArray<BorrowingSource>;
+  reviewed_scope?: BorrowingScopeReview;
 };
 
 export function borrowingSources(coverage?: BorrowingCoverage): readonly BorrowingSource[] {
@@ -33,6 +47,19 @@ function stockDate(value?: string | null): boolean {
   if (typeof value !== 'string' || (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number(value.slice(0, 4)) < 1)) return false;
   const date = new Date(`${value}T00:00:00.000Z`);
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+export function borrowingScopeReview(coverage?: BorrowingCoverage): BorrowingScopeReview | null {
+  const review = coverage?.reviewed_scope;
+  if (!review || !stockDate(review.scope_reviewed_on) ||
+      review.scope_reviewed_on > new Date().toISOString().slice(0, 10) ||
+      !borrowingSources({ sources: review.sources }).length) return null;
+  if (![review.limitation?.en, review.limitation?.sw, review.limitation?.plain]
+      .every(text => typeof text === 'string' && text.trim() && text.length <= 1200)) return null;
+  if (!review.sources.every(source => typeof source.publisher === 'string' && source.publisher.trim() &&
+      typeof source.title === 'string' && source.title.trim() &&
+      typeof source.artifact_sha256 === 'string' && /^[a-f0-9]{64}$/.test(source.artifact_sha256))) return null;
+  return review;
 }
 
 export function borrowingCoverageKey(

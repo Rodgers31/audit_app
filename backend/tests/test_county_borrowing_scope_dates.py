@@ -83,3 +83,35 @@ def test_review_annotations_do_not_rewrite_existing_extraction_or_parser_identit
     monkeypatch.setitem(contract.EDITIONS, key, spec)
     assert contract.expected_extraction(key) == before
     assert before['instruments'] == []
+
+
+def test_new_2026_checks_distinguish_national_register_and_nairobi_approval(client, db_session, seed_entity):
+    import main
+    from test_county_borrowing_review import retained_coverage, response_debt
+
+    seed_entity.canonical_name = 'Nairobi County'
+    for key in ('treasury_guaranteed_stock_2026', 'nairobi_sidian_payroll_approval_2026'):
+        retained_coverage(db_session, seed_entity.country_id, key)
+        assert contract.expected_extraction(key)['instruments'] == []
+    db_session.commit()
+    main.clear_all_caches()
+    path = '/api/v1/counties/code:047/debt'
+    reply = client.get(path)
+    assert reply.status_code == 200
+    debt = response_debt(path, reply.json())
+    assert debt['total_debt'] is None
+    assert debt['debt_as_at'] is None
+    coverage = debt['debt_source_coverage']
+    assert coverage['status'] == 'withheld_or_conflicting'
+    assert coverage['complete_liability_coverage'] is False
+    accounts = {account['scope']: account for account in coverage['sources']}
+    guarantee = accounts['national_guaranteed_stock_register_2026']
+    assert guarantee['status'] == 'not_reported_in_checked_source'
+    assert guarantee['reporting_period_end'] == '2026-06-30'
+    assert guarantee['scope_reviewed_on'] == '2026-12-05'
+    assert guarantee['pdf_pages'] == [58, 59, 60]
+    sidian = accounts['nairobi_sidian_payroll_support_approval']
+    assert sidian['status'] == 'withheld_or_conflicting'
+    assert sidian['reporting_period_end'] is None
+    assert sidian['scope_reviewed_on'] == '2026-12-05'
+    assert sidian['pdf_pages'] == [5, 6, 8]

@@ -44,6 +44,69 @@ def test_pinned_official_release_is_eligible_and_identity_bound():
     assert any(x['status'] == 'published_discrepancy' for x in parsed['reconciliations'])
 
 
+def test_annual_catalogue_uses_its_public_endpoint_with_archived_and_secondary_links():
+    assert d.INDEX == 'https://www.knbs.or.ke/economic-surveys/'
+    browse_links = [
+        f'<a href="/reports/{year}-economic-survey/">{year}</a>'
+        for year in range(2005, 2027)
+    ]
+    browse_links += [
+        '<a href="/economic-surveys/">Catalogue</a>',
+        '<a href="/reports/2022-economic-survey-popular-version/">Popular version</a>',
+        '<a href="/reports_category/economic-surveys/">Category</a>',
+        '<a href="/wp-content/uploads/2026/04/2026-Economic-Survey.pdf">PDF</a>',
+    ]
+    mapping = pages()
+    mapping[d.INDEX] = ('text/html', ''.join(reversed(browse_links)).encode())
+    mapping[source.REPORT_URL] = (
+        'text/html',
+        (f'<a href="{source.URL}">Public Finance</a>'
+         f'<a href="{source.URL}">International Trade</a>').encode(),
+    )
+    receipt, payload, _ = d.discover(SETTINGS, transport=transport(mapping))
+    assert receipt['requests'] == 3
+    assert receipt['report_url'] == source.REPORT_URL
+    assert len(receipt['pages'][d.INDEX]['links']) == 22
+    assert payload == PAYLOAD
+
+
+def test_discovery_default_transport_reuses_verified_publisher_client(monkeypatch):
+    calls = []
+
+    def verified_client(url, *, timeout, follow_redirects):
+        calls.append((url, timeout, follow_redirects))
+        return httpx.Client(transport=transport())
+
+    monkeypatch.setattr(d.tls_chain, 'verified_client', verified_client)
+    _, accepted, _ = d.discover(SETTINGS)
+    assert accepted == PAYLOAD
+    assert calls == [(d.INDEX, 10, False)]
+
+
+def test_old_index_receipt_never_supplies_validator_to_new_catalogue():
+    prior, _, _ = d.discover(SETTINGS, transport=transport(headers={'etag': '"edition-v1"'}))
+    old_state = prior['pages'].pop(d.INDEX)
+    prior['pages'][d.LEGACY_INDEX] = {**old_state, 'url': d.LEGACY_INDEX, 'etag': '"old-index"'}
+    mapping = pages()
+    calls = []
+
+    def respond(request):
+        url = str(request.url)
+        calls.append(url)
+        assert url != d.LEGACY_INDEX
+        if url == source.REPORT_URL:
+            assert request.headers['if-none-match'] == '"edition-v1"'
+            return httpx.Response(304)
+        assert 'if-none-match' not in request.headers
+        kind, body = mapping[url]
+        return httpx.Response(200, headers={'content-type': kind}, content=body)
+
+    receipt, payload, _ = d.discover(SETTINGS, prior['pages'], transport=httpx.MockTransport(respond))
+    assert calls == [d.INDEX, source.REPORT_URL, source.URL]
+    assert set(receipt['pages']) == {d.INDEX, source.REPORT_URL}
+    assert payload == PAYLOAD
+
+
 def test_conditional_pages_still_check_workbook_identity():
     prior, _, _ = d.discover(SETTINGS, transport=transport(headers={'etag': '"owned-v1"'}))
     calls = []
@@ -168,9 +231,9 @@ def test_handler_selects_discovery_only_after_native_ownership(monkeypatch):
     monkeypatch.setattr(opendata, 'previous_pages', lambda *a: None)
     monkeypatch.setattr(opendata, 'last_recorded_edition', lambda *a: None)
     original = d.discover
-    def local(settings, previous):
+    def local(settings, previous, **kwargs):
         order.append('discover')
-        return original(settings, previous, transport=transport())
+        return original(settings, previous, transport=transport(), **kwargs)
     monkeypatch.setattr(d, 'discover', local)
     monkeypatch.setattr(source, 'fetch_publication', lambda: pytest.fail('Discovery opt-in ignored'))
     monkeypatch.setattr(opendata.writer, 'persist', lambda *a: {'created': 0, 'unchanged': 1})
@@ -273,3 +336,99 @@ def test_present_malformed_receipt_is_not_legacy_absence(monkeypatch,receipt):
     monkeypatch.setattr(d,'discover',lambda *a:pytest.fail('Corrupt receipt silently became absence'))
     with pytest.raises(source.OpenDataSourceRefused,match='receipt version'):
         opendata.run(Session(),SETTINGS,DomainRunContext(None,False,job_id=1))
+
+
+@pytest.mark.parametrize(('mutation', 'expectation'), [
+    (None, 'compatible_contract_eligible'),
+    ('units', 'edition_workbook_units_unverified'),
+    ('county', 'edition_county_population_drift'),
+    ('period', 'edition_reference_period_drift'),
+    ('extent', 'edition_status_footnote_drift'),
+])
+def test_genuinely_new_edition_checks_independently_declared_source_contract(mutation, expectation):
+    from b66_sources.compatible_workbook import compatible_workbook
+
+    report = source.REPORT_URL.replace('2026', '2027')
+    workbook = source.URL.replace('/2026/', '/2027/')
+    payload = compatible_workbook(PAYLOAD, mutation=mutation)
+    receipt, accepted, _ = d.discover(SETTINGS, transport=transport(pages(report, workbook, payload)))
+    assert receipt['report_year_label'] == '2027'
+    assert receipt['publication_date'] is None
+    if mutation:
+        assert receipt['reason'] == expectation
+        assert accepted is None
+    else:
+        assert receipt['status'] == expectation
+        assert accepted == payload
+        parsed = parser.parse_compatible_publication(accepted, 2027)
+        assert [len(parsed['rows']), parsed['numeric_cells'], parsed['missing_cells']] == [48, 2125, 83]
+        assert {column['status'] for column in parsed['columns']} == {'revised', 'provisional', 'unspecified'}
+        assert any(row['status'] == 'published_discrepancy' for row in parsed['reconciliations'])
+        assert any(cell['missing'] and cell['amount_million_2dp'] is None
+                   for row in parsed['rows'] for cell in row['cells'].values())
+        assert parsed['unit_attribution'] == {'workbook_table_5_13': {'AU2': 'Ksh Million'}}
+
+
+@pytest.mark.parametrize('edition_mutation', [None, 'units'])
+@pytest.mark.parametrize('contexts', [('gcp',), ('poverty',), ('gcp', 'poverty')])
+def test_county_contexts_follow_the_verified_workbook_decision(monkeypatch, edition_mutation, contexts):
+    from b66_sources.compatible_workbook import compatible_workbook
+    from seeding.domains.opendata import gcp, poverty
+
+    # A quarantined workbook must never lead to a partially accepted run.
+    settings = SETTINGS.model_copy(update={f'knbs_{context}_context_enabled': True for context in contexts})
+    payload = compatible_workbook(PAYLOAD, mutation=edition_mutation)
+    report = source.REPORT_URL.replace('2026', '2027')
+    workbook = source.URL.replace('/2026/', '/2027/')
+    original_discover = d.discover
+    fixture_transport = transport(pages(report, workbook, payload))
+    monkeypatch.setattr(d, 'discover', lambda settings, previous, **kwargs: original_discover(settings, previous, transport=fixture_transport, **kwargs))
+    monkeypatch.setattr(opendata, 'previous_pages', lambda *args: None)
+    monkeypatch.setattr(opendata, 'last_recorded_edition', lambda *args: None)
+    monkeypatch.setattr(opendata.writer, 'require_ownership', lambda *args, **kwargs: None)
+    events = []
+
+    def acquire_gcp(settings):
+        events.append('gcp_acquisition')
+        return {'edition': 'fixture'}, {}
+
+    def acquire_poverty(settings):
+        events.append('poverty_acquisition')
+        return {'edition': 'fixture'}
+
+    def persist_workbook(session, context, payload, parsed, fetched_at, *, edition):
+        assert edition['report_year_label'] == '2027'
+        events.append('workbook_persist')
+        return {'created': 1, 'unchanged': 0}
+
+    def persist_gcp(session, context, receipt, reconciliation):
+        assert receipt == {'edition': 'fixture'}
+        events.append('gcp_persist')
+        return {'created': 1}
+
+    def persist_poverty(session, context, receipt):
+        assert receipt == {'edition': 'fixture'}
+        events.append('poverty_persist')
+        return {'created': 1}
+
+    monkeypatch.setattr(gcp, 'acquire', acquire_gcp)
+    monkeypatch.setattr(gcp, 'persist', persist_gcp)
+    monkeypatch.setattr(poverty, 'acquire', acquire_poverty)
+    monkeypatch.setattr(poverty, 'persist', persist_poverty)
+    monkeypatch.setattr(opendata.writer, 'persist', persist_workbook)
+    result = opendata.run(None, settings, DomainRunContext(None, False, job_id=1))
+    if edition_mutation:
+        assert events == []
+        assert result.metadata['extraction_status'] == 'not_accepted'
+        assert 'gcp_context' not in result.metadata and 'poverty_context' not in result.metadata
+    else:
+        assert events == [
+            *(f'{context}_acquisition' for context in contexts),
+            'workbook_persist',
+            *(f'{context}_persist' for context in contexts),
+        ]
+        assert result.metadata['extraction_status'] == 'accepted_compatible_extraction'
+        assert result.items_created == 1 + len(contexts)
+        for context in ('gcp', 'poverty'):
+            stats = result.metadata.get(f'{context}_context')
+            assert stats == ({'created': 1} if context in contexts else None)

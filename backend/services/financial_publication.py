@@ -252,7 +252,10 @@ def county_debt_summary(loans, *, source_coverage=None):
 
 def _county_source_coverage(coverage, rows, total, dates, bases):
     """Source absence cannot create stock or a zero observation."""
+    from dataclasses import asdict
+    from datetime import datetime, timezone
     from services.audit_citations import safe_source_url
+    from services.county_borrowing_scope_reviews import CountyBorrowingScopeReview
     status, sources = 'not_integrated', []
     if coverage is not None:
         if type(coverage) is not dict:
@@ -282,7 +285,13 @@ def _county_source_coverage(coverage, rows, total, dates, bases):
         status = 'withheld_or_conflicting'
     elif status == 'not_reported_in_checked_source' and not sources:
         status = 'withheld_or_conflicting'
-    return {'status': status, 'sources': sources, 'complete_liability_coverage': False}
+    result = {'status': status, 'sources': sources, 'complete_liability_coverage': False}
+    review = coverage.get('reviewed_scope') if coverage is not None else None
+    if (isinstance(review, CountyBorrowingScopeReview)
+            and review.scope_reviewed_on <= datetime.now(timezone.utc).date()
+            and review.sources and all(safe_source_url(source.url) for source in review.sources)):
+        result['reviewed_scope'] = {**asdict(review), 'scope_reviewed_on': review.scope_reviewed_on.isoformat()}
+    return result
 
 
 def county_debt_budget_ratio(debt, budget):
