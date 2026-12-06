@@ -26,6 +26,20 @@ from test_b17_opendata_migration import BACKEND, migrated, opendata_url  # noqa:
             "Questioned-amount history exists",
             id="audit-review",
         ),
+        pytest.param(
+            "f1077e000002",
+            "a62e12020001",
+            "auditgava_private.newsletter_consent_requests",
+            """INSERT INTO auditgava_private.newsletter_consent_requests
+                (email, wording_version, language, wording, privacy_version, privacy_label,
+                 privacy_path, token_digest, requested_at, expires_at, confirmed_at)
+                VALUES ('reader@example.invalid', 'inert-v1', 'en', 'Inert confirmation notice',
+                        'inert-v1', 'Privacy', '/privacy', repeat('c', 64),
+                        now(), now() + interval '1 hour', now())
+                RETURNING *""",
+            "Newsletter consent receipts exist",
+            id="newsletter-consent",
+        ),
     ],
 )
 def test_downgrade_preserves_receipts_committed_after_its_snapshot(
