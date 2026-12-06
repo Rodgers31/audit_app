@@ -398,6 +398,8 @@ def _annual_rows(session, prototype):
         .join(FiscalPeriod, FiscalPeriod.id == BudgetLine.period_id)
         .where(Entity.slug == prototype.entity_slug,
                FiscalPeriod.label == normalize_fiscal_label(prototype.period_label))
+        # The writer's lock can outlive an earlier load in this session.
+        .execution_options(populate_existing=True)
     ))
     return [row for row in rows if current_measure(row) == EXPENDITURE_MEASURE]
 
@@ -477,7 +479,7 @@ def _persist_national_budget_records(
             if key not in protected_periods:
                 prior = session.scalars(select(BudgetLine).where(
                     BudgetLine.entity_id == entity.id, BudgetLine.period_id == period.id,
-                )).all()
+                ).execution_options(populate_existing=True)).all()
                 protected_periods[key] = any(
                     current_measure(line) == EXPENDITURE_MEASURE and (
                         line.provenance[-1].get("execution_cohort") == "ministerial_annual"

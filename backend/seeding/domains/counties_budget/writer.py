@@ -354,6 +354,7 @@ def _regressive_publication_error(
                 BudgetLine.entity_id.in_({key[0] for key in official_keys}),
                 FiscalPeriod.label.in_({key[1] for key in official_keys}),
             )
+            .execution_options(populate_existing=True)
         ).all()
         for line, period, source in existing_keys:
             incoming_record = official_keys.get(
@@ -481,6 +482,7 @@ def _execution_rows(session, prototype):
         .where(FiscalPeriod.label == normalize_fiscal_label(prototype.period_label),
                SourceDocument.url == prototype.source_url,
                BudgetLine.category == "Total", BudgetLine.subcategory.is_(None))
+        .execution_options(populate_existing=True)
     ))
 
 

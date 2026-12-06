@@ -346,12 +346,15 @@ def test_writer_retires_same_period_proxies_and_keeps_other_periods(db_session, 
     assert db_session.query(BudgetLine).filter(BudgetLine.entity_id == national.id).count() == 3
 
 
-@pytest.mark.parametrize(('job_id', 'dry_run', 'has_authority'), [
-    (41, False, True), (42, False, False), (None, False, True), (43, True, True),
+@pytest.mark.parametrize(('job_id', 'dry_run', 'has_authority', 'newer_annex'), [
+    (41, False, True, False), (42, False, False, False), (None, False, True, False),
+    (43, True, True, False), (44, False, True, True),
 ])
-def test_unchanged_annual_annex_preserves_financial_rows_and_carries_current_job_authority(
-    db_session, seed_country, seed_source_doc, monkeypatch, job_id, dry_run, has_authority,
+def test_annual_replay_preserves_financial_rows_and_carries_current_job_authority(
+    db_session, seed_country, seed_source_doc, monkeypatch, job_id, dry_run, has_authority, newer_annex,
 ):
+    from models import BudgetLine
+    from sqlalchemy import update
     from seeding import native_report_authority
     from seeding.config import SeedingSettings
     from seeding.domains.national_budget import writer
@@ -365,6 +368,12 @@ def test_unchanged_annual_annex_preserves_financial_rows_and_carries_current_job
     prior = [_expenditure_line(fy, common, sector, 100, 50, 'p.425') for _, sector in SECTORS]
     db_session.add_all(prior)
     db_session.flush()
+    if newer_annex:
+        # Keep the in-memory rows stale after the database gains a better edition.
+        provenance = [{'measure': EXPENDITURE_MEASURE, 'coverage': {'publisher_total': {'locator': 'Annex XI'}}}]
+        db_session.execute(update(BudgetLine).where(BudgetLine.period_id == fy.id)
+            .values(provenance=provenance).execution_options(synchronize_session=False))
+        assert 'publisher_total' not in prior[0].provenance[-1]['coverage']
     # Isolate the replay after the exact financial cohort has been verified.
     monkeypatch.setattr(writer, '_verified_annual_cohort', lambda *args, **kwargs: True)
     monkeypatch.delenv(SOURCE_ADMISSION_FLAG, raising=False)
@@ -383,9 +392,13 @@ def test_unchanged_annual_annex_preserves_financial_rows_and_carries_current_job
     } for line in prior])
     with patch.object(native_report_authority, 'persist_native_report') as persist:
         stats = writer.persist_national_budget_records(db_session, records, SeedingSettings(), context)
-    assert (stats.processed, stats.created, stats.updated, stats.skipped, stats.errors) == (10, 0, 0, 10, [])
     assert all((line.allocated_amount, line.actual_spent, line.page_ref) == (100, 50, 'p.425') for line in prior)
-    if job_id and not dry_run:
+    if newer_annex:
+        assert stats.errors == ['CoB chapter summary cannot replace the accepted ministerial annex']
+        assert prior[0].provenance == provenance
+    else:
+        assert (stats.processed, stats.created, stats.updated, stats.skipped, stats.errors) == (10, 0, 0, 10, [])
+    if job_id and not dry_run and not newer_annex:
         persist.assert_called_once_with(db_session, seed_source_doc, authority, context=context, domain='national_budget')
     else:
         persist.assert_not_called()
