@@ -1,16 +1,19 @@
 """The exact county annual WPDM source can carry a separate publisher-post date."""
-from datetime import datetime, timezone
+from copy import deepcopy
+from datetime import date, datetime, timezone
 from hashlib import sha256
+from types import SimpleNamespace
 
 import httpx
 import pytest
 
 from models import Extraction
+from routers.data_freshness import _matches_publication_receipt
 from seeding.cob_report_metadata import publisher_page_url
 from seeding.domains.counties_budget import publication
 from services.receipt_store import LocalReceiptStore
-from services.response_receipts import capture_response
-from test_cob_publication_producer import pdf_bytes
+from services.response_receipts import capture_response, copy_receipt, seal_receipt
+from test_cob_publication_producer import URL as DIRECT_PDF_URL, pdf_bytes
 from test_freshness_accepted_editions import budget_line, document, source
 
 URL = publication.WPDM_ANNUAL_URL
@@ -118,3 +121,52 @@ def test_custody_loss_rolls_back_budget_extraction(
 
     assert db_session.query(Extraction).count() == 0
     assert edition.meta == {}
+
+
+@pytest.mark.parametrize('fault', ['pdf_check_future', 'post_check_future', 'post_modified_after_capture', 'post_capture_too_old'])
+def test_persisted_wpdm_chronology_refuses_conflicting_clocks(reviewed_fixture, fault):
+    path, pdf, _, post = reviewed_fixture
+    evidence, reason = publication.capture_wpdm_publication(path, pdf, post)
+    assert reason is None
+    value = deepcopy(evidence.value)
+    receipt = deepcopy(dict(evidence.receipt))
+    authority = value['publication_authority']
+    inner = authority['receipt']
+    if fault == 'pdf_check_future':
+        receipt['byte_check']['checked_at'] = '2099-01-01T00:00:00+00:00'
+    elif fault == 'post_check_future':
+        inner['byte_check']['checked_at'] = '2099-01-01T00:00:00+00:00'
+    elif fault == 'post_modified_after_capture':
+        authority['modified_at'] = '2099-01-01T00:00:00+00:00'
+        inner['observations'][0]['modified_at'] = authority['modified_at']
+    else:
+        inner['acquired_at'] = '2026-10-08T00:00:00+00:00'
+    receipt['observations'] = [value]
+    doc = SimpleNamespace(id=1, url=URL, country_iso='KEN')
+    extraction = SimpleNamespace(source_document_id=1, page_number=None,
+                                 extractor=publication.WPDM_EXTRACTOR, publication_receipt=receipt)
+    assert not _matches_publication_receipt(doc, date(2026, 9, 25), value, extraction)
+
+
+def test_budget_binding_accepts_legacy_pdf_and_refuses_unrelated_parser(
+    db_session, seed_country, tmp_path,
+):
+    body = pdf_bytes()
+    path = tmp_path / 'explicit-date.pdf'
+    path.write_bytes(body)
+    store = LocalReceiptStore(tmp_path / 'retained')
+    pdf = capture_response(httpx.Response(200, content=body, headers={'content-type': 'application/pdf'},
+                           request=httpx.Request('GET', DIRECT_PDF_URL)), store, source_kind='pdf')
+    evidence, reason = publication.capture_publication_date(path, pdf)
+    assert reason is None
+    edition = document(db_session, seed_country, url=DIRECT_PDF_URL)
+    decoy = deepcopy(evidence)
+    decoy.receipt = seal_receipt(copy_receipt(pdf, parser_version='unrelated-pdf-parser'), [evidence.value])
+    assert publication.bind_publication_date(db_session, edition, decoy, digest=pdf['digest']) == (
+        None, 'publication_parser_authority_unavailable',
+    )
+    assert db_session.query(Extraction).count() == 0
+    stored, reason = publication.bind_publication_date(db_session, edition, evidence, digest=pdf['digest'])
+    assert reason is None and stored['publication_date'] == '2026-07-01'
+    extraction = db_session.get(Extraction, stored['extraction_id'])
+    assert extraction.extractor == publication.PDF_EXTRACTOR and extraction.page_number == 1

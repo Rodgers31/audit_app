@@ -5,7 +5,7 @@ annual download post paired with its exact PDF. Report periods, month-only
 dates, file metadata and retrieval timestamps do not establish publication.
 """
 from copy import deepcopy
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 import hashlib
 import json
 from pathlib import Path
@@ -26,6 +26,7 @@ WPDM_ANNUAL_URL = (
 _WPDM_ANNUAL_SHA = "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
 _WPDM_ANNUAL_BYTES = 53_561_130
 _WPDM_PUBLISHED_AT = "2026-09-25T09:44:44+00:00"
+PDF_EXTRACTOR = "cob-publication-date-v1"
 WPDM_EXTRACTOR = "cob-wpdm-publication-date-v1"
 
 _LABEL = re.compile(r"^(?:Publication date|Published on):[ \t]*(.+?)[ \t]*$", re.IGNORECASE)
@@ -122,7 +123,7 @@ def capture_publication_date(path: Path, receipt):
             return None, "publication_source_changed_during_parse"
         value = {"version": 1, "publication_date": published.isoformat(), "digest": receipt["digest"],
                  "request_url": receipt["request_url"], "locator": {"page": page, "text_span": span}}
-        captured = copy_receipt(receipt, parser_version="cob-publication-date-v1")
+        captured = copy_receipt(receipt, parser_version=PDF_EXTRACTOR)
         seal_receipt(captured, [value])
         return PublicationDateEvidence(value, captured, _authority=_AUTHORITY), None
     except (ValueError, TypeError, KeyError, OSError, AttributeError):
@@ -153,12 +154,15 @@ def reviewed_wpdm_publication(value, receipt):
         post = value["publication_authority"]
         acquired = datetime.fromisoformat(receipt["acquired_at"])
         checked = datetime.fromisoformat(receipt["byte_check"]["checked_at"])
+        post_checked = datetime.fromisoformat(post["receipt"]["byte_check"]["checked_at"])
+        now = datetime.now(timezone.utc)
         if (
             not _reviewed_wpdm_pdf(receipt)
             or type(value["version"]) is not int or value["version"] != 1 or value["publication_date"] != _WPDM_PUBLISHED_AT[:10]
             or value["digest"] != _WPDM_ANNUAL_SHA or value["request_url"] != WPDM_ANNUAL_URL
             or value["locator"] != {"post_url": page, "post_id": post_id}
-            or acquired.utcoffset() is None or checked.utcoffset() is None or checked < acquired
+            or acquired.utcoffset() is None or checked.utcoffset() is None or not acquired <= checked <= now
+            or post_checked.utcoffset() is None or post_checked > now
             or post["published_at"] != _WPDM_PUBLISHED_AT
         ):
             return False
@@ -206,7 +210,9 @@ def bind_publication_date(session, source, evidence, *, digest):
             or not receipt_is_sealed(evidence.receipt) or evidence.receipt.get("observations") != [evidence.value]
             or evidence.value.get("digest") != digest or evidence.value.get("request_url") != source.url):
         return None, "publication_parser_authority_unavailable"
-    extractor = evidence.receipt["parser_version"]
+    extractor = evidence.receipt.get("parser_version")
+    if extractor not in (PDF_EXTRACTOR, WPDM_EXTRACTOR):
+        return None, "publication_parser_authority_unavailable"
     if extractor == WPDM_EXTRACTOR:
         from models import Country
         from ...native_report_authority import retained_body

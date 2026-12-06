@@ -42,7 +42,7 @@ from services.publication_gate import publishable_audit_criterion
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from seeding.domains.counties_budget.publication import (
-    WPDM_ANNUAL_URL, WPDM_EXTRACTOR, reviewed_wpdm_publication,
+    PDF_EXTRACTOR, WPDM_ANNUAL_URL, WPDM_EXTRACTOR, reviewed_wpdm_publication,
 )
 from services.source_evidence import (
     downloaded_document_criterion,
@@ -457,7 +457,7 @@ def _matches_publication_receipt(doc, day, proof, extraction) -> bool:
         or type(page) is not int or page not in (1, 2, 3)
         or not proof["locator"].get("text_span")
         or extraction is None or extraction.source_document_id != doc.id or extraction.page_number != page
-        or extraction.extractor != "cob-publication-date-v1"
+        or extraction.extractor != PDF_EXTRACTOR
     ):
         return False
     receipt = extraction.publication_receipt
