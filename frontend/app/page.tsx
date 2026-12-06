@@ -1,7 +1,7 @@
 /**
  * Homepage — Server Component with SSR data prefetching.
  *
- * Pre-fetches all 7 API calls in parallel on the server, then passes
+ * Pre-fetches homepage API calls in parallel on the server, then passes
  * the dehydrated cache to the client component via HydrationBoundary.
  * Result: zero loading spinners on first paint, no waterfall.
  *
@@ -29,6 +29,7 @@ import { getQueryClient } from '@/lib/react-query/getQueryClient';
 import { prefetchWithTimeout } from '@/lib/react-query/prefetchWithTimeout';
 import { federalAuditsHomeSummaryQuery } from '@/lib/react-query/useAudits';
 import { countiesFilteredKey } from '@/lib/react-query/useCounties';
+import { debtHeadlineQuery } from '@/lib/react-query/useDebt';
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import HomeDashboardClient from './HomeDashboardClient';
 
@@ -60,6 +61,7 @@ export default async function HomePage() {
     await prefetchWithTimeout(
       queryClient,
       Promise.allSettled([
+        queryClient.prefetchQuery(debtHeadlineQuery()),
         queryClient.prefetchQuery({
           queryKey: ['debt', 'national-timeline'],
           queryFn: ({ signal }) => getDebtTimeline(signal),

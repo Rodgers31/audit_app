@@ -20,8 +20,8 @@ test.describe('Public WCAG 2.1 AA checks', () => {
           await page.setViewportSize({ width, height: 820 });
           await page.emulateMedia({ colorScheme });
           if (path === '/debt') {
-            // The fixture deliberately withholds the server-side debt fetch.
-            // Exercise the charts as well as the shell in this contrast check.
+            // Keep the mixed-date register and charts populated independently
+            // of the official headline selected by the fixture API.
             await page.route('**/api/v1/debt/national', route => route.fulfill({
               json: {
                 ...nationalObservation,
@@ -34,7 +34,15 @@ test.describe('Public WCAG 2.1 AA checks', () => {
           expect(await page.locator('html').evaluate(html => html.classList.contains('dark'))).toBe(colorScheme === 'dark');
           await waitForAppReady(page);
           if (path === '/debt') {
-            await expect(page.getByTestId('national-debt-outstanding')).toHaveText('KES 12.00T');
+            await expect(page.getByTestId('national-debt-outstanding')).toHaveText('KES 13.53T');
+            await expect(page.locator('time[datetime="2026-09-30"]')).toHaveText('30 September 2026');
+            await page.getByRole('button', { name: /The National Treasury ·/ }).click();
+            const evidence = page.getByRole('dialog');
+            await expect(evidence.getByRole('link', { name: /Public Debt Bulletin, September 2026/ })).toHaveAttribute(
+              'href', 'https://www.treasury.go.ke/sites/default/files/Debt%20Monthly%20Bulletins/September%202026%20Monthly%20Bulletin.pdf#page=1',
+            );
+            await page.keyboard.press('Escape');
+            await expect(evidence).toBeHidden();
             await expect(page.getByRole('heading', { name: 'For every KES 100 collected' })).toBeVisible();
             await expect(page.locator('[data-debt-donut]')).toBeVisible();
           }

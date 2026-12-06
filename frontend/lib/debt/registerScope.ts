@@ -127,14 +127,17 @@ export function registerEvidence(
     return /^\d+$/.test(id) && proof && typeof category === 'string' && isDebtCategory(category)
       ? [{ id, proof }] : [];
   });
-  const date = loanEvidence[0]?.proof.identity.period;
-  const validDate = date && (/^\d{4}-(0[1-9]|1[0-2])$/.test(date) || formatAsAt(date, 'en') != null);
-  const registerDate = date && validDate && rows === loanEvidence.length && loanEvidence.every(({ proof }) =>
-    ['verified', 'qualified'].includes(proof.status) && proof.identity.period === date
+  const dated = loanEvidence.filter(({ proof }) => ['verified', 'qualified'].includes(proof.status)
     && proof.identity.measure === 'outstanding' && proof.identity.geography === 'KEN'
-    && proof.identity.unit === 'KES' && proof.identity.basis === 'actual' && !!evidenceUrl(proof.source_url))
-    ? date : null;
-  return { rows, loanEvidence, registerDate };
+    && proof.identity.unit === 'KES' && proof.identity.basis === 'actual' && !!evidenceUrl(proof.source_url)
+    && (/^\d{4}-(0[1-9]|1[0-2])$/.test(proof.identity.period) || formatAsAt(proof.identity.period, 'en') != null));
+  const periods = new Set(dated.map(({ proof }) => proof.identity.period));
+  const registerDate = periods.size === 1 && rows === dated.length && dated.length === loanEvidence.length
+    ? dated[0].proof.identity.period : null;
+  const dates = Array.from(periods);
+  const months = new Set(dates.map(period => period.slice(0, 7)));
+  const days = dates.filter(period => period.length === 10);
+  return { rows, loanEvidence, registerDate, registerMixedDates: months.size > 1 || days.length > 1 };
 }
 
 export function registerDateLabel(date: string, lang: Lang): string {
