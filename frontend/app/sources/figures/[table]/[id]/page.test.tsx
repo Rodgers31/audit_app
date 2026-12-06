@@ -1,5 +1,7 @@
 /** @jest-environment node */
 import api from '@/lib/api/axios';
+import { renderToStaticMarkup } from 'react-dom/server';
+import LoanFigureHistory, { type LoanFigureReport } from './LoanFigureHistory';
 import type { FigureQualification } from '@/lib/evidence/qualification';
 import { figureReceipt, type VerificationResponse } from './figureReceipt';
 import Page from './page';
@@ -147,3 +149,69 @@ it('shows only real conflicting loan dates and honors the explicit month period'
     .toEqual(['March 2026', 'June 2026']);
   expect(read([{ as_at: '2026-06-30' }, { as_of: '2026-02-31' }])).toEqual([]);
 });
+
+
+function bondObservation(period: string, treasury = false): LoanFigureReport['observations'][number] {
+  return {
+    amount_kes: treasury ? '6021150000000.00' : '6021154100000.00',
+    reported_amount: treasury ? '6021.15' : '6021154.1',
+    reported_unit: treasury ? 'billion_KES' : 'million_KES',
+    precision_kes: treasury ? '10000000' : '100000',
+    coverage: 'kenya_national_domestic_treasury_bonds',
+    document: treasury ? 'Treasury Public Debt Bulletin' : 'CBK Statistical Bulletin',
+    acquired_at: '2026-07-01T00:00:00Z',
+    qualification: {
+      ...allocation,
+      identity: { ...allocation.identity, geography: 'KEN', measure: 'outstanding', period,
+        dimensions: { lender: 'Domestic Treasury Bonds', debt_category: 'domestic_bonds' } },
+      source_document_id: treasury ? 2 : 1,
+      source_url: treasury ? 'https://pdmo.treasury.go.ke/publications/3/download' : 'https://www.centralbank.go.ke/test-decimal.pdf',
+      publisher: treasury ? 'National Treasury' : 'Central Bank of Kenya',
+      receipt_id: treasury ? 2 : 1,
+      digest: (treasury ? 'b' : 'a').repeat(64),
+      locator: { page: treasury ? 2 : 57, table: 'Domestic debt', cell: 'Treasury Bonds' },
+    },
+  };
+}
+
+function agreement(): LoanFigureReport {
+  return {
+    observations: [bondObservation('2026-06'), bondObservation('2026-06', true)],
+    selected_observation: 0,
+    selection_reason: 'matches_stored_balance_and_document',
+    comparison: { status: 'agreement', period: '2026-06', period_basis: 'selected_reporting_period',
+      observation_indices: [0, 1], precision_kes: '10000000', difference_kes: null },
+  };
+}
+
+it('renders two separately linked reports and agreement without a difference', () => {
+  const html = renderToStaticMarkup(<LoanFigureHistory report={agreement()} lang='en' />);
+  expect(html).toContain('The sources agree at their shared precision.');
+  expect(html).toContain('KES 6,021.15 billion');
+  expect(html).toContain('/publications/3/download#page=2');
+  expect(html).toContain('test-decimal.pdf#page=57');
+  expect(html).not.toContain('Difference at the shared precision');
+});
+
+it('keeps different months as history when the stored balance cannot be assigned to a source', () => {
+  const report = agreement();
+  report.observations[0] = bondObservation('2025-12');
+  report.selected_observation = null;
+  report.selection_reason = 'no_verified_observation_matches_stored_balance_and_document';
+  const html = renderToStaticMarkup(<LoanFigureHistory report={report} lang='en' />);
+  expect(html).toContain('Comparison unavailable');
+  expect(html).toContain('December 2025');
+  expect(html).toContain('June 2026');
+  expect(html).not.toContain('The sources agree');
+  const value = figureReceipt('loans', { ...reportResponse(), loan_evidence: report }, 'en');
+  expect(value.title).toBe('Domestic Treasury Bonds');
+  expect(value.shareFigure).toBeNull();
+});
+
+function reportResponse(): VerificationResponse {
+  return {
+    value: 'KES 4,564,000,000,000 (Domestic Treasury Bonds)',
+    reason: null,
+    qualifications: { outstanding: bondObservation('2026-06').qualification },
+  };
+}
