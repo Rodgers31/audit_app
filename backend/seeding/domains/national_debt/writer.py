@@ -447,8 +447,9 @@ def write_verified_debt_records(
     # whole register, including external retirement, if readback lost proof.
     with session.begin_nested():
         _refresh_register_context(session)
-        result = write_debt_records(session, records, dataset_id, job_id,
-                                    retain_auction=True, auction_store=auction_store)
+        result = write_debt_records(
+            session, records, dataset_id, job_id, retain_auction=True, auction_store=auction_store,
+        )
         session.flush()
         if stored_domestic_batch(session, head_only=True) != incoming:
             raise DomesticAdmissionError("Stored CBK domestic register does not match the admitted bulletin")

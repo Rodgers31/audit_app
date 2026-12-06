@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import LoanRegister from '@/app/debt/LoanRegister';
+import LoanInterestNotes from '@/components/debt/LoanInterestNotes';
 import type { NationalLoan, NationalLoansResponse } from '@/lib/api/debt';
 
 let mockSearchParams = new URLSearchParams();
@@ -68,6 +69,44 @@ test('uses a single validated lender query and preserves manual edits and sort a
     expect(input).toHaveValue('');
   }
   mockSearchParams = new URLSearchParams();
+});
+
+test('shows the CBK reporting date alongside the balance and preserves instrument maturities', () => {
+  const aggregate = {
+    id: 381, lender: 'Domestic Treasury Bonds', lender_type: 'domestic_bonds',
+    outstanding_numeric: 6021154100000, reporting_date: '2026-06-30',
+    issue_date: '', maturity_date: '', status: null,
+  } as NationalLoan;
+  const instrument = {
+    id: 901, lender: 'Dated Instrument', lender_type: 'external_multilateral',
+    outstanding_numeric: 100, issue_date: '2025-07-01', maturity_date: '2044-12-31', status: 'active',
+  } as NationalLoan;
+  const data: NationalLoansResponse = {
+    loans: [aggregate, instrument], total_loans: 2, total_outstanding: null, total_annual_service_cost: null,
+    annual_debt_service: { value_kes: null, absent_reason: null }, source: '', source_url: '',
+  };
+  const { rerender } = render(
+    <LoanRegister data={data} isLoading={false} isError={false} isFetching={false} retry={jest.fn()} />
+  );
+
+  const register = screen.getByRole('region', { name: /loan register/i });
+  for (const layout of [within(register).getByRole('table'), within(register).getByRole('list')]) {
+    const view = within(layout);
+    const dates = view.getAllByText('30 June 2026').filter(element => !element.closest('dialog'));
+    expect(dates).toHaveLength(1);
+    expect(dates[0]).toHaveAttribute('datetime', '2026-06-30');
+    expect(view.getByText('Date unavailable')).toBeVisible();
+    expect(view.getByText('2044-12-31')).toBeVisible();
+    expect(view.queryByText('2025-07-01')).not.toBeInTheDocument();
+  }
+
+  rerender(<LoanInterestNotes loan={aggregate} />);
+  expect(screen.getByText('Reporting date')).toBeVisible();
+  expect(screen.getByText('30 June 2026')).toBeVisible();
+  expect(screen.queryByText('Maturity')).not.toBeInTheDocument();
+  rerender(<LoanInterestNotes loan={instrument} />);
+  expect(screen.getByText('Maturity')).toBeVisible();
+  expect(screen.getByText('31 December 2044')).toBeVisible();
 });
 
 test('shows the exact auction rate, signing and issue dates for a retained CBK result', () => {

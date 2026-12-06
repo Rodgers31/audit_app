@@ -85,6 +85,7 @@ function AnnualInterest({ loan, t }: { loan: NationalLoan; t: Translate }) {
 
 function Lender({ loan, name, category, t }: { loan: NationalLoan; name: string; category?: string; t: Translate }) {
   const { lang } = useLang();
+  const reported = formatAsAt(loan.reporting_date, lang);
   const proof = loan.qualifications?.outstanding;
   const period = proof?.identity?.period ?? '';
   const entityId = proof?.identity?.entity_id;
@@ -106,6 +107,9 @@ function Lender({ loan, name, category, t }: { loan: NationalLoan; name: string;
     <>
       <p className='min-w-0 max-w-[36ch] font-semibold [overflow-wrap:anywhere]'>{name}</p>
       {category && <p className='text-neutral-muted'>{category}</p>}
+      {reported && <p className='text-neutral-muted'>
+        {t('debt.stock.date')} <time dateTime={loan.reporting_date ?? undefined}>{reported}</time>
+      </p>}
       <div onClickCapture={event => {
         // WebKit does not focus pointer-activated buttons by default. Focus the
         // receipt before the native dialog records where to restore focus.
