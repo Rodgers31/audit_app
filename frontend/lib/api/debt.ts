@@ -2,6 +2,7 @@
  * Debt API service
  */
 import type { Qualifications } from '@/lib/evidence/qualification';
+import { readDebtHeadline } from '@/lib/debt/headline';
 import { apiClient } from './axios';
 import { apiGet } from './request';
 import { COUNTIES_ENDPOINTS, DEBT_ENDPOINTS, buildUrlWithParams } from './endpoints';
@@ -22,6 +23,35 @@ export const getCountyDebtData = async (countyId: string, signal?: AbortSignal):
 export const getNationalDebtOverview = async (signal?: AbortSignal): Promise<any> => {
   const response = await apiGet<any>(apiClient, DEBT_ENDPOINTS.NATIONAL, signal);
   return response.data;
+};
+
+export interface DebtHeadlineSource {
+  publisher: string;
+  title: string;
+  url: string;
+  page: number;
+}
+
+export interface DebtHeadlineObservation {
+  as_of: string;
+  total_debt_kes: number;
+  domestic_debt_kes: number | null;
+  external_debt_kes: number | null;
+  scope: string;
+  source: DebtHeadlineSource;
+  precision_kes: number;
+  review_status?: string;
+  component_rounding_difference_kes?: number;
+  corroboration?: { source: DebtHeadlineSource };
+}
+
+export type DebtHeadlineResponse =
+  | { status: 'success'; observation: DebtHeadlineObservation }
+  | { status: 'no_data' | 'error'; observation: null };
+
+export const getDebtHeadline = async (signal?: AbortSignal): Promise<DebtHeadlineResponse> => {
+  const response = await apiGet<unknown>(apiClient, DEBT_ENDPOINTS.HEADLINE, signal);
+  return readDebtHeadline(response.data);
 };
 
 /** IMF General-Government Gross Debt ("broader measure").
