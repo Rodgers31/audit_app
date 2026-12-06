@@ -48,13 +48,15 @@ import re
 from collections import Counter, defaultdict
 from typing import Any, Dict, Iterable, List, Optional, Sequence
 
-from sqlalchemy import or_
+from sqlalchemy import case, or_
+from sqlalchemy.orm import load_only
 
 from models import Audit, Entity, EntityType, Extraction, FiscalPeriod, SourceDocument
 from services.publication_gate import publishable_audit_criterion
 from services.audit_citations import (
     audited_institution,
     extraction_json_type,
+    extraction_payload,
     page_number as _page_number,
     report_page_url as page_url,
     string_extraction_payloads,
@@ -104,18 +106,6 @@ def is_unresolved_prior_year(title: Any) -> bool:
 def is_unaccounted_title(title: Any) -> bool:
     return bool(UNACCOUNTED_TITLE_RE.search(_norm(title)))
 
-
-
-def _payload(extraction: Optional[Extraction]) -> Dict[str, Any]:
-    raw = extraction.extracted_json if extraction is not None else None
-    if isinstance(raw, str):  # SQLite stores JSONB as TEXT
-        import json
-
-        try:
-            raw = json.loads(raw)
-        except ValueError:
-            return {}
-    return raw if isinstance(raw, dict) else {}
 
 
 def table_row_extraction_ids(db, source_document_ids: Iterable[int]) -> set:
@@ -198,9 +188,26 @@ def derive_federal_headline(
     finding — there is nothing to derive from, and the caller must say so
     rather than render zeros.
     """
-    doc = db.get(SourceDocument, source_document_id)
+    doc = db.get(
+        SourceDocument, source_document_id,
+        options=[load_only(SourceDocument.title, SourceDocument.url)],
+    )
+    extracted_json = Extraction.extracted_json
+    json_type = extraction_json_type(extracted_json, db.get_bind().dialect.name)
     rows = (
-        db.query(Audit, Entity.canonical_name, Extraction)
+        db.query(
+            Audit.id.label("audit_id"),
+            Audit.entity_id,
+            Audit.page_ref,
+            Entity.canonical_name.label("entity_name"),
+            Extraction.id.label("extraction_id"),
+            extracted_json["title"].label("extracted_title"),
+            extracted_json["heading"].label("extracted_heading"),
+            extracted_json["opinion"].label("extracted_opinion"),
+            # Decode historical JSON strings with the existing compatibility
+            # parser. Current object payloads only return the three fields.
+            case((json_type.in_(("string", "text")), extracted_json)).label("legacy_metadata"),
+        )
         .join(Entity, Audit.entity_id == Entity.id)
         .join(Extraction, Audit.extraction_id == Extraction.id)
         .filter(publishable_audit_criterion())
@@ -212,23 +219,27 @@ def derive_federal_headline(
         return None
 
     table_rows = table_row_extraction_ids(db, [source_document_id])
-    excluded = sum(1 for _a, _n, ext in rows if ext.id in table_rows)
-    rows = [r for r in rows if r[2].id not in table_rows]
+    excluded = sum(1 for row in rows if row.extraction_id in table_rows)
+    rows = [row for row in rows if row.extraction_id not in table_rows]
     if not rows:
         return None
 
     findings: List[Dict[str, Any]] = []
-    for audit, entity_name, extraction in rows:
-        j = _payload(extraction)
+    for row in rows:
+        if row.legacy_metadata is not None:
+            values = extraction_payload(row.legacy_metadata)
+            title, heading, opinion = (values.get(field) for field in ("title", "heading", "opinion"))
+        else:
+            title, heading, opinion = row.extracted_title, row.extracted_heading, row.extracted_opinion
         findings.append(
             {
-                "id": audit.id,
-                "entity_id": audit.entity_id,
-                "entity": entity_name,
-                "page_ref": audit.page_ref,
-                "title": _norm(j.get("title")),
-                "heading": _norm(j.get("heading")),
-                "opinion_label": _norm(j.get("opinion")),
+                "id": row.audit_id,
+                "entity_id": row.entity_id,
+                "entity": row.entity_name,
+                "page_ref": row.page_ref,
+                "title": _norm(title),
+                "heading": _norm(heading),
+                "opinion_label": _norm(opinion),
             }
         )
 
