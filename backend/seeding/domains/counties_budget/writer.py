@@ -359,9 +359,15 @@ def _regressive_publication_error(
             incoming_record = official_keys.get(
                 (line.entity_id, period.label, line.category, line.subcategory)
             )
+            if incoming_record is None:
+                continue
+            provenance = line.provenance or []
+            prior = provenance[-1] if isinstance(provenance, list) and provenance else None
+            if (isinstance(prior, dict) and prior.get("cob_execution_cohort") is True
+                    and not incoming_record.cob_execution_cohort):
+                return "County execution replacement requires a complete CoB cohort"
             if (
-                incoming_record is not None
-                and _line_is_official(line, source)
+                _line_is_official(line, source)
                 and incoming_record.end_date < period.end_date.date()
             ):
                 return (
@@ -411,6 +417,93 @@ def _regressive_publication_error(
 
 
 def persist_budget_records(
+    session: Session,
+    records: Iterable[BudgetRecord],
+    settings: SeedingSettings,
+    context: DomainRunContext,
+) -> PersistenceStats:
+    """Stage the native report as one before moving any accepted county totals."""
+    from ...pdf_evidence import pdf_cell_bytes_match
+    from ...pdf_parsers import KENYAN_COUNTIES
+    from ...utils import canonicalize_slug, normalize_fiscal_label, slugify_entity
+    from .fetcher import _derive_period_dates
+
+    records = list(records)
+    cohort = [record for record in records if record.cob_execution_cohort]
+    if not cohort:
+        return _persist_budget_records(session, records, settings, context)
+    expected = {canonicalize_slug(slugify_entity(name)) for name in KENYAN_COUNTIES}
+    prototype = cohort[0]
+    try:
+        fiscal_year, _, subperiod = normalize_fiscal_label(prototype.period_label).partition(" ")
+        reported_dates = _derive_period_dates(fiscal_year, subperiod or None)
+    except ValueError:
+        reported_dates = None, None
+    sources = {(record.source_url, record.artifact_sha256, record.period_label,
+                record.start_date, record.end_date) for record in cohort}
+    if (reported_dates != (prototype.start_date.isoformat(), prototype.end_date.isoformat())
+            or len(cohort) != len(expected) or len(sources) != 1
+            or {canonicalize_slug(record.entity_slug) for record in cohort} != expected
+            or any(record.allocated_amount is None or record.actual_amount is None
+                   or record.currency != "KES" or record.data_quality != "official" for record in cohort)):
+        return PersistenceStats(processed=len(records), skipped=len(records),
+                                errors=["Incomplete or incompatible CoB county execution cohort"])
+    evidence = prototype.source_evidence
+    if len(evidence) != 2 or not all(pdf_cell_bytes_match(item) for item in evidence):
+        return PersistenceStats(processed=len(records), skipped=len(records),
+                                errors=["CoB county execution candidate has missing or conflicting source bytes"])
+    prior = _execution_rows(session, prototype)
+    if not settings.cob_verified_qualification_enabled and all(
+        (row.provenance or [{}])[-1].get("cob_execution_cohort") is True for row in prior
+    ):
+        amounts = {canonicalize_slug(row.entity.slug): (row.allocated_amount, row.actual_spent) for row in prior}
+        replay = all(amounts.get(canonicalize_slug(record.entity_slug)) ==
+                     (record.allocated_amount, record.actual_amount) for record in cohort)
+        if replay and _verified_execution_cohort(session, prototype, len(expected), rows=prior):
+            return PersistenceStats(processed=len(records), skipped=len(records))
+    with session.begin_nested() as stage:
+        result = _persist_budget_records(session, records, settings, context)
+        if result.errors or not _verified_execution_cohort(session, prototype, len(expected)):
+            stage.rollback()
+            return PersistenceStats(processed=len(records), skipped=len(records), errors=(
+                result.errors or ["CoB county execution cohort contains unverified cells"]
+            ))
+    return result
+
+
+def _execution_rows(session, prototype):
+    from ...utils import normalize_fiscal_label
+
+    return list(session.scalars(
+        select(BudgetLine)
+        .join(FiscalPeriod, BudgetLine.period_id == FiscalPeriod.id)
+        .join(SourceDocument, BudgetLine.source_document_id == SourceDocument.id)
+        .where(FiscalPeriod.label == normalize_fiscal_label(prototype.period_label),
+               SourceDocument.url == prototype.source_url,
+               BudgetLine.category == "Total", BudgetLine.subcategory.is_(None))
+    ))
+
+
+def _verified_execution_cohort(session, prototype, expected, *, rows=None):
+    from types import SimpleNamespace
+    from services.figure_qualification import qualify_rows
+
+    session.flush()
+    rows = _execution_rows(session, prototype) if rows is None else rows
+    if len(rows) != expected:
+        return False
+    views = []
+    for row in rows:
+        view = SimpleNamespace(**{c.key: getattr(row, c.key) for c in row.__mapper__.column_attrs})
+        view.provenance = (row.provenance or [])[-1:]
+        views.append(view)
+    verdicts = qualify_rows(session, "budget_lines", views)
+    return all(cell.get("digest") == prototype.artifact_sha256 and cell.get("source_kind") == "pdf"
+               and cell.get("status") == "verified" and cell.get("value_checked") and cell.get("document_bytes_checked")
+               for row in views for cell in (verdicts[row.id]["allocated_amount"], verdicts[row.id]["actual_spent"]))
+
+
+def _persist_budget_records(
     session: Session,
     records: Iterable[BudgetRecord],
     settings: SeedingSettings,
@@ -703,6 +796,8 @@ def persist_budget_records(
             provenance_entry["source_label"] = record.source_label
         if record.artifact_sha256:
             provenance_entry["artifact_sha256"] = record.artifact_sha256
+        if record.cob_execution_cohort:
+            provenance_entry["cob_execution_cohort"] = True
         if record.page_ref:
             provenance_entry["page_ref"] = record.page_ref
         if record.revenue_coverage:
@@ -782,6 +877,7 @@ def persist_budget_records(
                         e.get("page_ref"),
                         e.get("revenue_coverage"),
                         e.get("source_evidence"),
+                        e.get("cob_execution_cohort"),
                     )
 
                 new_key = _dedupe_key(provenance_entry)

@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import hashlib
 from dataclasses import dataclass, field
-from datetime import datetime, time, timezone
+from datetime import date, datetime, time, timezone
 from decimal import Decimal
 from typing import Iterable, Optional, Tuple
 
@@ -292,6 +292,152 @@ def persist_national_budget_records(
     settings: SeedingSettings,
     context: DomainRunContext,
 ) -> PersistenceStats:
+    """Apply the annual execution cohort only if all its cells bind together."""
+    from ...native_report_authority import lock_native_domain, persist_native_report
+    from ...native_financial_admission import source_admission_enabled
+    from ...pdf_evidence import pdf_cell_bytes_match
+    from ...utils import normalize_fiscal_label
+    from .ministerial_annex import publisher_total_matches
+    from .sector_expenditure import SECTORS
+
+    records = list(records)
+    annual = [record for record in records if record.provenance_extra.get("execution_cohort") == "ministerial_annual"]
+    if not annual:
+        return _persist_national_budget_records(session, records, settings, context)
+
+    if not context.dry_run:
+        lock_native_domain(session, "national_budget")
+    result = _persist_national_budget_records(
+        session, [record for record in records if record not in annual], settings, context,
+    )
+    if result.errors:
+        return result
+    prototype = annual[0]
+    dates = (prototype.start_date, prototype.end_date)
+    cover = prototype.provenance_extra.get("coverage")
+    try:
+        fy = normalize_fiscal_label(prototype.period_label)
+        start_year = int(fy[2:6])
+        annual_dates_match = (
+            fy == f"FY{start_year}/{(start_year + 1) % 100:02d}"
+            and dates == (date(start_year, 7, 1), date(start_year + 1, 6, 30))
+        )
+    except ValueError:
+        annual_dates_match = False
+    if (not annual_dates_match or len(annual) != len(SECTORS)
+            or {record.category for record in annual} != {name for _, name in SECTORS}
+            or len({(record.source_url, record.entity_slug, record.period_label) for record in annual}) != 1
+            or not isinstance(cover, dict) or cover.get("reconciles") is not True
+            or any(
+                (record.start_date, record.end_date) != dates or record.currency != "KES"
+                or record.provenance_extra.get("measure") != EXPENDITURE_MEASURE
+                or record.provenance_extra.get("coverage") != cover
+                or record.allocated_amount is None or record.actual_spent is None
+                for record in annual
+            )):
+        result.errors.append("CoB annual execution candidate is an incomplete or incompatible ministerial cohort")
+        result.skipped += len(annual)
+        return result
+
+    evidence = prototype.provenance_extra.get("source_evidence") or []
+    if len(evidence) != 2 or not all(pdf_cell_bytes_match(item) for item in evidence):
+        result.errors.append("CoB annual execution candidate has missing or conflicting source bytes")
+        result.skipped += len(annual)
+        return result
+    publisher_total = cover.get("publisher_total")
+    if publisher_total is not None and not publisher_total_matches(
+        publisher_total, sum(record.allocated_amount for record in annual),
+        sum(record.actual_spent for record in annual),
+    ):
+        result.errors.append("CoB annual execution candidate disagrees with its published ministerial total")
+        result.skipped += len(annual)
+        return result
+    prior = _annual_rows(session, prototype)
+    if publisher_total is None and any(
+        _annual_coverage(row).get("publisher_total") is not None for row in prior
+    ):
+        result.errors.append("CoB chapter summary cannot replace the accepted ministerial annex")
+        result.skipped += len(annual)
+        return result
+    old_amounts = {row.category: (row.allocated_amount, row.actual_spent) for row in prior}
+    incoming = {record.category: (record.allocated_amount, record.actual_spent) for record in annual}
+    if not source_admission_enabled() and old_amounts == incoming and _verified_annual_cohort(
+        session, prototype, len(annual), rows=prior, require_same_digest=True,
+    ):
+        if not context.dry_run and type(context.job_id) is int and context.job_id > 0:
+            # Unchanged financial cells still need publication evidence for this job.
+            source = session.get(SourceDocument, prior[0].source_document_id)
+            persist_native_report(
+                session, source, prototype.provenance_extra.get("_native_report_authority"),
+                context=context, domain="national_budget",
+            )
+        result.processed += len(annual)
+        result.skipped += len(annual)
+        return result
+
+    with session.begin_nested() as scope:
+        candidate = _persist_national_budget_records(session, annual, settings, context)
+        if candidate.errors or not _verified_annual_cohort(session, prototype, len(annual)):
+            scope.rollback()
+            result.errors.extend(candidate.errors or ["CoB annual execution candidate has unverified cells or inconsistent receipts"])
+            result.skipped += len(annual)
+            return result
+    result.processed += candidate.processed
+    result.created += candidate.created
+    result.updated += candidate.updated
+    result.skipped += candidate.skipped
+    result.superseded += candidate.superseded
+    return result
+
+
+def _annual_rows(session, prototype):
+    from ...utils import normalize_fiscal_label
+
+    rows = list(session.scalars(
+        select(BudgetLine).join(Entity, Entity.id == BudgetLine.entity_id)
+        .join(FiscalPeriod, FiscalPeriod.id == BudgetLine.period_id)
+        .where(Entity.slug == prototype.entity_slug,
+               FiscalPeriod.label == normalize_fiscal_label(prototype.period_label))
+    ))
+    return [row for row in rows if current_measure(row) == EXPENDITURE_MEASURE]
+
+
+def _annual_coverage(line):
+    if current_measure(line) != EXPENDITURE_MEASURE:
+        return {}
+    coverage = line.provenance[-1].get("coverage")
+    return coverage if isinstance(coverage, dict) else {}
+
+
+def _verified_annual_cohort(session, prototype, expected, *, rows=None, require_same_digest=False):
+    from services.figure_qualification import qualify_rows
+
+    session.flush()
+    eligible = _annual_rows(session, prototype) if rows is None else rows
+    if len(eligible) != expected or len({row.source_document_id for row in eligible}) != 1:
+        return False
+    verdicts = qualify_rows(session, "budget_lines", eligible)
+    cells = [verdicts[row.id][measure] for row in eligible for measure in ("allocated_amount", "actual_spent")]
+    if require_same_digest:
+        incoming = prototype.provenance_extra.get("source_evidence", [])
+        digests = {item.get("_response_receipt", {}).get("digest") for item in incoming}
+        source = session.get(SourceDocument, eligible[0].source_document_id)
+        if (source is None or source.url != prototype.source_url
+                or digests != {cell["digest"] for cell in cells} or not all(
+            row.provenance[-1].get("execution_cohort") == "ministerial_annual" for row in eligible
+        )):
+            return False
+    return (len({cell["digest"] for cell in cells}) == 1
+            and all(cell["status"] == "verified" and cell["source_kind"] == "pdf"
+                    and cell["value_checked"] and cell["document_bytes_checked"] for cell in cells))
+
+
+def _persist_national_budget_records(
+    session: Session,
+    records: Iterable[NationalBudgetRecord],
+    settings: SeedingSettings,
+    context: DomainRunContext,
+) -> PersistenceStats:
     from ...native_report_authority import lock_native_domain, persist_native_report
 
     stats = PersistenceStats()
@@ -312,6 +458,7 @@ def persist_national_budget_records(
     financial_rows = []
     # (entity_id, period_id) pairs that received verified EXPENDITURE rows.
     expenditure_periods: set[tuple[int, int]] = set()
+    protected_periods: dict[tuple[int, int], bool] = {}
 
     for record in records:
         stats.processed += 1
@@ -323,9 +470,25 @@ def persist_national_budget_records(
             continue
         assert entity is not None
 
+        period = _ensure_period(session, entity.country_id, record)
+        annual_candidate = record.provenance_extra.get("execution_cohort") == "ministerial_annual"
+        if not annual_candidate and " " not in period.label:
+            key = entity.id, period.id
+            if key not in protected_periods:
+                prior = session.scalars(select(BudgetLine).where(
+                    BudgetLine.entity_id == entity.id, BudgetLine.period_id == period.id,
+                )).all()
+                protected_periods[key] = any(
+                    current_measure(line) == EXPENDITURE_MEASURE and (
+                        line.provenance[-1].get("execution_cohort") == "ministerial_annual"
+                        or _annual_coverage(line).get("reconciles") is True
+                    ) for line in prior
+                )
+            if protected_periods[key]:
+                stats.skipped += 1
+                continue
         source = _ensure_source_document(session, entity.country_id, settings, record,
                                          sources_by_url=sources_by_url)
-        period = _ensure_period(session, entity.country_id, record)
 
         # Match on entity + period + category + subcategory (natural key)
         stmt = select(BudgetLine).where(

@@ -36,7 +36,11 @@ def _declaration(line: Any) -> Dict[str, Any]:
     return {}
 
 
-def execution_by_sector(db) -> Dict[str, Any]:
+def is_guarded_ministerial(line: Any) -> bool:
+    return _declaration(line).get("execution_cohort") == "ministerial_annual"
+
+
+def execution_by_sector(db, fiscal_year: Optional[str] = None) -> Dict[str, Any]:
     """The newest annual period's declared-expenditure rows, per sector.
 
     Returns ``{"rows", "fiscal_year", "source", "coverage", "excludes",
@@ -56,6 +60,7 @@ def execution_by_sector(db) -> Dict[str, Any]:
         "coverage": None,
         "excludes": None,
         "measure": None,
+        "headline": None,
     }
     entity_id = db.query(Entity.id).filter(Entity.slug == "national-government").scalar()
     if not entity_id:
@@ -76,19 +81,28 @@ def execution_by_sector(db) -> Dict[str, Any]:
         # Annual only: a quarter's spending is not a year-end absorption gap.
         if not _ANNUAL_LABEL_RE.match(period.label or "") or decl.get("period") != "annual":
             continue
+        if fiscal_year is not None and period.label != fiscal_year:
+            continue
         by_period.setdefault(period.id, []).append(line)
         periods[period.id] = period
     if not by_period:
         return empty
 
-    newest_id = max(periods, key=lambda pid: (periods[pid].start_date, pid))
-    lines = by_period[newest_id]
-    period = periods[newest_id]
-
     order = {name: i for i, (_, name) in enumerate(SECTORS)}
     from services.figure_qualification import qualify_ratio, qualify_rows
 
-    qualifications = qualify_rows(db, "budget_lines", lines)
+    headline = None
+    for period_id in sorted(periods, key=lambda pid: (periods[pid].start_date, pid), reverse=True):
+        lines = by_period[period_id]
+        period = periods[period_id]
+        qualifications = qualify_rows(db, "budget_lines", lines)
+        guarded = any(is_guarded_ministerial(line) for line in lines)
+        headline = _ministerial_headline(lines, qualifications, order, guarded=guarded)
+        if guarded and headline is None:
+            continue
+        break
+    else:
+        return empty
     rows: List[Dict[str, Any]] = []
     for line in sorted(lines, key=lambda l: (order.get(l.category, 99), l.category)):
         if line.allocated_amount is None or line.actual_spent is None:
@@ -134,8 +148,11 @@ def execution_by_sector(db) -> Dict[str, Any]:
             source = {
                 "publisher": doc.publisher,
                 "title": doc.title,
-                "url": doc.url,
+                "url": f"{doc.url}#page={headline['locator']['page']}"
+                if headline and headline.get("locator") else doc.url,
             }
+            if headline:
+                headline["source_document_id"] = doc.id
     coverage = decl.get("coverage")
     excludes = None
     if isinstance(coverage, dict) and coverage.get("cfs_expenditure_bn"):
@@ -158,7 +175,39 @@ def execution_by_sector(db) -> Dict[str, Any]:
             "spent": decl.get("measure"),
             "allocated": decl.get("allocated_measure"),
         },
+        "headline": headline,
     }
 
 
-__all__ = ["execution_by_sector"]
+def _ministerial_headline(lines, qualifications, order, *, guarded):
+    from seeding.domains.national_budget.ministerial_annex import publisher_total_matches
+
+    if (len(lines) != len(order) or {line.category for line in lines} != set(order)
+            or len({line.source_document_id for line in lines}) != 1
+            or any(line.allocated_amount is None or line.actual_spent is None
+                   or (guarded and not is_guarded_ministerial(line))
+                   for line in lines)):
+        return None
+    coverage = _declaration(lines[0]).get("coverage") or {}
+    if not isinstance(coverage, dict) or coverage.get("reconciles") is not True:
+        return None
+    cells = [qualifications[line.id][measure] for line in lines for measure in ("allocated_amount", "actual_spent")]
+    if (len({cell["digest"] for cell in cells}) != 1 or any(
+        cell["status"] != "verified" or cell["source_kind"] != "pdf"
+        or not cell["value_checked"] or not cell["document_bytes_checked"] for cell in cells
+    )):
+        return None
+    allocated = sum(line.allocated_amount for line in lines)
+    spent = sum(line.actual_spent for line in lines)
+    reported = coverage.get("publisher_total")
+    if reported is not None and not publisher_total_matches(reported, allocated, spent):
+        return None
+    return {
+        "allocated": float(allocated), "spent": float(spent),
+        "execution_rate": round(float(spent / allocated * 100), 1) if allocated > 0 else None,
+        "scope": "Ministerial execution (CoB NG-BIRR); excludes Consolidated Fund Services and county equitable share transfers.",
+        "locator": reported["locator"] if reported else None, "digest": cells[0]["digest"],
+    }
+
+
+__all__ = ["execution_by_sector", "is_guarded_ministerial"]

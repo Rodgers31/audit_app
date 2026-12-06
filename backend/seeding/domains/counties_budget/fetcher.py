@@ -646,7 +646,7 @@ def _download_and_parse_county_pdf(
 ) -> Optional[List[Dict[str, Any]]]:
     """Download a COB county BIRR PDF, parse it, return budget records."""
     try:
-        from ...pdf_parsers import CoBQuarterlyReportParser
+        from ...pdf_parsers import CoBQuarterlyReportParser, CountyTableIncomplete
         from ...cob_cbirr import download_cbirr
         from ...parse_cache import parse_with_cache
         from .parser import _to_decimal
@@ -728,14 +728,33 @@ def _download_and_parse_county_pdf(
         from ...pdf_evidence import receipt_for_pdf, bind_parse_receipt
 
         receipt = receipt_for_pdf(client, settings, pdf_path, pdf_url, "cob-county-budget-v1")
-        receipt = bind_parse_receipt(receipt, parsed_records)
         from .publication import capture_publication_date
         publication, refusal = (capture_publication_date(pdf_path, receipt)
             if settings.cob_verified_qualification_enabled else (None, "qualification_disabled"))
-        return convert_county_pdf_records(
-            parsed_records, pdf_url, getattr(downloaded, "sha256", None), receipt=receipt,
+        summaries = [row for row in parsed_records if row.get("category") == "Total" and not row.get("subcategory")]
+        pages = sorted({cell["locator"]["page"] for row in summaries for cell in row.get("_pdf_cells", {}).values()})
+        if not pages:
+            raise CountyTableIncomplete("County execution source pages are unavailable")
+        # Re-read only the consolidated table. This binds the public cash
+        # totals even when the full report's other records use the parse cache.
+        exact = parse_with_cache(pdf_path, cache_dir=Path(settings.cache_path) / "pdfs",
+            kind="cob_county_execution_cells", parse_fn=lambda: parser.execution_totals_on_pages(pages), enabled=False)
+        label_by_county = {row["county"]: row.get("revenue_coverage") for row in summaries}
+        records = [
+            row for row in convert_county_pdf_records(
+                parsed_records, pdf_url, getattr(downloaded, "sha256", None),
+                receipt=bind_parse_receipt(receipt, parsed_records),
+                publication_evidence=publication, publication_refusal=refusal,
+            ) if row["category"] != "Total" or row["subcategory"]
+        ]
+        totals = convert_county_pdf_records(
+            exact, pdf_url, getattr(downloaded, "sha256", None), receipt=bind_parse_receipt(receipt, exact),
             publication_evidence=publication, publication_refusal=refusal,
-        ) or None
+        )
+        for record, parsed in zip(totals, exact, strict=True):
+            record["cob_execution_cohort"] = True
+            record["revenue_coverage"] = label_by_county.get(parsed["county"])
+        return records + totals
 
     except ImportError:
         logger.warning(
