@@ -24,11 +24,22 @@ def upgrade():
     op.execute(f"REVOKE ALL ON TABLE {TABLE} FROM PUBLIC")
     op.execute(f"""
         DO $$
-        DECLARE role_name text;
+        DECLARE
+            role_name text;
+            table_operations text := 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER';
         BEGIN
+            IF pg_catalog.current_setting('server_version_num')::integer >= 170000 THEN
+                table_operations := table_operations || ', MAINTAIN';
+            END IF;
             FOREACH role_name IN ARRAY ARRAY['anon','authenticated','service_role'] LOOP
-                IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = role_name) THEN
+                IF EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = role_name) THEN
                     EXECUTE format('REVOKE ALL ON TABLE {TABLE} FROM %I', role_name);
+                    IF pg_catalog.has_table_privilege(role_name, '{TABLE}', table_operations)
+                       OR pg_catalog.has_any_column_privilege(role_name, '{TABLE}',
+                           'SELECT, INSERT, UPDATE, REFERENCES') THEN
+                        RAISE EXCEPTION 'Unexpected effective county erasure privilege for % on %',
+                            role_name, '{TABLE}';
+                    END IF;
                 END IF;
             END LOOP;
         END $$
