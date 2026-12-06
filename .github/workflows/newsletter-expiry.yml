@@ -26,19 +26,21 @@ jobs:
     steps:
       - name: Resolve the existing approved release tag
         id: release
+        shell: bash
         run: |
-          [[ "$APPROVED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$APPROVED_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
           echo "ref=refs/tags/ingestion-release-$APPROVED_SHA" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: ${{ steps.release.outputs.ref }}
           persist-credentials: false
       - name: Refuse a moved tag or a release without the operator
+        shell: bash
         run: |
           ref="refs/tags/ingestion-release-$APPROVED_SHA"
-          test "$(git cat-file -t "$ref")" = commit
-          test "$(git rev-parse "$ref")" = "$APPROVED_SHA"
-          test "$(git rev-parse HEAD)" = "$APPROVED_SHA"
+          test "$(git cat-file -t "$ref")" = commit &&
+          test "$(git rev-parse "$ref")" = "$APPROVED_SHA" &&
+          test "$(git rev-parse HEAD)" = "$APPROVED_SHA" &&
           test -f backend/services/newsletter_receipt_store.py
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
