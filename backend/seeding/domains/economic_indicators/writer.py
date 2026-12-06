@@ -150,31 +150,35 @@ def _apply_updates(
     return updated
 
 
-def _monthly_inventory(session):
+def _guarded_inflation_rows(session, indicator_types):
+    # The lock serializes writers, but a READ COMMITTED session can have
+    # observations and their proof objects loaded from before it took the lock.
     lock_monthly_rates(session)
     rows = session.scalars(select(EconomicIndicator).where(
-        EconomicIndicator.indicator_type.in_(MONTHLY_RATE_TYPES), EconomicIndicator.entity_id.is_(None),
-    )).all()
+        EconomicIndicator.indicator_type.in_(indicator_types), EconomicIndicator.entity_id.is_(None),
+    ).execution_options(populate_existing=True)).all()
+    return rows, qualify_rows(session, "economic_indicators", rows, refresh_identity_map=True)
+
+
+def _monthly_inventory(session):
+    rows, proofs = _guarded_inflation_rows(session, MONTHLY_RATE_TYPES)
     by_month = defaultdict(list)
     for row in rows:
         by_month[row.indicator_type, row.indicator_date.strftime("%Y-%m")].append(row)
-    return by_month, qualify_rows(session, "economic_indicators", rows)
+    return by_month, proofs
 
 
 def _annual_wdi_inventory(session):
     # Monthly and annual rows share one writer lock so mixed batches can never
     # acquire their protection in opposite orders.
-    lock_monthly_rates(session)
-    rows = session.scalars(select(EconomicIndicator).where(
-        EconomicIndicator.indicator_type.in_(WDI_CPI_SERIES), EconomicIndicator.entity_id.is_(None),
-    ).execution_options(populate_existing=True)).all()
+    rows, proofs = _guarded_inflation_rows(session, WDI_CPI_SERIES)
     by_year = defaultdict(list)
     # Older writers sent UTC midnight into a timezone-naive PostgreSQL column.
     # A session west of UTC stored the same December 31 cell on December 30.
     for row in rows:
         if row.indicator_date.month == 12 and row.indicator_date.day in (30, 31):
             by_year[row.indicator_type, row.indicator_date.year].append(row)
-    return by_year, qualify_rows(session, "economic_indicators", rows, refresh_identity_map=True), {}
+    return by_year, proofs, {}
 
 
 def _guarded_publisher_source(session, settings, record, refusal):

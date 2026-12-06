@@ -142,6 +142,66 @@ def test_reissued_cbk_table_is_a_noop_for_same_value_but_conflict_for_change(coh
         assert _snapshot(db) == before
 
 
+def test_equal_replay_keeps_evidence_attached_by_another_transaction(cohort, monkeypatch, tmp_path):
+    store = LocalReceiptStore(tmp_path)
+    with Session(cohort) as peer, peer.begin():
+        assert _persist(peer, _widget_record(monkeypatch, store)).created == 1
+        row = peer.scalar(select(EconomicIndicator))
+        row_id = row.id
+        row.meta = {key: value for key, value in row.meta.items() if key != "source_evidence"}
+
+    with Session(cohort) as replay:
+        held = replay.get(EconomicIndicator, row_id)
+        assert "source_evidence" not in held.meta
+        with Session(cohort) as peer, peer.begin():
+            assert _persist(peer, _widget_record(monkeypatch, store)).updated == 1
+        with Session(cohort) as peer:
+            accepted = _snapshot(peer)
+
+        table = json.loads(WIDGET)
+        table["data"][0][2] = "5.68"
+        candidate = _widget_record(monkeypatch, store, body=json.dumps(table).encode())
+        assert candidate.value == Decimal("7.32")
+        result = _persist(replay, candidate)
+        replay.commit()
+
+    with Session(cohort) as peer:
+        assert _snapshot(peer) == accepted
+    assert result.errors == [] and result.created == result.updated == result.skipped == 0
+
+
+@pytest.mark.parametrize("model, attribute, stale_value", [
+    (SourceDocument, "publisher", "Unreviewed publisher"),
+    (Extraction, "extracted_json", {}),
+])
+def test_equal_replay_reads_current_publisher_and_receipt_context(
+    cohort, monkeypatch, tmp_path, model, attribute, stale_value,
+):
+    store = LocalReceiptStore(tmp_path)
+    with Session(cohort) as peer, peer.begin():
+        assert _persist(peer, _widget_record(monkeypatch, store)).created == 1
+        # Model a session that loaded outdated context before a repair. This
+        # changes only the disposable fixture, not the writer's receipt policy.
+        context = peer.scalar(select(model))
+        context_id, original = context.id, getattr(context, attribute)
+        setattr(context, attribute, stale_value)
+
+    with Session(cohort) as replay:
+        held = replay.get(model, context_id)
+        assert getattr(held, attribute) == stale_value
+        with Session(cohort) as peer, peer.begin():
+            setattr(peer.get(model, context_id), attribute, original)
+        with Session(cohort) as peer:
+            accepted = _snapshot(peer)
+
+        result = _persist(replay, _widget_record(monkeypatch, store))
+        replay.commit()
+
+    with Session(cohort) as peer:
+        assert _snapshot(peer) == accepted
+    assert result.errors == [] and result.created == result.updated == result.skipped == 0
+
+
 def test_historically_shifted_but_verified_month_preserves_original_row(cohort, monkeypatch, tmp_path):
     store = LocalReceiptStore(tmp_path)
     with Session(cohort) as db, db.begin():
