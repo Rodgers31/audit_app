@@ -79,6 +79,12 @@ WDI_POPULATION_KEY = "world_bank_population_v1"
 WDI_POPULATION_EXTRACTOR = "world-bank-population-v1"
 WDI_POPULATION_URL = "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=KE"
 WDI_POPULATION_TITLE = "World Bank World Development Indicators"
+WDI_POPULATION_FIELDS = {
+    "total_population": "SP.POP.TOTL",
+    "male_population": "SP.POP.TOTL.MA.IN",
+    "female_population": "SP.POP.TOTL.FE.IN",
+}
+WDI_COMPONENT_FIELDS = ("male_population", "female_population")
 CENSUS_POPULATION_SHA256 = "740093a7e0d3a2f34bc85bebfe343c3b45e6b8401a394470f191d281b280ae4e"
 CENSUS_POPULATION_URL = (
     "https://www.knbs.or.ke/wp-content/uploads/2023/09/"
@@ -91,28 +97,37 @@ CENSUS_POPULATION_SOURCE_URLS = frozenset({
 CENSUS_POPULATION_BASIS = "de_facto_count_at_2019_census_reference_night"
 
 
-def wdi_population_source(db, row):
+def wdi_population_source(db, row, field="total_population"):
     """Validate the stored receipt association for one displayed national estimate."""
     import re
     from datetime import date, datetime
-    from models import Extraction
+    from models import Extraction, SourceDocument
 
     if row is None or row.entity_id is not None or not isinstance(row.meta, dict):
         return None
     authority = row.meta.get(WDI_POPULATION_KEY)
     if not isinstance(authority, dict) or not isinstance(authority.get("fields"), dict):
         return None
-    proof = authority["fields"].get("total_population")
-    doc = row.source_document
-    if (not isinstance(proof, dict) or doc is None or doc.publisher != "World Bank"
-            or doc.country is None or doc.country.iso_code != "KEN"
-            or doc.title != WDI_POPULATION_TITLE or doc.url != WDI_POPULATION_URL
-            or not isinstance(row.source_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", row.source_hash)
-            or proof.get("digest") != row.source_hash or proof.get("value") != row.total_population
-            or not row.extraction_id or proof.get("extraction_id") != row.extraction_id
-            or proof.get("source_document_id") != doc.id):
+    proof = authority["fields"].get(field)
+    if not isinstance(proof, dict):
         return None
-    extraction = db.get(Extraction, row.extraction_id)
+    value = getattr(row, field)
+    digest, extraction_id, source_id = (proof.get(key) for key in ("digest", "extraction_id", "source_document_id"))
+    if (type(value) is not int or value < 0 or proof.get("value") != value
+            or type(extraction_id) is not int or type(source_id) is not int
+            or not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest)):
+        return None
+    total = field == "total_population"
+    if total and (digest, extraction_id, source_id) != (row.source_hash, row.extraction_id, row.source_document_id):
+        return None
+    indicator = WDI_POPULATION_FIELDS[field]
+    url = f"https://data.worldbank.org/indicator/{indicator}?locations=KE"
+    doc = row.source_document if total else db.get(SourceDocument, source_id)
+    if (doc is None or doc.publisher != "World Bank"
+            or doc.country is None or doc.country.iso_code != "KEN"
+            or doc.title != WDI_POPULATION_TITLE or doc.url != url):
+        return None
+    extraction = db.get(Extraction, extraction_id)
     if (extraction is None or extraction.source_document_id != doc.id
             or extraction.extractor != WDI_POPULATION_EXTRACTOR or extraction.page_number is not None
             or not isinstance(extraction.extracted_json, dict)):
@@ -120,33 +135,38 @@ def wdi_population_source(db, row):
     receipt = extraction.extracted_json.get("response_receipt")
     if not isinstance(receipt, dict) or not isinstance(receipt.get("byte_check"), dict):
         return None
-    release, acquired = authority.get("release"), receipt.get("acquired_at")
+    total_release, acquired = authority.get("release"), receipt.get("acquired_at")
+    # Earlier writers stored one release for all fields. Their exact manifests
+    # must agree with that release before a later total can retain a component.
+    release = proof.get("release", total_release)
     try:
         acquisition = datetime.fromisoformat(acquired)
-        if acquisition.tzinfo is None or date.fromisoformat(release) > acquisition.date():
+        observed = date.fromisoformat(release)
+        if (acquisition.tzinfo is None or observed.isoformat() != release or observed > acquisition.date()
+                or observed > date.fromisoformat(total_release) or (total and release != total_release)):
             return None
     except (TypeError, ValueError):
         return None
     locator = proof.get("locator")
-    if (not isinstance(locator, dict) or locator.get("indicator") != "SP.POP.TOTL"
+    if (not isinstance(locator, dict) or locator.get("indicator") != indicator
             or locator.get("country") != "KEN" or locator.get("date") != str(row.year)
             or not isinstance(locator.get("json_path"), str)
             or not re.fullmatch(r"\$\[1\]\[\d+\]\.value", locator["json_path"])):
         return None
     if (receipt.get("status") != 200 or receipt.get("source_kind") != "api"
-            or receipt.get("digest") != row.source_hash or receipt.get("storage_key") != row.source_hash
-            or receipt["byte_check"].get("status") != "matched" or receipt["byte_check"].get("sha256") != row.source_hash
+            or receipt.get("digest") != digest or receipt.get("storage_key") != digest
+            or receipt["byte_check"].get("status") != "matched" or receipt["byte_check"].get("sha256") != digest
             or not isinstance(receipt.get("observations"), list)):
         return None
-    identity = {"measure": "total_population", "entity_id": None, "geography": "KEN", "period": str(row.year),
+    identity = {"measure": field, "entity_id": None, "geography": "KEN", "period": str(row.year),
                 "unit": "persons", "basis": "annual_population_estimate", "dimensions": {"dataset": "2", "release": release}}
     matches = [item for item in receipt["observations"] if isinstance(item, dict) and item.get("identity") == identity]
-    if len(matches) != 1 or matches[0].get("locator") != locator or matches[0].get("raw_value") != str(row.total_population):
+    if len(matches) != 1 or matches[0].get("locator") != locator or matches[0].get("raw_value") != str(value):
         return None
     return {
         "publisher": doc.publisher, "title": doc.title, "url": doc.url, "year": row.year,
-        "basis": "annual_population_estimate", "unit": "persons", "dataset": "SP.POP.TOTL",
-        "release": release, "acquired_at": acquired, "sha256": row.source_hash, "locator": locator["json_path"],
+        "basis": "annual_population_estimate", "unit": "persons", "dataset": indicator,
+        "release": release, "acquired_at": acquired, "sha256": digest, "locator": locator["json_path"],
     }
 
 

@@ -27,7 +27,13 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from cache.redis_cache import cached
 from provenance import vintage_iso
 from services.figure_qualification import FigureQualification, qualify_rows
-from services.population import census_population_source, national_population_row, wdi_population_source
+from services.population import (
+    WDI_COMPONENT_FIELDS,
+    WDI_POPULATION_KEY,
+    census_population_source,
+    national_population_row,
+    wdi_population_source,
+)
 from services.publication_gate import economic_publication_rows
 
 try:
@@ -89,6 +95,7 @@ class PopulationResponse(BaseModel):
     confidence: Optional[float]
     source_document_id: Optional[int]
     source_evidence: Optional[PopulationSource] = None
+    component_source_evidence: Optional[Dict[str, PopulationSource]] = None
     created_at: str
 
     model_config = ConfigDict(from_attributes=True)
@@ -292,6 +299,9 @@ async def get_population(
     entity_id: Optional[int] = Query(
         None, description="Filter by entity ID (county or national)"
     ),
+    national_only: bool = Query(
+        False, description="Return only the national series. Cannot be combined with entity_id."
+    ),
     year: Optional[int] = Query(None, description="Filter by specific year"),
     start_year: Optional[int] = Query(None, description="Start year for range query"),
     end_year: Optional[int] = Query(None, description="End year for range query"),
@@ -306,6 +316,7 @@ async def get_population(
 
     Supports filtering by:
     - Entity (county or national)
+    - National series only, mutually exclusive with a specific entity ID
     - Specific year or year range
     - Confidence score threshold
 
@@ -317,13 +328,17 @@ async def get_population(
     """
     if not DATABASE_AVAILABLE or db is None:
         raise HTTPException(status_code=503, detail="Database not available")
+    if national_only and entity_id is not None:
+        raise HTTPException(status_code=422, detail="national_only cannot be combined with entity_id")
 
     try:
         # Build query
         query = db.query(PopulationData)
 
         # Apply filters
-        if entity_id is not None:
+        if national_only:
+            query = query.filter(PopulationData.entity_id.is_(None))
+        elif entity_id is not None:
             query = query.filter(PopulationData.entity_id == entity_id)
 
         if year is not None:
@@ -369,6 +384,16 @@ async def get_population(
         else:
             entity_name = None
             entity_type = "national" if row.entity_id is None else "unknown"
+        source = wdi_population_source(db, row) if row.entity_id is None else census_population_source(db, row)
+        component_values = {field: getattr(row, field) for field in WDI_COMPONENT_FIELDS}
+        component_sources = {}
+        if row.entity_id is None and isinstance(row.meta, dict) and WDI_POPULATION_KEY in row.meta:
+            for field in WDI_COMPONENT_FIELDS:
+                proof = wdi_population_source(db, row, field) if source else None
+                if proof:
+                    component_sources[field] = proof
+                else:
+                    component_values[field] = None
         response.append(
             PopulationResponse(
                 id=row.id,
@@ -377,8 +402,8 @@ async def get_population(
                 entity_type=entity_type,
                 year=row.year,
                 total_population=row.total_population,
-                male_population=row.male_population,
-                female_population=row.female_population,
+                male_population=component_values["male_population"],
+                female_population=component_values["female_population"],
                 urban_population=row.urban_population,
                 rural_population=row.rural_population,
                 population_density=(
@@ -386,7 +411,8 @@ async def get_population(
                 ),
                 confidence=float(row.confidence) if row.confidence else None,
                 source_document_id=row.source_document_id,
-                source_evidence=wdi_population_source(db, row) if row.entity_id is None else census_population_source(db, row),
+                source_evidence=source,
+                component_source_evidence=component_sources or None,
                 created_at=row.created_at.isoformat() if row.created_at else "",
             )
         )
