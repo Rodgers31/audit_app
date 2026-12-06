@@ -14,7 +14,7 @@ from sqlalchemy import select
 
 import main
 from database import get_db
-from models import Extraction, IngestionJob, IngestionStatus, RevenueBySource
+from models import Extraction, IngestionJob, IngestionStatus, RevenueBySource, SourceDocument
 from seeding.config import SeedingSettings
 from seeding.domains import revenue_by_source
 from seeding.domains.revenue_by_source import annual_publication, fetcher, parser, writer
@@ -85,13 +85,13 @@ def print_fixture(*, paye="598.807", customs="988.780", excise="61.845", agency=
 
 
 class Publisher:
-    def __init__(self, directory, report, bundle, failure_code, notice):
+    def __init__(self, directory, report, bundle, failure_code, notice, report_url=REPORT):
         self.receipt_store = LocalReceiptStore(directory / "receipts")
         self.responses = {
             URL: (200, "text/html", (FIXTURES / "fy2025_26_annual_page.html").read_bytes()),
             FRAME: (200, "text/html", (FIXTURES / "fy2025_26_dashboard_shell.html").read_bytes()),
             BUNDLE: (200, "application/javascript", bundle),
-            REPORT: (failure_code, "application/pdf", report),
+            report_url: (failure_code, "application/pdf", report),
             NOTICE: (200, "text/html", notice),
         }
         self.requests = []
@@ -103,11 +103,12 @@ class Publisher:
                               request=httpx.Request("GET", url))
 
 
-def native_job(factory, directory, monkeypatch, *, report=None, bundle=JS, failure_code=200, notice=CORRECTED):
-    client = Publisher(directory, report if report is not None else print_fixture(), bundle, failure_code, notice)
+def native_job(factory, directory, monkeypatch, *, report=None, bundle=JS, failure_code=200, notice=CORRECTED,
+               report_url=REPORT, session=None):
+    client = Publisher(directory, report if report is not None else print_fixture(), bundle, failure_code, notice, report_url)
     monkeypatch.setattr(revenue_by_source, "create_http_client", lambda _: nullcontext(client))
     monkeypatch.setattr(fetcher, "load_json_resource", lambda **_: [{"fiscal_year": OLDER}])
-    with factory.begin() as db:
+    with (nullcontext(session) if session is not None else factory.begin()) as db:
         job = IngestionJob(domain="revenue_by_source", status=IngestionStatus.RUNNING, dry_run=False,
                            started_at=datetime.now(timezone.utc), errors=[], meta={"source_mode": "live"})
         db.add(job)
@@ -247,6 +248,56 @@ def test_exact_reviewed_correction_appends_proof_and_can_change_accepted_amount(
     replay, _ = native_job(pg, tmp_path, monkeypatch, bundle=bundle, report=report)
     assert not replay.errors and replay.items_updated == 0
     assert public_release(pg, monkeypatch) == revised
+
+
+def test_already_loaded_annual_row_preserves_peer_amount_and_receipt_on_dispute(pg, tmp_path, monkeypatch):
+    first, _ = native_job(pg, tmp_path, monkeypatch)
+    assert not first.errors
+    initial = public_release(pg, monkeypatch)["PAYE"]
+    revised_url = REPORT.replace("_.pdf", "_revised.pdf")
+    revised_pdf = print_fixture(paye="590.000")
+    revised_bundle = JS.replace(b"598807e6", b"590e9").replace(REPORT.encode(), revised_url.encode())
+    review = annual_publication.ReviewedCorrection(
+        FY, initial["source"]["sha256"],
+        sha256(revised_bundle).hexdigest(), sha256(revised_pdf).hexdigest(),
+        NOTICE, sha256(CORRECTED).hexdigest(), ("PAYE",),
+    )
+    monkeypatch.setattr(annual_publication, "REVIEWED_CORRECTIONS", (review,))
+    observed = select(RevenueBySource).where(RevenueBySource.fiscal_year == FY, RevenueBySource.revenue_type == "PAYE")
+
+    def receipt(db):
+        row = db.scalar(observed)
+        [evidence] = row.meta["source_evidence"]
+        source = db.get(SourceDocument, row.source_document_id)
+        extraction = db.get(Extraction, evidence["receipt"]["extraction_id"])
+        return (row.amount_billion_kes, source.id, source.url, extraction.id, evidence["receipt"]["digest"],
+                extraction.source_document_id)
+
+    with pg.begin() as stale:
+        held = stale.scalar(observed)
+        before = receipt(stale)
+        revised, _ = native_job(pg, tmp_path, monkeypatch, bundle=revised_bundle, report=revised_pdf,
+                                report_url=revised_url)
+        assert not revised.errors
+        with pg() as reader:
+            peer = receipt(reader)
+        assert peer[0] != before[0] and peer[1] != before[1] and peer[3] != before[3]
+        assert peer[2] == revised_url and peer[4] == sha256(revised_pdf).hexdigest()
+        assert stale.scalar(observed) is held and held.amount_billion_kes == before[0]
+
+        disputed, _ = native_job(pg, tmp_path, monkeypatch, session=stale,
+                                  report=print_fixture(paye="598.803", excise="61.844"))
+        assert not disputed.errors
+        [dispute] = [r for r in disputed.metadata["withheld_replacements"] if r["revenue_type"] == "PAYE"]
+    with pg() as reader:
+        assert receipt(reader) == peer
+    assert dispute["accepted_amount_billion_kes"] == str(peer[0])
+    public = public_release(pg, monkeypatch)["PAYE"]
+    assert public["amount"] == float(peer[0])
+    assert public["source"]["sha256"] == peer[4]
+    assert public["qualifications"]["amount_billion_kes"]["source_document_id"] == peer[1]
+    assert public["qualifications"]["amount_billion_kes"]["receipt_id"] == peer[3]
+    assert public["annual_publication"]["status"] == "disputed"
 
 
 def test_publisher_failure_and_invalid_period_preserve_verified_rows(pg, tmp_path, monkeypatch):

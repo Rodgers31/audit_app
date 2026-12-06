@@ -66,6 +66,8 @@ def _measure_label(revenue_type, meta):
 def _accepted_kra_heads(session, keys, *, include_pending_financial_admission=False):
     if not keys:
         return {}
+    # PostgreSQL locks the current row version. Refresh any already-loaded
+    # ORM instance before using its amount or source identity for the guard.
     rows = session.execute(
         select(RevenueBySource, SourceDocument.url)
         .join(SourceDocument, SourceDocument.id == RevenueBySource.source_document_id)
@@ -76,6 +78,7 @@ def _accepted_kra_heads(session, keys, *, include_pending_financial_admission=Fa
         )
         .order_by(RevenueBySource.fiscal_year, RevenueBySource.revenue_type)
         .with_for_update(of=RevenueBySource)
+        .execution_options(populate_existing=True)
     )
     return {
         _record_key(row): AcceptedRevenue(
@@ -296,7 +299,7 @@ def _persist_with_accepted_guard(session, records, settings, context):
                     for key, record in replacements.items()
                 ])
             rows = [session.get(RevenueBySource, accepted[key].row_id) for key in replacements]
-            qualifications = qualify_rows(session, "revenue_by_source", rows)
+            qualifications = qualify_rows(session, "revenue_by_source", rows, refresh_identity_map=True)
             for row in rows:
                 key = _record_key(row)
                 prior = accepted[key]
@@ -379,10 +382,13 @@ def _publish_annual(session, records, settings, context, stats):
         return stats
     existing = {
         row.revenue_type: row
-        for row in session.scalars(select(RevenueBySource).where(
-            RevenueBySource.fiscal_year == artifacts.fiscal_year,
-            RevenueBySource.revenue_type.in_(NAMES),
-        ).order_by(RevenueBySource.revenue_type).with_for_update())
+        for row in session.scalars(
+            select(RevenueBySource)
+            .where(RevenueBySource.fiscal_year == artifacts.fiscal_year, RevenueBySource.revenue_type.in_(NAMES))
+            .order_by(RevenueBySource.revenue_type)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
     }
     accepted = _accepted_kra_heads(session, {(artifacts.fiscal_year, name) for name in NAMES},
                                    include_pending_financial_admission=True)
@@ -501,7 +507,7 @@ def _publish_annual(session, records, settings, context, stats):
             rows = list(session.scalars(select(RevenueBySource).where(
                 tuple_(RevenueBySource.fiscal_year, RevenueBySource.revenue_type).in_(keys)
             )))
-            qualifications = qualify_rows(session, "revenue_by_source", rows)
+            qualifications = qualify_rows(session, "revenue_by_source", rows, refresh_identity_map=True)
             if len(rows) != len(keys) or any(not verified_replacement(
                 row_identities("revenue_by_source", row)["amount_billion_kes"],
                 row_identities("revenue_by_source", row)["amount_billion_kes"],
