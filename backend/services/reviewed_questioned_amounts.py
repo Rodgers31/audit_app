@@ -56,6 +56,17 @@ _QUESTION = re.compile(
 )
 
 
+# The two FY2020/21 county assembly conclusions identify sitting allowance
+# payments in the same edition. The amounts come from current reviewed rows.
+# Keys are physical heading/quotation pages. Values bind the full quotations.
+_ALLOWANCE_REPORT = "34b11075b4855e341802dd81bacc4b0f6dc4093ebb15b4c6bb00c0ad6c5a6614"
+_ALLOWANCE_QUOTES = {
+    (38, 39): "e554846fb373c2312b231e9c7993d3a15a2f671158f7085eacc3f5c27e012e52",  # County Assembly of Wajir
+    (176, 176): "d96e2e4dbed8540e5796e7b06eefb944255197278cc3fc53cb351f31d2ae8ab4",  # County Assembly of Kakamega
+}
+_ALLOWANCE_BASIS = "county_assembly_sitting_allowances_fy2020_21"
+
+
 class ReviewCommand(BaseModel):
     """Private operator input. The reviewer has inspected the physical PDF page."""
 
@@ -63,7 +74,7 @@ class ReviewCommand(BaseModel):
     finding_id: PositiveInt
     finding_identity: _DIGEST
     document_sha256: _DIGEST
-    decision: Literal["reviewed", "not_stated"]
+    decision: Literal["reviewed", "not_stated", "withheld"]
     amount_kes: Annotated[str, StringConstraints(pattern=r"^[0-9]{1,18}(?:\.[0-9]{1,2})?$")] | None = None
     source_quote: _QUOTE
     quote_pdf_page: PositiveInt | None = None
@@ -91,6 +102,8 @@ class PublicQuestionedSummary(BaseModel):
     total: Decimal | None
     reviewed_count: int
     finding_count: int
+    subtotal_basis: str | None = None
+    subtotal_finding_ids: list[int]
 
 
 @dataclass(frozen=True)
@@ -123,6 +136,9 @@ def _qualified_quote(decision, quote, amount, finding_text):
     normalized = _normalize(quote)
     if "(cid:" in normalized or not _single_occurrence(finding_text, normalized):
         return False
+    if decision == "withheld":
+        # The reviewer attests to the wording, without assigning an amount.
+        return amount is None
     tokens = _KES.findall(normalized)
     if decision == "reviewed" and amount is not None and amount.is_finite() and amount > 0:
         return (
@@ -221,6 +237,17 @@ def _head_events(db, finding_ids, *columns):
     return {row.finding_id: row for row in rows}
 
 
+def _sitting_allowance_subtotal(members, finding_count):
+    pages = [page for page, _, _ in members]
+    complete = len(pages) == len(_ALLOWANCE_QUOTES) and set(pages) == set(_ALLOWANCE_QUOTES)
+    return PublicQuestionedSummary(
+        total=sum((amount for _, _, amount in members), Decimal(0)) if complete else None,
+        reviewed_count=len(members) if complete else 0, finding_count=finding_count,
+        subtotal_basis=_ALLOWANCE_BASIS if complete else None,
+        subtotal_finding_ids=sorted(finding_id for _, finding_id, _ in members) if complete else [],
+    ).model_dump(mode="json")
+
+
 def attach_reviewed_questioned_amounts(db, cases):
     """Enrich the same published cases without replacing their legacy total."""
     if not _table_exists(db):
@@ -233,7 +260,8 @@ def attach_reviewed_questioned_amounts(db, cases):
         reviews = _head_events(
             db, [case["finding_id"] for case in cases],
             review_events.c.finding_id, review_events.c.finding_identity, review_events.c.decision,
-            review_events.c.amount_kes, review_events.c.source_quote, review_events.c.recorded_at, quote_page,
+            review_events.c.amount_kes, review_events.c.source_quote, review_events.c.recorded_at,
+            review_events.c.document_sha256, quote_page,
         )
         if reviews:
             evidence = _published_evidence(db, cases)
@@ -242,10 +270,10 @@ def attach_reviewed_questioned_amounts(db, cases):
         (evidence[finding_id].document_md5, review.quote_pdf_page or evidence[finding_id].page,
          _normalize(review.source_quote))
         for finding_id, review in reviews.items()
-        if finding_id in evidence and review.decision == "reviewed"
+        if finding_id in evidence and review.decision in ("reviewed", "not_stated", "withheld")
         and review.finding_identity == evidence[finding_id].identity
     )
-    amounts = []
+    allowance_members = []
     for case in cases:
         finding_id = case["finding_id"]
         review = reviews.get(finding_id)
@@ -270,13 +298,14 @@ def attach_reviewed_questioned_amounts(db, cases):
                     amount_questioned_source_page=review.quote_pdf_page,
                     amount_questioned_reviewed_at=review.recorded_at,
                 )
-                if review.amount_kes is not None:
-                    amounts.append(review.amount_kes)
+                if (review.decision == "reviewed" and review.document_sha256 == _ALLOWANCE_REPORT
+                        and case["fiscal_year"] == "FY2020/21"):
+                    pages = item.page, review.quote_pdf_page or item.page
+                    quote_hash = hashlib.sha256(_normalize(review.source_quote).encode()).hexdigest()
+                    if _ALLOWANCE_QUOTES.get(pages) == quote_hash:
+                        allowance_members.append((pages, finding_id, review.amount_kes))
         case.update(public.model_dump(mode="json"))
-    return PublicQuestionedSummary(
-        total=sum(amounts, Decimal(0)) if amounts else None,
-        reviewed_count=len(amounts), finding_count=len(cases),
-    ).model_dump(mode="json")
+    return _sitting_allowance_subtotal(allowance_members, len(cases))
 
 
 def _operator_evidence(db, finding_id):
