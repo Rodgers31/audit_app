@@ -299,6 +299,9 @@ async def get_population(
     entity_id: Optional[int] = Query(
         None, description="Filter by entity ID (county or national)"
     ),
+    national_only: bool = Query(
+        False, description="Return only the national series. Cannot be combined with entity_id."
+    ),
     year: Optional[int] = Query(None, description="Filter by specific year"),
     start_year: Optional[int] = Query(None, description="Start year for range query"),
     end_year: Optional[int] = Query(None, description="End year for range query"),
@@ -313,6 +316,7 @@ async def get_population(
 
     Supports filtering by:
     - Entity (county or national)
+    - National series only, mutually exclusive with a specific entity ID
     - Specific year or year range
     - Confidence score threshold
 
@@ -324,13 +328,17 @@ async def get_population(
     """
     if not DATABASE_AVAILABLE or db is None:
         raise HTTPException(status_code=503, detail="Database not available")
+    if national_only and entity_id is not None:
+        raise HTTPException(status_code=422, detail="national_only cannot be combined with entity_id")
 
     try:
         # Build query
         query = db.query(PopulationData)
 
         # Apply filters
-        if entity_id is not None:
+        if national_only:
+            query = query.filter(PopulationData.entity_id.is_(None))
+        elif entity_id is not None:
             query = query.filter(PopulationData.entity_id == entity_id)
 
         if year is not None:

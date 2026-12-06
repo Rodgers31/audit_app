@@ -374,10 +374,10 @@ def retained_wdi(tmp_path):
     receipt_store = LocalReceiptStore(tmp_path / "receipts")
 
     def records(year, *, proposed=None, release=None, country=None, missing_receipt=False):
-        query, digest = endpoints[year]
-        raw = (Path(__file__).parent / "fixtures" / "world-bank-population" / f"wdi-{year}.json").read_bytes()
+        query, digest = endpoints.get(year, (f"date={year}&format=json", None))
         request = httpx.Request("GET", f"{WDI_BASE}/{TOTAL_INDICATOR}?{query}")
         if proposed is None:
+            raw = (Path(__file__).parent / "fixtures" / "world-bank-population" / f"wdi-{year}.json").read_bytes()
             response = httpx.Response(200, content=raw, request=request, headers={"content-type": "application/json"})
         else:
             from .population_test_fixture import wdi_response
@@ -444,6 +444,45 @@ def test_retained_originals_promote_reference_year_without_revising_the_older_ye
     repeat = persist_population_records(population_db, retained_wdi(2025), ctx)
     assert (repeat.created, repeat.updated, repeat.skipped) == (0, 0, 1)
     assert population_db.query(Extraction).count() == 2
+
+
+def test_national_only_population_selects_exact_year_and_preserves_ambiguity(
+    population_db, population_client, retained_wdi,
+):
+    from copy import deepcopy
+    from seeding.domains.population.writer import persist_population_records
+    from seeding.types import DomainRunContext
+
+    ctx = DomainRunContext(None, False)
+    rows = retained_wdi(2025) + retained_wdi(2026, proposed=58_500_000)
+    assert persist_population_records(population_db, rows, ctx).created == 2
+    older = population_db.query(PopulationData).filter_by(year=2025).one()
+    previous = dict(total_population=older.total_population, meta=deepcopy(older.meta),
+                    source_document_id=older.source_document_id, extraction_id=older.extraction_id,
+                    source_hash=older.source_hash)
+    row(population_db, year=2025, entity_id=1, total_population=4_397_073, meta={})
+    invalidate_cache("economic:population_latest*")
+    assert population_client.get("/api/v1/economic/population/latest").json()["year"] == 2026
+
+    endpoint = "/api/v1/economic/population"
+    assert len(population_client.get(endpoint, params={"year": 2025}).json()) == 2
+    params = {"national_only": True, "limit": 2}
+    query = population_client.get(endpoint, params={**params, "year": 2025})
+    assert query.status_code == 200
+    [selected] = query.json()
+    assert selected["entity_id"] is None and selected["total_population"] == 57_532_493
+    assert selected["source_evidence"]["year"] == 2025
+    assert population_client.get(endpoint, params={**params, "year": 2027}).json() == []
+    conflict = population_client.get(endpoint, params={**params, "entity_id": 1})
+    assert conflict.status_code == 422
+    assert conflict.json()["detail"] == "national_only cannot be combined with entity_id"
+
+    revision = retained_wdi(2025, proposed=57_500_000, release="2026-11-12")
+    assert persist_population_records(population_db, revision, ctx).updated == 1
+    row(population_db, year=2025, **previous)
+    duplicate = population_client.get(endpoint, params={**params, "year": 2025}).json()
+    assert {item["total_population"] for item in duplicate} == {57_532_493, 57_500_000}
+    assert all(item["entity_id"] is None and item["source_evidence"]["year"] == 2025 for item in duplicate)
 
 
 @pytest.mark.parametrize("proposed", [57_400_000, 57_600_000])
