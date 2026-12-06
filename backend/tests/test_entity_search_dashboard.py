@@ -17,10 +17,12 @@ Covers:
 """
 
 from datetime import datetime
+import json
 
 import pytest
 from models import (
     BudgetLine,
+    Country,
     DocumentStatus,
     DocumentType,
     Entity,
@@ -124,6 +126,71 @@ class TestSearch:
         data = client.get("/api/v1/search?q=health").json()
         assert isinstance(data, dict)
         assert "results" in data
+
+    @pytest.fixture()
+    def search_rows(self, db_session, seed_country, seed_fiscal_period):
+        uganda = Country(iso_code="UGA", name="Uganda", currency="UGX", timezone="Africa/Kampala", default_locale="en")
+        db_session.add(uganda)
+        db_session.flush()
+        for index in reversed(range(12)):
+            own_country = seed_country if index < 10 else uganda
+            row_id = 100 + index
+            entity = Entity(id=row_id, country_id=own_country.id, type=EntityType.MINISTRY,
+                            canonical_name=f"Budget office {index}", slug=f"budget-office-{index}")
+            document = SourceDocument(id=row_id, country_id=own_country.id, publisher="Fixture Treasury",
+                                      title=f"Budget report {index}", fetch_date=datetime(2026, 1, 1),
+                                      doc_type=DocumentType.BUDGET, status=DocumentStatus.AVAILABLE)
+            db_session.add_all([entity, document])
+            db_session.flush()
+            db_session.add(BudgetLine(id=row_id, entity_id=entity.id, period_id=seed_fiscal_period.id,
+                                      category=f"Budget allocation {index}", allocated_amount=12,
+                                      currency="KES", source_document_id=document.id))
+        db_session.flush()
+
+    def test_documented_query_keeps_the_grouped_default(self, client, search_rows):
+        response = client.get("/api/v1/search", params={"q": "budget"})
+        assert response.status_code == 200
+        data = response.json()
+        assert set(data) == {"query", "results", "total", "skip", "limit", "filters"}
+        assert set(data["results"]) == {"entities", "budget_lines", "audit_findings", "documents"}
+        assert (data["query"], data["total"], data["skip"], data["limit"], data["filters"]) == ("budget", 30, 0, 50, {})
+        assert data["results"]["audit_findings"] == []
+        for group in ("entities", "budget_lines", "documents"):
+            assert [item["id"] for item in data["results"][group]] == list(range(100, 110))
+
+    @pytest.mark.parametrize("skip,limit,ids", [(2, 2, [102, 103]), (10, 200, [110, 111])])
+    def test_offset_pages_each_group_in_id_order(self, client, search_rows, skip, limit, ids):
+        response = client.get("/api/v1/search", params={"q": "budget", "skip": skip, "limit": limit})
+        assert response.status_code == 200
+        data = response.json()
+        assert (data["skip"], data["limit"], data["total"]) == (skip, limit, 3 * len(ids))
+        for group in ("entities", "budget_lines", "documents"):
+            assert [item["id"] for item in data["results"][group]] == ids
+
+    def test_country_and_entity_filters_keep_their_original_group_scope(self, client, search_rows):
+        filters = {"country": "UGA", "entity_id": 103}
+        response = client.get("/api/v1/search", params={"q": "budget", "filters": json.dumps(filters)})
+        assert response.status_code == 200
+        data = response.json()
+        assert data["filters"] == filters
+        assert [item["id"] for item in data["results"]["entities"]] == [110, 111]
+        assert [item["id"] for item in data["results"]["budget_lines"]] == [103]
+        assert [item["id"] for item in data["results"]["documents"]] == list(range(100, 110))
+
+    @pytest.mark.parametrize("params", [
+        {"filters": "[]"},
+        {"filters": '{"country":"Kenya"}'},
+        {"filters": '{"entity_id":"103"}'},
+        {"filters": '{"entity_id":null}'},
+        {"skip": 10_001},
+    ])
+    def test_refuses_invalid_filter_or_offset_before_querying(self, client, db_session, monkeypatch, params):
+        def unexpected_query(*args, **kwargs):
+            pytest.fail("Invalid search controls reached a query")
+
+        monkeypatch.setattr(db_session, "query", unexpected_query)
+        response = client.get("/api/v1/search", params={"q": "budget", **params})
+        assert response.status_code == 422
 
 
 class TestSourceDocuments:

@@ -69,7 +69,7 @@ from services.trust_guards import (
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 from services.entity_publication import public_entity_metadata
 from sqlalchemy import or_, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -12933,23 +12933,49 @@ async def get_document(document_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
+class PublicSearchFilters(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    country: str | None = Field(default=None, strict=True, pattern=r"^[A-Z]{2,3}$")
+    entity_id: int | None = Field(default=None, strict=True, ge=1, le=2_147_483_647)
+
+    @field_validator("country", "entity_id")
+    @classmethod
+    def require_filter_value(cls, value):
+        if value is None:
+            raise ValueError("Search filters must have a value")
+        return value
+
+
 @app.get("/api/v1/search")
 async def search(
-    q: str = Query(..., min_length=1, description="Search query"),
-    filters: Optional[str] = Query(None, description="JSON filters"),
-    skip: int = Query(0, ge=0, description="Skip records"),
-    limit: int = Query(50, ge=1, le=200, description="Limit results"),
+    q: str = Query(..., min_length=1, max_length=256, description="Search query"),
+    filters: Optional[str] = Query(
+        None, max_length=512, description="JSON object with optional country or entity_id filters"
+    ),
+    skip: int = Query(
+        0, ge=0, le=MAX_ENTITY_OFFSET, description="Skip this many matches in each result group"
+    ),
+    limit: int = Query(50, ge=1, le=200, description="Matches per result group, capped at 10"),
     db: Session = Depends(get_db),
 ):
-    """Full-text search across budget lines, audits, and documents."""
+    """Search entities, budget lines and documents in ascending ID order per group.
+
+    The country code filters entities and entity_id filters budget lines.
+    Total counts the matches returned on this page.
+    """
+    search_filters = PublicSearchFilters()
+    if filters is not None:
+        try:
+            search_filters = PublicSearchFilters.model_validate_json(filters)
+        except ValidationError:
+            raise HTTPException(status_code=422, detail="Invalid search filters.") from None
+
     if not DATABASE_AVAILABLE or not db:
         # Database-backed search isn't available; respond gracefully
         raise HTTPException(status_code=503, detail="Database not available")
 
-    import json
-
-    from sqlalchemy import and_, or_
-
+    page_size = min(limit, 10)
     results = {
         "entities": [],
         "budget_lines": [],
@@ -12957,27 +12983,17 @@ async def search(
         "documents": [],
     }
 
-    # Parse filters if provided
-    filter_dict = {}
-    if filters:
-        try:
-            filter_dict = json.loads(filters)
-        except json.JSONDecodeError:
-            pass
-
     # Search entities
     entity_query = db.query(DBEntity).filter(DBEntity.canonical_name.ilike(f"%{q}%"))
 
-    if "country" in filter_dict:
+    if search_filters.country is not None:
         entity_query = entity_query.join(DBCountry).filter(
-            DBCountry.iso_code == filter_dict["country"]
+            DBCountry.iso_code == search_filters.country
         )
 
-    entities = entity_query.limit(10).all()
-    results["entities"] = []
+    entities = entity_query.order_by(DBEntity.id).offset(skip).limit(page_size).all()
     for e in entities:
         entity_type_value = e.type.value if hasattr(e.type, "value") else e.type
-        fy_metrics = _resolve_fy_metrics(e.meta or {})
         code_value = (
             official_county_code(e.canonical_name)
             if e.type == EntityType.COUNTY
@@ -13005,13 +13021,12 @@ async def search(
         )
     )
 
-    if "entity_id" in filter_dict:
+    if search_filters.entity_id is not None:
         budget_query = budget_query.filter(
-            DBBudgetLine.entity_id == filter_dict["entity_id"]
+            DBBudgetLine.entity_id == search_filters.entity_id
         )
 
-    budget_lines = budget_query.limit(10).all()
-    results["budget_lines"] = []
+    budget_lines = budget_query.order_by(DBBudgetLine.id).offset(skip).limit(page_size).all()
     for bl in budget_lines:
         results["budget_lines"].append(
             {
@@ -13037,8 +13052,7 @@ async def search(
         )
     )
 
-    documents = doc_query.limit(10).all()
-    results["documents"] = []
+    documents = doc_query.order_by(DBSourceDocument.id).offset(skip).limit(page_size).all()
     for doc in documents:
         results["documents"].append(
             {
@@ -13064,7 +13078,7 @@ async def search(
         "total": total_results,
         "skip": skip,
         "limit": limit,
-        "filters": filter_dict,
+        "filters": search_filters.model_dump(exclude_unset=True),
     }
 
 
