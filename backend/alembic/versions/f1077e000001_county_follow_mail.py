@@ -73,12 +73,26 @@ def upgrade():
         op.execute(f"REVOKE ALL ON SEQUENCE public.{sequence} FROM PUBLIC")
         op.execute(f"""
             DO $$
-            DECLARE role_name text;
+            DECLARE
+                role_name text;
+                table_operations text := 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER';
             BEGIN
+                IF pg_catalog.current_setting('server_version_num')::integer >= 170000 THEN
+                    table_operations := table_operations || ', MAINTAIN';
+                END IF;
                 FOREACH role_name IN ARRAY ARRAY['anon','authenticated','service_role'] LOOP
-                    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = role_name) THEN
+                    IF EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = role_name) THEN
                         EXECUTE format('REVOKE ALL ON TABLE public.{table} FROM %I', role_name);
                         EXECUTE format('REVOKE ALL ON SEQUENCE public.{sequence} FROM %I', role_name);
+                        -- Do not alter shared memberships to fix inherited grants.
+                        IF pg_catalog.has_table_privilege(role_name, 'public.{table}', table_operations)
+                           OR pg_catalog.has_any_column_privilege(role_name, 'public.{table}',
+                               'SELECT, INSERT, UPDATE, REFERENCES')
+                           OR pg_catalog.has_sequence_privilege(role_name, 'public.{sequence}',
+                               'SELECT, UPDATE, USAGE') THEN
+                            RAISE EXCEPTION 'Unexpected effective county email privilege for % on %',
+                                role_name, '{table}';
+                        END IF;
                     END IF;
                 END LOOP;
             END $$
