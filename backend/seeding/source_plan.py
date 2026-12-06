@@ -16,6 +16,7 @@ from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode, quote_plus
 
 from .cbk_catalogue import CBK_CATALOGUE_URL, cbk_catalogue_uses_widget, cbk_document_url
 from .registries import _BUILTIN_DOMAIN_PACKAGES
+from .cbk_inflation_source import CBK_INFLATION_PAGE
 
 LEGACY_DOMAINS = tuple(sorted(p.rsplit('.', 1)[1] for p in _BUILTIN_DOMAIN_PACKAGES))
 DAILY = '0 2 * * 1-6'
@@ -32,7 +33,6 @@ _SOURCE_ROOT = Path(__file__).resolve().parent
 _SOURCE_LITERALS = {
     'extractors/cog_governors.py': {'SOURCE_URL':str, 'DEPUTIES_SOURCE_URL':str},
     'domains/economic_indicators/fetcher.py': {'_WB_BASE':str, '_WB_INDICATORS':dict},
-    'domains/economic_indicators/cbk_inflation.py': {'CBK_INFLATION_URL':str},
     'domains/population/fetcher.py': {'_WB_BASE':str, '_WB_POPULATION_INDICATORS':dict, '_WB_SUPPLEMENTARY':dict},
     'domains/population/census_counties.py': {'CENSUS_VOLUME_I_URL':str},
     'domains/national_gdp/fetcher.py': {'_WB_GDP_URL':str, '_WB_POVERTY_URL':str, '_POVERTY_INDICATORS':dict},
@@ -331,7 +331,7 @@ def health_source_lines(plan, settings=None):
     mapping = {
         'county_officials': [('governors',cog['SOURCE_URL']),('deputies',cog['DEPUTIES_SOURCE_URL'])],
         'learning_hub': [('curated learning reference','reference')],
-        'economic_indicators': [('CBK inflation',literals('domains/economic_indicators/cbk_inflation.py')['CBK_INFLATION_URL'])],
+        'economic_indicators': [('CBK inflation',CBK_INFLATION_PAGE,'cbk_inflation')],
         'population': [], 'national_gdp': [], 'revenue_by_source': [],
     }
     live = settings.live_pdf_fetch_enabled
