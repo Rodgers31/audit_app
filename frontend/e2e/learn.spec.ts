@@ -28,6 +28,17 @@ async function glossary(page: Page) {
   await expect(page.getByRole('searchbox', { name: 'Search glossary' })).toBeVisible();
 }
 
+async function mockArticle175WithoutSummary(page: Page) {
+  await page.route('**/data/constitution/chapter-11.json', async (route) => {
+    const response = await route.fetch();
+    const chapter = await response.json();
+    const article = chapter.articles.find((item: { number: number }) => item.number === 175);
+    delete article.summary;
+    delete article.summarySourcePage;
+    await route.fulfill({ response, json: chapter });
+  });
+}
+
 test('a glossary reference opens its exact Constitution article', async ({ page }) => {
   await glossary(page);
   await page.getByRole('searchbox', { name: 'Search glossary' }).fill('National Debt');
@@ -81,6 +92,7 @@ test('source-linked county finance summaries point to the correct articles and k
     await expect(reader.getByRole('link', { name: /Authoritative text from Kenya Law/ })).toBeVisible();
     await expect(source).toHaveCount(0);
   }
+  await mockArticle175WithoutSummary(page);
   await page.goto('/learn?article=175');
   await expect(page.getByRole('radio', { name: 'Plain English' })).toBeDisabled();
 });
@@ -344,6 +356,7 @@ test.describe('Learn Page', () => {
       await expect(drawer).toBeHidden();
       await expect(chapters).toBeFocused();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+      await mockArticle175WithoutSummary(page);
       await page.goto('/learn?article=175');
       await expect(reader.getByRole('radio', { name: 'Official text' })).toBeChecked();
       await expect(reader.getByRole('radio', { name: 'Plain English' })).toBeDisabled();
