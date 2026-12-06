@@ -134,8 +134,9 @@ export function registerEvidence(
   const periods = new Set(dated.map(({ proof }) => proof.identity.period));
   const registerDate = periods.size === 1 && rows === dated.length && dated.length === loanEvidence.length
     ? dated[0].proof.identity.period : null;
-  const months = new Set([...periods].map(period => period.slice(0, 7)));
-  const days = [...periods].filter(period => period.length === 10);
+  const dates = Array.from(periods);
+  const months = new Set(dates.map(period => period.slice(0, 7)));
+  const days = dates.filter(period => period.length === 10);
   return { rows, loanEvidence, registerDate, registerMixedDates: months.size > 1 || days.length > 1 };
 }
 
