@@ -9,37 +9,15 @@ from datetime import datetime, timedelta
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, EmailStr, StringConstraints, TypeAdapter, computed_field
-from sqlalchemy import (
-    CheckConstraint, Column, DateTime, MetaData, String, Table, Text, delete, func, select, update,
-)
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from config.settings import settings
 from models import NewsletterSubscriber
 from services.email_service import _hmac_key
+from services.newsletter_receipt_store import requests
 
-metadata = MetaData(schema="auditgava_private")
-requests = Table(
-    "newsletter_consent_requests",
-    metadata,
-    Column("email", String(254), primary_key=True),
-    Column("wording_version", String(80), primary_key=True),
-    Column("language", String(8), nullable=False),
-    Column("wording", Text, nullable=False),
-    Column("privacy_version", String(80), nullable=False),
-    Column("privacy_label", String(80), nullable=False),
-    Column("privacy_path", String(100), nullable=False),
-    Column("token_digest", String(64), unique=True, nullable=False),
-    Column("requested_at", DateTime(timezone=True), nullable=False),
-    Column("expires_at", DateTime(timezone=True), nullable=False),
-    Column("confirmed_at", DateTime(timezone=True)),
-    CheckConstraint("language IN ('en', 'sw', 'plain')", name="newsletter_consent_language"),
-    CheckConstraint("expires_at > requested_at", name="newsletter_consent_expiry"),
-    CheckConstraint(
-        "confirmed_at IS NULL OR confirmed_at >= requested_at AND confirmed_at < expires_at",
-        name="newsletter_consent_confirmation_window",
-    ),
-)
 _subscribers = NewsletterSubscriber.__table__
 _email = TypeAdapter(EmailStr)
 _token = re.compile(r"[A-Za-z0-9_-]{43}")
@@ -66,13 +44,24 @@ class ConsentNotice(BaseModel, frozen=True):
         return hashlib.sha256(content.encode("utf-8")).hexdigest()
 
 
-# Only populate after the wording, linked policy version and legacy treatment
-# have been reviewed and the receipt migration has been verified.
-_REVIEWED_NOTICES: tuple[ConsentNotice, ...] = ()
+# The deployment switch stays off until the owner approves this exact notice
+# and the intended host's receipt storage, link origin and expiry are verified.
+_NOTICES = tuple(
+    ConsentNotice(
+        version="2026-12-06-v1", language=language, wording=wording,
+        privacy_version="2026-10-22-sentry-disclosure", privacy_label=privacy_label,
+        privacy_path="/privacy/2026-10-22-sentry-disclosure",
+    )
+    for language, wording, privacy_label in (
+        ("en", "Use your own email address. We’ll send a link to confirm. You can unsubscribe at any time.", "Privacy policy"),
+        ("sw", "Tumia anwani yako ya barua pepe. Tutakutumia kiungo cha kuthibitisha usajili. Unaweza kujiondoa wakati wowote.", "Sera ya faragha"),
+        ("plain", "Use your own email. We’ll send you a link to join. You can leave the list at any time.", "Privacy policy"),
+    )
+)
 
 
 def reviewed_newsletter_notices() -> tuple[ConsentNotice, ...]:
-    return _REVIEWED_NOTICES
+    return _NOTICES if settings.NEWSLETTER_CONFIRMATION_ENABLED else ()
 
 
 def _digest(token: str) -> str:
@@ -86,12 +75,23 @@ def begin_confirmation(db: Session, email: str, notice: ConsentNotice, now: date
     address = _email.validate_python(email).lower()
     if len(address) > 254:
         raise ValueError("Newsletter address is too long")
+    if db.get_bind().dialect.name == "postgresql":
+        # Serialize normalized addresses across wording revisions and languages.
+        lock = hashlib.sha256(f"newsletter-confirm:{address}".encode()).digest()
+        db.execute(select(func.pg_advisory_xact_lock(int.from_bytes(lock[:8], "big", signed=True))))
     existing = db.execute(
         select(_subscribers.c.unsubscribed_at).where(func.lower(_subscribers.c.email) == address)
     ).all()
     # Legacy duplicates can differ only by email casing. An ambiguous or
     # opted-out address stays suppressed until a reviewed transition exists.
     if len(existing) > 1 or any(row.unsubscribed_at is not None for row in existing):
+        return None
+    if db.scalar(select(
+        select(requests.c.email).where(
+            requests.c.email == address,
+            requests.c.confirmed_at.is_not(None) | (requests.c.expires_at > now),
+        ).exists(),
+    )):
         return None
 
     token = secrets.token_urlsafe(32)
@@ -131,15 +131,16 @@ def confirm_subscription(
     ).one_or_none()
     if row is None:
         return None
-    if row.confirmed_at is not None:
-        return "already_confirmed"
-
     subscribers = db.execute(
-        select(_subscribers.c.id, _subscribers.c.unsubscribed_at)
+        select(_subscribers.c.id, _subscribers.c.confirmed, _subscribers.c.unsubscribed_at)
         .where(func.lower(_subscribers.c.email) == row.email)
         .with_for_update()
     ).all()
     if len(subscribers) > 1:
+        return None
+    if row.confirmed_at is not None:
+        if subscribers and subscribers[0].confirmed and subscribers[0].unsubscribed_at is None:
+            return "already_confirmed"
         return None
     if subscribers:
         subscriber = subscribers[0]
@@ -165,17 +166,6 @@ def confirm_subscription(
         .returning(requests.c.token_digest)
     ).scalar_one()
     return "confirmed"
-
-
-def expire_pending_confirmations(db: Session, now: datetime) -> int:
-    """Remove unconfirmed requests 30 days after collection."""
-    return db.execute(
-        delete(requests).where(
-            requests.c.confirmed_at.is_(None),
-            requests.c.requested_at <= now - timedelta(days=30),
-            requests.c.expires_at <= now,
-        )
-    ).rowcount
 
 
 def consented_digest_recipients():
