@@ -42,7 +42,7 @@ export default function FollowTheMoney({ data, isLoading, findingsCount, onOpenA
   if (!data?.stages?.length) return <p role='status' className='py-8 text-sm text-neutral-muted'>{t('county.money.empty')}</p>;
 
   const values = countyMoneyAmounts(data);
-  const { allocated, spent, unspent, overspent, ratio, committed, flagged, chartable, scale } = values;
+  const { allocated, spent, unspent, overspent, ratio, commitmentStatus, flagged, chartable, scale } = values;
   const number = new Intl.NumberFormat(lang === 'sw' ? 'sw-KE' : 'en-KE', { maximumFractionDigits: 2 });
   const exact = (value: number | null) => value == null || !Number.isFinite(value) ? null : `KES ${number.format(value)}`;
   const amount = (value: number | null) => {
@@ -51,6 +51,8 @@ export default function FollowTheMoney({ data, isLoading, findingsCount, onOpenA
     return absolute >= 1e9 && absolute < 1e12 ? `KES ${(value / 1e9).toFixed(2)}B` : fmtKES(value);
   };
   const year = data.fiscal_year;
+  const commitmentWithheld = commitmentStatus === 'withheld';
+  const commitmentState = words(commitmentWithheld ? 'commitment_withheld' : 'commitment_unavailable');
   let takeaway = words('unavailable_verdict').replace('{year}', year);
   if (overspent != null && allocated != null && allocated >= 0 && spent != null && spent >= 0) {
     takeaway = words('overspend_verdict').replace('{amount}', amount(overspent)).replace('{year}', year);
@@ -63,7 +65,7 @@ export default function FollowTheMoney({ data, isLoading, findingsCount, onOpenA
     { id: 'allocated', label: words('allocated'), value: exact(allocated) },
     { id: 'spent', label: words('spent'), value: exact(spent) },
     { id: overspent == null ? 'unspent' : 'overspent', label: words(overspent == null ? 'unspent' : 'overspent'), value: exact(overspent ?? unspent) },
-    { id: 'committed', label: words('committed'), value: exact(committed) },
+    { id: 'committed', label: words('committed'), value: commitmentState },
     { id: 'flagged', label: words('flagged'), value: exact(flagged) },
   ];
   if (typeof data.total_waste_estimate === 'number' && Number.isFinite(data.total_waste_estimate) && data.total_waste_estimate !== flagged) {
@@ -135,7 +137,7 @@ export default function FollowTheMoney({ data, isLoading, findingsCount, onOpenA
       </ChartReadout>
 
       <div className={styles.detail}>
-        {committed != null && <p>{words('committed')} {amount(committed)}. {words('commitment_short')}</p>}
+        {commitmentWithheld && <p>{words('commitment_notice')}</p>}
         {coverageNote && <p>{coverageNote}</p>}
         {flagged != null && <p>{words('selected_period').replace('{year}', year)} · {amount(flagged)}. {words('audit_caveat')}</p>}
         {typeof findingsCount === 'number' && Number.isInteger(findingsCount) && findingsCount >= 0 &&
@@ -168,7 +170,7 @@ export default function FollowTheMoney({ data, isLoading, findingsCount, onOpenA
               {stage.amount_coverage && stage.amount_coverage.withheld_findings > 0 && <p>{words('withheld').replace('{count}', number.format(stage.amount_coverage.withheld_findings))}</p>}
             </div>;
           })}
-          {committed != null && <p>{words('committed')} · {exact(committed)}. {words('commitment_note')}</p>}
+          <p>{words('committed')} · {commitmentState}. {words('commitment_note')}</p>
           {coverageNote && <p>{coverageNote}</p>}
           {coverage?.reason && <p>{coverage.reason.replace(/_/g, ' ')}</p>}
           {coverage && coverage.withheld_findings > 0 && <p>{words('withheld').replace('{count}', number.format(coverage.withheld_findings))}</p>}

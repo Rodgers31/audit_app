@@ -167,6 +167,10 @@ def fiscal_values(row):
             if ratio is not None:
                 result['borrowing_pct_of_budget']=round(ratio,1)
                 result['absent_reasons'].pop('borrowing_pct_of_budget')
+    from seeding.domains.fiscal_summary.treasury_plan_editions import valid_stored_editions
+    editions = valid_stored_editions(row)
+    if editions:
+        result['treasury_plan_editions'] = editions
     return result
 
 

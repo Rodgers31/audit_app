@@ -46,6 +46,8 @@ test('the compact footer preserves support, corrections and social links at publ
   const corrections = footer.getByRole('link', { name: /auditgava@gmail\.com/ });
   const social = footer.getByRole('navigation', { name: 'AuditGava social media' });
   const navigation = footer.getByRole('navigation', { name: SHELL_MESSAGES['shell.footer'].en, exact: true });
+  const reuseTerms = navigation.getByRole('link', { name: SHELL_MESSAGES['shell.footer_content_licence'].en, exact: true });
+  await expect(reuseTerms).toHaveAttribute('href', '/terms#intellectual-property');
   await expect(donate).toHaveAttribute('href', 'https://buymeacoffee.com/auditgava');
   await expect(corrections).toHaveAttribute('href', 'mailto:auditgava@gmail.com');
   const socialLinks = await Promise.all(accounts.map(async ([name, url]) => {
@@ -109,4 +111,8 @@ test('the compact footer preserves support, corrections and social links at publ
     await page.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
   }
   await testInfo.attach('footer-widths.json', { contentType: 'application/json', body: JSON.stringify(cases, null, 2) });
+
+  await reuseTerms.press('Enter');
+  await expect(page).toHaveURL(/\/terms#intellectual-property$/);
+  await expect(page.locator('main #intellectual-property')).toBeVisible();
 });

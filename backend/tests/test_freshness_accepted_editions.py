@@ -205,6 +205,42 @@ def test_coverage_can_exist_without_an_exact_publishable_edition(
     assert result["latest_accepted_edition"] is None
 
 
+@pytest.mark.parametrize("flag", [False, 1, "true"])
+def test_only_a_json_boolean_true_marks_a_title_as_a_display_fallback(
+    client, db_session, seed_country, flag,
+):
+    doc = document(
+        db_session, seed_country,
+        publisher="CBK",
+        title="CBK Annual Report",
+        url="https://centralbank.go.ke/edition.pdf",
+        meta={"national_debt_title_is_display_fallback": flag},
+    )
+    db_session.add(DebtTimeline(
+        year=2024, external=100, domestic=100, total=200,
+        source_document_id=doc.id, publishable=True,
+    ))
+    db_session.commit()
+
+    assert source(client, "CBK")["latest_accepted_edition"]["source_document_id"] == doc.id
+
+
+def test_cob_retained_coverage_does_not_make_its_catalogue_an_exact_edition(
+    client, db_session, seed_country, seed_entity, seed_fiscal_period,
+):
+    catalogue = document(
+        db_session, seed_country,
+        url="https://cob.go.ke/reports/consolidated-county-budget-implementation-review-reports/",
+        title="CoB county report catalogue",
+    )
+    db_session.add(budget_line(seed_entity, seed_fiscal_period, catalogue))
+    db_session.commit()
+
+    result = source(client)
+    assert result["covers_through"] == seed_fiscal_period.label
+    assert result["latest_accepted_edition"] is None
+
+
 def test_current_period_cannot_borrow_an_older_accepted_document(
     client, db_session, seed_country
 ):

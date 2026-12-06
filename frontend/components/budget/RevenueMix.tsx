@@ -55,7 +55,7 @@ export default function RevenueMix({ revenueBySource }: { revenueBySource: RevFy
   const model = revenueRanking(revenueBySource);
   if (!model) return null;
 
-  const { latest, ranked, releases } = model;
+  const { latest, ranked, releases, pending } = model;
   const locale = lang === 'sw' ? 'sw-KE' : 'en-KE';
   const whole = new Intl.NumberFormat(locale);
   const percent = new Intl.NumberFormat(locale, {
@@ -106,6 +106,9 @@ export default function RevenueMix({ revenueBySource }: { revenueBySource: RevFy
       <ChartReadout takeaway={`${period} ${yearTakeaway}`} activeId={preview ?? selected}
         columns={[t('budget.revenue.tax_head'), t('budget.revenue.amount_growth')]} data={rowData}
         sharing={{ label: t('budget.revenue.title'), observations: sharing }}>
+        {pending && <p className='text-sm text-neutral-muted'>
+          {t('budget.revenue.annual_pending').replace('{year}', () => pending)}
+        </p>}
         {missing.length > 0 && <p className='text-sm text-neutral-muted'>
           {t('budget.revenue.missing_heads').replace('{heads}', () => new Intl.ListFormat(locale).format(missing))}
         </p>}
