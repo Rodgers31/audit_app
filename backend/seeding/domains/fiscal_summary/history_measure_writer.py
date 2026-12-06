@@ -6,7 +6,7 @@ from models import Country, DocumentStatus, DocumentType, Extraction, FiscalSumm
 from services.fiscal_qualification import VERSION, fiscal_year_key, measure_evidence, qualify_measure
 from services.response_receipts import persist_evidence, receipt_is_sealed
 
-from .history_measures import BUDGETS, DEBT, EDITIONS, GROSS_BASIS, PARSER, SERVICE_BASIS
+from .history_measures import BUDGETS, TREASURY_EDITION, EDITIONS, GROSS_BASIS, PARSER, SERVICE_BASIS
 
 
 def _reviewed_inventory(entries):
@@ -20,7 +20,7 @@ def _reviewed_inventory(entries):
                 or receipt["status"] != 200 or receipt["parser_version"] != PARSER
                 or receipt["byte_check"]["status"] != "matched"):
             raise ValueError(f"Unqualified fiscal history receipt: {edition.title}")
-        if edition == DEBT:
+        if edition == TREASURY_EDITION:
             expected = [(year, "debt_service_cost", SERVICE_BASIS, "Actual") for year in BUDGETS]
         else:
             year = next(year for year, source in BUDGETS.items() if source == edition)

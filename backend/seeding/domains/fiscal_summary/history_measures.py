@@ -60,13 +60,16 @@ BUDGETS = {
         49, "Article 223 table",
     ),
 }
-DEBT = Edition(
-    "https://www.treasury.go.ke/sites/default/files/Annual%20Debt%20Management%20Reports%202025-2026.pdf",
-    "169db86cc5fe4ae00bccefd5e030a37a9f5126a5010f20dd16d07cdcb13dd85f", 2968132,
-    "Annual Public Debt Management Report FY 2025/2026",
-    TREASURY, 34, "Table 4",
+TREASURY_EDITION = Edition(
+    url="https://www.treasury.go.ke/sites/default/files/Annual%20Debt%20Management%20Reports%202025-2026.pdf",
+    sha256="169db86cc5fe4ae00bccefd5e030a37a9f5126a5010f20dd16d07cdcb13dd85f",
+    size=2_968_132,
+    title="Annual Public Debt Management Report FY 2025/2026",
+    publisher=TREASURY,
+    page=34,
+    table="Table 4",
 )
-EDITIONS = (*BUDGETS.values(), DEBT)
+EDITIONS = (*BUDGETS.values(), TREASURY_EDITION)
 _AMOUNT = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
 
 
@@ -194,7 +197,7 @@ def _read_pdf(path, edition):
             if page_number > len(pdf.pages):
                 raise ValueError("Reviewed fiscal PDF page is missing")
             return pdf.pages[page_number - 1].extract_text() or ""
-        if edition == DEBT:
+        if edition == TREASURY_EDITION:
             return read_paid_debt_service(text(1), text(edition.page), text(35))
         year = next(year for year, source in BUDGETS.items() if source == edition)
         return [read_original_budget(year, text(1), text(edition.page), text(52) if year == "FY 2025/26" else "")]
