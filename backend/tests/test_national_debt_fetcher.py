@@ -386,10 +386,8 @@ June 1.0 2.0 0.0 3.0 4.0 5.0 15.0
 """
         assert cbk_bulletin._parse_latest_month_row(no_fy) is None
 
-    def test_build_loan_records_skips_zero_columns(self):
-        """Columns that come in at zero (e.g. Government Stocks
-        always) shouldn't emit noisy zero-stock loans. Same applies
-        to a temporarily-zero overdraft month."""
+    def test_build_loan_records_keeps_published_zero_for_tracked_instruments(self):
+        """An explicit zero replaces the prior balance for a tracked instrument."""
         # Only Bills + Bonds non-zero.
         values = [
             Decimal("100"),    # bills
@@ -406,10 +404,12 @@ June 1.0 2.0 0.0 3.0 4.0 5.0 15.0
             values=values,
             source_url="file://fake.pdf",
         )
-        lenders = {l["lender"] for l in loans}
-        assert lenders == {
-            "Domestic Treasury Bills (91-day, 182-day, 364-day)",
-            "Domestic Treasury Bonds",
+        assert {loan["lender"]: Decimal(loan["outstanding"]) for loan in loans} == {
+            "Domestic Treasury Bills (91-day, 182-day, 364-day)": Decimal("100000000"),
+            "Domestic Treasury Bonds": Decimal("200000000"),
+            "CBK Overdraft Facility": Decimal(0),
+            "Advances from Commercial Banks": Decimal(0),
+            "Other Domestic Debt": Decimal(0),
         }
 
     def test_build_loan_records_uses_fy_start_as_issue_date(self):
