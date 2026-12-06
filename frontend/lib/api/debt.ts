@@ -1,7 +1,7 @@
 /**
  * Debt API service
  */
-import type { Qualifications } from '@/lib/evidence/qualification';
+import { evidenceUrl, type Qualifications } from '@/lib/evidence/qualification';
 import { readDebtHeadline } from '@/lib/debt/headline';
 import { apiClient } from './axios';
 import { apiGet } from './request';
@@ -419,8 +419,40 @@ export const getPendingBillsSummary = async (signal?: AbortSignal): Promise<Pend
   return response.data;
 };
 
+export interface CountyTreasuryPendingBillsHistory {
+  county_code: '029';
+  as_at: string;
+  currency: 'KES';
+  measure: 'outstanding_trade_payables';
+  basis: 'county_treasury_self_report';
+  total_pending: number;
+  executive_pending: number;
+  assembly_pending: number;
+  assembly_basis: 'explicit_nil_in_narrative';
+  component_difference_kes: number;
+  aging_buckets: null;
+  aging_absent_reason: 'published_aging_repeats_opening_stock';
+  source: DebtHeadlineSource & { table: string; sha256: string };
+}
+
+function validCountyTreasuryHistory(value: CountyTreasuryPendingBillsHistory, asAt?: string): boolean {
+  const source = value?.source;
+  const url = evidenceUrl(source?.url);
+  return !!asAt && value?.as_at === asAt && value.county_code === '029'
+    && value.currency === 'KES' && value.measure === 'outstanding_trade_payables'
+    && value.basis === 'county_treasury_self_report' && Number.isSafeInteger(value.total_pending)
+    && value.total_pending >= 0 && value.executive_pending === value.total_pending
+    && value.assembly_pending === 0 && value.assembly_basis === 'explicit_nil_in_narrative'
+    && Number.isSafeInteger(value.component_difference_kes) && value.aging_buckets === null
+    && value.aging_absent_reason === 'published_aging_repeats_opening_stock'
+    && !!url && new URL(url).origin === 'https://nandi.go.ke' && source.publisher === 'Nandi County Treasury'
+    && typeof source.table === 'string' && /^[0-9a-f]{64}$/.test(source.sha256)
+    && Number.isSafeInteger(source.page) && source.page > 0;
+}
+
 // County-level pending bills breakdown
 export interface CountyPendingBillsResponse {
+  county_treasury_observation?: CountyTreasuryPendingBillsHistory;
   pending_bills_as_at?: string | null;
   pending_bills_source?: { publisher?: string; title?: string; url?: string } | null;
   pending_bills_notes?: Array<{ code: string } & Record<string, unknown>>;
@@ -456,6 +488,7 @@ export const getCountyPendingBills = async (countyId: string, signal?: AbortSign
         return note.code === 'chapter_table_differs' && !(typeof note.chapter_total === 'string' &&
           /^\d+(?:\.\d+)?$/.test(note.chapter_total) && note.chapter_total === note.chapter_total.trim() && Number.isFinite(Number(note.chapter_total)));
       })) ||
+      value.county_treasury_observation !== undefined && !validCountyTreasuryHistory(value.county_treasury_observation, asAt) ||
       asAt && (value.selection?.as_at !== asAt || value.total_pending !== null && value.pending_bills_as_at !== asAt)) {
     throw new Error('Pending bills response does not match the requested county and reporting date.');
   }

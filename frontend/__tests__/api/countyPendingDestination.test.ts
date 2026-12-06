@@ -30,3 +30,33 @@ test.each(['0', '0.00', '86000000000', '86000000000.00'])('explicit chapter deci
   const value = {...receipt,pending_bills_notes:[{code:'chapter_table_differs',chapter_total}]}; get.mockResolvedValue({data:value});
   expect(await getCountyPendingBills('71', undefined, '2026-06-30')).toEqual(value);
 });
+
+const countyTreasury = {
+  county_code: '029', as_at: '2025-12-31', currency: 'KES', measure: 'outstanding_trade_payables',
+  basis: 'county_treasury_self_report', total_pending: 561805456, executive_pending: 561805456,
+  assembly_pending: 0, assembly_basis: 'explicit_nil_in_narrative', component_difference_kes: 1,
+  aging_buckets: null, aging_absent_reason: 'published_aging_repeats_opening_stock',
+  source: {
+    publisher: 'Nandi County Treasury',
+    url: 'https://nandi.go.ke/wp-content/uploads/Q2%20COUNTY%20BUDGET%20IMPLEMENTATION%20REVIEW%20REPORT%20FY%202025-2026.pdf',
+    page: 7, table: 'Table 1.2', sha256: '4a392367aab6fe629fba716c733ac2dde0942efc98d05145c98e6cb1a3d8e3b0',
+  },
+};
+const nandiHistory = {
+  county_id: 'nandi', total_pending: null, selection: { as_at: '2025-12-31' },
+  county_treasury_observation: countyTreasury,
+};
+
+test('county treasury history preserves explicit Assembly zero and separate comparable absence', async () => {
+  get.mockResolvedValue({data: nandiHistory});
+  expect(await getCountyPendingBills('nandi', undefined, '2025-12-31')).toEqual(nandiHistory);
+  await expect(getCountyPendingBills('nandi')).rejects.toThrow(/does not match/);
+});
+
+test.each([
+  {as_at: '2026-06-30'}, {assembly_pending: null}, {aging_buckets: {'180d+': 10}},
+  {source: {...countyTreasury.source, url: 'https://elsewhere.example/report.pdf'}},
+])('misbound county treasury observation is refused: %j', async candidate => {
+  get.mockResolvedValue({data: {...nandiHistory, county_treasury_observation: {...countyTreasury, ...candidate}}});
+  await expect(getCountyPendingBills('nandi', undefined, '2025-12-31')).rejects.toThrow(/does not match/);
+});
