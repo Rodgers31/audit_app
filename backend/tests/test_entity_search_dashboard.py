@@ -151,6 +151,9 @@ class TestSearch:
         response = client.get("/api/v1/search", params={"q": "budget"})
         assert response.status_code == 200
         data = response.json()
+        empty_filters = client.get("/api/v1/search", params={"q": "budget", "filters": ""})
+        assert empty_filters.status_code == 200
+        assert empty_filters.json() == data
         assert set(data) == {"query", "results", "total", "skip", "limit", "filters"}
         assert set(data["results"]) == {"entities", "budget_lines", "audit_findings", "documents"}
         assert (data["query"], data["total"], data["skip"], data["limit"], data["filters"]) == ("budget", 30, 0, 50, {})

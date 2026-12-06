@@ -12965,7 +12965,7 @@ async def search(
     Total counts the matches returned on this page.
     """
     search_filters = PublicSearchFilters()
-    if filters is not None:
+    if filters:
         try:
             search_filters = PublicSearchFilters.model_validate_json(filters)
         except ValidationError:
