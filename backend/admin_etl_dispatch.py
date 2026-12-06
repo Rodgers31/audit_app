@@ -24,7 +24,11 @@ SOURCE_SCOPE = {
     "cob": "CoB county budgets; excludes national budgets and pending bills.",
     "knbs": "Population: KNBS county census and World Bank national series.",
     "cra": "CRA FY2026/27 Table 5.2 recommended allocations only; excludes enacted budgets and actual revenue.",
-    "opendata": "Pinned KNBS 2026 Table 5.13 extraction; separately enabled bounded discovery can extract later compatible editions. Unverified candidates are quarantined.",
+    "opendata": (
+        "OpenData extracts the pinned KNBS 2026 Table 5.13 workbook. Later compatible editions require "
+        "separately enabled discovery. Incompatible candidates are quarantined. Extracted Table 5.13 "
+        "figures remain unqualified for public use."
+    ),
 }
 SOURCE_GAPS = {
     "opendata": "OpenData requires SEED_OPENDATA_INGESTION_ENABLED=true and its reviewed pinned KNBS handler; compatible-edition discovery additionally requires SEED_KNBS_RELEASE_DISCOVERY_ENABLED=true. The extraction does not qualify public figures.",

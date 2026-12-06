@@ -109,7 +109,11 @@ class SmartScheduler:
                 "default": {
                     "frequency": "weekly",
                     "day": "friday",
-                    "reason": "Calendar plan only: optional compatible KNBS Economic Survey extraction; discovery is default off and public qualification is separate",
+                    "reason": (
+                        "Calendar plan only. When enabled, OpenData extracts the pinned KNBS 2026 Table 5.13 workbook. "
+                        "Later compatible editions require separately enabled discovery. Incompatible candidates "
+                        "are quarantined. Extracted Table 5.13 figures remain unqualified for public use."
+                    ),
                 }
             },
             "cra": {
