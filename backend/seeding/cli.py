@@ -757,7 +757,9 @@ def run_seed_command(args: argparse.Namespace, settings: SeedingSettings) -> int
             # Facts and the native observation are committed and their session
             # closed before the optional generated-draft transaction can begin.
             retention_scope.close()
-            if (not dry_run and domain in {"counties_budget", "national_budget", "revenue_by_source", "audits", "pending_bills"} and job_id is not None
+            from .generation_capabilities import capability
+            generation = capability(domain)
+            if (not dry_run and (generation.financial or generation.reports) and job_id is not None
                     and result is not None and not result.errors
                     and freshness.get(domain).get("mode") == freshness.LIVE
                     and os.environ.get("SOCIAL_GENERATION_HOOK_ENABLED", "false") != "false"):

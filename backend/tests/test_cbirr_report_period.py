@@ -42,7 +42,9 @@ from seeding.domains.counties_budget import parser as budget_parser
 from seeding.domains.counties_budget import writer as budget_writer
 from seeding.pdf_parsers import (
     CoBQuarterlyReportParser,
+    CountyTableIncomplete,
     ExtractedTable,
+    KENYAN_COUNTIES,
     detect_cob_report_period,
 )
 from seeding.types import DomainRunContext
@@ -196,6 +198,26 @@ class TestParserReadsTheCover:
         assert {r["fiscal_year"] for r in records} == {None}
 
 
+def test_execution_reread_rebuilds_locators_from_its_own_pages():
+    headers = ["County", "Budget Estimates (KES Million) Total", "Expenditure (KES Million) Total"]
+    rows = [[county, "10", "5"] for county in KENYAN_COUNTIES]
+    rows.append(["Total", str(10 * len(KENYAN_COUNTIES)), str(5 * len(KENYAN_COUNTIES))])
+    previous = ExtractedTable(41, 0, headers, rows, (0, 0, 0, 0))
+    selected = ExtractedTable(43, 0, headers, rows, (0, 0, 0, 0))
+    parser = CoBQuarterlyReportParser(Path(CACHED_NAME))
+    parser.tables = [previous]
+    assert parser._source_cells(rows[0], {"allocated_amount": 1})["allocated_amount"]["locator"]["page"] == 41
+
+    with patch("seeding.pdf_parsers.extract_text_from_pdf",
+               return_value="County Budget Allocation, Expenditure, and Absorption Rate"), patch(
+        "seeding.pdf_parsers.extract_all_tables", return_value=[selected]
+    ), patch("seeding.pdf_parsers.pdfplumber.open", _fake_pdf(NINE_MONTH_COVER)):
+        exact = parser.execution_totals_on_pages([43])
+
+    assert len(exact) == len(KENYAN_COUNTIES)
+    assert {cell["locator"]["page"] for row in exact for cell in row["_pdf_cells"].values()} == {43}
+
+
 def _settings(tmp_path) -> SeedingSettings:
     settings = SeedingSettings(
         storage_path=tmp_path / "storage",
@@ -224,21 +246,48 @@ def _parsed(category: str, allocated: str, absorbed: str, fy="2025/26", sub="9M"
     }
 
 
-def _fetch(tmp_path, parsed):
+def _execution_rows(allocated, absorbed, *, fy="2025/26", sub="9M"):
+    return [
+        _parsed("Total", allocated, absorbed, fy=fy, sub=sub) | {
+            "county": county,
+            "_pdf_cells": {
+                measure: {
+                    "raw_value": value,
+                    "raw_unit": "KES million",
+                    "unit_checked": True,
+                    "locator": {"page": 61, "cell": f"{county} / {measure}"},
+                }
+                for measure, value in (
+                    ("allocated_amount", allocated), ("actual_spent", absorbed),
+                )
+            },
+        }
+        for county in KENYAN_COUNTIES
+    ]
+
+
+def _fetch(tmp_path, parsed, exact=None):
     settings = _settings(tmp_path)
     cached = tmp_path / CACHED_NAME
     cached.write_bytes(b"%PDF-1.4")
     with patch("seeding.pdf_download.get_or_download_pdf", return_value=cached), patch(
-        "seeding.parse_cache.parse_with_cache", return_value=parsed
-    ):
-        return cb_fetcher._download_and_parse_county_pdf(None, CBIRR_URL, settings)
+        "seeding.parse_cache.parse_with_cache", side_effect=[parsed, parsed if exact is None else exact]
+    ) as parse:
+        result = cb_fetcher._download_and_parse_county_pdf(None, CBIRR_URL, settings)
+    assert [call.kwargs["kind"] for call in parse.call_args_list] == [
+        "cob_county_birr", "cob_county_execution_cells",
+    ]
+    assert parse.call_args.kwargs["enabled"] is False
+    return result
 
 
 class TestFetcherFilesTheSubPeriod:
     def test_a_nine_month_report_is_filed_under_its_own_period(self, tmp_path):
-        records = _fetch(tmp_path, [_parsed("Total", "44620.89", "32122.66")])
+        records = _fetch(tmp_path, _execution_rows("44620.89", "32122.66"))
 
-        assert [r["period_label"] for r in records] == ["2025/26 9M"]
+        assert len(records) == len(KENYAN_COUNTIES)
+        assert {r["period_label"] for r in records} == {"2025/26 9M"}
+        assert all(r["cob_execution_cohort"] is True for r in records)
         assert records[0]["start_date"] == "2025-07-01"
         assert records[0]["end_date"] == "2026-03-31"
         assert records[0]["source_label"] == (
@@ -246,12 +295,32 @@ class TestFetcherFilesTheSubPeriod:
         )
 
     def test_a_full_year_report_keeps_the_bare_year(self, tmp_path):
-        records = _fetch(tmp_path, [_parsed("Total", "1", "1", sub=None)])
-        assert [r["period_label"] for r in records] == ["2025/26"]
+        records = _fetch(tmp_path, _execution_rows("1", "1", sub=None))
+        assert len(records) == len(KENYAN_COUNTIES)
+        assert {r["period_label"] for r in records} == {"2025/26"}
         assert records[0]["end_date"] == "2026-06-30"
 
-    def test_a_report_with_no_period_is_dropped(self, tmp_path):
-        assert _fetch(tmp_path, [_parsed("Total", "1", "1", fy=None)]) is None
+    def test_a_report_with_no_period_is_refused_without_falling_back(self, tmp_path):
+        settings = _settings(tmp_path)
+        settings.live_pdf_fetch_enabled = True
+        with patch.object(
+            cb_fetcher, "_fetch_from_cob_county_pdf",
+            side_effect=lambda *_: _fetch(tmp_path, _execution_rows("1", "1", fy=None)),
+        ), patch.object(cb_fetcher, "load_json_resource") as fallback:
+            with pytest.raises(CountyTableIncomplete, match="reporting period"):
+                cb_fetcher.fetch_budget_payload(None, settings)
+        fallback.assert_not_called()
+
+    @pytest.mark.parametrize("last_county", [{"fiscal_year": None}, {"quarter": None}])
+    def test_an_inconsistent_re_read_of_the_period_is_refused(self, tmp_path, last_county):
+        rows = _execution_rows("1", "1")
+        exact = [*rows[:-1], rows[-1] | last_county]
+        with pytest.raises(CountyTableIncomplete, match="reporting period"):
+            _fetch(tmp_path, rows, exact)
+
+    def test_missing_execution_source_pages_are_refused(self, tmp_path):
+        with pytest.raises(CountyTableIncomplete, match="source pages"):
+            _fetch(tmp_path, [_parsed("Total", "1", "1")])
 
 
 # --------------------------------------------------------------------------
@@ -322,10 +391,10 @@ def _seed_mislabelled_production_state(s: Session) -> None:
 def test_refiling_a_document_moves_its_rows_and_touches_nothing_else(session, tmp_path):
     _seed_mislabelled_production_state(session)
     records = budget_parser.parse_budget_payload(
-        _fetch(tmp_path, [
+        cb_fetcher.convert_county_pdf_records([
             _parsed("Total", "44620.89", "32122.66"),
             _parsed("Own Source Revenue", "21178.05", "10789.42"),
-        ])
+        ], CBIRR_URL, None)
     )
 
     stats = budget_writer.persist_budget_records(
@@ -366,19 +435,19 @@ def test_a_reparse_is_the_whole_revenue_story_for_its_document(session, tmp_path
             for s, a in streams
         ]
 
+    def file_receipts(*streams):
+        return budget_parser.parse_budget_payload(cb_fetcher.convert_county_pdf_records(
+            [_parsed("Total", "44620.89", "32122.66"), *receipts(*streams)],
+            CBIRR_URL, None,
+        ))
+
     settings = _settings(tmp_path)
     ctx = DomainRunContext(since=None, dry_run=False)
-    first = budget_parser.parse_budget_payload(_fetch(tmp_path, [
-        _parsed("Total", "44620.89", "32122.66"),
-        *receipts(("Equitable Share", 100), ("Other Revenue", 20), ("Total", 120)),
-    ]))
+    first = file_receipts(("Equitable Share", 100), ("Other Revenue", 20), ("Total", 120))
     budget_writer.persist_budget_records(session, first, settings, ctx)
     session.commit()
 
-    second = budget_parser.parse_budget_payload(_fetch(tmp_path, [
-        _parsed("Total", "44620.89", "32122.66"),
-        *receipts(("Equitable Share", 100), ("Additional Allocations", 20), ("Total", 120)),
-    ]))
+    second = file_receipts(("Equitable Share", 100), ("Additional Allocations", 20), ("Total", 120))
     budget_writer.persist_budget_records(session, second, settings, ctx)
     session.commit()
 
@@ -388,9 +457,7 @@ def test_a_reparse_is_the_whole_revenue_story_for_its_document(session, tmp_path
     }
     assert streams == {"Equitable Share", "Additional Allocations", "Total"}
 
-    third = budget_parser.parse_budget_payload(_fetch(tmp_path, [
-        _parsed("Total", "44620.89", "32122.66"),
-    ]))
+    third = file_receipts()
     budget_writer.persist_budget_records(session, third, settings, ctx)
     session.commit()
     assert session.query(BudgetLine).filter(BudgetLine.category == "Revenue Receipts").count() == 0

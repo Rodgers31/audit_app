@@ -21,13 +21,13 @@ def test_safe_projection_retains_known_reason_but_discards_diagnostic():
     assert 'PRIVATE_DIAGNOSTIC' not in str(result)
 
 
-def test_unsupported_source_is_visible_without_source_scan(monkeypatch):
+def test_workbook_financial_drafts_remain_unsupported_without_source_scan(monkeypatch):
     monkeypatch.setenv('SOCIAL_GENERATION_HOOK_ENABLED', 'true')
     monkeypatch.setattr(bridge, '_record_outcome', lambda *args, **kwargs: None)
     def forbidden():
         raise AssertionError('Unsupported source entered evidence reader')
     result = bridge.dispatch_committed_generation(forbidden, domain='opendata', ingestion_id=1, dry_run=False)
-    assert result is not None and result['reason'] == 'source_extracted_not_publication_qualified'
+    assert result is not None and result['reason'] == 'financial_adapter_unavailable'
 
 
 def test_refusals_have_safe_reason_counts(db, monkeypatch):
@@ -125,5 +125,5 @@ def test_capability_matrix_covers_native_domains_without_importing_them():
     from seeding.registries import _BUILTIN_DOMAIN_PACKAGES
     from seeding.generation_capabilities import CAPABILITIES
     assert set(CAPABILITIES)=={p.rsplit('.',1)[1] for p in _BUILTIN_DOMAIN_PACKAGES}|{'cra','opendata','county_borrowing'}
-    assert {c.domain for c in CAPABILITIES.values() if c.financial or c.reports}=={'counties_budget','national_budget','revenue_by_source','audits','pending_bills'}
+    assert {c.domain for c in CAPABILITIES.values() if c.financial or c.reports}=={'counties_budget','national_budget','revenue_by_source','audits','pending_bills','opendata'}
     assert {c.domain for c in CAPABILITIES.values() if c.financial}=={'counties_budget','national_budget','revenue_by_source','pending_bills'}

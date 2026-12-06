@@ -13,7 +13,7 @@ from services.public_report_view import public_report_view, ReportViewUnavailabl
 from seeding.source_observations import SourceObservationUnavailable, _read_limits
 
 router = APIRouter(prefix='/api/v1/reports', tags=['Public report views'])
-Domain = Literal['national_budget', 'revenue_by_source', 'audits', 'pending_bills', 'counties_budget']
+Domain = Literal['national_budget', 'revenue_by_source', 'audits', 'pending_bills', 'counties_budget', 'opendata']
 Identifier = Annotated[int, Query(gt=0, le=2147483647)]
 
 

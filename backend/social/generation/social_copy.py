@@ -49,7 +49,10 @@ def render_social(observation, *, version):
             paragraphs.append(f'{report.entity}: {article} {label} report for {report.period} is listed in {report.publisher}’s catalogue.')
             paragraphs.append(f'Catalogue entry dated {day(report.catalogued_on)}. The report’s publication date is not stated. Human review is required.')
         else:
-            paragraphs.append(f'{report.entity}: explore the {label} report for {report.period}.')
+            if getattr(report, 'native_domain', None) == 'opendata':
+                paragraphs.append(f'{report.entity}: explore the {observation.title} for the {report.period}.')
+            else:
+                paragraphs.append(f'{report.entity}: explore the {label} report for {report.period}.')
             paragraphs.append(f'Published by {report.publisher} on {day(report.published_on)}.')
         if version in ('report-availability-v4', 'catalogue-availability-v4'):
             paragraphs.append('Explore the report and original sources on AuditGava.')

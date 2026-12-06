@@ -90,4 +90,9 @@ def run(session, settings, context):
     if discovery_receipt is not None:
         result.metadata['release_discovery'] = discovery_receipt
         result.metadata['extraction_status'] = 'accepted_pinned_replay' if stats['unchanged'] else 'pinned_preview' if context.dry_run else 'accepted_pinned_extraction'
+    if (settings.knbs_survey_report_evidence_enabled is True and not context.dry_run
+            and parsed['artifact_sha256'] == source.SHA256):
+        from . import survey_report
+        result.metadata['knbs_survey_report'] = survey_report.record(session, settings, context)
+        result.finished_at = datetime.now(timezone.utc)
     return result
