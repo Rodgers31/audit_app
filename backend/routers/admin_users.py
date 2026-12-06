@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 import admin_users_provider as supabase_admin
 from admin_users_provider import record_admin_action
 from supabase_auth import AdminUser, require_admin
+from services.county_follow_erasure import CountyErasureDeferred, coordinate_account_erasure, resume_confirmed_erasure
 
 
 class UsersRoute(APIRoute):
@@ -357,10 +358,27 @@ def delete_user(user_id: UUID, actor: AdminUser = Depends(require_admin), db: Se
     uid = str(user_id)
     if UUID(actor.id) == user_id:
         raise HTTPException(400, 'You cannot delete yourself.')
-    snapshot = _auth_user(_provider(supabase_admin.get_user, uid), uid)
-    _delete_ack(_provider(supabase_admin.delete_user, uid), uid)
-    audited = record_admin_action(db, actor=actor, action='users.delete', target_type='user', target_id=uid,
-                                 payload={'deleted_email': snapshot.get('email'), 'deleted_created_at': snapshot.get('created_at')})
+    snapshot = None
+    try:
+        snapshot = _auth_user(_provider(supabase_admin.get_user, uid), uid)
+    except HTTPException as error:
+        if error.status_code != 404:
+            raise
+        resumed = resume_confirmed_erasure(db, user_id, lookup_auth=supabase_admin.get_user)
+        if resumed != "erased":
+            if resumed == "auth_lookup_unavailable":
+                raise HTTPException(503, "Account deletion has not been verified.") from None
+            raise
+    if snapshot is not None:
+        try:
+            _provider(coordinate_account_erasure, db, user_id, lookup_auth=supabase_admin.get_user,
+                      delete_auth=lambda: _delete_ack(supabase_admin.delete_user(uid), uid))
+        except CountyErasureDeferred:
+            raise HTTPException(503, "Account erasure has not finished.") from None
+    audited = record_admin_action(
+        db, actor=actor, action='users.delete', target_type='user', target_id=uid,
+        payload={'deleted_email': snapshot.get('email'), 'deleted_created_at': snapshot.get('created_at')} if snapshot else None,
+    )
     return {'ok': True, 'audit_recorded': audited is True}
 
 

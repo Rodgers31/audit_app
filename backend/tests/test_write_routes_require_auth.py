@@ -67,6 +67,7 @@ AUTH_DEPENDENCIES = {
     supabase_auth.require_admin,
     supabase_auth.get_current_user,
     supabase_auth.get_current_db_user,
+    supabase_auth.get_verified_account_id,
 }
 
 # (method, path) -> why it is safe for an anonymous caller.
@@ -222,6 +223,7 @@ def test_every_write_route_verifies_the_caller(write_route_inventory):
     assert ("POST", "/api/v1/admin/etl/trigger/{source}") in keys  # router-level
     assert ("DELETE", "/api/v1/admin/users/{user_id}") in keys  # router-level
     assert ("POST", "/api/v1/user/watchlist") in keys  # router, route dep
+    assert ("PUT", "/api/v1/user/county-follow/{route_id}/email") in keys
     assert ("POST", "/api/v1/newsletter/subscribe") in keys  # allowlisted
     assert ("POST", "/api/v1/system/cache/status") in keys  # signed caller
     assert ("POST", "/api/v1/social/oauth/meta/launch") in keys  # one-use capability

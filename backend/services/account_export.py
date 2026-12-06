@@ -3,11 +3,12 @@
 from datetime import datetime, timezone
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, model_serializer
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from models import NewsletterSubscriber
+from services.county_follow_privacy import CountyEmailPreferenceExport, export_county_email
 from services.newsletter_consent import (
     consented_digest_recipients, has_current_confirmation_request, reviewed_newsletter_notices,
 )
@@ -50,6 +51,15 @@ class AccountExport(BaseModel):
         "subscribed", "unsubscribed", "not_subscribed", "unverified_email",
         "confirmation_pending", "confirmation_required",
     ]
+
+    county_follow_email: list[CountyEmailPreferenceExport] | None = None
+
+    @model_serializer(mode="wrap")
+    def serialize_account(self, handler):
+        data = handler(self)
+        if self.county_follow_email is None:
+            data.pop("county_follow_email", None)
+        return data
 
 
 class AccountAuthRecord(BaseModel):
@@ -99,4 +109,5 @@ def export_account(user_id: str, db: Session) -> AccountExport:
         watchlist=[WatchlistExport.model_validate(row) for row in watchlist],
         alerts=[AlertExport.model_validate(row) for row in alerts],
         newsletter_status=newsletter_status,
+        county_follow_email=export_county_email(db, user_id),
     )
