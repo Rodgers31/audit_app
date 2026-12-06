@@ -1,12 +1,19 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import CountyFollowEmail from '@/components/county/CountyFollowEmail';
+import WatchButton from '@/components/WatchButton';
 
+let mockSignedIn = true;
+let mockWatching = true;
 jest.mock('@/lib/auth/AuthProvider', () => ({
-  useAuth: () => ({ authUser: { id: 'acct-id' } }),
+  useAuth: () => ({ authUser: mockSignedIn ? { id: 'acct-id' } : null, isAuthenticated: mockSignedIn }),
 }));
 jest.mock('@/lib/auth/WatchlistProvider', () => ({
-  useWatchlist: () => ({ items: [{ id: 1, user_id: 'acct-id', item_type: 'county', item_id: '001', notify: true }] }),
+  useWatchlist: () => ({
+    items: [{ id: 1, user_id: 'acct-id', item_type: 'county', item_id: '001', notify: true }],
+    isWatching: () => mockWatching,
+    watchId: () => mockWatching ? 1 : null,
+  }),
 }));
 jest.mock('@/lib/supabase/client', () => ({
   createClient: () => ({
@@ -20,6 +27,23 @@ const response = (state: string) => ({
   ok: true, json: async () => ({ state, notice, notice_version: 'county-report-email-v1', notice_digest: digest }),
 });
 
+beforeEach(() => { mockSignedIn = true; mockWatching = true; });
+
+it('mounts private follow details only for signed-in watchers, even with a stale watch row', () => {
+  const tree = () => <WatchButton itemType="county" itemId="001" label="Mombasa"
+    followingDetails={<p>Private follow details</p>} />;
+  mockSignedIn = false;
+  const view = render(tree());
+  expect(screen.queryByText('Private follow details')).not.toBeInTheDocument();
+  mockSignedIn = true;
+  mockWatching = false;
+  view.rerender(tree());
+  expect(screen.queryByText('Private follow details')).not.toBeInTheDocument();
+  mockWatching = true;
+  view.rerender(tree());
+  expect(screen.getByText('Private follow details')).toBeVisible();
+});
+
 it('keeps county follow separate from explicit email opt-in and opt-out', async () => {
   const fetcher = jest.fn().mockResolvedValueOnce(response('off'))
     .mockResolvedValueOnce(response('on')).mockResolvedValueOnce(response('off'));
@@ -28,7 +52,8 @@ it('keeps county follow separate from explicit email opt-in and opt-out', async 
   try {
     const client = new QueryClient();
     const tree = (open: boolean) => <QueryClientProvider client={client}>
-      <CountyFollowEmail countyId="001" open={open} />
+      <WatchButton itemType="county" itemId="001" label="Mombasa"
+        followingDetails={open ? <CountyFollowEmail countyId="001" open /> : undefined} />
     </QueryClientProvider>;
     const view = render(tree(false));
     expect(fetcher).not.toHaveBeenCalled();

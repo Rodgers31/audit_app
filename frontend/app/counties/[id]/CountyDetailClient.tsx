@@ -11,7 +11,6 @@
  */
 import PDFExportButton from '@/components/PDFExportButton';
 import WatchButton from '@/components/WatchButton';
-import CountyFollowEmail from '@/components/county/CountyFollowEmail';
 import CountyReportCard from '@/components/ui/CountyReportCard';
 import MissingPage from '@/components/layout/MissingPage';
 import { isMissingCounty } from '@/lib/api/counties';
@@ -46,6 +45,8 @@ import styles from '../CountyExperience.module.css';
 import tabStyles from './CountyTabs.module.css';
 import CountyDetailSkeleton from './CountyDetailSkeleton';
 import CountyHealthScoreDetails from './CountyHealthScoreDetails';
+
+const CountyFollowEmail = dynamic(() => import('@/components/county/CountyFollowEmail'), { ssr: false });
 
 /* ═══════════ Code-split tabs ═══════════
    Each tab is its own chunk. ssr:false is fine here because the parent
@@ -181,8 +182,8 @@ function CountyHeaderActions({ countyId, countyName, reportTitle }: {
       <div id={popupId} hidden={!open}
         className='absolute right-0 top-full z-30 mt-1 w-max min-w-40 rounded border border-neutral-border bg-surface-base p-2 text-neutral-text shadow-elevated'>
         <div className='grid gap-2'>
-          <WatchButton itemType='county' itemId={countyId} label={countyName} className='min-h-11' />
-          {open && <CountyFollowEmail key={countyId} countyId={countyId} open />}
+          <WatchButton itemType='county' itemId={countyId} label={countyName} className='min-h-11'
+            followingDetails={open ? <CountyFollowEmail key={countyId} countyId={countyId} open /> : undefined} />
           <PDFExportButton documentTitle={reportTitle} />
         </div>
       </div>
