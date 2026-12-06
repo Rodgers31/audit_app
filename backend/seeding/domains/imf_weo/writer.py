@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 # used errors out in the CI test collector: "ImportError: attempted
 # relative import beyond top-level package".
 from models import ImfWeoObservation
+from services.weo_releases import WORKBOOK_RELEASES, workbook_cohort_digest
 from ...types import DomainRunContext
 
 logger = logging.getLogger("seeding.imf_weo.writer")
@@ -74,6 +75,25 @@ def _records(records):
     return rows
 
 
+def _reviewed_workbook(records):
+    sources = {row['source'] for row in records}
+    for release in WORKBOOK_RELEASES:
+        if release.source not in sources:
+            continue
+        if (sources != {release.source}
+                or {row['country_code'] for row in records} != {'KEN'}
+                or any(row['value'] is None for row in records)
+                or workbook_cohort_digest(
+                    (row['indicator'], row['year'], row['value'], row['is_projection'])
+                    for row in records
+                ) != release.cohort_digest):
+            raise ValueError('IMF WEO cohort differs from the reviewed workbook')
+        if records[0]['vintage'] < datetime.fromisoformat(release.published_at):
+            raise ValueError('IMF WEO acquisition precedes its publisher edition')
+        return release
+    return None
+
+
 @dataclass
 class WriteStats:
     processed: int = 0
@@ -111,6 +131,7 @@ def persist_imf_weo(
     if not records:
         return stats
 
+    workbook = _reviewed_workbook(records)
     if context.dry_run:
         stats.skipped = len(records)
         logger.info("[dry-run] would upsert %d IMF WEO rows", len(records))
@@ -126,6 +147,23 @@ def persist_imf_weo(
             # Readers remain admitted. Every competing table writer, including
             # legacy INSERTs, must settle before the latest snapshot is read.
             session.execute(text('LOCK TABLE imf_weo_observations IN SHARE ROW EXCLUSIVE MODE NOWAIT'))
+        if workbook is not None:
+            observation = ImfWeoObservation
+            prior_workbook = session.scalar(select(func.max(observation.vintage)).where(
+                observation.country_code == 'KEN', observation.source == workbook.source,
+            ))
+            if prior_workbook is not None:
+                retained = session.execute(select(
+                    observation.indicator, observation.year, observation.value, observation.is_projection,
+                ).where(observation.country_code == 'KEN',
+                        observation.vintage == prior_workbook,
+                        observation.source == workbook.source)).all()
+                if all(row.value is not None for row in retained) and workbook_cohort_digest(retained) == workbook.cohort_digest:
+                    if prior_workbook.tzinfo is None:
+                        prior_workbook = prior_workbook.replace(tzinfo=timezone.utc)
+                    stats.skipped = len(records)
+                    stats.retained_vintages['KEN'] = prior_workbook.astimezone(timezone.utc).isoformat()
+                    return stats
         countries = sorted({r['country_code'] for r in records})
         latest = dict(session.execute(select(ImfWeoObservation.country_code,
             func.max(ImfWeoObservation.vintage)).where(
@@ -141,7 +179,7 @@ def persist_imf_weo(
             raise ValueError('Prior IMF snapshot exceeds comparison bound')
         before = {tuple(getattr(r, k) for k in IDENTITY): r for r in prior}
         incoming = {tuple(r[k] for k in IDENTITY): r for r in records}
-        if not before.keys() <= incoming.keys():
+        if workbook is None and not before.keys() <= incoming.keys():
             raise ValueError('Incomplete IMF snapshot would hide prior observations')
         changed_countries = set()
         for identity, record in incoming.items():

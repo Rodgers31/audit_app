@@ -44,3 +44,42 @@
     column-gap: 0.5rem;
   }
 }
+
+.drawerGroup {
+  margin-block-start: 1.375rem;
+}
+
+.drawerGroup:first-child {
+  margin-block-start: 1rem;
+}
+
+.drawerGroup:last-child {
+  margin-block-end: 1rem;
+}
+
+.drawerGroup > a:last-child {
+  border-bottom-color: transparent;
+}
+
+.drawerGroupHeading {
+  position: relative;
+  padding-block-end: 0.625rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.5rem;
+}
+
+/* Fractional border widths can snap to whole pixels, so scale this divider to 1.5px. */
+.drawerGroupHeading::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background-color: #86827d;
+  transform: scaleY(0.5);
+  transform-origin: bottom;
+}
+
+:global(.dark) .drawerGroupHeading::after {
+  background-color: #778e7d;
+}

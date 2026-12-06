@@ -82,6 +82,8 @@ export function decodeAudit(value: unknown): AuditList {
   return result;
 }
 export const DAYS = [1, 7, 30, 90, 0];
+export const DEFAULT_AUDIT_PAGE_SIZE = 25;
+export const AUDIT_PAGE_SIZES = [1, 5, 10, DEFAULT_AUDIT_PAGE_SIZE];
 export function visibilitySnapshot(value: unknown): string | null {
   if (typeof value === 'string' && (value.startsWith('v2:') || value.startsWith('v3:'))) {
     if (value.length > 4096) return null;
@@ -108,15 +110,20 @@ export function auditFilters(params: URLSearchParams) {
     return raw !== null && /^\d+$/.test(raw) && Number.isSafeInteger(Number(raw)) && Number(raw) >= min && Number(raw) <= max ? Number(raw) : fallback;
   };
   const days = bounded('days', 30, 36500, 0);
+  const requestedSizes = params.getAll('page_size');
+  const requestedSize = AUDIT_PAGE_SIZES.find(size => String(size) === requestedSizes[0]);
+  const validPageSize = requestedSizes.length === 0 || (requestedSizes.length === 1 && requestedSize !== undefined);
   const snapshotId = bounded('snapshot_id', -1, 2147483647, 0);
   const asOf = params.get('as_of');
   const visibility = visibilitySnapshot(params.get('visibility_snapshot'));
   // A bookmark is one unit of evidence. Never send a valid fragment of an
   // invalid URL bookmark; SQLite bookmarks can legitimately omit visibility.
-  const validSnapshot = snapshotId >= 0 && timestamp(asOf) !== null && (!params.has('visibility_snapshot') || visibility !== null);
+  const validSnapshot = validPageSize && snapshotId >= 0 && timestamp(asOf) !== null && (!params.has('visibility_snapshot') || visibility !== null);
   return { actor_id: (params.get('actor_id') ?? '').slice(0, 64), action: (params.get('action') ?? '').slice(0, 80),
     target_type: (params.get('target_type') ?? '').slice(0, 40), target_id: (params.get('target_id') ?? '').slice(0, 64),
-    days: DAYS.includes(days) ? days : 30, page: bounded('page', 1, 10000, 1),
+    days: DAYS.includes(days) ? days : 30,
+    page: validPageSize ? bounded('page', 1, 10000, 1) : 1,
+    page_size: validPageSize && requestedSize !== undefined ? requestedSize : DEFAULT_AUDIT_PAGE_SIZE,
     snapshot_id: validSnapshot ? snapshotId : undefined,
     as_of: validSnapshot ? asOf! : undefined,
     visibility_snapshot: validSnapshot ? visibility ?? undefined : undefined };
