@@ -3,7 +3,7 @@ from decimal import Decimal
 import pytest
 
 from seeding.domains.fiscal_summary.history_measures import (
-    BUDGETS, DEBT, _observation, read_original_budget, read_paid_debt_service,
+    BUDGETS, TREASURY_EDITION, _observation, read_original_budget, read_paid_debt_service,
 )
 from seeding.domains.fiscal_summary.history_measure_writer import _register_observation, register_history
 from models import FiscalSummary
@@ -79,8 +79,8 @@ def test_paid_zero_is_an_independently_qualified_observation():
     values = read_paid_debt_service(DEBT_COVER, DEBT_PAGE, DEBT_NOTES)
     assert [value.raw for value in values] == [39, 100, 170, 0]
     row = FiscalSummary(fiscal_year="FY2025/26", unit="KES")
-    observation = _observation(values[-1], DEBT)
-    result = _register_observation(row, DEBT, observation, 10, 20)
+    observation = _observation(values[-1], TREASURY_EDITION)
+    result = _register_observation(row, TREASURY_EDITION, observation, 10, 20)
     amount, proof, failure = qualify_measure(row, "debt_service_cost")
     assert failure is None
     assert amount == 0
@@ -97,13 +97,13 @@ def test_different_qualified_edition_is_preserved():
     )
     row = FiscalSummary(fiscal_year=value.period, unit="KES", debt_service_cost=Decimal(44_000_000),
                         meta={"fiscal_measure_contract": {"version": VERSION, "measures": {value.field: proof}}})
-    result = _register_observation(row, DEBT, _observation(value, DEBT), 10, 20)
+    result = _register_observation(row, TREASURY_EDITION, _observation(value, TREASURY_EDITION), 10, 20)
     assert result["outcome"] == "retained_other_qualified_edition"
     assert qualify_measure(row, value.field) == (44_000_000, proof, None)
 
 
 def test_forged_or_incomplete_inventory_never_opens_db_transaction():
     with pytest.raises(ValueError, match="one receipt for each"):
-        register_history(None, [(DEBT, {})])
+        register_history(None, [(TREASURY_EDITION, {})])
     with pytest.raises(ValueError, match="Unqualified fiscal history receipt"):
-        register_history(None, [(edition, {}) for edition in (*BUDGETS.values(), DEBT)])
+        register_history(None, [(edition, {}) for edition in (*BUDGETS.values(), TREASURY_EDITION)])
