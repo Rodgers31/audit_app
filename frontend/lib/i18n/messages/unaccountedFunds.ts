@@ -30,6 +30,16 @@ export const UNACCOUNTED_MESSAGES = {
     sw: 'Soma nukuu kwenye ukurasa wa PDF wa {page}',
     plain: 'Read the quote on PDF page {page}',
   },
+  allowanceSubtotal: {
+    en: 'Sitting allowance payments cited in FY2020/21 county assembly findings',
+    sw: 'Malipo ya posho za vikao yaliyotajwa katika hoja za mabunge ya kaunti za FY2020/21',
+    plain: 'Sitting allowances in the FY2020/21 county assembly findings',
+  },
+  subtotalCoverage: {
+    en: 'Subtotal includes {reviewed} of {findings} findings',
+    sw: 'Jumla ndogo inahusisha hoja {reviewed} kati ya {findings}',
+    plain: 'This subtotal includes {reviewed} of {findings} findings',
+  },
   amountCoverage: {
     en: 'Reviewed amounts in {reviewed} of {findings} findings',
     sw: 'Kiasi kimehakikiwa katika hoja {reviewed} kati ya {findings}',
