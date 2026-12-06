@@ -61,18 +61,25 @@ def _verified_bytes(store):
 
 
 def _plan(session, *, mutate):
-    entity, country = session.execute(select(Entity, Country).join(Country, Entity.country_id == Country.id)
+    entity_id, country_id = session.execute(select(Entity.id, Country.id).join(Country, Entity.country_id == Country.id)
         .where(Country.iso_code == "KEN", Entity.type == EntityType.NATIONAL,
                Entity.canonical_name == "National Government")).one()
-    statement = select(Loan).where(Loan.entity_id == entity.id, Loan.lender.in_(_COLUMNS)).order_by(Loan.id)
+    if any(isinstance(row, Loan) and row.id in JUNE_ROWS
+           for row in session.dirty.union(session.deleted).union(session.new)):
+        raise DomesticAdmissionError("Pending changes overlap the reviewed CBK repair rows")
+    statement = (select(Loan).where(Loan.entity_id == entity_id, Loan.lender.in_(_COLUMNS))
+                 .order_by(Loan.id).execution_options(populate_existing=True))
     if mutate:
         statement = statement.with_for_update(nowait=True)
     rows = session.scalars(statement).all()
     if {row.id: row.lender for row in rows} != {key: value[0] for key, value in JUNE_ROWS.items()}:
         raise DomesticAdmissionError("Stored national instrument identities differ from the reviewed repair")
-    december = session.get(SourceDocument, DECEMBER_DOCUMENT)
-    june = session.get(SourceDocument, JUNE_DOCUMENT)
-    if (any(doc is None or doc.country_id != country.id or doc.publisher != "Central Bank of Kenya"
+    documents = {doc.id: doc for doc in session.execute(
+        select(SourceDocument.id, SourceDocument.country_id, SourceDocument.publisher,
+               SourceDocument.doc_type, SourceDocument.url)
+        .where(SourceDocument.id.in_((DECEMBER_DOCUMENT, JUNE_DOCUMENT))))}
+    december, june = documents.get(DECEMBER_DOCUMENT), documents.get(JUNE_DOCUMENT)
+    if (any(doc is None or doc.country_id != country_id or doc.publisher != "Central Bank of Kenya"
             or doc.doc_type != DocumentType.LOAN for doc in (december, june))
             or not isinstance(december.url, str) or december.url.replace(" ", "%20") != DECEMBER_URL):
         raise DomesticAdmissionError("Existing CBK source-document identities differ")
@@ -135,9 +142,10 @@ def _plan(session, *, mutate):
 def repair(session, store, *, approved_plan=None):
     """Use existing verified evidence. The caller controls the transaction."""
     _verified_bytes(store)
-    if approved_plan is not None:
-        _lock_debt_register(session)
-    report, updates = _plan(session, mutate=approved_plan is not None)
+    with session.no_autoflush:
+        if approved_plan is not None:
+            _lock_debt_register(session)
+        report, updates = _plan(session, mutate=approved_plan is not None)
     if approved_plan is None or not updates:
         return report
     if approved_plan != report["plan_sha256"]:

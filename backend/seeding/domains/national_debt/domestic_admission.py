@@ -126,14 +126,18 @@ def qualified_stored_observations(session, rows, *, head_only=False):
     ids = {ref["extraction_id"] for _, _, ref in observations}
     if not ids:
         return
-    sources = {extraction.id: (extraction, doc) for extraction, doc in session.execute(select(Extraction, SourceDocument)
+    # Admission uses the committed receipt and publisher columns, even when the
+    # caller already holds those objects or has pending edits in this session.
+    sources = {row.extraction_id: row for row in session.execute(
+        select(Extraction.id.label("extraction_id"), Extraction.extracted_json,
+               SourceDocument.id, SourceDocument.publisher, SourceDocument.url)
         .join(SourceDocument, Extraction.source_document_id == SourceDocument.id)
         .where(Extraction.id.in_(ids), Extraction.extractor == "pdf-receipt-v1"))}
     for row, evidence, ref in observations:
         if ref["extraction_id"] not in sources:
             continue
-        extraction, source = sources[ref["extraction_id"]]
-        receipt = extraction.extracted_json.get("response_receipt") if isinstance(extraction.extracted_json, dict) else None
+        source = sources[ref["extraction_id"]]
+        receipt = source.extracted_json.get("response_receipt") if isinstance(source.extracted_json, dict) else None
         if (not isinstance(receipt, dict) or receipt.get("parser_version") != _PARSER or source.publisher != _PUBLISHER
                 or ref.get("source_document_id") != source.id or not _official_pdf(source.url)
                 or receipt.get("request_url") != source.url.replace(" ", "%20")

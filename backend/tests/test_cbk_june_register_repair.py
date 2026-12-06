@@ -57,6 +57,12 @@ def stage_register(engine, records):
                     debt_category=DebtCategory.EXTERNAL_MULTILATERAL,
                     principal=100, outstanding=100, source_document_id=command.DECEMBER_DOCUMENT,
                     issue_date=datetime(2025, 1, 1)))
+        db.add_all(
+            Loan(id=loan_id, entity_id=73, lender=f"External IDS control {loan_id}", currency="KES",
+                 debt_category=DebtCategory.EXTERNAL_MULTILATERAL, principal=loan_id, outstanding=loan_id,
+                 source_document_id=command.DECEMBER_DOCUMENT, issue_date=datetime(2025, 1, 1))
+            for loan_id in range(901, 944)
+        )
         db.flush()
         assert writer.write_verified_debt_records(db, records, "native", None) == (0, 5)
         fixture = []
@@ -97,6 +103,7 @@ def _preflight(engine, store):
 def test_restore_three_june_rows_and_replay_without_receipt_or_other_row_churn(case):
     engine, store = case
     original = _snapshot(engine)
+    assert len(original[0]) == 49
     plan = _preflight(engine, store)
     assert _snapshot(engine) == original
     assert plan["register_outstanding_delta_kes"] == "1381311900000.00"
@@ -134,6 +141,32 @@ def test_stale_preflight_and_missing_retained_bytes_preserve_register(case, tmp_
         with pytest.raises(command.DomesticAdmissionError, match="do not match"):
             command.repair(db, SimpleNamespace(read=lambda _: b"%PDF-1.7\n tampered bytes"))
     assert _snapshot(engine) == before
+
+
+def test_preloaded_register_uses_current_row_and_extraction_after_peer_commit(case):
+    engine, store = case
+    approved = _preflight(engine, store)
+    extraction_id = approved["loans"][0]["existing_extraction_id"]
+    with Session(engine) as stale, stale.begin():
+        loan = stale.get(Loan, 381)
+        extraction = stale.get(Extraction, extraction_id)
+        prior_history = loan.provenance
+        prior_receipt = extraction.extracted_json
+        with Session(engine) as peer, peer.begin():
+            row = peer.get(Loan, 381)
+            row.provenance = [*row.provenance, {"operator_review": "peer committed after preview"}]
+        with pytest.raises(command.DomesticAdmissionError, match="approved preflight"):
+            command.repair(stale, store, approved_plan=approved["plan_sha256"])
+        assert loan.provenance != prior_history
+        assert command.repair(stale, store)["plan_sha256"] == _preflight(engine, store)["plan_sha256"]
+        with Session(engine) as peer, peer.begin():
+            peer.get(Extraction, extraction_id).extracted_json = {}
+        assert extraction.extracted_json == prior_receipt
+        before = _snapshot(engine)
+        for plan in (None, approved["plan_sha256"]):
+            with pytest.raises(command.DomesticAdmissionError, match="history is incomplete"):
+                command.repair(stale, store, approved_plan=plan)
+        assert _snapshot(engine) == before
 
 
 def test_late_evidence_failure_rolls_back_all_three_rows(case, monkeypatch):
