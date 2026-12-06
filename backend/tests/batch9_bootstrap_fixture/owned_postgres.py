@@ -1,5 +1,6 @@
 """Strict default fixture: use a prepared immutable image, never a live database."""
 from contextlib import contextmanager
+import errno
 import json
 import os
 from pathlib import Path
@@ -9,11 +10,10 @@ import time
 from uuid import uuid4
 
 from sqlalchemy import text
-from .owned_database import owned_engine
+from .owned_database import FALLBACK_PORT, PRIMARY_PORT, owned_engine
 
 IMAGE = "public.ecr.aws/docker/library/postgres@sha256:67f41722b7a8cbdb868a44a4995c846eddfdc2973bccb291ce937dce88ad5675"
 OWNER = "pr590-review"
-PORT = 55492
 
 
 
@@ -44,6 +44,24 @@ def run(docker, *args):
     return result.stdout.strip()
 
 
+def probe_port(port):
+    with socket.socket() as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        probe.bind(("127.0.0.1", port))
+
+
+def select_port():
+    for port in (PRIMARY_PORT, FALLBACK_PORT):
+        try:
+            probe_port(port)
+        except OSError as exc:
+            if exc.errno != errno.EADDRINUSE:
+                raise
+        else:
+            return port
+    raise RuntimeError("Owned bootstrap fixture: both reserved loopback ports are in use")
+
+
 @contextmanager
 def postgres():
     docker = docker_command()
@@ -52,25 +70,23 @@ def postgres():
     assert len(image) == 1 and IMAGE in image[0]["RepoDigests"]
     assert image[0]["Os"] == server["Os"] == "linux"
     assert image[0]["Architecture"] == server["Arch"]
-    with socket.socket() as probe:
-        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        probe.bind(("127.0.0.1", PORT))
+    port = select_port()
     token = uuid4().hex[:16]
     name, network = "batch9-review-590-auto-" + token, "batch9-review-590-auto-network-" + token
     database = "batch9-bootstrap-auto-" + token
-    url = f"postgresql+psycopg2://batch9_bootstrap:batch9-inert-local@127.0.0.1:{PORT}/{database}"
+    url = f"postgresql+psycopg2://batch9_bootstrap:batch9-inert-local@127.0.0.1:{port}/{database}"
     network_id = container_id = None
     engine = None
     try:
         network_id = run(docker, "network", "create", "--label", "audit.batch9.owner=" + OWNER, network)
         container_id = run(docker, "run", "--pull=never", "-d", "--name", name, "--network", network,
-                           "--label", "audit.batch9.owner=" + OWNER, "-p", f"127.0.0.1:{PORT}:5432",
+                           "--label", "audit.batch9.owner=" + OWNER, "-p", f"127.0.0.1:{port}:5432",
                            "-e", "POSTGRES_USER=batch9_bootstrap", "-e", "POSTGRES_PASSWORD=batch9-inert-local",
                            "-e", "POSTGRES_DB=" + database, IMAGE)
         container = json.loads(run(docker, "inspect", container_id))[0]
         assert container["Name"] == "/" + name and container["Id"] == container_id
         assert container["Config"]["Labels"]["audit.batch9.owner"] == OWNER
-        assert container["NetworkSettings"]["Ports"] == {"5432/tcp": [{"HostIp": "127.0.0.1", "HostPort": str(PORT)}]}
+        assert container["NetworkSettings"]["Ports"] == {"5432/tcp": [{"HostIp": "127.0.0.1", "HostPort": str(port)}]}
         isolated = json.loads(run(docker, "network", "inspect", network_id))[0]
         assert isolated["Id"] == network_id and isolated["Driver"] == "bridge"
         assert isolated["Labels"]["audit.batch9.owner"] == OWNER
@@ -89,7 +105,7 @@ def postgres():
                     raise
                 time.sleep(0.1)
         print("OWNED_BOOTSTRAP_DEFAULT_FIXTURE", json.dumps({"image": IMAGE, "image_id": image[0]["Id"],
-              "container": name, "container_id": container_id, "network": network, "database": database, "port": PORT}))
+              "container": name, "container_id": container_id, "network": network, "database": database, "port": port}))
         yield url
     finally:
         if engine is not None:
@@ -107,12 +123,10 @@ def postgres():
         deadline = time.monotonic() + 5
         while True:
             try:
-                with socket.socket() as probe:
-                    probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-                    probe.bind(("127.0.0.1", PORT))
+                probe_port(port)
                 break
             except OSError:
                 if time.monotonic() >= deadline:
                     raise
                 time.sleep(0.1)
-        print("OWNED_BOOTSTRAP_DEFAULT_FIXTURE_REMOVED", name, network, "port_free", PORT)
+        print("OWNED_BOOTSTRAP_DEFAULT_FIXTURE_REMOVED", name, network, "port_free", port)

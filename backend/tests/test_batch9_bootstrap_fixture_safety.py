@@ -1,9 +1,11 @@
 """Destructive bootstrap fixtures refuse redirects before constructing an engine."""
+import errno
 from importlib.util import module_from_spec, spec_from_file_location
+import json
 import os
 from pathlib import Path
 import runpy
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock
 
 import pytest
 import sqlalchemy
@@ -11,6 +13,7 @@ import sqlalchemy
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "docs/admin/implementation/batch9-bootstrap-evidence"
 BASE = "postgresql+psycopg2://batch9_bootstrap:batch9-inert-local@127.0.0.1:55492/batch9-bootstrap-1183"
+AUTO_FALLBACK = BASE.replace("55492/batch9-bootstrap-1183", "62092/batch9-bootstrap-auto-0123456789abcdef")
 ENTRYPOINTS = ["process", "cleanup_probe.py", "migration_probe.py", "other_domain_readiness.py", "spec-readiness-control.py", "adversarial/control.py"]
 BAD_INPUTS = [
     BASE + "?hostaddr=127.0.0.2", BASE + "?host=localhost", BASE + "?dbname=unowned",
@@ -64,7 +67,7 @@ def test_ambient_redirects_refused_before_engine_creation(monkeypatch, tmp_path,
     engine.assert_not_called()
 
 
-@pytest.mark.parametrize("raw", [BASE, "postgresql+psycopg2://batch9_review_590:batch9-review-590-inert@127.0.0.1:55590/batch9-review-590-base"])
+@pytest.mark.parametrize("raw", [BASE, AUTO_FALLBACK, "postgresql+psycopg2://batch9_review_590:batch9-review-590-inert@127.0.0.1:55590/batch9-review-590-base"])
 def test_owned_targets_pin_libpq_destination(monkeypatch, raw):
     from batch9_bootstrap_fixture import owned_database as guard
     for name in tuple(os.environ):
@@ -80,6 +83,123 @@ def test_owned_targets_pin_libpq_destination(monkeypatch, raw):
     assert options["dbname"] == target.database
     assert options["user"] == target.username and options["password"] == target.password
     assert "service" not in options and options["sslmode"] == "disable"
+
+
+@pytest.mark.parametrize("raw", [
+    AUTO_FALLBACK.replace("62092", "62093"),
+    AUTO_FALLBACK.replace("auto-0123456789abcdef", "1183"),
+    AUTO_FALLBACK.replace("0123456789abcdef", "not-a-generated-id"),
+    AUTO_FALLBACK.replace("batch9-inert-local@", "other@"),
+    AUTO_FALLBACK.replace("127.0.0.1", "localhost"),
+    AUTO_FALLBACK + "?port=5432",
+    AUTO_FALLBACK + "?options=-csearch_path=public",
+])
+def test_fallback_requires_an_exact_owned_target(monkeypatch, raw):
+    from batch9_bootstrap_fixture import owned_database as guard
+    for name in tuple(os.environ):
+        if name.startswith("PG"):
+            monkeypatch.delenv(name)
+    with pytest.raises(ValueError, match="owned bootstrap"):
+        guard.owned_url(raw, allow_schema=True)
+
+
+def test_fallback_keeps_schema_and_ambient_libpq_guards(monkeypatch):
+    from batch9_bootstrap_fixture import owned_database as guard
+
+    for name in tuple(os.environ):
+        if name.startswith("PG"):
+            monkeypatch.delenv(name)
+    schema = "bootstrap_" + "a" * 32
+    scoped = guard.schema_url(AUTO_FALLBACK, schema)
+    assert guard.owned_url(scoped, allow_schema=True).query == {"options": "-csearch_path=" + schema}
+    with pytest.raises(ValueError, match="owned bootstrap"):
+        guard.owned_url(scoped)
+    monkeypatch.setenv("PGHOST", "unowned-fixture.invalid")
+    with pytest.raises(ValueError, match="owned bootstrap"):
+        guard.owned_url(scoped, allow_schema=True)
+
+
+def bootstrap_docker_replies(helper):
+    return [
+        json.dumps([{"RepoDigests": [helper.IMAGE], "Id": "image-id", "Os": "linux", "Architecture": "amd64"}]),
+        json.dumps({"Os": "linux", "Arch": "amd64"}),
+    ]
+
+
+def test_free_primary_remains_the_first_choice(monkeypatch):
+    from batch9_bootstrap_fixture import owned_postgres as helper
+
+    probe = Mock()
+    monkeypatch.setattr(helper, "probe_port", probe)
+    assert helper.select_port() == 55492
+    probe.assert_called_once_with(55492)
+
+
+def test_busy_primary_uses_fallback_for_publish_connection_and_release(monkeypatch):
+    from batch9_bootstrap_fixture import owned_postgres as helper
+
+    nonce = "0123456789abcdef"
+    name, network = "batch9-review-590-auto-" + nonce, "batch9-review-590-auto-network-" + nonce
+    labels = {"audit.batch9.owner": helper.OWNER}
+    container = json.dumps([{"Id": "container-id", "Name": "/" + name, "Config": {"Labels": labels},
+        "NetworkSettings": {"Ports": {"5432/tcp": [{"HostIp": "127.0.0.1", "HostPort": "62092"}]},
+                            "Networks": {network: {}}}}])
+    isolation = {"Id": "network-id", "Name": network, "Labels": labels, "Driver": "bridge"}
+    run = Mock(side_effect=[
+        *bootstrap_docker_replies(helper), "network-id", "container-id", container,
+        json.dumps([{**isolation, "Containers": {"container-id": {}}}]),
+        container, "", json.dumps([{**isolation, "Containers": {}}]), "",
+    ])
+    sock = MagicMock()
+    bind = sock.return_value.__enter__.return_value.bind
+    bind.side_effect = [OSError(errno.EADDRINUSE, "busy"), None, None]
+    engine = MagicMock()
+    engine.connect.return_value.__enter__.return_value.scalar.side_effect = [
+        "batch9-bootstrap-auto-" + nonce, "batch9_bootstrap",
+    ]
+    monkeypatch.setattr(helper.socket, "socket", sock)
+    monkeypatch.setattr(helper, "docker_command", lambda: ["local-docker"])
+    monkeypatch.setattr(helper, "run", run)
+    monkeypatch.setattr(helper, "uuid4", lambda: Mock(hex=nonce * 2))
+    connect = Mock(return_value=engine)
+    monkeypatch.setattr(helper, "owned_engine", connect)
+
+    with helper.postgres() as url:
+        assert url == AUTO_FALLBACK
+        connect.assert_called_once_with(url)
+        assert "127.0.0.1:62092:5432" in run.call_args_list[3].args
+        assert helper.IMAGE in run.call_args_list[3].args
+
+    engine.dispose.assert_called_once()
+    assert [call.args[0] for call in bind.call_args_list] == [
+        ("127.0.0.1", 55492), ("127.0.0.1", 62092), ("127.0.0.1", 62092),
+    ]
+    assert run.call_args_list[7].args[1:] == ("rm", "-f", "-v", "container-id")
+    assert run.call_args_list[9].args[1:] == ("network", "rm", "network-id")
+
+
+@pytest.mark.parametrize("errors,reason", [
+    ([errno.EADDRINUSE, errno.EADDRINUSE], "both reserved loopback ports are in use"),
+    ([errno.EACCES], "bind error"),
+])
+def test_unusable_reserved_ports_refuse_before_resource_creation(monkeypatch, errors, reason):
+    from batch9_bootstrap_fixture import owned_postgres as helper
+
+    sock = MagicMock()
+    bind = sock.return_value.__enter__.return_value.bind
+    bind.side_effect = [OSError(code, "bind error") for code in errors]
+    run = Mock(side_effect=bootstrap_docker_replies(helper))
+    engine = Mock()
+    monkeypatch.setattr(helper.socket, "socket", sock)
+    monkeypatch.setattr(helper, "docker_command", lambda: ["local-docker"])
+    monkeypatch.setattr(helper, "run", run)
+    monkeypatch.setattr(helper, "owned_engine", engine)
+    with pytest.raises((OSError, RuntimeError), match=reason):
+        with helper.postgres():
+            pytest.fail("unusable ports must not prepare a fixture")
+    assert bind.call_count == len(errors)
+    assert run.call_count == 2
+    engine.assert_not_called()
 
 
 def test_receipt_verifier_rejects_source_drift(tmp_path):
