@@ -2,6 +2,7 @@ import '@testing-library/jest-dom';
 import { act, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import NationalDebtPage from '@/app/debt/DebtPageClient';
+import history from '@/e2e/fixtures/debt_gdp_history.json';
 
 const mockGet = jest.fn();
 jest.mock('@/lib/api/axios', () => {
@@ -95,6 +96,34 @@ describe('debt page financial claims (#289)', () => {
       .toHaveAttribute('href', 'https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO/KEN');
     expect(ratioSection()).toHaveTextContent('Comparable annual observations are unavailable here.');
     expect(within(ratioSection()).queryByRole('img')).toBeNull();
+  });
+
+  it('shows only compatible annual actuals with their calendar-year basis and workbook', async () => {
+    await mount({ debt_to_gdp_ratio: 71.3, debt_to_gdp_vintage: history.acquired_at,
+      debt_to_gdp_history: history });
+    const section = within(ratioSection());
+    expect(section.getByRole('img', { name: 'Observed annual debt-to-GDP' })).toBeInTheDocument();
+    expect(section.getByText(/Calendar years.*fiscal years/)).toBeVisible();
+    expect(section.getByText(/Kenya coverage.*central government/)).toBeVisible();
+    expect(section.getByRole('link', { name: /October 2026.*IMF workbook/ }))
+      .toHaveAttribute('href', history.release.url);
+    expect(section.getByText(/Countries.*7698/)).toBeVisible();
+  });
+
+  it.each([
+    { latest_actual_year: undefined },
+    { latest_actual_year: 2024 },
+    { acquired_at: '2027-02-02T12:00:00.000001+00:00' },
+    { coverage: 'general_government' },
+    { points: [...history.points, { year: 2026, value: 72.9 }] },
+    { points: [...history.points.slice(0, -1), { year: 2025, value: 72.9 }] },
+    { release: { ...history.release, url: 'https://data.imf.org.evil.example/WEOOct2026all.xlsx' } },
+  ])('withholds history with incompatible evidence %p', async (patch) => {
+    await mount({ debt_to_gdp_ratio: 71.3, debt_to_gdp_vintage: history.acquired_at,
+      debt_to_gdp_history: { ...history, ...patch } });
+    expect(ratioSection()).toHaveTextContent('71.3%');
+    expect(within(ratioSection()).queryByRole('img')).toBeNull();
+    expect(ratioSection()).toHaveTextContent('Comparable annual observations are unavailable here.');
   });
 
   it('shows the acquisition date separately from the series reference year', async () => {
