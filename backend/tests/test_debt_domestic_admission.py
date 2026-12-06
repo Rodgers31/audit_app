@@ -4,14 +4,15 @@ from contextlib import nullcontext
 from copy import deepcopy
 from hashlib import sha256
 from types import SimpleNamespace
+from urllib.parse import parse_qs
 
 import httpx
 import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from models import Country, Entity, EntityType, Extraction, Loan, SourceDocument
-from seeding import freshness
+from models import Base, Country, Entity, EntityType, Extraction, Loan, SourceDocument
+from seeding import cbk_catalogue, freshness
 from seeding.config import SeedingSettings
 from seeding.domains import national_debt as domain
 from seeding.domains.national_debt import cbk_bulletin
@@ -21,6 +22,7 @@ from seeding.domains.national_debt.writer import write_fixture_debt_records, wri
 from seeding.types import DomainRunContext
 from services.receipt_store import LocalReceiptStore
 from test_national_gdp_source_creation import pg
+from tests.acceptance_owned_pg import owned_schema
 
 
 def _snapshot(db):
@@ -45,14 +47,18 @@ def test_partial_or_conflicting_latest_bulletin_month_refuses(last_row):
 def bulletin_edition(tmp_path, monkeypatch):
     store = LocalReceiptStore(tmp_path/'cbk')
 
-    def edition(month, *, advances='5.0', version='normal', discover_legacy=False):
-        settings = SeedingSettings()
-        if discover_legacy:
+    def edition(month, *, advances='5.0', version='normal', legacy_url=False, discover_migrated=False):
+        if legacy_url:
             origin = 'https://www.centralbank.go.ke/uploads/statistical_bulletin/'
             url = f'{origin}Statistical Bulletin {month} 2026.pdf'
+        elif discover_migrated:
+            url = f'https://centralbank.go.ke/wp-content/uploads/documents/75890805_Statistical-Bulletin-{month}-2026.pdf'
+            _catalogue_response(monkeypatch, 200, json={'success': True, 'data': {
+                'rows': f'<tr><td><a href="{url}">Statistical Bulletin</a></td></tr>', 'pagination': '',
+            }})
         else:
             url = f'https://centralbank.go.ke/wp-content/uploads/documents/test-{month.lower()}-{version}.pdf'
-            settings = SeedingSettings(cbk_statistical_bulletin_url=url)
+        settings = SeedingSettings(cbk_statistical_bulletin_url=None if discover_migrated else url)
         body = f'%PDF-1.7\nsynthetic native parser fixture {month} {advances} {version}'.encode()
         response = httpx.Response(200, headers={'content-type':'application/pdf'}, content=body,
                                   request=httpx.Request('GET', url))
@@ -64,9 +70,6 @@ def bulletin_edition(tmp_path, monkeypatch):
         monkeypatch.setattr(cbk_bulletin, '_extract_domestic_debt_page_text', lambda _: page)
 
         def get(request_url, **kwargs):
-            if discover_legacy and request_url == settings.cbk_statistical_bulletin_page_url:
-                return httpx.Response(200, text=f'<a href="{url}">Statistical Bulletin</a>',
-                                      request=httpx.Request('GET', request_url))
             assert request_url == url.replace(' ', '%20')
             return response
 
@@ -75,6 +78,23 @@ def bulletin_edition(tmp_path, monkeypatch):
         return parse_debt_payload({'loans': records}), sha256(body).hexdigest()
 
     return edition
+
+
+def _catalogue_response(monkeypatch, status, **kwargs):
+    calls = []
+
+    def receive(request):
+        assert request.method == 'POST' and str(request.url) == cbk_catalogue.CBK_CATALOGUE_POST_URL
+        form = parse_qs(request.content.decode())
+        assert form.get('action') == ['get_filtered_documents'] and form.get('parent_id') == ['11498']
+        calls.append(request)
+        return httpx.Response(status, **kwargs)
+
+    def client(**settings):
+        return httpx.Client(transport=httpx.MockTransport(receive), **settings)
+
+    monkeypatch.setattr(cbk_catalogue, 'httpx', SimpleNamespace(Client=client))
+    return calls
 
 
 @pytest.fixture
@@ -142,14 +162,21 @@ def test_read_committed_initializer_observes_the_already_committed_register(pg):
         assert len(rows) == 1 and rows[0].outstanding == 10
 
 
-def test_read_committed_writer_accepts_a_proven_bulletin_from_legacy_discovery(pg, bulletin_edition):
-    _bootstrap_empty_register(pg)
-    records, digest = bulletin_edition('June', discover_legacy=True)
+@pytest.fixture
+def cbk_transport_pg():
+    with owned_schema() as (engine, _):
+        Base.metadata.create_all(engine)
+        yield engine
+
+
+def test_read_committed_writer_accepts_a_proven_legacy_bulletin_receipt(cbk_transport_pg, bulletin_edition):
+    _bootstrap_empty_register(cbk_transport_pg)
+    records, digest = bulletin_edition('June', legacy_url=True)
     assert len(records) == 5
-    with Session(pg) as db, db.begin():
+    with Session(cbk_transport_pg) as db, db.begin():
         assert write_verified_debt_records(db, records, 'national-debt', None) == (5, 0)
 
-    with Session(pg) as check:
+    with Session(cbk_transport_pg) as check:
         doc = check.scalar(select(SourceDocument))
         assert '/uploads/statistical_bulletin/' in doc.url
         assert '%20' in doc.url and ' ' not in doc.url
@@ -157,22 +184,42 @@ def test_read_committed_writer_accepts_a_proven_bulletin_from_legacy_discovery(p
         assert len(rows) == 5
         assert {row.provenance[-1]['source_evidence'][0]['receipt']['digest'] for row in rows} == {digest}
 
-    with Session(pg) as check, check.begin():
+    with Session(cbk_transport_pg) as check, check.begin():
         doc = check.scalar(select(SourceDocument))
         source_id = doc.id
         doc.url = doc.url.replace('%20', ' ')
-    with Session(pg) as check, check.begin():
+    with Session(cbk_transport_pg) as check, check.begin():
         fixtures = parse_debt_payload({'loans': [_world_bank_record(10)]})
         with pytest.raises(DomesticAdmissionError, match='Fixture-only mode'):
             write_fixture_debt_records(check, fixtures, 'national-debt', None)
         assert write_verified_debt_records(check, records, 'national-debt', None) == (0, 5)
-    with Session(pg) as check:
+    with Session(cbk_transport_pg) as check:
         assert check.scalars(select(SourceDocument.id)).all() == [source_id]
         assert '%20' in check.get(SourceDocument, source_id).url
 
 
+def test_migrated_catalogue_with_same_bulletin_preserves_legacy_receipts(cbk_transport_pg, bulletin_edition):
+    _bootstrap_empty_register(cbk_transport_pg)
+    legacy, digest = bulletin_edition('June', legacy_url=True)
+    current, current_digest = bulletin_edition('June', discover_migrated=True)
+    assert current_digest == digest and len(current) == 5
+    with Session(cbk_transport_pg) as db, db.begin():
+        assert write_verified_debt_records(db, legacy, 'national-debt', None) == (5, 0)
+    with Session(cbk_transport_pg) as db, db.begin():
+        assert write_verified_debt_records(db, current, 'national-debt', None) == (0, 5)
+    with Session(cbk_transport_pg) as db:
+        rows = db.scalars(select(Loan)).all()
+        assert len(rows) == 5 and db.scalar(select(func.count(Extraction.id))) == 2
+        for row in rows:
+            earlier, latest = [item['source_evidence'][0]['receipt'] for item in row.provenance]
+            assert earlier['digest'] == latest['digest'] == digest
+            assert '/uploads/statistical_bulletin/' in db.get(SourceDocument, earlier['source_document_id']).url
+            assert '/wp-content/uploads/documents/' in db.get(SourceDocument, row.source_document_id).url
+
+
 def test_cbk_307_with_live_external_creditors_refuses_entire_register(db_session, debt_case, monkeypatch):
     before = _snapshot(db_session)
+    catalogue_calls = _catalogue_response(monkeypatch, 307, text='Publisher listing moved')
 
     def moved(url, **kwargs):
         response = httpx.Response(307, text='Publisher listing moved', request=httpx.Request('GET', url))
@@ -186,6 +233,7 @@ def test_cbk_307_with_live_external_creditors_refuses_entire_register(db_session
     try:
         result = domain.run(db_session, SeedingSettings(), DomainRunContext(since=None, dry_run=False))
         db_session.commit()
+        assert len(catalogue_calls) == 1
         assert (result.items_processed, result.items_created, result.items_updated) == (0, 0, 0)
         assert result.errors and freshness.get('national_debt')['mode'] == 'refused'
         assert _snapshot(db_session) == before
