@@ -29,6 +29,7 @@ def revenue_source_row(row):
         "absent_reason": reason,
         "source_document_id": row.source_document_id,
         "source": source,
+        "annual_publication": meta.get("annual_publication"),
         "source_absent_reason": None if has_source_url else "Source URL is not recorded for this row.",
         "measure": meta.get("measure") or (
             "Customs departmental collections, including agency levies"
