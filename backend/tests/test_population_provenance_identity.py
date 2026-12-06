@@ -395,6 +395,114 @@ def retained_wdi(tmp_path):
     return records
 
 
+@pytest.mark.parametrize("isolation", ["READ COMMITTED", "REPEATABLE READ", "SERIALIZABLE"])
+@pytest.mark.parametrize("empty", [False, True], ids=["preloaded", "initially-empty"])
+def test_wdi_compares_after_peer_commit(population_db, retained_wdi, isolation, empty):
+    from sqlalchemy import select
+    from seeding.domains.population.writer import persist_population_records as store
+    from seeding.types import DomainRunContext
+    from services.population import wdi_population_source
+
+    engine = population_db.get_bind()
+    if engine.dialect.name != "postgresql":
+        pytest.skip("PostgreSQL snapshot isolation required")
+    context = DomainRunContext(None, False)
+    national = select(PopulationData).where(PopulationData.entity_id.is_(None))
+    if not empty:
+        assert store(population_db, retained_wdi(2025, proposed=57_000_000, release="2026-10-01"), context).created == 1
+        population_db.commit()
+    with Session(engine.execution_options(isolation_level=isolation)) as stale:
+        held = stale.scalars(national).all()
+        assert len(held) == int(not empty)
+        with Session(engine) as peer, peer.begin():
+            result = store(peer, retained_wdi(2025), context)
+            assert (result.created, result.updated) == (int(empty), int(not empty))
+        with Session(engine) as reader:
+            accepted = reader.scalars(national).one().extraction_id
+            receipts = reader.query(Extraction).count()
+        donor = PopulationData(entity_id=1, year=2019, total_population=4_397_073)
+        stale.add(donor)
+        result = store(stale, retained_wdi(2025, proposed=57_100_000, release="2026-11-05"), context)
+        expected = ("World Bank population response is stale" if isolation == "READ COMMITTED"
+                    else "National population comparison requires PostgreSQL READ COMMITTED")
+        assert result.errors == [expected] and not (result.created or result.updated)
+        assert stale.connection().exec_driver_sql("SHOW transaction_isolation").scalar_one() == isolation.lower()
+        if isolation != "READ COMMITTED":
+            assert donor in stale.new
+        stale.rollback()
+    with Session(engine) as reader:
+        accepted_row = reader.scalars(national).one()
+        assert (accepted_row.total_population, accepted_row.extraction_id) == (57_532_493, accepted)
+        assert wdi_population_source(reader, accepted_row)["release"] == "2026-11-11"
+        assert reader.query(Extraction).count() == receipts
+        assert reader.query(PopulationData).filter_by(entity_id=1).count() == 0
+
+
+@pytest.mark.parametrize("damaged", ["source", "receipt"])
+def test_wdi_checks_post_lock_source_and_receipt(population_db, retained_wdi, damaged):
+    from sqlalchemy import select
+    from seeding.domains.population.writer import persist_population_records as store
+    from seeding.types import DomainRunContext
+    from services.population import wdi_population_source
+
+    db = population_db
+    engine = db.get_bind()
+    if engine.dialect.name != "postgresql":
+        pytest.skip("Independent PostgreSQL sessions required")
+    context = DomainRunContext(None, False)
+    assert store(db, retained_wdi(2025), context).created == 1
+    db.commit()
+    held = db.scalar(select(PopulationData))
+    source = held.source_document
+    extraction = db.get(Extraction, held.extraction_id)
+    assert wdi_population_source(db, held)
+    with Session(engine) as peer, peer.begin():
+        if damaged == "source":
+            peer.get(SourceDocument, source.id).publisher = "Damaged source"
+        else:
+            peer.get(Extraction, extraction.id).extracted_json = {}
+    attempt = store(db, retained_wdi(2025, proposed=57_500_000, release="2026-11-12"), context)
+    assert attempt.errors == ["Stored national population receipt no longer matches its observation"]
+    db.rollback()
+    assert db.scalar(select(PopulationData)).total_population == 57_532_493
+    assert db.query(Extraction).count() == 1
+
+
+@pytest.mark.parametrize("borrow_connection", [False, True], ids=["session", "connection"])
+@pytest.mark.parametrize("pending", [False, True], ids=["empty-donor", "pending-donor"])
+def test_wdi_respects_sqlite_caller_rollback(tmp_path, retained_wdi, borrow_connection, pending):
+    from contextlib import ExitStack
+    from seeding.domains.population.writer import persist_population_records as store
+    from seeding.types import DomainRunContext
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'population-donor.sqlite'}")
+    Base.metadata.create_all(engine)
+    with Session(engine) as setup, setup.begin():
+        setup.add(Country(id=1, iso_code="KEN", name="Kenya", currency="KES",
+                          timezone="Africa/Nairobi", default_locale="en_KE"))
+    with ExitStack() as stack:
+        if borrow_connection:
+            connection = stack.enter_context(engine.connect())
+            owner = stack.enter_context(connection.begin())
+            db = stack.enter_context(Session(bind=connection, join_transaction_mode="create_savepoint"))
+        else:
+            db = stack.enter_context(Session(engine))
+            owner = stack.enter_context(db.begin())
+        if pending:
+            db.add(Entity(id=1, country_id=1, type="COUNTY", canonical_name="Nairobi", slug="nairobi"))
+        assert store(db, retained_wdi(2025), DomainRunContext(None, False)).created == 1
+        if borrow_connection:
+            db.commit()
+        with Session(engine) as observer:
+            assert observer.query(PopulationData).count() == observer.query(Extraction).count() == 0
+            assert observer.query(Entity).count() == 0
+        owner.rollback()
+    with Session(engine) as observer:
+        assert observer.query(PopulationData).count() == observer.query(Extraction).count() == 0
+        assert observer.query(Entity).count() == 0
+    engine.dispose()
+
+
 def test_retained_originals_promote_reference_year_without_revising_the_older_year(
     population_db, population_client, retained_wdi,
 ):

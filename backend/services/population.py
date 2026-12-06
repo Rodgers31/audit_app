@@ -97,11 +97,11 @@ CENSUS_POPULATION_SOURCE_URLS = frozenset({
 CENSUS_POPULATION_BASIS = "de_facto_count_at_2019_census_reference_night"
 
 
-def wdi_population_source(db, row, field="total_population"):
+def wdi_population_source(db, row, field="total_population", *, refresh_identity_map=False):
     """Validate the stored receipt association for one displayed national estimate."""
     import re
     from datetime import date, datetime
-    from models import Extraction, SourceDocument
+    from models import Country, Extraction, SourceDocument
 
     if row is None or row.entity_id is not None or not isinstance(row.meta, dict):
         return None
@@ -122,12 +122,14 @@ def wdi_population_source(db, row, field="total_population"):
         return None
     indicator = WDI_POPULATION_FIELDS[field]
     url = f"https://data.worldbank.org/indicator/{indicator}?locations=KE"
-    doc = row.source_document if total else db.get(SourceDocument, source_id)
-    if (doc is None or doc.publisher != "World Bank"
-            or doc.country is None or doc.country.iso_code != "KEN"
-            or doc.title != WDI_POPULATION_TITLE or doc.url != url):
+    refresh = {"populate_existing": True} if refresh_identity_map else {}
+    doc = row.source_document if total and not refresh else db.get(SourceDocument, source_id, **refresh)
+    if doc is None or doc.publisher != "World Bank" or doc.title != WDI_POPULATION_TITLE or doc.url != url:
         return None
-    extraction = db.get(Extraction, extraction_id)
+    country = db.get(Country, doc.country_id, **refresh) if refresh else doc.country
+    if country is None or country.iso_code != "KEN":
+        return None
+    extraction = db.get(Extraction, extraction_id, **refresh)
     if (extraction is None or extraction.source_document_id != doc.id
             or extraction.extractor != WDI_POPULATION_EXTRACTOR or extraction.page_number is not None
             or not isinstance(extraction.extracted_json, dict)):

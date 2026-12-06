@@ -16,6 +16,7 @@ from services.population import (
 )
 from services.response_receipts import persist_receipt, receipt_is_sealed
 from sqlalchemy import select
+from sqlalchemy.engine import Connection
 from sqlalchemy.orm import Session
 
 from ...types import DomainRunContext
@@ -175,7 +176,7 @@ def _accepted_proofs(session, row, total_release):
     for field in WDI_COMPONENT_FIELDS:
         if getattr(row, field) is None and field not in stored:
             continue
-        source = wdi_population_source(session, row, field)
+        source = wdi_population_source(session, row, field, refresh_identity_map=True)
         if source is None:
             raise ValueError("Stored World Bank population breakdown no longer matches its receipt")
         proofs[field] = {**stored[field], "release": source["release"]}
@@ -242,6 +243,19 @@ def _write_record(session, country_id, row, record, replacements, proofs, change
     row.rural_population = row.urban_population = row.population_density = None
 
 
+def _prepare_population_transaction(session):
+    bind = session.get_bind()
+    # A caller may already own the connection even if this session has not used it.
+    connection = bind if isinstance(bind, Connection) and bind.in_transaction() else session.connection()
+    if connection.dialect.name == "postgresql":
+        if connection.exec_driver_sql("SHOW transaction_isolation").scalar_one() != "read committed":
+            raise ValueError("National population comparison requires PostgreSQL READ COMMITTED")
+    elif connection.dialect.name == "sqlite" and not connection.connection.driver_connection.in_transaction:
+        # sqlite3 can defer BEGIN past the first savepoint. Materialize the caller's
+        # transaction so releasing the savepoint cannot commit the whole write.
+        connection.exec_driver_sql("BEGIN")
+
+
 def persist_population_records(
     session: Session, records: Iterable[PopulationRecord], context: DomainRunContext
 ) -> PersistenceStats:
@@ -258,17 +272,21 @@ def persist_population_records(
         if len(proposals) != len(records) or len(releases) != 1:
             raise ValueError("Conflicting national population batch")
         (release,) = releases
+        _prepare_population_transaction(session)
         with session.begin_nested():
-            country = session.scalar(
-                select(Country).where(Country.iso_code == "KEN").with_for_update()
+            country_id = session.scalar(
+                select(Country.id).where(Country.iso_code == "KEN").with_for_update()
             )
-            if country is None:
+            if country_id is None:
                 raise ValueError("Kenya country identity is unavailable")
+            # Take a fresh view after acquiring the series lock. Stronger PostgreSQL
+            # snapshots cannot do this even when there were no prior national rows.
             existing, accepted_releases = {}, {}
             for row in session.scalars(
                 select(PopulationData).where(PopulationData.entity_id.is_(None))
+                .execution_options(populate_existing=True)
             ):
-                source = wdi_population_source(session, row)
+                source = wdi_population_source(session, row, refresh_identity_map=True)
                 if (
                     isinstance(row.meta, dict)
                     and WDI_POPULATION_KEY in row.meta
@@ -322,7 +340,7 @@ def persist_population_records(
                     else:
                         change = row.meta[WDI_POPULATION_KEY]["change"]
                     stats.updated += 1
-                _write_record(session, country.id, row, record, replacements, proofs, change)
+                _write_record(session, country_id, row, record, replacements, proofs, change)
                 existing[year] = row
             session.flush()
     except (ValueError, TypeError, KeyError, AttributeError) as exc:
