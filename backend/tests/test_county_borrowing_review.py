@@ -226,7 +226,9 @@ def test_stored_slug_cannot_reassign_a_scoped_source_to_another_county(db_sessio
     db_session.add(entity);db_session.flush()
     retained_coverage(db_session,seed_country.id,'oag_kisii_2024')
     coverage=county_borrowing_coverage(db_session,[entity.id])[entity.id]
-    assert coverage=={'status':'not_integrated','sources':[],'complete_liability_coverage':False}
+    assert coverage['status']=='not_integrated' and coverage['complete_liability_coverage'] is False
+    assert coverage['sources']==[]
+    assert coverage['reviewed_scope'].sources[0].publisher=='Mombasa County Treasury'
 
 
 def test_duplicate_official_identity_refuses_read_projection(db_session,seed_country):

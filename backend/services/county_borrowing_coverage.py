@@ -8,6 +8,7 @@ from datetime import date, datetime, timezone
 from sqlalchemy import select
 from models import Country, Entity, EntityType, SourceDocument, Extraction, DocumentStatus
 from seeding import county_borrowing_contract as parser, county_borrowing_contract as source
+from services.county_borrowing_scope_reviews import COUNTY_SCOPE_REVIEWS
 
 MAX_COUNTIES = 47
 MAX_SOURCE_ACCOUNTS = 8
@@ -55,6 +56,10 @@ def county_borrowing_coverage(db, entity_ids):
         raise RuntimeError('County borrowing coverage source bound exceeded; reconcile accounts')
     result = {i: {'status': 'not_integrated', 'complete_liability_coverage': False, 'sources': []}
               for i in ids}
+    for entity_id, scope in scopes.items():
+        review = COUNTY_SCOPE_REVIEWS.get(scope)
+        if review is not None:
+            result[entity_id]['reviewed_scope'] = review
     seen = set()
     for doc, extraction in rows:
         meta = doc.meta if type(doc.meta) is dict else {}
