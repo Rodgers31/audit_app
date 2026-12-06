@@ -1,5 +1,6 @@
 'use client';
 
+import DebtHeadlineEvidence from '@/components/debt/DebtHeadlineEvidence';
 import InfoSheet from '@/components/ui/InfoSheet';
 import StatCard from '@/components/ui/StatCard';
 import { formatAsAt } from '@/lib/counties/pendingBillsNotes';
@@ -7,15 +8,14 @@ import { dsaCitation, dsaIsAlarm, dsaSourceLabel } from '@/lib/debt/dsaRating';
 import { evidenceUrl, qualificationMessageKey } from '@/lib/evidence/qualification';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { HOME_DEBT_SUMMARY } from '@/lib/i18n/messages/homeDebtSummary';
-import { useDebtTimeline, useNationalDebtOverview } from '@/lib/react-query/useDebt';
+import { useDebtHeadline, useDebtTimeline, useNationalDebtOverview } from '@/lib/react-query/useDebt';
 import { pdfShareSource } from '@/lib/sharing/shareQualifiedFigure';
 import { fmtBillionKES } from '@/lib/utils';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { homeDebtSummary, shareTimelineStock } from './homeDebtFacts';
+import { homeDebtSummary } from './homeDebtFacts';
 
 const WEO_SERIES = 'https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO/KEN';
-const CBK = 'Central Bank of Kenya';
 const LINK = 'flex min-h-11 items-center underline underline-offset-4 [overflow-wrap:anywhere]';
 
 function SummarySource({ label, title, publisher, children }: {
@@ -45,9 +45,11 @@ function SummarySource({ label, title, publisher, children }: {
 export default function HomeDebtSummary() {
   const { lang, t } = useLang();
   const { data: overview } = useNationalDebtOverview();
+  const { data: headline } = useDebtHeadline();
+  const observation = headline?.observation;
   const { data: timeline } = useDebtTimeline();
   const latest = timeline?.timeline?.at(-1);
-  const { register, registerDate, rows, loanEvidence, stock, ratioValue, imf,
+  const { register, registerDate, registerMixedDates, rows, loanEvidence, ratioValue, imf,
     ratioObservation, ratioStock, ratioYear, ratioVintage, dsa, dsaSource } = homeDebtSummary(overview, latest);
   const copy = (key: keyof typeof HOME_DEBT_SUMMARY, values: Record<string, string> = {}) =>
     HOME_DEBT_SUMMARY[key][lang].replace(/\{(\w+)\}/g, (token, name) => values[name] ?? token);
@@ -59,8 +61,8 @@ export default function HomeDebtSummary() {
   }).format(new Date((stamp.length === 7 ? stamp + '-01' : stamp) + 'T00:00:00Z'));
   const when = (stamp: string) => stamp.length === 7 ? month(stamp) : formatAsAt(stamp, lang) ?? stamp;
   const registerComparison = copy(rows == null ? 'registerUncounted' : 'registerComparison', { rows: number.format(rows ?? 0) });
-  const coverage = registerDate ? copy('registerDate', { period: when(registerDate) }) : copy('registerUndated');
-  const selectedDebt = register ?? stock?.value ?? null;
+  const coverage = registerDate ? copy('registerDate', { period: when(registerDate) })
+    : registerMixedDates ? t('debt.headline.register_mixed_dates') : copy('registerUndated');
   const ratio = ratioValue?.toFixed(1);
   const cbkMonth = ratioObservation?.period?.stock_as_of_month;
   const ratioComparison = ratio != null && ratioYear != null && (imf || cbkMonth)
@@ -72,29 +74,32 @@ export default function HomeDebtSummary() {
   const dsaValue = rating === 'high' ? copy('riskHigh') : rating === 'moderate' ? copy('riskModerate')
     : rating === 'low' ? copy('riskLow') : rating === 'in debt distress' ? copy('distressed')
       : dsa?.overall_risk_of_debt_distress ?? null;
-  const stockShare = register == null ? shareTimelineStock(latest, `Kenya · ${copy('stock')}`, lang) : null;
+  const stockShare = observation ? {
+    visibility: 'public' as const,
+    metric: `Kenya · ${copy('stock')}`,
+    value: `KES ${number.format(observation.total_debt_kes)}`,
+    source: {
+      publisher: observation.source.publisher,
+      period: observation.review_status === 'provisional'
+        ? `${when(observation.as_of)} · ${t('debt.headline.provisional')}` : when(observation.as_of),
+      ...pdfShareSource(observation.source.url, observation.source.page, lang),
+    },
+  } : null;
 
   return (
     <section aria-label={copy('heading')} data-home-debt-summary
       className='grid min-w-0 gap-3 md:grid-cols-3 [&_.audit-panel]:h-full'>
       <div data-summary-debt>
-        <StatCard label={copy(register == null ? 'stock' : 'register')} value={selectedDebt == null ? null : money(selectedDebt)} shareFigure={stockShare}
+        <StatCard label={copy('stock')} value={observation ? money(observation.total_debt_kes) : null} shareFigure={stockShare}
           missingReason={copy('debtMissing')}
-          comparison={register != null ? `${registerComparison} · ${coverage}`
-            : stock ? copy('stockComparison', { period: month(stock.month) }) : null}
-          source={selectedDebt != null && <SummarySource label='debt register operands'
-            title={register != null ? t('evidence.label.debt_register') : copy('stock')}
-            publisher={register != null ? copy('registerPublisher') : CBK}>
-            <p>{exact(selectedDebt)}</p>
-            {register != null && <p>{registerComparison} · {coverage}.</p>}
-            {stock && (
-              <>
-                <p>{register == null ? copy('stockComparison', { period: month(stock.month) })
-                  : copy('separateStock', { amount: `KES ${number.format(stock.value)}`, period: month(stock.month) })}</p>
-                <a href={stock.href} target='_blank' rel='noopener noreferrer' className={LINK}>
-                  {copy('stockLink')}{stock.table ? ` · ${stock.table}` : ''}
-                </a>
-              </>
+          comparison={observation ? [when(observation.as_of), observation.source.publisher,
+            observation.review_status === 'provisional' ? t('debt.headline.provisional') : null].filter(Boolean).join(' · ') : null}
+          source={observation && <SummarySource label='published public debt'
+            title={copy('stock')} publisher={observation.source.publisher}>
+            <p>{exact(observation.total_debt_kes)}</p>
+            <DebtHeadlineEvidence observation={observation} />
+            {register != null && (
+              <p>{copy('register')}: {money(register)} · {registerComparison} · {coverage}.</p>
             )}
             {loanEvidence.length > 0 && (
               <details className='border-y border-neutral-border'>

@@ -1,11 +1,12 @@
 'use client';
 
+import DebtHeadlineEvidence from '@/components/debt/DebtHeadlineEvidence';
 import FigureEvidence from '@/components/evidence/FigureEvidence';
 import { registerDateLabel } from '@/lib/debt/registerScope';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { HOME_DEBT_EXPLANATION } from '@/lib/i18n/messages/homeDebtExplanation';
 import { HOME_DEBT_SUMMARY } from '@/lib/i18n/messages/homeDebtSummary';
-import { useDebtTimeline, useNationalDebtOverview } from '@/lib/react-query/useDebt';
+import { useDebtHeadline, useNationalDebtOverview } from '@/lib/react-query/useDebt';
 import { fmtKES } from '@/lib/utils';
 import { Info, X } from 'lucide-react';
 import Link from 'next/link';
@@ -27,10 +28,9 @@ export default function DebtExplainerModal({ context, className = '' }: Props) {
   const copy = (key: keyof typeof HOME_DEBT_EXPLANATION) => HOME_DEBT_EXPLANATION[key][lang];
   const number = new Intl.NumberFormat(lang === 'sw' ? 'sw-KE' : 'en-KE');
   const { data: overview } = useNationalDebtOverview();
-  const { data: timeline } = useDebtTimeline();
-  const latest = timeline?.timeline?.at(-1);
-  const { register, registerDate, rows, stock } = homeDebtSummary(overview, latest);
-  const difference = register != null && stock ? Math.abs(register - stock.value) : null;
+  const { data: headline } = useDebtHeadline();
+  const observation = headline?.observation;
+  const { register, registerDate, registerMixedDates, rows } = homeDebtSummary(overview, undefined);
   const registerBasis = rows == null ? HOME_DEBT_SUMMARY.registerUncounted[lang]
     : HOME_DEBT_SUMMARY.registerComparison[lang].replace('{rows}', number.format(rows));
 
@@ -89,30 +89,24 @@ export default function DebtExplainerModal({ context, className = '' }: Props) {
               <h3 id={`${dialogId}-register`} className='font-semibold'>{copy('register')}</h3>
               <p className='font-semibold tabular-nums'>{register == null ? copy('amountMissing') : fmtKES(register)}</p>
               {register != null && <p>{registerBasis}.</p>}
-              <p>{registerDate ? copy('reportingDate').replace('{date}', registerDateLabel(registerDate, lang)) : copy('dateMissing')}</p>
+              <p>{registerDate ? copy('reportingDate').replace('{date}', registerDateLabel(registerDate, lang))
+                : registerMixedDates ? t('debt.headline.register_mixed_dates') : copy('dateMissing')}</p>
               <FigureEvidence label='debt register operands' labelKey='evidence.label.debt_register'
                 rows={(overview?.data ?? overview)?.figure_qualifications?.loans} table='loans' />
             </section>
 
             <section aria-labelledby={`${dialogId}-history`} className='space-y-1 rounded-xl border border-neutral-border bg-surface-sunken px-4 py-3'>
               <h3 id={`${dialogId}-history`} className='font-semibold'>{copy('history')}</h3>
-              {stock ? (
+              {observation ? (
                 <>
-                  <p className='font-semibold tabular-nums'>{fmtKES(stock.value)}</p>
-                  <p>{copy('publication').replace('{period}', registerDateLabel(stock.month, lang))}</p>
-                  <a href={stock.href} target='_blank' rel='noopener noreferrer' className='audit-receipt'>
-                    {HOME_DEBT_SUMMARY.stockLink[lang]}{stock.table ? ` · ${stock.table}` : ''}
-                  </a>
+                  <p className='font-semibold tabular-nums'>{fmtKES(observation.total_debt_kes)}</p>
+                  {observation.review_status === 'provisional' && <p>{t('debt.headline.provisional')}</p>}
+                  <DebtHeadlineEvidence observation={observation} />
                 </>
               ) : <p>{copy('publicationMissing')}</p>}
-              <FigureEvidence label='latest debt timeline' labelKey='evidence.label.latest_debt_timeline'
-                qualifications={latest?.qualifications} />
             </section>
 
-            <p>
-              {difference != null && <><strong>{copy('difference').replace('{amount}', fmtKES(difference))}</strong>{' '}</>}
-              {copy('reconciliation')}
-            </p>
+            <p>{copy('reconciliation')}</p>
             <Link href='/debt' className='audit-receipt'>{copy('debt')}</Link>
           </div>
 

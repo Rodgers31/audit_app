@@ -10,7 +10,6 @@ import { toRawKES } from '@/lib/utils';
 type DebtOverview = {
   status?: string;
   total_outstanding?: number | null;
-  total_debt?: number | null;
   categories?: RegisterCategories;
   reconciliation?: { primary_source?: string; primary_value_kes?: number | null };
   debt_to_gdp_year?: number;
@@ -83,12 +82,12 @@ export function shareTimelineStock(row: DebtTimelineEntry | undefined, metric: s
 
 export function homeDebtSummary(overview: (DebtOverview & { data?: DebtOverview }) | null | undefined, latest: DebtTimelineEntry | null | undefined) {
   const data = overview?.data ?? overview;
-  const registerAmount = data?.total_outstanding ?? data?.total_debt;
+  const registerAmount = data?.total_outstanding;
   const zeroDeclared = overview?.status === 'success' && data?.reconciliation?.primary_source === 'loans_table'
     && data.reconciliation.primary_value_kes === 0;
   const register = (overview?.status == null || overview.status === 'success') && realAmount(registerAmount)
     && (registerAmount > 0 || zeroDeclared) ? registerAmount : null;
-  const { rows, loanEvidence, registerDate } = registerEvidence(data?.categories, register, data?.figure_qualifications?.loans);
+  const { rows, loanEvidence, registerDate, registerMixedDates } = registerEvidence(data?.categories, register, data?.figure_qualifications?.loans);
 
   const headline = publishedHeadlineRatio(data);
   const ratioValue = headline ?? publishedTimelineRatio(latest);
@@ -98,7 +97,7 @@ export function homeDebtSummary(overview: (DebtOverview & { data?: DebtOverview 
   const dsaSource = dsaRating && dateStamp(dsaRating.source.dsa_date) && Number.isSafeInteger(dsaRating.source.page)
     && dsaRating.source.page > 0 ? evidenceUrl(dsaHref(dsaRating)) : undefined;
   return {
-    register, registerDate, rows, loanEvidence, stock: timelineStock(latest),
+    register, registerDate, registerMixedDates, rows, loanEvidence,
     ratioValue, imf, ratioObservation, ratioStock: timelineStock(ratioObservation),
     ratioYear: imf ? data?.debt_to_gdp_year : ratioObservation?.year,
     ratioVintage: imf ? dateStamp(data?.debt_to_gdp_vintage?.slice(0, 10)) : null,
