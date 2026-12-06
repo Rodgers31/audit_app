@@ -228,21 +228,23 @@ test.describe('debt composition and lender groups', () => {
     const section = page.getByRole('region', { name: 'Who Kenya owes' });
     const donut = section.locator('[data-debt-donut]');
     const center = donut.locator('[data-donut-center]');
-    await expect(center).toContainText('Total owed');
+    await expect(center).toContainText('Register total');
+    await expect(center).toContainText('KES 13.00T');
+    await expect(page.getByTestId('national-debt-outstanding')).toHaveText('KES 13.10T');
     const bounds = (await donut.boundingBox())!;
     const outer = { x: bounds.width * (0.5 + 124 / 280), y: bounds.height / 2 };
     const inner = { x: bounds.width * (0.5 + 94 / 280), y: bounds.height / 2 };
     await donut.tap({ position: outer });
     await expect(center).toContainText('KES 7.15T');
     await donut.tap({ position: outer });
-    await expect(center).toContainText('Total owed');
+    await expect(center).toContainText('Register total');
     const domestic = section.getByRole('button', { name: /^Domestic ·/ });
     await domestic.focus();
     await page.keyboard.press('Enter');
     await expect(domestic).toHaveAttribute('aria-pressed', 'true');
     await expect(center).toContainText('KES 7.15T');
     await page.keyboard.press('Escape');
-    await expect(center).toContainText('Total owed');
+    await expect(center).toContainText('Register total');
 
     const bonds = section.getByRole('button', { name: /^Domestic bonds/ });
     await donut.tap({ position: inner });
@@ -254,7 +256,7 @@ test.describe('debt composition and lender groups', () => {
     await page.keyboard.press('Enter');
     await expect(center).toContainText('KES 6.02T');
     await page.keyboard.press('Escape');
-    await expect(center).toContainText('Total owed');
+    await expect(center).toContainText('Register total');
     await expect(bonds).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   });
@@ -268,7 +270,7 @@ test('previews the lender type and keyed instrument when hovering the chart', as
   const section = page.getByRole('region', { name: 'Who Kenya owes' });
   const donut = section.locator('[data-debt-donut]');
   const center = donut.locator('[data-donut-center]');
-  await expect(center).toContainText('Total owed');
+  await expect(center).toContainText('Register total');
   await donut.scrollIntoViewIfNeeded();
   const bounds = (await donut.boundingBox())!;
   await page.mouse.move(bounds.x + bounds.width * (0.5 + 124 / 280), bounds.y + bounds.height / 2);
@@ -284,6 +286,7 @@ test('previews the lender type and keyed instrument when hovering the chart', as
   await expect(readout).toContainText('World Bank and other multilaterals');
   await expect(readout).toContainText('KES 3.40T · 26%');
   await section.getByRole('heading', { name: 'Breakdown by instrument' }).hover();
+  await expect(center).toContainText('Register total');
   await expect(center).toContainText('7 categories');
   await expect(readout).toHaveCount(0);
 });
