@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { registerApiMocks } from './utils/mockApi';
 import { waitForAppReady } from './utils/selectors';
 import { syntheticDebtTimeline20261105 } from '../test/fixtures/deploymentDebt20261105';
+import { JUNE_2026_DEBT_HEADLINE } from '../test/fixtures/debtHeadline';
 
 test('Home Budget cites the accepted period and distinguishes observed zero from absence', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
@@ -125,7 +126,11 @@ test.describe('Home debt timeline', () => {
   test('uses honest headline states and opens the exact debt source with the keyboard', async ({ page }) => {
     await page.clock.setFixedTime(new Date(Date.now() + 2 * 60 * 60 * 1000));
     let timeline: ReturnType<typeof syntheticDebtTimeline20261105>[] = [];
+    let headlineAvailable = false;
     await page.route('**/api/v1/debt/national', route => route.fulfill({ json: { data: {} } }));
+    await page.route('**/api/v1/debt/headline', route => route.fulfill({
+      json: headlineAvailable ? JUNE_2026_DEBT_HEADLINE : { status: 'no_data', observation: null },
+    }));
     await page.route('**/api/v1/debt/timeline', route => route.fulfill({
       json: { status: 'success', timeline },
     }));
@@ -138,17 +143,26 @@ test.describe('Home debt timeline', () => {
     timeline = [syntheticDebtTimeline20261105(65.9)];
     await page.reload();
     await expect(tiles.getByText('65.9%', { exact: true })).toBeVisible();
-    await expect(tiles.getByText('KES 13.18T', { exact: true })).toBeVisible();
+    await expect(tiles.getByText('Not published yet')).toHaveCount(3);
+    const charts = card.locator('[data-home-debt-charts]');
+    await expect(charts.getByRole('figure', { name: 'Debt in shillings' })).toContainText('2025 · KES 13.18T');
+
+    headlineAvailable = true;
+    await page.reload();
+    await expect(tiles.getByText('KES 13.10T', { exact: true })).toBeVisible();
+    await expect(tiles).toContainText('30 June 2026 · Central Bank of Kenya');
+    await expect(tiles.getByText('65.9%', { exact: true })).toBeVisible();
+    await expect(tiles).not.toContainText('KES 13.18T');
     await expect(tiles).not.toContainText(/× from|From 65\.9%/);
     const chip = card.getByRole('button', { name: /debt figures and timeline/ });
     await chip.press('Enter');
     const sheet = page.getByRole('dialog');
-    await expect(sheet.getByText(/Central Bank debt balance for December 2025/)).toBeVisible();
-    await expect(sheet.getByRole('link', { name: 'Open the Central Bank debt source' }))
-      .toHaveAttribute('href', 'https://www.centralbank.go.ke/synthetic-fixture.pdf#page=56');
+    await expect(sheet.getByText('Reporting date 30 June 2026', { exact: true })).toBeVisible();
+    await expect(sheet.getByRole('link', { name: 'Statistical Bulletin, June 2026 · PDF page 56' }))
+      .toHaveAttribute('href', JUNE_2026_DEBT_HEADLINE.observation.source.url + '#page=56');
     await page.keyboard.press('Escape');
     await expect(chip).toBeFocused();
-    await expect(card.locator('[data-home-debt-charts]')).toBeVisible();
+    await expect(charts).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   });
 
