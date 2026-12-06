@@ -455,15 +455,17 @@ def test_actual_native_clock_contract_qualifies_without_redating(pg, zone, skew)
         assert result['vintage_age_days'] == 90
 
 
-def test_repeat_publication_retains_reviewed_edition_and_uses_genuine_revision(pg):
+@pytest.mark.parametrize('zone', ['UTC', 'America/Chicago'])
+def test_repeat_publication_retains_reviewed_edition_and_uses_genuine_revision(pg, zone, monkeypatch):
     import main
+    from fastapi.testclient import TestClient
     from seeding.domains.imf_weo.parser import parse_imf_weo
     from services.weo_releases import APRIL_2026, OCTOBER_2026
     from services.weo_debt_history import qualified_weo_debt_history
 
     editions = json.loads((Path(__file__).parent / 'fixtures/imf/weo-workbooks-2026.json').read_text())
-    april_time = datetime(2026, 4, 16, tzinfo=timezone.utc)
-    october_time = datetime(2026, 10, 15, tzinfo=timezone.utc)
+    april_time = datetime(2026, 4, 16, microsecond=123457, tzinfo=timezone.utc)
+    october_time = datetime(2026, 10, 15, microsecond=765431, tzinfo=timezone.utc)
     later_time = datetime(2027, 1, 3, tzinfo=timezone.utc)
 
     def capture(release, month, at, *, reviewed=True):
@@ -474,11 +476,39 @@ def test_repeat_publication_retains_reviewed_edition_and_uses_genuine_revision(p
         options = {'source': release.source, 'actual_years': release.actual_years} if reviewed else {}
         return parse_imf_weo(payload, at, ['KEN'], **options)
 
-    def assert_public(release, value, vintage):
+    def session():
         with Session(pg) as db:
+            db.execute(text("SELECT set_config('TimeZone', :zone, true)"), {'zone': zone})
+            yield db
+
+    monkeypatch.setitem(main.app.dependency_overrides, main.get_db, session)
+    monkeypatch.setattr(main, 'DATABASE_AVAILABLE', True)
+
+    def assert_public(release, value, vintage):
+        main.clear_all_caches()
+        response = TestClient(main.app).get('/api/v1/debt/broader')
+        assert response.status_code == 200
+        broader = response.json()
+        assert broader['source']['release']['sha256'] == release.sha256
+        assert broader['source']['latest_actual_year'] == 2025
+        assert datetime.fromisoformat(broader['vintage']) == vintage
+        points = {point['year']: point for point in broader['timeseries']}
+        estimate_year = release.actual_years['NGDPD']
+        assert broader['latest'] == points[estimate_year]
+        assert broader['latest']['is_projection'] is False
+        assert points[2025]['debt_to_gdp_is_projection'] is False
+        assert round(points[2025]['debt_to_gdp'], 1) == value
+        assert points[2025]['gdp_is_projection'] is (estimate_year < 2025)
+        assert points[2025]['is_projection'] is (estimate_year < 2025)
+        assert points[2026]['is_projection'] is True
+        with Session(pg) as db:
+            db.execute(text("SELECT set_config('TimeZone', :zone, true)"), {'zone': zone})
             snapshot = main._imf_debt_ratio_snapshot(db)
             headline = main._imf_debt_ratio_headline(snapshot)
-            assert headline == (value, 2025, vintage.isoformat())
+            assert headline[:2] == (value, 2025)
+            acquired = datetime.fromisoformat(headline[2])
+            assert acquired == vintage
+            assert (acquired.utcoffset() == timedelta(0)) is (zone == 'UTC')
             history = qualified_weo_debt_history(snapshot[1], headline)
             assert history['release']['sha256'] == release.sha256
             assert history['points'][-1] == {'year': 2025, 'value': value}
@@ -511,6 +541,45 @@ def test_repeat_publication_retains_reviewed_edition_and_uses_genuine_revision(p
         write(pg, conflicting)
     assert_public(OCTOBER_2026, 71.3, october_time)
     assert len(stored(pg)) == 564
+
+
+def test_broader_debt_keeps_reviewed_datamapper_ratio_without_qualifying_its_legacy_gdp(pg, monkeypatch):
+    import main
+    from fastapi.testclient import TestClient
+
+    export = json.loads((Path(__file__).parent / 'fixtures/imf/accepted-2026-10-27.json').read_text())
+    ratios = [dict(item, vintage=datetime.fromisoformat(item['vintage']))
+              for item in export['rows'] if item['indicator'] == 'GGXWDG_NGDP']
+    acquired = ratios[0]['vintage']
+    with Session(pg) as db, db.begin():
+        db.add_all(Observation(**item) for item in ratios)
+        db.add_all(Observation(**dict(row(value, at=acquired, year=year), indicator='NGDPD', source=source))
+                   for year, value, source in [(2023, None, 'imf_datamapper'), (2024, '100', 'other'),
+                                               (2025, '101', 'imf_datamapper')])
+
+    def session():
+        with Session(pg) as db:
+            yield db
+
+    monkeypatch.setitem(main.app.dependency_overrides, main.get_db, session)
+    monkeypatch.setattr(main, 'DATABASE_AVAILABLE', True)
+    main.clear_all_caches()
+    response = TestClient(main.app).get('/api/v1/debt/broader')
+    assert response.status_code == 200
+    result = response.json()
+    assert result['source']['latest_actual_year'] == 2025
+    assert result['latest'] is None
+    points = {point['year']: point for point in result['timeseries']}
+    assert points[2025]['debt_to_gdp'] == 71.3
+    assert points[2025]['debt_to_gdp_is_projection'] is False
+    assert points[2025]['value_kes'] is not None
+    assert points[2025]['is_projection'] is None
+    assert points[2025]['gdp_is_projection'] is None
+    for year in (2023, 2024):
+        assert points[year]['value_kes'] is None
+        assert points[year]['is_projection'] is None
+    assert points[2026]['debt_to_gdp_is_projection'] is True
+    assert points[2026]['is_projection'] is None
 
 
 def test_corrupt_workbook_companion_cannot_reenter_through_legacy_fallback(pg):
