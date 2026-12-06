@@ -132,7 +132,7 @@ env:
   # Listing pages used to DISCOVER the current edition of each periodically
   # republished document, so a new release is ingested automatically instead
   # of the pipeline re-reading a hardcoded path forever.
-  SEED_CBK_STATISTICAL_BULLETIN_PAGE_URL: ${{ vars.SEED_CBK_STATISTICAL_BULLETIN_PAGE_URL || 'https://www.centralbank.go.ke/releases/statistical-bulletin/' }}
+  SEED_CBK_STATISTICAL_BULLETIN_PAGE_URL: ${{ vars.SEED_CBK_STATISTICAL_BULLETIN_PAGE_URL || 'https://centralbank.go.ke/publications/releases/statistical-bulletin/' }}
   SEED_TREASURY_BROP_PAGE_URL: ${{ vars.SEED_TREASURY_BROP_PAGE_URL || 'https://www.treasury.go.ke/budget-review-and-outlook-paper/' }}
   # Default-off source rollout. No variable is enabled by this workflow change.
   SEED_CRA_INGESTION_ENABLED: ${{ vars.SEED_CRA_INGESTION_ENABLED || 'false' }}
@@ -375,6 +375,13 @@ jobs:
           # code alone would call a timeout healthy. Exit 28 forces "000".
           probe_once() {
             local code rc=0
+            if [ "${discovery:-none}" = cbk_bulletins ]; then
+              (
+                cd "${GITHUB_WORKSPACE:-.}/backend" &&
+                  python3 -B -m seeding.cbk_catalogue "$2" "$3"
+              )
+              return
+            fi
             local range_args=()
             # A bounded prefix establishes transport only, never full edition
             # acceptance. Large reviewed PDFs must not require full downloads.
@@ -405,7 +412,7 @@ jobs:
             IFS='|' read -r label url critical discovery extra <<< "${SOURCES[$1]}"
             if ! [[ "$label" =~ $label_pattern ]] || [ "${#label}" -gt 512 ] || [ -n "$extra" ] ||
                ! [[ "$critical" =~ ^(true|false)$ ]] ||
-               ! [[ "${discovery:-none}" =~ ^(none|treasury_editions)$ ]] ||
+               ! [[ "${discovery:-none}" =~ ^(none|treasury_editions|cbk_bulletins)$ ]] ||
                ! { [[ "$url" =~ ^https?://[^[:space:]\|]+$ ]] ||
                    { [ "$url" = missing ] && [ "$critical" = true ]; } ||
                    { [ "$url" = reference ] && [ "$critical" = false ] &&
