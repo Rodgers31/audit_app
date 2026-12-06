@@ -1,5 +1,6 @@
 """Execute configuration, ownership and export refusal boundaries without a DB."""
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -85,6 +86,9 @@ class FixtureControls(unittest.TestCase):
             if command[:2] == ["docker", "run"]:
                 return "b" * 64
             if "pg_isready" in command:
+                value = json.loads(self.state.read_text())
+                self.assertEqual(command, ["docker", "exec", value["container_id"], "pg_isready",
+                                           "-h", "127.0.0.1", "-U", "postgres", "-d", value["database"], "-t", "1"])
                 return ""
             if "alembic" in command:
                 self.assertEqual(command[-2:], ["upgrade", "head"])
@@ -107,6 +111,17 @@ class FixtureControls(unittest.TestCase):
         self.assertEqual(result["status"], "ready")
         self.assertTrue(self.export.is_file())
         self.assertTrue(subject.state_read(self.state)["ready"])
+
+    def test_command_refusal_reports_sanitized_phase_and_exit_code(self):
+        args = ["fixture", "prepare", "--state", str(self.state), "--github-env", str(self.export)]
+        refused = subject.CommandRefused("fixture_command_failed", "template_migration", 1)
+        output = io.StringIO()
+        with patch("sys.argv", args), patch("sys.stderr", output), patch.object(subject, "prepare", side_effect=refused):
+            self.assertEqual(subject.main(), 1)
+        self.assertEqual(json.loads(output.getvalue()), {
+            "status": "refused", "reason": "fixture_command_failed", "phase": "template_migration", "exit_code": 1,
+        })
+        self.assertFalse(self.export.exists())
 
     def test_numeric_capabilities_refuse_before_database_export(self):
         for capability in ("claim", "jobs", "audit", "rls", "active_index"):
