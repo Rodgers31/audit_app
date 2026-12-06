@@ -1459,6 +1459,12 @@ def economic_publication_failure(row, db) -> Optional[str]:
     ):
         return "CPI document hash conflict"
     extraction = db.get(Extraction, row.extraction_id) if row.extraction_id else None
+    from seeding.knbs_november_inflation import NOVEMBER_URL
+
+    if source.url == NOVEMBER_URL:
+        from services.knbs_november_cpi import november_cpi_publication_failure
+
+        return november_cpi_publication_failure(row, source, extraction, value)
     if (
         extraction is None
         or extraction.source_document_id != source.id

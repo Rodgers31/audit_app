@@ -14,6 +14,7 @@ defect the cross-check exists for.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import json
 from pathlib import Path
 
 import pytest
@@ -21,12 +22,15 @@ import httpx
 from models import EconomicIndicator, Entity, EntityType, SourceDocument
 
 from seeding import freshness
+from seeding.cbk_inflation_source import inflation_source_rows
 from seeding.config import SeedingSettings
 from seeding.domains.economic_indicators import cbk_inflation, fetcher, writer
 from seeding.types import DomainRunContext
+from services.receipt_store import LocalReceiptStore
 
 FIXTURE = Path(__file__).parent / "fixtures" / "cbk" / "inflation_rates_2026-09-26.html"
 CBK_HTML = FIXTURE.read_text(encoding="utf-8")
+CBK_JSON = (FIXTURE.parent / "inflation_widget_2026-12-05.json").read_bytes()
 
 # World Bank values as the API returned them on 2026-09-26 (lastupdated
 # 2026-07-13), trimmed to the years the assertions need.
@@ -47,11 +51,18 @@ WB = {
 
 
 class FakeClient:
-    """World Bank JSON and the CBK page, no network."""
+    """World Bank JSON and CBK widget responses, no network."""
 
-    def __init__(self, *, wb=WB, cbk=CBK_HTML):
+    def __init__(self, monkeypatch, *, wb=WB, cbk=CBK_JSON):
         self.wb = wb
-        self.cbk = cbk
+
+        def fetch_cbk():
+            if isinstance(cbk, Exception):
+                raise cbk
+            return httpx.Response(200, content=cbk, headers={"content-type": "application/json"},
+                                  request=httpx.Request("POST", "https://centralbank.go.ke/wp-admin/admin-ajax.php"))
+
+        monkeypatch.setattr(cbk_inflation, "fetch_inflation_response", fetch_cbk)
 
     def __enter__(self):
         return self
@@ -60,14 +71,14 @@ class FakeClient:
         return False
 
     def get(self, url, params=None, raise_for_status=False, **_):
-        if url == cbk_inflation.CBK_INFLATION_URL:
-            if isinstance(self.cbk, Exception):
-                raise self.cbk
-            return httpx.Response(200, text=self.cbk, headers={"content-type": "text/html"}, request=httpx.Request("GET", url))
         code = url.rsplit("/", 1)[1]
         rows = self.wb.get(code, [])
-        return httpx.Response(200, json=[{"page": 1, "pages": 1, "total": len(rows)},
-            [{"indicator": {"id": code}, "countryiso3code": "KEN", "date": str(y), "value": v} for y, v in rows]],
+        labels = {"FP.CPI.TOTL.ZG": "Inflation, consumer prices (annual %)",
+                  "FP.CPI.TOTL": "Consumer price index (2010 = 100)"}
+        return httpx.Response(200, json=[{"page": 1, "pages": 1, "total": len(rows),
+                                         "sourceid": "2", "lastupdated": "2026-07-13"},
+            [{"indicator": {"id": code, "value": labels.get(code, "")},
+              "countryiso3code": "KEN", "date": str(y), "value": v} for y, v in rows]],
             headers={"content-type": "application/json"}, request=httpx.Request("GET", url))
 
 
@@ -140,25 +151,46 @@ class TestParseRealCbkTable:
 # ── The fetcher: provenance and supersession coverage ────────────────────
 
 
+@pytest.mark.parametrize("malformed", ["partial", "short_history", "duplicate", "missing", "columns", "html"])
+def test_widget_rejects_incomplete_or_malformed_source_response(malformed):
+    content = json.loads(CBK_JSON)
+    if malformed == "partial":
+        content["data"] = content["data"][:100]
+    elif malformed == "short_history":
+        content["data"] = content["data"][-100:]
+        content["recordsTotal"] = content["recordsFiltered"] = 100
+    elif malformed == "duplicate":
+        content["data"][1] = content["data"][0]
+    elif malformed == "missing":
+        del content["data"][1]
+        content["recordsTotal"] -= 1
+        content["recordsFiltered"] -= 1
+    elif malformed == "columns":
+        content["data"][0].reverse()
+    body = b"<html>Maintenance</html>" if malformed == "html" else json.dumps(content).encode()
+    with pytest.raises(ValueError):
+        inflation_source_rows(body)
+
+
 class TestFetcher:
     def setup_method(self):
         freshness.reset("economic_indicators")
 
-    def test_both_sources_live(self):
-        payload = fetcher.fetch_economic_payload(FakeClient(), SeedingSettings())
+    def test_both_sources_live(self, monkeypatch):
+        payload = fetcher.fetch_economic_payload(FakeClient(monkeypatch), SeedingSettings())
         types = {r["indicator_type"] for r in payload.records}
         assert "inflation_rate_12m" in types and "inflation_rate" in types
-        assert "2026-08-31" in payload.coverage["inflation_rate_12m"]
+        assert "2026-10-31" in payload.coverage["inflation_rate_12m"]
         assert payload.coverage["inflation_rate"] == {
             "2023-12-31", "2024-12-31", "2025-12-31"
         }
         assert payload.errors == []
         rec = freshness.get("economic_indicators")
         assert rec["mode"] == "live"
-        assert "CBK inflation: 248 month(s), newest 2026-08" in rec["detail"]
+        assert "CBK inflation: 250 month(s), newest 2026-10" in rec["detail"]
 
-    def test_world_bank_rows_declare_world_bank(self):
-        payload = fetcher.fetch_economic_payload(FakeClient(), SeedingSettings())
+    def test_world_bank_rows_declare_world_bank(self, monkeypatch):
+        payload = fetcher.fetch_economic_payload(FakeClient(monkeypatch), SeedingSettings())
         wb = [r for r in payload.records if r["indicator_type"] == "inflation_rate"]
         assert wb and all(
             r["source_label"] == "World Bank, World Development Indicators"
@@ -166,17 +198,17 @@ class TestFetcher:
             for r in wb
         )
 
-    def test_cbk_down_is_a_run_error_not_silence(self):
+    def test_cbk_down_is_a_run_error_not_silence(self, monkeypatch):
         payload = fetcher.fetch_economic_payload(
-            FakeClient(cbk=RuntimeError("503")), SeedingSettings()
+            FakeClient(monkeypatch, cbk=RuntimeError("503")), SeedingSettings()
         )
         assert payload.errors and "CBK inflation-rates fetch failed" in payload.errors[0]
         assert "inflation_rate_12m" not in payload.coverage
         assert "cbk_inflation=failed" in freshness.get("economic_indicators")["detail"]
 
-    def test_world_bank_down_cbk_up_is_partial(self):
+    def test_world_bank_down_cbk_up_is_partial(self, monkeypatch):
         payload = fetcher.fetch_economic_payload(
-            FakeClient(wb={}), SeedingSettings()
+            FakeClient(monkeypatch, wb={}), SeedingSettings()
         )
         assert freshness.get("economic_indicators")["mode"] == "partial"
         assert "inflation_rate_12m" in payload.coverage
@@ -300,8 +332,8 @@ class TestSupersessionSweep:
 # ── The whole domain, then the endpoint the strip reads ──────────────────
 
 
-def test_domain_run_puts_august_2026_on_the_budget_strip(
-    client, db_session, seed_country, monkeypatch
+def test_domain_run_puts_october_2026_on_the_budget_strip(
+    client, db_session, seed_country, monkeypatch, tmp_path
 ):
     import seeding.domains.economic_indicators as domain
 
@@ -315,7 +347,9 @@ def test_domain_run_puts_august_2026_on_the_budget_strip(
     )
     db_session.commit()
 
-    monkeypatch.setattr(domain, "create_http_client", lambda settings: FakeClient())
+    publisher = FakeClient(monkeypatch)
+    publisher.receipt_store = LocalReceiptStore(tmp_path)
+    monkeypatch.setattr(domain, "create_http_client", lambda settings: publisher)
     freshness.reset("economic_indicators")
     result = domain.run(
         db_session, SeedingSettings(), DomainRunContext(since=None, dry_run=False)
@@ -340,8 +374,8 @@ def test_domain_run_puts_august_2026_on_the_budget_strip(
     assert wb_doc.publisher == "World Bank"
 
     ec = client.get("/api/v1/budget/enhanced").json()["economic_context"]
-    assert ec["inflation_pct"] == 6.59
-    assert ec["inflation_as_of"].startswith("2026-08-31")
+    assert ec["inflation_pct"] == 7.32
+    assert ec["inflation_as_of"].startswith("2026-10-31")
     assert ec["inflation_source"] == "KNBS CPI, via Central Bank of Kenya"
     assert ec["inflation_measure"] == "12-month CPI inflation"
     assert ec["gdp_billion_kes"] == pytest.approx(17577.557)
