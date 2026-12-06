@@ -17,7 +17,7 @@ def cbk_aggregate_loan_ids(db, loans):
     from sqlalchemy import select
 
     from models import Extraction, SourceDocument
-    from seeding.domains.national_debt.domestic_admission import _COLUMNS, _PARSER, _observations
+    from seeding.domains.national_debt.domestic_admission import _COLUMNS, _PARSER, _observations, _period
 
     candidates = [
         loan for loan in loans
@@ -29,8 +29,6 @@ def cbk_aggregate_loan_ids(db, loans):
         for loan, evidence, ref in _observations(candidates, head_only=False)
         if ref.get("source_document_id") == loan.source_document_id
     ]
-    if not bindings:
-        return set()
     parser_version = Extraction.extracted_json["response_receipt"]["parser_version"].as_string()
     sources = {row.extraction_id: row for row in db.execute(
         select(Extraction.id.label("extraction_id"),
@@ -38,7 +36,7 @@ def cbk_aggregate_loan_ids(db, loans):
         .join(SourceDocument, Extraction.source_document_id == SourceDocument.id)
         .where(Extraction.id.in_({key for _, _, key in bindings}),
                Extraction.extractor == "pdf-receipt-v1", parser_version == _PARSER)
-    )}
+    )} if bindings else {}
     recognized = set()
     for loan, evidence, key in bindings:
         source = sources.get(key)
@@ -55,6 +53,30 @@ def cbk_aggregate_loan_ids(db, loans):
                     "lender": loan.lender, "debt_category": _COLUMNS[loan.lender][1],
                 }):
             recognized.add(loan.id)
+    # A missing active-cell pointer cannot verify an amount or date. An
+    # active bulletin that the stock parser processed still identifies the
+    # aggregate, so its internal fiscal-year key must remain hidden.
+    unbound = []
+    for loan in candidates:
+        if loan.id in recognized or not isinstance(loan.provenance, list) or not loan.provenance:
+            continue
+        head = loan.provenance[-1]
+        if not isinstance(head, dict):
+            continue
+        try:
+            _period(head.get("measurement_period"))
+        except ValueError:
+            continue
+        unbound.append(loan)
+    if unbound:
+        stock_receipt = select(Extraction.id).where(
+            Extraction.source_document_id == SourceDocument.id,
+            Extraction.extractor == "pdf-receipt-v1", parser_version == _PARSER,
+        ).exists()
+        for source in db.execute(select(SourceDocument.id, SourceDocument.publisher, SourceDocument.url)
+                .where(SourceDocument.id.in_({loan.source_document_id for loan in unbound}), stock_receipt)):
+            if _cbk_stock_source(source.publisher, source.url):
+                recognized.update(loan.id for loan in unbound if loan.source_document_id == source.id)
     return recognized
 
 

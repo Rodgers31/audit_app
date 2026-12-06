@@ -22,7 +22,8 @@ OTHER_JUNE_URL = "https://www.centralbank.go.ke/uploads/statistical_bulletin/rep
 
 
 def _parse_bulletin(body, store, monkeypatch, *, month="June", url=JUNE_URL):
-    row = f"{month} 1133165.1 6021154.1 0.0 90992.7 3558.3 78331.9 7327202.1"
+    row = ("July 1000000.1 6021154.1 0.0 90992.7 3558.3 78331.9 7194037.1"
+           if month == "July" else "June 1133165.1 6021154.1 0.0 90992.7 3558.3 78331.9 7327202.1")
     year = "2025/2026" if month == "June" else "2026/2027"
     page = cbk_bulletin._located_text(
         f"{cbk_bulletin._TABLE_TITLE_ANCHOR}\nShillings million\n{year}\n{row}\n", 57)
@@ -278,6 +279,73 @@ def test_public_register_same_june_pdf_reacquisition(case, client, monkeypatch, 
         else:
             assert loan["reporting_date"] is None and proof["status"] == "conflicting"
         assert loan["issue_date"] == loan["maturity_date"] == "" and loan["status"] is None
+
+
+@pytest.mark.parametrize("variant", [
+    "decrease", "inactive_receipt", "conflicting_current", "missing_current",
+    "older_entry_last", "older_active_source",
+])
+def test_cbk_public_later_edition_uses_only_verified_current_cell(case, client, monkeypatch, variant):
+    from copy import deepcopy
+
+    from database import get_db
+    from main import app, clear_all_caches
+
+    engine, store = case
+    approved = _preflight(engine, store)
+    with Session(engine) as db, db.begin():
+        command.repair(db, store, approved_plan=approved["plan_sha256"])
+    june = _snapshot(engine)
+    july = _parse_bulletin(b"%PDF-1.7\nsynthetic July fixture", store, monkeypatch, month="July",
+                           url="https://centralbank.go.ke/wp-content/uploads/documents/test-july-2026-bulletin.pdf")
+    with Session(engine) as db, db.begin():
+        writer.write_verified_debt_records(db, july, "native", None)
+        loan = db.get(Loan, 383)
+        history = deepcopy(loan.provenance)
+        assert history[0]["measurement_period"] == "2026-06"
+        assert history[-1]["measurement_period"] == "2026-07"
+        if variant == "inactive_receipt":
+            historical_id = history[0]["source_evidence"][0]["receipt"]["extraction_id"]
+            old = db.get(Extraction, historical_id)
+            payload = deepcopy(old.extracted_json)
+            payload["response_receipt"]["byte_check"]["status"] = "missing"
+            old.extracted_json = payload
+        elif variant == "conflicting_current":
+            competitor = deepcopy(history[-1])
+            competitor["source_evidence"][0]["locator"]["page"] = 58
+            history.insert(-1, competitor)
+        elif variant == "missing_current":
+            history[-1]["source_evidence"] = []
+        elif variant == "older_entry_last":
+            history.append(history[0])
+        elif variant == "older_active_source":
+            loan.source_document_id = history[0]["source_evidence"][0]["receipt"]["source_document_id"]
+        loan.provenance = history
+
+    def owned_db():
+        with Session(engine) as db:
+            yield db
+
+    monkeypatch.setitem(app.dependency_overrides, get_db, owned_db)
+    clear_all_caches()
+    before_read = _snapshot(engine)
+    previous_bill = next(row for row in june[0] if row["id"] == 383)
+    latest_bill = next(row for row in before_read[0] if row["id"] == 383)
+    assert latest_bill["outstanding"] < previous_bill["outstanding"]
+    assert latest_bill["provenance"][0] == previous_bill["provenance"][0]
+    for endpoint in ("/api/v1/debt/loans", "/api/v1/debt/top-loans?limit=100"):
+        response = client.get(endpoint)
+        assert response.status_code == 200
+        loan = next(loan for loan in response.json()["loans"] if loan["id"] == 383)
+        proof = loan["qualifications"]["outstanding"]
+        if variant in ("decrease", "inactive_receipt"):
+            assert loan["reporting_date"] == "2026-07-31" and proof["status"] == "verified"
+            assert proof["identity"]["period"] == "2026-07" and proof["locator"]["page"] == 57
+            assert proof["source_document_id"] == latest_bill["source_document_id"]
+        else:
+            assert loan["reporting_date"] is None and proof["status"] == "conflicting"
+        assert loan["issue_date"] == loan["maturity_date"] == "" and loan["status"] is None
+    assert _snapshot(engine) == before_read
 
 
 def test_stale_preflight_and_missing_retained_bytes_preserve_register(case, tmp_path):

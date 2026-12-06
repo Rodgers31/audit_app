@@ -722,6 +722,31 @@ def _repeated_cbk_stock_observation(row, identity, value, active, candidates, do
     return active_proof
 
 
+def _current_cbk_stock_observation(row, identity, active, candidates, docs, receipts, origin):
+    """Qualify the active month's cell while preserving earlier bulletin history."""
+    if active is None or row.principal != row.outstanding:
+        return None
+    # The native writer appends an observation when it changes the active
+    # balance. A missing or out-of-order head cannot choose an older citation.
+    history = row.provenance
+    head = history[-1] if isinstance(history, list) and history else None
+    if not isinstance(head, dict) or not isinstance(head.get("source_evidence"), list):
+        return None
+    month = head.get("measurement_period")
+    recorded_months = [entry["measurement_period"] for entry in history
+                       if isinstance(entry, dict) and "measurement_period" in entry]
+    if not recorded_months or month != max(recorded_months):
+        return None
+    current = [candidate for candidate in candidates if candidate["identity"].get("period") == month]
+    if not any(candidate in head["source_evidence"] and isinstance(candidate.get("receipt"), dict)
+               and candidate["receipt"].get("source_document_id") == active.id for candidate in current):
+        return None
+    proof = _repeated_cbk_stock_observation(
+        row, identity.model_copy(update={"period": month}), row.outstanding, active, current, docs, receipts, origin,
+    )
+    return proof if proof is not None and proof.status == "verified" else None
+
+
 def qualify_rows(db, table, rows, *, refresh_identity_map=False):
     """Bounded context loads, independent of row count (at most five queries).
 
@@ -856,6 +881,14 @@ def qualify_rows(db, table, rows, *, refresh_identity_map=False):
                 for e in entries[row.id]
                 if not isinstance(e, dict) or not isinstance(e.get("identity"), dict)
             ]
+            if (table == "loans" and measure == "outstanding"
+                    and identity.period == "conflicting_reporting_dates" and not malformed):
+                current = _current_cbk_stock_observation(
+                    row, identity, doc, matching, docs, receipts, explicit_origin(row, doc),
+                )
+                if current is not None:
+                    qualifications[measure] = current.model_dump(mode="json")
+                    continue
             evidence = (
                 matching[0]
                 if len(matching) == 1
