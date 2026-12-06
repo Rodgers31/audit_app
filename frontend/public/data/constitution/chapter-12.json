@@ -9,8 +9,9 @@
       "paragraphs": [
         "The following principles shall guide all aspects of public finance in the Republic— (a) there shall be openness and accountability, including public participation in financial matters; (b) the public finance system shall promote an equitable society, and in particular— (i) the burden of taxation shall be shared fairly; (ii) revenue raised nationally shall be shared equitably among national and county governments; and (iii) expenditure shall promote the equitable development of the country, including by making special provision for marginalised groups and areas; (c) the burdens and benefits of the use of resources and public borrowing shall be shared equitably between present and future generations; (d) public money shall be used in a prudent and responsible way; and (e) financial management shall be responsible, and fiscal reporting shall be clear."
       ],
-      "summary": "Public money must be managed openly, fairly, prudently and with accountability to both current and future generations.",
-      "explanation": "This is the backbone of every AuditGava chart. When a county spends less than 40% of its development budget or piles up pending bills, it is Article 201 that is being broken.",
+      "summary": "Public finances must be open and accountable, with public participation. The tax burden must be shared fairly, and nationally raised revenue must be shared fairly between the two levels of government. Public spending must support equitable development, including provision for marginalised groups and areas. The benefits and costs of using resources and borrowing must be shared across generations, and financial management and reporting must be responsible and clear.",
+      "summarySourcePage": 120,
+      "explanation": "Use these principles to ask how authorities justify budget choices and report public spending.",
       "tags": [
         "accountability",
         "openness",
@@ -25,7 +26,8 @@
         "(1) Revenue raised nationally shall be shared equitably among the national and county governments.",
         "(2) County governments may be given additional allocations from the national government’s share of the revenue, either conditionally or unconditionally."
       ],
-      "summary": "Taxes collected at national level must be shared fairly between Nairobi and the 47 counties.",
+      "summary": "Revenue raised nationally must be shared fairly between the national and county governments. Counties can receive extra allocations from the national government's share, with or without conditions.",
+      "summarySourcePage": 121,
       "explanation": "The 'equitable share' you see in every county dashboard comes from this article.",
       "tags": [
         "devolution",
@@ -41,7 +43,8 @@
         "(2) For every financial year, the equitable share of the revenue raised nationally that is allocated to county governments shall be not less than fifteen per cent of all revenue collected by the national government.",
         "(3) The amount referred to in clause (2) shall be calculated on the basis of the most recent audited accounts of revenue received, as approved by the National Assembly."
       ],
-      "summary": "County allocations must consider national interest, public debt, need, fairness and economic realities — and must not fall below 15% of national revenue.",
+      "summary": "Revenue sharing must account for the national interest, public debt, and the needs of both levels of government, the cost of counties’ assigned functions, and counties’ fiscal capacity and efficiency. It must also consider differences between and within counties, support for disadvantaged areas and groups, and how to strengthen counties’ own revenue and keep funding predictable while responding to emergencies. The same criteria apply to national laws concerning county government under Chapter Twelve. The counties’ collective equitable share must be at least 15% of all revenue collected by the national government in a financial year, calculated from the most recent audited revenue accounts approved by the National Assembly.",
+      "summarySourcePage": 121,
       "tags": [
         "equitable-share",
         "devolution",
@@ -62,7 +65,8 @@
         "(8) Legislation under clause (7) shall be supported by more than half of all the members of the National Assembly, and more than half of all the county delegations in the Senate.",
         "(9) Money shall not be withdrawn from the Equalisation Fund unless the Controller of Budget has approved the withdrawal."
       ],
-      "summary": "0.5% of national revenue is set aside each year to bring basic services in marginalised areas up to the national average.",
+      "summary": "The Equalisation Fund receives 0.5% of national government revenue annually, based on the latest audited revenue accounts approved by the National Assembly. The national government uses it only for basic services in marginalised areas to bring them, as far as possible, up to the standard generally available elsewhere in Kenya. It may do this directly or through conditional grants to counties in which marginalised communities exist. Spending requires an appropriation, after the Commission on Revenue Allocation is consulted and Parliament considers its recommendations, and the Controller of Budget must approve withdrawals. Unspent money stays in the fund. Article 204 is set to lapse 20 years after the Constitution took effect unless more than half of all National Assembly members and more than half of all county delegations in the Senate support a law extending it for a fixed period.",
+      "summarySourcePage": 122,
       "tags": [
         "marginalised",
         "equalisation"
@@ -74,7 +78,9 @@
       "paragraphs": [
         "(1) When a Bill that includes provisions dealing with the sharing of revenue, or any financial matter concerning county governments is published, the Commission on Revenue Allocation shall consider those provisions and may make recommendations to the National Assembly and the Senate.",
         "(2) Any recommendations made by the Commission shall be tabled in Parliament, and each House shall consider the recommendations before voting on the Bill."
-      ]
+      ],
+      "summary": "When a bill on revenue sharing or county finances is published, the Commission on Revenue Allocation must consider the relevant provisions and may recommend changes to both Houses. If it makes recommendations, they must be tabled in Parliament and each House must consider them before it votes on the bill.",
+      "summarySourcePage": 123
     },
     {
       "number": 206,
@@ -85,7 +91,8 @@
         "(3) Money shall not be withdrawn from any national public fund other than the Consolidated Fund, unless the withdrawal of the money has been authorised by an Act of Parliament.",
         "(4) Money shall not be withdrawn from the Consolidated Fund unless the Controller of Budget has approved the withdrawal."
       ],
-      "summary": "Most money raised or received for the national government goes into the Consolidated Fund. An Act of Parliament can direct some receipts to a separate public fund or let a state body keep them to cover its expenses. Withdrawals require the Controller of Budget’s approval and legal authority through an appropriation, Articles 222 or 223, or a charge authorised by the Constitution or an Act of Parliament.",
+      "summary": "Money raised or received for the national government goes into the Consolidated Fund. An Act of Parliament can reasonably direct receipts into a separate public fund for a specific purpose or let a State organ keep receipts to cover its expenses. Withdrawals from the Consolidated Fund need the Controller of Budget's approval and either an appropriation by an Act of Parliament, authority under Article 222 or 223, or a charge approved by the Constitution or an Act of Parliament. Withdrawals from other national public funds need authority under an Act of Parliament.",
+      "summarySourcePage": 123,
       "tags": [
         "consolidated-fund",
         "parliament",
@@ -100,7 +107,9 @@
         "(2) Money may be withdrawn from the Revenue Fund of a county government only— (a) as a charge against the Revenue Fund that is provided for by an Act of Parliament or by legislation of the county; or (b) as authorised by an appropriation by legislation of the county.",
         "(3) Money shall not be withdrawn from a Revenue Fund unless the Controller of Budget has approved the withdrawal.",
         "(4) An Act of Parliament may— (a) make further provision for the withdrawal of funds from a county Revenue Fund; and (b) provide for the establishment of other funds by counties and the management of those funds."
-      ]
+      ],
+      "summary": "Each county has a Revenue Fund for money raised or received for it, except money reasonably excluded by an Act of Parliament. Withdrawals require approval from the Controller of Budget. They also need either a charge authorised by national or county law or spending authority under a county appropriation law. Parliament can set further withdrawal rules and provide for other county funds and their management.",
+      "summarySourcePage": 124
     },
     {
       "number": 208,
@@ -108,7 +117,9 @@
       "paragraphs": [
         "(1) There is established a Contingencies Fund, the operation of which shall be in accordance with an Act of Parliament.",
         "(2) An Act of Parliament shall provide for advances from the Contingencies Fund if the Cabinet Secretary responsible for finance is satisfied that there is an urgent and unforeseen need for expenditure for which there is no other authority."
-      ]
+      ],
+      "summary": "Parliament sets the rules for the Contingencies Fund. The law must allow advances when the Cabinet Secretary responsible for finance is satisfied that an urgent, unforeseen expense has no other spending authority.",
+      "summarySourcePage": 124
     },
     {
       "number": 209,
@@ -120,7 +131,7 @@
         "(4) The national and county governments may impose charges for the services they provide.",
         "(5) The taxation and other revenue-raising powers of a county shall not be exercised in a way that prejudices national economic policies, economic activities across county boundaries or the national mobility of goods, services, capital or labour."
       ],
-      "summary": "Only the national government can impose income tax, VAT, customs and other import or export duties, and excise tax. Counties can charge property rates, entertainment taxes and other taxes Parliament authorises. Parliament can authorise other national taxes or duties, except property rates and entertainment taxes. Both levels of government can charge for services. County revenue measures must respect national economic policy, cross-county activity and the movement of goods, services, capital and labour.",
+      "summary": "Only the national government can impose income tax, VAT, customs and other import or export duties, and excise tax. Counties can charge property rates, entertainment taxes and other taxes Parliament authorises. Parliament can authorise other national taxes or duties, except property rates and entertainment taxes. Both levels of government can charge for the services they provide. County revenue measures must respect national economic policy, cross-county activity and the movement of goods, services, capital and labour.",
       "summarySourcePage": 124
     },
     {
@@ -131,7 +142,8 @@
         "(2) If legislation permits the waiver of any tax or licensing fee— (a) a public record of each waiver shall be maintained together with the reason for the waiver; and (b) each waiver, and the reason for it, shall be reported to the Auditor-General.",
         "(3) No law may exclude or authorise the exclusion of a State officer from payment of tax by reason of— (a) the office held by that State officer; or (b) the nature of the work of the State officer."
       ],
-      "summary": "Taxes can only be imposed or waived by law, every waiver is public, and no state officer is exempt from paying tax.",
+      "summary": "A tax or licence fee can be imposed, waived or changed only under legislation. Where a waiver is allowed, the waiver and its reason must be made part of the public record and reported to the Auditor-General. A law cannot exempt a State officer from tax because of their office or what their job involves.",
+      "summarySourcePage": 125,
       "tags": [
         "tax",
         "accountability"
@@ -143,14 +155,18 @@
       "paragraphs": [
         "(1) Parliament may, by legislation— (a) prescribe the terms on which the national government may borrow; and (b) impose reporting requirements.",
         "(2) Within seven days after either House of Parliament so requests by resolution, the Cabinet Secretary responsible for finance shall present to the relevant committee, information concerning any particular loan or guarantee, including all information necessary to show— (a) the extent of the total indebtedness by way of principal and accumulated interest; (b) the use made or to be made of the proceeds of the loan; (c) the provision made for servicing or repayment of the loan; and (d) the progress made in the repayment of the loan."
-      ]
+      ],
+      "summary": "Parliament can set conditions for national government borrowing and require reporting through legislation. If either House passes a resolution requesting information on a loan or guarantee, the Cabinet Secretary responsible for finance must report to the relevant committee within seven days. The information must cover principal and accumulated interest, how the money is used, arrangements for servicing or repayment, and repayment progress.",
+      "summarySourcePage": 125
     },
     {
       "number": 212,
       "title": "Borrowing by counties",
       "paragraphs": [
         "A county government may borrow only— (a) if the national government guarantees the loan; and (b) with the approval of the county government’s assembly."
-      ]
+      ],
+      "summary": "A county government can borrow only with both a national government guarantee and approval from its own county assembly.",
+      "summarySourcePage": 126
     },
     {
       "number": 213,
@@ -158,7 +174,9 @@
       "paragraphs": [
         "(1) An Act of Parliament shall prescribe terms and conditions under which the national government may guarantee loans.",
         "(2) Within two months after the end of each financial year, the national government shall publish a report on the guarantees that it gave during that year."
-      ]
+      ],
+      "summary": "An Act of Parliament must set the terms on which the national government can guarantee loans. Within two months of the end of each financial year, the government must publish a report on the guarantees it gave that year.",
+      "summarySourcePage": 126
     },
     {
       "number": 214,
@@ -167,7 +185,8 @@
         "(1) The public debt is a charge on the Consolidated Fund, but an Act of Parliament may provide for charging all or part of the public debt to other public funds.",
         "(2) For the purposes of this Article, “the public debt” means all financial obligations attendant to loans raised or guaranteed and securities issued or guaranteed by the national government."
       ],
-      "summary": "Kenya's national debt is paid out of the Consolidated Fund unless Parliament provides otherwise.",
+      "summary": "Public debt is charged to the Consolidated Fund. Parliament can pass a law charging all or part of it to another public fund. For this article, public debt means the financial obligations tied to loans and securities the national government raises, issues or guarantees.",
+      "summarySourcePage": 126,
       "tags": [
         "debt",
         "consolidated-fund"
@@ -181,7 +200,9 @@
         "(2) The Commission shall consist of the following persons appointed by the President— (a) a chairperson, who shall be nominated by the President and approved by the National Assembly; (b) two persons nominated by the political parties represented in the National Assembly according to their proportion of members in the Assembly; (c) five persons nominated by the political parties represented in the Senate according to their proportion of members in the Senate; and (d) the Principal Secretary in the Ministry responsible for finance.",
         "(3) The persons nominated under clause (2) shall not be members of Parliament.",
         "(4) To be qualified to be a member of the Commission under clause (2)(a), (b) or (c), a person shall have extensive professional experience in financial and economic matters."
-      ]
+      ],
+      "summary": "This article establishes the Commission on Revenue Allocation. The President appoints the chair after National Assembly approval, two nominees from parties in the National Assembly, five nominees from parties in the Senate, and the Principal Secretary responsible for finance. Each House's party nominations reflect the parties' representation in that House. Nominees cannot be members of Parliament. The chair and the seven party nominees need extensive financial and economic experience.",
+      "summarySourcePage": 126
     },
     {
       "number": 216,
@@ -192,7 +213,9 @@
         "(3) In formulating recommendations, the Commission shall seek— (a) to promote and give effect to the criteria set out in Article 203(1); (b) when appropriate, to define and enhance the revenue sources of the national and county governments; and (c) to encourage fiscal responsibility.",
         "(4) The Commission shall determine, publish and regularly review a policy in which it sets out the criteria by which to identify the marginalised areas for purposes of Article 204(2).",
         "(5) The Commission shall submit its recommendations to the Senate, the National Assembly, the national executive, county assemblies and county executives."
-      ]
+      ],
+      "summary": "The Commission on Revenue Allocation recommends how nationally raised revenue should be shared between the national and county governments and among counties. It also makes recommendations on county financing and financial management where the Constitution or national law requires it. Its advice must aim to give effect to Article 203's criteria and encourage responsible finances. Where appropriate it should identify and strengthen government revenue sources. It sets, publishes and regularly reviews the criteria for identifying marginalised areas for the Equalisation Fund, and sends its recommendations to both Houses and the national executive, county assemblies and county executives.",
+      "summarySourcePage": 127
     },
     {
       "number": 217,
@@ -208,7 +231,7 @@
         "(8) Despite clause (1), the Senate may, by resolution supported by at least two-thirds of its members, amend a resolution at any time after it has been approved.",
         "(9) Clauses (2) to (8), with the necessary modifications, apply to a resolution under clause (8)."
       ],
-      "summary": "Every five years, the Senate decides how to divide the counties’ share of national revenue among them. It must consider the constitutional criteria and the Commission on Revenue Allocation’s recommendations, consult governors, county government organisations and the Cabinet Secretary for finance, and invite public submissions. The National Assembly has 60 days to vote after referral. If it takes no vote, the resolution is approved. Amending or rejecting it requires at least two-thirds of its members. The Senate can also start an amendment between five-year reviews with support from at least two-thirds of its members. The approved basis applies until another is approved.",
+      "summary": "Every five years, the Senate decides how to divide the counties’ share of national revenue among them. It must consider the constitutional criteria and the Commission on Revenue Allocation’s recommendations, consult governors, county government organisations and the Cabinet Secretary for finance, and invite public submissions. The Senate Speaker must send the resolution to the National Assembly Speaker within ten days. The National Assembly then has 60 days to vote. If it takes no vote, the resolution is approved. Amending or rejecting it requires at least two-thirds of its members. If it amends or rejects the resolution, the Senate may adopt a new one or request mediation by a joint committee. The Senate can also start an amendment between five-year reviews with support from at least two-thirds of its members. The approved basis applies until another is approved.",
       "summarySourcePage": 128
     },
     {
@@ -218,7 +241,7 @@
         "(1) At least two months before the end of each financial year, there shall be introduced in Parliament— (a) a Division of Revenue Bill, which shall divide revenue raised by the national government among the national and county levels of government in accordance with this Constitution; and (b) a County Allocation of Revenue Bill, which shall divide among the counties the revenue allocated to the county level of government on the basis determined in accordance with the resolution in force under Article 217.",
         "(2) Each Bill required by clause (1) shall be accompanied by a memorandum setting out— (a) an explanation of revenue allocation as proposed by the Bill; (b) an evaluation of the Bill in relation to the criteria set out in Article 203(1); and (c) a summary of any significant deviation from the Commission on Revenue Allocation’s recommendations, with an explanation for each such deviation."
       ],
-      "summary": "At least two months before the financial year ends, two bills must be introduced in Parliament. The Division of Revenue Bill shares nationally raised revenue between the national and county governments. The County Allocation of Revenue Bill divides the counties’ share using the basis in force under Article 217. Each bill must explain its allocations, assess them against Article 203(1), and explain any significant departure from the Commission on Revenue Allocation’s recommendations.",
+      "summary": "At least two months before the financial year ends, two bills must be introduced in Parliament. The Division of Revenue Bill shares nationally raised revenue between the national and county governments. The County Allocation of Revenue Bill divides the counties’ share using the basis in force under Article 217. A memorandum must accompany each bill. It explains the proposed allocations, assesses them against Article 203(1), and explains any significant departure from the Commission on Revenue Allocation’s recommendations.",
       "summarySourcePage": 129
     },
     {
@@ -237,8 +260,9 @@
         "(1) Budgets of the national and county governments shall contain— (a) estimates of revenue and expenditure, differentiating between recurrent and development expenditure; (b) proposals for financing any anticipated deficit for the period to which they apply; and (c) proposals regarding borrowing and other forms of public liability that will increase public debt during the following year.",
         "(2) National legislation shall prescribe— (a) the structure of the development plans and budgets of counties; (b) when the plans and budgets of the counties shall be tabled in the county assemblies; and (c) the form and manner of consultation between the national government and county governments in the process of preparing plans and budgets."
       ],
-      "summary": "Every budget — national or county — must show recurrent vs. development spending, deficits and borrowing, and follow a prescribed structure and timeline.",
-      "explanation": "This is why AuditGava can cleanly split a county's spending into recurrent vs. development and track borrowing year over year.",
+      "summary": "National and county budgets must estimate revenue and spending, separate recurrent from development spending, and explain how any expected deficit will be financed. They must also show plans for borrowing and other liabilities that will increase public debt in the following year. National law sets the form and timing of county plans and budgets and how the two levels of government consult when preparing them.",
+      "summarySourcePage": 130,
+      "explanation": "When reading a budget, look for the proposed funding of any shortfall alongside the spending estimates.",
       "tags": [
         "budget",
         "recurrent",
@@ -256,7 +280,9 @@
         "(5) In discussing and reviewing the estimates, the committee shall seek representations from the public and the recommendations shall be taken into account when the committee makes its recommendations to the National Assembly.",
         "(6) When the estimates of national government expenditure, and the estimates of expenditure for the Judiciary and Parliament have been approved by the National Assembly, they shall be included in an Appropriation Bill, which shall be introduced into the National Assembly to authorise the withdrawal from the Consolidated Fund of the money needed for the expenditure, and for the appropriation of that money for the purposes mentioned in the Bill.",
         "(7) The Appropriation Bill mentioned in clause (6) shall not include expenditures that are charged on the Consolidated Fund by this Constitution or an Act of Parliament."
-      ]
+      ],
+      "summary": "The Cabinet Secretary responsible for finance must submit the next financial year's national revenue and spending estimates to the National Assembly at least two months before the current financial year ends. The estimates include the Equalisation Fund, and the Assembly considers them alongside separate estimates from Parliament and the Judiciary. An Assembly committee reviews the estimates and seeks and considers public input before making recommendations. Approved spending estimates go into an Appropriation Bill to authorise withdrawals from the Consolidated Fund and specify their purposes, except spending already charged to the Consolidated Fund by the Constitution or an Act of Parliament.",
+      "summarySourcePage": 130
     },
     {
       "number": 222,
@@ -264,7 +290,9 @@
       "paragraphs": [
         "(1) If the Appropriation Act for a financial year has not been assented to, or is not likely to be assented to, by the beginning of that financial year, the National Assembly may authorise the withdrawal of money from the Consolidated Fund.",
         "(2) Money withdrawn under clause (1) shall— (a) be for the purpose of meeting expenditure necessary to carry on the services of the national government during that year until such time as the Appropriation Act is assented to; (b) not exceed in total one-half of the amount included in the estimates of expenditure for that year that have been tabled in the National Assembly; and (c) be included, under separate votes for the several services in respect of which they were withdrawn, in the Appropriation Act."
-      ]
+      ],
+      "summary": "If the Appropriation Act has not received assent by the start of the financial year, or is unlikely to do so, the National Assembly can authorise temporary withdrawals from the Consolidated Fund to keep national services running. The amount cannot exceed half the expenditure estimates tabled for that year. The withdrawals must later be listed under separate votes for those services in the Appropriation Act.",
+      "summarySourcePage": 131
     },
     {
       "number": 223,
@@ -275,14 +303,18 @@
         "(3) If Parliament is not sitting during the time contemplated in clause (2), or is sitting but adjourns before the approval has been sought, the approval shall be sought within two weeks after it next sits.",
         "(4) When the National Assembly has approved spending under clause (2), an appropriation Bill shall be introduced for the appropriation of the money spent.",
         "(5) In any particular financial year, the national government may not spend under this Article more than ten per cent of the sum appropriated by Parliament for that financial year unless, in special circumstances, Parliament has approved a higher percentage."
-      ]
+      ],
+      "summary": "The national government can use supplementary spending when an existing appropriation is insufficient, a need arises with no appropriation, or money has been withdrawn from the Contingencies Fund. It must normally seek parliamentary approval within two months of the first withdrawal. If Parliament is not sitting or adjourns before approval is sought, it has two weeks after Parliament next sits to seek approval. Once the National Assembly approves the spending, an Appropriation Bill must be introduced. This spending cannot exceed 10% of the year's appropriated amount unless Parliament approves a higher percentage in special circumstances.",
+      "summarySourcePage": 131
     },
     {
       "number": 224,
       "title": "County appropriation Bills",
       "paragraphs": [
         "On the basis of the Division of Revenue Bill passed by Parliament under Article 218, each county government shall prepare and adopt its own annual budget and appropriation Bill in the form, and according to the procedure, prescribed in an Act of Parliament."
-      ]
+      ],
+      "summary": "Each county government must prepare and adopt its annual budget and Appropriation Bill based on the Division of Revenue Bill passed by Parliament under Article 218. An Act of Parliament sets the form and procedure the county must follow.",
+      "summarySourcePage": 132
     },
     {
       "number": 225,
@@ -296,7 +328,8 @@
         "(6) Parliament may renew a decision to stop the transfer of funds but for no more than sixty days at a time.",
         "(7) Parliament may not approve or renew a decision to stop the transfer of funds unless— (a) the Controller of Budget has presented a report on the matter to Parliament; and (b) the public entity has been given an opportunity to answer the allegations against it, and to state its case, before the relevant parliamentary committee."
       ],
-      "summary": "A law backs up how public money must be managed, and the National Treasury can suspend up to half of a county's transfers if it is in material breach — but only for sixty days at a time.",
+      "summary": "Parliament must provide by law for the National Treasury and for controls and transparency over government spending. The law can let the Cabinet Secretary responsible for finance stop transfers to a public entity for a serious material breach or persistent material breaches. For a county, the decision can stop at most half the funds due. It lasts at most 60 days and lapses retrospectively unless both Houses approve it within 30 days. Parliament can renew it for up to 60 days at a time. Before Parliament approves or renews it, the Controller of Budget must report and the affected entity must be given a chance to answer the allegations and state its case before the relevant parliamentary committee.",
+      "summarySourcePage": 132,
       "tags": [
         "financial-control",
         "sanctions"
@@ -312,7 +345,8 @@
         "(4) The accounts of the office of the Auditor-General shall be audited and reported on by a professionally qualified accountant appointed by the National Assembly.",
         "(5) If the holder of a public office, including a political office, directs or approves the use of public funds contrary to law or instructions, the person is liable for any loss arising from that use and shall make good the loss, whether the person remains the holder of the office or not."
       ],
-      "summary": "Every public entity must keep audited accounts, and the Auditor-General is the ultimate auditor for all of them.",
+      "summary": "Parliament must provide for public financial records, audits and an accounting officer for each public entity. National accounting officers answer to the National Assembly and county officers to the county assembly. The Auditor-General audits governments and State organs, while a qualified accountant appointed by the National Assembly audits the Auditor-General's office. A public office holder who directs or approves the use of public funds against the law or instructions must repay any resulting loss, even after leaving office.",
+      "summarySourcePage": 133,
       "tags": [
         "auditor-general",
         "accounting-officer",
@@ -326,7 +360,8 @@
         "(1) When a State organ or any other public entity contracts for goods or services, it shall do so in accordance with a system that is fair, equitable, transparent, competitive and cost-effective.",
         "(2) An Act of Parliament shall prescribe a framework within which policies relating to procurement and asset disposal shall be implemented and may provide for all or any of the following— (a) categories of preference in the allocation of contracts; (b) the protection or advancement of persons, categories of persons or groups previously disadvantaged by unfair competition or discrimination; (c) sanctions against contractors that have not performed according to professionally regulated procedures, contractual agreements or legislation; and (d) sanctions against persons who have defaulted on their tax obligations, or have been guilty of corrupt practices or serious violations of fair employment laws and practices."
       ],
-      "summary": "All public procurement must be fair, equitable, transparent, competitive and cost-effective — and contractors who break the rules can be sanctioned.",
+      "summary": "When a public entity contracts for goods or services, it must use a fair, equitable, transparent, competitive and cost-effective system. Parliament must set a framework for procurement and asset disposal. The law can allow contracting preferences and measures to advance disadvantaged groups, as well as sanctions for non-performance and for specified misconduct.",
+      "summarySourcePage": 134,
       "tags": [
         "procurement",
         "transparency"
@@ -343,8 +378,9 @@
         "(5) The Controller shall not approve any withdrawal from a public fund unless satisfied that the withdrawal is authorised by law.",
         "(6) Every four months, the Controller shall submit to each House of Parliament a report on the implementation of the budgets of the national and county governments."
       ],
-      "summary": "The Controller of Budget is the gatekeeper — no shilling leaves a public fund without their approval, and they report to Parliament every four months.",
-      "explanation": "The quarterly 'County Budget Implementation Review Reports' that AuditGava uses as primary sources are published under this article.",
+      "summary": "The Controller of Budget oversees national and county budgets by approving withdrawals under Articles 204, 206 and 207, and can approve only withdrawals authorised by law. The Controller reports to each House of Parliament every four months. The President nominates and appoints the Controller with National Assembly approval. The Controller must have extensive public finance knowledge or at least ten years’ experience auditing public financial management. The eight-year term cannot be renewed and is subject to Article 251 on removal.",
+      "summarySourcePage": 134,
+      "explanation": "The Controller’s budget implementation reports show how budgets were carried out.",
       "tags": [
         "controller-of-budget",
         "budget-implementation"
@@ -363,8 +399,9 @@
         "(7) Audit reports shall be submitted to Parliament or the relevant county assembly.",
         "(8) Within three months after receiving an audit report, Parliament or the county assembly shall debate and consider the report and take appropriate action."
       ],
-      "summary": "The Auditor-General audits every shilling of public money within six months of year end, and Parliament or the county assembly must act on each report within three months.",
-      "explanation": "This is the single article that makes AuditGava possible. The entire \"Audit Findings\" tab, the flagged amounts, and the accountability grade exist because Article 229 guarantees every county is audited and those reports are public.",
+      "summary": "Within six months of each financial year ending, the Auditor-General audits and reports on the accounts listed in this article, including national and county governments, the public debt, courts, legislatures and publicly funded political parties. The Auditor-General may also audit any entity funded from public money. The report must say whether public money was used lawfully and effectively. Parliament or the relevant county assembly receives the report and must debate it and take appropriate action within three months of receiving it.",
+      "summarySourcePage": 135,
+      "explanation": "The audit report and the legislature’s response are separate stages of public oversight.",
       "tags": [
         "auditor-general",
         "audit",
@@ -382,7 +419,8 @@
         "(4) The powers and functions of the Salaries and Remuneration Commission shall be to— (a) set and regularly review the remuneration and benefits of all State officers; and (b) advise the national and county governments on the remuneration and benefits of all other public officers.",
         "(5) In performing its functions, the Commission shall take the following principles into account— (a) the need to ensure that the total public compensation bill is fiscally sustainable; (b) the need to ensure that the public services are able to attract and retain the skills required to execute their functions; (c) the need to recognise productivity and performance; and (d) transparency and fairness."
       ],
-      "summary": "An independent commission sets and reviews the pay of every state officer and keeps the public wage bill sustainable.",
+      "summary": "The Salaries and Remuneration Commission sets and regularly reviews State officers' pay and benefits. It advises the national and county governments on the pay and benefits of other public officers. In doing this, it must consider whether the public wage bill is affordable, whether the public service can attract and retain the skills it needs, and whether pay recognises productivity and promotes transparency and fairness.",
+      "summarySourcePage": 136,
       "tags": [
         "wage-bill",
         "src"
@@ -397,7 +435,9 @@
         "(3) The Central Bank of Kenya shall not be under the direction or control of any person or authority in the exercise of its powers or in the performance of its functions.",
         "(4) Notes and coins issued by the Central Bank of Kenya may bear images that depict or symbolise Kenya or an aspect of Kenya but shall not bear the portrait of any individual.",
         "(5) An Act of Parliament shall provide for the composition, powers, functions and operations of the Central Bank of Kenya."
-      ]
+      ],
+      "summary": "The Central Bank of Kenya makes monetary policy, promotes stable prices, issues currency and carries out other functions set by Parliament. It exercises its powers independently. Banknotes and coins may show images of Kenya or what it represents, and may not show a portrait of an individual. An Act of Parliament sets the bank's structure and operations.",
+      "summarySourcePage": 137
     }
   ]
 }

@@ -10,7 +10,9 @@
         "(1) This Chapter applies to the commissions specified in clause (2) and the independent offices specified in clause (3), except to the extent that this Constitution provides otherwise.",
         "(2) The commissions are— (a) the Kenya National Human Rights and Equality Commission; (b) the National Land Commission; (c) the Independent Electoral and Boundaries Commission; (d) the Parliamentary Service Commission; (e) the Judicial Service Commission; (f) the Commission on Revenue Allocation; (g) the Public Service Commission; (h) the Salaries and Remuneration Commission; (i) the Teachers Service Commission; and (j) the National Police Service Commission.",
         "(3) The independent offices are— (a) the Auditor-General; and (b) the Controller of Budget."
-      ]
+      ],
+      "summary": "This chapter sets general rules for the ten listed commissions and the two listed independent offices, subject to other provisions of the Constitution. The independent offices are the Auditor-General and the Controller of Budget. The full list of commissions is in clause (2).",
+      "summarySourcePage": 148
     },
     {
       "number": 249,
@@ -19,7 +21,9 @@
         "(1) The objects of the commissions and the independent offices are to— (a) protect the sovereignty of the people; (b) secure the observance by all State organs of democratic values and principles; and (c) promote constitutionalism.",
         "(2) The commissions and the holders of independent offices— (a) are subject only to this Constitution and the law; and (b) are independent and not subject to direction or control by any person or authority.",
         "(3) Parliament shall allocate adequate funds to enable each commission and independent office to perform its functions and the budget of each commission and independent office shall be a separate vote."
-      ]
+      ],
+      "summary": "Commissions and independent offices protect the people's sovereignty, ensure State organs follow democratic values and principles, and promote constitutional government. They are subject to the Constitution and the law and are independent of direction or control by others. Parliament must provide adequate funding, with a separate budget vote for each.",
+      "summarySourcePage": 149
     },
     {
       "number": 250,
@@ -37,7 +41,9 @@
         "(10) The members of a commission shall elect a vice-chairperson from among themselves— (a) at the first sitting of the commission; and (b) whenever it is necessary to fill a vacancy in the office of the vice-chairperson.",
         "(11) The chairperson and vice-chairperson of a commission shall not be of the same gender.",
         "(12) There shall be a Secretary to each commission who shall be— (a) appointed by the commission; and (b) the chief executive officer of the commission."
-      ]
+      ],
+      "summary": "These commissions have three to nine members. Commission members and chairs, and holders of independent offices, are recommended under national law, approved by the National Assembly and appointed by the President. Appointments must consider national values and Kenya's regional and ethnic diversity across the commissions and offices as a whole. For members and officeholders who do not serve by virtue of another office, the chapter's default is a single six-year term with no reappointment. Specific constitutional rules can set different terms. People who serve full-time and do not hold their role by virtue of another office cannot hold another office or employment for profit. Pay and benefits are charged to the Consolidated Fund and cannot be changed to the holder's disadvantage. Commissioners and independent officeholders are protected from liability for work done in good faith. Commission members elect a vice chair of a different gender from the chair.",
+      "summarySourcePage": 150
     },
     {
       "number": 251,
@@ -50,7 +56,9 @@
         "(5) The tribunal shall consist of— (a) a person who holds or has held office as a judge of a superior court, who shall be the chairperson; (b) at least two persons who are qualified to be appointed as High Court judges; and (c) one other member who is qualified to assess the facts in respect of the particular ground for removal.",
         "(6) The tribunal shall investigate the matter expeditiously, report on the facts and make a binding recommendation to the President, who shall act in accordance with the recommendation within thirty days.",
         "(7) A person suspended under this Article is entitled to continue to receive one-half of the remuneration and benefits of the office while suspended."
-      ]
+      ],
+      "summary": "A commissioner who does not serve by virtue of another office, or a holder of an independent office, can be removed only for serious violation of the Constitution or law, gross misconduct, physical or mental incapacity to do the job, incompetence or bankruptcy. A petition starts in the National Assembly. If the Assembly finds it discloses a ground, it sends it to the President, who can suspend the person and must appoint a tribunal. The tribunal investigates and makes a binding recommendation which the President must follow within 30 days of the recommendation. A suspended person receives half pay and benefits.",
+      "summarySourcePage": 151
     },
     {
       "number": 252,
@@ -59,14 +67,18 @@
         "(1) Each commission, and each holder of an independent office— (a) may conduct investigations on its own initiative or on a complaint made by a member of the public; (b) has the powers necessary for conciliation, mediation and negotiation; (c) shall recruit its own staff; and (d) may perform any functions and exercise any powers prescribed by legislation, in addition to the functions and powers conferred by this Constitution.",
         "(2) A complaint to a commission or the holder of an independent office may be made by any person entitled to institute court proceedings under Article 22(1) and (2).",
         "(3) The following commissions and independent offices have the power to issue a summons to a witness to assist for the purposes of its investigations— (a) the Kenya National Human Rights and Equality Commission; (b) the Judicial Service Commission; (c) the National Land Commission; and (d) the Auditor-General."
-      ]
+      ],
+      "summary": "Commissions and holders of independent offices can investigate on their own initiative or in response to a public complaint. They can use conciliation, mediation and negotiation and exercise other powers granted by law. They must recruit their own staff. Those entitled to bring a case under Article 22(1) and (2) can complain. The Kenya National Human Rights and Equality Commission, Judicial Service Commission, National Land Commission and Auditor-General can summon witnesses to assist their investigations.",
+      "summarySourcePage": 152
     },
     {
       "number": 253,
       "title": "Incorporation of commissions and independent offices",
       "paragraphs": [
         "Each commission and each independent office— (a) is a body corporate with perpetual succession and a seal; and (b) is capable of suing and being sued in its corporate name."
-      ]
+      ],
+      "summary": "Each commission and independent office is a separate legal body with its own seal and continues when its membership or officeholder changes. It can sue or be sued in its own name.",
+      "summarySourcePage": 153
     },
     {
       "number": 254,
@@ -75,7 +87,9 @@
         "(1) As soon as practicable after the end of each financial year, each commission, and each holder of an independent office, shall submit a report to the President and to Parliament.",
         "(2) At any time, the President, the National Assembly or the Senate may require a commission or holder of an independent office to submit a report on a particular issue.",
         "(3) Every report required from a commission or holder of an independent office under this Article shall be published and publicised."
-      ]
+      ],
+      "summary": "Each commission and holder of an independent office must report to the President and Parliament as soon as practicable after the financial year ends. The President, the National Assembly or the Senate can require a report on a specific issue at any time. Every required report must be published and publicised.",
+      "summarySourcePage": 153
     }
   ]
 }
