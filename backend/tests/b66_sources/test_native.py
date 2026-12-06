@@ -93,6 +93,70 @@ def test_nochange_replay_and_new_candidate_preserve_accepted_records(opendata_pg
     assert query(engine,'SELECT id,extracted_json,created_at FROM extractions') == extraction
 
 
+def test_job_detail_keeps_knbs_last_accepted_during_failure_and_recovery(opendata_pg, tmp_path):
+    from routers import admin
+
+    client, _, engine, url = opendata_pg
+    client.app.include_router(admin.router)
+    checks = [
+        ('failure', 'FAILED', 'failed', 1, '--no-dry-run'),
+        ('normal', 'COMPLETED', 'accepted', 0, '--no-dry-run'),
+        ('failure', 'FAILED', 'failed', 1, '--no-dry-run'),
+        ('normal', 'COMPLETED', 'accepted', 0, '--no-dry-run'),
+        ('candidate', 'COMPLETED_WITH_ERRORS', 'quarantined', 1, '--no-dry-run'),
+        ('edition', 'COMPLETED', 'preview', 0, '--dry-run'),
+    ]
+    original = None
+    last_checked = None
+    for mode, native_status, display_status, exit_code, intent in checks:
+        with engine.begin() as db:
+            db.execute(text('UPDATE batch11_control SET mode=:mode'), {'mode': mode})
+        with process(tmp_path, url, 'seeding.cli', 'seed', '--domain', 'opendata', intent) as (child, log):
+            assert child.wait(timeout=20) == exit_code, log.read_text()
+        job = query(engine, 'SELECT id,status::text,metadata FROM ingestion_jobs ORDER BY id DESC LIMIT 1')[0]
+        assert job['status'] == native_status
+        path = f"/api/v1/admin/ingestion-jobs/{job['id']}"
+        response = client.get(path, headers=AUTH)
+        assert response.status_code == 200 and response.headers['cache-control'] == 'private, no-store'
+        assert client.get(path).status_code == 401
+        assert client.get(path, headers={'Authorization': 'Bearer regular-user'}).status_code == 403
+        body = response.json()
+        check = body['metadata']['knbs_check']
+        assert set(check) == {'status', 'checked_at', 'last_accepted', 'review_reason'}
+        assert check['status'] == display_status
+        assert check['review_reason'] == ('unreviewed_identity' if mode == 'candidate' else None)
+        assert last_checked is None or last_checked < check['checked_at']
+        last_checked = check['checked_at']
+        assert 'release_discovery' not in body['metadata'] and 'release_discovery_failure' not in body['metadata']
+        assert 'https://' not in response.text and 'batch11_' not in response.text
+        current = query(engine, 'SELECT id,extracted_json,created_at FROM extractions')
+        if original is None and display_status == 'accepted':
+            assert len(current) == 1
+            original = current
+        assert current == (original or [])
+        assert check['last_accepted'] == (
+            {'report_year': 2026, 'extraction_id': original[0]['id']} if original else None
+        )
+
+    with engine.begin() as db:
+        db.execute(text("""
+            UPDATE ingestion_jobs SET metadata = jsonb_set(metadata,
+                '{release_discovery,last_recorded_edition,report_url}',
+                to_jsonb(CAST('https://www.knbs.or.ke.example.invalid/private?token=INERT' AS text)))
+            WHERE id = :id
+        """), {'id': job['id']})
+    drifted = client.get(path, headers=AUTH)
+    assert drifted.status_code == 200 and drifted.json()['metadata']['knbs_check']['last_accepted'] is None
+    assert 'INERT' not in drifted.text
+    with engine.begin() as db:
+        db.execute(text("""
+            UPDATE ingestion_jobs SET metadata = jsonb_set(metadata, '{release_discovery,checked_at}',
+                to_jsonb(CAST('2026-01-01T00:00:00' AS text)))
+            WHERE id = :id
+        """), {'id': job['id']})
+    assert 'knbs_check' not in client.get(path, headers=AUTH).json()['metadata']
+
+
 def test_direct_handler_without_owner_refuses_before_network(opendata_pg,monkeypatch):
     _,factory,engine,_ = opendata_pg
     from seeding.domains.opendata import discovery

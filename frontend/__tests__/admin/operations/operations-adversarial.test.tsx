@@ -56,6 +56,38 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
+test.each([
+  ['completed', false, 'accepted', null, 'Source extraction accepted'],
+  ['failed', false, 'failed', null, 'Check failed'],
+  ['completed', true, 'preview', null, 'Dry-run preview'],
+  ['completed_with_errors', false, 'quarantined', 'same_url_changed_bytes', 'Edition quarantined for review'],
+])('the authenticated KNBS job detail shows %s and the retained extraction', async (status, dryRun, check, reason, label) => {
+  const failed = status === 'failed' || status === 'completed_with_errors';
+  const row = { ...job, domain: 'opendata', status, dry_run: dryRun,
+    error_count: failed ? 1 : 0, errors: failed ? ['WITHHELD_SECRET'] : [],
+    metadata: { knbs_check: { status: check, checked_at: timestamp, review_reason: reason,
+      last_accepted: { report_year: 2026, extraction_id: 9, private_url: 'PRIVATE_URL' } } },
+  };
+  get.mockResolvedValue({ data: row });
+  await mountDetail('1');
+  const panel = await screen.findByRole('region', { name: 'KNBS Economic Survey check' });
+  expect(within(panel).getByText(label)).toBeInTheDocument();
+  expect(within(panel).getByText('Last checked')).toBeInTheDocument();
+  expect(within(panel).getByText('2026 Economic Survey · extraction #9')).toBeInTheDocument();
+  if (reason) expect(within(panel).getByText('The published file changed at the same URL.')).toBeInTheDocument();
+  expect(screen.queryByText(/PRIVATE_URL|WITHHELD_SECRET/)).not.toBeInTheDocument();
+  expect(parseIngestionJob({ ...row, domain: 'audits' }).knbsCheck).toBeUndefined();
+});
+
+test('malformed KNBS evidence leaves the job available and withholds the evidence panel', async () => {
+  const row = { ...job, domain: 'opendata', status: 'failed', dry_run: false,
+    metadata: { knbs_check: { status: 'failed', checked_at: 'bad-time', review_reason: null, last_accepted: null } } };
+  get.mockResolvedValue({ data: row });
+  await mountDetail('1');
+  expect(await screen.findByRole('heading', { name: 'Data outcome' })).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'KNBS Economic Survey check' })).not.toBeInTheDocument();
+});
+
 test('all numeric guards reject NaN, infinities, booleans, null, strings, negatives and unsafe integers', () => {
   const hostile = [NaN, Infinity, -Infinity, true, false, null, undefined, '', '1', -1, Number.MAX_SAFE_INTEGER + 1];
   for (const value of hostile) {

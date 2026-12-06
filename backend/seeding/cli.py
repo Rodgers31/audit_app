@@ -34,6 +34,26 @@ from . import freshness
 logger = logging.getLogger("seeding")
 
 
+def _knbs_failed_check(session, checked_at):
+    from .domains.opendata import last_recorded_edition
+    from .domains.opendata.discovery import RECEIPT_VERSION
+
+    try:
+        # A failed historical lookup must leave the actual FAILED job writable.
+        with session.begin_nested():
+            recorded = last_recorded_edition(session)
+    except Exception:
+        logger.warning("Unable to read last recorded KNBS edition for failed check")
+        recorded = None
+    return {
+        "version": RECEIPT_VERSION,
+        "status": "check_failed",
+        "checked_at": checked_at.isoformat(),
+        "public_qualification": "not_granted",
+        "last_recorded_edition": recorded,
+    }
+
+
 def _validate_domain_result(result, *, domain, dry_run, started_at):
     """Validate the returned object before it can authorize a terminal write.
 
@@ -64,7 +84,7 @@ def _validate_domain_result(result, *, domain, dry_run, started_at):
     if result.metadata.keys() & {
         "seeding_claim_id", "dispatch_command_id", "dispatch_claim_token",
         "execution_plan", "receipt_retention", "source_mode", "source_detail",
-        "source_fallback_reason", "publisher_edition", "since",
+        "source_fallback_reason", "publisher_edition", "since", "release_discovery_failure",
     }:
         refuse("runner-owned metadata")
 
@@ -448,6 +468,7 @@ def run_seed_command(args: argparse.Namespace, settings: SeedingSettings) -> int
         # except handler, so it must exist even if we fail before computing it.
         global_capped = False
         budget_exhausted = False
+        knbs_check_started = False
         context = DomainRunContext(
             since=since,
             dry_run=dry_run,
@@ -543,6 +564,10 @@ def run_seed_command(args: argparse.Namespace, settings: SeedingSettings) -> int
                             global_capped = True
 
                     with _domain_timeout(domain_budget):
+                        knbs_check_started = (
+                            domain == "opendata" and settings.opendata_ingestion_enabled is True
+                            and settings.knbs_release_discovery_enabled is True
+                        )
                         result = handler(session=session, settings=settings, context=context)
                         discovery_only = _validate_domain_result(
                             result, domain=domain, dry_run=dry_run, started_at=started_at)
@@ -725,8 +750,12 @@ def run_seed_command(args: argparse.Namespace, settings: SeedingSettings) -> int
 
                                     failed_job = error_session.get(IngestionJob, job_id)
                                     if failed_job:
+                                        finished = datetime.now(timezone.utc)
+                                        if knbs_check_started:
+                                            receipt = _knbs_failed_check(error_session, finished)
+                                            failed_job.meta = {**(failed_job.meta or {}), "release_discovery_failure": receipt}
                                         failed_job.status = IngestionStatus.FAILED
-                                        failed_job.finished_at = datetime.now(timezone.utc)
+                                        failed_job.finished_at = finished
                                         failed_job.errors = [str(exc)]
                                         failed_job.meta = {**(failed_job.meta or {}), "execution_plan": execution_plan,
                                                            "receipt_retention": retention_scope.summary()}

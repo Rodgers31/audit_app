@@ -119,6 +119,69 @@ def job_timestamp(value):
     return value.astimezone(timezone.utc)
 
 
+def _knbs_check(job, raw, started, finished):
+    if job.domain != "opendata" or not isinstance(raw, dict) or started is None or finished is None:
+        return None
+    terminal = job.status.value
+    failure = terminal == "failed"
+    receipt = raw.get("release_discovery_failure" if failure else "release_discovery")
+    if (not isinstance(receipt, dict) or receipt.get("version") != "knbs-discovery-v1"
+            or receipt.get("public_qualification") != "not_granted"):
+        return None
+    checked_at = receipt.get("checked_at")
+    if not isinstance(checked_at, str) or len(checked_at) > 40:
+        return None
+    try:
+        checked = datetime.fromisoformat(checked_at)
+        if checked.utcoffset() is None or not started <= checked <= finished:
+            return None
+    except ValueError:
+        return None
+
+    source_status = receipt.get("status")
+    extraction_status = raw.get("extraction_status")
+    reason = None
+    if failure and source_status == "check_failed":
+        status = "failed"
+    elif terminal == "completed_with_errors" and source_status == "quarantined_review_candidate":
+        status = "quarantined"
+        original_reason = receipt.get("reason")
+        if original_reason == "edition_revised_bytes_require_distinct_source_url":
+            reason = "same_url_changed_bytes"
+        elif original_reason == "unreviewed_edition_or_url_or_content_identity":
+            reason = "unreviewed_identity"
+        elif original_reason == "edition_workbook_url_period_drift":
+            reason = "workbook_period"
+        else:
+            reason = "unsupported_contract"
+    elif terminal == "completed" and source_status in ("pinned_contract_eligible", "compatible_contract_eligible"):
+        scope = "pinned" if source_status == "pinned_contract_eligible" else "compatible"
+        if job.dry_run and extraction_status == f"{scope}_preview":
+            status = "preview"
+        elif not job.dry_run and extraction_status in (f"accepted_{scope}_extraction", f"accepted_{scope}_replay"):
+            status = "accepted"
+        else:
+            return None
+    else:
+        return None
+
+    last_accepted = None
+    edition = receipt.get("last_recorded_edition")
+    if isinstance(edition, dict) and edition.get("evidence") == "recorded_source_extraction_only_not_fresh_verification":
+        report_url = edition.get("report_url")
+        extraction_id = edition.get("extraction_id")
+        digest = edition.get("artifact_sha256")
+        report = (re.fullmatch(r"https://www\.knbs\.or\.ke/reports/(20(?:2[6-9]|[3-9][0-9]))-economic-survey/", report_url)
+                  if isinstance(report_url, str) else None)
+        if (report and type(extraction_id) is int and 0 < extraction_id <= 2147483647
+                and isinstance(digest, str) and re.fullmatch(r"[a-f0-9]{64}", digest)):
+            last_accepted = {"report_year": int(report[1]), "extraction_id": extraction_id}
+    if status == "accepted" and last_accepted is None:
+        return None
+    return {"status": status, "checked_at": checked.astimezone(timezone.utc).isoformat(),
+            "last_accepted": last_accepted, "review_reason": reason}
+
+
 def job_projection(job, *, error_count, metadata=None):
     started = job_timestamp(job.started_at)
     finished = job_timestamp(job.finished_at)
@@ -127,11 +190,15 @@ def job_projection(job, *, error_count, metadata=None):
     if job.status.value != "pending" and finished and started:
         elapsed = (finished - started).total_seconds()
         duration = elapsed if elapsed >= 0 else None
+    safe_metadata = safe_job_metadata(metadata)
+    knbs_check = _knbs_check(job, metadata, started, finished)
+    if knbs_check is not None:
+        safe_metadata["knbs_check"] = knbs_check
     return dict(
         id=job.id, domain=job.domain, status=job.status.value, dry_run=job.dry_run,
         started_at=started, finished_at=finished, duration_seconds=duration,
         items_processed=job.items_processed, items_created=job.items_created,
         items_updated=job.items_updated, created_at=created,
         errors=[DIAGNOSTIC_NOTICE] if error_count else [], error_count=error_count,
-        metadata=safe_job_metadata(metadata), diagnostics_redacted=True,
+        metadata=safe_metadata, diagnostics_redacted=True,
     )
