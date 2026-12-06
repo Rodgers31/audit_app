@@ -20,6 +20,7 @@ from ...config import SeedingSettings
 from ...native_report_authority import official_url
 from ...types import DomainRunContext
 from .annual_publication import AnnualArtifacts, NAMES, print_evidence, retained
+from .historical_annual import CONFLICT_PERIOD
 from .kra_discovery import ANNUAL_TOTALS, PUBLISHED_HEADS, RESIDUAL_HEAD
 from .parser import RevenueBySourceRecord
 
@@ -197,7 +198,16 @@ def _apply_updates(
     _set("yoy_growth_pct", record.yoy_growth_pct)
     _set("source_document_id", source_document_id)
     if record.metadata:
-        _set("meta", record.metadata)
+        meta = record.metadata
+        previous = row.meta.get("annual_publication") if isinstance(row.meta, dict) else None
+        # A regular replay of the historical press is independent of the
+        # retained issuer disagreement. Keep its disclosure with the tax head.
+        if (row.fiscal_year == CONFLICT_PERIOD and meta.get("basis") == "published"
+                and "annual_publication" not in meta and isinstance(previous, dict)
+                and previous.get("status") == "disputed" and previous.get("press_extraction_id")
+                and previous.get("report_extraction_id")):
+            meta = {**meta, "annual_publication": previous}
+        _set("meta", meta)
 
     if updated:
         row.updated_at = datetime.now(timezone.utc)

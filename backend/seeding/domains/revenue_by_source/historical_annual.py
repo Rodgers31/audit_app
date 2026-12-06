@@ -20,6 +20,7 @@ PRESS_URL = "https://www.kra.go.ke/news-center/press-release/2122-kra-records-11
 INFOGRAPHIC_URL = "https://www.kra.go.ke/images/publications/ANNUAL-REVENUE-PERFORMANCE-FY-2023-2024.-080724.pdf"
 PRESS_EXTRACTOR = "kra-annual-press-comparison-v1"
 REPORT_EXTRACTOR = "kra-annual-report-comparison-v1"
+CONFLICT_PERIOD = "FY 2024/25"
 _REVIEW = json.loads(Path(__file__).with_name("kra_fy2023_24_infographic.json").read_text())
 _PRESS_NONCES = (
     re.compile(rb'(<input id="token" type="hidden" name=")([a-f0-9]{32})(" value="1" />)'),
@@ -33,7 +34,8 @@ _MEASURES = {
 }
 
 
-def _press_observations(body: bytes) -> list[dict]:
+def _press_observations(body: bytes, review=None) -> list[dict]:
+    review = _REVIEW if review is None else review
     # This archived Joomla page changes exactly two copies of a per-request
     # nonce. Everything else, including the whole article, remains byte-pinned.
     tokens = [[match[2] for match in pattern.finditer(body)] for pattern in _PRESS_NONCES]
@@ -43,19 +45,19 @@ def _press_observations(body: bytes) -> list[dict]:
     for pattern in _PRESS_NONCES:
         edition = pattern.sub(lambda match: match[1] + b"0" * 32 + match[3], edition)
     edition_digest = sha256(edition).hexdigest()
-    if edition_digest != _REVIEW["press_edition_sha256"]:
+    if edition_digest != review["press_edition_sha256"]:
         raise ValueError("KRA press edition has changed")
 
     soup = BeautifulSoup(body, "html.parser")
     articles = soup.select(".blog-content")
     dates = [p.get_text(" ", strip=True) for p in soup.select(".bottom-wrapper p")
              if p.get_text(" ", strip=True).startswith("PRESS RELEASE")]
-    published = date.fromisoformat(_REVIEW["press_publication_date"]).strftime("%d/%m/%Y")
+    published = date.fromisoformat(review["press_publication_date"]).strftime("%d/%m/%Y")
     if len(articles) != 1 or dates != [f"PRESS RELEASE {published}"]:
         raise ValueError("KRA press date and article scope could not be verified")
     paragraphs = [" ".join(p.stripped_strings) for p in articles[0].find_all("p")]
     observations = []
-    for name, source in _REVIEW["cells"].items():
+    for name, source in review["cells"].items():
         matches = [(index, text) for index, text in enumerate(paragraphs, 1)
                    if text.startswith(source["press_prefix"])]
         if len(matches) != 1:
@@ -68,34 +70,35 @@ def _press_observations(body: bytes) -> list[dict]:
             "raw_value": amount[1],
             "raw_unit": f"{amount[2].lower()}_KES",
             "locator": {
-                "edition": _REVIEW["period"], "cell": source["field"], "paragraph": index,
-                "publication_date": _REVIEW["press_publication_date"], "edition_sha256": edition_digest,
+                "edition": review["period"], "cell": source["field"], "paragraph": index,
+                "publication_date": review["press_publication_date"], "edition_sha256": edition_digest,
             },
         }
-        observations.append(_observation(name, cell))
+        observations.append(_observation(review["period"], name, cell))
     return observations
 
 
-def _report_observations(body: bytes) -> list[dict]:
+def _report_observations(body: bytes, review=None) -> list[dict]:
+    review = _REVIEW if review is None else review
     # The one-page infographic has no usable text layer. This transcription
     # applies only to its reviewed exact bytes and physical page/cell boxes.
-    if (len(body) != _REVIEW["infographic_bytes"]
-            or not body.startswith(b"%PDF-") or sha256(body).hexdigest() != _REVIEW["infographic_sha256"]):
-        raise ValueError("KRA FY 2023/24 infographic bytes differ from the reviewed edition")
-    return [_observation(name, {
+    if (len(body) != review["infographic_bytes"]
+            or not body.startswith(b"%PDF-") or sha256(body).hexdigest() != review["infographic_sha256"]):
+        raise ValueError("KRA infographic bytes differ from the reviewed edition")
+    return [_observation(review["period"], name, {
         "raw_value": source["raw_value"], "raw_unit": source["raw_unit"],
-        "locator": {"edition": _REVIEW["period"], "page": 1, "cell": source["field"],
+        "locator": {"edition": review["period"], "page": 1, "cell": source["field"],
                     "box_per_thousand": source["box_per_thousand"]},
-    }) for name, source in _REVIEW["cells"].items()]
+    }) for name, source in review["cells"].items()]
 
 
-def _observation(name, cell):
-    return {"identity": cell_identity(_REVIEW["period"], name), **cell, "transformation": print_transform(cell)}
+def _observation(period, name, cell):
+    return {"identity": cell_identity(period, name), **cell, "transformation": print_transform(cell)}
 
 
 def _body(receipt, url, media):
     if receipt.get("request_url") != url or receipt.get("response_url") != url:
-        raise ValueError("KRA FY 2023/24 requires the exact official locator")
+        raise ValueError("KRA historical comparison requires the exact official locator")
     return retained_body(receipt, "revenue_by_source", media)
 
 
@@ -124,7 +127,7 @@ def _agreed_cells(artifacts):
     return comparisons
 
 
-def previous_receipt(session, source_document_id, current, *, extractor):
+def previous_receipt(session, source_document_id, current, *, extractor, parse_press=_press_observations):
     """Verify and preserve an existing historical source's immutable extraction."""
     rows = session.scalars(select(Extraction).where(
         Extraction.source_document_id == source_document_id, Extraction.extractor == extractor,
@@ -150,7 +153,7 @@ def previous_receipt(session, source_document_id, current, *, extractor):
     # Keep the original full response and public citation across nonce rotations.
     body = current._store.read(prior["storage_key"])
     if (len(body) != prior.get("byte_size") or sha256(body).hexdigest() != prior.get("digest")
-            or _press_observations(body) != current["observations"]):
+            or parse_press(body) != current["observations"]):
         raise ValueError("KRA historical press receipt bytes do not match")
     return row.id, prior["digest"]
 
