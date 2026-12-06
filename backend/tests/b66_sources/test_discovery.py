@@ -370,13 +370,13 @@ def test_genuinely_new_edition_checks_independently_declared_source_contract(mut
 
 
 @pytest.mark.parametrize('edition_mutation', [None, 'units'])
-def test_gcp_opt_in_follows_the_verified_workbook_decision(monkeypatch, edition_mutation):
+@pytest.mark.parametrize('contexts', [('gcp',), ('poverty',), ('gcp', 'poverty')])
+def test_county_contexts_follow_the_verified_workbook_decision(monkeypatch, edition_mutation, contexts):
     from b66_sources.compatible_workbook import compatible_workbook
-    from seeding.domains.opendata import gcp
+    from seeding.domains.opendata import gcp, poverty
 
-    # Both publications belong to one native command. A quarantined workbook
-    # must not cause a partially accepted GCP result for that command.
-    settings = SETTINGS.model_copy(update={'knbs_gcp_context_enabled': True})
+    # A quarantined workbook must never lead to a partially accepted run.
+    settings = SETTINGS.model_copy(update={f'knbs_{context}_context_enabled': True for context in contexts})
     payload = compatible_workbook(PAYLOAD, mutation=edition_mutation)
     report = source.REPORT_URL.replace('2026', '2027')
     workbook = source.URL.replace('/2026/', '/2027/')
@@ -392,6 +392,10 @@ def test_gcp_opt_in_follows_the_verified_workbook_decision(monkeypatch, edition_
         events.append('gcp_acquisition')
         return {'edition': 'fixture'}, {}
 
+    def acquire_poverty(settings):
+        events.append('poverty_acquisition')
+        return {'edition': 'fixture'}
+
     def persist_workbook(session, context, payload, parsed, fetched_at, *, edition):
         assert edition['report_year_label'] == '2027'
         events.append('workbook_persist')
@@ -402,16 +406,29 @@ def test_gcp_opt_in_follows_the_verified_workbook_decision(monkeypatch, edition_
         events.append('gcp_persist')
         return {'created': 1}
 
+    def persist_poverty(session, context, receipt):
+        assert receipt == {'edition': 'fixture'}
+        events.append('poverty_persist')
+        return {'created': 1}
+
     monkeypatch.setattr(gcp, 'acquire', acquire_gcp)
     monkeypatch.setattr(gcp, 'persist', persist_gcp)
+    monkeypatch.setattr(poverty, 'acquire', acquire_poverty)
+    monkeypatch.setattr(poverty, 'persist', persist_poverty)
     monkeypatch.setattr(opendata.writer, 'persist', persist_workbook)
     result = opendata.run(None, settings, DomainRunContext(None, False, job_id=1))
     if edition_mutation:
         assert events == []
         assert result.metadata['extraction_status'] == 'not_accepted'
-        assert 'gcp_context' not in result.metadata
+        assert 'gcp_context' not in result.metadata and 'poverty_context' not in result.metadata
     else:
-        assert events == ['gcp_acquisition', 'workbook_persist', 'gcp_persist']
+        assert events == [
+            *(f'{context}_acquisition' for context in contexts),
+            'workbook_persist',
+            *(f'{context}_persist' for context in contexts),
+        ]
         assert result.metadata['extraction_status'] == 'accepted_compatible_extraction'
-        assert result.metadata['gcp_context']['created'] == 1
-        assert result.items_created == 2
+        assert result.items_created == 1 + len(contexts)
+        for context in ('gcp', 'poverty'):
+            stats = result.metadata.get(f'{context}_context')
+            assert stats == ({'created': 1} if context in contexts else None)
