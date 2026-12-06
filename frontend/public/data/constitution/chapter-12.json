@@ -119,7 +119,9 @@
         "(3) A county may impose— (a) property rates; (b) entertainment taxes; and (c) any other tax that it is authorised to impose by an Act of Parliament.",
         "(4) The national and county governments may impose charges for the services they provide.",
         "(5) The taxation and other revenue-raising powers of a county shall not be exercised in a way that prejudices national economic policies, economic activities across county boundaries or the national mobility of goods, services, capital or labour."
-      ]
+      ],
+      "summary": "Only the national government can impose income tax, VAT, customs and other import or export duties, and excise tax. Counties can charge property rates, entertainment taxes and other taxes Parliament authorises. Parliament can authorise other national taxes or duties, except property rates and entertainment taxes. Both levels of government can charge for services. County revenue measures must respect national economic policy, cross-county activity and the movement of goods, services, capital and labour.",
+      "summarySourcePage": 124
     },
     {
       "number": 210,
@@ -205,7 +207,9 @@
         "(7) A resolution under this Article that is approved under clause (5) shall be binding until a subsequent resolution has been approved.",
         "(8) Despite clause (1), the Senate may, by resolution supported by at least two-thirds of its members, amend a resolution at any time after it has been approved.",
         "(9) Clauses (2) to (8), with the necessary modifications, apply to a resolution under clause (8)."
-      ]
+      ],
+      "summary": "Every five years, the Senate decides how to divide the counties’ share of national revenue among them. It must consider the constitutional criteria and the Commission on Revenue Allocation’s recommendations, consult governors, county government organisations and the Cabinet Secretary for finance, and invite public submissions. The National Assembly has 60 days to vote after referral. If it takes no vote, the resolution is approved. Amending or rejecting it requires at least two-thirds of its members. The Senate can also start an amendment between five-year reviews with support from at least two-thirds of its members. The approved basis applies until another is approved.",
+      "summarySourcePage": 128
     },
     {
       "number": 218,
@@ -213,14 +217,18 @@
       "paragraphs": [
         "(1) At least two months before the end of each financial year, there shall be introduced in Parliament— (a) a Division of Revenue Bill, which shall divide revenue raised by the national government among the national and county levels of government in accordance with this Constitution; and (b) a County Allocation of Revenue Bill, which shall divide among the counties the revenue allocated to the county level of government on the basis determined in accordance with the resolution in force under Article 217.",
         "(2) Each Bill required by clause (1) shall be accompanied by a memorandum setting out— (a) an explanation of revenue allocation as proposed by the Bill; (b) an evaluation of the Bill in relation to the criteria set out in Article 203(1); and (c) a summary of any significant deviation from the Commission on Revenue Allocation’s recommendations, with an explanation for each such deviation."
-      ]
+      ],
+      "summary": "At least two months before the financial year ends, two bills must be introduced in Parliament. The Division of Revenue Bill shares nationally raised revenue between the national and county governments. The County Allocation of Revenue Bill divides the counties’ share using the basis in force under Article 217. Each bill must explain its allocations, assess them against Article 203(1), and explain any significant departure from the Commission on Revenue Allocation’s recommendations.",
+      "summarySourcePage": 129
     },
     {
       "number": 219,
       "title": "Transfer of equitable share",
       "paragraphs": [
         "A county’s share of revenue raised by the national government shall be transferred to the county without undue delay and without deduction, except when the transfer has been stopped under Article 225."
-      ]
+      ],
+      "summary": "A county must receive its share of revenue raised by the national government without undue delay or deductions. Article 225 provides the exception when a transfer has been stopped.",
+      "summarySourcePage": 130
     },
     {
       "number": 220,

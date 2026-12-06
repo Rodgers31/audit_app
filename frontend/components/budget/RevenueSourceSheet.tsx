@@ -4,7 +4,7 @@ import InfoSheet from '@/components/ui/InfoSheet';
 import { evidenceUrl, qualificationMessageKey } from '@/lib/evidence/qualification';
 import { useLang } from '@/lib/i18n/LangProvider';
 import Link from 'next/link';
-import { hasAmount, isTotal, revenuePublisher, sourceLocator, withheldResidual, type RevFy, type RevSource } from './RevenueMix.data';
+import { hasAmount, isTotal, revenuePublisher, sourceLocator, withheldResidual, type AnnualCell, type RevFy, type RevSource } from './RevenueMix.data';
 
 const STATUS_LABELS = {
   'evidence.status.verified': 'foundation.verified',
@@ -19,6 +19,11 @@ function statuses(row: RevSource) {
 }
 
 const recorded = (text: unknown) => typeof text === 'string' && text.trim() ? text.trim() : null;
+
+function annualCellUrl(cell: AnnualCell) {
+  const url = evidenceUrl(cell.url);
+  return url && Number.isInteger(cell.locator.page) ? `${url}#page=${cell.locator.page}` : url;
+}
 
 export default function RevenueSourceSheet({ latest, releases, label, basis, exact }: {
   latest: RevFy;
@@ -103,6 +108,7 @@ export default function RevenueSourceSheet({ latest, releases, label, basis, exa
                 const retrieved = recorded(source?.retrieved_at);
                 const stated = withheldResidual(row) ? null : recorded(source?.stated_amount_billion_kes);
                 const reconciliation = recorded(source?.reconciliation);
+                const annual = row.annual_publication;
                 return (
                   <div data-revenue-observation={row.revenue_type} data-basis={row.basis ?? undefined}
                     key={row.revenue_type} className='space-y-1 border-t border-neutral-border py-2'>
@@ -119,6 +125,22 @@ export default function RevenueSourceSheet({ latest, releases, label, basis, exa
                     {source && <p>{publication ? t('budget.revenue.published_on').replace('{value}', () => publication.slice(0, 10))
                       : t('budget.revenue.publication_unavailable')}</p>}
                     {reconciliation && <p>{reconciliation}</p>}
+                    {annual && (annual.press || annual.status !== 'matched') && <>
+                      {annual.status !== 'matched' && <p>{t(annual.status === 'disputed' ? 'budget.revenue.annual_disputed'
+                        : annual.status === 'unproven_revision' ? 'budget.revenue.annual_revision'
+                          : 'budget.revenue.annual_incomplete')}</p>}
+                      {([['dashboard', annual.dashboard], ['press', annual.press], ['report', annual.report]] as const).map(([kind, cell]) => {
+                        if (!cell) return null;
+                        const href = annualCellUrl(cell);
+                        const message = kind === 'dashboard' ? 'budget.revenue.dashboard_cell'
+                          : kind === 'press' ? 'budget.revenue.press_cell'
+                            : annual.press ? 'budget.revenue.infographic_cell' : 'budget.revenue.report_cell';
+                        const description = t(message).replace('{value}', () => cell.amount_billion_kes)
+                          .replace('{date}', () => cell.locator.publication_date ?? '—');
+                        return href ? <a key={kind} className={sourceLinkClass} href={href}>{description}</a>
+                          : <p key={kind}>{description}</p>;
+                      })}
+                    </>}
                     {Object.entries(row.qualifications ?? {}).map(([measure, qualification]) => {
                       const link = evidenceUrl(qualification?.source_url);
                       return (
