@@ -80,3 +80,44 @@ it('withholds lifetime-gap or incompatible growth and avoids unsupported publish
   ]} />);
   expect(screen.getByRole('button', { name: /^Domestic VAT/ })).toHaveAccessibleDescription(/Year-over-year change unavailable/);
 });
+
+it('retains the accepted year and links both issuer figures for a disputed new edition', () => {
+  const pdf = 'https://www.kra.go.ke/images/publications/annual.pdf';
+  render(<RevenueMix revenueBySource={[
+    { fiscal_year: 'FY 2024/25', sources: [{ ...heads[0], amount: 560 }] },
+    { fiscal_year: 'FY 2025/26', sources: [
+      { revenue_type: 'Total Government Revenue', amount: 900, category: 'total', basis: 'published' },
+      { revenue_type: 'PAYE', amount: null, annual_publication: {
+        status: 'disputed',
+        dashboard: { url: report.url, sha256: 'a'.repeat(64), locator: { cell: 'PAYE' }, amount_billion_kes: '598.807' },
+        report: { url: pdf, sha256: 'b'.repeat(64), locator: { cell: 'PAYE', page: 13 }, amount_billion_kes: '598.803' },
+      } },
+    ] },
+  ]} />);
+  expect(screen.getByRole('button', { name: /PAYE.*KES 560B/ })).toBeVisible();
+  expect(screen.getByText(/KRA figures for FY 2025\/26 are still being checked/)).toBeVisible();
+  revenueDetails();
+  const pending = publishedObservation('PAYE', 'FY 2025/26');
+  expect(pending.getByRole('link', { name: /598\.807 billion/ })).toHaveAttribute('href', report.url);
+  expect(pending.getByRole('link', { name: /598\.803 billion/ })).toHaveAttribute('href', `${pdf}#page=13`);
+});
+
+it('shows both matched historical receipts with the issuer’s original precision', () => {
+  const pressUrl = 'https://www.kra.go.ke/news-center/press-release/2122-kra-records-11-1-growth-in-revenue-collection';
+  const printUrl = 'https://www.kra.go.ke/images/publications/ANNUAL-REVENUE-PERFORMANCE-FY-2023-2024.-080724.pdf';
+  render(<RevenueMix revenueBySource={[{
+    fiscal_year: 'FY 2023/24', sources: [{
+      ...heads[0], amount: 543.19, source: { url: printUrl, version: 'annual_pdf' },
+      annual_publication: {
+        status: 'matched',
+        press: { url: pressUrl, sha256: 'a'.repeat(64), locator: { cell: 'PAYE', publication_date: '2024-07-08' }, amount_billion_kes: '543.186' },
+        report: { url: printUrl, sha256: 'b'.repeat(64), locator: { cell: 'PAYE', page: 1 }, amount_billion_kes: '543.186' },
+      },
+    }],
+  }]} />);
+  revenueDetails();
+  const paye = publishedObservation('PAYE', 'FY 2023/24');
+  expect(paye.getByRole('link', { name: 'KRA press release (2024-07-08) · KES 543.186 billion' })).toHaveAttribute('href', pressUrl);
+  expect(paye.getByRole('link', { name: 'KRA annual infographic · KES 543.186 billion' })).toHaveAttribute('href', `${printUrl}#page=1`);
+  expect(paye.queryByText(/KRA dashboard/)).not.toBeInTheDocument();
+});

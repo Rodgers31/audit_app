@@ -208,7 +208,7 @@
     ]
   },
   "backend/services/fiscal_qualification.py": {
-    "ast_sha256": "990033c802c9de0661dcfac0fd6e34d85248d33143b69a6bf9d054f83a0f53a1",
+    "ast_sha256": "2ca03b4bf8015e98b2a0207179db8e88dd9f3a66b571ade9e4f38d5c971e7036",
     "sites": [
       {
         "signature": "'ordinary_revenue_billion' is published from typed-in numbers [2041]. Nothing measured it. Serve a sourced figure or serve nothing.",

@@ -27,7 +27,7 @@ from typing import Dict
 # anchor matches a money-bearing line claims that figure.
 _TAX_HEADS: tuple[tuple[str, tuple[str, ...]], ...] = (
     # ``p\.?a\.?y\.?e`` covers both "PAYE" and the dotted "P.A.Y.E" KRA uses.
-    ("PAYE", (r"\bpaye\b", r"p\.?a\.?y\.?e", r"pay[\s-]?as[\s-]?you[\s-]?earn")),
+    ("PAYE", (r"\bp\.?a\.?y\.?e\b", r"\bpay[\s-]?as[\s-]?you[\s-]?earn\b")),
     ("Corporation Tax", (r"corporat(?:e|ion)\s+tax",)),
     ("VAT", (r"\bvat\b", r"value[\s-]?added\s+tax")),
     ("Excise Duty", (r"\bexcise\b",)),
@@ -78,7 +78,7 @@ _SENTENCE_DISQUALIFIER = re.compile(
 )
 
 #: Phrases immediately before a figure that mark it AS a collection.
-_COLLECTION_CUE = re.compile(r"collect(?:ed|ion|ions)\b[^.]{0,40}$", re.IGNORECASE)
+_COLLECTION_CUE = re.compile(r"collect(?:ed|ing|ion|ions)\b[^.]{0,40}$", re.IGNORECASE)
 
 #: How far back to look for the cue / disqualifier that qualifies a figure.
 _CUE_WINDOW = 60
