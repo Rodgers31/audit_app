@@ -376,6 +376,13 @@ jobs:
           probe_once() {
             local code rc=0
             local range_args=()
+            if [ "${discovery:-none}" = cbk_inflation ]; then
+              (
+                cd "${GITHUB_WORKSPACE:-.}/backend" &&
+                  python3 -B -m seeding.cbk_inflation_source "$2" "$3"
+              )
+              return
+            fi
             # A bounded prefix establishes transport only, never full edition
             # acceptance. Large reviewed PDFs must not require full downloads.
             case "$2" in
@@ -405,7 +412,7 @@ jobs:
             IFS='|' read -r label url critical discovery extra <<< "${SOURCES[$1]}"
             if ! [[ "$label" =~ $label_pattern ]] || [ "${#label}" -gt 512 ] || [ -n "$extra" ] ||
                ! [[ "$critical" =~ ^(true|false)$ ]] ||
-               ! [[ "${discovery:-none}" =~ ^(none|treasury_editions)$ ]] ||
+               ! [[ "${discovery:-none}" =~ ^(none|treasury_editions|cbk_inflation)$ ]] ||
                ! { [[ "$url" =~ ^https?://[^[:space:]\|]+$ ]] ||
                    { [ "$url" = missing ] && [ "$critical" = true ]; } ||
                    { [ "$url" = reference ] && [ "$critical" = false ] &&
