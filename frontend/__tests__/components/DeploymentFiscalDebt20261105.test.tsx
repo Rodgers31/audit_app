@@ -6,6 +6,7 @@ import { FF_2026_27, FY_2026_27_BILLIONS, withSyntheticFrameworkProofs } from '@
 const mockTimeline = jest.fn();
 const mockOverview = jest.fn(() => ({ data: undefined }));
 jest.mock('@/lib/react-query/useDebt', () => ({
+  useDebtHeadline: () => ({ data: undefined }),
   useDebtTimeline: () => mockTimeline(), useNationalDebtOverview: () => mockOverview(),
 }));
 jest.mock('@/lib/react-query/useFiscal', () => ({ useFiscalSummary: () => ({ data: undefined }) }));
