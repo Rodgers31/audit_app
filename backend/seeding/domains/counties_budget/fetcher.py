@@ -739,6 +739,12 @@ def _download_and_parse_county_pdf(
         # totals even when the full report's other records use the parse cache.
         exact = parse_with_cache(pdf_path, cache_dir=Path(settings.cache_path) / "pdfs",
             kind="cob_county_execution_cells", parse_fn=lambda: parser.execution_totals_on_pages(pages), enabled=False)
+        totals = convert_county_pdf_records(
+            exact, pdf_url, getattr(downloaded, "sha256", None), receipt=bind_parse_receipt(receipt, exact),
+            publication_evidence=publication, publication_refusal=refusal,
+        )
+        if len(totals) != len(exact) or len({row["period_label"] for row in totals}) != 1:
+            raise CountyTableIncomplete("County execution cells do not share one reporting period")
         label_by_county = {row["county"]: row.get("revenue_coverage") for row in summaries}
         records = [
             row for row in convert_county_pdf_records(
@@ -747,10 +753,6 @@ def _download_and_parse_county_pdf(
                 publication_evidence=publication, publication_refusal=refusal,
             ) if row["category"] != "Total" or row["subcategory"]
         ]
-        totals = convert_county_pdf_records(
-            exact, pdf_url, getattr(downloaded, "sha256", None), receipt=bind_parse_receipt(receipt, exact),
-            publication_evidence=publication, publication_refusal=refusal,
-        )
         for record, parsed in zip(totals, exact, strict=True):
             record["cob_execution_cohort"] = True
             record["revenue_coverage"] = label_by_county.get(parsed["county"])
