@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import calendar
+from collections import defaultdict
 import copy
 import enum
 import logging
@@ -11,13 +12,18 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
-from models import Country, DocumentType, EconomicIndicator, Entity, SourceDocument
+from models import Country, DocumentType, EconomicIndicator, Entity, Extraction, SourceDocument
 from sqlalchemy import and_, inspect, select
 from sqlalchemy.orm import Session, load_only
+from services.figure_qualification import evaluate_qualification, qualify_rows
 from services.response_receipts import persist_evidence
 
 from ...config import SeedingSettings
 from ...types import DomainRunContext
+from .inflation_admission import (
+    MONTHLY_RATE_TYPES, MonthlyRateRefused, accepted_monthly_authority, lock_monthly_rates, monthly_evidence_on_wrong_series,
+    monthly_rate_candidate,
+)
 from .parser import EconomicIndicatorRecord
 
 logger = logging.getLogger("seeding.economic_indicators.writer")
@@ -143,6 +149,66 @@ def _apply_updates(
     return updated
 
 
+def _monthly_inventory(session):
+    lock_monthly_rates(session)
+    rows = session.scalars(select(EconomicIndicator).where(
+        EconomicIndicator.indicator_type.in_(MONTHLY_RATE_TYPES), EconomicIndicator.entity_id.is_(None),
+    )).all()
+    by_month = defaultdict(list)
+    for row in rows:
+        by_month[row.indicator_type, row.indicator_date.strftime("%Y-%m")].append(row)
+    return by_month, qualify_rows(session, "economic_indicators", rows)
+
+
+def _persist_guarded_month(session, settings, record, candidate, existing, proof):
+    identity, period_end = candidate
+    if existing is not None:
+        if existing.value != record.value or existing.unit != "percent":
+            raise MonthlyRateRefused("observed rate conflicts with the stored month")
+        if proof.get("status") == "verified":
+            if not accepted_monthly_authority(proof, identity):
+                raise MonthlyRateRefused("stored month has a conflicting publisher or observation identity")
+            # Acquiring another table edition does not revise the accepted cell
+            # when the publisher repeats the same value for the same month.
+            return existing, "unchanged", proof
+        existing_source = session.get(SourceDocument, existing.source_document_id) if existing.source_document_id else None
+        if (existing.indicator_date != period_end or existing_source is None or existing_source.url != record.source_url
+                or getattr(existing.basis, "value", existing.basis) not in (None, "actual", "ACTUAL")):
+            raise MonthlyRateRefused("unverified stored month requires review before reassociation")
+
+    country_id = session.scalar(select(Country.id).where(Country.iso_code == "KEN"))
+    if country_id is None:
+        raise MonthlyRateRefused("the source cannot be bound to Kenya")
+    publisher = record.metadata["publisher"]
+    with session.begin_nested():
+        documents = session.scalars(select(SourceDocument).where(SourceDocument.url == record.source_url).limit(2)).all()
+        if len(documents) > 1:
+            raise MonthlyRateRefused("ambiguous publisher source document")
+        if documents and (documents[0].publisher != publisher or documents[0].country_id != country_id):
+            raise MonthlyRateRefused("stored source document does not match the publisher identity")
+        source = documents[0] if documents else _ensure_source_document(session, country_id, settings, record)
+        evidence = persist_evidence(session, source, record.metadata["source_evidence"])
+        receipt_id = evidence[0]["receipt"].get("extraction_id")
+        extraction = session.get(Extraction, receipt_id) if receipt_id is not None else None
+        receipt = extraction.extracted_json.get("response_receipt") if extraction is not None else None
+        checked = evaluate_qualification(identity, record.value, source=source, evidence=evidence[0], receipt=receipt)
+        if checked.status != "verified":
+            raise MonthlyRateRefused(f"stored publisher cell failed qualification ({checked.reason})")
+        stored_proof = checked.model_dump(mode="json")
+
+        metadata = {**record.metadata, "source_evidence": evidence}
+        if record.dataset_id:
+            metadata.setdefault("dataset_id", record.dataset_id)
+        if existing is None:
+            row = EconomicIndicator(indicator_type=record.indicator_type, indicator_date=period_end,
+                value=record.value, unit=record.unit, source_document_id=source.id, meta=metadata)
+            session.add(row)
+            return row, "created", stored_proof
+        existing.source_document_id = source.id
+        existing.meta = metadata
+        return existing, "updated", stored_proof
+
+
 def persist_economic_records(
     session: Session,
     records: Iterable[EconomicIndicatorRecord],
@@ -151,12 +217,47 @@ def persist_economic_records(
 ) -> PersistenceStats:
     stats = PersistenceStats()
     sources_by_url: dict[str, SourceDocument] = {}
+    monthly_inventory = None
 
     for record in records:
         stats.processed += 1
 
         if record.indicator_type.lower() == "cpi":
             msg = "Refused legacy CPI supplement: use source-bound reviewed correction"
+            logger.error(msg)
+            stats.errors.append(msg)
+            stats.skipped += 1
+            continue
+
+        if record.indicator_type in MONTHLY_RATE_TYPES:
+            try:
+                candidate = monthly_rate_candidate(record)
+                if monthly_inventory is None:
+                    monthly_inventory = _monthly_inventory(session)
+                by_month, proven = monthly_inventory
+                key = (record.indicator_type, candidate[0].period)
+                existing = by_month.get(key, [])
+                if len(existing) > 1:
+                    raise MonthlyRateRefused("multiple stored rows claim the same month")
+                prior = existing[0] if existing else None
+                proof = proven.get(prior.id, {}).get(record.indicator_type, {}) if prior is not None else {}
+                row, state, stored_proof = _persist_guarded_month(session, settings, record, candidate, prior, proof)
+            except MonthlyRateRefused as exc:
+                msg = f"Refused {record.indicator_type}: {exc}"
+                logger.error(msg)
+                stats.errors.append(msg)
+                stats.skipped += 1
+            else:
+                if state == "created":
+                    by_month[key] = [row]
+                    stats.created += 1
+                elif state == "updated":
+                    stats.updated += 1
+                proven[row.id] = {record.indicator_type: stored_proof}
+            continue
+
+        if monthly_evidence_on_wrong_series(record):
+            msg = f"Refused {record.indicator_type}: monthly inflation cell cannot qualify a different series"
             logger.error(msg)
             stats.errors.append(msg)
             stats.skipped += 1

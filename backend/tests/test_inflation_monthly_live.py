@@ -26,6 +26,7 @@ from seeding.cbk_inflation_source import inflation_source_rows
 from seeding.config import SeedingSettings
 from seeding.domains.economic_indicators import cbk_inflation, fetcher, writer
 from seeding.types import DomainRunContext
+from services.receipt_store import LocalReceiptStore
 
 FIXTURE = Path(__file__).parent / "fixtures" / "cbk" / "inflation_rates_2026-09-26.html"
 CBK_HTML = FIXTURE.read_text(encoding="utf-8")
@@ -328,7 +329,7 @@ class TestSupersessionSweep:
 
 
 def test_domain_run_puts_october_2026_on_the_budget_strip(
-    client, db_session, seed_country, monkeypatch
+    client, db_session, seed_country, monkeypatch, tmp_path
 ):
     import seeding.domains.economic_indicators as domain
 
@@ -342,7 +343,9 @@ def test_domain_run_puts_october_2026_on_the_budget_strip(
     )
     db_session.commit()
 
-    monkeypatch.setattr(domain, "create_http_client", lambda settings: FakeClient(monkeypatch))
+    publisher = FakeClient(monkeypatch)
+    publisher.receipt_store = LocalReceiptStore(tmp_path)
+    monkeypatch.setattr(domain, "create_http_client", lambda settings: publisher)
     freshness.reset("economic_indicators")
     result = domain.run(
         db_session, SeedingSettings(), DomainRunContext(since=None, dry_run=False)
