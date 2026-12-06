@@ -82,6 +82,20 @@ test('files a labeled synthetic check and recognizes its ticket after it is clos
   assert.equal(await harness({ issues: [probe], latest, existing: [closed] }).run(), 0);
 });
 
+test('an ingestion phase ticket links its original Actions run and ignores unrecognized run values', async () => {
+  const group = { ...issue, id: '166045141', shortId: 'AUDITGAVA-INGESTION-4', project: { slug: 'auditgava-ingestion' } };
+  const tags = [...event.tags, { key: 'job_stage', value: 'page-cache-refresh' }, { key: 'job_run', value: '47565221519' }];
+  const { run, opened } = harness({ issues: [group], latest: { ...event, tags } });
+  assert.equal(await run(), 1);
+  assert.equal(opened[0].title, '[Sentry] AUDITGAVA-INGESTION-4 · Vercel page cache refresh');
+  assert.match(opened[0].body, /actions\/runs\/47565221519/);
+  assert.match(opened[0].body, /Failed phase `Vercel page cache refresh`/);
+  const unsafe = harness({ issues: [group], latest: { ...event,
+    tags: [...tags, { key: 'job_run', value: '../../PRIVATE_PAYLOAD' }] } });
+  assert.equal(await unsafe.run(), 1);
+  assert.doesNotMatch(unsafe.opened[0].body, /PRIVATE_PAYLOAD|actions\/runs\//);
+});
+
 test('refuses to access production from a feature branch or with incomplete credentials', async () => {
   const { run, requests } = harness();
   await assert.rejects(run({ context: { ...context, ref: 'refs/heads/feature' } }), /main/);
