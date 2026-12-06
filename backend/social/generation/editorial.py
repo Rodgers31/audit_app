@@ -128,7 +128,8 @@ def context(observation):
             break
     if topic is None:
         topic = ({'pending_bills': ('PendingBills', 'pending bills'), 'national_budget': ('KenyaBudget','national budget'),
-                  'revenue_by_source': ('KenyaRevenue','revenue'), 'audits': ('PublicAudit','public audit')}.get(domain)
+                  'revenue_by_source': ('KenyaRevenue','revenue'), 'audits': ('PublicAudit','public audit'),
+                  'opendata': ('PublicData', 'official statistics')}.get(domain)
                  or (('CountyBudget','county budget') if source.report else None)
                  or {'budget_update': ('PublicBudget','budget'), 'debt_update': ('PublicDebt','public debt'),
                      'audit_finding': ('PublicAudit','public audit'), 'correction': ('DataCorrection','data correction')}.get(source.category)

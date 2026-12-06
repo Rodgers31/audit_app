@@ -19,6 +19,7 @@ from models import Base, BudgetLine, Country, Entity, EntityType
 from seeding.config import SeedingSettings
 from services.receipt_store import configured_receipt_store
 from seeding.domains.counties_budget import fetcher, parser, writer
+from seeding.parse_cache import parse_with_cache
 from seeding.pdf_parsers import CoBQuarterlyReportParser, ExtractedTable
 from seeding.types import DomainRunContext
 from sqlalchemy import create_engine, select, text
@@ -76,6 +77,19 @@ def cash_postgres():
         admin.dispose()
 
 
+@pytest.fixture(scope="module")
+def pinned_cash_source():
+    pdf_value = os.environ.get("COUNTY_CASH_SOURCE_PDF")
+    if not pdf_value:
+        pytest.skip("checksum-pinned source PDF was not supplied")
+    pdf = Path(pdf_value)
+    assert hashlib.sha256(pdf.read_bytes()).hexdigest() == SHA
+    rows = CoBQuarterlyReportParser(pdf).parse()
+    execution = [row for row in rows if row["category"] == "Total" and not row["subcategory"]]
+    assert execution and all(row["_pdf_cells"] for row in execution)
+    return pdf, execution
+
+
 @pytest.mark.parametrize(
     "county,total,equitable,local",
     [
@@ -86,17 +100,14 @@ def cash_postgres():
 )
 def test_recovered_cash_survives_real_persistence_and_public_account(
     cash_postgres,
+    pinned_cash_source,
     tmp_path,
     county,
     total,
     equitable,
     local,
 ):
-    pdf_value = os.environ.get("COUNTY_CASH_SOURCE_PDF")
-    if not pdf_value:
-        pytest.skip("checksum-pinned source PDF was not supplied")
-    pdf = Path(pdf_value)
-    assert hashlib.sha256(pdf.read_bytes()).hexdigest() == SHA
+    pdf, execution = pinned_cash_source
     source = json.loads(FIXTURE.read_text())
     assert source["source_sha256"] == SHA
     cash_parser = CoBQuarterlyReportParser(pdf)
@@ -113,12 +124,17 @@ def test_recovered_cash_survives_real_persistence_and_public_account(
         cache_path=tmp_path, storage_path=tmp_path,
         live_pdf_fetch_enabled=False, enrich_with_worldbank=False
     )
+    def read_fixture_cash(path, *, kind, **kwargs):
+        if kind == "cob_county_birr":
+            return [*raw_records, *execution]
+        return parse_with_cache(path, kind=kind, **kwargs)
+
     with patch(
         "seeding.cob_cbirr.download_cbirr",
         return_value=SimpleNamespace(path=pdf, sha256=SHA),
     ), patch(
         "seeding.parse_cache.parse_with_cache",
-        return_value=raw_records,
+        side_effect=read_fixture_cash,
     ):
         payload = fetcher._download_and_parse_county_pdf(
             None, source["source_url"], settings
@@ -127,7 +143,8 @@ def test_recovered_cash_survives_real_persistence_and_public_account(
     receipt_object = tmp_path / "response-receipts" / SHA[:2] / SHA
     assert receipt_object.stat().st_size == pdf.stat().st_size
     assert hashlib.sha256(receipt_object.read_bytes()).hexdigest() == SHA
-    normalized = parser.parse_budget_payload(payload)
+    assert sum(row.get("cob_execution_cohort", False) for row in payload) == len(execution)
+    normalized = parser.parse_budget_payload([row for row in payload if row["category"] == "Revenue Receipts"])
     assert len(normalized) == len(raw_records)
     session = cash_postgres
     country_row = Country(

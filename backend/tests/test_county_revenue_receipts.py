@@ -126,40 +126,19 @@ def test_the_category_is_spelled_once_on_each_side():
 def test_shilling_amounts_are_not_scaled_as_millions(tmp_path):
     """Chapter 2 aggregates are KSh millions; Chapter 3 streams are shillings.
     A KSh 50,000 refund scaled as millions would publish as KSh 50 billion."""
-    from unittest.mock import patch
+    from test_cbirr_report_period import _execution_rows, _fetch
 
-    from seeding.config import SeedingSettings
-    from seeding.domains.counties_budget import fetcher
+    receipt = {
+        "county": "Nairobi", "category": "Revenue Receipts",
+        "subcategory": "Other Revenue", "allocated": Decimal("0"),
+        "absorbed": Decimal("50000"), "absorption_rate": None,
+        "currency": "KES", "amounts_in": "kes", "quarter": "9M",
+        "fiscal_year": "2025/26",
+    }
+    execution = _execution_rows("44620.89", "32122.66")
+    out = _fetch(tmp_path, [receipt, *execution], execution)
 
-    settings = SeedingSettings(
-        storage_path=tmp_path / "s", cache_path=tmp_path / "c",
-        log_path=tmp_path / "l" / "x.log", live_pdf_fetch_enabled=False,
-        enrich_with_worldbank=False,
-    )
-    settings.ensure_directories()
-    cached = tmp_path / "x.pdf"
-    cached.write_bytes(b"%PDF")
-    parsed = [
-        {
-            "county": "Nairobi", "category": "Revenue Receipts",
-            "subcategory": "Other Revenue", "allocated": Decimal("0"),
-            "absorbed": Decimal("50000"), "absorption_rate": None,
-            "currency": "KES", "amounts_in": "kes", "quarter": "9M",
-            "fiscal_year": "2025/26",
-        },
-        {
-            "county": "Nairobi", "category": "Total", "subcategory": None,
-            "allocated": Decimal("44620.89"), "absorbed": Decimal("32122.66"),
-            "absorption_rate": None, "currency": "KES", "quarter": "9M",
-            "fiscal_year": "2025/26",
-        },
-    ]
-    with patch("seeding.pdf_download.get_or_download_pdf", return_value=cached), patch(
-        "seeding.parse_cache.parse_with_cache", return_value=parsed
-    ):
-        out = fetcher._download_and_parse_county_pdf(None, "https://cob.go.ke/x", settings)
-
-    by_cat = {r["category"]: r for r in out}
+    by_cat = {r["category"]: r for r in out if r["entity_slug"] == "nairobi-county"}
     assert by_cat["Revenue Receipts"]["actual_amount"] == 50_000
     assert by_cat["Total"]["allocated_amount"] == pytest.approx(44_620_890_000)
 
