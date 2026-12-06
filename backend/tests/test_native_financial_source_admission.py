@@ -54,10 +54,18 @@ def test_only_admitted_live_sources_bypass_unsealed_parse_cache(monkeypatch, tmp
         raise CacheBoundaryReached
     monkeypatch.setattr(cache, 'parse_with_cache', observe_cache)
     if domain == 'national_budget':
+        from hashlib import sha256
         import seeding.pdf_download as download
         from seeding.domains.national_budget.fetcher import AnnualReport, _fetch_annual_sector_expenditure
-        monkeypatch.setattr(download, 'get_or_download_pdf', lambda *a, **kw: tmp_path/'owned.pdf')
-        run = lambda: _fetch_annual_sector_expenditure(object(), settings,
+        from services.receipt_store import LocalReceiptStore
+
+        pdf = tmp_path / 'owned.pdf'
+        body = b'%PDF-1.7\n%%EOF\n'
+        pdf.write_bytes(body)
+        store = LocalReceiptStore(tmp_path / 'receipts')
+        client = SimpleNamespace(receipt_store=store)
+        monkeypatch.setattr(download, 'get_or_download_pdf', lambda *a, **kw: pdf)
+        run = lambda: _fetch_annual_sector_expenditure(client, settings,
             AnnualReport('https://cob.go.ke/owned.pdf', 'FY 2025/26', 2025), context=context)
     else:
         import seeding.cob_cbirr as download
@@ -75,4 +83,5 @@ def test_only_admitted_live_sources_bypass_unsealed_parse_cache(monkeypatch, tmp
     else:
         with pytest.raises(CacheBoundaryReached):
             run()
+        assert store.read(sha256(body).hexdigest()) == body
     assert calls == [not (admit == 'true' and scope == 'live')]
