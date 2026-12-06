@@ -51,6 +51,7 @@ try:
         Audit,
         BudgetLine,
         DebtTimeline,
+        Extraction,
         FiscalPeriod,
         GDPData,
         Loan,
@@ -337,13 +338,16 @@ def _source_publication_date(
     ids = _accepted_document_ids(db, domain)
     if not ids:
         return None
-    publication_dates = (
-        db.query(SourceDocument.meta["publication_date"])
-        .filter(_publisher_criterion(publisher_pattern), SourceDocument.id.in_(ids))
+    documents = (
+        db.query(SourceDocument.id, SourceDocument.url, SourceDocument.meta)
+        .filter(
+            _publisher_criterion(publisher_pattern),
+            SourceDocument.id.in_(ids),
+            publisher_inventory_criterion(),
+        )
         .all()
     )
-    dates = [day for (raw,) in publication_dates if (day := _publication_day(raw))]
-    return max(dates, default=None)
+    return max(_document_publication_days(db, documents).values(), default=None)
 
 
 def _publication_day(raw: object) -> Optional[date]:
@@ -365,6 +369,71 @@ def _publication_day(raw: object) -> Optional[date]:
     except (ValueError, OverflowError):
         return None
     return published_at.date() if published_utc <= datetime.now(timezone.utc) else None
+
+
+def _document_publication_days(db: Session, documents) -> dict[int, date]:
+    days, pending = {}, []
+    for doc in documents:
+        meta = doc.meta if isinstance(doc.meta, dict) else {}
+        day = _publication_day(meta.get("publication_date"))
+        if day is None:
+            continue
+        if "publication_date_evidence" not in meta:
+            # Preserve the legacy asserted-date contract for existing sources.
+            days[doc.id] = day
+            continue
+        proof = meta["publication_date_evidence"]
+        if (
+            type(proof) is not dict or type(proof.get("extraction_id")) is not int
+            or type(proof.get("version")) is not int or proof["version"] != 1
+            or proof.get("publication_date") != day.isoformat()
+            or not isinstance(proof.get("digest"), str) or not re.fullmatch("[0-9a-f]{64}", proof["digest"])
+            or proof["digest"] != meta.get("sha256") or proof.get("request_url") != doc.url
+            or not isinstance(proof.get("locator"), dict) or not safe_source_url(doc.url)
+        ):
+            continue
+        pending.append((doc, day, proof))
+    if not pending:
+        return days
+    extractions = {
+        item.id: item for item in db.query(Extraction)
+        .filter(Extraction.id.in_({proof["extraction_id"] for _, _, proof in pending}))
+    }
+    for doc, day, proof in pending:
+        if _matches_publication_receipt(doc, day, proof, extractions.get(proof["extraction_id"])):
+            days[doc.id] = day
+    return days
+
+
+def _matches_publication_receipt(doc, day, proof, extraction) -> bool:
+    url = urlsplit(doc.url)
+    page = proof["locator"].get("page")
+    if (
+        url.scheme != "https" or url.hostname not in ("cob.go.ke", "www.cob.go.ke")
+        or url.port not in (None, 443)
+        or type(page) is not int or page not in (1, 2, 3)
+        or not proof["locator"].get("text_span")
+        or extraction is None or extraction.source_document_id != doc.id or extraction.page_number != page
+        or extraction.extractor != "cob-publication-date-v1" or not isinstance(extraction.extracted_json, dict)
+    ):
+        return False
+    receipt = extraction.extracted_json.get("response_receipt")
+    if not isinstance(receipt, dict):
+        return False
+    byte_check = receipt.get("byte_check")
+    acquired_day = _publication_day(receipt.get("acquired_at"))
+    observation = {key: value for key, value in proof.items() if key != "extraction_id"}
+    return (
+        receipt.get("parser_version") == extraction.extractor
+        and receipt.get("source_kind") == "pdf"
+        and type(receipt.get("status")) is int and receipt["status"] == 200
+        and str(receipt.get("content_type", "")).split(";")[0].strip().lower() == "application/pdf"
+        and receipt.get("request_url") == receipt.get("response_url") == doc.url
+        and receipt.get("digest") == proof["digest"] and receipt.get("observations") == [observation]
+        and isinstance(byte_check, dict) and byte_check.get("status") == "matched"
+        and byte_check.get("sha256") == proof["digest"] and bool(receipt.get("storage_key"))
+        and acquired_day is not None and day <= acquired_day
+    )
 
 
 def _latest_accepted_edition(
@@ -411,14 +480,8 @@ def _latest_accepted_edition(
         return None
     if len(documents) > 1:
         # A newer check or newer registration cannot break an edition tie.
-        days = [
-            (
-                _publication_day(doc.meta.get("publication_date"))
-                if isinstance(doc.meta, dict)
-                else None
-            )
-            for doc in documents
-        ]
+        publication_days = _document_publication_days(db, documents)
+        days = [publication_days.get(doc.id) for doc in documents]
         if None in days:
             return None
         newest = max(days)
