@@ -60,6 +60,7 @@ const LINKS_BY_ARTICLE: Record<number, readonly (keyof typeof ARTICLE_LINKS)[]> 
 };
 
 const CONSTITUTION_SOURCE = 'https://new.kenyalaw.org/akn/ke/act/2010/constitution/eng%402010-09-03/source.pdf';
+const KENYA_LAW_EDITION = 'https://kenyalaw.org/akn/ke/act/2010/constitution/eng%402010-09-03/source.pdf';
 
 export default function ArticleViewer({
   article,
@@ -145,6 +146,15 @@ export default function ArticleViewer({
               className='inline-flex min-h-11 items-center text-sm font-semibold text-gov-sage underline underline-offset-2'>
               {learnCopy(lang, 'summarySource', { number: article.number, page: article.summarySourcePage })}
             </a>
+          )}
+          {article.summaryKenyaLawSourcePage && (
+            <div>
+              <a href={`${KENYA_LAW_EDITION}#page=${article.summaryKenyaLawSourcePage}`}
+                target='_blank' rel='noopener noreferrer'
+                className='inline-flex min-h-11 items-center text-sm font-semibold text-gov-sage underline underline-offset-2'>
+                {learnCopy(lang, 'summaryKenyaLawSource', { number: article.number, page: article.summaryKenyaLawSourcePage })}
+              </a>
+            </div>
           )}
         </>
       ) : (
