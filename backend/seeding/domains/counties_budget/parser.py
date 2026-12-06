@@ -19,9 +19,8 @@ class BudgetRecord:
     subcategory: Optional[str]
     allocated_amount: Optional[Decimal]
     actual_amount: Optional[Decimal]
-    # committed_amount stands in for CoB "Exchequer Releases" — the
-    # amount released to the county during the fiscal year. The
-    # Follow-the-Money waterfall treats this as the "Released" stage.
+    # Keep the declared source field. County Money requires separate evidence
+    # of the population, period and accounting basis before publishing a total.
     committed_amount: Optional[Decimal]
     currency: str
     dataset_id: Optional[str]
@@ -146,9 +145,7 @@ def parse_budget_payload(payload: Dict[str, Any]) -> List[BudgetRecord]:
             # (BudgetLine.actual_spent) use that name, so older or
             # externally-authored payloads often emit it.
             actual_amount=_amount(raw, "actual_amount", "actual", "actual_spent"),
-            committed_amount=_amount(
-                raw, "committed_amount", "committed", "released", "exchequer_releases"
-            ),
+            committed_amount=_amount(raw, "committed_amount", "committed"),
             currency=str(raw.get("currency") or "KES"),
             dataset_id=raw.get("dataset_id"),
             source_url=raw.get("source_url") or raw.get("url"),

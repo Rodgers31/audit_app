@@ -64,6 +64,7 @@ def seed_money_flow(db_session, seed_country, seed_source_doc):
         category="Total",
         allocated_amount=15_000_000,
         actual_spent=11_500_000,
+        committed_amount=13_800_000,
         currency="KES",
         source_document_id=seed_source_doc.id,
     )
@@ -100,13 +101,6 @@ class TestCountyMoneyFlow:
         assert data["fiscal_year"] == "2024/25"
 
         stages = data["stages"]
-        # Three-stage waterfall: Allocated → Spent → Flagged.
-        # An earlier 4-stage version included "Released" (backed by
-        # `BudgetLine.committed_amount`), but committed = procurement
-        # encumbrance, NOT Treasury exchequer disbursement. The label
-        # was actively misleading (spent > released is impossible) so
-        # it was removed. `committed_amount` is surfaced as a separate
-        # supplementary field on the response, not as a stage.
         assert len(stages) == 3
 
         # Stage names
@@ -122,15 +116,33 @@ class TestCountyMoneyFlow:
         # Gap is now Allocated → Spent directly.
         assert stages[1]["gap_from_prev"] == 3_500_000.0  # 15M - 11.5M
 
-        # Supplementary: committed_amount still surfaced on the single-
-        # county endpoint so callers can show "procurement-encumbered"
-        # without conflating it with a released/disbursement figure.
-        assert data["committed_amount"] == 13_800_000.0  # 9M + 4.8M
+        assert data["committed_amount"] is None
+        assert data["commitment_status"] == "withheld"
 
         # Derived
         assert data["total_waste_estimate"] == 1_200_000.0
         # efficiency = 11.5M / 15M * 100 = 76.67
         assert data["efficiency_score"] == pytest.approx(76.67, abs=0.01)
+
+    @pytest.mark.parametrize(
+        ("recorded", "status"), [(None, "unavailable"), (0, "withheld")],
+    )
+    def test_distinguishes_no_commitment_from_unverified_zero(
+        self, client, db_session, seed_money_flow, seed_source_doc, recorded, status,
+    ):
+        entity, period = seed_money_flow
+        db_session.query(BudgetLine).filter_by(entity_id=entity.id, period_id=period.id).update(
+            {"committed_amount": recorded}
+        )
+        db_session.commit()
+        response = client.get(f"/api/v1/counties/{entity.id}/money-flow?year=2024/25")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["committed_amount"] is None
+        assert data["commitment_status"] == status
+        assert data["stages"][0]["source_doc"] == seed_source_doc.url
+        assert data["stages"][1]["amount"] == 11_500_000
+        assert data["stages"][1]["gap_from_prev"] == 3_500_000
 
     def test_404_for_unknown_county(self, client):
         response = client.get("/api/v1/counties/9999/money-flow?year=2024/25")
@@ -146,6 +158,8 @@ class TestCountyMoneyFlow:
         response = client.get(f"/api/v1/counties/{entity.id}/money-flow?year=2020/21")
         assert response.status_code == 200
         data = response.json()
+        assert data["committed_amount"] is None
+        assert data["commitment_status"] == "unavailable"
         # All amounts should be None with data_unavailable flags
         for stage in data["stages"]:
             assert stage["amount"] is None

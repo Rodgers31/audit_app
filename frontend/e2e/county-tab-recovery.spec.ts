@@ -62,7 +62,7 @@ for (const width of [375, 1280]) {
 
       reject = false;
       await alert.getByRole('button', { name: 'Reload section', exact: true }).press('Enter');
-      await expect(page.getByText(/Reported procurement commitments KES/).first()).toBeVisible();
+      await expect(page.getByText('Procurement commitments withheld', { exact: true })).toBeVisible();
       expect(moneyCalls).toBeGreaterThan(0);
       await expect(page.getByRole('combobox', { name: 'Fiscal year', exact: true })).toHaveValue('FY2024/25');
       await expect(page.getByRole('button', { name: /^Allocated KES/ })).toContainText('KES 8.00B');
@@ -77,7 +77,7 @@ for (const width of [375, 1280]) {
       await page.goto('/counties');
       await page.goBack();
       await expect(page).toHaveURL(/tab=money/);
-      await expect(page.getByText(/Reported procurement commitments KES/).first()).toBeVisible();
+      await expect(page.getByText('Procurement commitments withheld', { exact: true })).toBeVisible();
       await page.goForward();
       await expect(page).toHaveURL(/\/counties$/);
     });

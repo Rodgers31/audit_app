@@ -72,6 +72,7 @@ DASHBOARD_HEADS: Dict[str, str] = {
 CUSTOMS_HEAD = "Customs & Import Duty"
 RESIDUAL_HEAD = "Other Tax Revenue"
 PUBLISHED_HEADS = ("PAYE", "Corporation Tax", "VAT", "Excise Duty", CUSTOMS_HEAD)
+ANNUAL_TOTALS = ("Total KRA Collections", "Total Exchequer Revenue", "Total Agency Revenue")
 
 _BILLION = Decimal("1000000000")
 _JS_NUM = r"(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)"
@@ -105,6 +106,7 @@ class KraRelease:
     content_sha256: Optional[str] = None
     report_url: Optional[str] = None
     response_receipt: Optional[dict] = None
+    totals: Dict[str, HeadFigure] = field(default_factory=dict)
 
 
 # ─────────────────────────────────────────────────────────────────────────
@@ -211,8 +213,19 @@ def _bn(token: Optional[str]) -> Optional[Decimal]:
 
 
 def _field(obj: str, name: str) -> Optional[str]:
-    m = re.search(rf"\b{name}:{_JS_NUM}", obj)
-    return m.group(1) if m else None
+    tokens = re.findall(rf"\b{name}:{_JS_NUM}(?=[,}}])", obj)
+    return tokens[0] if len(tokens) == 1 else None
+
+
+def _dashboard_cell(group, section, field, table, fiscal_year):
+    obj = _object_after(group, f"{section}:{{")
+    raw = _field(obj, field) if obj else None
+    value = _bn(raw)
+    if value is None:
+        return None
+    return HeadFigure(value, raw_amount=raw, locator={
+        "table": table, "cell": f"{section}.{field}", "edition": fiscal_year,
+    })
 
 
 def _object_after(src: str, anchor: str, start_at: int = 0) -> Optional[str]:
@@ -277,11 +290,15 @@ def parse_dashboard_bundle(js: str, *, url: str, data_url: str) -> Optional[KraR
     release = KraRelease(fiscal_year=fy, url=url, shape="dashboard", data_url=data_url)
 
     streams = _object_after(data, "revenueStreams:{") or ""
+    found = set()
     for item in re.finditer(r"\{name:\"([^\"]+)\",amount:" + _JS_NUM + r"([^{}]*)", streams):
         name, amount, rest = item.group(1), item.group(2), item.group(3)
         head = DASHBOARD_HEADS.get(name)
         if head is None:
             continue
+        if head in found:
+            return None
+        found.add(head)
         release.heads[head] = HeadFigure(
             amount_bn=_bn(amount),  # type: ignore[arg-type]
             raw_amount=amount,
@@ -309,19 +326,20 @@ def parse_dashboard_bundle(js: str, *, url: str, data_url: str) -> Optional[KraR
     if domestic:
         release.domestic_bn = _bn(_field(domestic, "value"))
 
-    overview = _object_after(data, "overviewMetrics:{") or ""
-    total = _object_after(overview, "totalRevenue:{")
-    if total:
-        release.total_bn = _bn(_field(total, "value"))
-
     eva = _object_after(data, "exchequerVsAgency:{") or ""
     exchequer = _object_after(eva, "exchequer:{")
-    agency = _object_after(eva, "agency:{")
-    if agency:
-        release.agency_bn = _bn(_field(agency, "collected"))
     if exchequer:
-        release.exchequer_bn = _bn(_field(exchequer, "collected"))
         release.previous_exchequer_bn = _bn(_field(exchequer, "previousFYCollection"))
+    for name, attr, table, section, field in (
+        (ANNUAL_TOTALS[0], "total_bn", "overviewMetrics", "totalRevenue", "value"),
+        (ANNUAL_TOTALS[1], "exchequer_bn", "exchequerVsAgency", "exchequer", "collected"),
+        (ANNUAL_TOTALS[2], "agency_bn", "exchequerVsAgency", "agency", "collected"),
+    ):
+        group = _object_after(data, f"{table}:{{") or ""
+        figure = _dashboard_cell(group, section, field, table, fy)
+        if figure:
+            release.totals[name] = figure
+            setattr(release, attr, figure.amount_bn)
     return release
 
 
