@@ -1,0 +1,163 @@
+"""Scoped #1215 register restoration on owned PostgreSQL."""
+
+from datetime import datetime
+from hashlib import sha256
+from types import SimpleNamespace
+
+import httpx
+import pytest
+from sqlalchemy import select, text
+from sqlalchemy.orm import Session
+
+from models import Base, Country, DebtCategory, DocumentType, Entity, EntityType, Extraction, Loan, SourceDocument
+from scripts import repair_cbk_june_register as command
+from seeding.config import SeedingSettings
+from seeding.domains.national_debt import cbk_bulletin, parser, writer
+from services.receipt_store import LocalReceiptStore
+from tests.acceptance_owned_pg import owned_schema
+
+
+JUNE_URL = "https://centralbank.go.ke/wp-content/uploads/documents/test-june-2026-bulletin.pdf"
+
+
+def _parse_bulletin(body, store, monkeypatch, *, month="June"):
+    row = f"{month} 1133165.1 6021154.1 0.0 90992.7 3558.3 78331.9 7327202.1"
+    year = "2025/2026" if month == "June" else "2026/2027"
+    page = cbk_bulletin._located_text(
+        f"{cbk_bulletin._TABLE_TITLE_ANCHOR}\nShillings million\n{year}\n{row}\n", 57)
+    monkeypatch.setattr(cbk_bulletin, "_extract_domestic_debt_page_text", lambda _: page)
+    response = httpx.Response(200, headers={"content-type": "application/pdf"}, content=body,
+                              request=httpx.Request("GET", JUNE_URL))
+    case = SimpleNamespace(get=lambda *_args, **_kwargs: response, receipt_store=store)
+    loans = cbk_bulletin.fetch_domestic_debt_from_cbk_bulletin(case,
+        SeedingSettings(cbk_statistical_bulletin_url=JUNE_URL))
+    return parser.parse_debt_payload({"loans": loans})
+
+
+def stage_register(engine, records):
+    """Seed the five accepted rows, then reproduce the historical fixture overwrite."""
+    document_args = dict(country_id=1, publisher="Central Bank of Kenya", doc_type=DocumentType.LOAN,
+                         title="CBK test bulletin", fetch_date=datetime(2026, 9, 1))
+    by_lender = {name: (loan_id, amount) for loan_id, (name, amount) in command.JUNE_ROWS.items()}
+    with Session(engine) as db, db.begin():
+        db.add(Country(id=1, iso_code="KEN", name="Kenya", currency="KES", timezone="Africa/Nairobi",
+                       default_locale="en_KE"))
+        db.flush()
+        db.add(Entity(id=73, canonical_name="National Government", slug="national-government",
+                      country_id=1, type=EntityType.NATIONAL))
+        db.add(SourceDocument(id=command.JUNE_DOCUMENT, url=records[0].source_url, **document_args))
+        db.add(SourceDocument(id=command.DECEMBER_DOCUMENT, url=command.DECEMBER_URL, **document_args))
+        db.flush()
+        for record in records:
+            loan_id, amount = by_lender[record.lender]
+            db.add(Loan(id=loan_id, entity_id=73, lender=record.lender, currency="KES",
+                        principal=amount, outstanding=amount, source_document_id=command.JUNE_DOCUMENT,
+                        issue_date=command.REGISTER_FISCAL_START))
+        db.add(Loan(id=900, entity_id=73, lender="External IDS control", currency="KES",
+                    debt_category=DebtCategory.EXTERNAL_MULTILATERAL,
+                    principal=100, outstanding=100, source_document_id=command.DECEMBER_DOCUMENT,
+                    issue_date=datetime(2025, 1, 1)))
+        db.flush()
+        assert writer.write_verified_debt_records(db, records, "native", None) == (0, 5)
+        fixture = []
+        for loan_id, (amount, issue, maturity) in command.BEFORE.items():
+            name, _ = command.JUNE_ROWS[loan_id]
+            fixture.append(dict(lender=name, entity_name="National Government", entity_type="national",
+                debt_category=command._COLUMNS[name][1], currency="KES", outstanding=str(amount),
+                principal=str(amount), source_url=command.DECEMBER_URL, publisher="Central Bank of Kenya",
+                issue_date=issue.isoformat(), maturity_date=maturity.isoformat() if maturity else None))
+        assert writer.write_debt_records(db, parser.parse_debt_payload({"loans": fixture}), "old-fixture-path", None) == (0, 3)
+
+
+@pytest.fixture
+def case(tmp_path, monkeypatch):
+    store = LocalReceiptStore(tmp_path)
+    body = b"%PDF-1.7\n synthetic June fixture"
+    monkeypatch.setattr(command, "JUNE_DIGEST", sha256(body).hexdigest())
+    monkeypatch.setattr(command, "JUNE_BYTES", len(body))
+    records = _parse_bulletin(body, store, monkeypatch)
+    with owned_schema() as (engine, _):
+        Base.metadata.create_all(engine)
+        stage_register(engine, records)
+        yield engine, store
+
+
+def _snapshot(engine):
+    with Session(engine) as db:
+        return tuple(db.execute(select(model.__table__).order_by(model.id)).mappings().all()
+                     for model in (Loan, SourceDocument, Extraction))
+
+
+def _preflight(engine, store):
+    with Session(engine) as db, db.begin():
+        db.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"))
+        return command.repair(db, store)
+
+
+def test_restore_three_june_rows_and_replay_without_receipt_or_other_row_churn(case):
+    engine, store = case
+    original = _snapshot(engine)
+    plan = _preflight(engine, store)
+    assert _snapshot(engine) == original
+    assert plan["register_outstanding_delta_kes"] == "1381311900000.00"
+    assert [r["loan_id"] for r in plan["loans"] if r["disposition"] == "would_update"] == [381, 383, 384]
+    with Session(engine) as db, db.begin():
+        applied = command.repair(db, store, approved_plan=plan["plan_sha256"])
+    assert [r["loan_id"] for r in applied["loans"] if r["disposition"] == "updated"] == [381, 383, 384]
+    after = _snapshot(engine)
+    assert after[1:] == original[1:]
+    for before, current in zip(original[0], after[0], strict=True):
+        if before["id"] in command.BEFORE:
+            assert current["outstanding"] == current["principal"] == command.JUNE_ROWS[before["id"]][1]
+            assert current["source_document_id"] == command.JUNE_DOCUMENT
+            assert current["provenance"][:-1] == before["provenance"]
+        else:
+            assert before == current
+    with Session(engine) as db, db.begin():
+        replay = command.repair(db, store, approved_plan=plan["plan_sha256"])
+    assert all(r["disposition"] == "unchanged" for r in replay["loans"])
+    assert _snapshot(engine) == after
+
+
+def test_stale_preflight_and_missing_retained_bytes_preserve_register(case, tmp_path):
+    engine, store = case
+    plan = _preflight(engine, store)
+    with Session(engine) as db, db.begin():
+        row = db.get(Loan, 381)
+        row.provenance = [*row.provenance, {"operator_review": "changed since approved preflight"}]
+    before = _snapshot(engine)
+    with Session(engine) as db, db.begin():
+        with pytest.raises(command.DomesticAdmissionError, match="approved preflight"):
+            command.repair(db, store, approved_plan=plan["plan_sha256"])
+        with pytest.raises(command.DomesticAdmissionError, match="could not be read"):
+            command.repair(db, LocalReceiptStore(tmp_path/"missing"))
+        with pytest.raises(command.DomesticAdmissionError, match="do not match"):
+            command.repair(db, SimpleNamespace(read=lambda _: b"%PDF-1.7\n tampered bytes"))
+    assert _snapshot(engine) == before
+
+
+def test_late_evidence_failure_rolls_back_all_three_rows(case, monkeypatch):
+    engine, store = case
+    before = _snapshot(engine)
+    plan = _preflight(engine, store)
+    native = command.stored_domestic_batch
+
+    def lost_readback(session, *, head_only=False):
+        return {} if head_only else native(session)
+
+    monkeypatch.setattr(command, "stored_domestic_batch", lost_readback)
+    with Session(engine) as db, db.begin():
+        with pytest.raises(command.DomesticAdmissionError, match="lacks active June evidence"):
+            command.repair(db, store, approved_plan=plan["plan_sha256"])
+    assert _snapshot(engine) == before
+
+
+def test_complete_newer_publisher_edition_refuses_june_repair(case, monkeypatch):
+    engine, store = case
+    new = _parse_bulletin(b"%PDF-1.7\n synthetic July fixture", store, monkeypatch, month="July")
+    with Session(engine) as db, db.begin():
+        assert writer.write_verified_debt_records(db, new, "native", None) == (0, 5)
+    before = _snapshot(engine)
+    with pytest.raises(command.DomesticAdmissionError, match="history is incomplete, newer, or conflicts"):
+        _preflight(engine, store)
+    assert _snapshot(engine) == before
