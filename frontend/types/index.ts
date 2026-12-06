@@ -601,10 +601,9 @@ export interface MoneyFlowData {
    *  any UI that captions the stage switching on this rather than asserting a
    *  source of its own, or the caption drifts from the figure again. */
   budget_source?: BudgetSource;
-  /** Procurement encumbrances — not a waterfall stage but shown as a
-   * supplementary line under "Spent" when present, so readers can see
-   * how much of the budget is committed to contracts vs fully free. */
+  /** Older county responses can carry an unqualified amount. */
   committed_amount?: number | null;
+  commitment_status?: 'withheld' | 'unavailable';
 }
 
 export interface ChartData {
