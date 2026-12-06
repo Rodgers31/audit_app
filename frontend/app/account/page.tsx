@@ -1,6 +1,7 @@
 'use client';
 
 import AccountDashboard from '@/components/account/AccountDashboard';
+import AccountTermsAcceptance from '@/components/account/AccountTermsAcceptance';
 import SectionNavigation from '@/components/layout/SectionNavigation';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { useLang } from '@/lib/i18n/LangProvider';
@@ -39,6 +40,7 @@ export default function AccountPage() {
           <SectionNavigation sections={sections}>
             <div className='page-shell-content min-w-0'>
               <AccountDashboard key={authUser.id} accountId={authUser.id} />
+              <AccountTermsAcceptance key={`terms:${authUser.id}`} accountId={authUser.id} />
             </div>
           </SectionNavigation>
         )}
