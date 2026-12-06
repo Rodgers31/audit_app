@@ -142,6 +142,66 @@ def test_read_committed_initializer_observes_the_already_committed_register(pg):
         assert len(rows) == 1 and rows[0].outstanding == 10
 
 
+@pytest.mark.parametrize('pending_provenance', [False, True])
+def test_read_committed_stock_replay_preserves_peer_history_and_caller_edit(pg, bulletin_edition, pending_provenance):
+    _bootstrap_empty_register(pg)
+    june, _ = bulletin_edition('June')
+    with Session(pg) as db, db.begin():
+        write_verified_debt_records(db, june, 'national-debt', None)
+    stmt = select(Loan).where(Loan.lender.contains('Treasury Bills'))
+    with Session(pg, autoflush=False) as stale:
+        held = stale.scalar(stmt)
+        assert held.provenance[-1]['measurement_period'] == '2026-06'
+        july, _ = bulletin_edition('July')
+        with Session(pg) as peer, peer.begin():
+            write_verified_debt_records(peer, july, 'national-debt', None)
+        with Session(pg) as reader:
+            accepted = deepcopy(reader.scalar(stmt).provenance)
+
+        if pending_provenance:
+            caller_draft = [*held.provenance, {'caller_note': 'annotation under review'}]
+            held.provenance = caller_draft
+            with pytest.raises(DomesticAdmissionError, match='pending loan provenance conflicts'):
+                write_verified_debt_records(stale, july, 'national-debt', None)
+            assert held.provenance == caller_draft and held in stale.dirty
+        else:
+            held.page_ref = 'Caller review reference'
+            write_verified_debt_records(stale, july, 'national-debt', None)
+            stale.commit()
+
+    with Session(pg) as reader:
+        row = reader.scalar(stmt)
+        assert row.provenance[:len(accepted)] == accepted
+        assert len(row.provenance) == len(accepted) + (not pending_provenance)
+        assert row.page_ref == (None if pending_provenance else 'Caller review reference')
+
+
+def test_fixture_cannot_use_a_cached_publisher_identity_to_bypass_the_stock_gate(pg, bulletin_edition):
+    _bootstrap_empty_register(pg)
+    records, _ = bulletin_edition('June')
+    with Session(pg) as peer, peer.begin():
+        write_verified_debt_records(peer, records, 'national-debt', None)
+    with Session(pg) as peer, peer.begin():
+        source = peer.scalar(select(SourceDocument))
+        source_id, publisher = source.id, source.publisher
+        source.publisher = 'Unreviewed publisher'
+
+    with Session(pg) as stale:
+        held = stale.get(SourceDocument, source_id)
+        assert held.publisher == 'Unreviewed publisher'
+        with Session(pg) as peer, peer.begin():
+            peer.get(SourceDocument, source_id).publisher = publisher
+        with Session(pg) as peer:
+            accepted = _snapshot(peer)
+        fixture = parse_debt_payload({'loans': [_world_bank_record(10)]})
+        with pytest.raises(DomesticAdmissionError, match='Fixture-only mode'):
+            write_fixture_debt_records(stale, fixture, 'national-debt', None)
+        assert held.publisher == 'Unreviewed publisher'
+
+    with Session(pg) as peer:
+        assert _snapshot(peer) == accepted
+
+
 def test_read_committed_writer_accepts_a_proven_bulletin_from_legacy_discovery(pg, bulletin_edition):
     _bootstrap_empty_register(pg)
     records, digest = bulletin_edition('June', discover_legacy=True)
