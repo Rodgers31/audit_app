@@ -221,7 +221,7 @@ def _serve():
     return handler
 
 
-def test_nightly_promotes_fy2025_26_and_records_the_edition(tmp_path, monkeypatch):
+def test_nightly_discovers_fy2025_26_and_records_missing_annual_confirmation(tmp_path, monkeypatch):
     """RED before #243: with SEED_KRA_REVENUE_URL on the FY 2024/25 release,
     the run promoted FY 2024/25, left FY 2025/26 as projections, and recorded
     no publisher edition at all."""
@@ -251,7 +251,8 @@ def test_nightly_promotes_fy2025_26_and_records_the_edition(tmp_path, monkeypatc
     paye = next(r for r in payload if r["fiscal_year"] == "FY 2025/26" and r["revenue_type"] == "PAYE")
     assert (paye["basis"], paye["amount_billion_kes"]) == ("published", 598.81)
     mode = freshness.get("revenue_by_source")
-    assert mode["mode"] == "live" and "FY 2025/26" in mode["detail"]
+    assert mode["mode"] == "partial" and "FY 2025/26" in mode["detail"]
+    assert paye["_annual_artifacts"].report is None
     edition = freshness.get_publisher_edition("revenue_by_source")
     assert edition["edition"] == "FY 2025/26" and edition["url"] == PAGE_URL
 

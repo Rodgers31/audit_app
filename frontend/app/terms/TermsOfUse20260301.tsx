@@ -8,7 +8,7 @@ const summary = [
   'Contact auditgava@gmail.com about account deletion.',
 ];
 
-const sections: readonly PolicySection[] = [
+export const march2026Sections: readonly PolicySection[] = [
   {
     id: 'acceptance',
     label: '1. Acceptance of Terms',
@@ -223,7 +223,7 @@ export default function TermsOfUse20260301({ archived = false }: { archived?: bo
       archive={{ href: '/terms/2026-03-01', dateLabel: '1 March 2026', currentHref: '/terms' }}
       archived={archived}
       summary={summary}
-      sections={sections}
+      sections={march2026Sections}
       related={{ href: '/privacy', label: 'Privacy Policy' }}
     />
   );

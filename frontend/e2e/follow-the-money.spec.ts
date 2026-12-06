@@ -36,7 +36,7 @@ test.describe('County detail — Money flow', () => {
     await expect(panel.getByRole('button', { name: /^Allocated KES/ })).toBeVisible();
     await expect(panel.getByRole('button', { name: /^Spent KES/ })).toBeVisible();
     await expect(panel.getByText(/Unspent KES/)).toBeVisible();
-    await expect(panel.getByText(/Not yet paid out at report time/i)).toBeVisible();
+    await expect(panel.getByText('Unspent is the allocation minus reported expenditure.', { exact: true })).toBeVisible();
     await expect(panel.getByText(/Funds Released|Efficiency/)).toHaveCount(0);
   });
 
@@ -471,16 +471,15 @@ test.describe('Follow the Money — efficiency + provenance', () => {
     await expect(page.getByText(/Efficiency/)).toHaveCount(0);
   });
 
-  test('committed-amount note is shown when present', async ({ page }) => {
+  test('a legacy commitment amount stays withheld after opening the Money tab', async ({ page }) => {
     await page.goto(`/counties/${COUNTY_ID}`);
     await waitForAppReady(page);
     await countyTabs.followTheMoney(page).click();
 
-    // Copy from FollowTheMoney.tsx — regression guard if the footer gets
-    // refactored away by accident.
     await expect(
-      page.getByText(/Reported procurement commitments KES/).first()
+      page.getByText('Procurement commitments withheld', { exact: true })
     ).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/KES 1\.29B|KES 1,290,000,000/)).toHaveCount(0);
   });
 });
 
@@ -578,7 +577,7 @@ for (const width of [375, 1280]) {
     expect(moneyCalls).toBe(0);
     await expect(panel.getByText('No money flow data available for this period.')).toHaveCount(0);
     await panel.getByRole('button', { name: 'Try again' }).click();
-    await expect(panel.getByText(/Reported procurement commitments KES/).first()).toBeVisible();
+    await expect(panel.getByText('Procurement commitments withheld', { exact: true })).toBeVisible();
     await expect(panel.getByRole('combobox')).toHaveValue('FY2025/26 9M');
     expect(yearsCalls).toBe(2);
     expect(moneyCalls).toBe(1);
@@ -644,11 +643,17 @@ test('desktop county headings share the ranked 24 and 23 columns and preserve ke
   await spending.getByRole('button', { name: 'Show all 47 counties' }).press('Enter');
   await expect(items).toHaveCount(47);
   await expect(items.nth(10).getByRole('link')).toBeFocused();
-  const layout = await items.evaluateAll(cards => {
-    const [first, firstEnd, second, last] = [0, 23, 24, 46].map(index => cards[index].getBoundingClientRect());
-    return [first.x === firstEnd.x, second.x === last.x, second.x > first.x, first.y === second.y];
-  });
-  expect(layout).toEqual([true, true, true, true]);
+  // Bulk locator evaluation can crash Playwright's Firefox content process here.
+  const [first, firstEnd, second, last] = await Promise.all(
+    [0, 23, 24, 46].map(index => items.nth(index).boundingBox()),
+  );
+  if (!first || !firstEnd || !second || !last) {
+    throw new Error('Expected a bounding box for each county column boundary');
+  }
+  expect(firstEnd.x).toBe(first.x);
+  expect(last.x).toBe(second.x);
+  expect(second.x).toBeGreaterThan(first.x);
+  expect(second.y).toBe(first.y);
   await expect(items.nth(23)).toContainText(/^24Test county 24/);
   await expect(items.nth(24)).toContainText(/^25Test county 25/);
 
