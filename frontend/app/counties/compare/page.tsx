@@ -39,7 +39,7 @@ export default async function ComparePage() {
           // Shared factory, not a literal: the client hook and the Suspense
           // fallback that reserves its space both read this exact key.
           queryKey: compareCountiesKey(),
-          queryFn: ({ signal }) => getCountyList({ limit: 50, includeGcp: true }, signal),
+          queryFn: ({ signal }) => getCountyList({ limit: 50, includeGcp: true, includePoverty: true }, signal),
         }),
       ]),
       SSR_TIMEOUT_MS

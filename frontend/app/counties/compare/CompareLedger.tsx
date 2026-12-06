@@ -4,6 +4,7 @@ import { budgetProvenanceKey } from '@/components/ModelledDataNote';
 import { COUNTY_SPENDING_TARGET } from '@/components/transparency/moneyFlowPresentation';
 import FigureEvidence from '@/components/evidence/FigureEvidence';
 import ResponsiveTable from '@/components/ui/ResponsiveTable';
+import { evidenceUrl } from '@/lib/evidence/qualification';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { COUNTY_COMPARE_MESSAGES as messages } from '@/lib/i18n/messages/countyCompare';
 import { fmtKES } from '@/lib/utils';
@@ -11,6 +12,7 @@ import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { COUNTY_PRODUCT_COPY } from '../[id]/tabs/CountyProductHistory';
+import { COUNTY_POVERTY_COPY, POVERTY_MEASURES, povertyObservation } from '../[id]/tabs/CountyPoverty';
 import CompareDebtInfo from './CompareDebtInfo';
 import CompareShare from './CompareShare';
 import {
@@ -189,6 +191,34 @@ export default function CompareLedger({ counties }: { counties: CountySummary[] 
     display: (value) => `KES ${new Intl.NumberFormat(lang === 'sw' ? 'sw-KE' : 'en-KE').format(value)}`,
     showRanks: false,
   }));
+  const povertyText = COUNTY_POVERTY_COPY[lang];
+  const poverty = counties.find((county) => county.knbs_poverty)?.knbs_poverty;
+  const povertyReport = evidenceUrl(poverty?.source.url);
+  const povertyMeasures: Measure[] = POVERTY_MEASURES.map((measure) => {
+    function observation(county: CountySummary) {
+      const context = county.knbs_poverty;
+      if (!context || !poverty || context.source.sha256 !== poverty.source.sha256 ||
+          context.reference_year !== poverty.reference_year || context.population_group !== poverty.population_group ||
+          context.estimate_type !== poverty.estimate_type || context.vintage !== poverty.vintage) return null;
+      return povertyObservation(context, measure);
+    }
+    return {
+      id: measure,
+      name: povertyText[measure],
+      amount: (county) => {
+        const value = observation(county)?.value;
+        return value == null ? null : Number(value);
+      },
+      display: (_, county) => `${observation(county)?.value}${measure === 'gini' ? '' : '%'}`,
+      coverage: (county) => {
+        const item = observation(county);
+        if (measure === 'gini' || !item || item.value === null) return [];
+        return [item.standardError === null ? povertyText.noError :
+          `${povertyText.error} ${item.standardError} ${povertyText.points}`];
+      },
+      showRanks: false,
+    };
+  });
 
   return (
     <div data-compare-ledger className='min-w-0 space-y-3'>
@@ -213,6 +243,19 @@ export default function CompareLedger({ counties }: { counties: CountySummary[] 
           <p className='text-sm text-neutral-muted'>{gcpStrings.description} {gcpStrings[gcpVintage]}.</p>
           <LedgerTable counties={counties} measures={gcpMeasures} title={gcpStrings.title} header={String(gcpYear)} />
           <a className='audit-control inline-flex text-link underline' href={gcpReference.source.url}>{gcpStrings.source}</a>
+        </details>
+      )}
+      {poverty && (
+        <details className='space-y-2'>
+          <summary className='audit-control inline-flex cursor-pointer'>
+            {povertyText.title} · {poverty.reference_year}
+          </summary>
+          <p className='text-sm text-neutral-muted'>{povertyText.basis}</p>
+          <LedgerTable counties={counties} measures={povertyMeasures} title={povertyText.title} header={String(poverty.reference_year)} />
+          <p className='text-sm text-neutral-muted'>{povertyText.distribution}</p>
+          {povertyReport && <a className='audit-control inline-flex text-link underline' href={povertyReport}>
+            {poverty.source.publisher} · {poverty.source.title}
+          </a>}
         </details>
       )}
       {key && <p role='note' className='text-sm text-neutral-muted'>{t(key)}</p>}

@@ -142,6 +142,30 @@ export interface CountyFinancialHealth {
 
 import type { QualificationRows, Qualifications } from '@/lib/evidence/qualification';
 
+export interface CountyPovertyRate {
+  headcount_pct: string | null;
+  headcount_se_pp: string | null;
+  people_below_line_thousands: number | null;
+  table: string;
+  pdf_page: number;
+  standard_error_source?: { table: string; pdf_page: number };
+}
+
+export interface CountyPovertyContext {
+  county_code: string;
+  reference_year: number;
+  population_group: 'individuals';
+  estimate_type: 'weighted_household_survey';
+  vintage: 'published_edition';
+  survey_population_thousands: number | null;
+  overall: CountyPovertyRate & { gap_pct: string | null; gap_se_pp: string | null };
+  food: CountyPovertyRate;
+  hardcore: CountyPovertyRate;
+  consumption_gini: { index_0_100: string | null; table: string; pdf_page: number } | null;
+  source: { title: string; publisher: string; url: string; report_url: string; sha256: string;
+    publication_year: number; extraction_id: number };
+}
+
 export interface CountyGcpHistory {
   county_code: string;
   unit: 'KES';
@@ -184,6 +208,7 @@ export interface CountyComprehensive {
     population_density?: number;
   };
   economic_profile: {
+    knbs_poverty?: CountyPovertyContext | null;
     gcp_history?: CountyGcpHistory | null;
     latest_gcp?: { id: number; record_id: number; entity_id: number; year: number; quarter: string | null; gdp_value: number | null; gdp_growth_rate: number | null; currency: string; qualifications: Qualifications } | null;
     latest_poverty?: { id: number; record_id: number; entity_id: number; year: number; poverty_headcount_rate: number | null; extreme_poverty_rate: number | null; gini_coefficient: number | null; qualifications: Qualifications } | null;
