@@ -31,7 +31,8 @@ from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
-from sqlalchemy import func
+from sqlalchemy import func, literal
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
 from cache.redis_cache import cached
@@ -484,10 +485,18 @@ def _latest_accepted_edition(
         if domain == "audit"
         else model.publishable.is_(True)
     )
+    fallback_key = "national_debt_title_is_display_fallback"
+    metadata = SourceDocument.meta
+    if db.get_bind().dialect.name == "sqlite":
+        # SQLite projects a JSON boolean as 1 or 0. Check its JSON type
+        # to distinguish true from the number 1 or the string "true".
+        display_fallback = func.json_type(metadata, f"$.{fallback_key}") == "true"
+    else:
+        display_fallback = metadata[fallback_key] == literal(True, type_=JSONB)
     documents = (
         _publication_date_documents(db).add_columns(
             SourceDocument.title,
-            SourceDocument.meta["national_debt_title_is_display_fallback"].label("display_fallback"),
+            display_fallback.label("display_fallback"),
         )
         .filter(
             SourceDocument.id.in_(linked.filter(accepted).statement),
