@@ -266,7 +266,7 @@ async def get_population_latest(db: Session = Depends(get_db)):
     return PopulationLatestResponse(
         population=row.total_population,
         year=row.year,
-        source=source_name or "KNBS",
+        source=source_name,
         updated_at=created_at.isoformat() if created_at else None,
     )
 
