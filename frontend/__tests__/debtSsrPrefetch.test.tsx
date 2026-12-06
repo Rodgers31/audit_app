@@ -164,14 +164,30 @@ describe('/debt SSR prefetch', () => {
     }
   });
 
+  const populationSource = {
+    publisher: 'World Bank', title: 'World Bank World Development Indicators',
+    url: 'https://data.worldbank.org/indicator/SP.POP.TOTL?locations=KE', year: 2025,
+    dataset: 'SP.POP.TOTL', basis: 'annual_population_estimate', unit: 'persons', release: '2026-11-11',
+    sha256: '63559ef6e2852b34498ab15901a52e1326247cef3328d2027eec0db51afa0f21', locator: '$[1][0].value',
+  };
+  const observedPopulation = { population: 57_532_493, year: 2025, source_evidence: populationSource };
   it.each([
-    [{ population: 60_000_000, year: 2026, source: 'Synthetic census edition' }, true],
-    [{ population: 60_000_000, year: 2025, source: 'Older census edition' }, false],
-    [{ population: -1, year: 2026, source: 'Invalid observation' }, false],
-  ] as const)('explains the debt per person only from a valid national population', async (population, available) => {
+    [observedPopulation, '2025-12-31', true],
+    [observedPopulation, '2026-06-30', false],
+    [{ population: 57_532_493, year: 2025, source: 'World Bank' }, '2025-12-31', false],
+    [{ ...observedPopulation, population: -1 }, '2025-12-31', false],
+  ] as const)('explains debt per person only with a same-year receipt-backed population', async (population, date, available) => {
+    const headline = date === '2026-06-30' ? JUNE_2026_DEBT_HEADLINE : {
+      status: 'success', observation: {
+        ...JUNE_2026_DEBT_HEADLINE.observation, as_of: date, total_debt_kes: 12_000_000_000_000,
+        domestic_debt_kes: null, external_debt_kes: null,
+        source: { publisher: 'Synthetic Debt Office', title: 'Synthetic December 2025 stock',
+          url: 'https://www.treasury.go.ke/local-test-debt.pdf', page: 1 },
+      },
+    };
     mockGet.mockImplementation((url: string) => Promise.resolve({
       data: url === '/debt/national' ? { status: 'success', data: BODIES[url], source: 'Synthetic Debt Office' }
-        : url === '/economic/population/latest' ? population : BODIES[url] ?? {},
+        : url === '/debt/headline' ? headline : url === '/economic/population/latest' ? population : BODIES[url] ?? {},
     }));
     const state = await serverState();
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -183,12 +199,12 @@ describe('/debt SSR prefetch', () => {
     try {
       await act(async () => { await Promise.resolve(); });
       if (available) {
-        expect(screen.getByText('KES 218,291')).toBeVisible();
+        expect(screen.getByText('KES 208,578')).toBeVisible();
         const trigger = screen.getByRole('button', { name: 'Sources · Debt per person' });
         const panel = document.getElementById(trigger.getAttribute('aria-controls') ?? '');
-        expect(panel).toHaveTextContent('National population: 60,000,000 · 2026');
-        expect(panel).toHaveTextContent('Synthetic census edition');
-        expect(panel).toHaveTextContent('KES 13,097,471,100,000');
+        expect(panel).toHaveTextContent('National population: 57,532,493 · 2025');
+        expect(panel?.querySelector('a[href*="worldbank"]')).toHaveAttribute('href', populationSource.url);
+        expect(panel).toHaveTextContent('KES 12,000,000,000,000');
       } else {
         expect(screen.getByText('Debt per person unavailable')).toBeVisible();
         expect(screen.queryByRole('button', { name: 'Sources · Debt per person' })).not.toBeInTheDocument();

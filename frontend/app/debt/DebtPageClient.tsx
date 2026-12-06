@@ -31,6 +31,7 @@ import {
 } from '@/lib/react-query/useDebt';
 import { buildDebtServiceSeries } from '@/lib/debt/debtServiceSeries';
 import { registerDateLabel, registerEvidence } from '@/lib/debt/registerScope';
+import { nationalPopulationEvidence, type PopulationEvidence } from '@/lib/populationEvidence';
 import { useFiscalSummary } from '@/lib/react-query/useFiscal';
 import { apiClient } from '@/lib/api/axios';
 import type { DebtHeadlineObservation, PendingBillsSource } from '@/lib/api/debt';
@@ -120,16 +121,15 @@ function PendingBillsSourceLine({ date, source }: { date: string | null; source?
 
 interface PopulationBasis {
   population: number;
-  source: string;
+  source: PopulationEvidence;
   year: number;
 }
 
-function populationBasis(record?: Partial<PopulationBasis> | null): PopulationBasis | null {
-  const { population, source, year } = record ?? {};
-  const publisher = sourceText(source);
-  if (typeof population !== 'number' || !Number.isFinite(population) || population <= 0
-      || typeof year !== 'number' || !Number.isInteger(year) || year <= 0 || !publisher) return null;
-  return { population, source: publisher, year };
+function populationBasis(record?: { population?: number; year?: number; source_evidence?: PopulationEvidence } | null): PopulationBasis | null {
+  const { population, source_evidence, year } = record ?? {};
+  const source = nationalPopulationEvidence(source_evidence, year);
+  if (typeof population !== 'number' || !Number.isSafeInteger(population) || population <= 0 || !source) return null;
+  return { population, source, year: source.year };
 }
 
 function DebtHeadline({ observation, loading, retry }: {
@@ -433,7 +433,11 @@ export default function NationalDebtPage() {
               label={t('debt.headline.per_person')}
               value={d.perCapita == null ? null : `KES ${Math.round(d.perCapita).toLocaleString(lang === 'sw' ? 'sw-KE' : 'en-KE')}`}
               missingReason={t('debt.headline.per_person_unavailable')}
-              comparison={d.perCapita == null ? null : t('debt.headline.per_person_comparison')}
+              comparison={d.perCapita == null || !d.populationRecord ? null : (
+                <>{t('debt.headline.per_person_comparison')}
+                  <span className='block'>{d.populationRecord.source.publisher} · {d.populationRecord.year}</span>
+                </>
+              )}
               source={d.perCapita != null && d.populationRecord && observation && (
                 <InfoSheet title={t('debt.headline.per_person')} trigger={props => (
                   <button {...props} type='button' className='audit-receipt text-left'
@@ -445,7 +449,10 @@ export default function NationalDebtPage() {
                   <p>{t('debt.headline.label')}: KES {observation.total_debt_kes.toLocaleString(lang === 'sw' ? 'sw-KE' : 'en-KE')}</p>
                   <DebtHeadlineEvidence observation={observation} />
                   <p>{t('debt.headline.population')}: {d.populationRecord.population.toLocaleString(lang === 'sw' ? 'sw-KE' : 'en-KE')}
-                    {' · '}{d.populationRecord.year} · {d.populationRecord.source}</p>
+                    {' · '}{d.populationRecord.year}</p>
+                  <a href={d.populationRecord.source.url} className='inline-flex min-h-11 items-center underline underline-offset-4'>
+                    {d.populationRecord.source.publisher} · {d.populationRecord.source.year}
+                  </a>
                 </InfoSheet>
               )}
             />
