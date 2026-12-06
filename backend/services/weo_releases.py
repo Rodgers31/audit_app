@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from hashlib import sha256
 from typing import Mapping
 
+from seeding.weo_workbook_sources import WEO_WORKBOOK_URLS
 
 @dataclass(frozen=True)
 class WorkbookRelease:
@@ -17,10 +18,9 @@ class WorkbookRelease:
     cohort_digest: str
 
 
-_DATA_PATH = 'https://data.imf.org/-/media/iData/External-Storage/Documents/'
 APRIL_2026 = WorkbookRelease(
     published_at='2026-04-14T13:00:00Z',
-    url=_DATA_PATH + '2F78EE59F79143A7921E5E203D3AAA80/en/WEOApr2026all.xlsx',
+    url=WEO_WORKBOOK_URLS['2026-04'],
     size=5_585_205,
     sha256='b29239cb48f8b895d1e526070c4fde01147bc8f6bd3b86f636363bb6bd87fe7a',
     source='imf_weo_workbook_2026_04',
@@ -30,7 +30,7 @@ APRIL_2026 = WorkbookRelease(
 )
 OCTOBER_2026 = WorkbookRelease(
     published_at='2026-10-13T02:00:00Z',
-    url=_DATA_PATH + '0FA3DC49A04D446E9D69DBEB29979E1C/en/WEOOct2026all.xlsx',
+    url=WEO_WORKBOOK_URLS['2026-10'],
     size=5_480_592,
     sha256='2aa4f70a05931197b41ed7e0202dc56eee8d816858ac14521e4f8f5dbc38696c',
     # The earlier native workbook fallback binds this existing tag to these bytes.

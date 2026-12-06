@@ -337,7 +337,7 @@
     ]
   },
   "backend/services/weo_releases.py": {
-    "ast_sha256": "55a46109654452742e0da7393511a77f1e01692aa6078c08aed49c590739463d",
+    "ast_sha256": "2b188c5e78220320bc3bedc879cb26c431161b718aa80fca173874efee49b4f8",
     "sites": [
       {
         "signature": "'NGDP_RPCH' is published from typed-in numbers [2024]. Nothing measured it. Serve a sourced figure or serve nothing.",
