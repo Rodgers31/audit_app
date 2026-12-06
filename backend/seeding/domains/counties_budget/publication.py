@@ -23,11 +23,19 @@ WPDM_ANNUAL_URL = (
     "https://cob.go.ke/download/county-governments-budget-implementation-review-report-"
     "for-the-financial-year-2025-26/?wpdmdl=16482"
 )
+WPDM_ANNUAL_PERIOD = "FY2025/26"
 _WPDM_ANNUAL_SHA = "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
 _WPDM_ANNUAL_BYTES = 53_561_130
 _WPDM_PUBLISHED_AT = "2026-09-25T09:44:44+00:00"
 PDF_EXTRACTOR = "cob-publication-date-v1"
 WPDM_EXTRACTOR = "cob-wpdm-publication-date-v1"
+WPDM_POST_UNAVAILABLE = "publication_wpdm_post_unavailable"
+WPDM_POST_UNREVIEWED = "publication_wpdm_post_unreviewed"
+WPDM_RECHECK_REFUSALS = frozenset({WPDM_POST_UNAVAILABLE, WPDM_POST_UNREVIEWED})
+
+
+def reviewed_wpdm_artifact(url, digest):
+    return url == WPDM_ANNUAL_URL and digest == _WPDM_ANNUAL_SHA
 
 _LABEL = re.compile(r"^(?:Publication date|Published on):[ \t]*(.+?)[ \t]*$", re.IGNORECASE)
 
@@ -168,7 +176,7 @@ def reviewed_wpdm_publication(value, receipt):
             return False
         validate_stored_post({
             "publication_authority": post, "document_url": WPDM_ANNUAL_URL,
-            "document_checksum": _WPDM_ANNUAL_SHA, "period": "FY 2025/26",
+            "document_checksum": _WPDM_ANNUAL_SHA, "period": f"FY {WPDM_ANNUAL_PERIOD[2:]}",
             "published_on": value["publication_date"],
         }, receipt)
         return True
@@ -184,10 +192,16 @@ def capture_wpdm_publication(path, receipt, publisher_loader):
         return None, "publication_wpdm_artifact_unreviewed"
     # The existing county-annual report parser verifies the whole-year cover,
     # exact post and PDF pairing. Only its source evidence crosses this seam.
+    direct, refusal = capture_publication_date(path, receipt)
+    if direct is not None or refusal != "publication_date_missing_or_ambiguous":
+        return direct, refusal
     try:
-        report, _ = capture_pdf_report(path, receipt, domain="pending_bills", publisher_loader=publisher_loader)
+        publisher = publisher_loader()
+        if publisher is None:
+            return None, WPDM_POST_UNAVAILABLE
+        report, _ = capture_pdf_report(path, receipt, domain="pending_bills", publisher_receipt=publisher)
         if report is None or report.publisher_receipt is None:
-            return None, "publication_wpdm_post_unavailable"
+            return None, WPDM_POST_UNREVIEWED
         post = report.value["publication_authority"]
         value = {
             "version": 1, "publication_date": report.value["published_on"],
@@ -196,12 +210,41 @@ def capture_wpdm_publication(path, receipt, publisher_loader):
             "publication_authority": post,
         }
         if not reviewed_wpdm_publication(value, receipt):
-            return None, "publication_wpdm_post_unreviewed"
+            return None, WPDM_POST_UNREVIEWED
         captured = seal_receipt(copy_receipt(receipt, parser_version=WPDM_EXTRACTOR), [value])
         return PublicationDateEvidence(value, captured,
             publisher_receipt=report.publisher_receipt, _authority=_AUTHORITY), None
     except (HTTPError, OSError):
-        return None, "publication_wpdm_post_unavailable"
+        return None, WPDM_POST_UNAVAILABLE
+
+
+def retained_wpdm_publication_is_valid(session, source):
+    """Recheck the previously bound day without minting a new publication receipt."""
+    from models import Country, Extraction
+
+    metadata = source.meta or {}
+    proof = metadata.get("publication_date_evidence")
+    if (not isinstance(proof, dict) or type(proof.get("extraction_id")) is not int
+            or proof.get("publication_date") != metadata.get("publication_date")
+            or not reviewed_wpdm_artifact(source.url, metadata.get("sha256"))):
+        return False
+    country_iso = session.scalar(select(Country.iso_code).where(Country.id == source.country_id))
+    extraction = session.get(Extraction, proof["extraction_id"], populate_existing=True)
+    if (country_iso != "KEN" or extraction is None or extraction.source_document_id != source.id
+            or extraction.page_number is not None or extraction.extractor != WPDM_EXTRACTOR):
+        return False
+    stored = extraction.extracted_json
+    receipt = stored.get("response_receipt") if isinstance(stored, dict) else None
+    return matches_wpdm_receipt(proof, receipt)
+
+
+def matches_wpdm_receipt(proof, receipt):
+    observed = {key: value for key, value in proof.items() if key != "extraction_id"}
+    return (
+        isinstance(receipt, dict) and receipt.get("parser_version") == WPDM_EXTRACTOR
+        and receipt.get("observations") == [observed]
+        and reviewed_wpdm_publication(observed, receipt)
+    )
 
 
 def bind_publication_date(session, source, evidence, *, digest):
@@ -225,7 +268,7 @@ def bind_publication_date(session, source, evidence, *, digest):
             or not receipt_is_sealed(post)
             or dict(post) != evidence.value["publication_authority"]["receipt"]
         ):
-            return None, "publication_wpdm_post_unreviewed"
+            return None, WPDM_POST_UNREVIEWED
         # The inner receipt is stored as evidence inside the PDF extraction.
         # Recheck its retained bytes before the outer receipt is persisted.
         retained_body(post, "pending_bills", "text/html", exact_url=evidence.value["locator"]["post_url"])

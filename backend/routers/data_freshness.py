@@ -42,7 +42,7 @@ from services.publication_gate import publishable_audit_criterion
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from seeding.domains.counties_budget.publication import (
-    PDF_EXTRACTOR, WPDM_ANNUAL_URL, WPDM_EXTRACTOR, reviewed_wpdm_publication,
+    PDF_EXTRACTOR, WPDM_ANNUAL_URL, WPDM_EXTRACTOR, matches_wpdm_receipt, reviewed_wpdm_artifact,
 )
 from services.source_evidence import (
     downloaded_document_criterion,
@@ -395,7 +395,7 @@ def _publication_day(raw: object) -> Optional[date]:
     return published_at.date() if published_utc <= datetime.now(timezone.utc) else None
 
 
-def _document_publication_days(db: Session, documents) -> dict[int, date]:
+def _document_publication_days(db: Session, documents, *, wpdm_only=False) -> dict[int, date]:
     days, pending = {}, []
     for doc in documents:
         day = _publication_day(doc.publication_date)
@@ -429,25 +429,21 @@ def _document_publication_days(db: Session, documents) -> dict[int, date]:
         ).filter(Extraction.id.in_({proof["extraction_id"] for _, _, proof in pending}))
     }
     for doc, day, proof in pending:
-        if _matches_publication_receipt(doc, day, proof, extractions.get(proof["extraction_id"])):
+        extraction = extractions.get(proof["extraction_id"])
+        if wpdm_only and (extraction is None or extraction.extractor != WPDM_EXTRACTOR):
+            continue
+        if _matches_publication_receipt(doc, day, proof, extraction):
             days[doc.id] = day
     return days
 
 
 def _matches_publication_receipt(doc, day, proof, extraction) -> bool:
     if doc.url == WPDM_ANNUAL_URL:
-        if (
-            doc.country_iso != "KEN" or extraction is None or extraction.source_document_id != doc.id
-            or extraction.page_number is not None or extraction.extractor != WPDM_EXTRACTOR
-        ):
+        if (doc.country_iso != "KEN" or not reviewed_wpdm_artifact(doc.url, proof.get("digest"))
+                or extraction is None or extraction.source_document_id != doc.id):
             return False
-        receipt = extraction.publication_receipt
-        observed = {key: value for key, value in proof.items() if key != "extraction_id"}
-        return (
-            isinstance(receipt, dict) and receipt.get("parser_version") == WPDM_EXTRACTOR
-            and receipt.get("observations") == [observed]
-            and reviewed_wpdm_publication(observed, receipt)
-        )
+        if extraction.extractor == WPDM_EXTRACTOR:
+            return extraction.page_number is None and matches_wpdm_receipt(proof, extraction.publication_receipt)
 
     url = urlsplit(doc.url)
     page = proof["locator"].get("page")
@@ -549,7 +545,7 @@ def _latest_accepted_edition(
     # A homepage, publisher listing, or rolling API cannot identify an edition.
     if not urlsplit(doc.url).path.lower().endswith((".pdf", ".xls", ".xlsx", ".csv")):
         if not (cfg["source"] == "COB" and domain == "budget" and doc.url == WPDM_ANNUAL_URL
-                and doc.id in _document_publication_days(db, [doc])):
+                and doc.id in _document_publication_days(db, [doc], wpdm_only=True)):
             return None
     return AcceptedEdition(
         source_document_id=doc.id,

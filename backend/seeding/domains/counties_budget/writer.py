@@ -428,6 +428,7 @@ def persist_budget_records(
     from ...pdf_parsers import KENYAN_COUNTIES
     from ...utils import canonicalize_slug, normalize_fiscal_label, slugify_entity
     from .fetcher import _derive_period_dates
+    from .publication import WPDM_ANNUAL_PERIOD, WPDM_RECHECK_REFUSALS, reviewed_wpdm_artifact
 
     records = list(records)
     cohort = [record for record in records if record.cob_execution_cohort]
@@ -436,8 +437,12 @@ def persist_budget_records(
     expected = {canonicalize_slug(slugify_entity(name)) for name in KENYAN_COUNTIES}
     prototype = cohort[0]
     try:
-        fiscal_year, _, subperiod = normalize_fiscal_label(prototype.period_label).partition(" ")
+        period = normalize_fiscal_label(prototype.period_label)
+        fiscal_year, _, subperiod = period.partition(" ")
         reported_dates = _derive_period_dates(fiscal_year, subperiod or None)
+        if reviewed_wpdm_artifact(prototype.source_url, prototype.artifact_sha256) and period != WPDM_ANNUAL_PERIOD:
+            return PersistenceStats(processed=len(records), skipped=len(records),
+                                    errors=["Reviewed CoB annual artifact has conflicting reporting scope"])
     except ValueError:
         reported_dates = None, None
     sources = {(record.source_url, record.artifact_sha256, record.period_label,
@@ -462,8 +467,15 @@ def persist_budget_records(
                      (record.allocated_amount, record.actual_amount) for record in cohort)
         if replay and _verified_execution_cohort(session, prototype, len(expected), rows=prior):
             return PersistenceStats(processed=len(records), skipped=len(records))
+    may_retain_wpdm = (
+        settings.cob_verified_qualification_enabled
+        and reviewed_wpdm_artifact(prototype.source_url, prototype.artifact_sha256)
+        and all(record.publication_evidence is None and record.publication_refusal in WPDM_RECHECK_REFUSALS
+                for record in cohort)
+        and _verified_execution_cohort(session, prototype, len(expected), rows=prior)
+    )
     with session.begin_nested() as stage:
-        result = _persist_budget_records(session, records, settings, context)
+        result = _persist_budget_records(session, records, settings, context, may_retain_wpdm=may_retain_wpdm)
         if result.errors or not _verified_execution_cohort(session, prototype, len(expected)):
             stage.rollback()
             return PersistenceStats(processed=len(records), skipped=len(records), errors=(
@@ -510,6 +522,8 @@ def _persist_budget_records(
     records: Iterable[BudgetRecord],
     settings: SeedingSettings,
     context: DomainRunContext,
+    *,
+    may_retain_wpdm=False,
 ) -> PersistenceStats:
     """Upsert a batch of budget records.
 
@@ -768,6 +782,13 @@ def _persist_budget_records(
         }
     prior_sources = {key: (line.source_document_id, line.source_hash, line.publishable,
         prior_document_digests.get(line.source_document_id)) for key, line in existing_lines.items()}
+    prior_cells = {}
+    if may_retain_wpdm:
+        for key, line in existing_lines.items():
+            previous = (line.provenance or [{}])[-1]
+            if (line.publishable is True and not line.quarantine_reason and isinstance(previous, dict)
+                    and previous.get("cob_execution_cohort") is True):
+                prior_cells[key] = previous.get("source_evidence")
 
     # ── 5. Resolve every record against the in-memory dicts ──────
     # New rows are buffered into `new_line_values` and emitted as a
@@ -893,7 +914,7 @@ def _persist_budget_records(
 
     session.flush()
     _qualify_written_records(session, resolvable, settings, context, claimed_keys,
-        entities_by_slug, periods_by_key, prior_sources, stats)
+        entities_by_slug, periods_by_key, prior_sources, stats, prior_cells=prior_cells)
 
     # ── 7. A document's rows live only in the periods it covers ───
     # The upsert key includes the period, so re-filing a document under the
@@ -953,13 +974,23 @@ def _persist_budget_records(
     return stats
 
 
-def _qualify_written_records(session, records, settings, context, new_keys, entities, periods, prior_sources, stats):
+def _same_execution_cells(previous, current):
+    """Compare independently verified observations without their acquisition IDs."""
+    return isinstance(previous, list) and isinstance(current, list) and len(previous) == len(current) == 2 and all(
+        isinstance(old, dict) and isinstance(new, dict)
+        and {key: value for key, value in old.items() if key != "receipt"}
+        == {key: value for key, value in new.items() if key != "receipt"}
+        for old, new in zip(previous, current, strict=True)
+    )
+
+
+def _qualify_written_records(session, records, settings, context, new_keys, entities, periods, prior_sources, stats, *, prior_cells):
     """Explicit new-row qualification; existing manual holds are never released."""
     from collections import Counter
     from types import SimpleNamespace
     from ...utils import normalize_fiscal_label
     from services.figure_qualification import qualify_rows
-    from .publication import bind_publication_date
+    from .publication import WPDM_RECHECK_REFUSALS, bind_publication_date, retained_wpdm_publication_is_valid
     if not settings.cob_verified_qualification_enabled and not any(prior[2] is True for prior in prior_sources.values()):
         return
     inputs = {}
@@ -974,6 +1005,8 @@ def _qualify_written_records(session, records, settings, context, new_keys, enti
         BudgetLine.period_id.in_({k[1] for k in inputs})).with_for_update().execution_options(populate_existing=True)).all()
     reasons = Counter()
     bound_dates = {}
+    retained_dates = {}
+    retained_reasons = Counter()
     for row in rows:
         key = (row.entity_id, row.period_id, row.category, row.subcategory)
         if key not in inputs:
@@ -1003,6 +1036,17 @@ def _qualify_written_records(session, records, settings, context, new_keys, enti
             reason = "source_changed_review_required"
         elif record.data_quality != "official":
             reason = reason or "official_source_required"
+        if reason is None and (
+            record.cob_execution_cohort and record.publication_evidence is None
+            and record.publication_refusal in WPDM_RECHECK_REFUSALS
+            and prior_sources.get(key) == (source.id, row.source_hash, True, record.artifact_sha256)
+            and _same_execution_cells(prior_cells.get(key), lineage[0].get("source_evidence"))
+        ):
+            if source.id not in retained_dates:
+                retained_dates[source.id] = retained_wpdm_publication_is_valid(session, source)
+            if retained_dates[source.id]:
+                retained_reasons[record.publication_refusal] += 1
+                continue
         if reason is None:
             cache_key = (source.id, id(record.publication_evidence), record.artifact_sha256)
             if cache_key not in bound_dates:
@@ -1031,6 +1075,9 @@ def _qualify_written_records(session, records, settings, context, new_keys, enti
             row.publishable = True
             stats.qualification["qualified"] += 1
     stats.qualification["reasons"] = dict(reasons)
+    if retained_reasons:
+        stats.qualification["retained"] = retained_reasons.total()
+        stats.qualification["retention_reasons"] = dict(retained_reasons)
     session.flush()
 
 
