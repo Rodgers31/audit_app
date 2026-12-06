@@ -73,8 +73,12 @@ class FakeClient:
     def get(self, url, params=None, raise_for_status=False, **_):
         code = url.rsplit("/", 1)[1]
         rows = self.wb.get(code, [])
-        return httpx.Response(200, json=[{"page": 1, "pages": 1, "total": len(rows)},
-            [{"indicator": {"id": code}, "countryiso3code": "KEN", "date": str(y), "value": v} for y, v in rows]],
+        labels = {"FP.CPI.TOTL.ZG": "Inflation, consumer prices (annual %)",
+                  "FP.CPI.TOTL": "Consumer price index (2010 = 100)"}
+        return httpx.Response(200, json=[{"page": 1, "pages": 1, "total": len(rows),
+                                         "sourceid": "2", "lastupdated": "2026-07-13"},
+            [{"indicator": {"id": code, "value": labels.get(code, "")},
+              "countryiso3code": "KEN", "date": str(y), "value": v} for y, v in rows]],
             headers={"content-type": "application/json"}, request=httpx.Request("GET", url))
 
 

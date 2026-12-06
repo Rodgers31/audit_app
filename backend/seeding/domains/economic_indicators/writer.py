@@ -25,6 +25,7 @@ from .inflation_admission import (
     monthly_rate_candidate,
 )
 from .parser import EconomicIndicatorRecord
+from .wdi_inflation_admission import WDI_CPI_SERIES, AnnualWdiRefused, annual_wdi_candidate
 
 logger = logging.getLogger("seeding.economic_indicators.writer")
 
@@ -160,6 +161,76 @@ def _monthly_inventory(session):
     return by_month, qualify_rows(session, "economic_indicators", rows)
 
 
+def _annual_wdi_inventory(session):
+    # Monthly and annual rows share one writer lock so mixed batches can never
+    # acquire their protection in opposite orders.
+    lock_monthly_rates(session)
+    rows = session.scalars(select(EconomicIndicator).where(
+        EconomicIndicator.indicator_type.in_(WDI_CPI_SERIES), EconomicIndicator.entity_id.is_(None),
+    ).execution_options(populate_existing=True)).all()
+    by_year = defaultdict(list)
+    # Older writers sent UTC midnight into a timezone-naive PostgreSQL column.
+    # A session west of UTC stored the same December 31 cell on December 30.
+    for row in rows:
+        if row.indicator_date.month == 12 and row.indicator_date.day in (30, 31):
+            by_year[row.indicator_type, row.indicator_date.year].append(row)
+    return by_year, qualify_rows(session, "economic_indicators", rows, refresh_identity_map=True), {}
+
+
+def _guarded_publisher_source(session, settings, record, refusal):
+    country_id = session.scalar(select(Country.id).where(Country.iso_code == "KEN"))
+    if country_id is None:
+        raise refusal("the source cannot be bound to Kenya")
+    publisher = record.metadata["publisher"]
+    documents = session.scalars(select(SourceDocument).where(SourceDocument.url == record.source_url).limit(2)).all()
+    if len(documents) > 1:
+        raise refusal("ambiguous publisher source document")
+    if documents and (documents[0].publisher != publisher or documents[0].country_id != country_id):
+        raise refusal("stored source document does not match the publisher identity")
+    return documents[0] if documents else _ensure_source_document(session, country_id, settings, record)
+
+
+def _persist_guarded_wdi(session, settings, record, inventory):
+    by_year, proven, editions = inventory
+    day = record.indicator_date
+    year = day.astimezone(timezone.utc).year if day.tzinfo is not None else day.year
+    key = (record.indicator_type, year)
+    existing = by_year.get(key, [])
+    if len(existing) > 1:
+        raise AnnualWdiRefused("multiple stored rows claim the same WDI year")
+    prior = existing[0] if existing else None
+    proof = proven.get(prior.id, {}).get(record.indicator_type, {}) if prior is not None else {}
+    candidate = annual_wdi_candidate(session, record, prior, proof, editions)
+    if candidate is None:
+        return "unchanged"
+    identity, period_end = candidate
+    with session.begin_nested():
+        source = _guarded_publisher_source(session, settings, record, AnnualWdiRefused)
+        evidence = persist_evidence(session, source, record.metadata["source_evidence"])
+        receipt_id = evidence[0]["receipt"].get("extraction_id")
+        extraction = session.get(Extraction, receipt_id) if receipt_id is not None else None
+        receipt = extraction.extracted_json.get("response_receipt") if extraction is not None else None
+        checked = evaluate_qualification(identity, record.value, source=source, evidence=evidence[0], receipt=receipt)
+        if checked.status != "verified":
+            raise AnnualWdiRefused(f"stored WDI cell failed qualification ({checked.reason})")
+        metadata = {**record.metadata, "source_evidence": evidence}
+        if record.dataset_id:
+            metadata.setdefault("dataset_id", record.dataset_id)
+        row = prior if prior is not None else EconomicIndicator(
+            indicator_type=record.indicator_type, indicator_date=period_end,
+        )
+        row.value = record.value
+        row.unit = record.unit
+        row.source_document_id = source.id
+        row.meta = metadata
+        if prior is None:
+            session.add(row)
+        session.flush()
+    by_year[key] = [row]
+    proven[row.id] = {record.indicator_type: checked.model_dump(mode="json")}
+    return "created" if prior is None else "updated"
+
+
 def _persist_guarded_month(session, settings, record, candidate, existing, proof):
     identity, period_end = candidate
     if existing is not None:
@@ -176,17 +247,8 @@ def _persist_guarded_month(session, settings, record, candidate, existing, proof
                 or getattr(existing.basis, "value", existing.basis) not in (None, "actual", "ACTUAL")):
             raise MonthlyRateRefused("unverified stored month requires review before reassociation")
 
-    country_id = session.scalar(select(Country.id).where(Country.iso_code == "KEN"))
-    if country_id is None:
-        raise MonthlyRateRefused("the source cannot be bound to Kenya")
-    publisher = record.metadata["publisher"]
     with session.begin_nested():
-        documents = session.scalars(select(SourceDocument).where(SourceDocument.url == record.source_url).limit(2)).all()
-        if len(documents) > 1:
-            raise MonthlyRateRefused("ambiguous publisher source document")
-        if documents and (documents[0].publisher != publisher or documents[0].country_id != country_id):
-            raise MonthlyRateRefused("stored source document does not match the publisher identity")
-        source = documents[0] if documents else _ensure_source_document(session, country_id, settings, record)
+        source = _guarded_publisher_source(session, settings, record, MonthlyRateRefused)
         evidence = persist_evidence(session, source, record.metadata["source_evidence"])
         receipt_id = evidence[0]["receipt"].get("extraction_id")
         extraction = session.get(Extraction, receipt_id) if receipt_id is not None else None
@@ -218,6 +280,7 @@ def persist_economic_records(
     stats = PersistenceStats()
     sources_by_url: dict[str, SourceDocument] = {}
     monthly_inventory = None
+    annual_inventory = None
 
     for record in records:
         stats.processed += 1
@@ -261,6 +324,23 @@ def persist_economic_records(
             logger.error(msg)
             stats.errors.append(msg)
             stats.skipped += 1
+            continue
+
+        if record.indicator_type in WDI_CPI_SERIES:
+            try:
+                if annual_inventory is None:
+                    annual_inventory = _annual_wdi_inventory(session)
+                state = _persist_guarded_wdi(session, settings, record, annual_inventory)
+            except (AnnualWdiRefused, MonthlyRateRefused) as exc:
+                msg = f"Refused {record.indicator_type}: {exc}"
+                logger.error(msg)
+                stats.errors.append(msg)
+                stats.skipped += 1
+            else:
+                if state == "created":
+                    stats.created += 1
+                elif state == "updated":
+                    stats.updated += 1
             continue
 
         entity, entity_error = _resolve_entity(session, record)
