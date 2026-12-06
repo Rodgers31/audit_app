@@ -5,16 +5,21 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
+from decimal import Decimal
 from typing import Iterable, Optional
 
+from services.figure_qualification import ObservationIdentity, qualify_rows, row_identities
+from services.publication_replacement import verified_replacement
 from services.response_receipts import persist_evidence
 
 from models import Country, DocumentType, RevenueBySource, SourceDocument
-from sqlalchemy import and_, select
+from sqlalchemy import and_, select, tuple_
 from sqlalchemy.orm import Session, load_only
 
 from ...config import SeedingSettings
+from ...native_report_authority import official_url
 from ...types import DomainRunContext
+from .kra_discovery import PUBLISHED_HEADS
 from .parser import RevenueBySourceRecord
 
 logger = logging.getLogger("seeding.revenue_by_source.writer")
@@ -30,6 +35,75 @@ class PersistenceStats:
     updated: int = 0
     skipped: int = 0
     errors: list[str] = field(default_factory=list)
+    withheld_replacements: list[dict] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class AcceptedRevenue:
+    row_id: int
+    amount: Decimal
+    identity: ObservationIdentity
+    document_url: str
+    release_version: str | None
+    measure_label: str
+
+
+def _record_key(record):
+    return record.fiscal_year, record.revenue_type
+
+
+def _release_version(meta):
+    source = meta.get("source") if isinstance(meta, dict) else None
+    version = source.get("version") if isinstance(source, dict) else None
+    return version if version in ("press_release", "dashboard_bundle") else None
+
+
+def _measure_label(revenue_type, meta):
+    return meta.get("measure") or revenue_type
+
+
+def _accepted_kra_heads(session, keys):
+    if not keys:
+        return {}
+    rows = session.execute(
+        select(RevenueBySource, SourceDocument.url)
+        .join(SourceDocument, SourceDocument.id == RevenueBySource.source_document_id)
+        .where(
+            tuple_(RevenueBySource.fiscal_year, RevenueBySource.revenue_type).in_(sorted(keys)),
+            RevenueBySource.amount_billion_kes.is_not(None),
+            SourceDocument.publisher == _DEFAULT_PUBLISHER,
+        )
+        .order_by(RevenueBySource.fiscal_year, RevenueBySource.revenue_type)
+        .with_for_update(of=RevenueBySource)
+    )
+    return {
+        _record_key(row): AcceptedRevenue(
+            row.id, row.amount_billion_kes, row_identities("revenue_by_source", row)["amount_billion_kes"],
+            url, _release_version(row.meta), _measure_label(row.revenue_type, row.meta),
+        )
+        for row, url in rows
+        if isinstance(row.meta, dict) and row.meta.get("basis") == "published" and not row.quarantine_reason
+        and official_url(url, "revenue_by_source")
+    }
+
+
+def _withheld(record, prior, reason):
+    return {
+        "fiscal_year": record.fiscal_year,
+        "revenue_type": record.revenue_type,
+        "accepted_amount_billion_kes": str(prior.amount),
+        "candidate_amount_billion_kes": (
+            str(record.amount_billion_kes) if record.amount_billion_kes is not None else None
+        ),
+        "reason": reason,
+    }
+
+
+def _hold_cohort(records, withheld):
+    return PersistenceStats(
+        processed=len(records), skipped=len(records), withheld_replacements=withheld,
+        errors=["KRA revenue candidate held: publication replacement could not be verified"],
+    )
 
 
 def _resolve_country_id(session: Session) -> Optional[int]:
@@ -126,6 +200,99 @@ def _apply_updates(
 
 
 def persist_revenue_records(
+    session: Session,
+    records: Iterable[RevenueBySourceRecord],
+    settings: SeedingSettings,
+    context: DomainRunContext,
+) -> PersistenceStats:
+    records = list(records)
+    accepted = _accepted_kra_heads(session, {
+        _record_key(record) for record in records if record.revenue_type in PUBLISHED_HEADS
+    })
+    if not accepted:
+        return _persist_revenue_records(session, records, settings, context)
+
+    staged, replacements, withheld = [], {}, []
+    incomplete_sources = set()
+    for record in records:
+        key = _record_key(record)
+        prior = accepted.get(key)
+        if prior is None:
+            staged.append(record)
+            continue
+        # A fixture or projection can never replace an accepted KRA amount.
+        # When the source cannot be proved, even a numeric replay should keep
+        # the old source and its receipt.
+        if record.metadata.get("basis") != "published":
+            incomplete_sources.add(prior.document_url)
+            continue
+        comparable = (
+            record.source_url == prior.document_url
+            and record.publisher in (None, _DEFAULT_PUBLISHER)
+            and prior.release_version is not None
+            and _release_version(record.metadata) == prior.release_version
+            and record.category == prior.identity.dimensions["category"]
+            and _measure_label(record.revenue_type, record.metadata) == prior.measure_label
+        )
+        proven_candidate = comparable and record.metadata.get("source_evidence")
+        if not proven_candidate:
+            incomplete_sources.add(prior.document_url)
+            if record.amount_billion_kes != prior.amount:
+                reason = "incomparable_publisher_release" if not comparable else "candidate_receipt_missing"
+                withheld.append(_withheld(record, prior, reason))
+            continue
+        if key in replacements:
+            withheld.append(_withheld(record, prior, "duplicate_candidate"))
+            continue
+        replacements[key] = record
+        staged.append(record)
+
+    # A verified sibling must not advance shared source pointers for a head
+    # whose prior publication we are keeping. Sources outside that release can
+    # still write when the protected cohort was only an unchanged replay.
+    for key, record in list(replacements.items()):
+        prior = accepted[key]
+        if prior.document_url in incomplete_sources:
+            if record.amount_billion_kes != prior.amount:
+                withheld.append(_withheld(record, prior, "related_head_unverified"))
+            del replacements[key]
+    staged = [record for record in staged if record.source_url not in incomplete_sources]
+    if withheld:
+        return _hold_cohort(records, withheld)
+    if not replacements:
+        stats = _persist_revenue_records(session, staged, settings, context)
+    else:
+        # Publisher rows share SourceDocument and native report pointers.
+        # Protect the accepted cohort and its receipts as one transaction.
+        with session.begin_nested() as cohort:
+            stats = _persist_revenue_records(session, staged, settings, context)
+            if stats.errors:
+                cohort.rollback()
+                return _hold_cohort(records, [
+                    _withheld(record, accepted[key], "candidate_persistence_failed")
+                    for key, record in replacements.items()
+                ])
+            rows = [session.get(RevenueBySource, accepted[key].row_id) for key in replacements]
+            qualifications = qualify_rows(session, "revenue_by_source", rows)
+            for row in rows:
+                key = _record_key(row)
+                prior = accepted[key]
+                identity = row_identities("revenue_by_source", row)["amount_billion_kes"]
+                if (row.amount_billion_kes != replacements[key].amount_billion_kes
+                        or not verified_replacement(
+                            prior.identity, identity, qualifications[row.id]["amount_billion_kes"],
+                        )):
+                    withheld.append(_withheld(replacements[key], prior, "candidate_cell_unverified"))
+            if withheld:
+                cohort.rollback()
+                return _hold_cohort(records, withheld)
+    skipped = len(records) - len(staged)
+    stats.processed += skipped
+    stats.skipped += skipped
+    return stats
+
+
+def _persist_revenue_records(
     session: Session,
     records: Iterable[RevenueBySourceRecord],
     settings: SeedingSettings,

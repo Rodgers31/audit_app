@@ -62,5 +62,7 @@ def run(
         metadata={
             "skipped": stats.skipped,
             "source_url": settings.revenue_by_source_dataset_url,
+            **({"withheld_replacements": stats.withheld_replacements}
+               if stats.withheld_replacements else {}),
         },
     )
