@@ -1,3 +1,4 @@
+import { JUNE_2026_DEBT_HEADLINE } from '../../test/fixtures/debtHeadline';
 import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
 
@@ -60,6 +61,7 @@ const mockOverview = jest.fn();
 const mockFiscal = jest.fn();
 
 jest.mock('@/lib/react-query/useDebt', () => ({
+  useDebtHeadline: () => ({ data: JUNE_2026_DEBT_HEADLINE }),
   useDebtTimeline: () => mockTimeline(),
   useNationalDebtOverview: () => mockOverview(),
 }));
@@ -88,20 +90,13 @@ beforeEach(() => {
   mockTimeline.mockReturnValue({ data: undefined });
 });
 
-describe('F1 — the headline must respect the declared unit', () => {
-  it('does not multiply an already-raw KES total by 1e9', () => {
-    mockTimeline.mockReturnValue({ data: { timeline: [RAW_KES_ROW] } });
+describe('published Home stock takes precedence over historical units', () => {
+  it.each([RAW_KES_ROW, BILLIONS_ROW])('preserves the exact stock source regardless of timeline units', row => {
+    mockTimeline.mockReturnValue({ data: { timeline: [row] } });
     render(<SummaryStrip />);
-    // 10.7T. Pre-fix this produced 10700000000.00T.
-    expect(screen.getByText('KES 10.70T')).toBeInTheDocument();
-    expect(screen.queryByText(/\d{7,}\.\d\dT/)).toBeNull();
-  });
-
-  it('still scales a pre-migration billions total', () => {
-    // POSITIVE CONTROL — the deploy precedes the migration.
-    mockTimeline.mockReturnValue({ data: { timeline: [BILLIONS_ROW] } });
-    render(<SummaryStrip />);
-    expect(screen.getByText('KES 10.70T')).toBeInTheDocument();
+    expect(screen.getByText('KES 13.10T')).toBeInTheDocument();
+    expect(screen.getByText(/30 June 2026.*Central Bank of Kenya/)).toBeInTheDocument();
+    expect(screen.queryByText('KES 10.70T')).not.toBeInTheDocument();
   });
 });
 

@@ -1,3 +1,4 @@
+import { JUNE_2026_DEBT_HEADLINE } from '../../test/fixtures/debtHeadline';
 import '@testing-library/jest-dom';
 import { render, screen, within } from '@testing-library/react';
 import { syntheticDebtTimeline20261105 } from '../../test/fixtures/deploymentDebt20261105';
@@ -72,12 +73,14 @@ const IMF_DSA = {
   latest_confirmed: { as_of: '2026-03-31', row: 27 },
 };
 
+const mockHeadline = jest.fn();
 const mockOverview = jest.fn();
 const mockTimeline = jest.fn();
 const mockFiscal = jest.fn();
 const mockBroader = jest.fn();
 
 jest.mock('@/lib/react-query/useDebt', () => ({
+  useDebtHeadline: () => mockHeadline(),
   useNationalDebtOverview: () => mockOverview(),
   useDebtTimeline: () => mockTimeline(),
   useBroaderDebt: () => mockBroader(),
@@ -102,36 +105,18 @@ import NationalDebtCard from '@/components/dashboard/NationalDebtCard';
 beforeEach(() => {
   jest.clearAllMocks();
   mockFiscal.mockReturnValue({ data: undefined });
+  mockHeadline.mockReturnValue({ data: undefined, isLoading: false });
   mockOverview.mockReturnValue({ data: undefined, isLoading: false });
   mockTimeline.mockReturnValue({ data: undefined, isLoading: false });
   mockBroader.mockReturnValue({ data: undefined, isLoading: false });
 });
 
-describe('F1 — the timeline fallback must respect the declared unit', () => {
-  it('does not multiply an already-raw KES value by 1e9', () => {
-    // No authoritative /debt/national value, so the component falls back to
-    // the last timeline year — the path that carried `* 1_000_000_000`.
-    mockTimeline.mockReturnValue({
-      data: { timeline: RAW_KES_TIMELINE },
-      isLoading: false,
-    });
-    render(<NationalDebtCard />);
-
-    // 10.7T rendered honestly. The pre-fix code produced 10.7e21 -> "KES 10700000000.00T".
-    expect(screen.getAllByText('KES 10.70T').length).toBeGreaterThan(0);
-    expect(screen.queryByText(/KES \d{7,}\.\d\dT/)).toBeNull();
-  });
-
-  it('still scales a pre-migration billions value', () => {
-    // POSITIVE CONTROL. The deploy precedes the migration, so the same build
-    // must read bare billions correctly. Without this, "stop multiplying"
-    // would look like a fix while breaking every un-migrated environment.
-    mockTimeline.mockReturnValue({
-      data: { timeline: BILLIONS_TIMELINE },
-      isLoading: false,
-    });
-    render(<NationalDebtCard />);
-    expect(screen.getAllByText('KES 10.70T').length).toBeGreaterThan(0);
+describe('a historical timeline is not the headline', () => {
+  it.each([RAW_KES_TIMELINE, BILLIONS_TIMELINE])('keeps both legacy timeline units out of the headline', timeline => {
+    mockTimeline.mockReturnValue({ data: { timeline }, isLoading: false });
+    const { container } = render(<NationalDebtCard />);
+    const tiles = within(container.querySelector<HTMLElement>('[data-home-debt-headline-tiles]')!);
+    expect(tiles.queryByText('KES 10.70T')).not.toBeInTheDocument();
   });
 });
 
@@ -232,6 +217,9 @@ describe('source-qualified Home debt headline tiles', () => {
   });
 
   it('preserves a source-checked zero and requires two checked, dated operands for a comparison', () => {
+    mockHeadline.mockReturnValue({
+      data: { ...JUNE_2026_DEBT_HEADLINE, observation: { ...JUNE_2026_DEBT_HEADLINE.observation, total_debt_kes: 0, domestic_debt_kes: 0, external_debt_kes: 0 } },
+    });
     const latest = syntheticDebtTimeline20261105(0);
     const earlier = syntheticDebtTimeline20261105(50);
     earlier.year = 2023;
@@ -245,7 +233,7 @@ describe('source-qualified Home debt headline tiles', () => {
     const tiles = getTiles(container);
     expect(tiles.getAllByText('KES 0')).toHaveLength(3);
     expect(tiles.getByText('0%')).toBeInTheDocument();
-    expect(tiles.getByText('CBK debt was 0.0× the December 2023 level in December 2025.')).toBeInTheDocument();
+    expect(tiles.queryByText(/CBK debt was/)).not.toBeInTheDocument();
     expect(tiles.getByText('From 50% in 2023')).toBeInTheDocument();
 
     mockTimeline.mockReturnValue({
