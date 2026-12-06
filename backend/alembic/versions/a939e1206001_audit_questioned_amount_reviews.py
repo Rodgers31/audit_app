@@ -90,11 +90,14 @@ def upgrade():
 def downgrade():
     if op.get_context().dialect.name != "postgresql":
         return
+    connection = op.get_bind()
+    if connection.scalar(sa.text("SHOW transaction_isolation")) != "read committed":
+        raise RuntimeError("Questioned-amount review downgrade requires READ COMMITTED")
     # Retain the ledger if the application is rolled back after reviews.
     op.execute("SET LOCAL lock_timeout = '2s'")
     op.execute("SET LOCAL statement_timeout = '30s'")
     op.execute("LOCK TABLE auditgava_private.audit_questioned_amount_reviews IN ACCESS EXCLUSIVE MODE")
-    if op.get_bind().scalar(sa.text(
+    if connection.scalar(sa.text(
         "SELECT EXISTS (SELECT 1 FROM auditgava_private.audit_questioned_amount_reviews)"
     )):
         raise RuntimeError("Questioned-amount history exists; retain the table on application rollback.")
