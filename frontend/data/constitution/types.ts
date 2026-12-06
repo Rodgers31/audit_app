@@ -24,6 +24,8 @@ export interface ConstitutionArticle {
   summary?: string;
   /** Start page in Parliament’s 2010 English PDF used to review this summary. */
   summarySourcePage?: number;
+  /** Page in the Kenya Law edition when the article has a version difference. */
+  summaryKenyaLawSourcePage?: number;
   /** Optional "why it matters" callout linking back to real-world impact. */
   explanation?: string;
   /** Tags for cross-linking (e.g. "auditor-general", "devolution"). */
