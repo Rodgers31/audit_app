@@ -147,11 +147,19 @@ def legacy_dashboard(factory, directory):
 
 def test_print_cells_follow_current_year_collected_columns():
     cells = annual_publication.extract_pdf_cells(print_fixture(), FY)
-    assert cells.keys() == set(annual_publication.NAMES)
-    assert cells["PAYE"]["raw_value"] == "598.807"
-    assert cells[ANNUAL_TOTALS[0]]["raw_value"] == "2.844"
-    assert cells[ANNUAL_TOTALS[1]]["raw_value"] == "2.568"
-    assert cells[ANNUAL_TOTALS[2]]["raw_value"] == "276.139"
+    assert {
+        name: (cell["raw_value"], cell["raw_unit"], cell["locator"]["page"])
+        for name, cell in cells.items()
+    } == {
+        ANNUAL_TOTALS[0]: ("2.844", "trillion_KES", 3),
+        ANNUAL_TOTALS[1]: ("2.568", "trillion_KES", 10),
+        ANNUAL_TOTALS[2]: ("276.139", "billion_KES", 11),
+        "Customs & Import Duty": ("988.780", "billion_KES", 12),
+        "PAYE": ("598.807", "billion_KES", 13),
+        "VAT": ("355.255", "billion_KES", 13),
+        "Corporation Tax": ("347.066", "billion_KES", 13),
+        "Excise Duty": ("61.845", "billion_KES", 13),
+    }
     assert annual_publication.extract_pdf_cells(print_fixture(cover="2026/2027"), FY) == {}
 
 

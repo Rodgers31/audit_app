@@ -12,19 +12,46 @@ from .kra_discovery import ANNUAL_TOTALS, CUSTOMS_HEAD, PUBLISHED_HEADS, fy_from
 
 NAMES = (*PUBLISHED_HEADS, *ANNUAL_TOTALS)
 
+
+@dataclass(frozen=True)
+class _NormalizedBox:
+    left: float
+    top: float
+    right: float
+    bottom: float
+
+
+@dataclass(frozen=True)
+class _PdfCell:
+    name: str
+    page: int
+    label: str
+    box: _NormalizedBox
+    unit_marker: str
+    text_marker: str
+
+
 # Physical pages and normalized rectangles in the KRA annual performance
 # report layout first published for FY 2025/26. Targets, prior-year results
 # and comparisons live in separate columns on each page.
-_PDF_CELLS = {
-    ANNUAL_TOTALS[0]: (3, "Revenue collected", (.14, .32, .36, .76), "TRILLION", "COLLECTED"),
-    ANNUAL_TOTALS[1]: (10, "Exchequer Revenue, current year collected", (.43, .32, .59, .66), "T", "Collected"),
-    ANNUAL_TOTALS[2]: (11, "Agency Revenue, current year collected", (.50, .22, .64, .48), "BILLION", "COLLECTED"),
-    CUSTOMS_HEAD: (12, "Customs Revenue, collected", (.49, .22, .62, .39), "BILLION", "COLLECTED"),
-    "PAYE": (13, "Key Tax Heads, PAYE collected", (.05, .26, .192, .61), "BILLION", "PAYE"),
-    "VAT": (13, "Key Tax Heads, Domestic VAT collected", (.22, .26, .36, .61), "BILLION", "VAT"),
-    "Corporation Tax": (13, "Key Tax Heads, Corporation Tax collected", (.36, .26, .51, .61), "BILLION", "Corporation"),
-    "Excise Duty": (13, "Key Tax Heads, Domestic Excise collected", (.675, .26, .80, .61), "BILLION", "Excise"),
-}
+_PDF_CELLS = (
+    _PdfCell(ANNUAL_TOTALS[0], 3, "Revenue collected",
+             _NormalizedBox(.14, .32, .36, .76), "TRILLION", "COLLECTED"),
+    _PdfCell(ANNUAL_TOTALS[1], 10, "Exchequer Revenue, current year collected",
+             _NormalizedBox(.43, .32, .59, .66), "T", "Collected"),
+    _PdfCell(ANNUAL_TOTALS[2], 11, "Agency Revenue, current year collected",
+             _NormalizedBox(.50, .22, .64, .48), "BILLION", "COLLECTED"),
+    _PdfCell(CUSTOMS_HEAD, 12, "Customs Revenue, collected",
+             _NormalizedBox(.49, .22, .62, .39), "BILLION", "COLLECTED"),
+    _PdfCell("PAYE", 13, "Key Tax Heads, PAYE collected",
+             _NormalizedBox(.05, .26, .192, .61), "BILLION", "PAYE"),
+    _PdfCell("VAT", 13, "Key Tax Heads, Domestic VAT collected",
+             _NormalizedBox(.22, .26, .36, .61), "BILLION", "VAT"),
+    _PdfCell("Corporation Tax", 13, "Key Tax Heads, Corporation Tax collected",
+             _NormalizedBox(.36, .26, .51, .61), "BILLION", "Corporation"),
+    _PdfCell("Excise Duty", 13, "Key Tax Heads, Domestic Excise collected",
+             _NormalizedBox(.675, .26, .80, .61), "BILLION", "Excise"),
+)
 _COLLECTED_TOP = {
     3: ("PERFORMANCE AT A GLANCE", .60, .70),
     10: ("Exchequer Revenue", .54, .59),
@@ -88,32 +115,34 @@ def extract_pdf_cells(content: bytes, fiscal_year: str) -> dict:
             ):
                 return {}
         cells = {}
-        for name, (number, label, box, unit, marker) in _PDF_CELLS.items():
+        for cell in _PDF_CELLS:
+            number = cell.page
             page = pdf.pages[number - 1]
             heading, value_start, value_end = _COLLECTED_TOP[number]
             if heading not in titles[number] or not .99 < (page.width / page.height) / (4 / 3) < 1.01:
                 return {}
-            left, top, right, bottom = box
+            box = cell.box
             inside = [
                 word for word in words[number]
-                if left <= word["x0"] / page.width <= word["x1"] / page.width <= right
-                and top <= word["top"] / page.height <= bottom
+                if box.left <= word["x0"] / page.width <= word["x1"] / page.width <= box.right
+                and box.top <= word["top"] / page.height <= box.bottom
             ]
             text_tokens = set(w["text"] for w in inside)
             values = [
                 w["text"] for w in inside if value_start <= w["top"] / page.height <= value_end
                 and _DECIMAL_TOKEN.fullmatch(w["text"])
             ]
+            unit = cell.unit_marker
             printed_unit = any(
                 w["text"].upper() == unit or (unit == "T" and w["text"].endswith("T") and w["text"] != "TARGET")
                 for w in inside
             )
-            if marker not in text_tokens or not printed_unit or len(values) != 1:
+            if cell.text_marker not in text_tokens or not printed_unit or len(values) != 1:
                 continue
-            cells[name] = {
+            cells[cell.name] = {
                 "raw_value": values[0].replace(",", ""),
                 "raw_unit": "billion_KES" if unit == "BILLION" else "trillion_KES",
-                "locator": {"page": number, "cell": label, "edition": fiscal_year},
+                "locator": {"page": number, "cell": cell.label, "edition": fiscal_year},
             }
         return cells
 
