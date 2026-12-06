@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from cache.redis_cache import cached
 from services.audit_amounts import AuditAmountCoverage, audit_amount_columns, audit_amount_result
+from services.audit_report_coverage import AuditReportCoverage, audit_report_coverage
 from services.audit_opinions import opinion_facet, opinion_facet_by_year
 from services.oag_report_sections import canonical_section
 from services.audit_citations import (
@@ -151,6 +152,7 @@ class AuditSummaryResponse(BaseModel):
 class AuditTrendsResponse(BaseModel):
     years: List[int]
     findings_per_year: Dict[str, int]
+    report_coverage_per_year: Dict[str, AuditReportCoverage]
     amount_per_year: Dict[str, Optional[float]]
     amount_coverage_per_year: Dict[str, AuditAmountCoverage]
     amount_coverage: AuditAmountCoverage = Field(
@@ -608,12 +610,19 @@ async def get_audit_trends(
             raw_per_year[str(yr)][opinion] = cnt
         opinion_per_year, opinion_reason = opinion_facet_by_year(dict(raw_per_year))
 
-        # Distinct years
-        years = sorted(int(y) for y in findings_per_year.keys())
+        report_coverage = audit_report_coverage(
+            db, findings_per_year, filtered=county_id is not None or query_type is not None,
+        )
+        # A verified, fully read cohort can contain zero published findings.
+        for year, coverage in report_coverage.items():
+            if coverage.reports_read is not None:
+                findings_per_year.setdefault(year, 0)
+        years = sorted(int(y) for y in findings_per_year)
 
         return AuditTrendsResponse(
             years=years,
             findings_per_year=findings_per_year,
+            report_coverage_per_year=report_coverage,
             amount_per_year=amount_per_year,
             amount_coverage_per_year=coverage_per_year,
             amount_coverage=overall_coverage,

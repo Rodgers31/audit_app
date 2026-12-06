@@ -1,11 +1,12 @@
 'use client';
 
+import EnactedEquitableShare from '@/components/evidence/EnactedEquitableShare';
 import PageShell from '@/components/layout/PageShell';
-import { getCivicFigures, treasuryEquitableShare } from '@/lib/api/civic';
+import { enactedEquitableShare, treasuryEquitableShare } from '@/lib/api/civic';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { COUNTY_MONEY_GUIDE_MESSAGES, COUNTY_MONEY_GUIDE_STEP_COPY } from '@/lib/i18n/messages/countyMoneyGuide';
 import { useCountyComprehensive } from '@/lib/react-query/useCounties';
-import { useQuery } from '@tanstack/react-query';
+import { useCivicFigures } from '@/lib/react-query/useCivicFigures';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
@@ -30,15 +31,11 @@ export default function CountyMoneyGuide({ step, linkedStep }: { step: CountyMon
   const copy = (key: keyof typeof COUNTY_MONEY_GUIDE_MESSAGES) => COUNTY_MONEY_GUIDE_MESSAGES[key][lang];
   const text = COUNTY_MONEY_GUIDE_STEP_COPY[step.key];
   const isNational = step.key === 'national-share';
-  const civic = useQuery({
-    queryKey: ['civic-figures'],
-    queryFn: ({ signal }) => getCivicFigures(signal),
-    enabled: isNational,
-    staleTime: 60 * 60 * 1000,
-  });
+  const civic = useCivicFigures(isNational);
   const county = useCountyComprehensive(COUNTY_MONEY_GUIDE_COUNTY, undefined, { enabled: !isNational });
   const query = isNational ? civic : county;
   const treasuryShare = treasuryEquitableShare(civic.data?.figures.equitable_share);
+  const enactedShare = isNational ? enactedEquitableShare(civic.data?.figures.enacted_equitable_share) : null;
   const approvedShare = treasuryShare?.column === 'Approved' ? treasuryShare : null;
   const figure = isNational ? approvedShare : countyReceipts(county.data?.revenue, step);
   const position = COUNTY_MONEY_GUIDE_STEPS.findIndex(item => item.key === step.key);
@@ -87,7 +84,12 @@ export default function CountyMoneyGuide({ step, linkedStep }: { step: CountyMon
                   <ChevronRight size={16} aria-hidden='true' className='shrink-0' />
                 </a>
               </div>
-            ) : <p role='status' className='text-sm text-neutral-muted'>{copy('unavailable')}</p>}
+            ) : !enactedShare && <p role='status' className='text-sm text-neutral-muted'>{copy('unavailable')}</p>}
+          {!query.isLoading && !query.isError && enactedShare && (
+            <div className='border-b border-neutral-border pb-3'>
+              <EnactedEquitableShare share={enactedShare} />
+            </div>
+          )}
 
           <div className='flex flex-wrap items-start gap-x-5'>
             <Link href={`/learn?article=${step.article}`} className={linkClass}>

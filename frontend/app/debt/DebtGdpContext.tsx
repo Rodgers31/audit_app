@@ -7,6 +7,8 @@ import { formatAsAt } from '@/lib/counties/pendingBillsNotes';
 import { publishedHeadlineRatio } from '@/lib/debt/qualification';
 import { evidenceUrl } from '@/lib/evidence/qualification';
 import { useLang } from '@/lib/i18n/LangProvider';
+import { qualifiedDebtGdpHistory } from '@/lib/debt/weoHistory';
+import DebtGdpHistory from './DebtGdpHistory';
 
 const imfSeriesUrl = 'https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO/KEN';
 
@@ -14,6 +16,7 @@ type Snapshot = {
   debt_to_gdp_year?: number;
   debt_to_gdp_source?: string;
   debt_to_gdp_vintage?: string;
+  debt_to_gdp_history?: unknown;
   debt_to_gdp_observation?: DebtTimelineEntry;
   figure_qualifications?: { derived_ratio?: { status: string; reason: string } };
 };
@@ -31,6 +34,9 @@ export default function DebtGdpContext({ data }: { data: unknown }) {
     && /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?)?$/.test(vintage)
     && Number.isFinite(Date.parse(vintage)) ? vintage.slice(0, 10) : null;
   const snapshotDate = formatAsAt(snapshotDay, lang);
+  const history = imf && ratio !== null && snapshotDay
+    ? qualifiedDebtGdpHistory(snapshot?.debt_to_gdp_history, ratio, snapshot?.debt_to_gdp_year, vintage)
+    : null;
 
   return (
     <section id='debt-to-gdp' aria-labelledby='debt-to-gdp-title' className='min-w-0 space-y-2 border-t border-neutral-border pt-4'>
@@ -53,7 +59,7 @@ export default function DebtGdpContext({ data }: { data: unknown }) {
                 : t('debt.gdp.snapshot_date_missing')
               : t('debt.gdp.stock_month').replace('{month}', observation?.period?.stock_as_of_month ?? '')}
           </p>
-          <ul className='flex flex-wrap gap-x-4 gap-y-1'>
+          {!history && <ul className='flex flex-wrap gap-x-4 gap-y-1'>
             {imf ? (
               <li><a className='audit-receipt break-words' href={imfSeriesUrl} target='_blank' rel='noopener noreferrer'>{t('debt.gdp.imf_source')}</a></li>
             ) : (
@@ -62,8 +68,10 @@ export default function DebtGdpContext({ data }: { data: unknown }) {
                 {gdpSource && <li><a className='audit-receipt break-words' href={gdpSource} target='_blank' rel='noopener noreferrer'>{t('debt.gdp.wb_source')}</a></li>}
               </>
             )}
-          </ul>
-          <p className='text-sm text-neutral-muted'>{t('debt.gdp.history_unavailable')}</p>
+          </ul>}
+          {history ? <DebtGdpHistory history={history} /> : (
+            <p className='text-sm text-neutral-muted'>{t('debt.gdp.history_unavailable')}</p>
+          )}
           <FigureEvidence label='published debt-to-GDP ratio' labelKey='evidence.label.published_debt_ratio'
             note={snapshot?.figure_qualifications?.derived_ratio} qualifications={observation?.qualifications} />
         </>

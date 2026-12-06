@@ -259,7 +259,8 @@ def test_disabled_national_population_still_probes_the_non_dry_run_census():
 def test_real_native_imf_call_inventory_is_covered():
     from seeding.source_plan import SourcePlan,health_source_lines
     from seeding.config import SeedingSettings
-    from seeding.domains.imf_weo.fetcher import fetch_imf_weo
+    from seeding.domains.imf_weo.fetcher import WEO_CATALOGUE_URL, fetch_imf_weo
+    from services.weo_releases import WORKBOOK_RELEASES
     class Client:
         def __init__(self):self.calls=[]
         def get(self,url,**kwargs):
@@ -270,8 +271,40 @@ def test_real_native_imf_call_inventory_is_covered():
             return Response()  # Inert body; only the actual call inventory is asserted.
     client=Client()
     fetch_imf_weo(client,SeedingSettings())
-    urls={line.split('|')[1] for line in health_source_lines(SourcePlan(('imf_weo',),False,False)).splitlines()}
-    assert len(client.calls)==4 and set(client.calls)<=urls
+    entries = [line.split('|') for line in health_source_lines(SourcePlan(('imf_weo',), False, False)).splitlines()]
+    assert len(client.calls) == 4
+    assert {url for _, url, required in entries if required == 'true'} == set(client.calls)
+    assert {url for _, url, required in entries if required == 'false'} == {
+        WEO_CATALOGUE_URL, *(release.url for release in WORKBOOK_RELEASES),
+    }
+    assert len(entries) == 7
+
+
+@pytest.mark.parametrize('defect', ['missing', 'swapped', 'wrong origin', 'dynamic mutation'])
+def test_selected_imf_inventory_refuses_a_bad_workbook_contract(tmp_path, monkeypatch, defect):
+    import shutil
+    from seeding import source_plan
+
+    root = tmp_path / 'source'
+    for relative in source_plan._SOURCE_LITERALS:
+        path = root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source_plan._SOURCE_ROOT / relative, path)
+    module = root / 'weo_workbook_sources.py'
+    values = source_plan.source_literals('weo_workbook_sources.py')['WEO_WORKBOOK_URLS']
+    if defect == 'missing':
+        values.pop('2026-04')
+    elif defect == 'swapped':
+        values['2026-04'], values['2026-10'] = values['2026-10'], values['2026-04']
+    elif defect == 'wrong origin':
+        values['2026-04'] = values['2026-04'].replace('data.imf.org', 'unreviewed.example')
+    module.write_text(f'WEO_WORKBOOK_URLS = {values!r}\n' + (
+        'WEO_WORKBOOK_URLS.clear()\n' if defect == 'dynamic mutation' else ''
+    ))
+    monkeypatch.setattr(source_plan, '_SOURCE_ROOT', root)
+    with pytest.raises(ValueError, match='workbook edition source entry|constant mutator'):
+        source_plan.health_source_lines(source_plan.SourcePlan(('imf_weo',), False, False))
+    assert source_plan.health_source_lines(source_plan.SourcePlan(('county_officials',), False, False))
 
 
 @pytest.mark.parametrize('mutation', [

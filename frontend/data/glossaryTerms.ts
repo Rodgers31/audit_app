@@ -51,7 +51,7 @@ export interface RelatedArticleLink {
  * shown instead. Any historical figure in a fallback must be dated.
  */
 export type LiveExample = {
-  figure: Exclude<CivicFigureKey, 'equitable_share'>;
+  figure: Exclude<CivicFigureKey, 'equitable_share' | 'enacted_equitable_share'>;
   template: string;
   fallback: string;
 } | {
