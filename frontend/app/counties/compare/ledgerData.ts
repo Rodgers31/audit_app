@@ -2,7 +2,7 @@ import type { BorrowingCoverage } from '@/lib/countyBorrowingCoverage';
 import { formatAsAt } from '@/lib/counties/pendingBillsNotes';
 import { evidenceUrl, type QualificationRows } from '@/lib/evidence/qualification';
 import { fmtKES } from '@/lib/utils';
-import type { BudgetSource, CountyComprehensive } from '@/types';
+import type { BudgetSource, CountyComprehensive, CountyGcpHistory } from '@/types';
 
 type AuditFindingCoverage = {
   critical_count: number | null;
@@ -15,6 +15,7 @@ export interface CountySummary {
   id: string;
   name: string;
   code?: string;
+  gcp_history?: CountyGcpHistory | null;
   figure_qualifications?: { budget_lines?: QualificationRows };
   population?: number | null;
   total_budget?: number | null;
