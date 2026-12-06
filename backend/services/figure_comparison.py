@@ -18,6 +18,21 @@ LENDER = "Domestic Treasury Bonds"
 CBK_TABLE = "Composition of Government Gross Domestic Debt"
 SCALES = {"million_KES": Decimal(1_000_000), "billion_KES": Decimal(1_000_000_000)}
 
+# The catalogue migrated these editions without changing the PDF bytes.
+# Retained acquisition URLs remain part of the immutable receipt.
+CBK_BOND_EDITIONS = {
+    "2025-12": (
+        "a056dd65b8f5dca2e5356718a87f5d11b5a5162c89979efdbab412160dc318eb",
+        "https://www.centralbank.go.ke/uploads/statistical_bulletin/107371226_Statistical%20Bulletin%20-%20December%202025.pdf",
+        "https://centralbank.go.ke/wp-content/uploads/documents/Statistical-Bulletin-December-2025.pdf",
+    ),
+    "2026-06": (
+        "1e813b3a6f0009273a3bd9cf904e2fdf6e91cdd56425d16b2bd0d0cea8c707cd",
+        "https://www.centralbank.go.ke/uploads/statistical_bulletin/75890805_Statistical%20Bulletin%20-%20June%202026.pdf",
+        "https://centralbank.go.ke/wp-content/uploads/documents/75890805_Statistical-Bulletin-June-2026.pdf",
+    ),
+}
+
 
 class PublishedObservation(BaseModel):
     amount_kes: str
@@ -78,6 +93,13 @@ def _document_url(value):
         return None
 
 
+def _cbk_public_url(url, period, digest):
+    edition = CBK_BOND_EDITIONS.get(period)
+    if edition and digest == edition[0] and url in tuple(map(_document_url, edition[1:])):
+        return edition[2]
+    return None
+
+
 def _published_precision(document, receipt, evidence, period):
     url = _document_url(document.url)
     if url is None or _document_url(receipt.get("request_url")) != url or _document_url(receipt.get("response_url")) != url:
@@ -94,7 +116,8 @@ def _published_precision(document, receipt, evidence, period):
     if (
         host in ("centralbank.go.ke", "www.centralbank.go.ke")
         and document.publisher == "Central Bank of Kenya"
-        and re.fullmatch(r"/uploads/statistical_bulletin/[^/]+\.pdf", path)
+        and ((page == 57 and _cbk_public_url(url, period, receipt.get("digest")))
+             or re.fullmatch(r"/uploads/statistical_bulletin/[^/]+\.pdf", path))
         and receipt.get("parser_version") == "cbk-debt-bulletin-v1"
         and locator.get("table") == CBK_TABLE
         and locator.get("cell") == f"{period} / column 2: {LENDER}"
@@ -186,6 +209,10 @@ def _loan_observations(db, loan, identity):
         if proof.status != "verified" or proof.source_kind != "pdf":
             continue
         locator = proof.locator
+        if document.publisher == "Central Bank of Kenya" and locator["page"] == 57:
+            public_url = _cbk_public_url((host, path, query), period, proof.digest)
+            if public_url:
+                proof = proof.model_copy(update={"source_url": public_url})
         key = (period, value, document.publisher, proof.digest, locator["page"], locator["table"], locator["cell"])
         # Reacquisition or a second registry entry for these bytes is still
         # the same cell. Prefer its binding to the currently stored document.
