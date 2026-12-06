@@ -10,7 +10,9 @@
         "(1) Judicial authority is derived from the people and vests in, and shall be exercised by, the courts and tribunals established by or under this Constitution.",
         "(2) In exercising judicial authority, the courts and tribunals shall be guided by the following principles— (a) justice shall be done to all, irrespective of status; (b) justice shall not be delayed; (c) alternative forms of dispute resolution including reconciliation, mediation, arbitration and traditional dispute resolution mechanisms shall be promoted, subject to clause (3); (d) justice shall be administered without undue regard to procedural technicalities; and (e) the purpose and principles of this Constitution shall be protected and promoted.",
         "(3) Traditional dispute resolution mechanisms shall not be used in a way that— (a) contravenes the Bill of Rights; (b) is repugnant to justice and morality or results in outcomes that are repugnant to justice or morality; or (c) is inconsistent with this Constitution or any written law."
-      ]
+      ],
+      "summary": "Judicial power comes from the people and belongs to the courts and tribunals established under the Constitution. They must do justice regardless of status, avoid delay and undue technicalities, and protect the purposes of the Constitution. They must promote mediation, arbitration and other ways to resolve disputes. Traditional methods cannot violate the Bill of Rights, conflict with written law or the Constitution, or offend justice or morality.",
+      "summarySourcePage": 94
     },
     {
       "number": 160,
@@ -21,7 +23,9 @@
         "(3) The remuneration and benefits payable to or in respect of judges shall be a charge on the Consolidated Fund.",
         "(4) Subject to Article 168(6), the remuneration and benefits payable to, or in respect of, a judge shall not be varied to the disadvantage of that judge, and the retirement benefits of a retired judge shall not be varied to the disadvantage of the retired judge during the lifetime of that retired judge.",
         "(5) A member of the Judiciary is not liable in an action or suit in respect of anything done or omitted to be done in good faith in the lawful performance of a judicial function."
-      ]
+      ],
+      "summary": "The Judiciary answers only to the Constitution and law when exercising judicial authority. A superior judge's office cannot be abolished while someone holds it substantively. Judges' pay and benefits are charged to the Consolidated Fund and protected from disadvantage, subject to the suspension rule in Article 168(6). A retired judge's benefits are protected during life. Members of the Judiciary are protected from suit for things done or omitted in good faith while lawfully performing a judicial function.",
+      "summarySourcePage": 95
     },
     {
       "number": 161,
@@ -30,7 +34,9 @@
         "(1) The Judiciary consists of the judges of the superior courts, magistrates, other judicial officers and staff.",
         "(2) There is established the office of— (a) Chief Justice, who shall be the Head of the Judiciary; (b) Deputy Chief Justice, who shall be the Deputy Head of the Judiciary; and (c) Chief Registrar of the Judiciary, who shall be the chief administrator and accounting officer of the Judiciary.",
         "(3) The Judicial Service Commission may establish other offices of registrar as may be necessary."
-      ]
+      ],
+      "summary": "The Judiciary includes judges, magistrates, other judicial officers and staff. The Chief Justice leads the Judiciary and the Deputy Chief Justice deputises. The Chief Registrar is its chief administrator and accounting officer. The Judicial Service Commission can create other registrar offices where needed.",
+      "summarySourcePage": 95
     },
     {
       "number": 162,
@@ -40,7 +46,9 @@
         "(2) Parliament shall establish courts with the status of the High Court to hear and determine disputes relating to— (a) employment and labour relations; and (b) the environment and the use and occupation of, and title to, land.",
         "(3) Parliament shall determine the jurisdiction and functions of the courts contemplated in clause (2).",
         "(4) The subordinate courts are the courts established under Article 169, or by Parliament in accordance with that Article."
-      ]
+      ],
+      "summary": "The superior courts are the Supreme Court, Court of Appeal and High Court, and courts with the same status as the High Court that Parliament must establish for labour and employment disputes and disputes about the environment or the use, occupation or title of land. Parliament sets the powers and functions of those specialised courts. Subordinate courts are established under Article 169.",
+      "summarySourcePage": 96
     },
     {
       "number": 163,
@@ -55,7 +63,9 @@
         "(7) All courts, other than the Supreme Court, are bound by the decisions of the Supreme Court.",
         "(8) The Supreme Court shall make rules for the exercise of its jurisdiction.",
         "(9) An Act of Parliament may make further provision for the operation of the Supreme Court."
-      ]
+      ],
+      "summary": "The Supreme Court consists of the Chief Justice as president, the Deputy Chief Justice as vice-president, and five other judges. Five judges make up a valid sitting. Only this court hears presidential election disputes under Article 140. Appeals from the Court of Appeal are available as of right on constitutional interpretation or application. Other appeals from that court require the Supreme Court or Court of Appeal to certify that the matter is of general public importance. The Supreme Court can review the Court of Appeal's certification. National legislation can provide for appeals from other courts or tribunals. The court can give an advisory opinion on county government matters at the request of the national government, a State organ or a county government. Its decisions bind all other courts.",
+      "summarySourcePage": 96
     },
     {
       "number": 164,
@@ -64,7 +74,9 @@
         "(1) There is established the Court of Appeal, which— (a) shall consist of the number of judges, being not fewer than twelve, as may be prescribed by an Act of Parliament; and (b) shall be organised and administered in the manner prescribed by an Act of Parliament.",
         "(2) There shall be a president of the Court of Appeal who shall be elected by the judges of the Court of Appeal from among themselves.",
         "(3) The Court of Appeal has jurisdiction to hear appeals from— (a) the High Court; and (b) any other court or tribunal as prescribed by an Act of Parliament."
-      ]
+      ],
+      "summary": "The Court of Appeal has at least 12 judges, with the number and organisation set by Parliament. Its judges elect one of themselves as president. The court hears appeals from the High Court and other courts or tribunals named in law.",
+      "summarySourcePage": 97
     },
     {
       "number": 165,
@@ -77,7 +89,9 @@
         "(5) The High Court shall not have jurisdiction in respect of matters— (a) reserved for the exclusive jurisdiction of the Supreme Court under this Constitution; or (b) falling within the jurisdiction of the courts contemplated in Article 162 (2).",
         "(6) The High Court has supervisory jurisdiction over the subordinate courts and over any person, body or authority exercising a judicial or quasi-judicial function, but not over a superior court.",
         "(7) For the purposes of clause (6), the High Court may call for the record of any proceedings before any subordinate court or person, body or authority referred to in clause (6), and may make any order or give any direction it considers appropriate to ensure the fair administration of justice."
-      ]
+      ],
+      "summary": "The High Court has unlimited original jurisdiction in civil and criminal cases within the limits in clause (5). It decides Bill of Rights claims and interprets the Constitution, including disputes about powers over counties and relations between levels of government. It can hear appeals from constitutional removal tribunals except the presidential incapacity tribunal under Article 144. It cannot hear matters reserved to the Supreme Court or the specialised courts in Article 162(2). A substantial rights or constitutional question certified by the court requires an odd bench of at least three judges assigned by the Chief Justice. The High Court can supervise subordinate courts and others exercising judicial or similar functions, but not superior courts.",
+      "summarySourcePage": 98
     },
     {
       "number": 166,
@@ -88,7 +102,9 @@
         "(3) The Chief Justice and other judges of the Supreme Court shall be appointed from among persons who have— (a) at least fifteen years experience as a superior court judge; or (b) at least fifteen years’ experience as a distinguished academic, judicial officer, legal practitioner or such experience in other relevant legal field; or (c) held the qualifications specified in paragraphs (a) and (b) for a period amounting, in the aggregate, to fifteen years.",
         "(4) Each judge of the Court of Appeal shall be appointed from among persons who have— (a) at least ten years’ experience as a superior court judge; or (b) at least ten years’ experience as a distinguished academic or legal practitioner or such experience in other relevant legal field; or (c) held the qualifications mentioned in paragraphs (a) and (b) for a period amounting, in the aggregate, to ten years.",
         "(5) Each judge of the High Court shall be appointed from among persons who have— (a) at least ten years’ experience as a superior court judge or professionally qualified magistrate; or (b) at least ten years’ experience as a distinguished academic or legal practitioner or such experience in other relevant legal field; or (c) held the qualifications specified in paragraphs (a) and (b) for a period amounting, in the aggregate, to ten years."
-      ]
+      ],
+      "summary": "The President appoints judges on the Judicial Service Commission's recommendation. Appointing the Chief Justice or Deputy Chief Justice also requires National Assembly approval. A superior court judge must have a recognised legal qualification, sufficient experience and high moral character, integrity and impartiality. The Chief Justice and other Supreme Court judges need at least 15 years of qualifying experience. Judges of the Court of Appeal and High Court need at least ten. The article lists which experience counts. It can be gained in Kenya or another Commonwealth common-law jurisdiction.",
+      "summarySourcePage": 99
     },
     {
       "number": 167,
@@ -99,7 +115,9 @@
         "(3) If the Chief Justice’s term of office expires before the Chief Justice retires under clause (1), the Chief Justice may continue in office as a judge of the Supreme Court.",
         "(4) If, on the expiry of the term of office of a Chief Justice, the Chief Justice opts to remain on the Supreme Court under clause (3), the next person appointed as Chief Justice may be selected in accordance with Article 166(1), even though that appointment may result in there being more than the maximum permitted number of Supreme Court judges holding office.",
         "(5) The Chief Justice and any other judge may resign from office by giving notice, in writing, to the President."
-      ]
+      ],
+      "summary": "Judges retire at 70 but may retire from age 65. A Chief Justice serves for at most ten years or until retiring, whichever comes first. A Chief Justice whose term ends before retirement can remain a Supreme Court judge even if the next appointment temporarily takes the court above its normal number. A judge or Chief Justice can resign by writing to the President.",
+      "summarySourcePage": 100
     },
     {
       "number": 168,
@@ -115,7 +133,9 @@
         "(8) A judge who is aggrieved by a decision of the tribunal under this Article may appeal against the decision to the Supreme Court, within ten days after the tribunal makes its recommendations.",
         "(9) The President shall act in accordance with the recommendations made by the tribunal on the later of— (a) the expiry of the time allowed for an appeal under clause (8), if no such appeal is taken; or (b) the completion of all rights of appeal in any proceedings allowed for under clause (8), if such an appeal is taken and the final order in the matter affirms the tribunal’s recommendations.",
         "(10) Parliament shall enact legislation providing for the procedure of a tribunal appointed under this Article."
-      ]
+      ],
+      "summary": "A superior court judge can be removed only for inability to do the job because of physical or mental incapacity, breach of the judicial code, bankruptcy, incompetence or gross misconduct or misbehaviour. Only the Judicial Service Commission can start removal, by its own action or on a written petition. If the commission sends a petition that discloses grounds for removal, the President suspends the judge within 14 days after receiving it and appoints a tribunal as recommended by the commission. The tribunal's membership rules differ for the Chief Justice and other judges. A suspended judge receives half pay and benefits. The tribunal makes binding recommendations and the judge can appeal to the Supreme Court within ten days after those recommendations. The President acts after the appeal deadline if there is no appeal, or after an appeal is exhausted if the final order upholds the tribunal’s recommendations.",
+      "summarySourcePage": 101
     },
     {
       "number": 169,
@@ -123,7 +143,9 @@
       "paragraphs": [
         "(1) The subordinate courts are— (a) the Magistrates courts; (b) the Kadhis’ courts; (c) the Courts Martial; and (d) any other court or local tribunal as may be established by an Act of Parliament, other than the courts established as required by Article 162(2).",
         "(2) Parliament shall enact legislation conferring jurisdiction, functions and powers on the courts established under clause (1)."
-      ]
+      ],
+      "summary": "Subordinate courts include Magistrates' courts, Kadhis' courts, Courts Martial and other courts or local tribunals created by an Act of Parliament. They exclude the specialised superior courts under Article 162(2). Parliament defines subordinate courts' jurisdiction and powers.",
+      "summarySourcePage": 103
     },
     {
       "number": 170,
@@ -134,7 +156,9 @@
         "(3) Parliament shall establish Kadhis’ courts, each of which shall have the jurisdiction and powers conferred on it by legislation, subject to clause (5).",
         "(4) The Chief Kadhi and the other Kadhis, or the Chief Kadhi and such of the other Kadhis (not being fewer than three in number) as may be prescribed under an Act of Parliament, shall each be empowered to hold a Kadhi’s court having jurisdiction within Kenya.",
         "(5) The jurisdiction of a Kadhis’ court shall be limited to the determination of questions of Muslim law relating to personal status, marriage, divorce or inheritance in proceedings in which all the parties profess the Muslim religion and submit to the jurisdiction of the Kadhi’s courts."
-      ]
+      ],
+      "summary": "Kenya has a Chief Kadhi and at least three other Kadhis. A Kadhi must be Muslim and have knowledge of Muslim law that the Judicial Service Commission considers sufficient. Kadhis' courts can decide only questions of Muslim law on personal status, marriage, divorce or inheritance, and only when all parties are Muslim and agree to that court's jurisdiction.",
+      "summarySourcePage": 103
     },
     {
       "number": 171,
@@ -144,7 +168,9 @@
         "(2) The Commission shall consist of— (a) the Chief Justice, who shall be the chairperson of the Commission; (b) one Supreme Court judge elected by the judges of the Supreme Court; (c) one Court of Appeal judge elected by the judges of the Court of Appeal; (d) one High Court judge and one magistrate, one a woman and one a man, elected by the members of the association of judges and magistrates; (e) the Attorney-General; (f) two advocates, one a woman and one a man, each of whom has at least fifteen years’ experience, elected by the members of the statutory body responsible for the professional regulation of advocates; (g) one person nominated by the Public Service Commission; and (h) one woman and one man to represent the public, not being lawyers, appointed by the President with the approval of the National Assembly.",
         "(3) The Chief Registrar of the Judiciary shall be the Secretary to the Commission.",
         "(4) Members of the Commission, apart from the Chief Justice and the Attorney-General, shall hold office, provided that they remain qualified, for a term of five years and shall be eligible to be nominated for one further term of five years."
-      ]
+      ],
+      "summary": "The Chief Justice chairs the Judicial Service Commission. Supreme Court judges elect one of their own, as do Court of Appeal judges. The judges and magistrates association elects one High Court judge and one magistrate, one woman and one man. Members of the advocates’ statutory professional regulator elect one woman and one man with at least 15 years’ experience each. The Attorney-General and a Public Service Commission nominee are also members. The President appoints two non-lawyers, one woman and one man, to represent the public with National Assembly approval. The Chief Registrar is secretary. Members other than the Chief Justice and Attorney-General serve five years while qualified and are eligible to be nominated for one additional five-year term.",
+      "summarySourcePage": 104
     },
     {
       "number": 172,
@@ -152,7 +178,9 @@
       "paragraphs": [
         "(1) The Judicial Service Commission shall promote and facilitate the independence and accountability of the judiciary and the efficient, effective and transparent administration of justice and shall— (a) recommend to the President persons for appointment as judges; (b) review and make recommendations on the conditions of service of— (i) judges and judicial officers, other than their remuneration; and (ii) the staff of the Judiciary; (c) appoint, receive complaints against, investigate and remove from office or otherwise discipline registrars, magistrates, other judicial officers and other staff of the Judiciary, in the manner prescribed by an Act of Parliament; (d) prepare and implement programmes for the continuing education and training of judges and judicial officers; and (e) advise the national government on improving the efficiency of the administration of justice.",
         "(2) In the performance of its functions, the Commission shall be guided by the following— (a) competitiveness and transparent processes of appointment of judicial officers and other staff of the judiciary; and (b) the promotion of gender equality."
-      ]
+      ],
+      "summary": "The Judicial Service Commission supports judicial independence, accountability and efficient, effective and transparent justice. It recommends judges for appointment and reviews and recommends service conditions for judges, judicial officers and Judiciary staff, with judges' and judicial officers' pay excluded. It appoints registrars, magistrates, other judicial officers and Judiciary staff. It can receive complaints, investigate, remove or otherwise discipline them as provided by an Act of Parliament. It also provides training and advises the national government on making justice more efficient. Appointments must be competitive and transparent, and the commission must promote gender equality.",
+      "summarySourcePage": 104
     },
     {
       "number": 173,
@@ -163,7 +191,9 @@
         "(3) Each financial year, the Chief Registrar shall prepare estimates of expenditure for the following year, and submit them to the National Assembly for approval.",
         "(4) On approval of the estimates by the National Assembly, the expenditure of the Judiciary shall be a charge on the Consolidated Fund and the funds shall be paid directly into the Judiciary Fund.",
         "(5) Parliament shall enact legislation to provide for the regulation of the Fund."
-      ]
+      ],
+      "summary": "The Chief Registrar manages the Judiciary Fund for expenses and other needs of the Judiciary. Each financial year the Chief Registrar sends the next year's estimates to the National Assembly for approval. Once approved, the money is charged to the Consolidated Fund and paid directly into the Judiciary Fund. Parliament must set rules for regulating it.",
+      "summarySourcePage": 105
     }
   ]
 }
