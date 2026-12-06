@@ -11,11 +11,12 @@ from uuid import uuid4
 from sqlalchemy import func, select, update
 
 from config.settings import settings
-from county_follow_models import CountyFollowEmailDelivery, CountyFollowEmailPreference, CountyFollowPublication
+from county_follow_models import CountyFollowEmailDelivery, CountyFollowEmailPreference, CountyFollowErasureHold, CountyFollowPublication
 from models import Entity
 from seeding.source_observations import SourceObservationUnavailable
 from services.county_follow_consent import current_watch_id, has_current_notice, launch_day, mailbox_binding, verified_email
 from services.county_follow_publications import verified_county_report
+from services.county_follow_privacy import has_erasure_hold, holds_ready, lock_account
 from services.county_identity import legacy_county_route_id
 from supabase_admin import SupabaseAdminError
 
@@ -70,7 +71,11 @@ def claim_next(db):
     # a claim could deliver twice, so record uncertainty and leave it terminal.
     db.execute(update(delivery).where(delivery.status == "sending", delivery.available_at <= now)
                .values(status="uncertain", claim=None, last_result="claim_expired"))
-    row = db.scalar(select(delivery).where(delivery.status == "queued", delivery.available_at <= now)
+    preference = CountyFollowEmailPreference
+    held = select(CountyFollowErasureHold.account_id).join(
+        preference, preference.account_id == CountyFollowErasureHold.account_id,
+    ).where(preference.id == delivery.preference_id).exists()
+    row = db.scalar(select(delivery).where(delivery.status == "queued", delivery.available_at <= now, ~held)
                     .order_by(delivery.available_at, delivery.id).limit(1).with_for_update(skip_locked=True))
     if row is None:
         return None
@@ -114,11 +119,24 @@ def _message(delivery, publication, county, email):
 
 def _process_claim(db, claim, send):
     identity, token = claim
+    account = db.scalar(select(CountyFollowEmailPreference.account_id).join(
+        CountyFollowEmailDelivery, CountyFollowEmailDelivery.preference_id == CountyFollowEmailPreference.id,
+    ).where(CountyFollowEmailDelivery.id == identity))
+    if account is None:
+        return "unclaimed"
+    lock_account(db, account)
     delivery = db.get(CountyFollowEmailDelivery, identity, with_for_update=True)
     if delivery is None or delivery.status != "sending" or delivery.claim != token:
         return "unclaimed"
     if launch_day() is None:
         return _finish(db, delivery, "retry", "disabled_before_send")
+    if has_erasure_hold(db, account):
+        # A hold can be committed after claim acquisition. This did not
+        # attempt SMTP and must not burn a delivery attempt.
+        delivery.status, delivery.claim = "queued", None
+        delivery.attempts -= 1
+        delivery.available_at = db.scalar(select(func.clock_timestamp()))
+        return "paused"
     publication = db.get(CountyFollowPublication, delivery.publication_id, with_for_update={"read": True})
     preference = db.get(CountyFollowEmailPreference, delivery.preference_id, with_for_update=True)
     if (publication is None or publication.withdrawn_at is not None or publication.document_id is None
@@ -155,6 +173,8 @@ def deliver_next(factory, *, send=smtp_send):
     if launch_day() is None:
         return "disabled"
     with factory.begin() as db:
+        if not holds_ready(db):
+            return "disabled"
         claim = claim_next(db)
     if claim is None:
         return "empty"

@@ -7,11 +7,12 @@ import os
 from uuid import UUID
 
 from pydantic import EmailStr, TypeAdapter, ValidationError
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select
 
 from config.settings import SigningKeyUnavailable, settings
 from county_follow_models import CountyFollowEmailPreference
 from services.county_identity import legacy_county_route_id
+from services.county_follow_privacy import erasure_integration_enabled, has_erasure_hold, holds_ready, lock_account, table_ready
 from services.email_service import _smtp_configured
 import supabase_admin
 
@@ -25,7 +26,8 @@ _EMAIL = TypeAdapter(EmailStr)
 
 
 def launch_day():
-    if os.getenv("COUNTY_FOLLOW_EMAIL_ENABLED") != "true" or not _smtp_configured():
+    if (os.getenv("COUNTY_FOLLOW_EMAIL_ENABLED") != "true" or not erasure_integration_enabled()
+            or not _smtp_configured()):
         return None
     try:
         raw = os.getenv("COUNTY_FOLLOW_EMAIL_LAUNCH_DATE", "")
@@ -37,9 +39,7 @@ def launch_day():
 
 
 def storage_ready(db):
-    return db.get_bind().dialect.name == "postgresql" and bool(
-        db.scalar(text("SELECT to_regclass('public.county_follow_email_preferences')"))
-    )
+    return table_ready(db, CountyFollowEmailPreference.__tablename__)
 
 
 def verified_email(account_id):
@@ -111,7 +111,7 @@ def get_status(db, *, account_id, county):
     if not storage_ready(db):
         return "unavailable"
     existing = preference(db, account_id=account_id, county_id=county.id)
-    if launch_day() is None:
+    if launch_day() is None or not holds_ready(db) or has_erasure_hold(db, account_id):
         return "paused" if existing is not None and existing.opted_out_at is None else "unavailable"
     email = verified_email(account_id)
     if not email:
@@ -128,15 +128,15 @@ def get_status(db, *, account_id, county):
 def save_preference(db, *, account_id, county, subscribe, notice_version=None, language="en", digest=None):
     if not storage_ready(db):
         return "unavailable"
-    # Lock the stable county row for first opt-in as well as concurrent changes.
-    # The existing preference serializes an explicit opt-out with delivery.
-    db.execute(select(type(county).id).where(type(county).id == county.id).with_for_update())
+    # Account erasure and delivery acquire this same lock first. Unlike a
+    # preference row lock, it also fences the first concurrent opt-in.
+    lock_account(db, account_id)
     existing = preference(db, account_id=account_id, county_id=county.id, lock=True)
     if not subscribe:
         if existing is not None and existing.opted_out_at is None:
             existing.opted_out_at = db.scalar(select(func.clock_timestamp()))
         return "off"
-    if launch_day() is None:
+    if launch_day() is None or not holds_ready(db) or has_erasure_hold(db, account_id):
         return "unavailable"
     if notice_version != NOTICE_VERSION or digest != notice_digest(language):
         return "notice_changed"

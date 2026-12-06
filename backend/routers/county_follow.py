@@ -3,14 +3,16 @@
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from database import get_db
 from services import county_follow_consent as consent
+from services.county_follow_erasure import CountyErasureDeferred, coordinate_account_erasure
 from services.county_identity import legacy_county_route_id, official_county_entities
+import supabase_admin
 from supabase_admin import SupabaseAdminError
 from supabase_auth import get_verified_account_id
 
@@ -75,3 +77,29 @@ def change_county_email(route_id: str, body: CountyEmailPreferenceChange, respon
     except (SQLAlchemyError, SupabaseAdminError):
         db.rollback()
         raise HTTPException(503, "County email settings are temporarily unavailable", headers=NO_STORE) from None
+
+
+@router.delete("/account")
+def erase_county_follow_account(
+    response: Response,
+    confirmation: str | None = Header(default=None, alias="X-AuditGava-Account-Id"),
+    account: str = Depends(get_verified_account_id),
+    db: Session = Depends(get_db),
+):
+    if confirmation != account:
+        raise HTTPException(409, "Account confirmation no longer matches", headers=NO_STORE)
+
+    def delete_auth():
+        result = supabase_admin.delete_user(account)
+        if result == {}:
+            return
+        if isinstance(result, dict) and set(result) == {"user"}:
+            result = result["user"]
+        supabase_admin._verify_account_record(result, "id", account)
+
+    try:
+        coordinate_account_erasure(db, UUID(account), lookup_auth=supabase_admin.get_user, delete_auth=delete_auth)
+    except (CountyErasureDeferred, SQLAlchemyError, SupabaseAdminError):
+        raise HTTPException(503, "Account erasure has not finished", headers=NO_STORE) from None
+    response.headers.update(NO_STORE)
+    return {"ok": True}

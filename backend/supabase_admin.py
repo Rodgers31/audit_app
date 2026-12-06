@@ -34,19 +34,26 @@ _UUID_TEXT = re.compile(r"(?:[0-9a-f]{32}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f
 
 
 class SupabaseAdminError(RuntimeError):
-    """Safe status-only diagnostic shared by legacy and active providers.
+    """Safe diagnostic shared by legacy and active providers.
 
     The second argument remains accepted for import/caller compatibility, but
     is never rendered or retained. ``body`` is always None; no trusted consumer
     of raw provider diagnostics exists in the repository.
     """
 
-    def __init__(self, status_code: int, body: Any):
+    def __init__(self, status_code: int, body: Any, *, user_not_found=False):
         if type(status_code) is not int or not 100 <= status_code <= 599:
             status_code = 502
         super().__init__(f"Supabase admin API returned {status_code}")
         self.status_code = status_code
         self.body = None
+        self.user_not_found = status_code == 404 and user_not_found is True
+
+    @classmethod
+    def from_response(cls, response):
+        # Supabase Auth sets this exact code when the requested user is absent.
+        # A gateway or route 404 does not establish the state of the account.
+        return cls(response.status_code, None, user_not_found=response.headers.get("x-sb-error-code") == "user_not_found")
 
 
 def _config() -> tuple[str, str]:
@@ -117,7 +124,7 @@ def _raw_request(method: str, url: str, *, headers=None, **kwargs):
     except httpx.InvalidURL:
         raise SupabaseAdminError(500, None) from None
     if not 200 <= resp.status_code < 300:
-        raise SupabaseAdminError(resp.status_code, None)
+        raise SupabaseAdminError.from_response(resp)
     if resp.status_code == 204 or not resp.content:
         return {}
     try:

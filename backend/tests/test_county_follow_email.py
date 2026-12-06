@@ -1,11 +1,12 @@
 """County follow route, exact report admission and real loopback SMTP."""
 
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import os
 import smtplib
 import socketserver
-from threading import Thread
+from threading import Event, Thread
 from uuid import uuid4
 
 from fastapi import FastAPI
@@ -14,13 +15,15 @@ import httpx
 import pytest
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.engine import make_url
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
 
 import supabase_admin
-from county_follow_models import CountyFollowEmailDelivery, CountyFollowEmailPreference, CountyFollowPublication
+from county_follow_models import CountyFollowEmailDelivery, CountyFollowEmailPreference, CountyFollowErasureHold, CountyFollowPublication
 from database import get_db
 from models import BudgetLine, Country, Entity, EntityType, IngestionJob, IngestionStatus
 from routers.county_follow import router
+from routers import admin_users, user_features
 from seeding.config import SeedingSettings
 from seeding.domains.counties_budget.fetcher import convert_county_pdf_records
 from seeding.domains.counties_budget.parser import parse_budget_payload
@@ -31,17 +34,19 @@ from seeding.pdf_evidence import bind_parse_receipt
 from seeding.pdf_parsers import CoBQuarterlyReportParser
 from seeding.source_observations import SourceObservationUnavailable
 from seeding.types import DomainRunContext
+from services import account_export, county_follow_erasure as erasure
 from services import county_follow_consent as consent
 from services import county_follow_delivery as outbound
 from services.county_follow_publications import accept_publication
 from services.receipt_store import LocalReceiptStore
 from services.response_receipts import capture_response
-from supabase_auth import get_verified_account_id
+from supabase_auth import AdminUser, get_verified_account_id, require_admin
 from tests.test_cob_publication_producer import pdf_bytes
 
 PUB = "2026-10-20"
 WATCH_ID = 150_000_012_345
 HISTORY = datetime(2026, 10, 1, tzinfo=timezone.utc)
+ACCOUNT_ENDPOINT = "/api/v1/user/county-follow/account"
 
 
 @pytest.fixture
@@ -54,12 +59,13 @@ def fixture(monkeypatch):
         raise RuntimeError("Only the owned county email test database is allowed")
     engine = create_engine(url)
     factory = sessionmaker(bind=engine, expire_on_commit=False)
-    tables = [CountyFollowEmailPreference.__table__, CountyFollowPublication.__table__, CountyFollowEmailDelivery.__table__]
+    tables = [CountyFollowEmailPreference.__table__, CountyFollowPublication.__table__, CountyFollowEmailDelivery.__table__, CountyFollowErasureHold.__table__]
     try:
         with engine.begin() as connection:
             for table in tables:
                 table.create(connection, checkfirst=True)
             connection.execute(text("TRUNCATE countries RESTART IDENTITY CASCADE"))
+            connection.execute(text("TRUNCATE county_follow_erasure_holds"))
         with factory.begin() as db:
             country = Country(iso_code="KEN", name="Kenya", currency="KES", timezone="Africa/Nairobi", default_locale="en")
             db.add(country)
@@ -73,6 +79,10 @@ def fixture(monkeypatch):
         provider = {
             'auth': {'id': str(account), 'email': 'owner@example.com', 'email_confirmed_at': '2024-01-01T00:00:00+00:00'},
             'watch': WATCH_ID,
+            'account_id': account,
+            'deletes': 0,
+            'reads': [],
+            'actor': uuid4(),
         }
 
         def watch(method, resource, *, params):
@@ -84,14 +94,45 @@ def fixture(monkeypatch):
 
         monkeypatch.setattr(supabase_admin, "_raw_request", watch)
         monkeypatch.setattr(supabase_admin, "_rest_url", lambda resource: resource)
-        monkeypatch.setattr(supabase_admin, "get_user", lambda key: provider['auth'])
+        def auth_lookup(key):
+            assert key == str(account)
+            provider['reads'].append(key)
+            if provider.get('read_error'):
+                raise supabase_admin.SupabaseAdminError(provider['read_error'], None)
+            if provider['auth'] is None:
+                raise supabase_admin.SupabaseAdminError(404, None, user_not_found=True)
+            return provider['auth']
+
+        def auth_delete(key):
+            assert key == str(account)
+            provider['deletes'] += 1
+            if "before_delete" in provider:
+                provider["before_delete"]()
+            if provider.get('delete_error'):
+                raise supabase_admin.SupabaseAdminError(provider['delete_error'], None)
+            provider['auth'] = None
+            if provider.get('lost_ack'):
+                raise supabase_admin.SupabaseAdminError(503, None)
+            return {}
+
+        monkeypatch.setattr(supabase_admin, "get_user", auth_lookup)
+        monkeypatch.setattr(supabase_admin, "delete_user", auth_delete)
+        monkeypatch.setattr(admin_users.supabase_admin, "get_user", auth_lookup)
+        monkeypatch.setattr(admin_users.supabase_admin, "delete_user", auth_delete)
+        monkeypatch.setattr(admin_users, "record_admin_action", lambda *args, **kwargs: True)
+        monkeypatch.setattr(account_export, "get_account_records", lambda key: (
+            {"id": key, "created_at": "2024-01-01T00:00:00Z"}, None, [], [],
+        ))
         monkeypatch.setattr(consent, "_smtp_configured", lambda: True)
         monkeypatch.setattr(consent, "settings", type("Settings", (), {"SECRET_KEY": "owned-county-consent-key"})())
         monkeypatch.setattr(outbound, "settings", type("Settings", (), {"SMTP_FROM": "reports@example.com"})())
         monkeypatch.setenv("COUNTY_FOLLOW_EMAIL_ENABLED", "true")
+        monkeypatch.setenv("COUNTY_FOLLOW_ACCOUNT_ERASURE_ENABLED", "true")
         monkeypatch.setenv("COUNTY_FOLLOW_EMAIL_LAUNCH_DATE", "2026-10-01")
         api = FastAPI()
         api.include_router(router)
+        api.include_router(admin_users.router)
+        api.include_router(user_features.router)
 
         def dependency():
             with factory() as db:
@@ -101,7 +142,10 @@ def fixture(monkeypatch):
         with TestClient(api) as client:
             unauthenticated = client.get("/api/v1/user/county-follow/001/email")
             assert unauthenticated.status_code == 401
+            assert client.delete(ACCOUNT_ENDPOINT, headers={"X-AuditGava-Account-Id": str(account)}).status_code == 401
+            assert client.delete(f"/api/v1/admin/users/{account}").status_code == 401
             api.dependency_overrides[get_verified_account_id] = lambda: str(account)
+            api.dependency_overrides[require_admin] = lambda: AdminUser(str(provider['actor']), None, ["admin"])
             yield factory, client, provider, ids
     finally:
         engine.dispose()
@@ -113,6 +157,13 @@ def preference(client, *, enabled, digest=None):
         "enabled": enabled, "notice_version": state["notice_version"],
         "notice_digest": state["notice_digest"] if digest is None else digest,
     })
+
+
+def delete_account(client, provider, channel="self-service"):
+    account = str(provider['account_id'])
+    if channel == "admin":
+        return client.delete(f"/api/v1/admin/users/{account}")
+    return client.delete(ACCOUNT_ENDPOINT, headers={"X-AuditGava-Account-Id": account})
 
 
 def consent_before_publication(factory, client):
@@ -315,12 +366,10 @@ def _oag_pdf(*lines):
     return bytes(body)
 
 
-def test_independent_published_audit_binds_the_county_cover(fixture, tmp_path):
+def ingest_audit(factory, tmp_path):
     from models import DocumentStatus, DocumentType, SourceDocument
     from seeding.native_report_authority import capture_pdf_report, persist_native_report
 
-    factory, client, _, counties = fixture
-    consent_before_publication(factory, client)
     body = _oag_pdf("REPORT OF THE AUDITOR-GENERAL ON COUNTY EXECUTIVE OF NAIROBI FOR THE YEAR ENDED 30 JUNE 2026",
                     "Publication date: " + PUB)
     path = tmp_path / "individual-audit.pdf"
@@ -343,7 +392,13 @@ def test_independent_published_audit_binds_the_county_cover(fixture, tmp_path):
         persist_native_report(db, doc, authority, context=DomainRunContext(None, False, job.id), domain="audits")
         job.status = IngestionStatus.COMPLETED
         job.finished_at = datetime.now(timezone.utc)
-        document_id = doc.id
+        return doc.id
+
+
+def test_independent_published_audit_binds_the_county_cover(fixture, tmp_path):
+    factory, client, _, counties = fixture
+    consent_before_publication(factory, client)
+    document_id = ingest_audit(factory, tmp_path)
     with factory.begin() as db, pytest.raises(SourceObservationUnavailable, match="Exact county auditee"):
         accept_publication(db, county_id=counties["Mombasa County"], domain="audits", document_id=document_id)
     with factory.begin() as db:
@@ -387,3 +442,318 @@ def test_operator_commands_use_the_same_queue_entry_points(fixture, tmp_path, mo
         assert operation.main(["deliver"]) == 0
         assert capsys.readouterr().out.strip() == '{"status": "sent"}'
         assert len(mail.messages) == 1
+
+
+
+@pytest.mark.parametrize("broken_binding", ["missing_id", "bad_route", "bad_container"])
+def test_malformed_audit_binding_can_retry_after_its_source_is_repaired(fixture, tmp_path, broken_binding):
+    from models import SourceDocument
+    from seeding.native_report_authority import KEY
+
+    factory, client, _, counties = fixture
+    consent_before_publication(factory, client)
+    document_id = ingest_audit(factory, tmp_path)
+    with factory.begin() as db:
+        assert accept_publication(db, county_id=counties["Nairobi County"], domain="audits", document_id=document_id) == ("accepted", 1)
+        doc = db.get(SourceDocument, document_id)
+        original = doc.meta
+        missing_id = dict(original[KEY]["audits"])
+        del missing_id["ingestion_id"]
+        broken = {"missing_id": {"audits": missing_id}, "bad_route": {"audits": []}, "bad_container": []}
+        doc.meta = {**original, KEY: broken[broken_binding]}
+    with sink("accept") as (mail, send):
+        assert outbound.deliver_next(factory, send=send) == "queued"
+        assert not mail.messages
+        with factory.begin() as db:
+            pending = db.scalar(select(CountyFollowEmailDelivery))
+            assert pending.last_result == "publication_unavailable" and pending.claim is None
+            pending.available_at = datetime.now(timezone.utc)
+            db.get(SourceDocument, document_id).meta = original
+        assert outbound.deliver_next(factory, send=send) == "sent"
+        assert len(mail.messages) == 1
+
+
+def expect_county_rows(factory, owner, *, preference_present, held, delivery=None):
+    with factory() as db:
+        preference_row = db.scalar(select(CountyFollowEmailPreference).where(
+            CountyFollowEmailPreference.account_id == owner,
+        ))
+        assert (preference_row is not None) == preference_present
+        assert (db.get(CountyFollowErasureHold, owner) is not None) == held
+        delivery_status = db.scalar(select(CountyFollowEmailDelivery.status).join(
+            CountyFollowEmailPreference, CountyFollowEmailPreference.id == CountyFollowEmailDelivery.preference_id,
+        ).where(CountyFollowEmailPreference.account_id == owner))
+        assert delivery_status == delivery
+
+
+@pytest.mark.parametrize("channel", ["self-service", "admin"])
+def test_account_deletion_erases_only_its_county_preference_and_queue(fixture, tmp_path, channel, monkeypatch):
+    factory, client, provider, counties = fixture
+    assert client.delete(ACCOUNT_ENDPOINT, headers={"X-AuditGava-Account-Id": str(uuid4())}).status_code == 409
+    assert client.delete(f"/api/v1/admin/users/{provider['actor']}").status_code == 400
+    assert provider['deletes'] == 0
+    consent_before_publication(factory, client)
+    owner, other = provider['account_id'], uuid4()
+    with factory.begin() as db:
+        existing = db.scalar(select(CountyFollowEmailPreference))
+        values = {column.name: getattr(existing, column.name) for column in existing.__table__.columns
+                  if column.name not in {"id", "account_id"}}
+        db.add(CountyFollowEmailPreference(account_id=other, **values))
+    report = ingest(factory, tmp_path, counties)
+    with factory.begin() as db:
+        assert accept_publication(db, **report) == ("accepted", 2)
+    monkeypatch.setenv("COUNTY_FOLLOW_EMAIL_ENABLED", "false")
+    response = delete_account(client, provider, channel)
+    assert response.status_code == 200 and response.json()["ok"] is True
+    assert "no-store" in response.headers["cache-control"]
+    assert provider['deletes'] == 1
+    expect_county_rows(factory, owner, preference_present=False, held=False)
+    expect_county_rows(factory, other, preference_present=True, held=False, delivery="queued")
+    with factory() as db:
+        assert len(db.scalars(select(CountyFollowPublication)).all()) == 1
+        assert len(db.scalars(select(CountyFollowEmailDelivery)).all()) == 1
+
+
+def test_export_keeps_default_and_shows_only_owner_readable_consent_and_history(fixture, tmp_path):
+    factory, client, provider, counties = fixture
+    export_path = "/api/v1/user/export"
+    before = client.get(export_path)
+    assert before.status_code == 200
+    assert set(before.json()) == {"profile", "watchlist", "alerts", "newsletter_status"}
+    consent_before_publication(factory, client)
+    other = uuid4()
+    with factory.begin() as db:
+        existing = db.scalar(select(CountyFollowEmailPreference))
+        copy_values = {column.name: getattr(existing, column.name) for column in existing.__table__.columns
+                       if column.name not in {"id", "account_id", "county_id"}}
+        db.add(CountyFollowEmailPreference(account_id=other, county_id=counties['Mombasa County'], **copy_values))
+    report = ingest(factory, tmp_path, counties)
+    with factory.begin() as db:
+        assert accept_publication(db, **report) == ("accepted", 1)
+    assert preference(client, enabled=False).json()["state"] == "off"
+    response = client.get(f"{export_path}?user_id={other}")
+    assert response.status_code == 200 and response.headers["cache-control"] == "private, no-store"
+    (row,) = response.json()["county_follow_email"]
+    assert set(row) == {"county", "notice_version", "notice_language", "consented_at", "opted_out_at", "opted_out", "deliveries"}
+    assert (row['county'], row['notice_version'], row['notice_language']) == ("Nairobi County", consent.NOTICE_VERSION, "en")
+    assert row['opted_out'] is True and row['opted_out_at']
+    assert datetime.fromisoformat(row["consented_at"]) == HISTORY
+    (delivery,) = row['deliveries']
+    assert set(delivery) == {"report_type", "published_on", "period_start", "period_end", "report_accepted_at", "status"}
+    assert (delivery["report_type"], delivery["status"], delivery["published_on"]) == ("County budget", "queued", PUB)
+    assert str(other) not in response.text and "Mombasa County" not in response.text
+
+
+def test_pending_erasure_pauses_sends_and_resumes_only_with_exact_auth_absence(fixture, tmp_path, monkeypatch, capsys):
+    from scripts import county_follow_operations as cli
+
+    factory, client, provider, counties = fixture
+    owner = provider['account_id']
+    consent_before_publication(factory, client)
+    report = ingest(factory, tmp_path, counties)
+    with factory.begin() as db:
+        assert accept_publication(db, **report) == ("accepted", 1)
+    provider['delete_error'] = 503
+    assert delete_account(client, provider).status_code == 503
+    expect_county_rows(factory, owner, preference_present=True, held=True, delivery="queued")
+    assert preference(client, enabled=True).json()["state"] == "unavailable"
+    assert outbound.deliver_next(factory, send=lambda _message: pytest.fail("SMTP admitted with hold")) == "empty"
+    monkeypatch.setattr(cli, "SessionLocal", factory)
+    monkeypatch.setattr(cli, "get_user", supabase_admin.get_user)
+    read_count = len(provider['reads'])
+    assert cli.main(["resume-erasure", "--account-id", str(uuid4())]) == 1
+    assert "no_hold" in capsys.readouterr().out and len(provider['reads']) == read_count
+    assert cli.main(["resume-erasure", "--account-id", str(owner)]) == 1
+    assert "auth_account_present" in capsys.readouterr().out
+    for status in (503, 404):
+        provider['read_error'] = status
+        assert cli.main(["resume-erasure", "--account-id", str(owner)]) == 1
+        assert "auth_lookup_unavailable" in capsys.readouterr().out
+        expect_county_rows(factory, owner, preference_present=True, held=True, delivery="queued")
+    del provider['read_error']
+    provider['auth'] = None
+    assert cli.main(["resume-erasure", "--account-id", str(owner)]) == 0
+    output = capsys.readouterr().out
+    assert "erased" in output and str(owner) not in output
+    assert provider['deletes'] == 1
+    expect_county_rows(factory, owner, preference_present=False, held=False)
+
+
+def test_definitive_provider_refusal_releases_hold_and_preserves_queue(fixture, tmp_path):
+    factory, client, provider, counties = fixture
+    consent_before_publication(factory, client)
+    provider['delete_error'] = 503
+    assert delete_account(client, provider).status_code == 503
+    report = ingest(factory, tmp_path, counties)
+    with factory.begin() as db:
+        assert accept_publication(db, **report) == ("accepted", 1)
+    assert outbound.deliver_next(factory, send=lambda _: pytest.fail("held SMTP submission")) == "empty"
+    provider['delete_error'] = 429
+    assert delete_account(client, provider, "admin").status_code == 429
+    expect_county_rows(factory, provider['account_id'], preference_present=True, held=False, delivery="queued")
+    assert preference(client, enabled=True).json()["state"] == "on"
+    with sink("accept") as (mail, send):
+        assert outbound.deliver_next(factory, send=send) == "sent"
+        assert len(mail.messages) == 1
+
+
+def test_lost_provider_ack_can_complete_with_authoritative_absence(fixture):
+    factory, client, provider, _ = fixture
+    consent_before_publication(factory, client)
+    provider['lost_ack'] = True
+    assert delete_account(client, provider).status_code == 200 and provider['deletes'] == 1
+    expect_county_rows(factory, provider['account_id'], preference_present=False, held=False)
+
+
+def test_admin_retry_finishes_after_auth_deletes_and_local_cleanup_fails(fixture, monkeypatch):
+    factory, client, provider, _ = fixture
+    consent_before_publication(factory, client)
+    real_cleanup = erasure._erase_local
+
+    def fail_cleanup(*_):
+        raise SQLAlchemyError("owned cleanup fixture")
+
+    monkeypatch.setattr(erasure, "_erase_local", fail_cleanup)
+    assert delete_account(client, provider).status_code == 503
+    assert provider['auth'] is None and provider['deletes'] == 1
+    expect_county_rows(factory, provider['account_id'], preference_present=True, held=True)
+    monkeypatch.setattr(erasure, "_erase_local", real_cleanup)
+    assert delete_account(client, provider, "admin").json() == {"ok": True, "audit_recorded": True}
+    assert provider['deletes'] == 1
+    expect_county_rows(factory, provider['account_id'], preference_present=False, held=False)
+    assert delete_account(client, provider, "admin").status_code == 404
+
+
+def test_first_optin_waits_for_account_deletion_without_creating_preference(fixture, monkeypatch):
+    factory, client, provider, _ = fixture
+    owner = provider['account_id']
+    entered, release, awaiting_lock = Event(), Event(), Event()
+    lock = consent.lock_account
+
+    def before_delete():
+        entered.set()
+        assert release.wait(5)
+
+    def note_lock(db, account_id):
+        awaiting_lock.set()
+        return lock(db, account_id)
+
+    provider['before_delete'] = before_delete
+    monkeypatch.setattr(consent, "lock_account", note_lock)
+    receipt = client.get("/api/v1/user/county-follow/001/email").json()
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        removal = workers.submit(delete_account, client, provider)
+        assert entered.wait(5)
+        subscription = workers.submit(client.put, "/api/v1/user/county-follow/001/email", json={
+            "enabled": True, "notice_version": receipt["notice_version"], "notice_digest": receipt["notice_digest"],
+        })
+        try:
+            assert awaiting_lock.wait(5)
+            assert not subscription.done()
+        finally:
+            release.set()
+        assert removal.result(timeout=5).status_code == 200
+        assert subscription.result(timeout=5).status_code == 503
+    expect_county_rows(factory, owner, preference_present=False, held=False)
+
+
+def test_erasure_and_inflight_smtp_share_lock_order(fixture, tmp_path, monkeypatch):
+    factory, client, provider, counties = fixture
+    owner = provider['account_id']
+    consent_before_publication(factory, client)
+    report = ingest(factory, tmp_path, counties)
+    with factory.begin() as db:
+        assert accept_publication(db, **report) == ("accepted", 1)
+    entered, release, awaiting_lock = Event(), Event(), Event()
+    lock = erasure.lock_account
+
+    def note_lock(db, account_id):
+        awaiting_lock.set()
+        return lock(db, account_id)
+
+    monkeypatch.setattr(erasure, "lock_account", note_lock)
+    with sink("accept") as (server, send), ThreadPoolExecutor(max_workers=2) as workers:
+        def controlled_send(message):
+            entered.set()
+            assert release.wait(5)
+            return send(message)
+
+        worker = workers.submit(outbound.deliver_next, factory, send=controlled_send)
+        assert entered.wait(5)
+        removal = workers.submit(delete_account, client, provider)
+        try:
+            assert awaiting_lock.wait(5)
+            assert not removal.done() and provider['deletes'] == 0
+        finally:
+            release.set()
+        assert worker.result(timeout=5) == "sent"
+        assert removal.result(timeout=5).status_code == 200
+        assert len(server.messages) == 1
+    expect_county_rows(factory, owner, preference_present=False, held=False)
+    assert outbound.deliver_next(factory, send=lambda _: pytest.fail("deleted queue replayed")) == "empty"
+
+
+def test_consent_requires_erasure_capability_and_refuses_partial_schema(fixture, monkeypatch):
+    factory, client, provider, _ = fixture
+    monkeypatch.delenv("COUNTY_FOLLOW_ACCOUNT_ERASURE_ENABLED")
+    assert preference(client, enabled=True).json()["state"] == "unavailable"
+    monkeypatch.setenv("COUNTY_FOLLOW_ACCOUNT_ERASURE_ENABLED", "true")
+    consent_before_publication(factory, client)
+    hold_table = CountyFollowErasureHold.__table__
+    with factory.begin() as db:
+        hold_table.drop(db.connection())
+    try:
+        assert delete_account(client, provider).status_code == 503 and provider['deletes'] == 0
+        assert preference(client, enabled=True).json()["state"] == "unavailable"
+        assert preference(client, enabled=False).json()["state"] == "off"
+    finally:
+        with factory.begin() as db:
+            hold_table.create(db.connection())
+
+
+def test_existing_claim_pauses_without_spending_an_attempt_during_erasure(fixture, tmp_path):
+    factory, client, provider, counties = fixture
+    consent_before_publication(factory, client)
+    report = ingest(factory, tmp_path, counties)
+    with factory.begin() as db:
+        assert accept_publication(db, **report) == ("accepted", 1)
+        claim = outbound.claim_next(db)
+        assert claim is not None
+    provider['delete_error'] = 503
+    assert delete_account(client, provider).status_code == 503
+    with factory.begin() as db:
+        assert outbound._process_claim(db, claim, lambda _: pytest.fail("held SMTP submission")) == "paused"
+        delivery = db.get(CountyFollowEmailDelivery, claim[0])
+        assert (delivery.status, delivery.attempts, delivery.claim) == ("queued", 0, None)
+
+
+def test_resume_does_not_erase_when_auth_substitutes_an_identity(fixture):
+    factory, client, provider, _ = fixture
+    owner = provider['account_id']
+    consent_before_publication(factory, client)
+    provider['delete_error'] = 503
+    assert delete_account(client, provider).status_code == 503
+    provider['auth'] = {**provider['auth'], 'id': str(uuid4())}
+    with factory() as db:
+        assert erasure.resume_confirmed_erasure(db, owner, lookup_auth=supabase_admin.get_user) == "auth_lookup_unavailable"
+    expect_county_rows(factory, owner, preference_present=True, held=True)
+
+
+def test_old_postgres_schema_keeps_direct_auth_deletion_and_legacy_export(fixture):
+    factory, client, provider, _ = fixture
+    removed = (CountyFollowEmailDelivery.__table__, CountyFollowEmailPreference.__table__,
+               CountyFollowErasureHold.__table__)
+    with factory.begin() as db:
+        for table in removed:
+            table.drop(db.connection())
+    try:
+        export = client.get("/api/v1/user/export")
+        assert export.status_code == 200
+        assert set(export.json()) == {"profile", "watchlist", "alerts", "newsletter_status"}
+        assert preference(client, enabled=True).json()["state"] == "unavailable"
+        response = delete_account(client, provider, "admin")
+        assert response.json() == {"ok": True, "audit_recorded": True} and provider['deletes'] == 1
+    finally:
+        with factory.begin() as db:
+            for table in reversed(removed):
+                table.create(db.connection())

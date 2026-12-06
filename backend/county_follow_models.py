@@ -70,3 +70,12 @@ class CountyFollowEmailDelivery(Base):
     available_at = Column(DateTime(timezone=True), nullable=False)
     claim = Column(UUID(as_uuid=True))
     last_result = Column(String(48))
+
+
+class CountyFollowErasureHold(Base):
+    """A durable fence until Auth deletion is proved and county data is gone."""
+
+    __tablename__ = "county_follow_erasure_holds"
+
+    account_id = Column(UUID(as_uuid=True), primary_key=True)
+    requested_at = Column(DateTime(timezone=True), nullable=False)

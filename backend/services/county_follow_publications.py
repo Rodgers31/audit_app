@@ -13,13 +13,20 @@ from models import BudgetLine, Entity, SourceDocument
 from seeding.native_report_authority import KEY
 from seeding.native_report_observations import current_native_report
 from seeding.source_observations import SourceObservationUnavailable, current_county_evidence
-from services.county_follow_consent import launch_day
+from services.county_follow_consent import launch_day, storage_ready
+from services.county_follow_privacy import holds_ready
 from services.county_identity import official_county_code, resolve_official_county_entity
 from services.public_report_view import report_view_url
 from social.generation.authority import current_report_authority
 from social.generation.contracts import SourceObservation
 
 PUBLISHER_ZONE = ZoneInfo("Africa/Nairobi")
+
+
+class InvalidAuditBinding(SourceObservationUnavailable):
+    def __init__(self):
+        super().__init__("Audit binding cannot be read")
+        self.operational = True
 
 
 @dataclass(frozen=True)
@@ -70,11 +77,20 @@ def verified_county_report(db, *, county_id, domain, document_id, record_id=None
     elif domain == "audits" and record_id is None:
         doc = db.get(SourceDocument, document_id, populate_existing=True)
         metadata = doc.meta if doc and isinstance(doc.meta, dict) else {}
-        bindings = metadata.get(KEY)
-        binding = bindings.get(domain) if isinstance(bindings, dict) else None
-        if not isinstance(binding, dict):
+        if KEY not in metadata:
             raise SourceObservationUnavailable("Exact audit publication evidence required")
-        raw = current_native_report(db, binding["extraction_id"], binding["ingestion_id"], domain=domain, lock=lock)
+        bindings = metadata.get(KEY)
+        if not isinstance(bindings, dict):
+            raise InvalidAuditBinding()
+        if domain not in bindings:
+            raise SourceObservationUnavailable("Exact audit publication evidence required")
+        binding = bindings[domain]
+        if not isinstance(binding, dict):
+            raise InvalidAuditBinding()
+        ext_id, job_id = binding.get("extraction_id"), binding.get("ingestion_id")
+        if any(type(value) is not int or not 0 < value <= 2147483647 for value in (ext_id, job_id)):
+            raise InvalidAuditBinding()
+        raw = current_native_report(db, ext_id, job_id, domain=domain, lock=lock)
         series = _audit_series(raw["report"]["entity"], county)
     else:
         raise SourceObservationUnavailable("County audit or budget report required")
@@ -97,7 +113,7 @@ def accept_publication(db, *, county_id, domain, document_id, record_id=None):
     from sqlalchemy import and_
 
     launch = launch_day()
-    if launch is None:
+    if launch is None or not storage_ready(db) or not holds_ready(db):
         return "disabled", 0
     # Serialize acceptance for this county separately from the opt-in row lock.
     db.scalar(select(func.pg_advisory_xact_lock(157090733, county_id)))
@@ -126,11 +142,16 @@ def accept_publication(db, *, county_id, domain, document_id, record_id=None):
     db.add(publication)
     db.flush()
     preference = CountyFollowEmailPreference
-    recipients = select(literal(publication.id), preference.id, preference.consented_at, literal("queued"),
-                        literal(0), literal(now)).where(and_(
-        preference.county_id == county_id, preference.opted_out_at.is_(None),
-        func.date(func.timezone("Africa/Nairobi", preference.consented_at)) < report.published_on,
-    ))
+    # A hold pauses dispatch. Preserve queued releases if Auth later confirms
+    # a definitive refusal. Key-share avoids selecting a preference concurrently
+    # erased by the hard-delete transaction.
+    recipients = (
+        select(literal(publication.id), preference.id, preference.consented_at, literal("queued"),
+               literal(0), literal(now))
+        .where(and_(preference.county_id == county_id, preference.opted_out_at.is_(None),
+                    func.date(func.timezone("Africa/Nairobi", preference.consented_at)) < report.published_on))
+        .with_for_update(read=True, key_share=True, of=preference)
+    )
     queued = db.execute(insert(CountyFollowEmailDelivery).from_select(
         ["publication_id", "preference_id", "consented_at", "status", "attempts", "available_at"], recipients,
     ).on_conflict_do_nothing(constraint="uq_county_follow_email_delivery"))
