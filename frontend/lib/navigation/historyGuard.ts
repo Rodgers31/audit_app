@@ -10,7 +10,11 @@ type Approval = { epoch: number; guards: Set<Guard> };
 let tracking: { retain: () => () => void; guards: Set<Guard>; readonly epoch: number; approvedTraversal?: Approval } | undefined;
 const approvedClicks = new WeakMap<Event, Set<Guard>>();
 let segmentSequence = 0;
-const newSegment = () => `${crypto.randomUUID()}:${++segmentSequence}`;
+function newSegment(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  const nonce = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  return `${nonce}:${++segmentSequence}`;
+}
 
 function takeApprovedGuards(): Set<Guard> {
   const approval = tracking?.approvedTraversal;

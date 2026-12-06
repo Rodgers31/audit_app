@@ -2,6 +2,9 @@ import { getQueryClient } from '@/lib/react-query/getQueryClient';
 import CountiesPage from '@/app/counties/page';
 
 const getCounties = jest.fn();
+jest.mock('next/server', () => ({ connection: () => Promise.resolve() }));
+jest.mock('next/cache', () => ({ unstable_cache: (read: () => Promise<string>) => read }));
+
 jest.mock('@/lib/api/counties', () => ({ getCounties: (...args: unknown[]) => getCounties(...args) }));
 jest.mock('@/app/counties/CountiesPageClient', () => () => null);
 
