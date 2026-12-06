@@ -42,7 +42,8 @@ CAPABILITIES = MappingProxyType({c.domain: c for c in (
     DraftCapability('imf_weo', reason='report_lineage_unavailable'),
     DraftCapability('county_borrowing', reason='report_date_authority_unavailable'),
     DraftCapability('cra', reason='recommendation_date_authority_unavailable'),
-    DraftCapability('opendata', reason='source_extracted_not_publication_qualified'),
+    DraftCapability('opendata', reports=True, reason='financial_adapter_unavailable',
+        records_reader='read_native_report_record_ids', report_reader='read_knbs_survey_report_observation'),
 )})
 
 

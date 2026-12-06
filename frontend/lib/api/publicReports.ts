@@ -1,6 +1,6 @@
 import api from './axios';
 
-export const reportDomains = ['national_budget', 'revenue_by_source', 'audits', 'pending_bills', 'counties_budget'] as const;
+export const reportDomains = ['national_budget', 'revenue_by_source', 'audits', 'pending_bills', 'counties_budget', 'opendata'] as const;
 export type ReportDomain = typeof reportDomains[number];
 export interface ReportSelector { domain: ReportDomain; documentId: string; view: 'report' | 'financial'; snapshot: string; entity?: string; record?: string }
 export interface PublicFigure { entity: string; metric: string; period: string; value: string; display_value: string; unit: string; scale: string; classification: 'actual' | 'modelled' | 'projected'; comparison_basis: string; locator: string }

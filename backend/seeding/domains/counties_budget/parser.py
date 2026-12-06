@@ -46,6 +46,7 @@ class BudgetRecord:
     source_evidence: list = field(default_factory=list)
     publication_evidence: object = None
     publication_refusal: Optional[str] = None
+    cob_execution_cohort: bool = False
 
 
 def _iter_records(payload: Any) -> Iterable[Dict[str, Any]]:
@@ -167,6 +168,7 @@ def parse_budget_payload(payload: Dict[str, Any]) -> List[BudgetRecord]:
                 raw["revenue_coverage"] if isinstance(raw.get("revenue_coverage"), dict) else None
             ),
             source_evidence=raw.get("source_evidence") or [],
+            cob_execution_cohort=raw.get("cob_execution_cohort") is True,
             publication_evidence=(raw.get("publication_evidence")
                 if isinstance(raw.get("publication_evidence"), PublicationDateEvidence) else None),
             publication_refusal=(raw.get("publication_refusal")
