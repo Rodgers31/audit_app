@@ -78,7 +78,10 @@ def test_unknown_identical_acquisition_cannot_borrow_reviewed_release(client, db
     add_reviewed_snapshot(db_session, '2026-12-01T12:00:00.000001+00:00')
     body = national(client)
     assert body['debt_to_gdp_ratio'] == 71.3
-    assert body['debt_to_gdp_history'] is None
+    assert body['debt_to_gdp_history']['acquired_at'] == body['debt_to_gdp_vintage']
+    assert datetime.fromisoformat(body['debt_to_gdp_vintage']).replace(tzinfo=None) == (
+        datetime.fromisoformat(CURRENT_ACQUISITION).replace(tzinfo=None)
+    )
 
 
 @pytest.mark.parametrize('field', [
@@ -91,7 +94,7 @@ def test_exact_approved_acquisition_cannot_qualify_a_changed_point(client, db_se
     db_session.execute(update(ImfWeoObservation).where(ImfWeoObservation.year == 1998).values(**field))
     db_session.commit()
     body = national(client)
-    assert body['debt_to_gdp_ratio'] == 71.3
+    assert body['debt_to_gdp_ratio'] == (None if 'source' in field else 71.3)
     assert body['debt_to_gdp_history'] is None
 
 
@@ -122,13 +125,13 @@ def test_cutoff_precedes_acquisition_boundary_without_filling_a_gap(client, db_s
     assert body['debt_to_gdp_ratio'] == 71.3
     assert body['debt_to_gdp_history'] is None
 
-    # The old acquisition-year approximation can admit 2026 as the headline.
-    # Preserve that API behavior while refusing to place it on the chart.
+    # The publisher cutoff controls all public ratio fields, even if a
+    # legacy acquisition flag inaccurately calls the 2026 estimate actual.
     monkeypatch.setattr(weo_debt_history, 'REVIEWED_RELEASE', release)
     db_session.execute(update(ImfWeoObservation).where(ImfWeoObservation.year == 2026)
                        .values(is_projection=False))
     db_session.commit()
     body = national(client)
-    assert body['debt_to_gdp_ratio'] == 72.9
-    assert body['debt_to_gdp_year'] == 2026
-    assert body['debt_to_gdp_history'] is None
+    assert body['debt_to_gdp_ratio'] == 71.3
+    assert body['debt_to_gdp_year'] == 2025
+    assert body['debt_to_gdp_history']['points'][-1] == {'year': 2025, 'value': 71.3}

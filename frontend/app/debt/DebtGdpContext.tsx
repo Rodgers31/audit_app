@@ -7,7 +7,8 @@ import { formatAsAt } from '@/lib/counties/pendingBillsNotes';
 import { publishedHeadlineRatio } from '@/lib/debt/qualification';
 import { evidenceUrl } from '@/lib/evidence/qualification';
 import { useLang } from '@/lib/i18n/LangProvider';
-import DebtGdpHistory, { qualifiedDebtGdpHistory } from './DebtGdpHistory';
+import { qualifiedDebtGdpHistory } from '@/lib/debt/weoHistory';
+import DebtGdpHistory from './DebtGdpHistory';
 
 const imfSeriesUrl = 'https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO/KEN';
 

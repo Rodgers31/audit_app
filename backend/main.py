@@ -10316,16 +10316,28 @@ def _imf_observations_available(db):
 
 
 def _imf_debt_ratio_snapshot(db):
-    """Load the Kenya ratio observations from the latest country-wide acquisition."""
+    """Prefer a verified publisher edition, with the existing legacy acquisition fallback."""
     if not _imf_observations_available(db):
         return None
     try:
         from models import ImfWeoObservation
         from sqlalchemy import func as _func
+        from services.weo_debt_history import reviewed_weo_snapshot
+        from services.weo_releases import WORKBOOK_RELEASES
 
+        reviewed = reviewed_weo_snapshot(db)
+        if reviewed is not None:
+            return reviewed
+
+        workbook_sources = {book.source for book in WORKBOOK_RELEASES}
+        workbook_vintages = db.query(ImfWeoObservation.vintage).filter(
+            ImfWeoObservation.country_code == "KEN",
+            ImfWeoObservation.source.in_(workbook_sources),
+        )
         latest_vintage = (
             db.query(_func.max(ImfWeoObservation.vintage))
-            .filter(ImfWeoObservation.country_code == "KEN")
+            .filter(ImfWeoObservation.country_code == "KEN",
+                    ~ImfWeoObservation.vintage.in_(workbook_vintages))
             .scalar()
         )
         if latest_vintage is None:
@@ -10349,11 +10361,16 @@ def _imf_debt_ratio_snapshot(db):
 def _imf_debt_ratio_headline(snapshot):
     """Apply the existing headline's stored projection flags and public rounding."""
     from services.fiscal_outturns import finite_number
+    from services.weo_debt_history import reviewed_ratio_release
 
     if snapshot is not None:
         vintage, rows = snapshot
+        release = reviewed_ratio_release(rows, vintage)
         for row in reversed(rows):
-            if row.is_projection is not False:
+            if release is not None:
+                if row.year > release.actual_year:
+                    continue
+            elif row.is_projection is not False:
                 continue
             value = finite_number(row.value)
             if value is not None:
@@ -11797,14 +11814,11 @@ IMF_BROADER_USD_KES = float(os.environ.get("IMF_BROADER_USD_KES", "130"))
 
 @app.get("/api/v1/debt/broader")
 async def get_debt_broader(db: Session = Depends(get_db)):
-    """IMF's General-Government Gross Debt for Kenya.
+    """IMF WEO gross debt series for Kenya.
 
-    Companion to ``/api/v1/debt/national`` (which returns CBK's
-    Central-Government figure). The two measures differ by ~400-600B
-    KES — the gap is county-government debt, SOE guarantees, pension
-    arrears, and pending bills that Treasury's headline number leaves
-    out. The debt page renders both side-by-side so readers can see
-    the gap and we can later surface its components (Phase 2).
+    Reviewed editions use Kenya's published country coverage. The currency
+    estimates from this series and the separately sourced national debt
+    stock use different measurement methods and reporting periods.
 
     Returns a timeseries with each year's debt-to-GDP ratio and an
     absolute KES estimate derived from IMF's USD GDP projection times
@@ -11824,38 +11838,26 @@ async def get_debt_broader(db: Session = Depends(get_db)):
     if not _imf_observations_available(db):
         return {"status": "unavailable", "reason": "not_seeded_yet"}
 
-    from sqlalchemy import func  # local — main.py uses local imports for sqla
-
-    from models import ImfWeoObservation  # local import — avoids circular
-
-    # Latest vintage per indicator. IMF publishes new vintages twice a
-    # year; within a vintage, the same year can have different values
-    # across indicators, but we want the NEWEST snapshot we've seen.
-    latest_vintage_subq = (
-        db.query(func.max(ImfWeoObservation.vintage))
-        .filter(ImfWeoObservation.country_code == "KEN")
-        .scalar()
-    )
-    if latest_vintage_subq is None:
-        # Seeder has never populated the table. Frontend hides the card.
-        # Do NOT cache — otherwise the first seeder run leaves users
-        # stuck with "unavailable" for up to 24h.
+    snapshot = _imf_debt_ratio_snapshot(db)
+    if snapshot is None:
         return {"status": "unavailable", "reason": "not_seeded_yet"}
+    selected_vintage, _ = snapshot
     # Pass vintage as kwarg so @cached bakes it into the key —
     # a new vintage invalidates the cache automatically.
     payload = await _get_debt_broader_cached(
-        db=db, vintage=latest_vintage_subq.isoformat()
+        db=db, vintage=selected_vintage.isoformat()
     )
     # A successful unchanged check retains the numeric cache key, but advances
     # independently verified freshness. Never mutate the shared cached payload.
     from services.imf_freshness import with_imf_check_freshness
 
-    return with_imf_check_freshness(db, payload, latest_vintage_subq)
+    return with_imf_check_freshness(db, payload, selected_vintage)
 
 
-@cached(key_prefix="debt:broader", ttl=86400)  # IMF WEO updates twice a year
+@cached(key_prefix="debt:broader:reviewed-release", ttl=86400)  # IMF WEO updates twice a year
 async def _get_debt_broader_cached(db: Session, vintage: str):
     from models import ImfWeoObservation  # local — avoids circular import
+    from services.weo_debt_history import release_reference, reviewed_ratio_release
 
     latest_vintage_subq = datetime.datetime.fromisoformat(vintage)
 
@@ -11871,6 +11873,9 @@ async def _get_debt_broader_cached(db: Session, vintage: str):
         .all()
     )
 
+    release = reviewed_ratio_release(
+        [row for row in rows if row.indicator == "GGXWDG_NGDP"], latest_vintage_subq
+    )
     by_indicator: Dict[str, Dict[int, Any]] = {}
     for row in rows:
         bucket = by_indicator.setdefault(row.indicator, {})
@@ -11899,7 +11904,7 @@ async def _get_debt_broader_cached(db: Session, vintage: str):
                 "debt_to_gdp": pct,
                 "gdp_kes": gdp_kes,
                 "value_kes": value_kes,
-                "is_projection": debt_pct.get(year, {}).get("is_projection", False),
+                "is_projection": year > release.actual_year if release else debt_pct.get(year, {}).get("is_projection", False),
             }
         )
 
@@ -11913,7 +11918,8 @@ async def _get_debt_broader_cached(db: Session, vintage: str):
     # country with only forecasts available).
     complete = [t for t in timeseries if t["value_kes"] is not None]
     actuals = [t for t in complete if not t.get("is_projection")]
-    latest = (actuals or complete)[-1] if complete else None
+    eligible = actuals if release else actuals or complete
+    latest = eligible[-1] if eligible else None
 
     # Conservative acquisition-age fallback. The public route overlays
     # independently qualified check freshness outside this numeric cache.
@@ -11928,7 +11934,13 @@ async def _get_debt_broader_cached(db: Session, vintage: str):
             "name": "IMF World Economic Outlook",
             "indicator": "General Government Gross Debt",
             "code": "GGXWDG",
-            "dataset_url": "https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO/KEN",
+            "dataset_url": release.workbook_url if release else "https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO/KEN",
+            **({
+                "release": release_reference(release),
+                "latest_actual_year": release.actual_year,
+                "reporting_period": "calendar_year_average_of_fiscal_years",
+                "coverage": "central_government",
+            } if release else {}),
         },
         "latest": latest,
         "timeseries": timeseries,
@@ -11966,6 +11978,25 @@ def _debt_sustainability_snapshot(db: Session):
         # Each optional IMF reader checks storage independently of the other
         # seeded datasets, before querying this shared PostgreSQL transaction.
         _imf_headline = _latest_imf_debt_to_gdp(db)
+        imf_publication = {}
+        if _imf_headline:
+            from services.weo_debt_history import kenya_debt_ratios, release_reference, reviewed_ratio_release
+            from models import ImfWeoObservation
+
+            try:
+                acquired = datetime.datetime.fromisoformat(_imf_headline[2])
+            except (TypeError, ValueError):
+                acquired = None
+            if acquired is not None:
+                ratio_rows = db.scalars(kenya_debt_ratios().where(ImfWeoObservation.vintage == acquired)).all()
+                release = reviewed_ratio_release(ratio_rows, acquired)
+                if release is not None:
+                    imf_publication = {
+                        "release": release_reference(release),
+                        "latest_actual_year": release.actual_year,
+                        "reporting_period": "calendar_year_average_of_fiscal_years",
+                        "coverage": "central_government",
+                    }
         projections, projections_source, projections_absent_reason = (
             _published_debt_projections(db)
         )
@@ -12022,6 +12053,7 @@ def _debt_sustainability_snapshot(db: Session):
                 "basis": ratio_basis,
                 "source": ratio_source,
                 "vintage": _imf_headline[2] if _imf_headline else None,
+                **imf_publication,
                 "source_document_id": latest_dt.source_document_id if latest_dt and not _imf_headline else None,
                 "period": timeline_public["period"] if timeline_public and not _imf_headline else None,
                 "qualifications": timeline_public["qualifications"] if timeline_public and not _imf_headline else None,
