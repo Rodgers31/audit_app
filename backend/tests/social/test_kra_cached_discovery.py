@@ -55,7 +55,7 @@ def cached_publisher(tmp_path, monkeypatch):
     return settings, client, calls
 
 
-def cached_ingest(factory, settings, client):
+def cached_ingest(factory, settings, client, *, expected="annual_edition_held", minimum=5):
     with factory.begin() as db:
         job = IngestionJob(domain='revenue_by_source', status=IngestionStatus.RUNNING,
             dry_run=False, started_at=datetime.now(timezone.utc), errors=[],
@@ -63,10 +63,10 @@ def cached_ingest(factory, settings, client):
         db.add(job)
         db.flush()
         rows, status = fetcher._apply_kra_live([], client, settings)
-        assert status.startswith('promoted'), status
+        assert status.startswith(expected), status
         stats = writer.persist_revenue_records(db, parser.parse_revenue_payload(rows),
             settings, DomainRunContext(None, False, job.id))
-        assert stats.processed >= 5 and not stats.errors
+        assert stats.processed >= minimum and not stats.errors
         job.status = IngestionStatus.COMPLETED
         job.finished_at = datetime.now(timezone.utc)
         job_id = job.id
@@ -106,12 +106,23 @@ def test_prior_cache_remains_ineligible_without_a_new_live_acquisition(pg, tmp_p
         # A persisted response from an earlier acquisition has no current-job
         # receipt. Reusing its bytes must never manufacture fresh authority.
         client.get(URL)
-        job = cached_ingest(factory, settings, client)
+        get = client.get
+        fresh_attempts = []
+
+        def unavailable(url, **kwargs):
+            if url == URL and kwargs.get("cache") is False:
+                fresh_attempts.append(url)
+                return httpx.Response(503, request=httpx.Request("GET", url))
+            return get(url, **kwargs)
+
+        monkeypatch.setattr(client, "get", unavailable)
+        job = cached_ingest(factory, settings, client, expected="no_release_found", minimum=0)
+    assert fresh_attempts == [URL]
     assert calls.count(URL) == 1
     with pytest.raises(SourceObservationUnavailable, match='Exact record ingestion lineage unavailable'):
         read_native_report_record_ids(factory, ingestion_id=job, domain='revenue_by_source')
     with factory() as db:
-        assert db.scalar(select(func.count()).select_from(RevenueBySource)) >= 5
+        assert db.scalar(select(func.count()).select_from(RevenueBySource)) == 0
         assert db.scalar(select(func.count()).select_from(SocialPost)) == 0
     no_publication(factory)
 
@@ -170,7 +181,7 @@ def test_duplicate_candidates_make_at_most_one_catalogue_attempt(tmp_path, monke
     monkeypatch.setattr(client, 'download_to_file', catalogue)
     with client:
         rows, status = fetcher._apply_kra_live([], client, settings)
-    assert status.startswith('promoted') and len(rows) >= 5
+    assert status.startswith('annual_edition_held') and len(rows) >= 5
     assert attempts == [CATALOGUE]
     assert calls.count(URL) == 1
     assert calls.count(CATALOGUE) == (0 if catalogue_fails else 1)

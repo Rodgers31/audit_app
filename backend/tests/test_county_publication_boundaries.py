@@ -48,6 +48,23 @@ def test_canonical_zero_and_absence_do_not_take_alias_values():
     assert record.actual_amount == 0
 
 
+@pytest.mark.parametrize(
+    ("fields", "expected"),
+    [
+        ({"released": "1,000", "exchequer_releases": 2000}, None),
+        ({"exchequer_releases": 2000}, None),
+        ({"committed_amount": None, "released": 99}, None),
+        ({"committed_amount": 0, "released": 99}, Decimal(0)),
+        ({"committed": "725.50", "exchequer_releases": 99}, Decimal("725.50")),
+    ],
+)
+def test_commitment_field_keeps_explicit_values_without_aliasing_releases(fields, expected):
+    record = parser.parse_budget_payload(_payload(**fields))[0]
+    assert record.committed_amount == expected
+    assert record.allocated_amount == 200
+    assert record.actual_amount == 100
+
+
 def test_unavailable_pdf_target_preserves_receipts(tmp_path):
     pdf = tmp_path / "source.pdf"
     pdf.write_bytes(b"%PDF")

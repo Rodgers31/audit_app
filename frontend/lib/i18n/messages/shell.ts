@@ -65,6 +65,7 @@ export const SHELL_MESSAGES = {
   'shell.footer_privacy': { en: 'Privacy', sw: 'Faragha', plain: 'Privacy' },
   'shell.footer_terms': { en: 'Terms', sw: 'Masharti', plain: 'Terms' },
   'shell.footer_line': { en: 'Kenya’s public money, traced to the official record.', sw: 'Fuatilia pesa za umma za Kenya kupitia rekodi rasmi.', plain: 'Kenya’s public money, traced to official records.' },
+  'shell.footer_content_licence': { en: 'Original text and charts · CC BY 4.0', sw: 'Maandishi na chati zetu · CC BY 4.0', plain: 'Our text and charts · CC BY 4.0' },
   'shell.footer_independent': { en: 'Independent · not a government agency', sw: 'Huru · si shirika la serikali', plain: 'Independent · not a government agency' },
   'shell.footer_notice': { en: 'By using AuditGava you agree to our {terms}.', sw: 'Kwa kutumia AuditGava unakubali {terms} yetu.', plain: 'By using AuditGava you agree to our {terms}.' },
   'shell.footer_social': { en: 'Follow AuditGava', sw: 'Fuatilia AuditGava', plain: 'Follow AuditGava' },

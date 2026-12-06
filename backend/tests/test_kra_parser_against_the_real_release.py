@@ -65,6 +65,14 @@ def release_text() -> str:
     return FIXTURE.read_text(encoding="utf-8")
 
 
+def test_fy2023_24_paye_does_not_copy_the_tax_amnesty_total():
+    # KRA 8 July 2024 release, section Performance of Key Tax Heads.
+    paye = "P.A.Y.E registered a growth of 9.7% after collecting Kshs. 543.186 Billion."
+    amnesty = "The programme collected Kshs. 43.9 Billion after 2,617,111 taxpayers were granted amnesty."
+    assert extract_kra_revenue_by_type_from_text(amnesty) == {}
+    assert extract_kra_revenue_by_type_from_text(f"{paye}\n{amnesty}") == {"PAYE": Decimal("543.186")}
+
+
 class TestTheRealRelease:
     def test_the_fiscal_year_is_read_correctly(self, release_text):
         """This part always worked — pinned so the fix cannot regress it."""

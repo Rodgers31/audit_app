@@ -70,7 +70,7 @@ def ingest(factory,tmp_path,*,invalid=False):
             started_at=datetime.now(timezone.utc),errors=[],meta={'source_mode':'live'})
         db.add(job);db.flush()
         rows,status=fetcher._apply_kra_live([],client,settings)
-        assert status.startswith('promoted'),status
+        assert status.startswith('annual_edition_held'),status
         assert client.downloads==[CATALOGUE]
         stats=writer.persist_revenue_records(db,parser.parse_revenue_payload(rows),settings,DomainRunContext(None,False,job.id))
         assert not stats.errors,stats.errors
@@ -109,6 +109,8 @@ def test_real_catalogue_producer_baseline_backfill_and_new_command_replay(pg,tmp
         assert '2.8' not in revision.document['master']['text']
         assert revision.evidence_snapshot['source']['report']['evidence_kind']=='publisher_catalogue'
         assert db.scalar(select(func.count()).select_from(RevenueBySource))>=5
+        assert db.scalar(select(func.count()).select_from(RevenueBySource)
+                         .where(RevenueBySource.amount_billion_kes.is_not(None))) == 0
     no_publication(factory)
 
 
