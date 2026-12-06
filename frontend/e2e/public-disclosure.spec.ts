@@ -26,6 +26,38 @@ for (const policy of [
   });
 }
 
+for (const mode of [
+  { language: 'en', choice: 'English', navigation: 'Primary navigation', counties: 'Counties' },
+  { language: 'sw', choice: 'Kiswahili', navigation: 'Urambazaji mkuu', counties: 'Kaunti' },
+  { language: 'plain', choice: 'Plain English', navigation: 'Primary navigation', counties: 'Counties' },
+]) {
+  test(`Privacy disclosure archive serves the dated edition in the ${mode.language} reading mode`, async ({ page }) => {
+    await page.addInitScript(language => localStorage.setItem('auditgava-lang', language), mode.language);
+    const response = await page.goto('/privacy/2026-10-22-sentry-disclosure');
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole('navigation', { name: mode.navigation })
+      .getByRole('link', { name: mode.counties, exact: true })).toBeVisible();
+    const header = page.locator('header').first();
+    const languagePicker = header.locator('summary').first();
+    await languagePicker.click();
+    await expect(header.getByRole('radio', { name: mode.choice, exact: true })).toBeChecked();
+    await languagePicker.click();
+
+    const archive = page.getByRole('main');
+    const title = archive.getByRole('heading', { level: 1, name: 'Privacy Policy archive' });
+    await expect(title).toBeVisible();
+    expect(await title.evaluate(heading => heading.closest('[lang]')?.getAttribute('lang'))).toBe('en');
+    await expect(archive.getByText('This copy includes the Sentry disclosure added after 22 October 2026.')).toBeVisible();
+    await expect(archive.locator('time[datetime="2026-10-22"]').filter({ hasText: '22 October 2026' })).toBeVisible();
+    await expect(archive.getByRole('article', { name: 'Full Privacy Policy' })
+      .getByText(/We use Sentry to receive technical error reports/)).toBeVisible();
+
+    await archive.getByRole('link', { name: 'See the current Privacy Policy' }).click();
+    await expect(page).toHaveURL(/\/privacy$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Privacy Policy', exact: true })).toBeVisible();
+  });
+}
+
 test('report retry restores the exact figure, basis and publisher evidence', async ({ page }) => {
   const snapshot = 'a'.repeat(64);
   const sourceUrl = 'https://cob.go.ke/synthetic-budget-report.pdf#page=7';
