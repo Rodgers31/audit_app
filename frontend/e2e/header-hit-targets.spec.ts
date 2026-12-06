@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { SHELL_MESSAGES } from '../lib/i18n/messages/shell';
 
 async function useFallbackTextSpacing(page: Page) {
   await page.addStyleTag({ content: `
@@ -62,6 +63,9 @@ test('enlarged text keeps the header within the viewport and the drawer operable
   await menu.click();
   const drawer = page.getByRole('dialog', { name: 'Mobile navigation' });
   await expect(drawer).toBeVisible();
+  for (const heading of await drawer.getByRole('navigation').getByRole('heading', { level: 2 }).all()) {
+    await expect(heading).toHaveCSS('font-size', '36px');
+  }
   await page.keyboard.press('Escape');
   await expect(drawer).toBeHidden();
   await expect(menu).toBeFocused();
@@ -125,8 +129,9 @@ for (const [lang, choice] of Object.entries(choices)) {
     await page.goto('/learn');
     const header = page.locator('header').first();
     await useFallbackTextSpacing(page);
-    for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 },
-      { width: 768, height: 1024 }, { width: 1023, height: 900 }]) {
+    for (const viewport of [{ width: 320, height: 568 }, { width: 360, height: 800 },
+      { width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 900, height: 900 },
+      { width: 1023, height: 900 }]) {
       await page.setViewportSize(viewport);
       await expect(header.getByRole('button', { name: /Switch to .* theme/ })).not.toBeVisible();
       await expect(header.getByRole('button', { name: /^(Sign in|Ingia)$/ })).not.toBeVisible();
@@ -135,7 +140,19 @@ for (const [lang, choice] of Object.entries(choices)) {
       await toggle.click();
       const menu = page.getByRole('dialog', { name: /Mobile navigation|Urambazaji wa simu/ });
       await expect(menu).toBeVisible();
-      const links = menu.getByRole('navigation').getByRole('link');
+      const navigation = menu.getByRole('navigation');
+      const headings = navigation.getByRole('heading', { level: 2 });
+      const locale = lang as keyof typeof choices;
+      await expect(headings).toHaveText([
+        SHELL_MESSAGES['shell.explore'][locale],
+        SHELL_MESSAGES['shell.understand'][locale],
+        SHELL_MESSAGES['shell.about_data'][locale],
+      ]);
+      for (const heading of await headings.all()) {
+        await expect(heading).toHaveCSS('font-size', '18px');
+        await expect(heading).toHaveCSS('font-weight', '700');
+      }
+      const links = navigation.getByRole('link');
       await expect(links).toHaveCount(9);
       for (const link of await links.all()) {
         await link.scrollIntoViewIfNeeded();

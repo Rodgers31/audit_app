@@ -4,13 +4,14 @@ import {
   filterTerms, getCategoryCounts, GLOSSARY_CATEGORIES, glossaryById, glossaryTerms, glossaryTranslations,
   type GlossaryCategoryId, type GlossaryExample, type GlossaryTerm,
 } from '@/data/glossaryTerms';
-import { type CivicFigure, type CivicFigureKey, getCivicFigures, treasuryEquitableShare } from '@/lib/api/civic';
+import EnactedEquitableShare from '@/components/evidence/EnactedEquitableShare';
+import { type CivicFigure, type CivicFigureKey, enactedEquitableShare, treasuryEquitableShare } from '@/lib/api/civic';
 import { evidenceUrl } from '@/lib/evidence/qualification';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { learnCopy } from '@/lib/i18n/messages/learn';
 import SmartBackLink from '@/lib/navigation/SmartBackLink';
 import { formatKesWords } from '@/lib/utils';
-import { useQuery } from '@tanstack/react-query';
+import { useCivicFigures } from '@/lib/react-query/useCivicFigures';
 import { ArrowLeft, ArrowUpRight, ChevronDown, ChevronRight, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -144,6 +145,7 @@ function GlossaryDetail({ term, figures }: { term: GlossaryTerm; figures?: Civic
   const localizedBody = glossaryTranslations[term.id]?.body;
   const body = localizedBody && lang !== 'en' ? t(localizedBody) : term.longDef;
   const definitionSources = [term.definitionSource ?? []].flat();
+  const enactedShare = term.id === 'equitable-share' ? enactedEquitableShare(figures?.enacted_equitable_share) : null;
   return (
     <>
       {body !== term.shortDef && <p lang={localizedBody && lang !== 'en' ? undefined : 'en'}>{body}</p>}
@@ -151,6 +153,7 @@ function GlossaryDetail({ term, figures }: { term: GlossaryTerm; figures?: Civic
         <div>
           <h3 className='mb-1 font-semibold'>{learnCopy(lang, 'glossaryExamples')}</h3>
           <ul className='list-disc space-y-2 pl-5'>
+            {enactedShare && <li><EnactedEquitableShare share={enactedShare} /></li>}
             {term.examples.map((example, i) => <GlossaryExampleRow key={i} example={example} figures={figures} />)}
           </ul>
         </div>
@@ -233,11 +236,7 @@ export default function InteractiveGlossary({ searchTerm = '' }: { searchTerm?: 
   const detailHeading = useRef<HTMLHeadingElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const categoryInput = useRef<HTMLSelectElement>(null);
-  const { data: civic } = useQuery({
-    queryKey: ['civic-figures'],
-    queryFn: ({ signal }) => getCivicFigures(signal),
-    staleTime: 1000 * 60 * 60,
-  });
+  const { data: civic } = useCivicFigures();
 
   const reset = useCallback(() => {
     setSearch('');
