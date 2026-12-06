@@ -8,6 +8,8 @@ from pathlib import Path
 
 import psycopg2
 import pytest
+from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy.engine import make_url
 
 
@@ -115,13 +117,22 @@ def upgrade_database(url, revision="head"):
     )
 
 
+def checkout_migration_head():
+    backend = Path(__file__).resolve().parents[1]
+    config = Config(str(backend / "alembic.ini"))
+    config.set_main_option("script_location", str(backend / "alembic"))
+    heads = ScriptDirectory.from_config(config).get_heads()
+    assert len(heads) == 1, f"Expected one migration head, found {heads!r}"
+    return heads[0]
+
+
 def test_fresh_replay_protects_public_tables_and_sequences():
     url = fixture_url()
     result = upgrade_database(url)
     assert result.returncode == 0, result.stderr
     with closing(connect_fixture(url)) as connection, connection.cursor() as cursor:
         cursor.execute("SELECT version_num FROM public.alembic_version")
-        assert cursor.fetchall() == [("b953a11e0001",)]
+        assert cursor.fetchall() == [(checkout_migration_head(),)]
         assert_protected_schema(cursor)
 
 
@@ -183,7 +194,7 @@ def test_upgrade_removes_browser_grants_and_preserves_authorized_writes():
         cursor.execute(
             "SELECT version_num FROM public.alembic_version"
         )
-        assert cursor.fetchall() == [("b953a11e0001",)]
+        assert cursor.fetchall() == [(checkout_migration_head(),)]
         cursor.execute("CREATE SEQUENCE public.schema_migration_later_seq")
         assert_protected_schema(cursor, allowed_sequence="watchlist_items_id_seq")
 
