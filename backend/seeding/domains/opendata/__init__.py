@@ -70,7 +70,21 @@ def run(session, settings, context):
         else:
             payload, fetched_at = source.fetch_publication()
         parsed = parser.parse_publication(payload)
+        gcp_result = None
+        poverty_result = None
+        if settings.knbs_gcp_context_enabled is True:
+            from . import gcp
+
+            gcp_receipt, gcp_reconciliation = gcp.acquire(settings)
+        if settings.knbs_poverty_context_enabled is True:
+            from . import poverty
+
+            poverty_receipt = poverty.acquire(settings)
         stats = writer.persist(session, context, payload, parsed, fetched_at)
+        if settings.knbs_gcp_context_enabled is True:
+            gcp_result = gcp.persist(session, context, gcp_receipt, gcp_reconciliation)
+        if settings.knbs_poverty_context_enabled is True:
+            poverty_result = poverty.persist(session, context, poverty_receipt)
         if discovery_receipt is not None:
             # Include newly inserted extraction history in the terminal receipt.
             discovery_receipt['last_recorded_edition'] = last_recorded_edition(session)
@@ -87,6 +101,12 @@ def run(session, settings, context):
                   "publication_stage": "mixed_as_published", "sheet": parsed["sheet"],
                   "missing_cells": parsed["missing_cells"], "table": "5.13",
                   "verification_status": parsed["verification_status"], "unchanged": stats["unchanged"]})
+    if gcp_result is not None:
+        result.metadata["gcp_context"] = gcp_result
+        result.items_created += gcp_result["created"]
+    if poverty_result is not None:
+        result.metadata["poverty_context"] = poverty_result
+        result.items_created += poverty_result["created"]
     if discovery_receipt is not None:
         result.metadata['release_discovery'] = discovery_receipt
         result.metadata['extraction_status'] = 'accepted_pinned_replay' if stats['unchanged'] else 'pinned_preview' if context.dry_run else 'accepted_pinned_extraction'

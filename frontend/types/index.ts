@@ -142,6 +142,46 @@ export interface CountyFinancialHealth {
 
 import type { QualificationRows, Qualifications } from '@/lib/evidence/qualification';
 
+export interface CountyPovertyRate {
+  headcount_pct: string | null;
+  headcount_se_pp: string | null;
+  people_below_line_thousands: number | null;
+  table: string;
+  pdf_page: number;
+  standard_error_source?: { table: string; pdf_page: number };
+}
+
+export interface CountyPovertyContext {
+  county_code: string;
+  reference_year: number;
+  population_group: 'individuals';
+  estimate_type: 'weighted_household_survey';
+  vintage: 'published_edition';
+  survey_population_thousands: number | null;
+  overall: CountyPovertyRate & { gap_pct: string | null; gap_se_pp: string | null };
+  food: CountyPovertyRate;
+  hardcore: CountyPovertyRate;
+  consumption_gini: { index_0_100: string | null; table: string; pdf_page: number } | null;
+  source: { title: string; publisher: string; url: string; report_url: string; sha256: string;
+    publication_year: number; extraction_id: number };
+}
+
+export interface CountyGcpHistory {
+  county_code: string;
+  unit: 'KES';
+  precision_kes: number;
+  source: { title: string; publisher: string; url: string; report_url: string; published_month: string; sha256: string };
+  observations: {
+    year: number;
+    amount_kes: number;
+    price_basis: 'current_prices' | 'constant_2016_prices';
+    base_year: 2016 | null;
+    vintage: 'provisional' | 'revised';
+    table: 'Table 8' | 'Table 10';
+    pdf_page: number;
+  }[];
+}
+
 export interface CountyComprehensive {
   id: string;
   name: string;
@@ -168,6 +208,8 @@ export interface CountyComprehensive {
     population_density?: number;
   };
   economic_profile: {
+    knbs_poverty?: CountyPovertyContext | null;
+    gcp_history?: CountyGcpHistory | null;
     latest_gcp?: { id: number; record_id: number; entity_id: number; year: number; quarter: string | null; gdp_value: number | null; gdp_growth_rate: number | null; currency: string; qualifications: Qualifications } | null;
     latest_poverty?: { id: number; record_id: number; entity_id: number; year: number; poverty_headcount_rate: number | null; extreme_poverty_rate: number | null; gini_coefficient: number | null; qualifications: Qualifications } | null;
     // Null: nobody publishes a county's "economic base". The fixture said
