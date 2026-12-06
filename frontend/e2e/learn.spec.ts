@@ -28,6 +28,17 @@ async function glossary(page: Page) {
   await expect(page.getByRole('searchbox', { name: 'Search glossary' })).toBeVisible();
 }
 
+async function mockArticle175WithoutSummary(page: Page) {
+  await page.route('**/data/constitution/chapter-11.json', async (route) => {
+    const response = await route.fetch();
+    const chapter = await response.json();
+    const article = chapter.articles.find((item: { number: number }) => item.number === 175);
+    delete article.summary;
+    delete article.summarySourcePage;
+    await route.fulfill({ response, json: chapter });
+  });
+}
+
 test('a glossary reference opens its exact Constitution article', async ({ page }) => {
   await glossary(page);
   await page.getByRole('searchbox', { name: 'Search glossary' }).fill('National Debt');
@@ -108,7 +119,8 @@ test('source-linked county finance summaries point to the correct articles and k
     await expect(reader.getByRole('link', { name: /Authoritative text from Kenya Law/ })).toBeVisible();
     await expect(source).toHaveCount(0);
   }
-  await page.goto('/learn?article=211');
+  await mockArticle175WithoutSummary(page);
+  await page.goto('/learn?article=175');
   await expect(page.getByRole('radio', { name: 'Plain English' })).toBeDisabled();
 });
 
@@ -116,8 +128,11 @@ test('the Article 206 summary explains both the receipts exceptions and approval
   await page.goto('/learn?article=206');
   const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });
   await expect(reader.getByRole('heading', { name: 'Consolidated Fund and other public funds' })).toBeVisible();
-  await expect(reader.getByText(/direct some receipts to a separate public fund/)).toBeVisible();
-  await expect(reader.getByText(/Controller of Budget’s approval.*Articles 222 or 223/)).toBeVisible();
+  await expect(reader.getByText(/direct receipts into a separate public fund/)).toBeVisible();
+  await expect(reader.getByText(/Controller of Budget's approval.*Article 222 or 223/)).toBeVisible();
+  await expect(reader.getByText(/other national public funds need authority under an Act of Parliament/)).toBeVisible();
+  await expect(reader.getByRole('link', { name: 'Read Article 206 in the Constitution (PDF p. 123)' }))
+    .toHaveAttribute('href', 'https://parliament.go.ke/sites/default/files/2025-04/The_Constitution_of_Kenya_2010.pdf#page=123');
   await expect(page.getByText('Plain-English explanations of common budget, audit and public finance terms.')).toBeVisible();
 });
 async function quiz(page: Page) {
@@ -258,6 +273,29 @@ test.describe('Learn Page', () => {
     await expect(official).toBeChecked();
   });
 
+  test('reviewed borrowing and county participation notes link to the Parliament PDF', async ({ page }) => {
+    const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });
+    const parliament = 'https://parliament.go.ke/sites/default/files/2025-04/The_Constitution_of_Kenya_2010.pdf';
+    await page.goto('/learn?article=212');
+    await expect(reader.getByRole('radio', { name: 'Plain English' })).toBeChecked();
+    await expect(reader.getByText(/both a national government guarantee and approval/)).toBeVisible();
+    await expect(reader.getByRole('link', { name: 'Read Article 212 in the Constitution (PDF p. 126)' }))
+      .toHaveAttribute('href', `${parliament}#page=126`);
+
+    await reader.getByRole('radio', { name: 'Plain English' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(reader.getByRole('radio', { name: 'Official text' })).toBeChecked();
+    await expect(reader.getByText(/^A county government may borrow only/)).toBeVisible();
+    await expect(reader.getByRole('link', { name: /Read Article 212 in the Constitution/ })).toHaveCount(0);
+
+    await page.goto('/learn?article=196');
+    await reader.getByRole('radio', { name: 'Official text' }).focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(reader.getByText(/only in exceptional circumstances/)).toBeVisible();
+    await expect(reader.getByRole('link', { name: 'Read Article 196 in the Constitution (PDF p. 119)' }))
+      .toHaveAttribute('href', `${parliament}#page=119`);
+  });
+
   test('saved Constitution articles persist locally and reopen across chapters', async ({ context, page }) => {
     const secondTab = await context.newPage();
     const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });
@@ -345,7 +383,8 @@ test.describe('Learn Page', () => {
       await expect(drawer).toBeHidden();
       await expect(chapters).toBeFocused();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
-      await page.goto('/learn?article=215');
+      await mockArticle175WithoutSummary(page);
+      await page.goto('/learn?article=175');
       await expect(reader.getByRole('radio', { name: 'Official text' })).toBeChecked();
       await expect(reader.getByRole('radio', { name: 'Plain English' })).toBeDisabled();
       await expect(reader.getByText('A plain-English summary is unavailable for this article.')).toBeVisible();
