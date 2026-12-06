@@ -9389,6 +9389,21 @@ async def get_budget_enhanced(db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
+@app.get("/api/v1/debt/headline")
+@cached(key_prefix="debt:headline", ttl=NIGHTLY_REFRESH_TTL)
+async def get_national_debt_headline(db: Session = Depends(get_db)):
+    """A dated national stock from a verified publisher table."""
+    from services.national_debt_headline import national_debt_headline
+
+    if db is None:
+        raise HTTPException(status_code=503, detail="National debt source unavailable")
+    try:
+        observation = national_debt_headline(db)
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=503, detail="National debt source unavailable") from exc
+    return {"status": "success" if observation is not None else "no_data", "observation": observation}
+
+
 @app.get("/api/v1/debt/timeline")
 @cached(key_prefix="debt:timeline", ttl=NIGHTLY_REFRESH_TTL)
 async def get_debt_timeline(db: Session = Depends(get_db)):
@@ -9453,9 +9468,7 @@ async def get_debt_timeline(db: Session = Depends(get_db)):
         if latest_row.updated_at:
             last_updated = latest_row.updated_at.isoformat()
 
-        # ── Cross-check against /debt/national (Loan sum) ──
-        # Same rationale as the reciprocal check on /debt/national:
-        # surface any divergence so callers can display an honest badge.
+        # Preserve both source values for readers inspecting register coverage.
         reconciliation: dict = {
             "primary_source": "debt_timeline_table",
             # debt_timeline stores raw KES with a declared unit column
@@ -9466,7 +9479,8 @@ async def get_debt_timeline(db: Session = Depends(get_db)):
             "secondary_value_kes": None,
             "percent_diff": None,
             "status": "unchecked",
-            "note": "",
+            "reason": "register_population_and_date_not_matched",
+            "note": "The register contains instruments with different reporting dates. Its coverage is distinct from the published national stock.",
         }
         try:
             from models import EntityType as _ET
@@ -9478,8 +9492,7 @@ async def get_debt_timeline(db: Session = Depends(get_db)):
                 # Reconcile against /debt/national, which excludes
                 # PENDING_BILLS — match that filter (including the
                 # NULL-counts-as-debt rule from ``_is_debt_loan``) so
-                # the diff_pct below isn't dominated by a category
-                # mismatch.
+                # its coverage matches the register.
                 from models import DebtCategory as _DC
 
                 loan_sum = (
@@ -9492,40 +9505,14 @@ async def get_debt_timeline(db: Session = Depends(get_db)):
                         ),
                     )
                     .scalar()
-                    or 0
                 )
-                loan_sum_f = float(loan_sum)
-                reconciliation["secondary_value_kes"] = loan_sum_f
-                primary_kes = reconciliation["primary_value_kes"]
-                if primary_kes and loan_sum_f > 0:
-                    diff_pct = abs(primary_kes - loan_sum_f) / primary_kes * 100
-                    reconciliation["percent_diff"] = round(diff_pct, 2)
-                    if diff_pct > 5.0:
-                        reconciliation["status"] = "divergent"
-                        reconciliation["note"] = (
-                            "DebtTimeline and loans_table disagree by more "
-                            "than 5%. These are independent sources."
-                        )
-                        logging.warning(
-                            "/debt/timeline reconciliation divergent: "
-                            "timeline=%.0f KES, loans=%.0f KES, diff=%.2f%%",
-                            primary_kes,
-                            loan_sum_f,
-                            diff_pct,
-                        )
-                    else:
-                        reconciliation["status"] = "consistent"
+                if loan_sum is not None:
+                    reconciliation["secondary_value_kes"] = float(loan_sum)
         except Exception as exc:  # pragma: no cover
             logger.warning("timeline reconciliation failed: %s", exc)
 
         # ── Freshness + trust metadata ──────────────────────────────
         covers_through_label = f"{rows[-1].year}" if rows else None
-        timeline_quality_notes: list[str] = []
-        if reconciliation.get("status") == "divergent":
-            timeline_quality_notes.append(
-                reconciliation.get("note")
-                or "Debt sources diverge beyond reconciliation threshold."
-            )
         src_updated = rows[-1].updated_at if rows and rows[-1].updated_at else None
 
         return {
@@ -9537,11 +9524,8 @@ async def get_debt_timeline(db: Session = Depends(get_db)):
                 covers_through=covers_through_label,
                 cache_ttl_seconds=86400,
                 source_updated_at=src_updated,
-                data_quality=(
-                    "mixed" if reconciliation.get("status") == "divergent"
-                    else "official"
-                ),
-                quality_notes=timeline_quality_notes or None,
+                data_quality="official",
+                quality_notes=[reconciliation["note"]],
             ),
             "last_updated": last_updated,
             "source": source_title,
@@ -10816,48 +10800,20 @@ async def get_national_debt():
                     # reconciliation block: DebtTimeline is an independent
                     # source to CHECK this endpoint against, not an input to it.
 
-                    reconciliation: dict = {
+                    reconciliation = {
                         "primary_source": "loans_table",
                         "primary_value_kes": total_outstanding,
                         "secondary_source": "debt_timeline_table",
-                        "secondary_value_kes": None,
-                        "secondary_absent_reason": (_timeline_public['absent_reasons'].get('total')
-                                                    if _timeline_public else 'no_timeline_observation'),
-                        "secondary_year": None,
+                        "secondary_value_kes": _timeline_public["total"] if _timeline_public else None,
+                        "secondary_absent_reason": (_timeline_public["absent_reasons"].get("total")
+                                                    if _timeline_public else "no_timeline_observation"),
+                        "secondary_year": (latest_timeline_row.year
+                                           if _timeline_public and _timeline_public["total"] is not None else None),
                         "percent_diff": None,
                         "status": "unchecked",
-                        "note": "",
+                        "reason": "register_population_and_date_not_matched",
+                        "note": "The register contains instruments with different reporting dates. Its coverage is distinct from the published national stock.",
                     }
-                    if _timeline_public and _timeline_public['total'] is not None:
-                        # DebtTimeline stores raw KES (stage1 3a migration).
-                        secondary_kes = _timeline_public['total']
-                        reconciliation["secondary_value_kes"] = secondary_kes
-                        reconciliation["secondary_year"] = latest_timeline_row.year
-                        if total_outstanding > 0:
-                            diff_pct = (
-                                abs(total_outstanding - secondary_kes)
-                                / total_outstanding
-                                * 100
-                            )
-                            reconciliation["percent_diff"] = round(diff_pct, 2)
-                            if diff_pct > 5.0:
-                                reconciliation["status"] = "divergent"
-                                reconciliation["note"] = (
-                                    "Loan-sum and DebtTimeline disagree by more "
-                                    "than 5%. The two tables are seeded from "
-                                    "different source documents; the loan-level "
-                                    "sum is the authoritative value for this "
-                                    "endpoint."
-                                )
-                                logging.warning(
-                                    "/debt/national reconciliation divergent: "
-                                    "loans=%.0f KES, timeline=%.0f KES, diff=%.2f%%",
-                                    total_outstanding,
-                                    secondary_kes,
-                                    diff_pct,
-                                )
-                            else:
-                                reconciliation["status"] = "consistent"
 
                     # Headline debt-to-GDP: prefer the IMF published ratio
                     # (GGXWDG_NGDP), which is vintage-consistent (same-year
