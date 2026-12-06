@@ -22,7 +22,7 @@ LIVE = DomainRunContext(since=None, dry_run=False)
 
 
 @pytest.fixture
-def pg():
+def pg(request):
     url = os.getenv('AUDIT_TEST_POSTGRES_URL')
     if not url:
         pytest.skip('Requires isolated AUDIT_TEST_POSTGRES_URL')
@@ -30,7 +30,10 @@ def pg():
     schema = 'imf_' + uuid4().hex
     with admin.begin() as c:
         c.exec_driver_sql('CREATE SCHEMA ' + schema)
-    engine = create_engine(url, connect_args={'options': '-csearch_path=' + schema})
+    options = '-csearch_path=' + schema
+    if hasattr(request, 'param'):
+        options += ' -cTimeZone=' + request.param
+    engine = create_engine(url, connect_args={'options': options})
     Observation.__table__.create(engine)
     try:
         yield engine
@@ -237,7 +240,7 @@ def test_real_fetcher_parser_keeps_full_retained_coverage(pg, monkeypatch, tmp_p
     assert len(stored(pg)) == 376
 
 
-def checked_cohort(pg):
+def checked_cohort(pg, *, check_age=timedelta(hours=1)):
     from models import IngestionJob, IngestionStatus, SeedingDomainClaim
 
     now = datetime.now(timezone.utc)
@@ -249,10 +252,11 @@ def checked_cohort(pg):
         c.exec_driver_sql('CREATE TABLE etl_dispatch_commands (id uuid PRIMARY KEY)')
     SeedingDomainClaim.__table__.create(pg)
     claim = uuid4()
-    start, finish = now - timedelta(hours=1, minutes=1), now - timedelta(hours=1)
+    finish = now - check_age
+    start = finish - timedelta(minutes=1)
     with Session(pg) as db, db.begin():
         job = IngestionJob(domain='imf_weo', status=IngestionStatus.COMPLETED,
-            dry_run=False, started_at=start.replace(tzinfo=None), finished_at=finish.replace(tzinfo=None),
+            dry_run=False, started_at=start, finished_at=finish,
             meta={'source_mode': 'live', 'seeding_claim_id': str(claim),
                   'imf_retained_vintages': {'KEN': cohort.isoformat()}})
         db.add(job)
@@ -263,6 +267,7 @@ def checked_cohort(pg):
     return cohort, finish
 
 
+@pytest.mark.parametrize('pg', ['UTC', 'America/Chicago'], indirect=True)
 def test_public_broader_debt_uses_successful_unchanged_check(pg, monkeypatch):
     import main
 
@@ -308,15 +313,15 @@ def test_unqualified_receipts_cannot_freshen_old_observations(pg, invalid):
             claim.returned_at, claim.released_at, claim.job_id = None, None, None
         elif invalid == 'not_released': claim.released_at = None
         elif invalid == 'future':
-            job.finished_at = (finish + timedelta(days=2)).replace(tzinfo=None)
+            job.finished_at = (finish + timedelta(days=2))
             claim.returned_at = finish + timedelta(days=2, seconds=1)
             claim.released_at = finish + timedelta(days=2, seconds=2)
         elif invalid == 'before_cohort':
-            job.started_at = (cohort - timedelta(minutes=1)).replace(tzinfo=None)
-            job.finished_at = (cohort - timedelta(seconds=1)).replace(tzinfo=None)
+            job.started_at = (cohort - timedelta(minutes=1))
+            job.finished_at = (cohort - timedelta(seconds=1))
             claim.acquired_at = claim.entered_at = cohort - timedelta(minutes=2)
         elif invalid == 'before_entry':
-            job.started_at = (finish - timedelta(days=1)).replace(tzinfo=None)
+            job.started_at = (finish - timedelta(days=1))
         elif invalid == 'errors': job.errors = ['refused source']
         elif invalid == 'missing_pointer': meta.pop('imf_retained_vintages')
         elif invalid == 'no_job':
@@ -353,17 +358,9 @@ def test_future_cohort_is_not_fresh(pg):
 
 
 def test_old_check_does_not_hide_old_data(pg):
-    from models import IngestionJob, SeedingDomainClaim
     from services.imf_freshness import with_imf_check_freshness
 
-    cohort, finish = checked_cohort(pg)
-    with Session(pg) as db, db.begin():
-        job = db.scalars(select(IngestionJob)).one()
-        claim = db.scalars(select(SeedingDomainClaim)).one()
-        job.started_at -= timedelta(days=61)
-        job.finished_at -= timedelta(days=61)
-        for column in ('acquired_at', 'entered_at', 'returned_at', 'released_at'):
-            setattr(claim, column, getattr(claim, column) - timedelta(days=61))
+    cohort, _ = checked_cohort(pg, check_age=timedelta(days=61, hours=1))
     with Session(pg) as db:
         result = with_imf_check_freshness(db, {}, cohort)
         assert result['stale'] is True
