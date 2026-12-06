@@ -40,7 +40,8 @@ elif entry=='preview':
         raise AssertionError('Unsupported preview reached the reader')
     for domain,reports in [('population',True),('opendata',False)]:
         result=subject.preview(forbidden_factory,dict(domain=domain,record_ids=[1],ingestion_id=1,reports=reports))
-        assert result['results'][0]['status']=='unsupported_source',result
+        if result['results'][0]['status']!='unsupported_source':
+            raise AssertionError(result)
     # The scoped OpenData report adapter exists. Its real committed reader
     # must refuse this local, non-PostgreSQL session without making a request.
     from sqlalchemy import create_engine
@@ -49,14 +50,16 @@ elif entry=='preview':
     try:
         subject.preview(sessionmaker(bind=engine),dict(domain='opendata',record_ids=[1],ingestion_id=1,reports=True))
     except importlib.import_module(prefix+'social.service').SocialError as error:
-        assert error.code=='SOURCE_ADAPTER_UNAVAILABLE' and error.status==503
+        if error.code!='SOURCE_ADAPTER_UNAVAILABLE' or error.status!=503:
+            raise
     else:
         raise AssertionError('OpenData report preview accepted a fixture session')
     finally:
         engine.dispose()
     models=importlib.import_module(prefix+'models')
     social=importlib.import_module(prefix+'social.models')
-    assert models.Base is social.Base
+    if models.Base is not social.Base:
+        raise AssertionError('duplicate social Base identity')
 else:
     subject=importlib.import_module(prefix+'social.generation.integration')
     adapter=importlib.import_module(prefix+'seeding.source_observations')
@@ -65,9 +68,10 @@ else:
     result=subject._consume_records(None,[1],1,__import__('time').monotonic()+30,counts,{{}},{{'uncertain':False}})
     assert result['refusal_reasons']=={{'publisher_date_receipt_unavailable':1}},result
 if prefix:
-    assert 'seeding' not in sys.modules, 'root seeding shim polluted the package launch'
-    if 'models' in sys.modules:
-        assert sys.modules['models'] is sys.modules['backend.models'], 'duplicate model identity'
+    if 'seeding' in sys.modules:
+        raise AssertionError('root seeding shim polluted the package launch')
+    if 'models' in sys.modules and sys.modules['models'] is not sys.modules['backend.models']:
+        raise AssertionError('duplicate model identity')
 print('executed',prefix,entry)
 """
     result=subprocess.run([sys.executable,'-c',script],cwd=tmp_path,env=env,text=True,capture_output=True,timeout=20)

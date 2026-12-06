@@ -73,7 +73,9 @@ def _read_revenue_with_execution_cohort(tmp_path, allocated, absorbed):
     assert income["category"] == "Revenue Receipts"
     pdf = (tmp_path / CACHED_NAME).read_bytes()
     digest = hashlib.sha256(pdf).hexdigest()
-    assert configured_receipt_store(_settings(tmp_path)).read(digest) == pdf
+    settings = _settings(tmp_path)
+    assert configured_receipt_store(settings).read(digest) == pdf
+    assert (settings.storage_path / "response-receipts" / digest[:2] / digest).read_bytes() == pdf
     return income
 
 
