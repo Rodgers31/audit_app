@@ -38,7 +38,7 @@ def run(
 ) -> DomainRunResult:
     started_at = datetime.now(timezone.utc)
     errors: list[str] = []
-    source = "imf_datamapper"
+    release = None
 
     with create_http_client(settings) as client:
         try:
@@ -47,9 +47,8 @@ def run(
             except httpx.HTTPStatusError as exc:
                 if exc.response.status_code not in (404, 410, 429):
                     raise
-                payload = fetcher.fetch_reviewed_workbook(client)
-                source = "imf_weo_workbook"
-                mark_live("imf_weo", detail="IMF October 2026 WEO workbook, four reviewed Kenya series")
+                release, payload = fetcher.fetch_reviewed_workbook(client)
+                mark_live("imf_weo", detail=f"IMF WEO workbook {release.published_at}, four reviewed Kenya series")
         except Exception as exc:
             # Swallow — IMF being down is not a reason to fail the
             # whole seeding run. Other indicators are independent.
@@ -69,7 +68,9 @@ def run(
     # which would otherwise flood us with ~200 countries and aggregate
     # codes (some of which exceed VARCHAR(3)).
     records = parser.parse_imf_weo(
-        payload, vintage=started_at, only_countries=fetcher.COUNTRIES, source=source
+        payload, vintage=started_at, only_countries=fetcher.COUNTRIES,
+        source=release.source if release else "imf_datamapper",
+        actual_years=release.actual_years if release else None,
     )
     stats = writer.persist_imf_weo(session, records, context)
     errors.extend(stats.errors)
@@ -90,7 +91,9 @@ def run(
             "snapshot_time_kind": "changed_acquisition_not_publisher_release",
             "indicators": list(fetcher.INDICATORS),
             "countries": list(fetcher.COUNTRIES),
-            "publisher_workbook_url": fetcher.WEO_WORKBOOK_URL if source == "imf_weo_workbook" else None,
+            "publisher_workbook_url": release.url if release else None,
+            "publisher_workbook_sha256": release.sha256 if release else None,
+            "publisher_released_at": release.published_at if release else None,
         },
     )
 
