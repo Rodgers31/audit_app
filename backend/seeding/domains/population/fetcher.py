@@ -63,8 +63,6 @@ def fetch_population_payload(
             for field, series in fields.items()
             if field != "total_population" and year in series
         }
-        if sum(components.values()) > total:
-            components = {}
         records.append(
             PopulationRecord(
                 level="national",

@@ -27,7 +27,13 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from cache.redis_cache import cached
 from provenance import vintage_iso
 from services.figure_qualification import FigureQualification, qualify_rows
-from services.population import census_population_source, national_population_row, wdi_population_source
+from services.population import (
+    WDI_COMPONENT_FIELDS,
+    WDI_POPULATION_KEY,
+    census_population_source,
+    national_population_row,
+    wdi_population_source,
+)
 from services.publication_gate import economic_publication_rows
 
 try:
@@ -89,6 +95,7 @@ class PopulationResponse(BaseModel):
     confidence: Optional[float]
     source_document_id: Optional[int]
     source_evidence: Optional[PopulationSource] = None
+    component_source_evidence: Optional[Dict[str, PopulationSource]] = None
     created_at: str
 
     model_config = ConfigDict(from_attributes=True)
@@ -369,6 +376,16 @@ async def get_population(
         else:
             entity_name = None
             entity_type = "national" if row.entity_id is None else "unknown"
+        source = wdi_population_source(db, row) if row.entity_id is None else census_population_source(db, row)
+        component_values = {field: getattr(row, field) for field in WDI_COMPONENT_FIELDS}
+        component_sources = {}
+        if row.entity_id is None and isinstance(row.meta, dict) and WDI_POPULATION_KEY in row.meta:
+            for field in WDI_COMPONENT_FIELDS:
+                proof = wdi_population_source(db, row, field) if source else None
+                if proof:
+                    component_sources[field] = proof
+                else:
+                    component_values[field] = None
         response.append(
             PopulationResponse(
                 id=row.id,
@@ -377,8 +394,8 @@ async def get_population(
                 entity_type=entity_type,
                 year=row.year,
                 total_population=row.total_population,
-                male_population=row.male_population,
-                female_population=row.female_population,
+                male_population=component_values["male_population"],
+                female_population=component_values["female_population"],
                 urban_population=row.urban_population,
                 rural_population=row.rural_population,
                 population_density=(
@@ -386,7 +403,8 @@ async def get_population(
                 ),
                 confidence=float(row.confidence) if row.confidence else None,
                 source_document_id=row.source_document_id,
-                source_evidence=wdi_population_source(db, row) if row.entity_id is None else census_population_source(db, row),
+                source_evidence=source,
+                component_source_evidence=component_sources or None,
                 created_at=row.created_at.isoformat() if row.created_at else "",
             )
         )

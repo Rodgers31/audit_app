@@ -493,6 +493,145 @@ def test_newer_publisher_release_records_same_year_revision_without_promoting_a_
     assert population_db.get(Extraction, old_extraction).extracted_json["response_receipt"]["observations"][0]["raw_value"] == "57532493"
 
 
+@pytest.fixture
+def run_wdi(population_db, monkeypatch, tmp_path):
+    import httpx
+    from seeding.config import SeedingSettings
+    from seeding.domains.population import run
+    from seeding.types import DomainRunContext
+    from .population_test_fixture import wdi_response
+    from .test_population_writer_ownership import _network
+
+    monkeypatch.setattr(
+        census_counties, "load_census_population", lambda *args, **kwargs: census_counties.CensusLoadStats(),
+    )
+    settings = SeedingSettings(enrich_with_worldbank=True, storage_path=tmp_path / "storage",
+                               cache_path=tmp_path / "cache", max_retries=1)
+
+    def run_release(release, total, male=None, female=None, *, component_release=None):
+        values = {"SP.POP.TOTL": total, "SP.POP.TOTL.MA.IN": male, "SP.POP.TOTL.FE.IN": female}
+
+        def publisher(request):
+            indicator = request.url.path.rsplit("/", 1)[-1]
+            value = values[indicator]
+            if value is None:
+                return httpx.Response(503, request=request)
+            own_release = component_release if component_release and indicator != "SP.POP.TOTL" else release
+            return wdi_response(request, {"2019": value}, release=own_release)
+
+        with monkeypatch.context() as network:
+            _network(network, publisher)
+            result = run(population_db, settings, DomainRunContext(None, False))
+        population_db.commit()
+        return result
+
+    return run_release
+
+
+def test_new_total_receipt_preserves_optional_observations_until_matching_release_recovers(
+    population_db, population_client, run_wdi,
+):
+    from copy import deepcopy
+    from services.population import WDI_POPULATION_KEY
+
+    assert run_wdi("2026-11-01", 51_202_827, 25_485_390, 25_717_437).items_created == 1
+    stored = population_db.query(PopulationData).one()
+    fields = deepcopy(stored.meta[WDI_POPULATION_KEY]["fields"])
+    legacy = deepcopy(stored.meta)
+    for proof in legacy[WDI_POPULATION_KEY]["fields"].values():
+        proof.pop("release")
+    stored.meta = legacy
+    population_db.commit()
+    assert run_wdi("2026-11-02", 51_202_827).items_updated == 1
+    assert (stored.male_population, stored.female_population) == (25_485_390, 25_717_437)
+    kept = stored.meta[WDI_POPULATION_KEY]["fields"]
+    assert kept["total_population"]["extraction_id"] != fields["total_population"]["extraction_id"]
+    assert kept["male_population"] == fields["male_population"]
+    assert kept["female_population"] == fields["female_population"]
+    total_id = stored.extraction_id
+
+    _series_release(population_client, "2026-11-02", "2026-11-01")
+    lagging = run_wdi("2026-11-02", 51_202_827, 25_485_393, 25_717_434, component_release="2026-11-01")
+    assert lagging.items_updated == 0
+    recovered = run_wdi("2026-11-02", 51_202_827, 25_485_400, 25_717_427)
+    assert recovered.items_updated == 1
+    assert stored.extraction_id == total_id
+    assert (stored.male_population, stored.female_population) == (25_485_400, 25_717_427)
+    _series_release(population_client, "2026-11-02", "2026-11-02")
+    repeat = run_wdi("2026-11-02", 51_202_827, 25_485_400, 25_717_427)
+    assert repeat.items_updated == 0 and repeat.metadata["skipped"] == 1
+
+
+def _series_release(client, total_release, component_release):
+    series = client.get("/api/v1/economic/population", params={"year": 2019})
+    assert series.status_code == 200, series.text
+    [result] = series.json()
+    assert result["source_evidence"]["release"] == total_release
+    components = result["component_source_evidence"]
+    assert {item["release"] for item in components.values()} == {component_release}
+    assert {item["dataset"] for item in components.values()} == {"SP.POP.TOTL.MA.IN", "SP.POP.TOTL.FE.IN"}
+
+
+def test_optional_publication_adds_missing_proof_and_refuses_incompatible_updates(population_db, run_wdi):
+    from copy import deepcopy
+    from services.population import WDI_POPULATION_KEY
+
+    assert run_wdi("2026-11-01", 51_202_827, 25_485_390).items_created == 1
+    stored = population_db.query(PopulationData).one()
+    prior_id = stored.extraction_id
+    enrichment = run_wdi("2026-11-01", 51_202_827, 25_485_390, 25_717_437)
+    assert enrichment.items_updated == 1 and stored.extraction_id == prior_id
+    assert stored.female_population == 25_717_437
+    initial = deepcopy(stored.meta[WDI_POPULATION_KEY])
+    count = population_db.query(Extraction).count()
+
+    attempts = [
+        ("2026-10-31", 51_202_800, 25_485_390, None),
+        ("2026-11-01", 51_202_827, 25_485_400, 25_717_427),
+        ("2026-11-02", 51_202_800, None, None),
+        ("2026-11-02", 51_202_827, 25_485_391, 25_717_437),
+        ("2026-11-02", 51_202_827, 25_485_389, 25_717_437),
+    ]
+    for attempt in attempts:
+        refusal = run_wdi(*attempt)
+        assert refusal.errors and refusal.items_updated == 0
+        assert stored.meta[WDI_POPULATION_KEY] == initial
+        assert population_db.query(Extraction).count() == count
+    revision = run_wdi("2026-11-02", 51_202_879, 25_485_390, 25_717_489)
+    assert revision.items_updated == revision.metadata["wdi_same_year_revisions"] == 1
+    assert stored.total_population == 51_202_879
+    assert stored.female_population == 25_717_489
+
+
+def test_same_release_enrichment_rolls_back_first_component_when_second_receipt_fails(
+    population_db, run_wdi, monkeypatch,
+):
+    from seeding.domains.population import writer
+    from services.population import WDI_POPULATION_KEY
+
+    release = "2026-11-01"
+    total, male, female = 51_202_827, 25_485_390, 25_717_437
+    assert run_wdi(release, total).items_created == 1
+    stored = population_db.query(PopulationData).one()
+    original_id = stored.extraction_id
+    persist = writer.persist_receipt
+
+    def refuse_second(session, document, receipt, **kwargs):
+        if document.meta["dataset_id"] == "SP.POP.TOTL.FE.IN":
+            raise ValueError("Controlled late optional receipt failure")
+        return persist(session, document, receipt, **kwargs)
+
+    with monkeypatch.context() as scope:
+        scope.setattr(writer, "persist_receipt", refuse_second)
+        result = run_wdi(release, total, male, female)
+    assert result.errors == ["Controlled late optional receipt failure"]
+    assert result.items_updated == 0 and population_db.query(Extraction).count() == 1
+    assert set(stored.meta[WDI_POPULATION_KEY]["fields"]) == {"total_population"}
+    assert stored.male_population is None and stored.female_population is None
+    assert run_wdi(release, total, male, female).items_updated == 1
+    assert stored.extraction_id == original_id and population_db.query(Extraction).count() == 3
+
+
 def test_reviewed_knbs_volume_preserves_county_population_and_its_receipt(
     population_db, population_client, tmp_path, monkeypatch,
 ):

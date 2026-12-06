@@ -8,6 +8,7 @@ from typing import Iterable
 
 from models import Country, DocumentStatus, DocumentType, PopulationData, SourceDocument
 from services.population import (
+    WDI_COMPONENT_FIELDS,
     WDI_POPULATION_EXTRACTOR,
     WDI_POPULATION_KEY,
     WDI_POPULATION_TITLE,
@@ -112,16 +113,16 @@ def _propose(record):
         or len({item[0] for item in measurements.values()}) != 1
     ):
         raise ValueError("National population records require one WDI release")
-    if (
-        sum(
-            value
-            for value in (record.male_population, record.female_population)
-            if value is not None
-        )
-        > record.total_population
-    ):
-        raise ValueError("Population breakdown exceeds the source total")
+    _check_breakdown(record.total_population, {
+        field: getattr(record, field) for field in WDI_COMPONENT_FIELDS if field in measurements
+    })
     return measurements
+
+
+def _check_breakdown(total, components):
+    if (any(value > total for value in components.values())
+            or (len(components) == len(WDI_COMPONENT_FIELDS) and sum(components.values()) != total)):
+        raise ValueError("World Bank population breakdown does not match the source total")
 
 
 def _wdi_url(indicator):
@@ -168,12 +169,39 @@ def _source_document(session, country_id, indicator, receipt):
     return doc
 
 
-def _write_record(session, country_id, row, record, measurements, change):
-    proofs = {}
-    for indicator, field in WDI_INDICATORS.items():
-        if field not in measurements:
+def _accepted_proofs(session, row, total_release):
+    stored = row.meta[WDI_POPULATION_KEY]["fields"]
+    proofs = {"total_population": {**stored["total_population"], "release": total_release}}
+    for field in WDI_COMPONENT_FIELDS:
+        if getattr(row, field) is None and field not in stored:
             continue
-        release, evidence, receipt = measurements[field]
+        source = wdi_population_source(session, row, field)
+        if source is None:
+            raise ValueError("Stored World Bank population breakdown no longer matches its receipt")
+        proofs[field] = {**stored[field], "release": source["release"]}
+    return proofs
+
+
+def _replacements(record, measurements, proofs):
+    replacements = {}
+    for field, measurement in measurements.items():
+        prior = proofs.get(field)
+        if prior is None or measurement[0] > prior["release"]:
+            replacements[field] = measurement
+        elif measurement[0] == prior["release"] and prior["value"] != getattr(record, field):
+            raise ValueError("World Bank population observations disagree within one release")
+    _check_breakdown(record.total_population, {
+        field: getattr(record, field) if field in replacements else proofs[field]["value"]
+        for field in WDI_COMPONENT_FIELDS if field in replacements or field in proofs
+    })
+    return replacements
+
+
+def _write_record(session, country_id, row, record, replacements, proofs, change):
+    for indicator, field in WDI_INDICATORS.items():
+        if field not in replacements:
+            continue
+        release, evidence, receipt = replacements[field]
         doc = _source_document(session, country_id, indicator, receipt)
         extraction = persist_receipt(
             session, doc, receipt, extractor=WDI_POPULATION_EXTRACTOR
@@ -190,12 +218,13 @@ def _write_record(session, country_id, row, record, measurements, change):
             "extraction_id": extraction.id,
             "digest": receipt["digest"],
             "locator": evidence["locator"],
+            "release": release,
             "value": getattr(record, field),
         }
     total = proofs["total_population"]
-    row.total_population = record.total_population
-    row.male_population = record.male_population
-    row.female_population = record.female_population
+    row.total_population = total["value"]
+    for field in WDI_COMPONENT_FIELDS:
+        setattr(row, field, proofs.get(field, {}).get("value"))
     row.source_document_id = total["source_document_id"]
     row.extraction_id = total["extraction_id"]
     row.source_hash = total["digest"]
@@ -203,7 +232,7 @@ def _write_record(session, country_id, row, record, measurements, change):
         "source": f"World Bank Development Indicators ({record.year})",
         "source_url": _wdi_url(TOTAL_INDICATOR),
         "dataset_id": TOTAL_INDICATOR,
-        WDI_POPULATION_KEY: {"release": release, "change": change, "fields": proofs},
+        WDI_POPULATION_KEY: {"release": total["release"], "change": change, "fields": proofs},
     }
     row.confidence = 1.0
     row.source_page = row.page_ref = row.confidence_score = row.basis = (
@@ -262,17 +291,10 @@ def persist_population_records(
                 raise ValueError("World Bank population response is stale")
             for year, (record, evidence) in sorted(proposals.items()):
                 row = existing.get(year)
-                if row is not None and accepted_releases.get(year) == release:
-                    # Missing optional breakdowns leave the existing receipt and
-                    # values intact on replay, even when the provider is degraded.
-                    for field in evidence:
-                        previous_value = getattr(row, field)
-                        if previous_value is not None and previous_value != getattr(
-                            record, field
-                        ):
-                            raise ValueError(
-                                "World Bank population observations disagree within one release"
-                            )
+                accepted_release = accepted_releases.get(year)
+                proofs = _accepted_proofs(session, row, accepted_release) if accepted_release else {}
+                replacements = _replacements(record, evidence, proofs)
+                if not replacements:
                     stats.skipped += 1
                     continue
                 if row is None:
@@ -290,14 +312,17 @@ def persist_population_records(
                     stats.created += 1
                     stats.new_years += change == "annual_promotion"
                 else:
-                    change = (
-                        "same_year_revision"
-                        if row.total_population != record.total_population
-                        else "source_confirmation"
-                    )
+                    if "total_population" in replacements:
+                        change = (
+                            "same_year_revision"
+                            if row.total_population != record.total_population
+                            else "source_confirmation"
+                        )
+                        stats.revisions += change == "same_year_revision"
+                    else:
+                        change = row.meta[WDI_POPULATION_KEY]["change"]
                     stats.updated += 1
-                    stats.revisions += change == "same_year_revision"
-                _write_record(session, country.id, row, record, evidence, change)
+                _write_record(session, country.id, row, record, replacements, proofs, change)
                 existing[year] = row
             session.flush()
     except (ValueError, TypeError, KeyError, AttributeError) as exc:
