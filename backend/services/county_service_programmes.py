@@ -4,7 +4,7 @@ from collections import defaultdict
 
 from models import Country, DocumentStatus, DocumentType, Extraction, SourceDocument
 from seeding.county_service_sources import (
-    END, NYERI, PERIOD, PUBLISHED_EDITIONS, PUBLISHED_SEARCH_PAGES,
+    END, PERIOD, PUBLISHED_EDITIONS, PUBLISHED_SEARCH_PAGES,
     publisher_for, reviewed_public_receipt,
 )
 from services.county_identity import OFFICIAL_COUNTY_CODES
@@ -43,7 +43,7 @@ def public_county_service_programmes(db):
         })
     return {
         "status": "success" if counties else "no_data",
-        "coverage": ("selected_county_programmes" if any(county["county_code"] == NYERI.code for county in counties)
+        "coverage": ("selected_county_programmes" if any(county["coverage"] == "selected_county_programme" for county in counties)
                      else "selected_development_programmes"),
         "county_count": len(counties),
         "total_counties": len(OFFICIAL_COUNTY_CODES),

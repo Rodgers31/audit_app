@@ -215,3 +215,81 @@ def test_nyeri_receipt_rejects_draft_locator_even_with_the_reviewed_observations
         "Draft-Fourth-Quarter-Budget-Implementation-and-Project-Status-Report-2025-2026.pdf"
     )
     assert not reviewed_public_receipt(NYERI, receipt)
+
+
+@pytest.fixture
+def makueni_cbrop_pages():
+    from hashlib import file_digest
+    import os
+    from pathlib import Path
+
+    import pdfplumber
+
+    from seeding.county_service_sources import MAKUENI_CBROP
+
+    location = os.environ.get("MAKUENI_CBROP_FIXTURE_PDF")
+    if not location:
+        pytest.skip("Set MAKUENI_CBROP_FIXTURE_PDF to the exact October submission")
+    path = Path(location)
+    with path.open("rb") as body:
+        assert file_digest(body, "sha256").hexdigest() == MAKUENI_CBROP.sha256
+    with pdfplumber.open(path) as pdf:
+        yield {number: pdf.pages[number - 1] for number in MAKUENI_CBROP.pages}
+
+
+def test_makueni_cbrop_publishes_three_named_programmes_and_separate_road_comparison(makueni_cbrop_pages):
+    from seeding.county_service_sources import MAKUENI_CBROP, MAKUENI_PBB, _makueni_cbrop, reviewed_public_manifest
+
+    rows = _makueni_cbrop(makueni_cbrop_pages)
+    assert reviewed_public_manifest(MAKUENI_CBROP, rows)
+    assert [row["published_scope"] for row in rows] == [
+        "Preventive and promotive health care services", "Early childhood development education", "Road Transport",
+    ]
+    assert [row["approved_budget_kes"] for row in rows] == [260_182_627, 210_650_739, 495_409_946]
+    assert [row["actual_expenditure_kes"] for row in rows] == [257_298_783, 193_489_165, 394_425_388]
+    assert {row["actual_basis"] for row in rows} == {"county_reported"}
+    assert {row["as_at"] for row in rows} == {"2026-06-30"}
+    assert {(row["locator"]["table"], row["locator"]["page"]) for row in rows} == {("Table 7", 26)}
+    assert rows[2]["approved_budget_comparison"] == {
+        "url": MAKUENI_PBB.url, "sha256": MAKUENI_PBB.sha256, "page": 104,
+        "table": "Section 12.6", "reported_kes": 495_449_946, "difference_kes": 40_000,
+    }
+
+
+def test_makueni_cbrop_refuses_changed_cells_scope_and_receipt_locator(makueni_cbrop_pages):
+    from copy import deepcopy
+
+    from seeding.county_service_sources import MAKUENI_CBROP, _makueni_cbrop, _words, reviewed_public_manifest
+
+    rows = _makueni_cbrop(makueni_cbrop_pages)
+    altered = deepcopy(rows)
+    altered[0]["locator"]["page"] = 29
+    assert not reviewed_public_manifest(MAKUENI_CBROP, altered)
+    altered = deepcopy(rows)
+    altered[2]["approved_budget_comparison"]["page"] = 22
+    assert not reviewed_public_manifest(MAKUENI_CBROP, altered)
+
+    pages = makueni_cbrop_pages.copy()
+    original = pages[26]
+    tables = original.extract_tables()
+    road = next(row for row in tables[0] if _words(row[1]) == "road transport")
+    road[16] = "366,704,041"
+    pages[26] = SimpleNamespace(extract_text=original.extract_text, extract_tables=lambda: tables)
+    assert not reviewed_public_manifest(MAKUENI_CBROP, _makueni_cbrop(pages))
+
+    road[4] = "SP2.1 : Public works"
+    with pytest.raises(ValueError, match="programme scope changed"):
+        _makueni_cbrop(pages)
+
+
+def test_makueni_cbrop_refuses_actuals_with_wrong_reporting_date(makueni_cbrop_pages):
+    from seeding.county_service_sources import _makueni_cbrop
+
+    pages = makueni_cbrop_pages.copy()
+    original = pages[26]
+    pages[26] = SimpleNamespace(
+        extract_text=lambda: original.extract_text().replace("June 2026", "March 2026"),
+        extract_tables=original.extract_tables,
+    )
+    with pytest.raises(ValueError, match="period, column, units or basis changed"):
+        _makueni_cbrop(pages)

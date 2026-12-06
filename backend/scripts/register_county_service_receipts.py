@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 from seeding.config import get_settings
 from seeding.county_service_sources import (
-    EDITIONS, NYANDARUA, NYERI, PARSER, PUBLISHED_EDITIONS, PUBLISHED_SEARCH_PAGES,
+    EDITIONS, MAKUENI_CBROP, NYANDARUA, NYERI, PARSER, PUBLISHED_EDITIONS, PUBLISHED_SEARCH_PAGES,
     acquire, publisher_for, reviewed_public_receipt,
 )
 from seeding.http_client import SeedingHttpClient
@@ -87,6 +87,8 @@ def main(argv=None):
                           help="Scope the operation to the selected Nyandarua development rows")
     examples.add_argument("--nyeri", action="store_const", dest="example", const=NYERI,
                           help="Scope the operation to the three approved Nyeri CBROP rows")
+    examples.add_argument("--makueni", action="store_const", dest="example", const=MAKUENI_CBROP,
+                          help="Scope the operation to three selected Makueni CBROP Table 7 rows")
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args(argv)
     settings = get_settings()

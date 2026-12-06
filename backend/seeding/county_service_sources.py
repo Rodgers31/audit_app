@@ -57,9 +57,18 @@ NYERI = Edition(
     "4e8113f82348e2be5367291752d57a43f1d3940679eda0a51381b5a59c47764b", 1734062,
     (2, 17, 18, 19, 20, 21, 23, 24),
 )
-PUBLISHED_EDITIONS = (NYANDARUA, NYERI)
-PUBLISHED_MANIFESTS = {NYANDARUA: NYANDARUA_MANIFEST, NYERI: "0ea2c1fa5cd58d268434caf0b56512c2d00e951c49bcbeee5c91d12b70e7f1cf"}
-PUBLISHED_SEARCH_PAGES = {NYANDARUA: 22, NYERI: 21}
+MAKUENI_CBROP = Edition(
+    "Makueni", "017", "Makueni County Budget Review and Outlook Paper 2026 (October submission)",
+    "https://makueni.go.ke/sandbox/site/files/2023/10/2026-MAKUENI-COUNTY-BUDGET-REVIEW-AND-OUTLOOK-PAPER-ON-14.10.2026-.pdf",
+    "c103852ea8d864e492c7f26bf95e7cff6000d7fc112c41a61dfaa8813b0db885", 3468826, (14, 25, 26, 29, 59),
+)
+PUBLISHED_EDITIONS = (NYANDARUA, NYERI, MAKUENI_CBROP)
+PUBLISHED_MANIFESTS = {
+    NYANDARUA: NYANDARUA_MANIFEST,
+    NYERI: "0ea2c1fa5cd58d268434caf0b56512c2d00e951c49bcbeee5c91d12b70e7f1cf",
+    MAKUENI_CBROP: "22733b0d57d15aa56aa798e65c92e08ce0cd81512fc3aefaba386fad2ccd77f7",
+}
+PUBLISHED_SEARCH_PAGES = {NYANDARUA: 22, NYERI: 21, MAKUENI_CBROP: 26}
 EDITIONS = (MAKUENI, MOMBASA, MOMBASA_Q4, MAKUENI_PBB)
 _NUM = re.compile(r"(?:0|[1-9]\d*|[1-9]\d{0,2}(?:,\d{3})+)(?:\.\d+)?\Z")
 
@@ -387,11 +396,57 @@ def _nyeri(pages):
     return report
 
 
+def _makueni_cbrop(pages):
+    _require(pages[14], "2026 County Budget Review and Outlook Paper (CBROP)",
+             "performance of the FY 2025/26")
+    _require(pages[25], "FY 2025/26", "Revised Budget 2", "at 30th June")
+    _require(pages[29], "Table 8: Expenditures per economic classification",
+             "Health Services 4,239,644,231", "4,142,637,944")
+    _require(pages[59], "total health sector expenditure for FY 2025/26 was Kshs 4,084,581,041")
+    page = pages[26]
+    _require(page, "Table 7: Expenditure by Programme and Sub Programmes",
+             "FY 2025/26 Approved Budget Actual Expenditure as at 30th",
+             "June 2026", "Recurrent Development Recurrent Development")
+    table = page.extract_tables()[0]
+    fields = (
+        ("health", "Health Services", "Preventive and promotive health care services",
+         (7, 10, 13, 16), "SP3. 1 Preventive and promotive health care",
+         "One named health programme. Department and sector actuals differ across the reports."),
+        ("education", "ICT, Education and Internship", "Early childhood development education",
+         (7, 9, 13, 16), "SP2.1 : Early childhood development education",
+         "Early childhood education programme only. Shared administration, training, ICT and internships are separate."),
+        ("roads", "Infrastructure, Transport, Public works , Housing & Energy", "Road Transport",
+         (7, 10, 13, 16), "SP2.1 : Road transport",
+         "Road Transport sub-programme. Other infrastructure, energy and municipal budgets are separate."),
+    )
+    boundaries = sorted(_find(table, department, 1) for _, department, *_ in fields) + [len(table)]
+    sections = {table[start][1]: table[start + 1:end] for start, end in zip(boundaries[:-1], boundaries[1:], strict=True)}
+    report = []
+    for service, department, name, columns, label, notes in fields:
+        section = sections[department]
+        row = section[_find(section, name, 1)]
+        if _words(row[4]) != _words(label):
+            raise ValueError(f"Makueni Table 7 programme scope changed: {name}")
+        observation = _observation(
+            MAKUENI_CBROP, name, "Table 7", 26,
+            "FY 2025/26 Approved Budget and Actual Expenditure at 30 June 2026 — Recurrent and Development",
+            _pair(row, columns), "county_reported", stage="named_programme", notes=notes,
+        )
+        observation.update(service=service, coverage="selected_county_programme")
+        if service == "roads":
+            observation["approved_budget_comparison"] = {
+                "url": MAKUENI_PBB.url, "sha256": MAKUENI_PBB.sha256, "page": 104,
+                "table": "Section 12.6", "reported_kes": 495_449_946, "difference_kes": 40_000,
+            }
+        report.append(observation)
+    return report
+
+
 def acquire(client, directory: Path, editions=EDITIONS):
     import pdfplumber
 
     readers = dict(zip((*EDITIONS, *PUBLISHED_EDITIONS),
-                       (_makueni, _mombasa, _mombasa_q4, _makueni_pbb, _nyandarua, _nyeri), strict=True))
+                       (_makueni, _mombasa, _mombasa_q4, _makueni_pbb, _nyandarua, _nyeri, _makueni_cbrop), strict=True))
     for n, edition in enumerate(editions):
         path = directory / f"{n}.pdf"
         client.download_to_file(edition.url, path, max_seconds=90, max_bytes=edition.size)
