@@ -151,16 +151,17 @@ def test_hosted_preflight_refuses_wrong_runner_context(monkeypatch):
 
 
 @pytest.mark.parametrize('stdout', [
-    'f1077e000002 (head)\nabcdef123456 (head)\n',
-    'unexpected f1077e000002 (head) in status\n',
+    'a62e12020001 (head)\nabcdef123456 (head)\n',
+    'unexpected a62e12020001 (head) in status\n',
     'b953a11e0001 (head)\n',
     'a939e1206001 (head)\n',
     'f1077e000001 (head)\n',
+    'f1077e000002 (head)\n',
 ])
 def test_migrate_probe_requires_the_sole_admitted_head(stdout):
-    native.verify_probe_output('migrate', 'f1077e000002 (head)\n', 'f1077e000002 (head)')
+    native.verify_probe_output('migrate', 'a62e12020001 (head)\n', 'a62e12020001 (head)')
     with pytest.raises(Refusal, match='offline job probe output differs'):
-        native.verify_probe_output('migrate', stdout, 'f1077e000002 (head)')
+        native.verify_probe_output('migrate', stdout, 'a62e12020001 (head)')
 
 
 def test_nested_layer_refuses_as_invalid_digest(source):
