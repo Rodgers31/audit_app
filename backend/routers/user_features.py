@@ -536,7 +536,7 @@ def subscribe_newsletter(
     background_tasks.add_task(send_welcome_email, email)
     return NewsletterResponse(
         status="subscribed",
-        message="You're subscribed! Look out for our monthly digest.",
+        message="You're subscribed.",
     )
 
 
