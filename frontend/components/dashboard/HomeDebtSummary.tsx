@@ -50,7 +50,7 @@ export default function HomeDebtSummary() {
   const { data: timeline } = useDebtTimeline();
   const latest = timeline?.timeline?.at(-1);
   const { register, registerDate, registerMixedDates, rows, loanEvidence, ratioValue, imf,
-    ratioObservation, ratioStock, ratioYear, ratioVintage, dsa, dsaSource } = homeDebtSummary(overview, latest);
+    ratioObservation, ratioStock, ratioYear, ratioVintage, ratioRelease, dsa, dsaSource } = homeDebtSummary(overview, latest);
   const copy = (key: keyof typeof HOME_DEBT_SUMMARY, values: Record<string, string> = {}) =>
     HOME_DEBT_SUMMARY[key][lang].replace(/\{(\w+)\}/g, (token, name) => values[name] ?? token);
   const number = new Intl.NumberFormat(lang === 'sw' ? 'sw-KE' : 'en-KE');
@@ -65,8 +65,9 @@ export default function HomeDebtSummary() {
     : registerMixedDates ? t('debt.headline.register_mixed_dates') : copy('registerUndated');
   const ratio = ratioValue?.toFixed(1);
   const cbkMonth = ratioObservation?.period?.stock_as_of_month;
+  const imfComparison = ratioRelease ? 'reviewedImfComparison' : 'imfComparison';
   const ratioComparison = ratio != null && ratioYear != null && (imf || cbkMonth)
-    ? copy(imf ? 'imfComparison' : 'cbkComparison', { rate: ratio, year: String(ratioYear), period: cbkMonth ? month(cbkMonth) : '' })
+    ? copy(imf ? imfComparison : 'cbkComparison', { rate: ratio, year: String(ratioYear), period: cbkMonth ? month(cbkMonth) : '' })
     : undefined;
   const ratioGdpLink = evidenceUrl(ratioObservation?.qualifications?.gdp?.source_url);
   const rating = dsa?.overall_risk_of_debt_distress.trim().toLowerCase();
@@ -128,8 +129,21 @@ export default function HomeDebtSummary() {
               <>
                 <p>{t('foundation.qualified')}</p>
                 {ratioVintage && <p>{copy('imfVintage', { date: when(ratioVintage) })}</p>}
-                <p>{copy('imfMethod')}</p>
-                <a href={WEO_SERIES} target='_blank' rel='noopener noreferrer' className={LINK}>{copy('imfLiveSeries')}</a>
+                {ratioRelease ? (
+                  <>
+                    <p>{t('debt.gdp.history_period')}</p>
+                    <p>{t('debt.gdp.history_coverage')}</p>
+                    <a href={ratioRelease.url} target='_blank' rel='noopener noreferrer' className={LINK}>
+                      {t('debt.gdp.history_workbook').replace('{edition}', month(ratioRelease.publishedAt.slice(0, 7)))}
+                    </a>
+                    <p>{t('debt.gdp.history_locator').replace('{sheet}', ratioRelease.worksheet).replace('{row}', String(ratioRelease.row))}</p>
+                  </>
+                ) : (
+                  <>
+                    <p>{copy('imfMethod')}</p>
+                    <a href={WEO_SERIES} target='_blank' rel='noopener noreferrer' className={LINK}>{copy('imfLiveSeries')}</a>
+                  </>
+                )}
               </>
             ) : (
               <>

@@ -13,7 +13,7 @@ import PageShell from '@/components/admin/AdminPageShell';
 import api from '@/lib/api/axios';
 import { useAdmin } from '@/lib/auth/admin';
 import { useAuth } from '@/lib/auth/AuthProvider';
-import { auditFilters, AuditEntry, AuditList, decodeAudit, timeAgo } from '@/lib/admin/audit';
+import { AUDIT_PAGE_SIZES, DEFAULT_AUDIT_PAGE_SIZE, auditFilters, AuditEntry, AuditList, decodeAudit, timeAgo } from '@/lib/admin/audit';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import {
@@ -25,9 +25,9 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useState } from 'react';
+import { Suspense, useState } from 'react';
 
-const PAGE_SIZE = 25;
+const AUDIT_LOG_PATH = '/admin/audit-log';
 const DAYS_OPTIONS = [
   { value: 1, label: '24 hours' },
   { value: 7, label: '7 days' },
@@ -69,29 +69,28 @@ function AuditLogInner() {
   const actorId = isAdmin ? user?.id ?? null : null;
   const enabled = isAdmin && !!actorId;
   const filters = auditFilters(new URLSearchParams(searchParams));
-  const { actor_id, action, target_type, target_id, days, page, snapshot_id, as_of, visibility_snapshot } = filters;
-  const setQuery = useCallback(
-    (updates: Record<string, string | number | null | undefined>) => {
-      const next = new URLSearchParams();
-      for (const [k, v] of Object.entries({ ...filters, ...updates })) {
-        if (v !== null && v !== undefined && v !== '') next.set(k, String(v));
-      }
-      if (!('page' in updates)) {
-        next.delete('page'); next.delete('snapshot_id'); next.delete('as_of'); next.delete('visibility_snapshot');
-      }
-      router.push(`/admin/audit-log${next.size ? '?' + next.toString() : ''}`, { scroll: false });
-    },
-    [router, filters]
-  );
+  const { actor_id, action, target_type, target_id, days, page, page_size, snapshot_id, as_of, visibility_snapshot } = filters;
+  const auditHref = (updates: Record<string, string | number | null | undefined>) => {
+    const next = new URLSearchParams();
+    for (const [key, value] of Object.entries({ ...filters, ...updates })) {
+      if (value !== null && value !== undefined && value !== '') next.set(key, String(value));
+    }
+    if (!('page' in updates)) {
+      for (const key of ['page', 'snapshot_id', 'as_of', 'visibility_snapshot']) next.delete(key);
+    }
+    if (next.get('page_size') === String(DEFAULT_AUDIT_PAGE_SIZE)) next.delete('page_size');
+    return AUDIT_LOG_PATH + (next.size ? '?' + next.toString() : '');
+  };
+  const setQuery = (updates: Parameters<typeof auditHref>[0]) => router.push(auditHref(updates), { scroll: false });
   const { data, isLoading, error, refetch, isFetching, dataUpdatedAt } = useQuery<AuditList>({
     queryKey: ['admin', 'audit-log', actorId, filters],
     queryFn: async ({ signal }) => {
-      const params: Record<string, string | number> = { page, page_size: PAGE_SIZE, days };
+      const params: Record<string, string | number> = { page, page_size, days };
       for (const [key, value] of Object.entries({ actor_id, action, target_type, target_id })) if (value) params[key] = value;
       if (snapshot_id !== undefined && as_of !== undefined) { params.snapshot_id = snapshot_id; params.as_of = as_of; }
       if (visibility_snapshot !== undefined) params.visibility_snapshot = visibility_snapshot;
       const result = decodeAudit((await api.get('/admin/audit-log', { params, signal, headers: { 'Cache-Control': 'no-store' } })).data);
-      if (result.page !== page || result.page_size !== PAGE_SIZE) throw new Error('Unexpected audit page');
+      if (result.page !== page || result.page_size !== page_size) throw new Error('Unexpected audit page');
       return result;
     },
     enabled, retry: false, gcTime: 0, staleTime: 15_000,
@@ -116,7 +115,8 @@ function AuditLogInner() {
       back={{ href: '/admin', label: 'Back to overview' }}>
       <div className={styles.workspace}>
         <div className={styles.notice}><strong>Find a recorded change</strong><p>Choose an action and time window. Actor and target IDs are optional technical filters. <Link href='/admin/social'>Open Social</Link> for post and delivery history.</p></div>
-        <AuditFilters key={searchParams.toString()} filters={filters} apply={setQuery} clear={() => router.push('/admin/audit-log', { scroll: false })} />
+        <AuditFilters key={searchParams.toString()} filters={filters} apply={setQuery}
+          clear={() => router.push(AUDIT_LOG_PATH + (page_size === DEFAULT_AUDIT_PAGE_SIZE ? '' : `?page_size=${page_size}`), { scroll: false })} />
         <div className='flex flex-wrap items-center justify-between gap-3 text-xs text-neutral-muted'>
           <p>Audit recording is best-effort. Missing evidence does not prove no activity. Payload fields may be redacted.</p>
           <button onClick={refreshAudit} disabled={!enabled || isFetching} className='inline-flex min-h-11 items-center gap-2 px-3 py-1.5 border border-neutral-border rounded-lg focus-visible:ring-2 focus-visible:ring-gov-sage disabled:opacity-50'>
@@ -147,10 +147,15 @@ function AuditLogInner() {
             </ul>}
             <Pagination
               page={page}
-              pageSize={PAGE_SIZE}
+              pageSize={page_size}
               total={data.total}
               hasMore={data.has_more}
-              onChange={(p) => setQuery({ page: p, snapshot_id: data.snapshot_id, as_of: data.as_of, visibility_snapshot: data.visibility_snapshot })}
+              onChange={nextPage => {
+                const bookmark = { snapshot_id: data.snapshot_id, as_of: data.as_of, visibility_snapshot: data.visibility_snapshot };
+                // Pin the displayed page before adding the next entry, so native Back restores the same cut of the log.
+                if (snapshot_id === undefined) window.history.replaceState(window.history.state, '', auditHref({ ...bookmark, page }));
+                setQuery({ ...bookmark, page: nextPage });
+              }}
             />
           </>
         )}
@@ -217,12 +222,18 @@ function AuditRow({ entry, index }: { entry: AuditEntry; index: number }) {
 
 function AuditFilters({ filters, apply, clear }: { filters: ReturnType<typeof auditFilters>; apply: (updates: Record<string, string | number | null>) => void; clear: () => void }) {
   const [draft, setDraft] = useState(filters);
-  return <form onSubmit={event => { event.preventDefault(); apply({ actor_id: draft.actor_id.trim(), action: draft.action.trim(), target_type: draft.target_type.trim(), target_id: draft.target_id.trim(), days: draft.days }); }} className={`${styles.panel} ${styles.filters}`}>
+  return <form onSubmit={event => { event.preventDefault(); apply({ actor_id: draft.actor_id.trim(), action: draft.action.trim(), target_type: draft.target_type.trim(), target_id: draft.target_id.trim(), days: draft.days, page_size: draft.page_size }); }} className={`${styles.panel} ${styles.filters}`}>
     <label className='flex flex-col gap-1 text-sm'>Action<select value={draft.action} onChange={e=>setDraft({...draft,action:e.target.value})} className={styles.button}><option value=''>All actions</option>{draft.action&&!['users.update_roles','users.send_reset','users.delete'].includes(draft.action)&&<option value={draft.action}>{draft.action}</option>}<option value='users.update_roles'>Access changed</option><option value='users.send_reset'>Password recovery requested</option><option value='users.delete'>Account removed</option></select></label>
     <details className={styles.disclosure} open={!!(filters.actor_id||filters.target_id||filters.target_type)}><summary>Actor and target filters</summary><div className={styles.filters}>{([{key:'actor_id',label:'Actor UUID',max:64},{key:'target_type',label:'Target type',max:40},{key:'target_id',label:'Target ID',max:64}] as const).map(({key,label,max})=><label key={key}>{label}<input value={draft[key]} maxLength={max} onChange={e=>setDraft({...draft,[key]:e.target.value})}/></label>)}</div></details>
     <label className='flex flex-col text-xs text-neutral-muted gap-1'>Time window
       <select value={draft.days} onChange={event => setDraft({ ...draft, days: Number(event.target.value) })} className='min-h-11 px-3 py-1.5 rounded-lg border border-neutral-border bg-gov-cream/40 dark:bg-surface-sunken focus:ring-2 focus:ring-gov-sage/40'>
         {DAYS_OPTIONS.map(opt => <option key={opt.value} value={opt.value}>{opt.value === 0 ? opt.label : `Last ${opt.label}`}</option>)}
+      </select>
+    </label>
+    <label className='flex flex-col text-xs text-neutral-muted gap-1'>Rows per page
+      <select value={draft.page_size} onChange={event => setDraft({ ...draft, page_size: Number(event.target.value) })}
+        className='min-h-11 px-3 py-1.5 rounded-lg border border-neutral-border bg-gov-cream/40 dark:bg-surface-sunken focus:ring-2 focus:ring-gov-sage/40'>
+        {AUDIT_PAGE_SIZES.map(size => <option key={size} value={size}>{size}</option>)}
       </select>
     </label>
     <button type='submit' className='min-h-11 rounded-lg bg-gov-forest text-white px-3 focus-visible:ring-2 focus-visible:ring-gov-gold'>Apply filters</button>
