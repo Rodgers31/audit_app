@@ -728,9 +728,16 @@ def _download_and_parse_county_pdf(
         from ...pdf_evidence import receipt_for_pdf, bind_parse_receipt
 
         receipt = receipt_for_pdf(client, settings, pdf_path, pdf_url, "cob-county-budget-v1")
-        from .publication import capture_publication_date
-        publication, refusal = (capture_publication_date(pdf_path, receipt)
-            if settings.cob_verified_qualification_enabled else (None, "qualification_disabled"))
+        from .publication import WPDM_ANNUAL_URL, capture_publication_date, capture_wpdm_publication
+        publication, refusal = None, "qualification_disabled"
+        if settings.cob_verified_qualification_enabled:
+            if pdf_url == WPDM_ANNUAL_URL:
+                from ...cob_report_metadata import fetch_publisher_receipt
+
+                publication, refusal = capture_wpdm_publication(pdf_path, receipt,
+                    lambda: fetch_publisher_receipt(client, pdf_url, Path(settings.cache_path) / "pdfs"))
+            else:
+                publication, refusal = capture_publication_date(pdf_path, receipt)
         summaries = [row for row in parsed_records if row.get("category") == "Total" and not row.get("subcategory")]
         pages = sorted({cell["locator"]["page"] for row in summaries for cell in row.get("_pdf_cells", {}).values()})
         if not pages:

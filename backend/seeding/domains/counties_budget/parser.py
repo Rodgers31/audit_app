@@ -175,7 +175,8 @@ def parse_budget_payload(payload: Dict[str, Any]) -> List[BudgetRecord]:
                 if raw.get("publication_refusal") in {
                     "qualification_disabled", "publication_acquisition_unavailable", "publication_official_pdf_required",
                     "publication_retained_bytes_mismatch", "publication_page_text_limit", "publication_date_missing_or_ambiguous",
-                    "publication_date_chronology_invalid", "publication_source_changed_during_parse", "publication_date_evidence_invalid"
+                    "publication_date_chronology_invalid", "publication_source_changed_during_parse", "publication_date_evidence_invalid",
+                    "publication_wpdm_artifact_unreviewed", "publication_wpdm_post_unavailable", "publication_wpdm_post_unreviewed",
                 } else "publication_parser_authority_unavailable"),
         )
         normalized.append(record)
