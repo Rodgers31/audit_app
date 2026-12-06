@@ -98,7 +98,7 @@ function Lender({ loan, name, category, t }: { loan: NationalLoan; name: string;
       <p className='min-w-0 max-w-[36ch] font-semibold [overflow-wrap:anywhere]'>{name}</p>
       {category && <p className='text-neutral-muted'>{category}</p>}
       {reported && <p className='text-neutral-muted'>
-        {t('debt.stock.date')} <time dateTime={loan.reporting_date}>{reported}</time>
+        {t('debt.stock.date')} <time dateTime={loan.reporting_date ?? undefined}>{reported}</time>
       </p>}
       <div onClickCapture={event => {
         // WebKit does not focus pointer-activated buttons by default. Focus the

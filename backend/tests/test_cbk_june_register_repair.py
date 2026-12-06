@@ -133,7 +133,8 @@ def test_restore_three_june_rows_and_replay_without_receipt_or_other_row_churn(c
     assert _snapshot(engine) == after
 
 
-def test_public_register_keeps_cbk_report_dates_separate_from_instrument_dates(case, client, monkeypatch):
+@pytest.mark.parametrize("damage", [None, "conflict", "incomplete", "missing_locator"])
+def test_public_register_keeps_cbk_report_dates_separate_from_instrument_dates(case, client, monkeypatch, damage):
     from copy import deepcopy
 
     from database import get_db
@@ -146,12 +147,28 @@ def test_public_register_keeps_cbk_report_dates_separate_from_instrument_dates(c
         command.repair(db, store, approved_plan=preview["plan_sha256"])
         # A genuine individual instrument can have a fiscal-year opening date.
         instrument = db.get(Loan, 900)
-        instrument.issue_date = command.REGISTER_FISCAL_START
+        instrument.lender = command.JUNE_ROWS[381][0]
+        instrument.debt_category = DebtCategory.DOMESTIC_BONDS
+        instrument.source_document_id = command.JUNE_DOCUMENT
+        instrument.issue_date = datetime(2023, 7, 1)
         instrument.maturity_date = datetime(2044, 12, 31)
         matured = db.get(Loan, 901)
         matured.issue_date = datetime(2020, 2, 2)
         matured.maturity_date = datetime(2022, 8, 31)
-        db.get(Loan, 383).maturity_date = datetime(2025, 12, 31)
+        aggregate = db.get(Loan, 383)
+        aggregate.maturity_date = datetime(2025, 12, 31)
+        if damage:
+            history = deepcopy(aggregate.provenance)
+            if damage == "conflict":
+                history[-1]["source_evidence"][0]["locator"]["page"] = 58
+            else:
+                for entry in history:
+                    for evidence in entry.get("source_evidence", []):
+                        if damage == "incomplete":
+                            evidence["checks"].pop("value")
+                        else:
+                            evidence.pop("locator")
+            aggregate.provenance = history
 
     def owned_db():
         with Session(engine) as db:
@@ -167,10 +184,16 @@ def test_public_register_keeps_cbk_report_dates_separate_from_instrument_dates(c
         for loan_id in command.JUNE_ROWS:
             row = public[loan_id]
             assert row["issue_date"] == row["maturity_date"] == ""
-            assert row["status"] is None and row["reporting_date"] == "2026-06-30"
-            assert row["qualifications"]["outstanding"]["status"] == "verified"
+            assert row["status"] is None
+            outstanding = row["qualifications"]["outstanding"]
+            if damage and loan_id == 383:
+                assert row["reporting_date"] is None
+                assert outstanding["status"] == ("qualified" if damage == "incomplete" else "conflicting")
+            else:
+                assert row["reporting_date"] == "2026-06-30"
+                assert outstanding["status"] == "verified"
         instrument = public[900]
-        assert instrument["issue_date"] == "2025-07-01"
+        assert instrument["issue_date"] == "2023-07-01"
         assert instrument["maturity_date"] == "2044-12-31"
         assert instrument["status"] == "active"
         assert "reporting_date" not in instrument

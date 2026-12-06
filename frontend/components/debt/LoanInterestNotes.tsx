@@ -29,7 +29,7 @@ export default function LoanInterestNotes({ loan }: { loan: NationalLoan }) {
       {reported && (
         <div>
           <dt className='font-semibold'>{t('debt.stock.date')}</dt>
-          <dd><time dateTime={loan.reporting_date}>{reported}</time></dd>
+          <dd><time dateTime={loan.reporting_date ?? undefined}>{reported}</time></dd>
         </div>
       )}
       {!reported && maturity && <div>

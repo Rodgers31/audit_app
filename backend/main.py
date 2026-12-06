@@ -9987,11 +9987,11 @@ def _loan_status(loan) -> Optional[str]:
     return "active" if loan.maturity_date > now else "matured"
 
 
-def _loan_date_fields(loan, qualifications) -> Dict[str, Any]:
+def _loan_date_fields(loan, qualifications, cbk_aggregate_ids) -> Dict[str, Any]:
     from services.loan_register_dates import loan_reporting_date
 
-    reported = loan_reporting_date(loan, qualifications.get("outstanding", {}))
-    if reported is not None:
+    if loan.id in cbk_aggregate_ids:
+        reported = loan_reporting_date(loan, qualifications.get("outstanding", {}))
         return {"reporting_date": reported, "issue_date": "", "maturity_date": "", "status": None}
     return {
         "issue_date": loan.issue_date.date().isoformat() if loan.issue_date else "",
@@ -10059,6 +10059,7 @@ async def get_top_loans(limit: int = Query(10, ge=1, le=100), db: Session = Depe
     """
     from models import DebtCategory
     from services.figure_qualification import qualify_rows
+    from services.loan_register_dates import cbk_aggregate_loan_ids
 
     try:
         # Get national entity
@@ -10103,6 +10104,7 @@ async def get_top_loans(limit: int = Query(10, ge=1, le=100), db: Session = Depe
 
         top = loans
         qualifications = qualify_rows(db, "loans", top)
+        aggregate_ids = cbk_aggregate_loan_ids(db, top)
         result_loans = []
         for loan in top:
             outstanding = float(loan.outstanding or 0)
@@ -10121,7 +10123,7 @@ async def get_top_loans(limit: int = Query(10, ge=1, le=100), db: Session = Depe
                     "outstanding_numeric": outstanding,
                     "principal_numeric": principal,
                     "currency": loan.currency,
-                    **_loan_date_fields(loan, qualifications[loan.id]),
+                    **_loan_date_fields(loan, qualifications[loan.id], aggregate_ids),
                     **_loan_interest_fields(loan),
                 }
             )
@@ -10161,6 +10163,7 @@ async def get_national_loans(db: Session = Depends(get_db)):
     """
     from models import DebtCategory
     from services.figure_qualification import qualify_rows
+    from services.loan_register_dates import cbk_aggregate_loan_ids
     from sqlalchemy.orm import load_only
 
     try:
@@ -10227,6 +10230,7 @@ async def get_national_loans(db: Session = Depends(get_db)):
             }
 
         qualifications = qualify_rows(db, "loans", loans)
+        aggregate_ids = cbk_aggregate_loan_ids(db, loans)
         national_loans = []
         total_outstanding = 0.0
 
@@ -10249,7 +10253,7 @@ async def get_national_loans(db: Session = Depends(get_db)):
                     "outstanding_numeric": outstanding,
                     "principal_numeric": principal,
                     "currency": loan.currency,
-                    **_loan_date_fields(loan, qualifications[loan.id]),
+                    **_loan_date_fields(loan, qualifications[loan.id], aggregate_ids),
                     **_loan_interest_fields(loan),
                 }
             )

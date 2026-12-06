@@ -177,8 +177,8 @@ export interface NationalLoan {
   outstanding: string;
   issue_date: string;
   maturity_date: string;
-  /** Month-end of a verified CBK aggregate balance. */
-  reporting_date?: string;
+  /** CBK aggregate month-end, or null when the date cannot be verified. */
+  reporting_date?: string | null;
   /** null when the row has no maturity date — NOT "matured". */
   status: 'active' | 'matured' | null;
   outstanding_numeric: number;
