@@ -30,6 +30,7 @@ import {
   usePendingBillsSummary,
 } from '@/lib/react-query/useDebt';
 import { buildDebtServiceSeries } from '@/lib/debt/debtServiceSeries';
+import { useQuery } from '@tanstack/react-query';
 import { registerDateLabel, registerEvidence } from '@/lib/debt/registerScope';
 import { nationalPopulationEvidence, type PopulationEvidence } from '@/lib/populationEvidence';
 import { useFiscalSummary } from '@/lib/react-query/useFiscal';
@@ -125,8 +126,18 @@ interface PopulationBasis {
   year: number;
 }
 
-function populationBasis(record?: { population?: number; year?: number; source_evidence?: PopulationEvidence } | null): PopulationBasis | null {
-  const { population, source_evidence, year } = record ?? {};
+interface PopulationSeriesRecord {
+  entity_id: number | null;
+  total_population: number;
+  year: number;
+  source_evidence?: PopulationEvidence | null;
+}
+
+function populationBasis(records: PopulationSeriesRecord[], year: number | null): PopulationBasis | null {
+  if (!Array.isArray(records) || records.length !== 1 || year === null) return null;
+  const [record] = records;
+  if (record?.entity_id !== null || record.year !== year) return null;
+  const { total_population: population, source_evidence } = record;
   const source = nationalPopulationEvidence(source_evidence, year);
   if (typeof population !== 'number' || !Number.isSafeInteger(population) || population <= 0 || !source) return null;
   return { population, source, year: source.year };
@@ -199,6 +210,18 @@ export default function NationalDebtPage() {
 
   const headlineQuery = useDebtHeadline();
   const observation = headlineQuery.data?.observation ?? null;
+  const populationYear = observation ? Number(observation.as_of.slice(0, 4)) : null;
+  const { data: fetchedPopulation } = useQuery({
+    queryKey: ['debt', 'population-for-year', populationYear],
+    enabled: populationYear !== null,
+    queryFn: async ({ signal }) => {
+      const response = await apiClient.get<PopulationSeriesRecord[]>('/economic/population', {
+        params: { year: populationYear, national_only: true, min_confidence: 0, limit: 2 },
+        signal,
+      });
+      return populationBasis(response.data, populationYear);
+    },
+  });
 
   const {
     data: loansResp,
@@ -245,23 +268,8 @@ export default function NationalDebtPage() {
      strip (F5/F10). It contained the `?? 0` that turned Kenya's null
      debt-service-to-revenue into a published 0.0%. */
 
-  const [fetchedPopulation, setFetchedPopulation] = useState<PopulationBasis | null>(null);
   const [pbView, setPbView] = useState<'national' | 'counties'>('national');
   const [showFullPendingRanking, setShowFullPendingRanking] = useState(false);
-
-  useEffect(() => {
-    if (!observation) return;
-    const controller = new AbortController();
-    apiClient
-      .get('/economic/population/latest', { signal: controller.signal })
-      .then((res) => {
-        if (!controller.signal.aborted) setFetchedPopulation(populationBasis(res.data));
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setFetchedPopulation(null);
-      });
-    return () => controller.abort();
-  }, [observation]);
 
   /* ── Derived data ── */
   const d = useMemo(() => {
@@ -270,11 +278,11 @@ export default function NationalDebtPage() {
     const categories = hasData ? api.categories ?? {} : {};
     const register = hasData ? pendingAmount(api.total_outstanding) : null;
     const { registerDate, registerMixedDates } = registerEvidence(categories, register, api?.figure_qualifications?.loans);
-    const populationRecord = observation && fetchedPopulation?.year === Number(observation.as_of.slice(0, 4))
+    const populationRecord = fetchedPopulation?.year === populationYear
       ? fetchedPopulation : null;
     const perCapita = populationRecord && observation ? observation.total_debt_kes / populationRecord.population : null;
     return { categories, register, registerDate, registerMixedDates, perCapita, populationRecord };
-  }, [overview, observation, fetchedPopulation]);
+  }, [overview, observation, fetchedPopulation, populationYear]);
 
   const fiscal = useMemo(() => {
     if (!fiscalResp) return null;

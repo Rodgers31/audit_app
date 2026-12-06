@@ -19,7 +19,7 @@
  * dehydrated and has zero observers.
  */
 import '@testing-library/jest-dom';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import {
   DehydratedState,
   HydrationBoundary,
@@ -170,13 +170,19 @@ describe('/debt SSR prefetch', () => {
     dataset: 'SP.POP.TOTL', basis: 'annual_population_estimate', unit: 'persons', release: '2026-11-11',
     sha256: '63559ef6e2852b34498ab15901a52e1326247cef3328d2027eec0db51afa0f21', locator: '$[1][0].value',
   };
-  const observedPopulation = { population: 57_532_493, year: 2025, source_evidence: populationSource };
+  const observedPopulation = { entity_id: null, total_population: 57_532_493, year: 2025, source_evidence: populationSource };
+  const newerPopulation = { ...observedPopulation, year: 2026, total_population: 58_500_000,
+    source_evidence: { ...populationSource, year: 2026 } };
   it.each([
-    [observedPopulation, '2025-12-31', true],
-    [observedPopulation, '2026-06-30', false],
-    [{ population: 57_532_493, year: 2025, source: 'World Bank' }, '2025-12-31', false],
-    [{ ...observedPopulation, population: -1 }, '2025-12-31', false],
-  ] as const)('explains debt per person only with a same-year receipt-backed population', async (population, date, available) => {
+    ['older receipt matches the stock', [observedPopulation], '2025-12-31', true],
+    ['wrong year', [observedPopulation], '2026-06-30', false],
+    ['legacy figure', [{ ...observedPopulation, source_evidence: null }], '2025-12-31', false],
+    ['ineligible amount', [{ ...observedPopulation, total_population: -1 }], '2025-12-31', false],
+    ['two conflicting figures', [observedPopulation, { ...observedPopulation, total_population: 57_500_000 }],
+      '2025-12-31', false],
+    ['county result', [{ ...observedPopulation, entity_id: 47 }], '2025-12-31', false],
+    ['absent year', [], '2025-12-31', false],
+  ] as const)('explains debt per person only with one same-year national receipt (%s)', async (_, population, date, available) => {
     const headline = date === '2026-06-30' ? JUNE_2026_DEBT_HEADLINE : {
       status: 'success', observation: {
         ...JUNE_2026_DEBT_HEADLINE.observation, as_of: date, total_debt_kes: 12_000_000_000_000,
@@ -187,7 +193,8 @@ describe('/debt SSR prefetch', () => {
     };
     mockGet.mockImplementation((url: string) => Promise.resolve({
       data: url === '/debt/national' ? { status: 'success', data: BODIES[url], source: 'Synthetic Debt Office' }
-        : url === '/debt/headline' ? headline : url === '/economic/population/latest' ? population : BODIES[url] ?? {},
+        : url === '/debt/headline' ? headline : url === '/economic/population' ? population
+          : url === '/economic/population/latest' ? newerPopulation : BODIES[url] ?? {},
     }));
     const state = await serverState();
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -197,9 +204,13 @@ describe('/debt SSR prefetch', () => {
       </QueryClientProvider>,
     );
     try {
-      await act(async () => { await Promise.resolve(); });
+      const year = Number(date.slice(0, 4));
+      await waitFor(() => expect(client.getQueryState(['debt', 'population-for-year', year])?.status).toBe('success'));
+      expect(mockGet).toHaveBeenCalledWith('/economic/population', expect.objectContaining({
+        params: { year, national_only: true, min_confidence: 0, limit: 2 },
+      }));
       if (available) {
-        expect(screen.getByText('KES 208,578')).toBeVisible();
+        expect(await screen.findByText('KES 208,578')).toBeVisible();
         const trigger = screen.getByRole('button', { name: 'Sources · Debt per person' });
         const panel = document.getElementById(trigger.getAttribute('aria-controls') ?? '');
         expect(panel).toHaveTextContent('National population: 57,532,493 · 2025');
@@ -209,6 +220,36 @@ describe('/debt SSR prefetch', () => {
         expect(screen.getByText('Debt per person unavailable')).toBeVisible();
         expect(screen.queryByRole('button', { name: 'Sources · Debt per person' })).not.toBeInTheDocument();
       }
+    } finally {
+      view.unmount();
+      client.clear();
+    }
+  });
+
+  it('restores the per-person amount after the exact-year release becomes available', async () => {
+    const headline = {
+      ...JUNE_2026_DEBT_HEADLINE,
+      observation: { ...JUNE_2026_DEBT_HEADLINE.observation, as_of: '2025-12-31', total_debt_kes: 12_000_000_000_000,
+        domestic_debt_kes: null, external_debt_kes: null },
+    };
+    let population: (typeof observedPopulation)[] = [];
+    mockGet.mockImplementation((url: string) => Promise.resolve({
+      data: url === '/debt/national' ? { status: 'success', data: BODIES[url] }
+        : url === '/debt/headline' ? headline : url === '/economic/population' ? population : BODIES[url] ?? {},
+    }));
+    const state = await serverState();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const view = render(<QueryClientProvider client={client}>
+      <HydrationBoundary state={state}><NationalDebtPage /></HydrationBoundary>
+    </QueryClientProvider>);
+    try {
+      await waitFor(() => expect(client.getQueryState(['debt', 'population-for-year', 2025])?.status).toBe('success'));
+      expect(await screen.findByText('Debt per person unavailable')).toBeVisible();
+      population = [observedPopulation];
+      await act(async () => {
+        await client.invalidateQueries({ queryKey: ['debt', 'population-for-year', 2025] });
+      });
+      expect(await screen.findByText('KES 208,578')).toBeVisible();
     } finally {
       view.unmount();
       client.clear();
