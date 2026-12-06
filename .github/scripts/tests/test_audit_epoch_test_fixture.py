@@ -1,7 +1,9 @@
 """Owned epoch PostgreSQL prerequisite and workflow boundary regressions."""
 from pathlib import Path
+from contextlib import redirect_stderr
 from copy import deepcopy
 import importlib.util
+from io import StringIO
 import json
 import os
 import subprocess
@@ -35,8 +37,17 @@ class AuditEpochWorkflowTests(unittest.TestCase):
                 self.assertNotIn("continue-on-error", prepare)
                 self.assertNotIn("continue-on-error", cleanup)
                 state = '\"$RUNNER_TEMP/audit-epoch-fixture-state.json\"'
-                self.assertEqual(prepare["run"], f"python .github/scripts/prepare_audit_epoch_test_fixture.py prepare --state {state} --port 55534")
+                receipt = "backend/.ci-test-results/audit-epoch-prepare-failure.json"
+                self.assertIn(
+                    f"python .github/scripts/prepare_audit_epoch_test_fixture.py prepare --state {state}"
+                    f" --port 55534 --failure-receipt {receipt}",
+                    prepare["run"],
+                )
                 self.assertIn(f"python .github/scripts/prepare_audit_epoch_test_fixture.py cleanup --state {state}", cleanup["run"])
+                upload = steps[names.index("Preserve backend test receipts")]
+                self.assertGreater(steps.index(upload), steps.index(cleanup))
+                self.assertEqual(upload["if"], "always()")
+                self.assertIn(receipt, upload["with"]["path"].splitlines())
                 prefix = "tini -s -- " if name == "pr-ci.yml" else ""
                 self.assertEqual(steps[test_index]["run"], prefix + "python .github/scripts/run_backend_tests.py")
                 self.assertEqual(steps[test_index]["env"]["DATABASE_URL"], "postgresql://postgres:postgres@localhost:5432/audit_app_test")
@@ -80,6 +91,63 @@ class AuditEpochFixtureBoundaryTests(unittest.TestCase):
             with self.assertRaisesRegex(helper.Refused, reason):
                 callback()
             prepare.assert_not_called()
+
+    def run_prepare(self, *, save_receipt=True):
+        receipt = self.directory / "prepare-failure.json"
+        argv = ["prepare_audit_epoch_test_fixture.py", "prepare", "--state", str(self.state_path),
+                "--github-env", str(self.export_path)]
+        if save_receipt:
+            argv.extend(("--failure-receipt", str(receipt)))
+        stderr = StringIO()
+        with patch.object(helper.sys, "argv", argv), redirect_stderr(stderr):
+            status = helper.main()
+        return status, stderr.getvalue(), receipt
+
+    def test_inherited_image_command_failure_is_sanitized_and_saved_through_cleanup(self):
+        rejected = subprocess.CompletedProcess([], 37, "private child output", "postgresql://private")
+        with (patch.object(helper.base, "repository_head", return_value="fixture_revision"),
+              patch.object(helper.base.socket, "socket"),
+              patch.object(helper.subprocess, "run", return_value=rejected) as run):
+            status, stderr, receipt = self.run_prepare()
+        self.assertEqual(status, 1)
+        run.assert_called_once()
+        self.assertEqual(run.call_args.args[0][:3], ["docker", "image", "inspect"])
+        self.assertEqual(json.loads(stderr), {"status": "refused", "reason": "fixture_command_failed",
+                                              "phase": "image_inspection", "exit_code": 37})
+        self.assertEqual(helper.cleanup(self.state_path, self.deadline)["status"], "cleaned_before_creation")
+        self.assertEqual(receipt.read_text(), stderr)
+        self.assertFalse(self.export_path.exists())
+
+    def test_epoch_sql_failure_reports_its_own_phase_without_child_output(self):
+        def prepare_owned_template(path, port, target, deadline):
+            helper.base.state_write(path, self.value)
+
+        rejected = subprocess.CompletedProcess([], 23, "private child output", "postgresql://private")
+        with (patch.object(helper.base, "prepare", side_effect=prepare_owned_template),
+              patch.object(helper, "container", return_value=self.mount),
+              patch.object(helper.subprocess, "run", return_value=rejected) as run):
+            status, stderr, receipt = self.run_prepare(save_receipt=False)
+        self.assertEqual(status, 1)
+        run.assert_called_once()
+        self.assertEqual(run.call_args.args[0][1:4], ["exec", self.value["container_id"], "psql"])
+        self.assertEqual(json.loads(stderr), {"status": "refused", "reason": "fixture_command_failed",
+                                              "phase": "sql", "exit_code": 23})
+        self.assertFalse(receipt.exists())
+        self.assertFalse(self.export_path.exists())
+
+    def test_port_admission_reports_no_child_exit_and_refuses_before_docker(self):
+        with (patch.object(helper.base, "repository_head", return_value="fixture_revision"),
+              patch.object(helper.base.socket, "socket") as socket_factory,
+              patch.object(helper.subprocess, "run") as run):
+            socket_factory.return_value.__enter__.return_value.bind.side_effect = OSError("private socket error")
+            status, stderr, receipt = self.run_prepare()
+        self.assertEqual(status, 1)
+        run.assert_not_called()
+        self.assertEqual(json.loads(stderr), {"status": "refused", "reason": "owned_loopback_port_unavailable",
+                                              "phase": "port_admission", "exit_code": None})
+        self.assertEqual(receipt.read_text(), stderr)
+        self.assertEqual(helper.cleanup(self.state_path, self.deadline)["status"], "cleaned_before_creation")
+        self.assertFalse(self.export_path.exists())
 
     def test_invalid_prototype_ports_refuse_before_resource_creation(self):
         for value in (True, "55534", 55496, 55548, 0, None):

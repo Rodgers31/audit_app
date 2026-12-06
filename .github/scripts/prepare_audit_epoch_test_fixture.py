@@ -24,6 +24,7 @@ spec = importlib.util.spec_from_file_location(
 base = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(base)
 Refused = base.Refused
+CommandRefused = base.CommandRefused
 PGDATA = "/var/lib/postgresql/data"
 RESET = 'test ! -e "$PGDATA/postmaster.pid"; pg_resetwal -e 1 -x 1000 "$PGDATA"'
 KEYS = frozenset({"ISSUE611_OWNED_POSTGRES", "ISSUE611_PG_PORT"})
@@ -86,13 +87,13 @@ def absence(kind, identity, deadline):
             env={"PATH": os.environ.get("PATH", os.defpath)}, text=True,
             capture_output=True, timeout=min(20, remaining), check=False)
     except (OSError, subprocess.TimeoutExpired):
-        raise Refused("resource_absence_unverified") from None
+        raise CommandRefused("resource_absence_unverified", "resource_absence_check") from None
     error = re.escape(identity)
     pattern = (rf"(?:Error response from daemon: |Error: )?No such container: {error}"
                if kind == "container" else rf"(?:Error response from daemon: )?network {error} not found")
     if not (result.returncode == 1 and result.stdout.strip() == "[]"
             and re.fullmatch(pattern, result.stderr.strip())):
-        raise Refused("resource_absence_unverified")
+        raise CommandRefused("resource_absence_unverified", "resource_absence_check", result.returncode)
 
 
 def postgres_environment(config):
@@ -253,6 +254,7 @@ def prepare(path, port, target, deadline):
     state["reset_removed"] = True
     state_write(path, state)
     base.run(["docker", "start", value["container_id"]], deadline)
+    last_probe_failure = None
     for _ in range(60):
         try:
             base.run(["docker", "exec", value["container_id"], "pg_isready", "-U", "inert", "-d", "issue611"], deadline)
@@ -260,9 +262,10 @@ def prepare(path, port, target, deadline):
         except Refused as exc:
             if str(exc) != "fixture_command_failed":
                 raise
+            last_probe_failure = exc
             time.sleep(0.5)
     else:
-        raise Refused("epoch_postgres_readiness_unverified")
+        raise Refused("epoch_postgres_readiness_unverified") from last_probe_failure
     container(value, deadline, running=True)
     actual = proof(value, deadline)
     export(target, port, original)
@@ -323,6 +326,7 @@ def main():
     parser.add_argument("--state", type=Path, required=True)
     parser.add_argument("--port", type=int, choices=(55534, 55545), default=55534)
     parser.add_argument("--github-env", type=Path)
+    parser.add_argument("--failure-receipt", type=Path)
     args = parser.parse_args()
     deadline = time.monotonic() + base.MAX_SECONDS
     try:
@@ -337,8 +341,27 @@ def main():
         print(json.dumps(result, sort_keys=True))
         return 0
     except (Refused, ValueError, TypeError, KeyError, OSError) as exc:
-        print(json.dumps({"status": "refused", "reason": str(exc) if isinstance(exc, Refused)
-                          else "epoch_fixture_configuration_or_io_failure"}), file=sys.stderr)
+        reason = str(exc) if isinstance(exc, Refused) else "epoch_fixture_configuration_or_io_failure"
+        failure = {"status": "refused", "reason": reason}
+        if args.action == "prepare":
+            phase, exit_code = "prepare", None
+            if isinstance(exc, CommandRefused):
+                phase, exit_code = exc.phase, exc.exit_code
+            elif reason == "owned_loopback_port_unavailable":
+                phase = "port_admission"
+            elif reason in ("postgres_readiness_unverified", "epoch_postgres_readiness_unverified"):
+                phase = "postgres_readiness"
+                if isinstance(exc.__cause__, CommandRefused):
+                    exit_code = exc.__cause__.exit_code
+            failure.update(phase=phase, exit_code=exit_code)
+        line = json.dumps(failure, sort_keys=True)
+        print(line, file=sys.stderr)
+        if args.action == "prepare" and args.failure_receipt is not None:
+            try:
+                with args.failure_receipt.open("x", encoding="utf-8") as receipt:
+                    receipt.write(line + "\n")
+            except OSError:
+                print("Audit epoch failure receipt could not be saved", file=sys.stderr)
         return 1
 
 
