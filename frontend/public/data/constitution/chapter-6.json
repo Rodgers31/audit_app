@@ -10,8 +10,8 @@
         "(1) Authority assigned to a State officer— (a) is a public trust to be exercised in a manner that— (i) is consistent with the purposes and objects of this Constitution; (ii) demonstrates respect for the people; (iii) brings honour to the nation and dignity to the office; and (iv) promotes public confidence in the integrity of the office; and (b) vests in the State officer the responsibility to serve the people, rather than the power to rule them.",
         "(2) The guiding principles of leadership and integrity include— (a) selection on the basis of personal integrity, competence and suitability, or election in free and fair elections; (b) objectivity and impartiality in decision making, and in ensuring that decisions are not influenced by nepotism, favouritism, other improper motives or corrupt practices; (c) selfless service based solely on the public interest, demonstrated by— (i) honesty in the execution of public duties; and (ii) the declaration of any personal interest that may conflict with public duties; (d) accountability to the public for decisions and actions; and (e) discipline and commitment in service to the people."
       ],
-      "summary": "Being in public office is a trust, not a reward. Decisions must be honest, impartial, and selfless — and you must be accountable for them.",
-      "explanation": "This is the article Kenyans invoke when they say 'Chapter 6 matters'. Every audit finding of conflict of interest or procurement favouritism is, at heart, a breach of Article 73.",
+      "summary": "A State officer holds authority in trust and must use it to serve the public, respect the people and protect confidence in the office. Leaders must be chosen for integrity, competence and suitability or elected in free and fair elections. They must act impartially, declare personal interests that could conflict with their duties, serve honestly and answer to the public for their decisions.",
+      "summarySourcePage": 47,
       "tags": [
         "leadership",
         "integrity",
@@ -24,7 +24,8 @@
       "paragraphs": [
         "Before assuming a State office, acting in a State office, or performing any functions of a State office, a person shall take and subscribe the oath or affirmation of office, in the manner and form prescribed by the Third Schedule or under an Act of Parliament."
       ],
-      "summary": "No one acts as a State officer until they have sworn to uphold the Constitution.",
+      "summary": "Before taking up a State office, acting in it or performing its duties, a person must formally take the oath or affirmation specified in the Third Schedule or under an Act of Parliament.",
+      "summarySourcePage": 48,
       "tags": [
         "oath",
         "office"
@@ -38,7 +39,8 @@
         "(2) A person who contravenes clause (1), or Article 76, 77 or 78(2)— (a) shall be subject to the applicable disciplinary procedure for the relevant office; and (b) may, in accordance with the disciplinary procedure referred to in paragraph (a), be dismissed or otherwise removed from office.",
         "(3) A person who has been dismissed or otherwise removed from office for a contravention of the provisions specified in clause (2) is disqualified from holding any other State office."
       ],
-      "summary": "State officers must avoid conflicts of interest — in public and in private. Breaches can end in dismissal and permanent disqualification from State office.",
+      "summary": "State officers must avoid conflicts of interest, putting private interests ahead of public duties and bringing their office into disrepute, in private as well as public life. Breaking these duties or the rules in Articles 76, 77 or 78(2) triggers the relevant disciplinary procedure and can lead to removal. Removal for one of those breaches disqualifies the person from any other State office.",
+      "summarySourcePage": 48,
       "tags": [
         "conflict-of-interest",
         "conduct",
@@ -52,8 +54,8 @@
         "(1) A gift or donation to a State officer on a public or official occasion is a gift or donation to the Republic and shall be delivered to the State unless exempted under an Act of Parliament.",
         "(2) A State officer shall not— (a) maintain a bank account outside Kenya except in accordance with an Act of Parliament; or (b) seek or accept a personal loan or benefit in circumstances that compromise the integrity of the State officer."
       ],
-      "summary": "Gifts to officials belong to the State. No secret foreign accounts. No loans or perks that could compromise integrity.",
-      "explanation": "This clause is what makes a procurement kickback or undisclosed foreign account not just a scandal but a direct constitutional violation.",
+      "summary": "A gift or donation to a State officer on an official or public occasion belongs to the Republic and must be handed over unless an Act of Parliament provides an exemption. A State officer can hold a foreign bank account only as allowed by law and must avoid loans or benefits that compromise their integrity.",
+      "summarySourcePage": 48,
       "tags": [
         "probity",
         "gifts",
@@ -69,6 +71,8 @@
         "(3) A retired State officer who is receiving a pension from public funds shall not hold more than two concurrent remunerative positions as chairperson, director or employee of— (a) a company owned or controlled by the State; or (b) a State organ.",
         "(4) A retired State officer shall not receive remuneration from public funds other than as contemplated in clause (3)."
       ],
+      "summary": "Full-time State officers cannot take other paid work. Appointed State officers cannot hold office in a political party. A retired State officer receiving a public pension can hold at most two paid positions at the same time as chair, director or employee of a State-controlled company or State organ. Other pay from public funds is barred.",
+      "summarySourcePage": 48,
       "tags": [
         "restrictions",
         "employment"
@@ -82,6 +86,8 @@
         "(2) A State officer or a member of the defence forces shall not hold dual citizenship.",
         "(3) Clauses (1) and (2) do not apply to— (a) judges and members of commissions; or (b) any person who has been made a citizen of another country by operation of that country’s law, without ability to opt out."
       ],
+      "summary": "Election or appointment to State office generally requires Kenyan citizenship. State officers and defence force members generally cannot hold dual citizenship. Both rules have exceptions for judges, members of commissions and people given another citizenship by that country's law without a choice to opt out.",
+      "summarySourcePage": 49,
       "tags": [
         "citizenship",
         "eligibility"
@@ -93,7 +99,8 @@
       "paragraphs": [
         "Parliament shall enact legislation to establish an independent ethics and anti-corruption commission, which shall be and have the status and powers of a commission under Chapter Fifteen, for purposes of ensuring compliance with, and enforcement of, the provisions of this Chapter."
       ],
-      "summary": "The EACC exists because of this single article — a constitutional watchdog for leadership integrity.",
+      "summary": "Parliament must establish an independent ethics and anti-corruption commission by law to enforce the leadership and integrity chapter. The body must have the status and powers of a constitutional commission under Chapter Fifteen.",
+      "summarySourcePage": 49,
       "tags": [
         "EACC",
         "enforcement"
@@ -105,6 +112,8 @@
       "paragraphs": [
         "Parliament shall enact legislation— (a) establishing procedures and mechanisms for the effective administration of this Chapter; (b) prescribing the penalties, in addition to the penalties referred to in Article 75, that may be imposed for a contravention of this Chapter; (c) providing for the application of this Chapter, with the necessary modifications, to public officers; and (d) making any other provision necessary for ensuring the promotion of the principles of leadership and integrity referred to in this Chapter, and the enforcement of this Chapter."
       ],
+      "summary": "Parliament must set procedures for administering and enforcing the leadership and integrity chapter and provide penalties in addition to those in Article 75. The law must also extend the chapter to public officers with the necessary adjustments.",
+      "summarySourcePage": 49,
       "tags": [
         "legislation",
         "enforcement"

@@ -9,7 +9,9 @@
       "paragraphs": [
         "(1) Land in Kenya shall be held, used and managed in a manner that is equitable, efficient, productive and sustainable, and in accordance with the following principles— (a) equitable access to land; (b) security of land rights; (c) sustainable and productive management of land resources; (d) transparent and cost effective administration of land; (e) sound conservation and protection of ecologically sensitive areas; (f) elimination of gender discrimination in law, customs and practices related to land and property in land; and (g) encouragement of communities to settle land disputes through recognised local community initiatives consistent with this Constitution.",
         "(2) These principles shall be implemented through a national land policy developed and reviewed regularly by the national government and through legislation."
-      ]
+      ],
+      "summary": "Kenya must use and manage land fairly, efficiently, productively and sustainably. Land policy must support fair access, secure rights, transparent and affordable administration, conservation and the elimination of gender discrimination in land law and practice. Communities should be encouraged to use recognised local ways to settle land disputes that comply with the Constitution. The national government must regularly review its national land policy, and legislation must put these principles into effect.",
+      "summarySourcePage": 40
     },
     {
       "number": 61,
@@ -17,7 +19,9 @@
       "paragraphs": [
         "(1) All land in Kenya belongs to the people of Kenya collectively as a nation, as communities and as individuals.",
         "(2) Land in Kenya is classified as public, community or private."
-      ]
+      ],
+      "summary": "All land in Kenya belongs to the people as a nation, as communities and as individuals. It is classified as public, community or private land.",
+      "summarySourcePage": 41
     },
     {
       "number": 62,
@@ -27,7 +31,9 @@
         "(2) Public land shall vest in and be held by a county government in trust for the people resident in the county, and shall be administered on their behalf by the National Land Commission, if it is classified under— (a) clause (1)(a), (c), (d) or (e); and (b) clause (1)(b), other than land held, used or occupied by a national State organ.",
         "(3) Public land classified under clause (1)(f) to (m) shall vest in and be held by the national government in trust for the people of Kenya and shall be administered on their behalf by the National Land Commission.",
         "(4) Public land shall not be disposed of or otherwise used except in terms of an Act of Parliament specifying the nature and terms of that disposal or use."
-      ]
+      ],
+      "summary": "Public land includes certain government land, land whose owner or heir cannot be identified through a legal process, and resources such as minerals, public roads, rivers, government forests, parks and coastal waters. A private lease occupied by a State organ does not make the land public on that basis. The article sets out which land the counties hold in trust for residents and which land the national government holds in trust for Kenyans. The National Land Commission administers that land. Its use or disposal must follow an Act of Parliament that specifies the terms.",
+      "summarySourcePage": 41
     },
     {
       "number": 63,
@@ -38,14 +44,18 @@
         "(3) Any unregistered community land shall be held in trust by county governments on behalf of the communities for which it is held.",
         "(4) Community land shall not be disposed of or otherwise used except in terms of legislation specifying the nature and extent of the rights of members of each community individually and collectively.",
         "(5) Parliament shall enact legislation to give effect to this Article."
-      ]
+      ],
+      "summary": "Community land belongs to communities identified by ethnicity, culture or a similar shared interest. It includes certain land registered to community representatives or lawfully transferred to a community, community forests and grazing areas, ancestral land and some land held in trust. Public land held in county trust under Article 62(2) is excluded. Counties hold unregistered community land in trust for the communities. Any use or disposal must follow legislation that defines individual and collective rights.",
+      "summarySourcePage": 42
     },
     {
       "number": 64,
       "title": "Private land",
       "paragraphs": [
         "Private land consists of — (a) registered land held by any person under any freehold tenure; (b) land held by any person under leasehold tenure; and (c) any other land declared private land under an Act of Parliament."
-      ]
+      ],
+      "summary": "Private land includes registered land held in freehold, land held under a lease and other land declared private by an Act of Parliament.",
+      "summarySourcePage": 43
     },
     {
       "number": 65,
@@ -55,7 +65,9 @@
         "(2) If a provision of any agreement, deed, conveyance or document of whatever nature purports to confer on a person who is not a citizen an interest in land greater than a ninety-nine year lease, the provision shall be regarded as conferring on the person a ninety-nine year leasehold interest, and no more.",
         "(3) For purposes of this Article— (a) a body corporate shall be regarded as a citizen only if the body corporate is wholly owned by one or more citizens; and (b) property held in trust shall be regarded as being held by a citizen only if all of the beneficial interest of the trust is held by persons who are citizens.",
         "(4) Parliament may enact legislation to make further provision for the operation of this Article."
-      ]
+      ],
+      "summary": "A non-citizen can hold land only under a lease of up to 99 years. A document purporting to grant a greater interest gives only a 99-year lease. A company counts as a citizen for this rule only if citizens own it entirely. Trust property counts as held by citizens only if all the beneficial interests belong to citizens. Parliament can set further rules.",
+      "summarySourcePage": 43
     },
     {
       "number": 66,
@@ -63,7 +75,9 @@
       "paragraphs": [
         "(1) The State may regulate the use of any land, or any interest in or right over any land, in the interest of defence, public safety, public order, public morality, public health, or land use planning.",
         "(2) Parliament shall enact legislation ensuring that investments in property benefit local communities and their economies."
-      ]
+      ],
+      "summary": "The State can regulate the use of land or rights over land for defence, public safety, order, morality, health or land-use planning. Parliament must legislate so property investment benefits local communities and their economies.",
+      "summarySourcePage": 44
     },
     {
       "number": 67,
@@ -72,14 +86,18 @@
         "(1) There is established the National Land Commission.",
         "(2) The functions of the National Land Commission are— (a) to manage public land on behalf of the national and county governments; (b) to recommend a national land policy to the national government; (c) to advise the national government on a comprehensive programme for the registration of title in land throughout Kenya; (d) to conduct research related to land and the use of natural resources, and make recommendations to appropriate authorities; (e) to initiate investigations, on its own initiative or on a complaint, into present or historical land injustices, and recommend appropriate redress; (f) to encourage the application of traditional dispute resolution mechanisms in land conflicts; (g) to assess tax on land and premiums on immovable property in any area designated by law; and (h) to monitor and have oversight responsibilities over land use planning throughout the country.",
         "(3) The National Land Commission may perform any other functions prescribed by national legislation."
-      ]
+      ],
+      "summary": "The National Land Commission manages public land for the national and county governments. It recommends land policy, advises on title registration, researches land and natural resources and oversees land-use planning. It can investigate current or historical land injustices and recommend remedies, and it encourages traditional ways of resolving land disputes. The Commission also assesses land taxes and premiums on immovable property in areas designated by law, and can have other functions under national law.",
+      "summarySourcePage": 44
     },
     {
       "number": 68,
       "title": "Legislation on land",
       "paragraphs": [
         "Parliament shall— (a) revise, consolidate and rationalise existing land laws; (b) revise sectoral land use laws in accordance with the principles set out in Article 60 (1); and (c) enact legislation— (i) to prescribe minimum and maximum land holding acreages in respect of private land; (ii) to regulate the manner in which any land may be converted from one category to another; (iii) to regulate the recognition and protection of matrimonial property and in particular the matrimonial home during and on the termination of marriage; (iv) to protect, conserve and provide access to all public land; (v) to enable the review of all grants or dispositions of public land to establish their propriety or legality; (vi) to protect the dependants of deceased persons holding interests in any land, including the interests of spouses in actual occupation of land; and (vii) to provide for any other matter necessary to give effect to the provisions of this Chapter."
-      ]
+      ],
+      "summary": "Parliament must revise and consolidate land laws in line with Article 60. It must legislate on minimum and maximum sizes for private landholdings, conversion between land categories, and protection of family property during and after marriage. Legislation must protect public land, provide access to it and allow review of public land grants and transfers. It must also protect dependants of deceased landholders, including spouses living on the land.",
+      "summarySourcePage": 45
     },
     {
       "number": 69,
@@ -87,7 +105,9 @@
       "paragraphs": [
         "(1) The State shall— (a) ensure sustainable exploitation, utilisation, management and conservation of the environment and natural resources, and ensure the equitable sharing of the accruing benefits; (b) work to achieve and maintain a tree cover of at least ten per cent of the land area of Kenya; (c) protect and enhance intellectual property in, and indigenous knowledge of, biodiversity and the genetic resources of the communities; (d) encourage public participation in the management, protection and conservation of the environment; (e) protect genetic resources and biological diversity; (f) establish systems of environmental impact assessment, environmental audit and monitoring of the environment; (g) eliminate processes and activities that are likely to endanger the environment; and (h) utilise the environment and natural resources for the benefit of the people of Kenya.",
         "(2) Every person has a duty to cooperate with State organs and other persons to protect and conserve the environment and ensure ecologically sustainable development and use of natural resources."
-      ]
+      ],
+      "summary": "The State must manage natural resources sustainably, share their benefits fairly and work to reach and maintain tree cover on at least 10% of Kenya's land area. It must protect biodiversity, genetic resources, indigenous knowledge and related intellectual property. It must also encourage public participation, use environmental assessments, audits and monitoring, and eliminate activities likely to endanger the environment. Everyone must cooperate in protecting the environment and using resources sustainably.",
+      "summarySourcePage": 45
     },
     {
       "number": 70,
@@ -96,7 +116,9 @@
         "(1) If a person alleges that a right to a clean and healthy environment recognised and protected under Article 42 has been, is being or is likely to be, denied, violated, infringed or threatened, the person may apply to a court for redress in addition to any other legal remedies that are available in respect to the same matter.",
         "(2) On application under clause (1), the court may make any order, or give any directions, it considers appropriate— (a) to prevent, stop or discontinue any act or omission that is harmful to the environment; (b) to compel any public officer to take measures to prevent or discontinue any act or omission that is harmful to the environment; or (c) to provide compensation for any victim of a violation of the right to a clean and healthy environment.",
         "(3) For the purposes of this Article, an applicant does not have to demonstrate that any person has incurred loss or suffered injury."
-      ]
+      ],
+      "summary": "Anyone can ask a court for a remedy for a violation or threat to the Article 42 right to a clean and healthy environment. The court can stop or prevent harmful actions or failures to act, require a public officer to take action, or order compensation for victims. A person bringing the case does not have to show that anyone suffered loss or injury, and other legal remedies remain available.",
+      "summarySourcePage": 46
     },
     {
       "number": 71,
@@ -104,14 +126,18 @@
       "paragraphs": [
         "(1) A transaction is subject to ratification by Parliament if it— (a) involves the grant of a right or concession by or on behalf of any person, including the national government, to another person for the exploitation of any natural resource of Kenya; and (b) is entered into on or after the effective date.",
         "(2) Parliament shall enact legislation providing for the classes of transactions subject to ratification under clause (1)."
-      ]
+      ],
+      "summary": "Transactions entered into from the date the Constitution took effect that grant rights or concessions to exploit Kenya's natural resources are subject to parliamentary ratification under this article. Parliament must legislate to identify the classes of transactions that require ratification.",
+      "summarySourcePage": 46
     },
     {
       "number": 72,
       "title": "Legislation relating to the environment",
       "paragraphs": [
         "Parliament shall enact legislation to give full effect to the provisions of this Part."
-      ]
+      ],
+      "summary": "Parliament must pass laws to put this part on the environment and natural resources into effect.",
+      "summarySourcePage": 47
     }
   ]
 }
