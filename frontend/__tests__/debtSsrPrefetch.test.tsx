@@ -29,6 +29,7 @@ import {
 import React, { isValidElement, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { JUNE_2026_DEBT_HEADLINE } from '../test/fixtures/debtHeadline';
 import DebtPage from '@/app/debt/page';
 import NationalDebtPage from '@/app/debt/DebtPageClient';
 import { getQueryClient } from '@/lib/react-query/getQueryClient';
@@ -72,6 +73,7 @@ jest.mock('next/cache', () => ({ unstable_cache: (read: () => Promise<Dehydrated
  * Anything not listed gets a placeholder object.
  */
 const BODIES: Record<string, unknown> = {
+  '/debt/headline': JUNE_2026_DEBT_HEADLINE,
   '/debt/national': {
     total_outstanding: 11_800_000_000_000,
     gdp: 17_000_000_000_000,
@@ -152,19 +154,20 @@ describe('/debt SSR prefetch', () => {
       const html = renderToStaticMarkup(<QueryClientProvider client={client}>{tree}</QueryClientProvider>);
       const doc = new DOMParser().parseFromString(html, 'text/html');
       const headline = doc.querySelector('[data-testid="national-debt-outstanding"]');
-      expect(headline?.textContent).toBe('KES 11.80T');
+      expect(headline?.textContent).toBe('KES 13.10T');
       expect(headline?.closest('[style*="opacity:0"]')).toBeNull();
-      expect(headline?.parentElement?.textContent).toContain('Balance date unavailable');
-      expect(headline?.parentElement?.textContent).toContain('Source: Synthetic Debt Office');
-      expect(headline?.parentElement?.textContent).not.toMatch(/August 2026|Live national debt counter/i);
+      expect(headline?.parentElement?.textContent).toContain('30 June 2026');
+      expect(headline?.parentElement?.textContent).toContain('Source: Central Bank of Kenya');
+      expect(headline?.parentElement?.textContent).not.toMatch(/August 2026|11\.80T|Live national debt counter/i);
     } finally {
       client.clear();
     }
   });
 
   it.each([
-    [{ population: 59_000_000, year: 2025, source: 'Synthetic census edition' }, true],
-    [{ population: -1, year: 2025, source: 'Invalid observation' }, false],
+    [{ population: 60_000_000, year: 2026, source: 'Synthetic census edition' }, true],
+    [{ population: 60_000_000, year: 2025, source: 'Older census edition' }, false],
+    [{ population: -1, year: 2026, source: 'Invalid observation' }, false],
   ] as const)('explains the debt per person only from a valid national population', async (population, available) => {
     mockGet.mockImplementation((url: string) => Promise.resolve({
       data: url === '/debt/national' ? { status: 'success', data: BODIES[url], source: 'Synthetic Debt Office' }
@@ -180,12 +183,12 @@ describe('/debt SSR prefetch', () => {
     try {
       await act(async () => { await Promise.resolve(); });
       if (available) {
-        expect(screen.getByText('KES 200,000')).toBeVisible();
+        expect(screen.getByText('KES 218,291')).toBeVisible();
         const trigger = screen.getByRole('button', { name: 'Sources · Debt per person' });
         const panel = document.getElementById(trigger.getAttribute('aria-controls') ?? '');
-        expect(panel).toHaveTextContent('National population: 59,000,000 (2025)');
+        expect(panel).toHaveTextContent('National population: 60,000,000 · 2026');
         expect(panel).toHaveTextContent('Synthetic census edition');
-        expect(panel).toHaveTextContent('KES 11,800,000,000,000 · Synthetic Debt Office');
+        expect(panel).toHaveTextContent('KES 13,097,471,100,000');
       } else {
         expect(screen.getByText('Debt per person unavailable')).toBeVisible();
         expect(screen.queryByRole('button', { name: 'Sources · Debt per person' })).not.toBeInTheDocument();
@@ -222,13 +225,11 @@ describe('/debt SSR prefetch', () => {
   });
 
   it('control: the harness sees the queries the page does read', async () => {
-    // Pins that an empty `unread` above means "all read", not "the tree never
-    // mounted" or "nothing was dehydrated": the overview is the page's gate
-    // (`backendReady = !!overview`) and must be both shipped and observed.
+    // Pin that the server headline and independent register both hydrate into active readers.
     const state = await serverState();
     const hashes = state.queries.map((q) => q.queryHash);
     expect(hashes).toEqual(
-      expect.arrayContaining(['["debt","national"]', '["debt","national-loans"]'])
+      expect.arrayContaining(['["debt","headline"]', '["debt","national"]', '["debt","national-loans"]'])
     );
 
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -244,6 +245,7 @@ describe('/debt SSR prefetch', () => {
     });
 
     const observed = (hash: string) => client.getQueryCache().get(hash)?.getObserversCount() ?? 0;
+    expect(observed('["debt","headline"]')).toBeGreaterThan(0);
     expect(observed('["debt","national"]')).toBeGreaterThan(0);
     expect(observed('["debt","national-loans"]')).toBeGreaterThan(0);
     // A child's own query: the tree got past the loading/error returns and

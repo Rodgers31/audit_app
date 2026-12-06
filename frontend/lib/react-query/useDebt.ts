@@ -1,7 +1,7 @@
 /**
  * Custom React Query hooks for debt data
  */
-import { useQuery, UseQueryOptions } from '@tanstack/react-query';
+import { queryOptions, useQuery, UseQueryOptions } from '@tanstack/react-query';
 import {
   BroaderDebtResponse,
   CountyPendingBillsResponse,
@@ -12,6 +12,7 @@ import {
   getCountyDebtTimeline,
   getCountyPendingBills,
   getDebtBreakdown,
+  getDebtHeadline,
   getDebtComparison,
   getDebtRiskAssessment,
   getDebtSustainability,
@@ -63,6 +64,14 @@ export const useCountyDebtData = (
     ...options,
   });
 };
+
+export const debtHeadlineQuery = () => queryOptions({
+  queryKey: ['debt', 'headline'] as const,
+  queryFn: ({ signal }) => getDebtHeadline(signal),
+  staleTime: 60 * 60 * 1000,
+});
+
+export const useDebtHeadline = () => useQuery(debtHeadlineQuery());
 
 // Get national debt overview
 export const useNationalDebtOverview = (

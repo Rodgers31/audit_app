@@ -82,18 +82,26 @@ test('a published zero remains zero without a risk band', async ({ page }) => {
   await expect(page.getByText('Not assessed', { exact: true })).toBeVisible();
 });
 
-test('the debt server render recovers after a failed source read and accepts signed revalidation', async ({ browser, baseURL, request }) => {
+test('Home and Debt refresh dated stock after signed revalidation without retaining stale client data', async ({ browser, baseURL, request }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, userAgent: 'Twitterbot/1.0' });
   const page = await context.newPage();
   const headline = page.getByTestId('national-debt-outstanding');
+  const home = await context.newPage();
+  const homeSummary = home.locator('[data-summary-debt]');
+  const hydratedPage = await browser.newPage({ baseURL });
   async function setSource(state: 'unavailable' | 'no-data' | 'initial' | 'updated' | 'zero') {
     expect((await request.post(`http://127.0.0.1:8125/__fixture/debt/${state}`)).ok()).toBeTruthy();
   }
-  async function revalidateDebt() {
+  async function proxyHeadline() {
+    const response = await request.get('/api/v1/debt/headline');
+    expect(response.ok()).toBeTruthy();
+    return response.json();
+  }
+  async function revalidatePages(paths = ['/', '/debt']) {
     const body = JSON.stringify({
       protocol: 'nightly-refresh-v2', ts: Math.floor(Date.now() / 1000), nonce: 'a'.repeat(32),
       context: { source_sha: 'a'.repeat(40), plan_sha256: 'b'.repeat(64), run_id: '1', run_attempt: '1', schema_head: 'b953a11e0001' },
-      paths: ['/debt'], backend_adoption_sha256: 'c'.repeat(64),
+      paths, backend_adoption_sha256: 'c'.repeat(64),
     });
     const sign = (value: string) => createHmac('sha256', 'browser-test-only-secret').update(value).digest('hex');
     const response = await request.post('/api/revalidate', {
@@ -101,7 +109,7 @@ test('the debt server render recovers after a failed source read and accepts sig
     });
     expect(response.ok()).toBeTruthy();
     expect(response.headers()['x-revalidate-response-signature']).toBe(sign(await response.text()));
-    expect((await response.json()).result.revalidated).toEqual(['/debt']);
+    expect((await response.json()).result.revalidated).toEqual(paths);
   }
 
   try {
@@ -109,22 +117,39 @@ test('the debt server render recovers after a failed source read and accepts sig
     await expect(headline).toHaveCount(0);
 
     await setSource('no-data');
+    expect(await proxyHeadline()).toEqual({ status: 'no_data', observation: null });
     await page.reload();
     await expect(headline).toHaveText('Debt total unavailable');
 
     await setSource('initial');
+    expect((await proxyHeadline()).observation).toMatchObject({ as_of: '2026-06-30', total_debt_kes: 13_097_471_100_000 });
     await page.reload();
-    await expect(headline).toHaveText('KES 12.00T');
+    await expect(headline).toHaveText('KES 13.10T');
+    await revalidatePages(['/']);
+    await home.goto('/');
+    await expect(homeSummary).toContainText('KES 13.10T');
+    await expect(homeSummary).toContainText('30 June 2026');
+    await hydratedPage.goto('/');
+    await expect(hydratedPage.locator('[data-summary-debt]')).toContainText('KES 13.10T');
 
     await setSource('updated');
+    expect((await proxyHeadline()).observation).toMatchObject({ as_of: '2026-09-30', total_debt_kes: 13_532_780_000_000 });
     await page.reload();
-    await expect(headline).toHaveText('KES 12.00T');
-    await revalidateDebt();
+    await expect(headline).toHaveText('KES 13.10T');
+    await home.reload();
+    await expect(homeSummary).toContainText('KES 13.10T');
+    await revalidatePages();
     await page.reload();
-    await expect(headline).toHaveText('KES 13.00T');
+    await expect(headline).toHaveText('KES 13.53T');
+    await home.reload();
+    await expect(homeSummary).toContainText('KES 13.53T');
+    await expect(homeSummary).toContainText('30 September 2026');
+    await hydratedPage.locator('main a[href="/debt"]').first().click();
+    await expect(hydratedPage).toHaveURL(/\/debt$/);
+    await expect(hydratedPage.getByTestId('national-debt-outstanding')).toHaveText('KES 13.53T');
 
     await setSource('zero');
-    await revalidateDebt();
+    await revalidatePages(['/debt']);
     await page.reload();
     await expect(headline).toHaveText('KES 0');
     await setSource('updated');
@@ -132,7 +157,8 @@ test('the debt server render recovers after a failed source read and accepts sig
     await expect(headline).toHaveText('KES 0');
   } finally {
     await setSource('unavailable');
-    await revalidateDebt();
+    await revalidatePages();
+    await hydratedPage.close();
     await context.close();
   }
 });
