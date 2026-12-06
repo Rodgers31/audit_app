@@ -29,3 +29,10 @@ The opt-in test `backend/tests/test_pending_bills_stock_publication_postgres.py`
 | `16482.pdf` | `919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20` |
 
 The 2025 CoB edition requires `cob-annual-2025-post.html` from its wrapper URL. The #1184 verification notes give the remaining publisher snapshot identities. This branch introduces no schema changes.
+
+
+## Write isolation and retained legacy records
+
+In the unguarded two-session PostgreSQL reproduction, an older Repeatable Read transaction still saw the opening snapshot after the newer publication committed. It registered 49 stale rows and caused the public reader to see four national components. The equivalent Read Committed transaction saw the accepted newer cohort and refused the old inputs. Native replacement now requires Read Committed before locking and reloads the rows after acquiring the locks. Both paths use the same original publisher PDFs.
+
+The public reader supported list-shaped national declarations before this change. An exact replay now reuses a dated accepted legacy row. An undated legacy declaration is preserved with its evidence and retired from the active national cohort after the dated pair is accepted. The public reader then sees the two dated national components.

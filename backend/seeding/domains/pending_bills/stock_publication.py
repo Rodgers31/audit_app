@@ -24,7 +24,7 @@ def require_stock_acquisition(records, source_url, publisher, county_table, *, c
         raise ValueError("Pending bills require the stated fiscal year-end stock date")
 
     if county:
-        _require_county_coverage(records, county_table)
+        _require_county_coverage(records, county_table, day.isoformat())
         hosts = {"cob.go.ke", "www.cob.go.ke"}
         parser = "cob-year-end-payables-v1"
         expected_publisher = "Office of the Controller of Budget (OCOB)"
@@ -61,9 +61,9 @@ def require_stock_acquisition(records, source_url, publisher, county_table, *, c
     return day.isoformat(), digests.pop()
 
 
-def _require_county_coverage(records, county_table):
-    if not isinstance(county_table, dict):
-        raise ValueError("County pending bills require publisher coverage")
+def _require_county_coverage(records, county_table, day):
+    if not isinstance(county_table, dict) or county_table.get("as_at") != day:
+        raise ValueError("County pending bills require publisher coverage at the stock date")
     unreported = county_table.get("not_reported")
     withheld = county_table.get("withheld")
     if not isinstance(unreported, list) or not isinstance(withheld, dict):
@@ -74,22 +74,44 @@ def _require_county_coverage(records, county_table):
         raise ValueError("County pending bills do not account for all 47 county identities")
 
 
+def stock_entry(provenance, publication):
+    """Find the declaration shared by current dicts and legacy national lists."""
+    entries = provenance if isinstance(provenance, list) else [provenance]
+    matches = [entry for entry in entries if isinstance(entry, dict) and entry.get("publication") == publication]
+    if len(matches) > 1:
+        raise ValueError("Ambiguous stored pending-bills publication declaration")
+    return matches[0] if matches else None
+
+
+def _stock_day(entry):
+    value = entry.get("as_at")
+    if isinstance(value, str):
+        try:
+            if date.fromisoformat(value).isoformat() == value:
+                return value
+        except ValueError:
+            pass
+    return None
+
+
 def require_stock_replacement(rows, records_by_lender, publication, day, digest, url, county_table):
-    """Allow a forward day or an exact replay. Keep conflicting editions quarantined."""
-    published = [row for row in rows if isinstance(row.provenance, dict)
-                 and row.provenance.get("publication") == publication]
-    if any(isinstance(row.provenance.get("as_at"), str) and row.provenance["as_at"] > day for row in published):
+    """Allow a forward day or an exact replay and return its existing rows."""
+    dated = []
+    for row in rows:
+        entry = stock_entry(row.provenance, publication)
+        if entry is not None and (stored_day := _stock_day(entry)) is not None:
+            dated.append((row, entry, stored_day))
+    if any(stored_day > day for _, _, stored_day in dated):
         raise ValueError("Stale pending-bills stock date")
-    if any(row.provenance.get("source_url") == url and row.provenance.get("as_at") != day for row in published):
+    if any(entry.get("source_url") == url and stored_day != day for _, entry, stored_day in dated):
         raise ValueError("Pending-bills stock date changed at the accepted source URL")
-    same_day = [row for row in published if row.provenance.get("as_at") == day]
+    same_day = [(row, entry) for row, entry, stored_day in dated if stored_day == day]
     if not same_day:
-        return
+        return {}
     if (len(same_day) != len(records_by_lender)
-            or {row.lender for row in same_day} != set(records_by_lender)):
+            or {row.lender for row, _ in same_day} != set(records_by_lender)):
         raise ValueError("Same-date pending-bills replacement changes the accepted coverage")
-    for row in same_day:
-        provenance = row.provenance
+    for row, provenance in same_day:
         record = records_by_lender[row.lender]
         evidence = provenance.get("source_evidence") or []
         stored_document = row.source_document
@@ -99,3 +121,4 @@ def require_stock_replacement(rows, records_by_lender, publication, day, digest,
                 or (county_table is not None and (stored_document is None
                     or (stored_document.meta or {}).get("county_payables") != county_table))):
             raise ValueError("Same-date pending-bills replacement needs a verified publisher revision")
+    return {row.lender: row for row, _ in same_day}

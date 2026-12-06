@@ -21,9 +21,10 @@ from services.publication_gate import (
     COUNTY_PENDING_BILLS_PUBLICATION,
     NATIONAL_PENDING_BILLS_PUBLICATION,
 )
+from sqlalchemy import text
 from sqlalchemy.orm import Session, joinedload
 from .parser import PendingBillRecord, require_pending_amount
-from .stock_publication import require_stock_acquisition, require_stock_replacement
+from .stock_publication import require_stock_acquisition, require_stock_replacement, stock_entry
 
 logger = logging.getLogger("seeding.pending_bills.writer")
 
@@ -147,16 +148,20 @@ def _write_pending_bills(
         for _, cohort in cohorts:
             require_stock_binding(cohort, records)
 
-    if writes_county:
-        current_rows = _require_forward_county_edition(session, records, county_table)
     if require_native_stock:
+        # The comparison must observe commits made while waiting for the
+        # entity locks, including writes committed after this transaction began.
+        if session.scalar(text("SHOW transaction_isolation")) != "read committed":
+            raise ValueError("Pending-bills stock comparison requires READ COMMITTED")
         day, digest = require_stock_acquisition(records, source_url, publisher, county_table, county=writes_county)
-        if not writes_county:
-            current_rows = _lock_pending_rows(session, EntityType.NATIONAL)
-        require_stock_replacement(
+        side = EntityType.COUNTY if writes_county else EntityType.NATIONAL
+        current_rows = _lock_pending_rows(session, side)
+        accepted_by_lender = require_stock_replacement(
             current_rows, {_build_lender_name(record): record for record in records},
             publication, day, digest, source_url, county_table,
         )
+    elif writes_county:
+        _require_forward_county_edition(session, records, county_table)
 
     if writes_county:
         # Resolve the whole county edition before creating its source or
@@ -238,14 +243,16 @@ def _write_pending_bills(
         lender_name = _build_lender_name(record)
         written.add((entity.id, lender_name))
 
-        matching = session.query(Loan).filter(
-            Loan.entity_id == entity.id,
-            Loan.lender == lender_name,
-            Loan.debt_category == DebtCategory.PENDING_BILLS,
-        )
         if require_native_stock:
-            matching = matching.filter(Loan.provenance["as_at"].astext == day)
-        existing = matching.first()
+            existing = accepted_by_lender.get(lender_name)
+            if existing is not None and existing.entity_id != entity.id:
+                raise ValueError("Stored pending-bills entity differs from the accepted source")
+        else:
+            existing = session.query(Loan).filter(
+                Loan.entity_id == entity.id,
+                Loan.lender == lender_name,
+                Loan.debt_category == DebtCategory.PENDING_BILLS,
+            ).first()
 
         provenance = {
             "source": "cob_pending_bills_etl",
@@ -364,9 +371,14 @@ def _write_pending_bills(
 
     if not dry_run and require_native_stock and not writes_county:
         for row in current_rows:
-            prior = row.provenance
-            if isinstance(prior, dict) and prior.get("publication") == publication and prior.get("as_at") != day:
-                row.provenance = {**prior, "publication": None, "superseded_by_edition": records[0].fiscal_year}
+            prior = stock_entry(row.provenance, publication)
+            if prior is None or prior.get("as_at") == day:
+                continue
+            retired = {**prior, "publication": None, "superseded_by_edition": records[0].fiscal_year}
+            if isinstance(row.provenance, list):
+                row.provenance = [retired if entry is prior else entry for entry in row.provenance]
+            else:
+                row.provenance = retired
     if not dry_run and writes_county and not require_native_stock:
         editions = {r.fiscal_year for r in records}
         _retire_county_rows_not_written(
@@ -513,13 +525,12 @@ def _require_forward_county_edition(session, records, county_table):
                     raise ValueError(
                         f"Stale county edition {incoming}: published row {row.id} is dated {entry['as_at']}"
                     )
-    return rows
 
 
 def _lock_pending_rows(session, side):
     # Serialize each publisher's writes even before its first loan exists.
     session.query(Entity).filter(Entity.type == side).order_by(Entity.id).with_for_update().all()
-    return (session.query(Loan).join(Entity, Entity.id == Loan.entity_id)
+    return (session.query(Loan).populate_existing().join(Entity, Entity.id == Loan.entity_id)
             .filter(Entity.type == side, Loan.debt_category == DebtCategory.PENDING_BILLS).all())
 
 

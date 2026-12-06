@@ -1,4 +1,5 @@
 """Opt-in native stock replacement rehearsal with four exact publisher PDFs."""
+from contextlib import nullcontext
 from copy import deepcopy
 from decimal import Decimal
 from hashlib import sha256
@@ -9,7 +10,7 @@ import re
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from models import Country, Entity, EntityType, IngestionJob, IngestionStatus, Loan
@@ -85,12 +86,12 @@ def native_payables(pg_engine, monkeypatch, tmp_path):
         db.add(Entity(country_id=country, type=EntityType.NATIONAL, canonical_name="National Government", slug="national"))
         db.commit()
 
-    def execute(attempt, *, commit=True):
+    def execute(attempt, *, commit=True, session=None):
         freshness.reset("pending_bills")
         settings = SeedingSettings(cache_path=tmp_path / attempt, storage_path=tmp_path / attempt,
             max_retries=1, live_pdf_fetch_enabled=True, parse_cache_enabled=False,
             counties_budget_cob_reports_url=LISTING_URL, treasury_brop_page_url=BROP_LISTING, treasury_brop_url=BROP_2026)
-        with Session(pg_engine) as db:
+        with (nullcontext(session) if session is not None else Session(pg_engine)) as db:
             job = IngestionJob(domain="pending_bills", status=IngestionStatus.RUNNING, dry_run=False)
             db.add(job)
             db.flush()
@@ -131,7 +132,7 @@ def test_pending_bills_older_actual_editions_cannot_replace_current(native_payab
     outcome = execute("older-publishers")
     assert outcome.metadata["refresh_components"]["national"]["reason"] == "brop_edition_behind"
     assert len(outcome.errors) == 2
-    assert any("Stale county edition" in error for error in outcome.errors)
+    assert all("Stale pending-bills stock date" in error for error in outcome.errors)
     assert snapshot() == before
     with _routes(monkeypatch, pg_engine) as api:
         summary = api.get("/api/v1/pending-bills/summary").json()
@@ -231,3 +232,66 @@ def test_pending_bills_higher_lower_and_mis_scoped_inputs_keep_exact_accepted_ro
         assert len(result.errors) == 2
         assert result.items_created == result.items_updated == 0
         assert snapshot() == baseline
+
+
+def test_native_stock_requires_read_committed_to_see_the_later_vintage(native_payables, pg_engine, monkeypatch):
+    bodies, execute, snapshot = native_payables
+    old_catalogues = _older_catalogues(bodies)
+    with pg_engine.connect().execution_options(isolation_level="REPEATABLE READ") as connection:
+        with Session(connection) as repeatable, Session(pg_engine) as committed:
+            assert repeatable.scalar(select(func.count(Loan.id))) == 0
+            assert committed.scalar(select(func.count(Loan.id))) == 0
+            assert execute("current-after-snapshot").errors == []
+            accepted = snapshot()
+            bodies.update(old_catalogues)
+            old = execute("older-default-isolation", session=committed)
+            assert len(old.errors) == 2
+            assert all("Stale pending-bills stock date" in error for error in old.errors)
+            assert snapshot() == accepted
+            stale = execute("older-repeatable-read", session=repeatable)
+            assert len(stale.errors) == 2
+            assert all("requires READ COMMITTED" in error for error in stale.errors)
+            assert stale.items_created == stale.items_updated == 0
+    assert snapshot() == accepted
+    with _routes(monkeypatch, pg_engine) as api:
+        result = api.get("/api/v1/pending-bills").json()["summary"]
+    assert result["national_total"] == 475_500_000_000
+    assert result["coverage"]["national_components"] == 2
+    assert result["national_as_at"] == result["county_as_at"] == "2026-06-30"
+
+
+@pytest.mark.parametrize("dated", [True, False])
+def test_exact_native_replay_handles_dated_and_undated_legacy_national_lists(
+    native_payables, pg_engine, monkeypatch, dated,
+):
+    _, execute, _ = native_payables
+    assert execute("await-legacy-shape").errors == []
+    with Session(pg_engine) as db:
+        legacy = db.scalars(select(Loan).where(Loan.provenance["category"].astext.in_(("mda", "state_corporation")))).all()
+        ids = {row.id for row in legacy}
+        for row in legacy:
+            entry = dict(row.provenance)
+            if not dated:
+                entry.pop("as_at")
+            row.provenance = [entry]
+        db.commit()
+    import main
+
+    with _routes(monkeypatch, pg_engine) as api:
+        initial = api.get("/api/v1/pending-bills").json()["summary"]
+        assert initial["coverage"]["national_components"] == 2
+        assert initial["national_total"] == (475_500_000_000 if dated else None)
+        repeat = execute("legacy-exact-replay")
+        assert repeat.errors == []
+        assert repeat.items_created == (0 if dated else 2)
+        main.clear_all_caches()
+        result = api.get("/api/v1/pending-bills").json()["summary"]
+        assert result["coverage"]["national_components"] == 2
+        assert result["national_total"] == 475_500_000_000
+    with Session(pg_engine) as db:
+        for row in db.scalars(select(Loan).where(Loan.id.in_(ids))):
+            if dated:
+                assert row.provenance["as_at"] == "2026-06-30"
+            else:
+                assert row.provenance[0]["publication"] is None
+                assert row.provenance[0]["source_evidence"][0]["receipt"]["digest"] == BROP_2026_DIGEST
