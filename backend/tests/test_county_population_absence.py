@@ -442,13 +442,13 @@ class TestComprehensivePerCapitaAbsence:
         assert debt["total_debt"] == 250_000_000, "the debt is known"
         assert debt["per_capita_debt"] is None
 
-    def test_counted_county_still_gets_both_per_capita_figures(
+    def test_count_without_census_evidence_is_not_used_as_denominator(
         self, client, comprehensive_counties
     ):
         response = client.get("/api/v1/counties/001/comprehensive")
         assert response.status_code == 200, response.text
 
         body = response.json()
-        assert body["budget"]["per_capita_budget"] == round(
-            8_000_000 / NAIROBI_CENSUS_2019, 2
-        )
+        assert body["demographics"]["population"] == NAIROBI_CENSUS_2019
+        assert body["demographics"]["population_source"] is None
+        assert body["budget"]["per_capita_budget"] is None

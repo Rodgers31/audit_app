@@ -14,6 +14,7 @@ import { ABSENT, fmtKES, fmtLabel, fmtPop, pct } from '../shared';
 import OverviewHighlights, { type OverviewDestination } from './OverviewHighlights';
 import { COUNTY_OVERVIEW_MESSAGES } from '@/lib/i18n/messages/countyDetail';
 import KPI from './KPI';
+import { countyCensusEvidence } from '@/lib/populationEvidence';
 import { countyRevenueNotes } from '@/lib/counties/revenueNotes';
 
 /* ═══════════ Officials Card — Who Runs This County ═══════════ */
@@ -122,6 +123,7 @@ export default function OverviewTab({ data, onOpenTab }: {
 function AdditionalCountyDetails({ data }: { data: CountyComprehensive }) {
   const { t } = useLang();
   const { demographics, economic_profile, debt, missing_funds, revenue } = data;
+  const census = countyCensusEvidence(demographics.population_source, demographics.population_year);
 
   return (
     <div className='space-y-3 pb-3'>
@@ -155,9 +157,11 @@ function AdditionalCountyDetails({ data }: { data: CountyComprehensive }) {
             label={t('county.profile.population')}
             value={fmtPop(demographics.population)}
             sub={
-              demographics.population_year
-                ? `${t('county.overview.kpi.census')} ${demographics.population_year}`
-                : undefined
+              census
+                ? <a className='underline underline-offset-4' href={census.url}>
+                    {t('county.overview.kpi.census')} {census.year} · KNBS
+                  </a>
+                : demographics.population_year ?? undefined
             }
             accent='text-blue-700'
           />

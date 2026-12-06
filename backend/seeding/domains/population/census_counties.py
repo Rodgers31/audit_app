@@ -32,10 +32,13 @@ import logging
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import List, Optional
 
-from models import DocumentType, Entity, EntityType, Extraction, PopulationData
+from models import Country, DocumentType, Entity, EntityType, Extraction, PopulationData
 from services.county_identity import official_county_code
+from services.population import CENSUS_POPULATION_BASIS as CENSUS_BASIS, CENSUS_POPULATION_SHA256 as CENSUS_VOLUME_I_SHA256
+from services.receipt_store import configured_receipt_store
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -66,6 +69,7 @@ CENSUS_TITLE = (
     "Population by County and Sub-County"
 )
 PUBLISHER = "Kenya National Bureau of Statistics"
+CENSUS_PDF_PAGE = 17
 
 #: A census is decennial. Re-downloading a document that cannot change for
 #: years is bandwidth spent to learn nothing, so the cache holds it for a
@@ -111,6 +115,16 @@ def load_census_population(
     on derived figures and the rest on the fixture, with nothing saying which
     is which.
     """
+    # fetch_document updates the source record even when the bytes are later
+    # refused. Roll those updates back with any incomplete census batch.
+    with session.begin_nested() as batch:
+        stats = _load_census_population(session, client, settings, country_id, dry_run)
+        if stats.quarantine_reason or dry_run:
+            batch.rollback()
+    return stats
+
+
+def _load_census_population(session, client, settings, country_id, dry_run):
     stats = CensusLoadStats()
 
     doc = fetch_document(
@@ -128,44 +142,40 @@ def load_census_population(
         stats.quarantine_reason = "census_pdf_not_downloaded"
         stats.errors.append(f"{CENSUS_VOLUME_I_URL} produced no local file")
         return stats
+    if doc.publisher != PUBLISHER or doc.country_id != country_id or doc.url != CENSUS_VOLUME_I_URL:
+        stats.quarantine_reason = "census_source_identity_conflict"
+        stats.errors.append("The census source does not match the reviewed KNBS registration")
+        return stats
+
+    raw_pdf = Path(doc.file_path).read_bytes()
+    source_hash = hashlib.sha256(raw_pdf).hexdigest()
+    if source_hash != CENSUS_VOLUME_I_SHA256:
+        stats.quarantine_reason = "census_edition_unreviewed"
+        stats.errors.append("KNBS census bytes differ from the reviewed edition")
+        return stats
 
     try:
-        result = read_census_counties(Path(doc.file_path))
+        # Bind the parser to the bytes just hashed even if the URL cache is
+        # replaced by a concurrent download.
+        with TemporaryDirectory(prefix="auditgava-census-edition-") as directory:
+            snapshot = Path(directory) / "volume-i.pdf"
+            snapshot.write_bytes(raw_pdf)
+            result = read_census_counties(snapshot)
     except CensusPopulationError as exc:
         stats.quarantine_reason = exc.reason
         stats.errors.append(str(exc))
         logger.warning("census population quarantined: %s", exc)
         return stats
 
-    # One extraction row per run of the table, so every population row can
-    # point at the parse it came from and the checks that parse passed.
-    extraction = Extraction(
-        source_document_id=doc.id,
-        page_number=result.page,
-        extractor=EXTRACTOR_ID,
-        extracted_json={
-            "table": "2.2 Distribution of Population by Sex and County",
-            "census_year": CENSUS_YEAR,
-            "national_total": result.national_total,
-            "checks": result.checks,
-            "counties": [
-                {
-                    "county": c.county,
-                    "male": c.male,
-                    "female": c.female,
-                    "intersex": c.intersex,
-                    "total": c.total,
-                }
-                for c in result.counties
-            ],
-        },
-        confidence=1.0,
-    )
-    session.add(extraction)
-    session.flush()
+    if result.page != CENSUS_PDF_PAGE or len(result.counties) != 47:
+        stats.quarantine_reason = "incomplete_census_table"
+        stats.errors.append("The reviewed census table requires all 47 county rows on PDF page 17")
+        return stats
 
     # Resolve by canonical county identity, never the historical slug format.
     # Bootstrap creates code-suffixed slugs; existing production uses -county.
+    # Use the same country lock as the national writer for same-domain runs.
+    session.scalar(select(Country.id).where(Country.id == country_id).with_for_update())
     entities = {}
     duplicates = set()
     for entity in session.execute(
@@ -193,6 +203,55 @@ def load_census_population(
         )
         return stats
 
+    # The download cache is keyed by URL and may be replaced by a future
+    # response. Keep the checked edition in the immutable receipt store.
+    try:
+        store = getattr(client, "receipt_store", None) or configured_receipt_store(settings)
+        put_and_read = getattr(store, "put_and_read", None)
+        if callable(put_and_read):
+            retained_key, retained_bytes = put_and_read(raw_pdf)
+        else:
+            retained_key = store.put(raw_pdf)
+            retained_bytes = store.read(retained_key)
+        if retained_key != source_hash or retained_bytes != raw_pdf:
+            raise ValueError("Census receipt readback differs")
+    except Exception as exc:
+        stats.quarantine_reason = "census_retention_unconfirmed"
+        stats.errors.append(f"Could not confirm the immutable census receipt ({type(exc).__name__})")
+        return stats
+
+    extracted = {
+        "table": "2.2 Distribution of Population by Sex and County",
+        "census_year": CENSUS_YEAR,
+        "national_total": result.national_total,
+        "checks": result.checks,
+        "counties": [
+            {"county": c.county, "male": c.male, "female": c.female,
+             "intersex": c.intersex, "total": c.total}
+            for c in result.counties
+        ],
+        "sha256": source_hash,
+        "population_basis": CENSUS_BASIS,
+        "retained_sha256": retained_key,
+        "census_edition": "2019-11",
+    }
+    extraction = session.scalar(select(Extraction).where(
+        Extraction.source_document_id == doc.id, Extraction.page_number == result.page,
+        Extraction.extractor == EXTRACTOR_ID,
+        Extraction.extracted_json["sha256"].as_string() == source_hash,
+    ).order_by(Extraction.id.desc()))
+    if extraction is not None and extraction.extracted_json != extracted:
+        stats.quarantine_reason = "conflicting_census_extraction"
+        stats.errors.append("Existing extraction differs from the same reviewed census bytes")
+        return stats
+    if extraction is None:
+        extraction = Extraction(
+            source_document_id=doc.id, page_number=result.page, extractor=EXTRACTOR_ID,
+            extracted_json=extracted, confidence=1.0,
+        )
+        session.add(extraction)
+        session.flush()
+
     existing = {
         (row.entity_id, row.year): row
         for row in session.execute(
@@ -205,7 +264,6 @@ def load_census_population(
         .all()
     }
 
-    source_hash = hashlib.sha256(Path(doc.file_path).read_bytes()).hexdigest()
     for county in result.counties:
         stats.processed += 1
         entity = entities[official_county_code(county.county)]
@@ -232,6 +290,7 @@ def load_census_population(
                 "intersex_population": county.intersex,
                 "table": "2.2",
                 "source_url": CENSUS_VOLUME_I_URL,
+                "population_basis": CENSUS_BASIS,
             },
         }
         if row is None:
