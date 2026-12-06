@@ -48,23 +48,25 @@ def test_postgres_readonly_preamble_preserves_stricter_limits_and_rollback(url):
         engine.dispose()
 
 
-def test_first_streaming_query_installs_transaction_limits(url, monkeypatch):
+def test_first_streaming_query_installs_transaction_limits(monkeypatch):
     import request_database as policy
+    from tests.acceptance_owned_pg import owned_schema
 
     monkeypatch.setattr(policy, 'STATEMENT_MS', 1000)
     monkeypatch.setattr(policy, 'LOCK_MS', 200)
-    engine = policy.create_request_engine(url, {})
-    try:
-        with engine.begin() as connection:
-            connection.exec_driver_sql('SET TRANSACTION READ ONLY')
-            with connection.execution_options(yield_per=10).exec_driver_sql(
-                "SELECT n, current_setting('statement_timeout'), "
-                "current_setting('lock_timeout') FROM generate_series(1, 25) AS g(n) ORDER BY n"
-            ) as result:
-                assert result.cursor.name  # psycopg2 server-side cursor
-                assert result.all() == [(n, '1s', '200ms') for n in range(1, 26)]
-    finally:
-        engine.dispose()
+    with owned_schema() as (_, url):
+        engine = policy.create_request_engine(url, {})
+        try:
+            with engine.begin() as connection:
+                connection.exec_driver_sql('SET TRANSACTION READ ONLY')
+                with connection.execution_options(yield_per=10).exec_driver_sql(
+                    "SELECT n, current_setting('statement_timeout'), "
+                    "current_setting('lock_timeout') FROM generate_series(1, 25) AS g(n) ORDER BY n"
+                ) as result:
+                    assert result.cursor.name  # psycopg2 server-side cursor
+                    assert result.all() == [(n, '1s', '200ms') for n in range(1, 26)]
+        finally:
+            engine.dispose()
 
 
 def test_private_postgres_pool_refuses_checkout_without_overflow(url,monkeypatch):
