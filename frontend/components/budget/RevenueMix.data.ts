@@ -1,6 +1,13 @@
 import { lastMatchingIndex } from '@/lib/lastMatchingIndex';
 import { evidenceUrl, type Qualifications } from '@/lib/evidence/qualification';
 
+export interface AnnualCell {
+  url: string;
+  sha256: string;
+  locator: { page?: number; cell: string; publication_date?: string };
+  amount_billion_kes: string;
+}
+
 export interface RevSource {
   qualifications?: Qualifications;
   observation_id?: number | null;
@@ -13,6 +20,12 @@ export interface RevSource {
   absent_reason?: string | null;
   source_absent_reason?: string | null;
   measure?: string | null;
+  annual_publication?: {
+    status: 'matched' | 'disputed' | 'unavailable' | 'edition_incomplete' | 'unproven_revision';
+    dashboard?: AnnualCell;
+    press?: AnnualCell;
+    report?: AnnualCell;
+  } | null;
   source?: {
     url?: string;
     data_url?: string;
@@ -59,15 +72,20 @@ export function revenueRanking(revenueBySource: RevFy[]) {
   const releases = revenueBySource.map(release => ({ ...release, start: fiscalStart(release.fiscal_year) }))
     .sort((left, right) => (left.start ?? -Infinity) - (right.start ?? -Infinity));
   const latestIndex = lastMatchingIndex(releases, release =>
-    release.sources.some(row => hasAmount(row) && row.basis !== 'projected'));
-  if (latestIndex < 0) return null;
-  const latest = releases[latestIndex];
+    release.sources.some(row => !isTotal(row) && hasAmount(row) && row.basis !== 'projected'));
+  const totalIndex = latestIndex < 0 ? lastMatchingIndex(releases, release =>
+    release.sources.some(row => isTotal(row) && hasAmount(row) && row.basis !== 'projected')) : -1;
+  const acceptedIndex = Math.max(latestIndex, totalIndex);
+  const unavailable = lastMatchingIndex(releases, release => release.sources.some(row => row.annual_publication != null));
+  if (acceptedIndex < 0 && unavailable < 0) return null;
+  const latest = releases[acceptedIndex < 0 ? unavailable : acceptedIndex];
+  const pending = unavailable > acceptedIndex && acceptedIndex >= 0 ? releases[unavailable].fiscal_year : null;
   const previous = releases.find(release => latest.start != null && release.start === latest.start - 1);
   const ranked = latest.sources.filter(hasAmount)
     .filter(row => !isTotal(row) && row.basis !== 'projected')
     .sort((left, right) => right.amount - left.amount)
     .map(row => ({ ...row, growth: growthFor(row, previous) }));
-  return { latest, ranked, releases };
+  return { latest, ranked, releases, pending };
 }
 
 export function sourceLocator(source: RevSource['source']) {

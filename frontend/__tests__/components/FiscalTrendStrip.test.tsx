@@ -92,3 +92,28 @@ it('offers an exact sourced trend observation only for a physical PDF page', () 
   rerender(<FiscalTrendStrip history={[first, withPage('Printed p.63')]} />);
   expect(share()).toBeNull();
 });
+
+it('keeps qualifying paid zero distinct from a missing observation and a later approved estimate', () => {
+  const rows: FiscalHistoryRow[] = [
+    { fiscal_year: 'FY2023/24', debt_service_cost: 150, absent_reasons: { debt_service_cost: 'measure_source_unconfirmed' } },
+    ...([['FY 2025/26', 0, 'Actual'], ['FY 2026/27', 125, 'Approved']] as const).map(([year, amount, vintage]) => ({
+      fiscal_year: year,
+      debt_service_cost: amount,
+      measure_qualifications: {
+        debt_service_cost: {
+          fiscal_year: year, value_kes: amount * 1e9, vintage, basis: 'total_debt_service_interest_and_principal',
+          precision_kes: 1e6, source: {
+            title: 'Synthetic Treasury report', url: 'https://treasury.go.ke/synthetic-test.pdf',
+            page: 'Table 4, PDF p.34', sha256: 'a'.repeat(64), column: vintage,
+            column_identification: 'Domestic principal excludes Treasury bill redemptions.',
+          },
+        },
+      },
+    })),
+  ];
+  const observations = historyPeriods(rows).map(period => observeHistory(period, 'debt_service_cost'));
+  expect(observations.map(({ value, code }) => [value, code])).toEqual([
+    [null, 'withheld'], [0, 'actual'], [125, 'approved'],
+  ]);
+  expect(historyChange(observations)).toBeNull();
+});

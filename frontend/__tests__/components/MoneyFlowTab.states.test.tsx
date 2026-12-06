@@ -108,7 +108,7 @@ it('distinguishes a failed read from absence and bounds retry while recovering f
   await act(async () => pending.resolve(flow));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Allocated KES 10.00B' })).toBeVisible());
   await waitFor(() => expect(screen.getByText('Spent KES 6.00B (60%)')).toBeVisible());
-  expect(screen.getAllByText(/Reported procurement commitments KES/)[0]).toBeVisible();
+  expect(screen.getByText('Procurement commitments withheld')).toBeVisible();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
