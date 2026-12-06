@@ -724,6 +724,8 @@ def _repeated_cbk_stock_observation(row, identity, value, active, candidates, do
 
 def _current_cbk_stock_observation(row, identity, active, candidates, docs, receipts, origin):
     """Qualify the active month's cell while preserving earlier bulletin history."""
+    from seeding.domains.national_debt.domestic_admission import _period
+
     if active is None or row.principal != row.outstanding:
         return None
     # The native writer appends an observation when it changes the active
@@ -733,10 +735,24 @@ def _current_cbk_stock_observation(row, identity, active, candidates, docs, rece
     if not isinstance(head, dict) or not isinstance(head.get("source_evidence"), list):
         return None
     month = head.get("measurement_period")
-    recorded_months = [entry["measurement_period"] for entry in history
-                       if isinstance(entry, dict) and "measurement_period" in entry]
-    if not recorded_months or month != max(recorded_months):
+    try:
+        month_start = _period(month)
+    except ValueError:
         return None
+    for entry in history[:-1]:
+        if not isinstance(entry, dict) or "measurement_period" not in entry:
+            continue
+        try:
+            prior_start = _period(entry["measurement_period"])
+        except ValueError:
+            # A legacy placeholder cannot displace a verified current cell.
+            # Preserve refusal when the entry carries evidence or another date claim.
+            if (entry.get("source_evidence") not in (None, [])
+                    or any(key in entry for key in ("as_at", "as_of", "measurement_date"))):
+                return None
+        else:
+            if prior_start > month_start:
+                return None
     current = [candidate for candidate in candidates if candidate["identity"].get("period") == month]
     if not any(candidate in head["source_evidence"] and isinstance(candidate.get("receipt"), dict)
                and candidate["receipt"].get("source_document_id") == active.id for candidate in current):
@@ -881,8 +897,8 @@ def qualify_rows(db, table, rows, *, refresh_identity_map=False):
                 for e in entries[row.id]
                 if not isinstance(e, dict) or not isinstance(e.get("identity"), dict)
             ]
-            if (table == "loans" and measure == "outstanding"
-                    and identity.period == "conflicting_reporting_dates" and not malformed):
+            if (table == "loans" and measure == "outstanding" and not malformed
+                    and identity.period in ("conflicting_reporting_dates", "invalid_reporting_date")):
                 current = _current_cbk_stock_observation(
                     row, identity, doc, matching, docs, receipts, explicit_origin(row, doc),
                 )

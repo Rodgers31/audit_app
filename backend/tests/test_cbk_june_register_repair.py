@@ -283,7 +283,8 @@ def test_public_register_same_june_pdf_reacquisition(case, client, monkeypatch, 
 
 @pytest.mark.parametrize("variant", [
     "decrease", "inactive_receipt", "conflicting_current", "missing_current",
-    "older_entry_last", "older_active_source",
+    "older_entry_last", "older_active_source", "legacy_null", "legacy_list", "legacy_int",
+    "legacy_dict", "legacy_with_evidence", "legacy_date_claim", "legacy_as_head",
 ])
 def test_cbk_public_later_edition_uses_only_verified_current_cell(case, client, monkeypatch, variant):
     from copy import deepcopy
@@ -320,6 +321,18 @@ def test_cbk_public_later_edition_uses_only_verified_current_cell(case, client, 
             history.append(history[0])
         elif variant == "older_active_source":
             loan.source_document_id = history[0]["source_evidence"][0]["receipt"]["source_document_id"]
+        elif variant == "legacy_with_evidence":
+            malformed = deepcopy(history[0])
+            malformed["measurement_period"] = []
+            history.insert(-1, malformed)
+        elif variant == "legacy_as_head":
+            history.append({"measurement_period": None})
+        elif variant == "legacy_date_claim":
+            history.insert(-1, {"measurement_period": None, "as_of": "2027-01-31"})
+        elif variant.startswith("legacy_"):
+            value = {"legacy_null": None, "legacy_list": [], "legacy_int": 202606,
+                     "legacy_dict": {"year": 2026}}[variant]
+            history.insert(-1, {"measurement_period": value, "source_evidence": []})
         loan.provenance = history
 
     def owned_db():
@@ -338,7 +351,7 @@ def test_cbk_public_later_edition_uses_only_verified_current_cell(case, client, 
         assert response.status_code == 200
         loan = next(loan for loan in response.json()["loans"] if loan["id"] == 383)
         proof = loan["qualifications"]["outstanding"]
-        if variant in ("decrease", "inactive_receipt"):
+        if variant in ("decrease", "inactive_receipt", "legacy_null", "legacy_list", "legacy_int", "legacy_dict"):
             assert loan["reporting_date"] == "2026-07-31" and proof["status"] == "verified"
             assert proof["identity"]["period"] == "2026-07" and proof["locator"]["page"] == 57
             assert proof["source_document_id"] == latest_bill["source_document_id"]
@@ -346,6 +359,37 @@ def test_cbk_public_later_edition_uses_only_verified_current_cell(case, client, 
             assert loan["reporting_date"] is None and proof["status"] == "conflicting"
         assert loan["issue_date"] == loan["maturity_date"] == "" and loan["status"] is None
     assert _snapshot(engine) == before_read
+
+
+def test_cbk_instrument_sharing_stock_bulletin_keeps_issue_date(case, client, monkeypatch):
+    from database import get_db
+    from main import app, clear_all_caches
+
+    engine, store = case
+    approved = _preflight(engine, store)
+    with Session(engine) as db, db.begin():
+        command.repair(db, store, approved_plan=approved["plan_sha256"])
+        stock = db.get(Loan, 383)
+        instrument = Loan(id=990, lender=stock.lender, entity_id=stock.entity_id,
+                          source_document_id=stock.source_document_id, debt_category=stock.debt_category,
+                          currency="KES", principal=100, outstanding=100, issue_date=datetime(2026, 2, 10),
+                          maturity_date=datetime(2031, 2, 10), provenance=[{"measurement_period": "2026-06"}])
+        db.add(instrument)
+
+    def owned_db():
+        with Session(engine) as db:
+            yield db
+
+    monkeypatch.setitem(app.dependency_overrides, get_db, owned_db)
+    clear_all_caches()
+    for endpoint in ("/api/v1/debt/loans", "/api/v1/debt/top-loans?limit=100"):
+        response = client.get(endpoint)
+        assert response.status_code == 200
+        by_id = {loan["id"]: loan for loan in response.json()["loans"]}
+        assert by_id[383]["reporting_date"] == "2026-06-30"
+        assert by_id[990]["issue_date"] == "2026-02-10"
+        assert by_id[990]["maturity_date"] == "2031-02-10"
+        assert "reporting_date" not in by_id[990]
 
 
 def test_stale_preflight_and_missing_retained_bytes_preserve_register(case, tmp_path):

@@ -1,6 +1,7 @@
 """Public reporting dates for CBK domestic stock observations."""
 
 from calendar import monthrange
+from datetime import date
 
 
 def _cbk_stock_source(publisher, url):
@@ -24,23 +25,20 @@ def cbk_aggregate_loan_ids(db, loans):
         if loan.lender in _COLUMNS and loan.currency == "KES"
         and getattr(loan.debt_category, "value", None) == _COLUMNS[loan.lender][1]
     ]
-    bindings = [
-        (loan, evidence, ref["extraction_id"])
-        for loan, evidence, ref in _observations(candidates, head_only=False)
-        if ref.get("source_document_id") == loan.source_document_id
-    ]
+    bindings = list(_observations(candidates, head_only=False))
     parser_version = Extraction.extracted_json["response_receipt"]["parser_version"].as_string()
     sources = {row.extraction_id: row for row in db.execute(
         select(Extraction.id.label("extraction_id"),
                SourceDocument.id, SourceDocument.publisher, SourceDocument.url)
         .join(SourceDocument, Extraction.source_document_id == SourceDocument.id)
-        .where(Extraction.id.in_({key for _, _, key in bindings}),
+        .where(Extraction.id.in_({ref["extraction_id"] for _, _, ref in bindings}),
                Extraction.extractor == "pdf-receipt-v1", parser_version == _PARSER)
     )} if bindings else {}
     recognized = set()
-    for loan, evidence, key in bindings:
-        source = sources.get(key)
-        if (source is None or source.id != loan.source_document_id
+    historic_stock = set()
+    for loan, evidence, ref in bindings:
+        source = sources.get(ref["extraction_id"])
+        if (source is None or type(ref.get("source_document_id")) is not int or source.id != ref["source_document_id"]
                 or not _cbk_stock_source(source.publisher, source.url)):
             continue
         identity = evidence.get("identity")
@@ -52,22 +50,28 @@ def cbk_aggregate_loan_ids(db, loans):
                 and identity.get("dimensions") == {
                     "lender": loan.lender, "debt_category": _COLUMNS[loan.lender][1],
                 }):
-            recognized.add(loan.id)
+            if source.id == loan.source_document_id:
+                recognized.add(loan.id)
+            elif cbk_register_month_end(loan, identity.get("period"), publisher=source.publisher,
+                                        source_url=source.url, locator=evidence.get("locator")) is not None:
+                historic_stock.add(loan.id)
     # A missing active-cell pointer cannot verify an amount or date. An
-    # active bulletin that the stock parser processed still identifies the
-    # aggregate, so its internal fiscal-year key must remain hidden.
+    # earlier stock cell on this row and its fiscal-year key still identify
+    # an aggregate. Sharing an active bulletin alone does not.
     unbound = []
     for loan in candidates:
-        if loan.id in recognized or not isinstance(loan.provenance, list) or not loan.provenance:
+        if loan.id in recognized or loan.id not in historic_stock or loan.maturity_date is not None:
             continue
         head = loan.provenance[-1]
         if not isinstance(head, dict):
             continue
         try:
-            _period(head.get("measurement_period"))
+            month = _period(head.get("measurement_period"))
+            fiscal_start = date(month.year if month.month >= 7 else month.year - 1, 7, 1)
         except ValueError:
             continue
-        unbound.append(loan)
+        if loan.issue_date is not None and loan.issue_date.date() == fiscal_start:
+            unbound.append(loan)
     if unbound:
         stock_receipt = select(Extraction.id).where(
             Extraction.source_document_id == SourceDocument.id,
