@@ -176,6 +176,9 @@ export default function FiscalTrendStrip({ history }: { history: FiscalHistoryRo
                           {proof.source.title ?? t('budget.history.source_document')} · {proof.source.page}
                         </span>
                       </a>}
+                      {proof?.source.column_identification && (
+                        <span className='block text-xs text-neutral-muted'>{proof.source.column_identification}</span>
+                      )}
                       {sourceTitle && <span className='block text-xs text-neutral-muted'>{sourceTitle}</span>}
                     </td>
                   </tr>

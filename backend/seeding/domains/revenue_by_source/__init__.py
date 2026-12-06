@@ -15,6 +15,7 @@ from ...http_client import create_http_client
 from ...registries import register_domain
 from ...types import DomainRunContext, DomainRunResult
 from . import fetcher, parser, writer
+from .historical_annual import PRESS_URL
 
 logger = logging.getLogger("seeding.revenue_by_source")
 
@@ -61,6 +62,9 @@ def run(
         errors=errors,
         metadata={
             "skipped": stats.skipped,
-            "source_url": settings.revenue_by_source_dataset_url,
+            "source_url": (PRESS_URL if settings.kra_revenue_url == PRESS_URL
+                           else settings.revenue_by_source_dataset_url),
+            **({"withheld_replacements": stats.withheld_replacements}
+               if stats.withheld_replacements else {}),
         },
     )
