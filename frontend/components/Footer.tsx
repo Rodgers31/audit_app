@@ -13,6 +13,7 @@ const FOOTER_LINKS = [
   ['shell.about', '/about'],
   ['shell.footer_privacy', '/privacy'],
   ['shell.footer_terms', '/terms'],
+  ['shell.footer_content_licence', '/terms#intellectual-property'],
   ['shell.accessibility', '/accessibility'],
   ['shell.newsletter', '/#newsletter'],
 ] as const;
@@ -71,9 +72,6 @@ export default function Footer() {
         </section>
         <div className='mt-3 grid gap-1 border-t border-neutral-border pt-2 text-sm sm:grid-cols-2 min-[701px]:mt-6 min-[701px]:gap-2 min-[701px]:pt-3'>
           <p>{noticeStart}<Link href='/terms' className='underline underline-offset-4'>{t('shell.terms')}</Link>{noticeEnd}</p>
-          <Link href='/terms#intellectual-property' className='inline-flex min-h-11 items-center underline underline-offset-4'>
-            {t('shell.footer_content_licence')}
-          </Link>
           <p className='text-xs text-gov-cream/75'>© {new Date().getUTCFullYear()} · {t('shell.footer_independent')}</p>
         </div>
       </div>
