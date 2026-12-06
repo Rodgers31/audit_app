@@ -9,8 +9,9 @@
       "paragraphs": [
         "The objects of the devolution of government are— (a) to promote democratic and accountable exercise of power; (b) to foster national unity by recognising diversity; (c) to give powers of self-governance to the people and enhance the participation of the people in the exercise of the powers of the State and in making decisions affecting them; (d) to recognise the right of communities to manage their own affairs and to further their development; (e) to protect and promote the interests and rights of minorities and marginalised communities; (f) to promote social and economic development and the provision of proximate, easily accessible services throughout Kenya; (g) to ensure equitable sharing of national and local resources throughout Kenya; (h) to facilitate the decentralisation of State organs, their functions and services, from the capital of Kenya; and (i) to enhance checks and balances and the separation of powers."
       ],
-      "summary": "Devolution is not decoration. Its objects are real: accountability, participation, equitable resource sharing, and services close to every Kenyan.",
-      "explanation": "Every county dashboard on AuditGava is a direct response to Article 174 — devolution without transparency is just decentralised opacity.",
+      "summary": "Devolution aims to give people more say in government and help communities manage their own affairs. It should make services easier to reach, share resources fairly, protect minorities and marginalised communities, and foster national unity while recognising diversity. It also aims to spread State functions beyond the capital and create stronger checks on public power.",
+      "summarySourcePage": 106,
+      "explanation": "Use these aims to ask whether services are accessible and residents can take part in local decisions.",
       "tags": [
         "devolution",
         "objects"
@@ -35,7 +36,8 @@
         "(1) There shall be a county government for each county, consisting of a county assembly and a county executive.",
         "(2) Every county government shall decentralise its functions and the provision of its services to the extent that it is efficient and practicable to do so."
       ],
-      "summary": "Every county has two arms: an assembly (lawmakers) and an executive (doers). They in turn must decentralise further to the sub-counties and wards.",
+      "summary": "Every county has a county assembly and a county executive. A county must decentralise its work and services as far as it can do so efficiently and practically.",
+      "summarySourcePage": 107,
       "tags": [
         "county",
         "structure"
@@ -50,8 +52,8 @@
         "(3) The filling of special seats under clause (1)(b) shall be determined after declaration of elected members from each ward.",
         "(4) A county assembly is elected for a term of five years."
       ],
-      "summary": "A county assembly is elected every five years. Each ward elects one member; special seats top up gender, youth and disability representation.",
-      "explanation": "Five-year terms mean voters review their MCAs regularly — but also that an assembly that lets the governor overspend is not accountable again until the next election cycle.",
+      "summary": "Each ward elects one county assembly member at the general election, and the assembly is elected for five years. Special seats are filled so no more than two-thirds of the assembly are of the same gender, and Parliament sets seats for marginalised groups, including young people and people with disabilities. Parties nominate these members in proportion to the ward seats they won in the county, under Article 90. The Speaker is a member by virtue of the office.",
+      "summarySourcePage": 107,
       "tags": [
         "assembly",
         "elections",
@@ -80,6 +82,8 @@
         "(6) Members of a county executive committee are accountable to the county governor for the performance of their functions and exercise of their powers.",
         "(7) If a vacancy arises in the office of the county governor, the members of the county executive committee appointed under clause (2)(b) cease to hold office."
       ],
+      "summary": "The county executive committee exercises the county's executive power. It includes the governor, deputy governor and members whom the governor appoints from outside the assembly with assembly approval. Appointed members are capped at one-third of the assembly's membership if it has fewer than 30 members, or ten if it has 30 or more. The deputy acts when the governor is absent. Committee members answer to the governor, and appointed members leave their positions if the governor's office becomes vacant.",
+      "summarySourcePage": 108,
       "tags": [
         "executive",
         "governor"
@@ -98,8 +102,8 @@
         "(7) A person shall not hold office— (a) as a county governor for more than two terms; or (b) as a deputy county governor for more than two terms.",
         "(8) For the purposes of clause (7), a person who has assumed the office of county governor shall be deemed to have served a full term, subject only to Article 182 (3)(b)."
       ],
-      "summary": "Governors and their deputies are elected every five years. No one may serve as governor — or deputy governor — for more than two terms.",
-      "explanation": "Clause (7) is Kenya's county-level term limit. It caps each governor at ten years of executive power, forcing a renewal of leadership every two cycles regardless of how popular or entrenched an incumbent becomes.",
+      "summary": "Registered voters choose the governor at the general election. A governor must qualify to stand for the county assembly. A sole nominee is declared elected, and if several stand, the candidate with the most votes wins. A governor's qualified running mate becomes deputy governor without a separate vote. Each office has a two-term limit. For the governor, a period in office counts as a full term subject to the succession rule in Article 182(3)(b).",
+      "summarySourcePage": 108,
       "tags": [
         "governor",
         "elections",
@@ -153,8 +157,8 @@
         "(3) A county assembly, while respecting the principle of the separation of powers, may exercise oversight over the county executive committee and any other county executive organs.",
         "(4) A county assembly may receive and approve plans and policies for— (a) the management and exploitation of the county’s resources; and (b) the development and management of its infrastructure and institutions."
       ],
-      "summary": "The county assembly makes county laws and, crucially, watches the county executive.",
-      "explanation": "If a county MCA does not read the audit report, they cannot oversight what they do not see. Article 185 is why county assembly performance matters as much as the governor's.",
+      "summary": "The county assembly can make laws needed for the county's duties and powers under the Fourth Schedule. It can oversee the county executive while respecting the separation of powers, and can approve plans and policies on county resources, infrastructure and institutions.",
+      "summarySourcePage": 111,
       "tags": [
         "assembly",
         "oversight"
@@ -169,6 +173,8 @@
         "(3) A function or power not assigned by this Constitution or national legislation to a county is a function or power of the national government.",
         "(4) For greater certainty, Parliament may legislate for the Republic on any matter."
       ],
+      "summary": "The Fourth Schedule sets out the powers and duties of the national and county governments, subject to the rest of the Constitution. When a power or duty is given to both levels, both can exercise it. Powers and duties that neither the Constitution nor national law assigns to counties belong to the national government. Parliament can make laws for the Republic on any matter.",
+      "summarySourcePage": 112,
       "tags": [
         "functions",
         "powers",
@@ -182,6 +188,8 @@
         "(1) A function or power of government at one level may be transferred to a government at the other level by agreement between the governments if— (a) the function or power would be more effectively performed or exercised by the receiving government; and (b) the transfer of the function or power is not prohibited by the legislation under which it is to be performed or exercised.",
         "(2) If a function or power is transferred from a government at one level to a government at the other level— (a) arrangements shall be put in place to ensure that the resources necessary for the performance of the function or exercise of the power are transferred; and (b) constitutional responsibility for the performance of the function or exercise of the power shall remain with the government to which it is assigned by the Fourth Schedule."
       ],
+      "summary": "Governments at the two levels can agree to transfer a duty or power if the receiving government can carry it out more effectively and the law governing it does not prohibit the transfer. They must arrange to transfer the resources needed. The government originally assigned the duty or power in the Fourth Schedule remains constitutionally responsible for it.",
+      "summarySourcePage": 112,
       "tags": [
         "transfer",
         "functions"
@@ -204,6 +212,8 @@
         "(3) In any dispute between governments, the governments shall make every reasonable effort to settle the dispute, including by means of procedures provided under national legislation.",
         "(4) National legislation shall provide procedures for settling inter-governmental disputes by alternative dispute resolution mechanisms, including negotiation, mediation and arbitration."
       ],
+      "summary": "National and county governments must respect each other's constitutional roles, assist and consult one another, implement each other’s laws where appropriate, and share information and coordinate their work. The two levels, and county governments among themselves, must cooperate and may form joint committees or bodies. Governments must make every reasonable effort to settle disputes. National law must provide ways to do this, including negotiation, mediation and arbitration.",
+      "summarySourcePage": 113,
       "tags": [
         "cooperation",
         "intergovernmental"
@@ -252,7 +262,8 @@
         "(2) A person is disqualified from being elected a member of a county assembly if the person— (a) is a State officer or other public officer, other than a member of the county assembly; (b) has, at any time within the five years immediately before the date of election, held office as a member of the Independent Electoral and Boundaries Commission; (c) has not been a citizen of Kenya for at least the ten years immediately preceding the date of election; (d) is of unsound mind; (e) is an undischarged bankrupt; (f) is serving a sentence of imprisonment of at least six months; or (g) has been found, in accordance with any law, to have misused or abused a State office or public office or to have contravened Chapter Six.",
         "(3) A person is not disqualified under clause (2) unless all possibility of appeal or review of the relevant sentence or decision has been exhausted."
       ],
-      "summary": "Candidates for county assembly must be citizens of at least ten years' standing, of sound mind, not bankrupt, and — crucially — must not have breached Chapter 6.",
+      "summary": "A county assembly candidate must be a registered voter and meet the educational, moral and ethical rules set by the Constitution or law. A party must nominate them, or they must stand independently with support from at least 500 registered voters in their ward. The article lists grounds for disqualification, including certain public offices, recent service on the electoral commission, less than ten years of Kenyan citizenship before the election, and specified legal findings. Disqualification depends on exhausting any available appeal or review of the relevant sentence or decision.",
+      "summarySourcePage": 117,
       "tags": [
         "assembly",
         "qualifications",
@@ -282,7 +293,9 @@
         "(1) A county assembly shall— (a) conduct its business in an open manner, and hold its sittings and those of its committees, in public; and (b) facilitate public participation and involvement in the legislative and other business of the assembly and its committees.",
         "(2) A county assembly may not exclude the public, or any media, from any sitting unless in exceptional circumstances the speaker has determined that there are justifiable reasons for doing so.",
         "(3) Parliament shall enact legislation providing for the powers, privileges and immunities of county assemblies, their committees and members."
-      ]
+      ],
+      "summary": "County assemblies and their committees must normally meet in public and involve the public in lawmaking and other business. They can exclude the public or media only in exceptional circumstances if the Speaker finds justifiable reasons. Parliament must legislate on the powers, privileges and immunities of assemblies, their committees and members.",
+      "summarySourcePage": 119
     },
     {
       "number": 197,
