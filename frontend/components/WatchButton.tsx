@@ -5,7 +5,7 @@ import { useAuth } from '@/lib/auth/AuthProvider';
 import { useWatchlist } from '@/lib/auth/WatchlistProvider';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Bookmark, BookmarkCheck, Loader2 } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 
 interface WatchButtonProps {
   itemType: WatchlistItem['item_type'];
@@ -14,6 +14,8 @@ interface WatchButtonProps {
   /** Render as compact icon-only (for cards) vs full button */
   compact?: boolean;
   className?: string;
+  /** Additional controls in full mode for a signed-in watcher. */
+  followingDetails?: ReactNode;
 }
 
 /**
@@ -31,6 +33,7 @@ export default function WatchButton({
   label,
   compact = false,
   className = '',
+  followingDetails,
 }: WatchButtonProps) {
   const { isAuthenticated } = useAuth();
   const reduceMotion = useReducedMotion();
@@ -81,7 +84,7 @@ export default function WatchButton({
     );
   }
 
-  return (
+  const button = (
     <motion.button
       onClick={handleToggle}
       disabled={loading}
@@ -119,4 +122,5 @@ export default function WatchButton({
       {watching ? 'Watching' : 'Watch'}
     </motion.button>
   );
+  return <>{button}{isAuthenticated && watching && followingDetails}</>;
 }
