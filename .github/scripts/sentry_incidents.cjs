@@ -1,5 +1,6 @@
 const { existsSync } = require('node:fs');
 const { join } = require('node:path');
+const { phaseNames } = require('./nightly_phase_alerts.cjs');
 
 const repository = 'Rodgers31/audit_app';
 const sentryApi = 'https://sentry.io/api/0/organizations/audit-gava';
@@ -46,8 +47,12 @@ function ticketFor(issue, event) {
   const sample = /^[0-9a-f]{32}$/.test(event.eventID) ? event.eventID : null;
   const permalink = `https://audit-gava.sentry.io/issues/${issue.id}/`;
   const exception = event.entries?.find(entry => entry.type === 'exception')?.data?.values?.at(-1);
-  const errorType = errorTypes.has(exception?.type) ? exception.type :
-    issue.project.slug === 'auditgava-ingestion' ? 'Scheduled job failure' : 'Application error';
+  const ingestion = issue.project.slug === 'auditgava-ingestion';
+  const stage = tags.get('job_stage');
+  const phase = ingestion && Object.hasOwn(phaseNames, stage) ? phaseNames[stage] : null;
+  const runId = tags.get('job_run');
+  const errorType = phase || (errorTypes.has(exception?.type) ? exception.type :
+    ingestion ? 'Scheduled job failure' : 'Application error');
   const probe = tags.get('auditgava_probe') === 'incident-routing';
   const frames = exception?.stacktrace?.frames ?? [];
   // Only link to existing public source paths. Never copy raw strings from Sentry.
@@ -66,6 +71,8 @@ function ticketFor(issue, event) {
   if (/^\d{1,12}$/.test(issue.count)) lines.push(`- Occurrences at filing \`${issue.count}\``);
   if (runtimes.has(runtime)) lines.push(`- Runtime \`${runtime}\``);
   if (publicRoutes.has(route)) lines.push(`- Route \`${route}\``);
+  if (phase) lines.push(`- Failed phase \`${phase}\``);
+  if (phase && /^[1-9][0-9]{0,17}$/.test(runId)) lines.push(`- [GitHub Actions run](https://github.com/${repository}/actions/runs/${runId})`);
   if (release) lines.push(`- Release [\`${release}\`](https://github.com/${repository}/commit/${release})`);
   if (frame) {
     const file = `frontend/${frame.filename.slice(2)}`;
