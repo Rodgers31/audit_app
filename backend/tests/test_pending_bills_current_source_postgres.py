@@ -39,6 +39,25 @@ BROP_PDF = (
     "2026%20Budget%20Review%20and%20Outlook%20Paper....pdf"
 )
 COB_DIGEST = "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+COB_REVIEWED_CATALOGUE_CAPTURES = {
+    (
+        "d594195c2cdfc01db3c6ab3fa77e0d9ef4a5722ea1fb07b3e1d369a664707817",
+        "1b3e19d9e38a05d5808962620cafd1c7a786610ac7f20a7a0f40770684eb2f73",
+    ),
+    # The retained September 26 download-link excerpt and the December 6 post.
+    (
+        "fd1b1aa168cc7459a8f32e58e4410713fda4bab3b0b4ee1434c8d298c5b75812",
+        "73dda41da739790a4c397c9719b7c8c72008497b15cb9190f1afa06483e01fe6",
+    ),
+}
+
+
+def _reviewed_cob_catalogue_pair(directory):
+    listing = (directory / "cob-listing.html").read_bytes()
+    post = (directory / "cob-fy26-wrapper.html").read_bytes()
+    digests = (sha256(listing).hexdigest(), sha256(post).hexdigest())
+    assert digests in COB_REVIEWED_CATALOGUE_CAPTURES, "Unreviewed CoB catalogue/post capture pair"
+    return {LISTING_URL: listing, COB_POST: post}
 
 
 def _receipt_body(directory, name, expected_digest):
@@ -113,16 +132,7 @@ def test_exact_2026_stock_keeps_nandi_absent_on_replay_and_source_failure(
         )
     directory = Path(fixture_directory)
     bodies = {
-        LISTING_URL: _receipt_body(
-            directory,
-            "cob-listing.html",
-            "d594195c2cdfc01db3c6ab3fa77e0d9ef4a5722ea1fb07b3e1d369a664707817",
-        ),
-        COB_POST: _receipt_body(
-            directory,
-            "cob-fy26-wrapper.html",
-            "1b3e19d9e38a05d5808962620cafd1c7a786610ac7f20a7a0f40770684eb2f73",
-        ),
+        **_reviewed_cob_catalogue_pair(directory),
         COB_PDF: _receipt_body(directory, "16482.pdf", COB_DIGEST),
         BROP_LISTING: _receipt_body(
             directory,

@@ -61,6 +61,24 @@ any coverage or combined total could change.
 | `nandi-q2-2026.pdf` | `4a392367aab6fe629fba716c733ac2dde0942efc98d05145c98e6cb1a3d8e3b0` |
 | `nandi-q4-2025.pdf` | `c2f2546d2eade792f03def6eace61be5a047644b24bc5a1b15333470e3382435` |
 
+## Second reviewed catalogue capture
+
+The replay also accepts this exact pair of official captures. The previously
+enrolled pair above remains valid. The December 6 live catalogue request
+timed out, so this pair uses the retained September 26 download-link excerpt.
+
+| Artifact | Capture | SHA-256 |
+| --- | --- | --- |
+| `cob-listing.html` | [September 26 CoB catalogue excerpt](../../backend/tests/fixtures/cob_cbirr/listing_2026-09-26.html), with the publisher's download links in page order | `fd1b1aa168cc7459a8f32e58e4410713fda4bab3b0b4ee1434c8d298c5b75812` |
+| `cob-fy26-wrapper.html` | [December 6 CoB download post](https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/), HTTP 200 at 09:31 UTC | `73dda41da739790a4c397c9719b7c8c72008497b15cb9190f1afa06483e01fe6` |
+
+Ordinary discovery selects download item 16482 and confirms the FY2025/26
+annual scope. The post gives September 25, 2026 as the publication day and
+October 7 as the modification day. The exact PDF still reports 30 June 2026
+stock on physical pages 51–53. Each catalogue capture is admitted only with
+its reviewed post. Changed or mixed pairs require a separate review. The PDF
+and Treasury catalogue digest checks remain exact.
+
 ## Disposable database replay
 
 The [opt-in test](../../backend/tests/test_pending_bills_current_source_postgres.py)
