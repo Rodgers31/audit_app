@@ -78,7 +78,7 @@ def stock_entry(provenance, publication):
     """Find the declaration shared by current dicts and legacy national lists."""
     entries = provenance if isinstance(provenance, list) else [provenance]
     matches = [entry for entry in entries if isinstance(entry, dict) and entry.get("publication") == publication]
-    if len(matches) > 1:
+    if len(matches) > 1 or (matches and isinstance(provenance, list) and provenance[0] is not matches[0]):
         raise ValueError("Ambiguous stored pending-bills publication declaration")
     return matches[0] if matches else None
 

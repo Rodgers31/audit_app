@@ -303,7 +303,10 @@ def _write_pending_bills(
             if not dry_run:
                 existing.principal = record.total_pending
                 existing.outstanding = record.total_pending
-                existing.provenance = provenance
+                if require_native_stock and not writes_county and isinstance(existing.provenance, list):
+                    existing.provenance = [provenance, *existing.provenance[1:]]
+                else:
+                    existing.provenance = provenance
                 existing.updated_at = datetime.now(timezone.utc)
                 if source_doc:
                     existing.source_document_id = source_doc.id

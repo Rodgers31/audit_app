@@ -260,38 +260,73 @@ def test_native_stock_requires_read_committed_to_see_the_later_vintage(native_pa
     assert result["national_as_at"] == result["county_as_at"] == "2026-06-30"
 
 
-@pytest.mark.parametrize("dated", [True, False])
-def test_exact_native_replay_handles_dated_and_undated_legacy_national_lists(
-    native_payables, pg_engine, monkeypatch, dated,
+@pytest.mark.parametrize("layout", ["dated", "undated", "misordered", "duplicate"])
+def test_native_replay_preserves_independent_legacy_national_receipts(
+    native_payables, pg_engine, monkeypatch, layout,
 ):
-    _, execute, _ = native_payables
-    assert execute("await-legacy-shape").errors == []
-    with Session(pg_engine) as db:
-        legacy = db.scalars(select(Loan).where(Loan.provenance["category"].astext.in_(("mda", "state_corporation")))).all()
-        ids = {row.id for row in legacy}
-        for row in legacy:
-            entry = dict(row.provenance)
-            if not dated:
-                entry.pop("as_at")
-            row.provenance = [entry]
-        db.commit()
+    bodies, execute, snapshot = native_payables
+    # This control exercises the Treasury side of the normal job. The
+    # independent CoB writer is tested with its original PDFs above.
+    monkeypatch.setattr(pending_bills.fetcher, "fetch_county_payables_payload", lambda *args, **kwargs: None)
+    listing = bodies[BROP_LISTING]
+    bodies[BROP_LISTING] = _older_catalogues(bodies)[BROP_LISTING]
+    assert execute("published-2025").errors == []
+    bodies[BROP_LISTING] = listing
+    assert execute("published-2026").errors == []
     import main
 
+    historical = {}
+    with Session(pg_engine) as db:
+        rows = db.scalars(select(Loan)).all()
+        prior = {row.provenance["category"]: row.provenance for row in rows
+                 if row.provenance.get("as_at") == "2025-06-30"}
+        for row in rows:
+            if row.provenance.get("as_at") != "2026-06-30":
+                continue
+            entry = dict(row.provenance)
+            history = deepcopy(prior[entry["category"]])
+            assert history["publication"] is None
+            assert history["source_evidence"][0]["receipt"]["digest"] == BROP_2025_DIGEST
+            historical[row.id] = history
+            if layout == "undated":
+                entry.pop("as_at")
+            if layout == "misordered":
+                row.provenance = [history, entry]
+            elif layout == "duplicate":
+                row.provenance = [entry, {**history, "publication": entry["publication"]}, history]
+            else:
+                row.provenance = [entry, history]
+        db.commit()
+    legacy = snapshot()
+    main.clear_all_caches()
     with _routes(monkeypatch, pg_engine) as api:
         initial = api.get("/api/v1/pending-bills").json()["summary"]
         assert initial["coverage"]["national_components"] == 2
-        assert initial["national_total"] == (475_500_000_000 if dated else None)
-        repeat = execute("legacy-exact-replay")
-        assert repeat.errors == []
-        assert repeat.items_created == (0 if dated else 2)
+        assert initial["national_total"] == (475_500_000_000 if layout == "dated" else None)
+        assert initial["national_as_at"] == ("2026-06-30" if layout == "dated" else None)
+        replay = execute("exact-replay-on-legacy")
+        if layout in {"misordered", "duplicate"}:
+            assert len(replay.errors) == 1
+            assert "Ambiguous stored pending-bills publication declaration" in replay.errors[0]
+            assert replay.items_created == replay.items_updated == 0
+            assert snapshot() == legacy
+            return
+        assert replay.errors == []
+        assert replay.items_created == (0 if layout == "dated" else 2)
         main.clear_all_caches()
         result = api.get("/api/v1/pending-bills").json()["summary"]
+        summary = api.get("/api/v1/pending-bills/summary").json()
         assert result["coverage"]["national_components"] == 2
         assert result["national_total"] == 475_500_000_000
+        assert result["national_as_at"] == summary["national_as_at"] == "2026-06-30"
     with Session(pg_engine) as db:
-        for row in db.scalars(select(Loan).where(Loan.id.in_(ids))):
-            if dated:
-                assert row.provenance["as_at"] == "2026-06-30"
+        rows = list(db.scalars(select(Loan).where(Loan.id.in_(historical))))
+        assert len(rows) == 2
+        for row in rows:
+            assert row.provenance[1] == historical[row.id]
+            if layout == "dated":
+                assert row.provenance[0]["as_at"] == "2026-06-30"
+                assert row.provenance[0]["publication"] == "treasury_brop"
             else:
                 assert row.provenance[0]["publication"] is None
                 assert row.provenance[0]["source_evidence"][0]["receipt"]["digest"] == BROP_2026_DIGEST
