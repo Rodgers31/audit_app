@@ -1,12 +1,15 @@
 from copy import deepcopy
+from datetime import datetime, timezone
 
 import pytest
+
+from models import DocumentStatus, DocumentType, Entity, EntityType, Extraction, SourceDocument
 
 from seeding.config import SeedingSettings
 from seeding.domains.opendata.gcp import read_pages
 from seeding.domains.opendata.source import OpenDataSourceRefused
 from services.county_identity import OFFICIAL_COUNTY_CODES
-from services.knbs_gcp import reviewed_observations
+from services.knbs_gcp import ARTIFACT_BYTES, PARSER, PUBLISHER, SHA256, TITLE, URL, reviewed_observations
 
 
 def pages():
@@ -57,3 +60,33 @@ def test_gcp_context_is_default_off_and_only_explicitly_enabled():
     assert SeedingSettings(knbs_gcp_context_enabled=True).knbs_gcp_context_enabled is True
     with pytest.raises(ValueError):
         SeedingSettings(knbs_gcp_context_enabled="yes")
+
+
+@pytest.mark.parametrize("field", ["response_receipt", "byte_check"])
+@pytest.mark.parametrize("malformed", [None, [], "unavailable"])
+def test_corrupt_optional_gcp_receipt_keeps_county_routes_available(client, db_session, seed_country,
+                                                                   field, malformed):
+    db_session.add(Entity(country_id=seed_country.id, type=EntityType.COUNTY,
+                          canonical_name="Lamu", slug="lamu"))
+    source = SourceDocument(country_id=seed_country.id, publisher=PUBLISHER, title=TITLE, url=URL,
+                            fetch_date=datetime.now(timezone.utc), doc_type=DocumentType.REPORT,
+                            status=DocumentStatus.AVAILABLE, http_status=200)
+    db_session.add(source)
+    db_session.flush()
+    # Only enough binding metadata to exercise the corrupt shape. No values or
+    # fabricated county observation can qualify as the publisher's data.
+    receipt = {"status": 200, "digest": SHA256, "byte_size": ARTIFACT_BYTES, "parser_version": PARSER,
+               "request_url": URL, "response_url": URL, "byte_check": {"status": "matched", "sha256": SHA256}}
+    payload = {"response_receipt": receipt}
+    (payload if field == "response_receipt" else receipt)[field] = malformed
+    db_session.add(Extraction(source_document_id=source.id, extractor="pdf-receipt-v1",
+                              extracted_json=payload))
+    db_session.commit()
+
+    listing = client.get("/api/v1/counties?include_gcp=true")
+    assert listing.status_code == 200, listing.text
+    assert listing.json()[0]["gcp_history"] is None
+
+    profile = client.get("/api/v1/counties/005/comprehensive")
+    assert profile.status_code == 200, profile.text
+    assert profile.json()["economic_profile"]["gcp_history"] is None

@@ -53,13 +53,18 @@ def county_gcp_contexts(session, entities, *, latest_only=False):
     if len(rows) != 1:
         return {}
     extraction_id, payload = rows[0]
-    receipt = payload.get("response_receipt", {}) if isinstance(payload, dict) else {}
+    receipt = payload.get("response_receipt") if isinstance(payload, dict) else None
+    if not isinstance(receipt, dict):
+        return {}
+    byte_check = receipt.get("byte_check")
+    if not isinstance(byte_check, dict):
+        return {}
     if not (
         receipt.get("status") == 200 and receipt.get("digest") == SHA256
         and receipt.get("byte_size") == ARTIFACT_BYTES and receipt.get("parser_version") == PARSER
         and receipt.get("request_url") == receipt.get("response_url") == URL
-        and receipt.get("byte_check", {}).get("status") == "matched"
-        and receipt.get("byte_check", {}).get("sha256") == SHA256
+        and byte_check.get("status") == "matched"
+        and byte_check.get("sha256") == SHA256
     ):
         return {}
     groups = receipt.get("observations")
