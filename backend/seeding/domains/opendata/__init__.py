@@ -94,4 +94,5 @@ def run(session, settings, context):
             and parsed['artifact_sha256'] == source.SHA256):
         from . import survey_report
         result.metadata['knbs_survey_report'] = survey_report.record(session, settings, context)
+        result.finished_at = datetime.now(timezone.utc)
     return result

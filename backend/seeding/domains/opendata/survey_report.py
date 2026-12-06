@@ -101,9 +101,11 @@ def validate_stored_launch(value, pdf_receipt, *, started=None, finished=None):
     acquired = _instant(receipt['acquired_at'])
     checked = _instant(receipt['byte_check']['checked_at'])
     pdf_acquired = _instant(pdf_receipt['acquired_at'])
-    if (PUBLISHED > acquired.date() or acquired > checked
+    pdf_checked = _instant(pdf_receipt['byte_check']['checked_at'])
+    if (PUBLISHED > acquired.date() or acquired > checked or pdf_acquired > pdf_checked
             or abs((acquired - pdf_acquired).total_seconds()) > 120
-            or started is not None and not started <= acquired <= checked <= finished):
+            or started is not None and not (started <= min(acquired, pdf_acquired)
+                                            <= max(checked, pdf_checked) <= finished)):
         raise ValueError('Stored KNBS survey launch chronology differs')
 
 

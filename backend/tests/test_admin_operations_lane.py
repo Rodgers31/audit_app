@@ -1,6 +1,7 @@
 """Operations routes executed with isolated storage and inert auth transports."""
 import asyncio
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -129,7 +130,7 @@ def test_ingestion_projection_withholds_raw_diagnostics_and_tie_order_is_stable(
     now = datetime.now(timezone.utc)
     first = seed(factory, started_at=now, errors=['Authorization: Bearer PRIVATE_TOKEN'],
                  meta={'password': 'PRIVATE_PASSWORD', 'source_mode': 'live', 'since': None})
-    second = seed(factory, started_at=now)
+    second = seed(factory, started_at=now, meta={'source_mode': 'PRIVATE_UNVERIFIED_MODE'})
     statements = []
     def capture(conn, cursor, statement, parameters, context, many):
         if statement.lstrip().upper().startswith('SELECT'):
@@ -142,8 +143,14 @@ def test_ingestion_projection_withholds_raw_diagnostics_and_tie_order_is_stable(
     assert response.status_code == 200
     assert response.json()['jobs'][0]['id'] == second
     assert response.json()['has_more'] is True
-    assert not any('ingestion_jobs.metadata' in sql for sql in statements)
+    assert response.json()['jobs'][0]['metadata'] == {}
+    assert 'PRIVATE_' not in response.text
+    assert not any(re.search(r'(?:SELECT|,)\s*ingestion_jobs\.metadata\s*(?:AS|,|FROM)', sql)
+                   for sql in statements)
     assert not any('ingestion_jobs.errors AS' in sql for sql in statements)
+    listed = client.get('/api/v1/admin/ingestion-jobs?page_size=1&page=2', headers=AUTH)
+    assert listed.json()['jobs'][0]['metadata'] == {'source_mode': 'live'}
+    assert 'PRIVATE_' not in listed.text
     response = client.get(f'/api/v1/admin/ingestion-jobs/{first}', headers=AUTH)
     assert 'PRIVATE_' not in response.text
     assert response.json()['error_count'] == 1
