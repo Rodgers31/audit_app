@@ -60,15 +60,18 @@ NYERI = Edition(
 MAKUENI_CBROP = Edition(
     "Makueni", "017", "Makueni County Budget Review and Outlook Paper 2026 (October submission)",
     "https://makueni.go.ke/sandbox/site/files/2023/10/2026-MAKUENI-COUNTY-BUDGET-REVIEW-AND-OUTLOOK-PAPER-ON-14.10.2026-.pdf",
-    "c103852ea8d864e492c7f26bf95e7cff6000d7fc112c41a61dfaa8813b0db885", 3468826, (14, 25, 26, 29, 59),
+    "c103852ea8d864e492c7f26bf95e7cff6000d7fc112c41a61dfaa8813b0db885", 3468826, (14, 25, 26),
 )
 PUBLISHED_EDITIONS = (NYANDARUA, NYERI, MAKUENI_CBROP)
+MAKUENI_PUBLICATION = (MAKUENI_CBROP, MAKUENI_PBB)
+PUBLISHED_BATCHES = ((NYANDARUA,), (NYERI,), MAKUENI_PUBLICATION)
 PUBLISHED_MANIFESTS = {
     NYANDARUA: NYANDARUA_MANIFEST,
     NYERI: "0ea2c1fa5cd58d268434caf0b56512c2d00e951c49bcbeee5c91d12b70e7f1cf",
-    MAKUENI_CBROP: "22733b0d57d15aa56aa798e65c92e08ce0cd81512fc3aefaba386fad2ccd77f7",
+    MAKUENI_CBROP: "2e33d29d9bcf66f2c289407f09b1458bfeda9241967df4018160563b12c813fd",
+    MAKUENI_PBB: "797a89bd98890fa9657702148c86fad1b04046670ad05f06f5800fd245014747",
 }
-PUBLISHED_SEARCH_PAGES = {NYANDARUA: 22, NYERI: 21, MAKUENI_CBROP: 26}
+PUBLISHED_SEARCH_PAGES = {NYANDARUA: 22, NYERI: 21, MAKUENI_CBROP: 26, MAKUENI_PBB: 22}
 EDITIONS = (MAKUENI, MOMBASA, MOMBASA_Q4, MAKUENI_PBB)
 _NUM = re.compile(r"(?:0|[1-9]\d*|[1-9]\d{0,2}(?:,\d{3})+)(?:\.\d+)?\Z")
 
@@ -400,9 +403,6 @@ def _makueni_cbrop(pages):
     _require(pages[14], "2026 County Budget Review and Outlook Paper (CBROP)",
              "performance of the FY 2025/26")
     _require(pages[25], "FY 2025/26", "Revised Budget 2", "at 30th June")
-    _require(pages[29], "Table 8: Expenditures per economic classification",
-             "Health Services 4,239,644,231", "4,142,637,944")
-    _require(pages[59], "total health sector expenditure for FY 2025/26 was Kshs 4,084,581,041")
     page = pages[26]
     _require(page, "Table 7: Expenditure by Programme and Sub Programmes",
              "FY 2025/26 Approved Budget Actual Expenditure as at 30th",
@@ -433,11 +433,6 @@ def _makueni_cbrop(pages):
             _pair(row, columns), "county_reported", stage="named_programme", notes=notes,
         )
         observation.update(service=service, coverage="selected_county_programme")
-        if service == "roads":
-            observation["approved_budget_comparison"] = {
-                "url": MAKUENI_PBB.url, "sha256": MAKUENI_PBB.sha256, "page": 104,
-                "table": "Section 12.6", "reported_kes": 495_449_946, "difference_kes": 40_000,
-            }
         report.append(observation)
     return report
 
@@ -460,6 +455,6 @@ def acquire(client, directory: Path, editions=EDITIONS):
             raise ValueError(f"Reviewed county service edition authentication failed: {edition.title}")
         with pdfplumber.open(path) as pdf:
             rows = readers[edition]({number: pdf.pages[number - 1] for number in edition.pages})
-        if edition in PUBLISHED_EDITIONS and not reviewed_public_manifest(edition, rows):
+        if edition in PUBLISHED_MANIFESTS and not reviewed_public_manifest(edition, rows):
             raise ValueError(f"{edition.county} manifest differs from its three reviewed observations")
         yield edition, seal_receipt(copy_receipt(receipt, parser_version=PARSER), rows)

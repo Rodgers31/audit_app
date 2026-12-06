@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 from seeding.config import get_settings
 from seeding.county_service_sources import (
-    EDITIONS, MAKUENI_CBROP, NYANDARUA, NYERI, PARSER, PUBLISHED_EDITIONS, PUBLISHED_SEARCH_PAGES,
+    EDITIONS, MAKUENI_PUBLICATION, NYANDARUA, NYERI, PARSER, PUBLISHED_BATCHES, PUBLISHED_SEARCH_PAGES,
     acquire, publisher_for, reviewed_public_receipt,
 )
 from seeding.http_client import SeedingHttpClient
@@ -19,7 +19,7 @@ from services.response_receipts import persist_receipt, receipt_is_sealed
 def register(session, entries):
     from models import Country, DocumentStatus, DocumentType, Extraction, SourceDocument
 
-    if tuple(edition for edition, _ in entries) not in (EDITIONS, *((edition,) for edition in PUBLISHED_EDITIONS)):
+    if tuple(edition for edition, _ in entries) not in (EDITIONS, *PUBLISHED_BATCHES):
         raise ValueError("Expected the complete reviewed county service edition inventory or one published county example")
     ids = []
     with session.begin_nested():
@@ -30,7 +30,7 @@ def register(session, entries):
                     or receipt.get("response_url") != edition.url or receipt.get("status") != 200
                     or receipt.get("byte_check", {}).get("status") != "matched"):
                 raise ValueError("Unverified county service receipt")
-            public_example = edition in PUBLISHED_EDITIONS
+            public_example = edition in PUBLISHED_SEARCH_PAGES
             if public_example and not reviewed_public_receipt(edition, receipt):
                 raise ValueError(f"The selected {edition.county} receipt differs from the approved edition or manifest")
             publisher = publisher_for(edition)
@@ -83,19 +83,19 @@ def main(argv=None):
     storage.add_argument("--receipt-dir", type=Path)
     storage.add_argument("--configured-receipt-store", action="store_true")
     examples = parser.add_mutually_exclusive_group()
-    examples.add_argument("--nyandarua", action="store_const", dest="example", const=NYANDARUA,
+    examples.add_argument("--nyandarua", action="store_const", dest="editions", const=(NYANDARUA,),
                           help="Scope the operation to the selected Nyandarua development rows")
-    examples.add_argument("--nyeri", action="store_const", dest="example", const=NYERI,
+    examples.add_argument("--nyeri", action="store_const", dest="editions", const=(NYERI,),
                           help="Scope the operation to the three approved Nyeri CBROP rows")
-    examples.add_argument("--makueni", action="store_const", dest="example", const=MAKUENI_CBROP,
-                          help="Scope the operation to three selected Makueni CBROP Table 7 rows")
+    examples.add_argument("--makueni", action="store_const", dest="editions", const=MAKUENI_PUBLICATION,
+                          help="Scope the operation to Makueni CBROP Table 7 and its approved April budget comparison")
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args(argv)
     settings = get_settings()
     store = (configured_receipt_store(settings) if args.configured_receipt_store
              else LocalReceiptStore(args.receipt_dir))
     with TemporaryDirectory() as directory, SeedingHttpClient(settings, receipt_store=store) as client:
-        entries = list(acquire(client, Path(directory), (args.example,) if args.example else EDITIONS))
+        entries = list(acquire(client, Path(directory), args.editions or EDITIONS))
     result = {
         "mode": "apply" if args.apply else "preview",
         "sources": [

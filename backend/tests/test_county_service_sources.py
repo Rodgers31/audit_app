@@ -238,7 +238,7 @@ def makueni_cbrop_pages():
 
 
 def test_makueni_cbrop_publishes_three_named_programmes_and_separate_road_comparison(makueni_cbrop_pages):
-    from seeding.county_service_sources import MAKUENI_CBROP, MAKUENI_PBB, _makueni_cbrop, reviewed_public_manifest
+    from seeding.county_service_sources import MAKUENI_CBROP, _makueni_cbrop, reviewed_public_manifest
 
     rows = _makueni_cbrop(makueni_cbrop_pages)
     assert reviewed_public_manifest(MAKUENI_CBROP, rows)
@@ -250,10 +250,7 @@ def test_makueni_cbrop_publishes_three_named_programmes_and_separate_road_compar
     assert {row["actual_basis"] for row in rows} == {"county_reported"}
     assert {row["as_at"] for row in rows} == {"2026-06-30"}
     assert {(row["locator"]["table"], row["locator"]["page"]) for row in rows} == {("Table 7", 26)}
-    assert rows[2]["approved_budget_comparison"] == {
-        "url": MAKUENI_PBB.url, "sha256": MAKUENI_PBB.sha256, "page": 104,
-        "table": "Section 12.6", "reported_kes": 495_449_946, "difference_kes": 40_000,
-    }
+    assert all("approved_budget_comparison" not in row for row in rows)
 
 
 def test_makueni_cbrop_refuses_changed_cells_scope_and_receipt_locator(makueni_cbrop_pages):
@@ -264,9 +261,6 @@ def test_makueni_cbrop_refuses_changed_cells_scope_and_receipt_locator(makueni_c
     rows = _makueni_cbrop(makueni_cbrop_pages)
     altered = deepcopy(rows)
     altered[0]["locator"]["page"] = 29
-    assert not reviewed_public_manifest(MAKUENI_CBROP, altered)
-    altered = deepcopy(rows)
-    altered[2]["approved_budget_comparison"]["page"] = 22
     assert not reviewed_public_manifest(MAKUENI_CBROP, altered)
 
     pages = makueni_cbrop_pages.copy()
@@ -293,3 +287,73 @@ def test_makueni_cbrop_refuses_actuals_with_wrong_reporting_date(makueni_cbrop_p
     )
     with pytest.raises(ValueError, match="period, column, units or basis changed"):
         _makueni_cbrop(pages)
+
+
+@pytest.mark.parametrize("april_response", ["exact", "unavailable", "changed"])
+def test_makueni_publication_acquires_and_binds_the_approved_budget_companion(tmp_path, april_response):
+    from copy import deepcopy
+    import os
+    from pathlib import Path
+
+    import httpx
+
+    from seeding.config import SeedingSettings
+    from seeding.county_service_sources import (
+        MAKUENI_CBROP, MAKUENI_PBB, MAKUENI_PUBLICATION, acquire, reviewed_public_receipt,
+    )
+    from seeding.http_client import SeedingHttpClient
+    from services.county_service_programmes import _with_makueni_budget_comparison
+    from services.receipt_store import LocalReceiptStore
+
+    october = os.environ.get("MAKUENI_CBROP_FIXTURE_PDF")
+    april = os.environ.get("MAKUENI_PBB_FIXTURE_PDF")
+    if not october or not april:
+        pytest.skip("Set MAKUENI_CBROP_FIXTURE_PDF and MAKUENI_PBB_FIXTURE_PDF to the two exact PDFs")
+    expected = {MAKUENI_CBROP.url: Path(october).read_bytes(), MAKUENI_PBB.url: Path(april).read_bytes()}
+    seen = []
+
+    def serve(request):
+        url = str(request.url)
+        seen.append(url)
+        if url == MAKUENI_PBB.url and april_response == "unavailable":
+            return httpx.Response(404)
+        body = expected[url]
+        if url == MAKUENI_PBB.url and april_response == "changed":
+            body = body[:-1] + bytes([body[-1] ^ 1])
+        return httpx.Response(200, content=body, headers={"Content-Type": "application/pdf"})
+
+    store = LocalReceiptStore(tmp_path / "receipts")
+    with SeedingHttpClient(SeedingSettings(), client=httpx.Client(transport=httpx.MockTransport(serve)),
+                           receipt_store=store) as client:
+        entries = acquire(client, tmp_path, MAKUENI_PUBLICATION)
+        october_edition, october_receipt = next(entries)
+        assert october_edition == MAKUENI_CBROP and reviewed_public_receipt(october_edition, october_receipt)
+        observations = october_receipt["observations"]
+        assert _with_makueni_budget_comparison(observations, None) is None
+        with pytest.raises(ValueError, match="complete reviewed county service edition inventory"):
+            register(None, [(october_edition, october_receipt)])
+        if april_response == "unavailable":
+            with pytest.raises(httpx.HTTPStatusError):
+                next(entries)
+        elif april_response == "changed":
+            with pytest.raises(ValueError, match="edition authentication failed"):
+                next(entries)
+        else:
+            april_edition, april_receipt = next(entries)
+            assert april_edition == MAKUENI_PBB and reviewed_public_receipt(april_edition, april_receipt)
+            assert april_receipt["storage_key"] == MAKUENI_PBB.sha256
+            with pytest.raises(StopIteration):
+                next(entries)
+            rows = _with_makueni_budget_comparison(observations, april_receipt["observations"])
+            assert rows[2]["approved_budget_comparison"] == {
+                "url": MAKUENI_PBB.url, "sha256": MAKUENI_PBB.sha256, "page": 104,
+                "table": "Section 12.6 programme summary", "reported_kes": 495_449_946, "difference_kes": 40_000,
+            }
+            for field, value in [("page", 22), ("table", "Table 4")]:
+                mutated = deepcopy(april_receipt)
+                mutated["observations"][2]["locator"][field] = value
+                assert not reviewed_public_receipt(april_edition, mutated)
+            mutated = deepcopy(april_receipt)
+            mutated["observations"][2]["approved_budget_kes"] += 1
+            assert not reviewed_public_receipt(april_edition, mutated)
+    assert seen == [MAKUENI_CBROP.url, MAKUENI_PBB.url]
