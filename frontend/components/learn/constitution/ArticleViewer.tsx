@@ -60,7 +60,7 @@ const LINKS_BY_ARTICLE: Record<number, readonly (keyof typeof ARTICLE_LINKS)[]> 
 };
 
 const CONSTITUTION_SOURCE = 'https://new.kenyalaw.org/akn/ke/act/2010/constitution/eng%402010-09-03/source.pdf';
-const KENYA_LAW_EDITION = 'https://kenyalaw.org/akn/ke/act/2010/constitution/eng%402010-09-03/source.pdf';
+const KENYA_LAW_EDITION = 'https://www.ombudsman.go.ke/sites/default/files/2023-09/Constitution-of-Kenya-2010.pdf';
 
 export default function ArticleViewer({
   article,
