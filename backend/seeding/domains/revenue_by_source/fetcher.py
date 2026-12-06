@@ -245,11 +245,11 @@ def _response_text(resp: Any, url: str) -> str:
 # ─────────────────────────────────────────────────────────────────────────
 
 
-def _get_or_none(client: SeedingHttpClient, url: str) -> Optional[Any]:
+def _get_or_none(client: SeedingHttpClient, url: str, *, fresh=False, **options) -> Optional[Any]:
     """GET ``url``; ``None`` for a 4xx/5xx or a transport error. Probing a
     slug that does not exist yet is normal, not a failure."""
     try:
-        resp = client.get(url, raise_for_status=False)
+        resp = client.get(url, raise_for_status=False, **({"cache": False} if fresh else {}), **options)
     except Exception as exc:
         logger.info("KRA candidate unreachable (%s): %s", url, exc)
         return None
@@ -287,7 +287,7 @@ def _read_release(
         if (not isinstance(original, httpx.Request)
                 or original.method != 'GET' or str(original.url) != url):
             return None
-    resp = response if response is not None else _get_or_none(client, url)
+    resp = response if response is not None else _get_or_none(client, url, fresh=True)
     if resp is None:
         return None
     html = resp.text if "pdf" not in (resp.headers.get("content-type") or "").lower() else ""
@@ -297,19 +297,18 @@ def _read_release(
     frame = iframe_src(html)
     if frame:
         frame_url = urljoin(url, frame)
-        shell = _get_or_none(client, frame_url)
+        shell = _get_or_none(client, frame_url, fresh=True)
         script = module_script_src(shell.text) if shell is not None else None
         if script:
             bundle_url = urljoin(frame_url, script)
-            bundle = _get_or_none(client, bundle_url)
+            bundle = _get_or_none(client, bundle_url, fresh=True)
             if bundle is not None:
                 release = parse_dashboard_bundle(bundle.text, url=url, data_url=bundle_url)
-                if release is not None:
-                    import hashlib
+                if release is not None and (hinted_fy is None or release.fiscal_year == hinted_fy):
                     from datetime import datetime, timezone
                     import re
-                    report = re.search(r'https://www\.kra\.go\.ke/images/publications/[^"\s]+\.pdf', bundle.text)
-                    release.report_url = report.group(0) if report else None
+                    reports = set(re.findall(r'https://www\.kra\.go\.ke/images/publications/[^"\s]+\.pdf', bundle.text))
+                    release.report_url = reports.pop() if len(reports) == 1 else None
                     release.retrieved_at = datetime.now(timezone.utc).isoformat()
                     receipt = response_receipt(
                         bundle,
@@ -319,14 +318,8 @@ def _read_release(
                     receipt = copy_receipt(
                         receipt, parser_version="kra-dashboard-v1", source_kind="web"
                     )
-                    receipt["observations"] = [{
-                        "identity": {"measure": "amount_billion_kes", "entity_id": None, "geography": "KEN",
-                            "period": release.fiscal_year, "unit": "billion_KES", "basis": "actual",
-                            "dimensions": {"revenue_type": head, "category": "tax"}},
-                        "locator": fig.locator, "raw_value": fig.raw_amount, "raw_unit": "KES",
-                        "transformation": {"operation": "multiply", "factor": "0.000000001", "rounding": 2, "rounding_mode": "ROUND_HALF_UP"},
-                    } for head, fig in release.heads.items() if fig.raw_amount is not None and fig.locator is not None]
-                    seal_receipt(receipt)
+                    from .annual_publication import dashboard_observations
+                    seal_receipt(receipt, dashboard_observations(release))
                     release.response_receipt = receipt
                     release.content_sha256 = receipt["digest"]
                     release.native_report_authority = authority if authority and authority.value["period"] == release.fiscal_year else None
@@ -355,6 +348,49 @@ def _read_release(
     return release
 
 
+@isolated("content")
+def _annual_pdf_cells(content: bytes, fiscal_year: str) -> dict:
+    from .annual_publication import extract_pdf_cells
+
+    return extract_pdf_cells(content, fiscal_year)
+
+
+def _dashboard_artifacts(client, release):
+    from ...native_report_authority import official_url
+    from .annual_publication import AnnualArtifacts, REVIEWED_CORRECTIONS, annual_pdf_url, capture_pdf
+
+    dashboard = AnnualArtifacts(release.fiscal_year, release.url, release.response_receipt, None)
+    if not annual_pdf_url(release.report_url) or not release.response_receipt:
+        return dashboard
+    report = _get_or_none(client, release.report_url, max_seconds=20, max_bytes=8 * 1024 * 1024,
+                          allowed_hosts={"www.kra.go.ke"})
+    if (report is None or report.status_code != 200 or str(report.url) != release.report_url
+            or not report.content.startswith(b"%PDF-") or len(report.content) > 8 * 1024 * 1024):
+        return dashboard
+    try:
+        cells = _annual_pdf_cells(report.content, release.fiscal_year)
+    except Exception as exc:
+        logger.warning("KRA annual PDF layout could not be verified (%s)", type(exc).__name__)
+        return dashboard
+    receipt = capture_pdf(client, report, release.fiscal_year, cells)
+    correction = next((item for item in REVIEWED_CORRECTIONS
+                       if item.fiscal_year == release.fiscal_year
+                       and item.new_dashboard_digest == release.response_receipt["digest"]
+                       and item.new_report_digest == receipt["digest"]
+                       and official_url(item.authority_url, "revenue_by_source")), None)
+    authority_receipt = None
+    if correction is not None:
+        authority = _get_or_none(client, correction.authority_url, max_seconds=10, max_bytes=2 * 1024 * 1024,
+                                 allowed_hosts={"www.kra.go.ke", "kra.go.ke"})
+        if authority is not None and authority.status_code == 200 and str(authority.url) == correction.authority_url:
+            authority_receipt = response_receipt(authority, getattr(client, "receipt_store", None), source_kind="web")
+            authority_receipt = seal_receipt(copy_receipt(
+                authority_receipt, parser_version="kra-reviewed-supersession-v1",
+            ), [])
+    return AnnualArtifacts(release.fiscal_year, release.url, release.response_receipt,
+                           receipt, correction, authority_receipt)
+
+
 def discover_kra_releases(
     client: SeedingHttpClient, settings: SeedingSettings, today: Optional[Any] = None
 ) -> tuple[List[Any], Optional[str], Optional[str]]:
@@ -371,9 +407,13 @@ def discover_kra_releases(
     today = today or _date.today()
     releases: List[Any] = []
     seen: List[tuple[str, str]] = []
+    checked = set()
 
     for fy, url in slug_candidates(today):
-        response = _get_or_none(client, url)
+        if url in checked:
+            continue
+        checked.add(url)
+        response = _get_or_none(client, url, fresh=True)
         if response is None:
             continue
         seen.append((fy, url))
@@ -388,12 +428,15 @@ def discover_kra_releases(
         # The three newest July-September revenue releases: enough to cover a
         # year whose result KRA posts as several near-duplicate releases.
         for _published, _title, url in listing_candidates(listing.text)[:3]:
+            if url in checked:
+                continue
+            checked.add(url)
             release = _read_release(client, url, None)
             if release is not None and len(release.heads) >= 4:
                 releases.append(release)
                 seen.append((release.fiscal_year, url))
 
-    if settings.kra_revenue_url:
+    if settings.kra_revenue_url and settings.kra_revenue_url not in checked:
         release = _read_release(client, settings.kra_revenue_url, fy_from_text(settings.kra_revenue_url))
         if release is not None:
             releases.append(release)
@@ -423,7 +466,15 @@ def _apply_kra_live(
     # Newest FY first; within a FY prefer the structured dashboard to prose.
     releases.sort(key=lambda r: (r.fiscal_year, r.shape == "dashboard"), reverse=True)
     reasons: List[str] = []
+    dashboard_periods = {release.fiscal_year for release in releases if release.shape == "dashboard"}
     for release in releases:
+        if release.shape != "dashboard" and release.fiscal_year in dashboard_periods:
+            continue
+        if release.shape == "dashboard":
+            from datetime import date
+            if date.today() <= date(int(release.fiscal_year[3:7]) + 1, 6, 30):
+                reasons.append(f"{release.fiscal_year} dashboard: annual reporting period has not ended")
+                continue
         problems = validate_release(release)
         if problems:
             reasons.append(f"{release.fiscal_year} {release.shape}: {problems[0]}")
@@ -431,7 +482,9 @@ def _apply_kra_live(
                 "KRA %s release %s refused: %s", release.fiscal_year, release.url, problems
             )
             continue
+        artifacts = None
         if release.shape == "dashboard":
+            artifacts = _dashboard_artifacts(client, release)
             out, status = _overlay_kra_release(payload, release)
         else:
             by_type = {k: float(v.amount_bn) for k, v in release.heads.items()}
@@ -459,6 +512,10 @@ def _apply_kra_live(
                     and row.get("fiscal_year") == release.fiscal_year):
                 row["_native_report_authority"] = getattr(release, "native_report_authority", None)
                 row["native_report_authority_reason"] = getattr(release, "native_report_authority_reason", "native_report_date_or_scope_unavailable")
+                if artifacts is not None:
+                    row["_annual_artifacts"] = artifacts
+                    row["publisher"] = "Kenya Revenue Authority"
+                    row["source_title"] = f"KRA Annual Revenue Performance {release.fiscal_year}"
                 if release.shape == 'press_release':
                     from .press_evidence import row_evidence
                     row['source_evidence'] = row_evidence(release,row)
@@ -479,6 +536,12 @@ def _apply_kra_live(
                 f"newest_edition_not_promoted({newest_fy}: "
                 f"{'; '.join(reasons) or 'no readable release'}); older {status}"
             )
+        if artifacts is not None:
+            from .annual_publication import NAMES
+
+            comparisons = artifacts.comparisons()
+            if any(comparisons.get(name, {}).get("status") != "matched" for name in NAMES):
+                return out, f"annual_edition_held({release.fiscal_year}: incomplete or disputed cells)"
         return out, status
     return payload, "failed_validation: " + "; ".join(reasons)
 
@@ -553,13 +616,18 @@ def _overlay_kra_release(
     payload: List[Dict[str, Any]], release: Any
 ) -> tuple[List[Dict[str, Any]], str]:
     """Overlay a VALIDATED dashboard release onto its own fiscal year. Pure."""
-    from .kra_discovery import PUBLISHED_HEADS, RESIDUAL_HEAD, validate_release
+    from .annual_publication import dashboard_observations
+    from .kra_discovery import ANNUAL_TOTALS, PUBLISHED_HEADS, RESIDUAL_HEAD, validate_release
 
     problems = validate_release(release)
     if problems:
         return payload, f"failed_validation: {problems[0]}"
 
     fy = release.fiscal_year
+    evidence = {
+        observation["identity"]["dimensions"]["revenue_type"]: observation
+        for observation in dashboard_observations(release)
+    }
     label = f"KRA Annual Revenue Performance {fy}"
     for head in PUBLISHED_HEADS:
         fig = release.heads[head]
@@ -572,21 +640,8 @@ def _overlay_kra_release(
         if fig.growth_pct is not None:
             bits.append(f"growth {fig.growth_pct}%")
         _stamp_published(row, float(fig.amount_bn), ", ".join(bits), release.url)
-        if release.response_receipt and fig.raw_amount is not None and fig.locator is not None:
-            receipt = release.response_receipt
-            row["source_evidence"] = [{
-                "version": 1, "source_kind": "web",
-                "identity": {"measure": "amount_billion_kes", "entity_id": None, "geography": "KEN",
-                    "period": fy, "unit": "billion_KES", "basis": "actual",
-                    "dimensions": {"revenue_type": head, "category": row.get("category", "tax")}},
-                "receipt": {"digest": receipt["digest"]}, "_response_receipt": receipt,
-                "raw_value": fig.raw_amount, "raw_unit": "KES", "value": str(row["amount_billion_kes"]),
-                "unit": "billion_KES", "locator": fig.locator,
-                "transformation": {"operation": "multiply", "factor": "0.000000001", "rounding": 2, "rounding_mode": "ROUND_HALF_UP"},
-                "checks": {"identity": True, "value": True, "transport": receipt["status"] == 200 and receipt.get("acquired_at") is not None,
-                    "bytes": receipt["byte_check"]["status"] == "matched", "locator": True},
-                "reconciliation": {"status": "matched", "reason": "dashboard token matches amount; independent annual PDF not reconciled"},
-            }]
+        if head in evidence and release.response_receipt is not None:
+            row["source_evidence"] = _dashboard_evidence(row, evidence[head], release.response_receipt)
         row["_native_report_authority"] = getattr(release, "native_report_authority", None)
         row["native_report_authority_reason"] = getattr(release, "native_report_authority_reason", "native_report_date_or_scope_unavailable")
         # KRA's own statements for this head, or nothing — never the fixture's.
@@ -621,16 +676,30 @@ def _overlay_kra_release(
                         notes=RESIDUAL_REASON, source_url=release.url, _revenue_source="kra_live")
     # Preserve the publisher's totals as separate measures, never a sum of
     # departmental heads or a purported tax-only total.
-    for name, value in (("Total KRA Collections", release.total_bn),
-                        ("Total Exchequer Revenue", release.exchequer_bn),
-                        ("Total Agency Revenue", release.agency_bn)):
-        if value is None:
-            continue
+    for name in ANNUAL_TOTALS:
+        fig = release.totals.get(name)
         total_row = _row_for(payload, fy, name)
-        _stamp_published(total_row, float(value), f"KRA dashboard: {name}, {fy}", release.url)
+        if fig is not None:
+            _stamp_published(total_row, float(fig.amount_bn), f"KRA dashboard: {name}, {fy}", release.url)
+        else:
+            total_row.update(_revenue_source="kra_live", amount_billion_kes=None, source_url=release.url,
+                             absent_reason="This edition has no independently checkable total.")
         total_row.update(category="total", measure=name, share_of_total_pct=None,
-                         source={**row["source"], "stated_amount_billion_kes": str(value)})
+                         source={**row["source"], "stated_amount_billion_kes": str(fig.amount_bn) if fig else None})
+        if name in evidence and release.response_receipt is not None:
+            total_row["source_evidence"] = _dashboard_evidence(total_row, evidence[name], release.response_receipt)
     return payload, f"promoted:{len(PUBLISHED_HEADS)}/{fy} (dashboard; residual withheld: incompatible bases)"
+
+
+def _dashboard_evidence(row, observation, receipt):
+    return [{
+        **observation, "version": 1, "source_kind": "web",
+        "receipt": {"digest": receipt["digest"]}, "_response_receipt": receipt,
+        "value": str(row["amount_billion_kes"]), "unit": "billion_KES",
+        "checks": {"identity": True, "value": True, "transport": receipt["status"] == 200 and receipt.get("acquired_at") is not None,
+                   "bytes": receipt["byte_check"]["status"] == "matched", "locator": True},
+        "reconciliation": {"status": "matched", "reason": "Exact dashboard token matches this observation."},
+    }]
 
 
 def _overlay_kra_breakdown(

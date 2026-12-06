@@ -80,3 +80,24 @@ it('withholds lifetime-gap or incompatible growth and avoids unsupported publish
   ]} />);
   expect(screen.getByRole('button', { name: /^Domestic VAT/ })).toHaveAccessibleDescription(/Year-over-year change unavailable/);
 });
+
+it('retains the accepted year and links both issuer figures for a disputed new edition', () => {
+  const pdf = 'https://www.kra.go.ke/images/publications/annual.pdf';
+  render(<RevenueMix revenueBySource={[
+    { fiscal_year: 'FY 2024/25', sources: [{ ...heads[0], amount: 560 }] },
+    { fiscal_year: 'FY 2025/26', sources: [
+      { revenue_type: 'Total Government Revenue', amount: 900, category: 'total', basis: 'published' },
+      { revenue_type: 'PAYE', amount: null, annual_publication: {
+        status: 'disputed',
+        dashboard: { url: report.url, sha256: 'a'.repeat(64), locator: { cell: 'PAYE' }, amount_billion_kes: '598.807' },
+        report: { url: pdf, sha256: 'b'.repeat(64), locator: { cell: 'PAYE', page: 13 }, amount_billion_kes: '598.803' },
+      } },
+    ] },
+  ]} />);
+  expect(screen.getByRole('button', { name: /PAYE.*KES 560B/ })).toBeVisible();
+  expect(screen.getByText(/KRA figures for FY 2025\/26 are still being checked/)).toBeVisible();
+  revenueDetails();
+  const pending = publishedObservation('PAYE', 'FY 2025/26');
+  expect(pending.getByRole('link', { name: /598\.807 billion/ })).toHaveAttribute('href', report.url);
+  expect(pending.getByRole('link', { name: /598\.803 billion/ })).toHaveAttribute('href', `${pdf}#page=13`);
+});
