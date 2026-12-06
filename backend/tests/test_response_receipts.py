@@ -184,18 +184,28 @@ def test_missing_bytes_and_invalid_transformations_do_not_pass(tmp_path):
                 measure='gdp_value', unit='KES', factor=factor, quantum=quantum)
 
 
-def test_retained_real_cbk_html_writer_roundtrip(pg, tmp_path):
-    from services.response_receipts import persist_evidence
-    from seeding.domains.economic_indicators.cbk_inflation import fetch_cbk_inflation, CBK_INFLATION_URL
+@pytest.mark.parametrize("widget", [False, True])
+def test_retained_real_cbk_writer_roundtrip(pg, tmp_path, monkeypatch, widget):
+    from services.response_receipts import response_receipt
+    from seeding.domains.economic_indicators import cbk_inflation
     from seeding.domains.economic_indicators.parser import parse_economic_payload
     from seeding.domains.economic_indicators.writer import persist_economic_records
     from models import EconomicIndicator
     from test_national_gdp_source_creation import country
-    body = (Path(__file__).parent/'fixtures/cbk/inflation_rates_2026-09-26.html').read_bytes()
+    fixture = 'inflation_widget_2026-12-05.json' if widget else 'inflation_rates_2026-09-26.html'
+    body = (Path(__file__).parent/'fixtures/cbk'/fixture).read_bytes()
     settings = SeedingSettings(storage_path=tmp_path, cache_path=tmp_path, http_cache_enabled=False)
-    with SeedingHttpClient(settings, client=httpx.Client(transport=httpx.MockTransport(lambda request:
-        httpx.Response(200, content=body, headers={'content-type':'text/html'})))) as client:
-        result = fetch_cbk_inflation(client)
+    with SeedingHttpClient(settings) as client:
+        if widget:
+            response = httpx.Response(200, content=body, headers={'content-type':'application/json'},
+                request=httpx.Request('POST','https://centralbank.go.ke/wp-admin/admin-ajax.php'))
+            monkeypatch.setattr(cbk_inflation, 'fetch_inflation_response', lambda: response)
+            result = cbk_inflation.fetch_cbk_inflation(client)
+        else:
+            response = httpx.Response(200, content=body, headers={'content-type':'text/html'},
+                request=httpx.Request('GET', cbk_inflation.CBK_INFLATION_URL))
+            acquisition = response_receipt(response, client.receipt_store, source_kind='web')
+            result = cbk_inflation.parse_cbk_inflation(response.text, acquisition, source_bytes=body)
     # The swapped June2024 source cell remains rejected, not receipt upgraded.
     assert any(period == '2024-06' for period, reason in result.rejected)
     selected = [r for r in result.records if r['reference_month'] in ('2023-06','2024-01','2025-01')]
@@ -212,6 +222,14 @@ def test_retained_real_cbk_html_writer_roundtrip(pg, tmp_path):
         receipt = db.get(Extraction, ids.pop()).extracted_json['response_receipt']
         assert len(receipt['observations']) == len(result.records)
         assert LocalReceiptStore(tmp_path/'response-receipts').read(receipt['digest']) == body
+        if widget:
+            assert receipt['request']['method'] == 'POST'
+            document = json.loads(body)
+            for row in rows:
+                evidence = row.meta['source_evidence'][0]
+                _, name, index, column = evidence['locator']['json_pointer'].split('/')
+                assert name == 'data' and column == '3'
+                assert document['data'][int(index)][int(column)] == evidence['raw_value']
 
 
 def test_retained_real_kra_dashboard_fetch_parser_writer(pg, tmp_path):
