@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from seeding.config import SeedingSettings
 from seeding.domains.revenue_by_source.fetcher import _overlay_kra_release, _stamp_published
 from seeding.domains.revenue_by_source.kra_discovery import parse_dashboard_bundle, validate_release
 from seeding.domains.revenue_by_source.parser import parse_revenue_payload
@@ -29,7 +30,7 @@ def _release():
 
 def _row(**overrides):
     values = dict(
-        revenue_type="PAYE", category="tax", amount_billion_kes=Decimal("598.81"),
+        fiscal_year="FY 2025/26", revenue_type="PAYE", category="tax", amount_billion_kes=Decimal("598.81"),
         target_billion_kes=None, performance_pct=None, yoy_growth_pct=None,
         share_of_total_pct=None, source_document_id=7,
         meta={"basis": "published", "source": {"url": PAGE, "stated_amount_billion_kes": "598.807"}},
@@ -142,7 +143,8 @@ def test_unavailable_publisher_cannot_write_fixture_over_existing_evidence(monke
         "amount_billion_kes": None, "basis": "projected",
     }])
     monkeypatch.setattr(fetcher, "_apply_kra_live", lambda rows, *args: (rows, "no_release_found"))
-    settings = SimpleNamespace(enrich_with_worldbank=False, revenue_by_source_dataset_url="fixture")
+    settings = SeedingSettings(_env_file=None, enrich_with_worldbank=False,
+                               kra_revenue_url=PAGE, revenue_by_source_dataset_url="fixture")
     freshness.reset("revenue_by_source")
     assert fetcher.fetch_revenue_payload(None, settings) == []
     result = freshness.get("revenue_by_source")

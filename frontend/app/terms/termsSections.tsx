@@ -1,3 +1,4 @@
+import ReuseTerms from './ReuseTerms';
 import Link from 'next/link';
 import styles from './terms.module.css';
 
@@ -111,40 +112,7 @@ export const termsSections = [
   {
     id: 'using-our-content',
     title: 'Using our content',
-    body: (
-      <>
-        <p>
-          You may share, quote and republish AuditGava’s figures, charts and explanations, including
-          for journalism, research, teaching and advocacy, as long as you:
-        </p>
-        <ul>
-          <li>
-            credit “AuditGava” and link to the page you used;
-          </li>
-          <li>
-            don’t change figures or charts in a way that changes their meaning, or remove their
-            source lines; and
-          </li>
-          <li>
-            don’t present AuditGava content as official government statistics, or suggest that
-            AuditGava endorses you, a party or a candidate.
-          </li>
-        </ul>
-        <p>
-          Our own text and charts are licensed under
-          {' '}
-          <Placeholder>[Creative Commons Attribution 4.0 (CC BY 4.0)]</Placeholder>
-          . Government documents remain subject to their own terms; we quote and link them for
-          reporting, review and public information. The text of the Constitution is reproduced from
-          {' '}
-          <Placeholder>[Kenya Law (National Council for Law Reporting)]</Placeholder>
-          . The AuditGava name and logo may not be used without permission.
-          {' '}
-          <Placeholder>[If the code is published under a licence, name it here; otherwise remove any
-          “open source” wording.]</Placeholder>
-        </p>
-      </>
-    ),
+    body: <ReuseTerms />,
   },
   {
     id: 'prohibited-use',

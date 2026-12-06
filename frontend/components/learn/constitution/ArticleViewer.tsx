@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type Ref } from 'react';
 
 import ArticleShare from './ArticleShare';
+import { uraiaArticleUrl } from './uraiaArticleUrl';
 import { highlightSearch, renderProse, type ReferenceTarget } from './prose';
 
 export type ReadingMode = 'plain' | 'official';
@@ -60,6 +61,7 @@ const LINKS_BY_ARTICLE: Record<number, readonly (keyof typeof ARTICLE_LINKS)[]> 
 };
 
 const CONSTITUTION_SOURCE = 'https://new.kenyalaw.org/akn/ke/act/2010/constitution/eng%402010-09-03/source.pdf';
+const KENYA_LAW_EDITION = 'https://www.ombudsman.go.ke/sites/default/files/2023-09/Constitution-of-Kenya-2010.pdf';
 
 export default function ArticleViewer({
   article,
@@ -92,6 +94,7 @@ export default function ArticleViewer({
   const currentMode = article.summary ? mode : 'official';
   const proseOptions = { query, queryTerms, onRefClick: onReferenceClick, glossarySeen: new Set<string>() };
   const links = LINKS_BY_ARTICLE[article.number];
+  const translationUrl = uraiaArticleUrl(article.number);
 
   useEffect(() => {
     if (highlightClause) clauseRef.current?.scrollIntoView({ block: 'nearest' });
@@ -136,8 +139,33 @@ export default function ArticleViewer({
         ))}
       </fieldset>
 
+      {translationUrl && (
+        <a href={translationUrl} hrefLang='sw' target='_blank' rel='noopener noreferrer'
+          className='inline-flex min-h-11 items-center text-sm font-semibold text-gov-sage underline underline-offset-2'>
+          {learnCopy(lang, 'uraiaTranslation', { number: article.number })}
+        </a>
+      )}
+
       {currentMode === 'plain' && article.summary ? (
-        <p lang='en' className={proseClass}>{renderProse(article.summary, proseOptions)}</p>
+        <>
+          <p lang='en' className={proseClass}>{renderProse(article.summary, proseOptions)}</p>
+          {article.summarySourcePage && (
+            <a href={`https://parliament.go.ke/sites/default/files/2025-04/The_Constitution_of_Kenya_2010.pdf#page=${article.summarySourcePage}`}
+              target='_blank' rel='noopener noreferrer'
+              className='inline-flex min-h-11 items-center text-sm font-semibold text-gov-sage underline underline-offset-2'>
+              {learnCopy(lang, 'summarySource', { number: article.number, page: article.summarySourcePage })}
+            </a>
+          )}
+          {article.summaryKenyaLawSourcePage && (
+            <div>
+              <a href={`${KENYA_LAW_EDITION}#page=${article.summaryKenyaLawSourcePage}`}
+                target='_blank' rel='noopener noreferrer'
+                className='inline-flex min-h-11 items-center text-sm font-semibold text-gov-sage underline underline-offset-2'>
+                {learnCopy(lang, 'summaryKenyaLawSource', { number: article.number, page: article.summaryKenyaLawSourcePage })}
+              </a>
+            </div>
+          )}
+        </>
       ) : (
         <div className={`space-y-3 ${proseClass}`}>
           {!article.summary && <p className='text-sm text-neutral-text'>{learnCopy(lang, 'plainUnavailable')}</p>}
