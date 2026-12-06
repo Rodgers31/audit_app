@@ -48,6 +48,7 @@ const LEARN_MESSAGES = {
   transcript: { en: 'Reader transcription from Wikisource.', sw: 'Nakala ya kusomea imetokana na Wikisource.', plain: 'Transcribed from Wikisource.' },
   summarySource: { en: 'Read Article {number} in the Constitution (PDF p. {page})', sw: 'Soma Kifungu cha {number} katika Katiba (PDF uk. {page})', plain: 'Read Article {number} in the Constitution (PDF p. {page})' },
   summaryKenyaLawSource: { en: 'Compare Article {number} in the Kenya Law revised edition (PDF p. {page})', sw: 'Linganisha Kifungu cha {number} katika toleo lililorekebishwa la Kenya Law (PDF uk. {page})', plain: 'Compare Article {number} in the Kenya Law revised edition (PDF p. {page})' },
+  uraiaTranslation: { en: 'Article {number} in Kiswahili · Uraia Trust translation (PDF)', sw: 'Kifungu cha {number} kwa Kiswahili · Tafsiri ya Uraia Trust (PDF)', plain: 'Read Article {number} in Kiswahili · Uraia Trust translation (PDF)' },
   source: { en: 'Authoritative text from Kenya Law (National Council for Law Reporting)', sw: 'Maandishi rasmi kutoka Kenya Law (Baraza la Kitaifa la Kuripoti Sheria)', plain: 'Authoritative text from Kenya Law (National Council for Law Reporting)' },
   chapterTitle: { en: 'Ch. {chapter} · {title}', sw: 'Sura ya {chapter} · {title}', plain: 'Ch. {chapter} · {title}' },
   chapterProgress: { en: '{count} articles left in Chapter {chapter}', sw: 'Vifungu {count} vimebaki katika Sura ya {chapter}', plain: '{count} articles left in Chapter {chapter}' },

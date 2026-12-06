@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type Ref } from 'react';
 
 import ArticleShare from './ArticleShare';
+import { uraiaArticleUrl } from './uraiaArticleUrl';
 import { highlightSearch, renderProse, type ReferenceTarget } from './prose';
 
 export type ReadingMode = 'plain' | 'official';
@@ -93,6 +94,7 @@ export default function ArticleViewer({
   const currentMode = article.summary ? mode : 'official';
   const proseOptions = { query, queryTerms, onRefClick: onReferenceClick, glossarySeen: new Set<string>() };
   const links = LINKS_BY_ARTICLE[article.number];
+  const translationUrl = uraiaArticleUrl(article.number);
 
   useEffect(() => {
     if (highlightClause) clauseRef.current?.scrollIntoView({ block: 'nearest' });
@@ -136,6 +138,13 @@ export default function ArticleViewer({
           </label>
         ))}
       </fieldset>
+
+      {translationUrl && (
+        <a href={translationUrl} hrefLang='sw' target='_blank' rel='noopener noreferrer'
+          className='inline-flex min-h-11 items-center text-sm font-semibold text-gov-sage underline underline-offset-2'>
+          {learnCopy(lang, 'uraiaTranslation', { number: article.number })}
+        </a>
+      )}
 
       {currentMode === 'plain' && article.summary ? (
         <>
