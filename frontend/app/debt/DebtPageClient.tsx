@@ -30,7 +30,9 @@ import {
   usePendingBillsSummary,
 } from '@/lib/react-query/useDebt';
 import { buildDebtServiceSeries } from '@/lib/debt/debtServiceSeries';
+import { useQuery } from '@tanstack/react-query';
 import { registerDateLabel, registerEvidence } from '@/lib/debt/registerScope';
+import { nationalPopulationEvidence, type PopulationEvidence } from '@/lib/populationEvidence';
 import { useFiscalSummary } from '@/lib/react-query/useFiscal';
 import { apiClient } from '@/lib/api/axios';
 import type { DebtHeadlineObservation, PendingBillsSource } from '@/lib/api/debt';
@@ -120,16 +122,25 @@ function PendingBillsSourceLine({ date, source }: { date: string | null; source?
 
 interface PopulationBasis {
   population: number;
-  source: string;
+  source: PopulationEvidence;
   year: number;
 }
 
-function populationBasis(record?: Partial<PopulationBasis> | null): PopulationBasis | null {
-  const { population, source, year } = record ?? {};
-  const publisher = sourceText(source);
-  if (typeof population !== 'number' || !Number.isFinite(population) || population <= 0
-      || typeof year !== 'number' || !Number.isInteger(year) || year <= 0 || !publisher) return null;
-  return { population, source: publisher, year };
+interface PopulationSeriesRecord {
+  entity_id: number | null;
+  total_population: number;
+  year: number;
+  source_evidence?: PopulationEvidence | null;
+}
+
+function populationBasis(records: PopulationSeriesRecord[], year: number | null): PopulationBasis | null {
+  if (!Array.isArray(records) || records.length !== 1 || year === null) return null;
+  const [record] = records;
+  if (record?.entity_id !== null || record.year !== year) return null;
+  const { total_population: population, source_evidence } = record;
+  const source = nationalPopulationEvidence(source_evidence, year);
+  if (typeof population !== 'number' || !Number.isSafeInteger(population) || population <= 0 || !source) return null;
+  return { population, source, year: source.year };
 }
 
 function DebtHeadline({ observation, loading, retry }: {
@@ -199,6 +210,18 @@ export default function NationalDebtPage() {
 
   const headlineQuery = useDebtHeadline();
   const observation = headlineQuery.data?.observation ?? null;
+  const populationYear = observation ? Number(observation.as_of.slice(0, 4)) : null;
+  const { data: fetchedPopulation } = useQuery({
+    queryKey: ['debt', 'population-for-year', populationYear],
+    enabled: populationYear !== null,
+    queryFn: async ({ signal }) => {
+      const response = await apiClient.get<PopulationSeriesRecord[]>('/economic/population', {
+        params: { year: populationYear, national_only: true, min_confidence: 0, limit: 2 },
+        signal,
+      });
+      return populationBasis(response.data, populationYear);
+    },
+  });
 
   const {
     data: loansResp,
@@ -245,23 +268,8 @@ export default function NationalDebtPage() {
      strip (F5/F10). It contained the `?? 0` that turned Kenya's null
      debt-service-to-revenue into a published 0.0%. */
 
-  const [fetchedPopulation, setFetchedPopulation] = useState<PopulationBasis | null>(null);
   const [pbView, setPbView] = useState<'national' | 'counties'>('national');
   const [showFullPendingRanking, setShowFullPendingRanking] = useState(false);
-
-  useEffect(() => {
-    if (!observation) return;
-    const controller = new AbortController();
-    apiClient
-      .get('/economic/population/latest', { signal: controller.signal })
-      .then((res) => {
-        if (!controller.signal.aborted) setFetchedPopulation(populationBasis(res.data));
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setFetchedPopulation(null);
-      });
-    return () => controller.abort();
-  }, [observation]);
 
   /* ── Derived data ── */
   const d = useMemo(() => {
@@ -270,11 +278,11 @@ export default function NationalDebtPage() {
     const categories = hasData ? api.categories ?? {} : {};
     const register = hasData ? pendingAmount(api.total_outstanding) : null;
     const { registerDate, registerMixedDates } = registerEvidence(categories, register, api?.figure_qualifications?.loans);
-    const populationRecord = observation && fetchedPopulation?.year === Number(observation.as_of.slice(0, 4))
+    const populationRecord = fetchedPopulation?.year === populationYear
       ? fetchedPopulation : null;
     const perCapita = populationRecord && observation ? observation.total_debt_kes / populationRecord.population : null;
     return { categories, register, registerDate, registerMixedDates, perCapita, populationRecord };
-  }, [overview, observation, fetchedPopulation]);
+  }, [overview, observation, fetchedPopulation, populationYear]);
 
   const fiscal = useMemo(() => {
     if (!fiscalResp) return null;
@@ -433,7 +441,11 @@ export default function NationalDebtPage() {
               label={t('debt.headline.per_person')}
               value={d.perCapita == null ? null : `KES ${Math.round(d.perCapita).toLocaleString(lang === 'sw' ? 'sw-KE' : 'en-KE')}`}
               missingReason={t('debt.headline.per_person_unavailable')}
-              comparison={d.perCapita == null ? null : t('debt.headline.per_person_comparison')}
+              comparison={d.perCapita == null || !d.populationRecord ? null : (
+                <>{t('debt.headline.per_person_comparison')}
+                  <span className='block'>{d.populationRecord.source.publisher} · {d.populationRecord.year}</span>
+                </>
+              )}
               source={d.perCapita != null && d.populationRecord && observation && (
                 <InfoSheet title={t('debt.headline.per_person')} trigger={props => (
                   <button {...props} type='button' className='audit-receipt text-left'
@@ -445,7 +457,10 @@ export default function NationalDebtPage() {
                   <p>{t('debt.headline.label')}: KES {observation.total_debt_kes.toLocaleString(lang === 'sw' ? 'sw-KE' : 'en-KE')}</p>
                   <DebtHeadlineEvidence observation={observation} />
                   <p>{t('debt.headline.population')}: {d.populationRecord.population.toLocaleString(lang === 'sw' ? 'sw-KE' : 'en-KE')}
-                    {' · '}{d.populationRecord.year} · {d.populationRecord.source}</p>
+                    {' · '}{d.populationRecord.year}</p>
+                  <a href={d.populationRecord.source.url} className='inline-flex min-h-11 items-center underline underline-offset-4'>
+                    {d.populationRecord.source.publisher} · {d.populationRecord.source.year}
+                  </a>
                 </InfoSheet>
               )}
             />

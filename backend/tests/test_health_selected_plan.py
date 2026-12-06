@@ -298,26 +298,81 @@ def test_source_literal_rebinding_cannot_certify_stale_urls(tmp_path,monkeypatch
     with pytest.raises(ValueError):source_plan.source_literals('extractors/cog_governors.py')
 
 
+_WDI_BASE = 'https://api.worldbank.org/v2/country/KEN/indicator'
+_WDI_FIELDS = {
+    'total_population': 'SP.POP.TOTL',
+    'male_population': 'SP.POP.TOTL.MA.IN',
+    'female_population': 'SP.POP.TOTL.FE.IN',
+}
+
+
+def _wdi_contract_file(tmp_path, monkeypatch, *, base=_WDI_BASE, fields=repr(_WDI_FIELDS), extra=''):
+    from seeding import source_plan
+    contract = tmp_path/'population_sources.py'
+    contract.write_text(f'WDI_BASE = {base!r}\nWDI_POPULATION_FIELDS = {fields}\n{extra}\n')
+    monkeypatch.setattr(source_plan, '_SOURCE_ROOT', tmp_path)
+    return contract
+
+
 @pytest.mark.parametrize('mutation', [
-    '_WB_POPULATION_INDICATORS.clear()',
-    "_WB_POPULATION_INDICATORS.update({'SP.POP.NEW':'new'})",
-    "_WB_POPULATION_INDICATORS['SP.POP.NEW']='new'",
+    'WDI_POPULATION_FIELDS.clear()',
+    "WDI_POPULATION_FIELDS.update({'incorrect': 'SP.POP.NEW'})",
+    "WDI_POPULATION_FIELDS['incorrect'] = 'SP.POP.NEW'",
 ])
-def test_source_literal_table_mutation_is_not_a_static_contract(tmp_path,monkeypatch,mutation):
+def test_source_literal_table_mutation_is_not_a_static_contract(tmp_path, monkeypatch, mutation):
     from seeding import source_plan
-    root=tmp_path/'source';path=root/'domains/population/fetcher.py';path.parent.mkdir(parents=True)
-    path.write_text("_WB_BASE='https://example.invalid'\n_WB_POPULATION_INDICATORS={'SP.POP.TOTL':'total_population'}\n_WB_SUPPLEMENTARY={'SP.POP.GROW':'growth'}\n"+mutation+'\n')
-    monkeypatch.setattr(source_plan,'_SOURCE_ROOT',root)
-    with pytest.raises(ValueError):source_plan.source_literals('domains/population/fetcher.py')
+    _wdi_contract_file(tmp_path, monkeypatch, extra=mutation)
+    with pytest.raises(ValueError, match='mutation|mutator'):
+        source_plan.source_literals('population_sources.py')
 
 
-@pytest.mark.parametrize('table', ['{}', "{'SP.POP.TOTL':True}", "{'SP.POP.TOTL':1}", "{'SP.POP.TOTL':None}"])
-def test_empty_or_wrong_nested_source_tables_are_not_coverage(tmp_path,monkeypatch,table):
+@pytest.mark.parametrize('table', [
+    '{}', "{'total_population': True}", "{'total_population': 1}", "{'total_population': None}",
+    repr({**_WDI_FIELDS, 'male_population': 'SP.POP.TOTL.FE.IN'}),
+    repr({'male_population': 'SP.POP.TOTL.MA.IN', **_WDI_FIELDS}),
+    repr(_WDI_FIELDS)[:-1] + ", 'total_population': 'SP.POP.TOTL'}",
+])
+def test_empty_or_wrong_nested_source_tables_are_not_coverage(tmp_path, monkeypatch, table):
     from seeding import source_plan
-    root=tmp_path/'source';path=root/'domains/population/fetcher.py';path.parent.mkdir(parents=True)
-    path.write_text("_WB_BASE='https://example.invalid'\n_WB_POPULATION_INDICATORS="+table+"\n_WB_SUPPLEMENTARY={'SP.POP.GROW':'growth'}\n")
-    monkeypatch.setattr(source_plan,'_SOURCE_ROOT',root)
-    with pytest.raises(ValueError):source_plan.source_literals('domains/population/fetcher.py')
+    _wdi_contract_file(tmp_path, monkeypatch, fields=table)
+    with pytest.raises(ValueError, match='table|cohort|Duplicate'):
+        source_plan.source_literals('population_sources.py')
+
+
+@pytest.mark.parametrize('url', [
+    'https://not-worldbank.invalid/v2/country/KEN/indicator',
+    'https://api.worldbank.org/v2/country/UGA/indicator',
+    'http://api.worldbank.org/v2/country/KEN/indicator',
+    'https://api.worldbank.org/v2/country/KEN/indicator?unexpected=1',
+])
+def test_wdi_population_contract_refuses_wrong_country_or_origin(tmp_path, monkeypatch, url):
+    from seeding import source_plan
+    _wdi_contract_file(tmp_path, monkeypatch, base=url)
+    with pytest.raises(ValueError, match='Wrong Kenya WDI source URL'):
+        source_plan.source_literals('population_sources.py')
+
+
+def test_population_health_plan_probes_native_wdi_cohort_and_preserves_census_gate():
+    from seeding.config import SeedingSettings
+    from seeding.domains.population.census_counties import CENSUS_VOLUME_I_URL
+    from seeding.domains.population.wdi import TOTAL_INDICATOR, WDI_BASE, WDI_INDICATORS
+    from seeding.source_plan import SourcePlan, health_source_lines
+
+    expected = [
+        ['population '+code, f'{WDI_BASE}/{code}?format=json&per_page=1',
+         'true' if code == TOTAL_INDICATOR else 'false']
+        for code in _WDI_FIELDS.values()
+    ]
+    assert WDI_INDICATORS == {code: field for field, code in _WDI_FIELDS.items()}
+    enabled = SeedingSettings(_env_file=None, enrich_with_worldbank=True)
+    disabled = SeedingSettings(_env_file=None, enrich_with_worldbank=False)
+    def plan(settings, dry):
+        return [row.split('|') for row in health_source_lines(SourcePlan(('population',), False, dry), settings).splitlines()]
+
+    census = ['population county census edition', CENSUS_VOLUME_I_URL, 'true']
+    assert plan(enabled, False) == [*expected, census]
+    assert plan(enabled, True) == expected
+    assert plan(disabled, False) == [['population national World Bank source disabled', 'missing', 'true'], census]
 
 
 def test_health_uses_only_the_selected_component_inventory(tmp_path):
