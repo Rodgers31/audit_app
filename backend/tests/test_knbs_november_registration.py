@@ -3,6 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from decimal import Decimal
+import json
 import os
 from pathlib import Path
 from threading import Barrier
@@ -10,10 +11,12 @@ from threading import Barrier
 import httpx
 import pytest
 from sqlalchemy import select, text
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from models import Base, Country, EconomicIndicator, Extraction, SourceDocument
+from scripts import register_knbs_november_inflation as command
 from seeding.config import SeedingSettings
+from seeding.domains.economic_indicators.writer import persist_economic_records
 from seeding.http_client import SeedingHttpClient
 from seeding.knbs_november_inflation import (
     INDEX_TYPE, MOM_TYPE, NOVEMBER_SHA256, NOVEMBER_URL, YOY_TYPE, acquire_november_release,
@@ -23,6 +26,7 @@ from seeding.types import DomainRunContext
 from services.figure_qualification import qualify_rows
 from services.receipt_store import LocalReceiptStore
 from tests.acceptance_owned_pg import owned_schema
+from tests.test_monthly_inflation_admission import _widget_record
 
 
 @pytest.fixture
@@ -143,3 +147,121 @@ def test_concurrent_repeat_shares_one_publication(review):
     assert sorted((first["created"], second["created"])) == [0, 3]
     assert first["observation_ids"] == second["observation_ids"]
     assert [len(table) for table in _snapshot(engine)] == [3, 1, 1]
+
+
+@pytest.fixture
+def operator(review, monkeypatch, tmp_path, capsys):
+    engine, _, _, _ = review
+    settings = SeedingSettings(http_cache_enabled=False, storage_path=tmp_path / "configured")
+    store = command.configured_receipt_store(settings)
+    receipt_reads = []
+    publisher_requests = []
+    read_only = []
+    plan = command._plan
+    pdf = Path(os.environ["KNBS_NOVEMBER_TEST_PDF"]).read_bytes()
+
+    def deliver(request):
+        assert request.method == "GET" and str(request.url) == NOVEMBER_URL
+        publisher_requests.append(request.method)
+        return httpx.Response(200, headers={"content-type": "application/pdf"}, content=pdf)
+
+    def check_plan(session, settings):
+        read_only.append(session.scalar(text("SHOW transaction_read_only")))
+        return plan(session, settings)
+
+    def store_for_apply(settings):
+        receipt_reads.append(settings.receipt_storage_backend)
+        return store
+
+    monkeypatch.setattr(command, "SessionLocal", sessionmaker(bind=engine, autoflush=False))
+    monkeypatch.setattr(command, "SeedingSettings", lambda: settings)
+    monkeypatch.setattr(command, "_plan", check_plan)
+    monkeypatch.setattr(command, "configured_receipt_store", store_for_apply)
+    monkeypatch.setattr(command, "SeedingHttpClient", lambda settings, receipt_store: SeedingHttpClient(
+        settings, client=httpx.Client(transport=httpx.MockTransport(deliver)), receipt_store=receipt_store))
+
+    def record_october():
+        original = _widget_record(monkeypatch, store)
+        with Session(engine) as session, session.begin():
+            stats = persist_economic_records(session, [original], settings, DomainRunContext(since=None, dry_run=False))
+            assert stats.created == 1 and not stats.errors
+
+    def invoke(*args, status=0):
+        assert command.main(list(args)) == status
+        return json.loads(capsys.readouterr().out)
+
+    record_october()
+    return engine, invoke, store, read_only, receipt_reads, publisher_requests, record_october
+
+
+def test_operator_preview_apply_and_no_op_replay(operator):
+    engine, invoke, _, read_only, receipt_reads, publisher_requests, _ = operator
+    before = _snapshot(engine)
+    preview = invoke()
+    assert read_only == ["on"] and not receipt_reads
+    assert _snapshot(engine) == before
+    assert preview["plan"]["prior_comparator"]["value"] == "7.32"
+    assert preview["plan"]["prior_comparator"]["receipt_id"] == before[2][0]["id"]
+    assert [(row["measure"], row["date"], row["value"], row["locator"]["page"])
+            for row in preview["plan"]["observations"]] == [
+                (YOY_TYPE, "2026-11-30", "7.6", 5), (MOM_TYPE, "2026-11-30", "0.4", 5),
+                (INDEX_TYPE, "2026-11-30", "158.30", 4),
+            ]
+    assert preview["plan"]["publication"]["sha256"] == NOVEMBER_SHA256
+    assert preview["plan"]["publication"]["receipt_id"] is None
+
+    applied = invoke("--apply", preview["preview_sha256"])
+    assert applied["status"] == "applied" and applied["created"] == 3
+    assert read_only == ["on", "off"] and receipt_reads == ["local"]
+    assert publisher_requests == ["GET", "GET"]
+    after = _snapshot(engine)
+    assert [len(table) for table in after] == [4, 2, 2]
+    assert all(table[:1] == original for table, original in zip(after, before, strict=True))
+    assert applied["publication"]["source_document_id"] == after[1][-1]["id"]
+    assert applied["publication"]["receipt_id"] == after[2][-1]["id"]
+
+    assert invoke("--apply", preview["preview_sha256"], status=1)["status"] == "refused"
+    replay = invoke()
+    assert replay["plan"]["created_on_apply"] == 0
+    repeated = invoke("--apply", replay["preview_sha256"])
+    assert repeated["status"] == "unchanged" and repeated["created"] == 0
+    assert repeated["publication"] == applied["publication"] and repeated["observations"] == applied["observations"]
+    assert publisher_requests == ["GET", "GET", "GET"]
+    assert _snapshot(engine) == after
+
+
+def test_operator_refuses_a_changed_prior_receipt_identity(operator):
+    engine, invoke, _, _, receipt_reads, publisher_requests, record_october = operator
+    preview = invoke()
+    with Session(engine) as session, session.begin():
+        session.delete(session.scalar(select(EconomicIndicator)))
+    record_october()
+    changed = _snapshot(engine)
+    actual = invoke()
+    assert actual["plan"]["prior_comparator"]["value"] == "7.32"
+    assert actual["plan"]["prior_comparator"]["receipt_id"] != preview["plan"]["prior_comparator"]["receipt_id"]
+    assert invoke("--apply", preview["preview_sha256"], status=1) == {
+        "status": "refused", "reason": "Approval fingerprint differs from the current preview",
+    }
+    assert not receipt_reads and publisher_requests == ["GET", "GET"]
+    assert _snapshot(engine) == changed
+
+
+def test_operator_rolls_back_on_late_custody_loss(operator, monkeypatch):
+    engine, invoke, store, _, _, _, _ = operator
+    preview = invoke()
+    before = _snapshot(engine)
+    retained_read = store.read
+    november_reads = []
+
+    def lose_after_capture(digest):
+        if digest == NOVEMBER_SHA256:
+            november_reads.append(digest)
+            if len(november_reads) == 2:
+                store._path(digest).unlink()
+        return retained_read(digest)
+
+    monkeypatch.setattr(store, "read", lose_after_capture)
+    assert invoke("--apply", preview["preview_sha256"], status=1)["status"] in ("refused", "failed")
+    assert len(november_reads) >= 2
+    assert _snapshot(engine) == before
