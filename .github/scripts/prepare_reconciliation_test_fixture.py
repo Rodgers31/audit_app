@@ -46,6 +46,49 @@ class Refused(RuntimeError):
     """Fixed diagnostics must not publish child output or ambient secrets."""
 
 
+class CommandRefused(Refused):
+    """A subprocess refusal with only an allowlisted phase and an exit code."""
+
+    def __init__(self, reason, phase, exit_code=None):
+        super().__init__(reason)
+        self.phase = phase
+        self.exit_code = exit_code
+
+
+def command_phase(command):
+    match command:
+        case [_, "-m", "alembic", *_]:
+            return "template_migration"
+        case ["docker", "image", "inspect", *_]:
+            return "image_inspection"
+        case ["docker", "container", "inspect", *_]:
+            return "container_inspection"
+        case ["docker", "network", "inspect", *_]:
+            return "network_inspection"
+        case ["docker", "version", *_]:
+            return "docker_version"
+        case ["docker", "network", "create", *_]:
+            return "network_create"
+        case ["docker", "run", *_]:
+            return "postgres_start"
+        case ["docker", "exec", _, "pg_isready", *_]:
+            return "postgres_readiness"
+        case ["docker", "exec", _, "psql", *_]:
+            return "sql"
+        case ["docker", "stop", *_]:
+            return "postgres_stop"
+        case ["docker", "create", *_]:
+            return "reset_container_create"
+        case ["docker", "start", "-a", *_]:
+            return "offline_reset"
+        case ["docker", "start", *_]:
+            return "postgres_restart"
+        case ["docker", "rm", *_]:
+            return "container_remove"
+        case _:
+            return "fixture_command"
+
+
 def repository_head():
     """The checkout's single ordered Alembic head; readiness is bound to it.
 
@@ -134,9 +177,9 @@ def run(command, deadline, *, env=None, cwd=None):
         result = subprocess.run(command, env=env or {"PATH": os.environ.get("PATH", os.defpath)}, cwd=cwd,
                                 text=True, capture_output=True, timeout=min(60, remaining), check=False)
     except (OSError, subprocess.TimeoutExpired):
-        raise Refused("fixture_command_unavailable_or_timeout") from None
+        raise CommandRefused("fixture_command_unavailable_or_timeout", command_phase(command)) from None
     if result.returncode:
-        raise Refused("fixture_command_failed")
+        raise CommandRefused("fixture_command_failed", command_phase(command), result.returncode)
     return result.stdout.strip()
 
 
@@ -205,6 +248,7 @@ def prepare(path, port, github_env, deadline):
         raise Refused("created_container_identity_unverified")
     state_write(path, value)
     verify_resources(value, deadline)
+    last_probe_failure = None
     for _ in range(60):
         try:
             run(["docker", "exec", value["container_id"], "pg_isready", "-U", "postgres"], deadline)
@@ -212,9 +256,10 @@ def prepare(path, port, github_env, deadline):
         except Refused as exc:
             if str(exc) != "fixture_command_failed":
                 raise
+            last_probe_failure = exc
             time.sleep(0.5)
     else:
-        raise Refused("postgres_readiness_unverified")
+        raise Refused("postgres_readiness_unverified") from last_probe_failure
     # Trust auth is restricted to this isolated, ephemeral fixture; no credential
     # appears in the URL, the receipt, or the GitHub environment export.
     url = f"postgresql+psycopg2://postgres@127.0.0.1:{port}/{value['database']}"
