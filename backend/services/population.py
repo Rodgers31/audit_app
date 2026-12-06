@@ -49,6 +49,7 @@ import logging
 from typing import Optional, Tuple
 
 from models import PopulationData
+from seeding.population_sources import WDI_POPULATION_FIELDS
 
 logger = logging.getLogger(__name__)
 
@@ -79,11 +80,6 @@ WDI_POPULATION_KEY = "world_bank_population_v1"
 WDI_POPULATION_EXTRACTOR = "world-bank-population-v1"
 WDI_POPULATION_URL = "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=KE"
 WDI_POPULATION_TITLE = "World Bank World Development Indicators"
-WDI_POPULATION_FIELDS = {
-    "total_population": "SP.POP.TOTL",
-    "male_population": "SP.POP.TOTL.MA.IN",
-    "female_population": "SP.POP.TOTL.FE.IN",
-}
 WDI_COMPONENT_FIELDS = ("male_population", "female_population")
 CENSUS_POPULATION_SHA256 = "740093a7e0d3a2f34bc85bebfe343c3b45e6b8401a394470f191d281b280ae4e"
 CENSUS_POPULATION_URL = (

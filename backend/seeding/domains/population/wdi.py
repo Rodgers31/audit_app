@@ -4,11 +4,10 @@ from datetime import date, datetime, timezone
 from urllib.parse import parse_qs, urlsplit
 
 from seeding.observations import worldbank_observations
-from services.population import WDI_POPULATION_FIELDS
+from seeding.population_sources import WDI_BASE, WDI_POPULATION_FIELDS
 from services.response_receipts import receipt_is_sealed
 
-WDI_BASE = "https://api.worldbank.org/v2/country/KEN/indicator"
-TOTAL_INDICATOR = "SP.POP.TOTL"
+TOTAL_INDICATOR = WDI_POPULATION_FIELDS["total_population"]
 WDI_INDICATORS = {indicator: field for field, indicator in WDI_POPULATION_FIELDS.items()}
 UNIT = "persons"
 BASIS = "annual_population_estimate"

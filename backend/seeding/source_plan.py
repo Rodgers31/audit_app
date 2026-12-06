@@ -32,7 +32,7 @@ _SOURCE_LITERALS = {
     'extractors/cog_governors.py': {'SOURCE_URL':str, 'DEPUTIES_SOURCE_URL':str},
     'domains/economic_indicators/fetcher.py': {'_WB_BASE':str, '_WB_INDICATORS':dict},
     'domains/economic_indicators/cbk_inflation.py': {'CBK_INFLATION_URL':str},
-    'domains/population/fetcher.py': {'_WB_BASE':str, '_WB_POPULATION_INDICATORS':dict, '_WB_SUPPLEMENTARY':dict},
+    'population_sources.py': {'WDI_BASE':str, 'WDI_POPULATION_FIELDS':dict},
     'domains/population/census_counties.py': {'CENSUS_VOLUME_I_URL':str},
     'domains/national_gdp/fetcher.py': {'_WB_GDP_URL':str, '_WB_POVERTY_URL':str, '_POVERTY_INDICATORS':dict},
     'domains/debt_timeline/fetcher.py': {'_WB_GDP_URL':str, '_CBK_ARCHIVES':dict},
@@ -62,10 +62,17 @@ def _literal_table_schema(name, value):
     """The inventory cannot certify an empty or wrong-entry source family."""
     if type(value) is str:
         if not value or len(value)>2048: raise ValueError('Empty/oversized source constant')
+        if name == 'WDI_BASE' and value != 'https://api.worldbank.org/v2/country/KEN/indicator':
+            raise ValueError('Wrong Kenya WDI source URL')
     elif type(value) is dict:
         if not 1<=len(value)<=64 or any(type(k) is not str or not k for k in value):
             raise ValueError('Empty/malformed source table')
-        if name in ('_WB_POPULATION_INDICATORS','_WB_SUPPLEMENTARY','_POVERTY_INDICATORS'):
+        if name == 'WDI_POPULATION_FIELDS':
+            if tuple(value.items()) != (('total_population', 'SP.POP.TOTL'),
+                                        ('male_population', 'SP.POP.TOTL.MA.IN'),
+                                        ('female_population', 'SP.POP.TOTL.FE.IN')):
+                raise ValueError('Wrong Kenya WDI population indicator cohort')
+        elif name == '_POVERTY_INDICATORS':
             if any(type(v) is not str or not v for v in value.values()):
                 raise ValueError('Wrong source indicator entry')
         elif name=='SERIES':
@@ -167,6 +174,8 @@ def source_literals(module):
                         raise ValueError('Health source constant is not literal') from exc
                     if type(value) is not expected[target.id]:
                         raise ValueError('Wrong health source literal type')
+                    if target.id == 'WDI_POPULATION_FIELDS' and len(node.value.keys) != len(value):
+                        raise ValueError('Duplicate Kenya WDI population field')
                     _literal_table_schema(target.id,value)
                     # Explicitly reject nonfinite values anywhere in a table.
                     try:
@@ -386,8 +395,10 @@ def health_source_lines(plan, settings=None):
         mapping['counties_budget'] = [('live source preference disabled','missing')]
     if settings.enrich_with_worldbank:
         mapping['economic_indicators'] += indicators('domains/economic_indicators/fetcher.py','_WB_INDICATORS')
-        mapping['population'] += indicators('domains/population/fetcher.py','_WB_POPULATION_INDICATORS')
-        mapping['population'] += indicators('domains/population/fetcher.py','_WB_SUPPLEMENTARY',True)
+        population = literals('population_sources.py')
+        for field, code in population['WDI_POPULATION_FIELDS'].items():
+            probe = (code, small_api(population['WDI_BASE'] + '/' + code))
+            mapping['population'].append(probe if field == 'total_population' else (*probe, False))
         mapping['national_gdp'].append(('GDP',literals('domains/national_gdp/fetcher.py')['_WB_GDP_URL']))
         mapping['debt_timeline'].append(('GDP',literals('domains/debt_timeline/fetcher.py')['_WB_GDP_URL']))
         mapping['revenue_by_source'] += indicators('domains/revenue_by_source/fetcher.py','_WB_REVENUE_INDICATORS',True)
