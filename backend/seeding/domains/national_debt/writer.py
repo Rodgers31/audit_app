@@ -14,9 +14,11 @@ from models import (
     Loan,
     SourceDocument,
 )
-from sqlalchemy import func
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 from services.response_receipts import persist_evidence
+
+from .domestic_admission import DomesticAdmissionError, incoming_domestic_batch, stored_domestic_batch
 
 if TYPE_CHECKING:
     from .parser import DebtRecord
@@ -360,6 +362,49 @@ def _stored_terms(loan: Loan):
     entries = loan.provenance if isinstance(loan.provenance, list) else []
     latest = next((e for e in reversed(entries) if isinstance(e, dict)), None)
     return latest.get(TERMS_KEY) if latest else None
+
+
+def _lock_debt_register(session):
+    if session.get_bind().dialect.name == "postgresql" and not session.scalar(
+        text("SELECT pg_try_advisory_xact_lock(945, 1)")
+    ):
+        raise DomesticAdmissionError("A national-debt write is already active")
+
+
+def write_fixture_debt_records(
+    session: Session, records: list[DebtRecord], dataset_id: str, job_id: int | None,
+) -> tuple[int, int]:
+    """Allow fixture-only initialization while preserving accepted publisher rows."""
+    with session.no_autoflush:
+        _lock_debt_register(session)
+        if stored_domestic_batch(session):
+            raise DomesticAdmissionError("Fixture-only mode would replace accepted CBK domestic evidence")
+    return write_debt_records(session, records, dataset_id, job_id)
+
+
+def write_verified_debt_records(
+    session: Session, records: list[DebtRecord], dataset_id: str, job_id: int | None,
+) -> tuple[int, int]:
+    """Validate domestic source, stored vintage and persistence before commit."""
+    incoming = incoming_domestic_batch(records)
+    with session.no_autoflush:
+        _lock_debt_register(session)
+        previous = stored_domestic_batch(session)
+        for lender, accepted in previous.items():
+            edition = incoming[lender]
+            if edition.period < accepted.period:
+                raise DomesticAdmissionError("CBK domestic bulletin is older than stored accepted evidence")
+            if edition.period == accepted.period and edition != accepted:
+                raise DomesticAdmissionError("CBK domestic bulletin conflicts with a stored measurement month")
+
+    # Receipt retention can fail between preflight and storage. Refuse the
+    # whole register, including external retirement, if readback lost proof.
+    with session.begin_nested():
+        result = write_debt_records(session, records, dataset_id, job_id)
+        session.flush()
+        if stored_domestic_batch(session, head_only=True) != incoming:
+            raise DomesticAdmissionError("Stored CBK domestic register does not match the admitted bulletin")
+        return result
 
 
 def write_debt_records(
