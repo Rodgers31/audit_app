@@ -251,7 +251,10 @@ def prepare(path, port, github_env, deadline):
     last_probe_failure = None
     for _ in range(60):
         try:
-            run(["docker", "exec", value["container_id"], "pg_isready", "-U", "postgres"], deadline)
+            # The image's bootstrap postmaster accepts Unix-socket connections
+            # before the final server starts listening on the published port.
+            run(["docker", "exec", value["container_id"], "pg_isready", "-h", "127.0.0.1",
+                 "-U", "postgres", "-d", value["database"], "-t", "1"], deadline)
             break
         except Refused as exc:
             if str(exc) != "fixture_command_failed":
@@ -328,6 +331,10 @@ def main():
                       generated_at=datetime.now(timezone.utc).isoformat())
         print(json.dumps(result, sort_keys=True))
         return 0
+    except CommandRefused as exc:
+        print(json.dumps({"status": "refused", "reason": str(exc), "phase": exc.phase,
+                          "exit_code": exc.exit_code}), file=sys.stderr)
+        return 1
     except (Refused, ValueError, TypeError, KeyError, OSError) as exc:
         reason = str(exc) if isinstance(exc, Refused) else "fixture_configuration_or_io_failure"
         print(json.dumps({"status": "refused", "reason": reason}), file=sys.stderr)
