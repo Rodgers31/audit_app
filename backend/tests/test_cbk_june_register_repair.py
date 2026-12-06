@@ -63,6 +63,12 @@ def stage_register(engine, records):
                  source_document_id=command.DECEMBER_DOCUMENT, issue_date=datetime(2025, 1, 1))
             for loan_id in range(901, 944)
         )
+        db.add_all(
+            Loan(id=loan_id, entity_id=73, lender=f"Pending bills control {loan_id}", currency="KES",
+                 debt_category=DebtCategory.PENDING_BILLS, principal=100, outstanding=100,
+                 source_document_id=command.DECEMBER_DOCUMENT, issue_date=datetime(2025, 1, 1))
+            for loan_id in (944, 945)
+        )
         db.flush()
         assert writer.write_verified_debt_records(db, records, "native", None) == (0, 5)
         fixture = []
@@ -103,7 +109,8 @@ def _preflight(engine, store):
 def test_restore_three_june_rows_and_replay_without_receipt_or_other_row_churn(case):
     engine, store = case
     original = _snapshot(engine)
-    assert len(original[0]) == 49
+    assert len(original[0]) == 51
+    assert sum(row["debt_category"] != DebtCategory.PENDING_BILLS for row in original[0]) == 49
     plan = _preflight(engine, store)
     assert _snapshot(engine) == original
     assert plan["register_outstanding_delta_kes"] == "1381311900000.00"
@@ -124,6 +131,70 @@ def test_restore_three_june_rows_and_replay_without_receipt_or_other_row_churn(c
         replay = command.repair(db, store, approved_plan=plan["plan_sha256"])
     assert all(r["disposition"] == "unchanged" for r in replay["loans"])
     assert _snapshot(engine) == after
+
+
+def test_public_register_keeps_cbk_report_dates_separate_from_instrument_dates(case, client, monkeypatch):
+    from copy import deepcopy
+
+    from database import get_db
+    from main import app
+    from services.figure_qualification import qualify_rows
+
+    engine, store = case
+    preview = _preflight(engine, store)
+    with Session(engine) as db, db.begin():
+        command.repair(db, store, approved_plan=preview["plan_sha256"])
+        # A genuine individual instrument can have a fiscal-year opening date.
+        instrument = db.get(Loan, 900)
+        instrument.issue_date = command.REGISTER_FISCAL_START
+        instrument.maturity_date = datetime(2044, 12, 31)
+        matured = db.get(Loan, 901)
+        matured.issue_date = datetime(2020, 2, 2)
+        matured.maturity_date = datetime(2022, 8, 31)
+        db.get(Loan, 383).maturity_date = datetime(2025, 12, 31)
+
+    def owned_db():
+        with Session(engine) as db:
+            yield db
+
+    monkeypatch.setitem(app.dependency_overrides, get_db, owned_db)
+    before_read = _snapshot(engine)
+    for endpoint in ("/api/v1/debt/loans", "/api/v1/debt/top-loans?limit=100"):
+        response = client.get(endpoint)
+        assert response.status_code == 200, response.text
+        public = {row["id"]: row for row in response.json()["loans"]}
+        assert len(public) == 49 and 944 not in public and 945 not in public
+        for loan_id in command.JUNE_ROWS:
+            row = public[loan_id]
+            assert row["issue_date"] == row["maturity_date"] == ""
+            assert row["status"] is None and row["reporting_date"] == "2026-06-30"
+            assert row["qualifications"]["outstanding"]["status"] == "verified"
+        instrument = public[900]
+        assert instrument["issue_date"] == "2025-07-01"
+        assert instrument["maturity_date"] == "2044-12-31"
+        assert instrument["status"] == "active"
+        assert "reporting_date" not in instrument
+        assert public[901]["issue_date"] == "2020-02-02"
+        assert public[901]["maturity_date"] == "2022-08-31"
+        assert public[901]["status"] == "matured"
+
+    detail = client.get("/api/v1/provenance/verify/loans", params={"record_id": 381})
+    assert detail.status_code == 200
+    payload = detail.json()
+    assert payload["verification_status"] == "verified"
+    assert payload["qualifications"]["outstanding"]["identity"]["period"] == "2026-06"
+    assert payload["qualifications"]["outstanding"]["locator"]["page"] == 57
+    assert _snapshot(engine) == before_read
+
+    with Session(engine) as db:
+        loan = db.get(Loan, 381)
+        different = deepcopy(loan.provenance)
+        different[-1]["source_evidence"][0]["locator"]["page"] = 58
+        loan.provenance = different
+        proof = qualify_rows(db, "loans", [loan])[loan.id]["outstanding"]
+        assert proof["status"] == "conflicting"
+        assert proof["reason"] == "multiple_observation_evidence"
+    assert _snapshot(engine) == before_read
 
 
 def test_stale_preflight_and_missing_retained_bytes_preserve_register(case, tmp_path):

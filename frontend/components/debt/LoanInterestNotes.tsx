@@ -1,11 +1,14 @@
 'use client';
 
 import type { NationalLoan } from '@/lib/api/debt';
+import { formatAsAt } from '@/lib/counties/pendingBillsNotes';
 import { annualCostCell } from '@/lib/debt/loanInterest';
 import { useLang } from '@/lib/i18n/LangProvider';
 
 export default function LoanInterestNotes({ loan }: { loan: NationalLoan }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
+  const reported = formatAsAt(loan.reporting_date, lang);
+  const maturity = formatAsAt(loan.maturity_date, lang);
   const hasRate = loan.interest_rate_pct != null && Number.isFinite(loan.interest_rate_pct) && loan.interest_rate_pct >= 0;
   const rateBasis = loan.interest_rate_basis === 'auction_yield' ? 'debt.register.rate_yield'
     : loan.interest_rate_basis === 'coupon_weighted_average' ? 'debt.register.rate_coupon' : 'debt.register.basis_not_stated';
@@ -23,6 +26,16 @@ export default function LoanInterestNotes({ loan }: { loan: NationalLoan }) {
 
   return (
     <dl className='space-y-2'>
+      {reported && (
+        <div>
+          <dt className='font-semibold'>{t('debt.stock.date')}</dt>
+          <dd><time dateTime={loan.reporting_date}>{reported}</time></dd>
+        </div>
+      )}
+      {!reported && maturity && <div>
+        <dt className='font-semibold'>{t('debt.register.maturity')}</dt>
+        <dd><time dateTime={loan.maturity_date}>{maturity}</time></dd>
+      </div>}
       <div>
         <dt className='font-semibold'>{t('debt.register.rate')}</dt>
         <dd>

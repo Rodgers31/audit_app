@@ -800,6 +800,26 @@ def qualify_rows(db, table, rows, *, refresh_identity_map=False):
                 for e in entries[row.id]
                 if not isinstance(e, dict) or not isinstance(e.get("identity"), dict)
             ]
+            if (table == "loans" and measure == "outstanding" and len(matching) > 1
+                    and not malformed and all(item == matching[0] for item in matching)):
+                from .loan_register_dates import cbk_register_month_end
+
+                # The June repair reuses the original retained cell in the
+                # new register entry. An identical pointer is one observation.
+                repeated = matching[0]
+                previous_ref = repeated.get("receipt")
+                previous_id = previous_ref.get("extraction_id") if isinstance(previous_ref, dict) else None
+                previous = receipts.get(previous_id) if type(previous_id) is int else None
+                stored = previous.extracted_json if previous is not None else None
+                retained = stored.get("response_receipt") if isinstance(stored, dict) else None
+                if (doc is not None and previous_ref is not None
+                        and isinstance(retained, dict) and retained.get("parser_version") == "cbk-debt-bulletin-v1"
+                        and previous_ref.get("source_document_id") == row.source_document_id
+                        and cbk_register_month_end(
+                            row, identity.period, publisher=doc.publisher, source_url=doc.url,
+                            locator=repeated.get("locator"),
+                        ) is not None):
+                    matching = matching[:1]
             evidence = (
                 matching[0]
                 if len(matching) == 1
