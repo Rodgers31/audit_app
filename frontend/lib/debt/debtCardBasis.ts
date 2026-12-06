@@ -3,9 +3,8 @@
  *
  * The card draws on two different series and they must not be mixed:
  *
- *   * the headline value is the instrument-register sum from
- *     /api/v1/debt/national, and the API's debt_to_gdp_ratio is the IMF
- *     GENERAL-government measure;
+ *   * /api/v1/debt/headline supplies the separately dated stock and its
+ *     breakdown. /api/v1/debt/national can supply a distinct IMF ratio;
  *   * the timeline behind the chart is the CBK central-government series, and
  *     its own gdpRatio is that total over World Bank GDP.
  *

@@ -89,6 +89,11 @@ test('the debt server render recovers after a failed source read and accepts sig
   async function setSource(state: 'unavailable' | 'no-data' | 'initial' | 'updated' | 'zero') {
     expect((await request.post(`http://127.0.0.1:8125/__fixture/debt/${state}`)).ok()).toBeTruthy();
   }
+  async function proxyHeadline() {
+    const response = await request.get('/api/v1/debt/headline');
+    expect(response.ok()).toBeTruthy();
+    return response.json();
+  }
   async function revalidateDebt() {
     const body = JSON.stringify({
       protocol: 'nightly-refresh-v2', ts: Math.floor(Date.now() / 1000), nonce: 'a'.repeat(32),
@@ -109,19 +114,22 @@ test('the debt server render recovers after a failed source read and accepts sig
     await expect(headline).toHaveCount(0);
 
     await setSource('no-data');
+    expect(await proxyHeadline()).toEqual({ status: 'no_data', observation: null });
     await page.reload();
     await expect(headline).toHaveText('Debt total unavailable');
 
     await setSource('initial');
+    expect((await proxyHeadline()).observation).toMatchObject({ as_of: '2026-06-30', total_debt_kes: 13_097_471_100_000 });
     await page.reload();
-    await expect(headline).toHaveText('KES 12.00T');
+    await expect(headline).toHaveText('KES 13.10T');
 
     await setSource('updated');
+    expect((await proxyHeadline()).observation).toMatchObject({ as_of: '2026-09-30', total_debt_kes: 13_532_780_000_000 });
     await page.reload();
-    await expect(headline).toHaveText('KES 12.00T');
+    await expect(headline).toHaveText('KES 13.10T');
     await revalidateDebt();
     await page.reload();
-    await expect(headline).toHaveText('KES 13.00T');
+    await expect(headline).toHaveText('KES 13.53T');
 
     await setSource('zero');
     await revalidateDebt();
