@@ -84,7 +84,7 @@ _WELCOME_HTML = """\
               <tr>
                 <td style="padding:24px;">
                   <p style="color:rgba(255,255,255,0.85);font-size:14px;line-height:1.7;margin:0 0 16px;">
-                    You'll receive a concise weekly digest covering:
+                    We'll email you when we publish a digest. Updates may include:
                   </p>
                   <table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:16px;">
                     <tr><td style="padding:4px 0;color:rgba(255,255,255,0.75);font-size:14px;">
@@ -145,7 +145,7 @@ Welcome to Kenya Public Money Tracker!
 
 Thank you for subscribing, {email}!
 
-You'll receive a concise weekly digest covering:
+We'll email you when we publish a digest. Updates may include:
 - New audit reports from the Auditor General
 - National & county budget updates
 - Debt & economic indicator changes

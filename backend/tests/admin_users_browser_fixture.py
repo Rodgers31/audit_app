@@ -51,9 +51,9 @@ supabase_auth._fetch_roles=lambda uid:('admin@example.invalid',['admin'])
 root=Path(tempfile.mkdtemp(prefix='batch6-users-browser-'))
 engine=create_engine(URL)
 AdminAuditLog.__table__.create(engine)
+# The real deletion route checks county erasure capability on this database.
 database.SessionLocal=sessionmaker(bind=engine)
 app=FastAPI();app.include_router(subject.router)
-app.dependency_overrides[database.get_db]=lambda:None
 app.add_middleware(CORSMiddleware,allow_origins=['http://127.0.0.1:3151'],allow_methods=['*'],allow_headers=['*'])
 @app.post('/fixture/reset')
 def reset():

@@ -152,6 +152,7 @@ def test_account_export_uses_current_confirmation_receipt(consent_db, monkeypatc
     address = "reader@example.com"
     now = datetime.now(timezone.utc)
     monkeypatch.setattr(account_export, "reviewed_newsletter_notices", lambda: (NOTICE,))
+    monkeypatch.setattr(account_export, "account_terms_receipt", lambda _user_id: None)
     monkeypatch.setattr(account_export, "get_account_records", lambda _user_id: (
         {"email": "Reader@Example.com", "created_at": now, "email_confirmed_at": now},
         None, [], [],
