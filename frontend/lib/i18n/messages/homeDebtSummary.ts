@@ -12,8 +12,6 @@ export const HOME_DEBT_SUMMARY = {
   record: { en: 'Loan record {id}', sw: 'Rekodi ya mkopo {id}', plain: 'Loan record {id}' },
   debtPage: { en: 'Open the national debt page', sw: 'Fungua ukurasa wa deni la taifa', plain: 'See more about national debt' },
   exactTotal: { en: 'Exact total {amount}.', sw: 'Jumla kamili ni {amount}.', plain: 'The exact amount is {amount}.' },
-  stockComparison: { en: 'Stock in the {period} Central Bank report.', sw: 'Salio katika ripoti ya Benki Kuu ya {period}.', plain: 'Debt recorded by the Central Bank for {period}.' },
-  separateStock: { en: 'The Central Bank separately reports {amount} for {period} on its own coverage basis.', sw: 'Benki Kuu inaripoti {amount} kwa {period} kwa wigo wake tofauti.', plain: 'The Central Bank series gives {amount} for {period} and covers its own set of debt.' },
   stockLink: { en: 'Central Bank debt observation', sw: 'Takwimu ya deni ya Benki Kuu', plain: 'Central Bank source for this debt amount' },
   ratio: { en: 'Debt-to-GDP', sw: 'Deni ikilinganishwa na GDP', plain: 'Debt compared with the economy' },
   ratioMissing: { en: 'Debt-to-GDP unavailable', sw: 'Uwiano wa deni kwa GDP haupatikani', plain: 'Debt compared with the economy is unavailable' },
