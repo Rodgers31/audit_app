@@ -26,6 +26,8 @@ interface ReviewedAmountSummary {
   total: string | null;
   reviewed_count: number;
   finding_count: number;
+  subtotal_basis?: string | null;
+  subtotal_finding_ids?: number[];
 }
 
 interface UnaccountedResponse {
@@ -84,9 +86,10 @@ function FindingCard({ finding, copy, qualifiedBasis, format }: {
 
   const amount = reviewedAmount(finding);
   const status = finding.amount_questioned_status;
-  const confirmedAbsent = status === 'not_stated' && finding.amount_questioned === null
+  const citedWithoutAmount = finding.amount_questioned === null
     && Boolean(finding.amount_questioned_source_quote && finding.amount_questioned_reviewed_at);
-  const hasEvidence = amount !== null || confirmedAbsent;
+  const confirmedAbsent = status === 'not_stated' && citedWithoutAmount;
+  const hasEvidence = amount !== null || confirmedAbsent || (status === 'withheld' && citedWithoutAmount);
   const quotePage = finding.amount_questioned_source_page;
   const quoteHref = hasEvidence ? reportQuotePageHref(href, quotePage) : null;
   let amountLabel = copy('amountUnavailable');
@@ -179,24 +182,22 @@ export default function UnaccountedFundsPage() {
   const visible = showAll ? filtered : filtered.slice(0, PAGE_SIZE);
   const settled = !isLoading && !isError && data;
   const format = new Intl.NumberFormat(lang === 'sw' ? 'sw-KE' : 'en-KE');
-  // Paginating the list never changes coverage. For a filter, count only
-  // published reviewed amounts in the full matching set, in exact cents.
-  let summaryTotal: bigint | null = null;
-  let reviewedCount = 0;
   const summary = settled ? settled.reviewed_amount_summary : undefined;
-  if (summary && (activeCounty || term)) {
-    for (const finding of filtered) {
-      const amount = reviewedAmount(finding);
-      if (amount !== null) {
-        summaryTotal = (summaryTotal ?? BigInt(0)) + amount;
-        reviewedCount += 1;
-      }
-    }
-  } else if (summary?.finding_count === cases.length && summary.reviewed_count > 0) {
-    summaryTotal = minorUnits(summary.total);
-    reviewedCount = summaryTotal === null ? 0 : summary.reviewed_count;
-  }
-
+  const approvedIds = new Set(summary?.subtotal_finding_ids);
+  const members = cases.filter(finding => approvedIds.has(finding.finding_id));
+  const approvedAmounts = members.map(reviewedAmount);
+  const groupVerified = summary?.subtotal_basis === 'county_assembly_sitting_allowances_fy2020_21'
+    && summary.currency === 'KES' && summary.finding_count === cases.length
+    && summary.reviewed_count === 2 && summary.subtotal_finding_ids?.length === 2
+    && approvedIds.size === 2 && members.length === 2
+    && members[0].finding_id !== members[1].finding_id
+    && members.every(finding => finding.fiscal_year === 'FY2020/21')
+    && approvedAmounts.every((value): value is bigint => value !== null)
+    && approvedAmounts.reduce((total, value) => total + value, BigInt(0)) === minorUnits(summary.total);
+  const matchingAmounts = groupVerified ? filtered.filter(finding => approvedIds.has(finding.finding_id))
+    .map(reviewedAmount).filter((value): value is bigint => value !== null) : [];
+  const reviewedCount = matchingAmounts.length;
+  const summaryTotal = reviewedCount ? matchingAmounts.reduce((total, value) => total + value, BigInt(0)) : null;
 
   const withheldLabels: Record<string, keyof typeof UNACCOUNTED_MESSAGES> = {
     source_document_has_no_url: 'sourceUnavailable',
@@ -217,7 +218,7 @@ export default function UnaccountedFundsPage() {
               <dd className='font-display text-2xl font-semibold tabular-nums text-neutral-text'>{settled ? format.format(filtered.length) : '—'}</dd>
             </div>
             <div className='flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2 text-sm'>
-              <dt className='font-semibold text-neutral-text'>{copy('amount')}</dt>
+              <dt className='font-semibold text-neutral-text'>{copy(groupVerified ? 'allowanceSubtotal' : 'amount')}</dt>
               <dd data-reviewed-total className='min-w-0 break-words font-semibold tabular-nums text-neutral-text'>
                 {summaryTotal === null ? copy('reviewedTotal') : formatAmount(summaryTotal, format)}
               </dd>
@@ -225,7 +226,7 @@ export default function UnaccountedFundsPage() {
           </dl>
           {settled && <>
             <p data-reviewed-coverage className='text-sm text-neutral-muted'>
-              {copy('amountCoverage').replace('{reviewed}', format.format(reviewedCount))
+              {copy(groupVerified ? 'subtotalCoverage' : 'amountCoverage').replace('{reviewed}', format.format(reviewedCount))
                 .replace('{findings}', format.format(filtered.length))}
             </p>
             {settled.fiscal_years.length > 0 && (
