@@ -130,9 +130,12 @@ export const DEBT_MESSAGES = {
   'debt.cost.source': { en: 'Source document', sw: 'Hati ya chanzo', plain: 'Source document' },
   'debt.cost.precision': { en: '{vintage} · printed precision KES {precision}.', sw: '{vintage} · usahihi uliochapishwa wa KES {precision}.', plain: '{vintage} · source figures were rounded to KES {precision}.' },
   'debt.headline.label': {
-    en: 'Owed by the national government',
-    sw: 'Deni la serikali ya kitaifa',
-    plain: 'Money the national government owes',
+    en: 'Published public debt',
+    sw: 'Deni la umma lililochapishwa',
+    plain: 'Published government debt',
+  },
+  'debt.headline.loading': {
+    en: 'Loading the published debt total…', sw: 'Inapakia jumla ya deni iliyochapishwa…', plain: 'Loading the reported debt…',
   },
   'debt.headline.amount_unavailable': {
     en: 'Debt total unavailable',
@@ -144,6 +147,38 @@ export const DEBT_MESSAGES = {
     sw: 'Tarehe ya taarifa ni {date}',
     plain: 'Reported for {date}',
   },
+  'debt.headline.scope': {
+    en: 'Coverage: {scope}', sw: 'Wigo: {scope}', plain: 'Debt covered: {scope}',
+  },
+  'debt.headline.precision': {
+    en: 'Source precision: KES {amount}', sw: 'Usahihi wa chanzo: KES {amount}', plain: 'The source rounds to KES {amount}',
+  },
+  'debt.headline.scope_ppg': {
+    en: 'Gross public and publicly guaranteed debt', sw: 'Jumla ya deni la umma na deni lenye dhamana ya serikali',
+    plain: 'Total public debt, including debt the government guarantees',
+  },
+  'debt.headline.provisional': {
+    en: 'Provisional', sw: 'Ya muda', plain: 'May be revised',
+  },
+  'debt.headline.component_rounding': {
+    en: 'The published components differ from the printed total by KES {amount} because of rounding.',
+    sw: 'Kiasi cha vipengele vilivyochapishwa kinatofautiana na jumla iliyochapishwa kwa KES {amount} kwa sababu ya kuviringisha.',
+    plain: 'The parts were rounded. They differ from the total by KES {amount}.',
+  },
+  'debt.headline.source_page': {
+    en: '{title} · PDF page {page}', sw: '{title} · Ukurasa wa PDF {page}', plain: '{title} · PDF page {page}',
+  },
+  'debt.headline.register_label': {
+    en: 'Loans in the register', sw: 'Mikopo katika rejesta', plain: 'Loans listed in the register',
+  },
+  'debt.headline.register_mixed_dates': {
+    en: 'The records have different reporting dates.', sw: 'Rekodi zina tarehe tofauti za taarifa.', plain: 'The loans were reported on different dates.',
+  },
+  'debt.headline.register_scope': {
+    en: 'Sum of the loan records we hold, excluding pending bills. Its coverage is limited to this register.',
+    sw: 'Jumla ya rekodi za mikopo tulizo nazo, bila ankara ambazo hazijalipwa. Inahusu rekodi za rejesta hii pekee.',
+    plain: 'This adds up loans in our register and leaves out unpaid bills.',
+  },
   'debt.headline.per_person': {
     en: 'Debt per person', sw: 'Deni kwa kila mtu', plain: 'Debt per person',
   },
@@ -154,6 +189,12 @@ export const DEBT_MESSAGES = {
     en: 'If the debt were split equally among everyone in Kenya',
     sw: 'Ikiwa deni lingegawanywa kwa usawa kati ya watu wote nchini Kenya',
     plain: 'The same share of the debt for each person in Kenya',
+  },
+  'debt.headline.retry': { en: 'Retry fetch', sw: 'Jaribu tena', plain: 'Try again' },
+  'debt.headline.related_unavailable': {
+    en: 'Some debt records or historical figures are temporarily unavailable.',
+    sw: 'Baadhi ya rekodi za deni au takwimu za awali hazipatikani kwa sasa.',
+    plain: 'We could not load some loan records or past debt figures.',
   },
   'debt.headline.population': {
     en: 'National population', sw: 'Idadi ya watu nchini', plain: 'People in Kenya',
@@ -167,7 +208,7 @@ export const DEBT_MESSAGES = {
   'debt.lenders.composition': { en: 'Debt composition', sw: 'Mgawanyo wa deni', plain: 'How the debt is split' },
   'debt.lenders.ring_type': { en: 'Outer ring by lender type', sw: 'Duara la nje kwa aina ya mkopeshaji', plain: 'Outer ring showing lender types' },
   'debt.lenders.instruments': { en: 'Breakdown by instrument', sw: 'Mchanganuo kwa aina ya mkopo', plain: 'Breakdown by type of borrowing' },
-  'debt.lenders.total_owed': { en: 'Total owed', sw: 'Jumla inayodaiwa', plain: 'Total owed' },
+  'debt.lenders.total_owed': { en: 'Register total', sw: 'Jumla ya rejesta', plain: 'Total listed in the register' },
   'debt.lenders.total_shown': { en: 'Total shown', sw: 'Jumla iliyoonyeshwa', plain: 'Total shown' },
   'debt.lenders.category_count': { en: '{count} categories', sw: 'Makundi {count}', plain: '{count} groups' },
   'debt.lenders.category_count_one': { en: '{count} category', sw: 'Kundi {count}', plain: '{count} group' },

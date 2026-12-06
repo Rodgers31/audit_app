@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
 
+from ... import freshness
 from ...config import SeedingSettings
 from ...http_client import create_http_client
 from ...registries import register_domain
@@ -83,11 +84,26 @@ def run(
         )
 
     try:
-        created, updated = writer.write_debt_records(
+        if settings.live_pdf_fetch_enabled and len(records) != len(payload.get("loans", ())):
+            raise writer.DomesticAdmissionError("The live debt payload lost a row during parsing")
+        write = writer.write_verified_debt_records if settings.live_pdf_fetch_enabled else writer.write_fixture_debt_records
+        created, updated = write(
             session,
             records,
             dataset_id="national-debt",
             job_id=context.job_id,
+        )
+    except writer.DomesticAdmissionError as exc:
+        freshness.mark_refused("national_debt", reason="cbk_domestic_not_admitted", detail=str(exc))
+        logger.warning("Refusing to publish national debt: %s", exc)
+        return DomainRunResult(
+            domain="national_debt",
+            started_at=started_at,
+            finished_at=datetime.now(timezone.utc),
+            items_processed=0,
+            items_created=0,
+            items_updated=0,
+            errors=[f"Register refused, nothing written: {exc}"],
         )
     except Exception as exc:
         logger.exception("Failed to write debt records", extra={"error": str(exc)})

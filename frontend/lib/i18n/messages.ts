@@ -612,7 +612,7 @@ export const MESSAGES = {
   'home.loans.header_sub': { en: '{n} creditor and instrument lines — {src}', sw: 'Mistari {n} ya wadai na aina za deni — {src}', plain: '{n} debt register lines — {src}' },
   'home.loans.source_label': { en: 'Source', sw: 'Chanzo', plain: 'Source' },
   'home.loans.unavailable': { en: 'Loan data unavailable', sw: 'Data ya mikopo haipatikani', plain: 'Loan data unavailable' },
-  'home.loans.outstanding': { en: 'Outstanding Debt', sw: 'Deni Lililobaki', plain: 'Still Owed' },
+  'home.loans.outstanding': { en: 'Outstanding in the loan register', sw: 'Salio katika rejesta ya mikopo', plain: 'Still owed on the loans listed' },
   'home.loans.annual_service': { en: 'Debt Service', sw: 'Malipo ya Deni', plain: 'Debt Repayments' },
   'home.loans.see_all_n': { en: 'See all {n} register lines →', sw: 'Tazama mistari yote {n} ya deni →', plain: 'See all {n} register lines →' },
   'home.loans.open_sources': { en: 'Open Sources for the evidence.', sw: 'Fungua Vyanzo ili kuona ushahidi.', plain: 'Open Sources to see the evidence.' },

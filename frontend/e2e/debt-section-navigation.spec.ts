@@ -64,10 +64,10 @@ test('keeps the loan-register fragment and rail usable during the overview outag
   await page.setViewportSize({ width: 360, height: 820 });
   await page.route('**/api/v1/debt/national', route => route.fulfill({ status: 503, json: { status: 'unavailable' } }));
   await page.goto('/debt#loan-register');
-  await expect(page.getByRole('heading', { name: 'Failed to load debt data' })).toBeVisible();
+  await expect(page.getByText('Some debt records or historical figures are temporarily unavailable.')).toBeVisible();
+  await expect(page.getByTestId('national-debt-outstanding')).toHaveText('KES 13.10T');
   const links = page.getByRole('navigation', { name: 'On this page' }).getByRole('link');
-  await expect(links).toHaveCount(1);
-  await expect(links.first()).toHaveAttribute('href', '#loan-register');
+  await expect(links.last()).toHaveAttribute('href', '#loan-register');
   await expect(page.getByRole('heading', { name: 'The full loan register' })).toBeInViewport();
 });
 
