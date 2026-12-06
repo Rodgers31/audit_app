@@ -5,6 +5,7 @@
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
+const { createRequire } = require('node:module');
 const path = require('node:path');
 const { test } = require('node:test');
 const { copyRuntimeFixture } = require('./runtime-fixture-copy.cjs');
@@ -48,11 +49,19 @@ test('runtime verification rejects nested tooling and malformed manifests', asyn
       } finally { fs.writeFileSync(path.join(fixture, 'package.json'), manifest); }
     });
     await t.test('missing Sharp decoders cannot produce an image verdict', () => {
-      // Sharp can legitimately fall back to its WASM optional package. Remove
-      // all decoder packages rather than treating a working fallback as failure.
-      const images = path.join(fixture, 'node_modules/@img');
-      for (const name of fs.readdirSync(images)) {
-        if (name.startsWith('sharp-')) fs.rmSync(path.join(images, name), { recursive: true });
+      // Next can resolve its own Sharp and native or WASM decoder packages.
+      // Remove the decoders reachable by that loader within the disposable copy.
+      const runtimeRequire = createRequire(path.join(fixture, 'package.json'));
+      const nextRequire = createRequire(runtimeRequire.resolve('next/package.json'));
+      const sharpRequire = createRequire(nextRequire.resolve('sharp'));
+      const fixturePrefix = fs.realpathSync(fixture) + path.sep;
+      for (const directory of sharpRequire.resolve.paths('@img/sharp-wasm32')) {
+        if (!directory.startsWith(fixturePrefix)) continue;
+        const images = path.join(directory, '@img');
+        if (!fs.existsSync(images)) continue;
+        for (const name of fs.readdirSync(images)) {
+          if (name.startsWith('sharp-')) fs.rmSync(path.join(images, name), { recursive: true });
+        }
       }
       const result = run();
       assert.equal(result.status, 1, result.stdout);
