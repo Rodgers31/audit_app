@@ -23,6 +23,7 @@ if load_dotenv is not None:
 
 from db_url import with_explicit_driver
 from models import Base
+import county_follow_models  # register private county email metadata
 from social import models as social_models  # register additive social metadata
 
 # this is the Alembic Config object, which provides
