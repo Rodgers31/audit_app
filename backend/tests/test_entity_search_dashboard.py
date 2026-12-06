@@ -112,6 +112,70 @@ class TestEntityBudgetLines:
         response = client.get(f"/api/v1/entities/{eid}/periods/{pid}/budget_lines")
         assert response.status_code in (200, 404)
 
+    def test_pages_by_category_and_id(
+        self, client, db_session, seed_entities, seed_fiscal_period, seed_source_doc
+    ):
+        entity, other_entity, *_ = seed_entities
+        period_id = seed_fiscal_period.id
+        db_session.add_all(
+            [
+                BudgetLine(
+                    id=line_id,
+                    entity_id=owner_id,
+                    period_id=period_id,
+                    category=category,
+                    subcategory=subcategory,
+                    allocated_amount=0,
+                    currency="KES",
+                    source_document_id=seed_source_doc.id,
+                    provenance=[{"label": subcategory}],
+                )
+                for line_id, owner_id, category, subcategory in (
+                    (35, entity.id, "Health", "Clinics"),
+                    (19, entity.id, "Health", "Hospitals"),
+                    (42, entity.id, "Education", "Schools"),
+                    (11, other_entity.id, "Health", "Clinics"),
+                )
+            ]
+        )
+        db_session.commit()
+        url = f"/api/v1/entities/{entity.id}/periods/{period_id}/budget_lines"
+        response = client.get(url)
+        assert response.status_code == 200
+        default_page = response.json()
+        assert default_page["skip"] == 0
+        assert default_page["limit"] == 100
+        assert default_page["total"] == 3
+        assert [item["id"] for item in default_page["items"]] == [42, 19, 35]
+        for skip, expected in enumerate(default_page["items"]):
+            response = client.get(url, params={"skip": skip, "limit": 1})
+            assert response.status_code == 200
+            assert response.json() == {
+                "items": [expected],
+                "total": 3,
+                "skip": skip,
+                "limit": 1,
+            }
+
+    def test_entity_offset_ceiling(self, client, seed_entities, seed_fiscal_period):
+        from main import MAX_ENTITY_OFFSET
+
+        url = (
+            f"/api/v1/entities/{seed_entities[0].id}"
+            f"/periods/{seed_fiscal_period.id}/budget_lines"
+        )
+        response = client.get(url, params={"skip": MAX_ENTITY_OFFSET})
+        assert response.status_code == 200
+        assert response.json() == {
+            "items": [],
+            "total": 0,
+            "skip": MAX_ENTITY_OFFSET,
+            "limit": 100,
+        }
+        response = client.get(url, params={"skip": MAX_ENTITY_OFFSET + 1})
+        assert response.status_code == 422
+        assert response.json()["detail"][0]["loc"] == ["query", "skip"]
+
 
 class TestSearch:
     """Tests for GET /api/v1/search."""
