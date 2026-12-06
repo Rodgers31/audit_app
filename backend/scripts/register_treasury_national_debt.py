@@ -7,6 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
 
 from models import Country, DocumentStatus, DocumentType, Extraction, SourceDocument
 from seeding.config import get_settings
@@ -62,6 +63,27 @@ def _insert(session, edition, receipt, country_id):
     return document.id, extraction.id
 
 
+def _lock_country(session):
+    # Country serializes cooperating registrations. A fresh statement snapshot
+    # after that lock is essential because the source URLs have no unique key.
+    if session.scalar(text("SHOW transaction_isolation")) != "read committed":
+        raise TreasuryEditionRefused("Treasury registration requires a PostgreSQL READ COMMITTED transaction")
+    original = session.scalar(text("SHOW lock_timeout"))
+    session.execute(text("""
+        SELECT set_config('lock_timeout', CASE WHEN setting::bigint = 0 THEN '2000'
+            ELSE LEAST(setting::bigint, 2000)::text END, true)
+        FROM pg_settings WHERE name = 'lock_timeout'
+    """))
+    try:
+        country = session.query(Country).filter_by(iso_code="KEN").with_for_update(key_share=True).one()
+    except OperationalError as error:
+        if getattr(error.orig, "sqlstate", None) == "55P03" or getattr(error.orig, "pgcode", None) == "55P03":
+            raise TreasuryEditionRefused("Treasury registration is busy; retry after the holder finishes") from error
+        raise
+    session.execute(text("SELECT set_config('lock_timeout', :original, true)"), {"original": original})
+    return country.id
+
+
 def register(session, receipts, *, apply=False):
     """Preflight or insert only these editions, without changing previous acquisitions."""
     if len(receipts) != len(EDITIONS) or any(
@@ -70,9 +92,7 @@ def register(session, receipts, *, apply=False):
     ):
         raise TreasuryEditionRefused("Both sealed Treasury acquisitions are required")
     with session.begin_nested():
-        country = session.query(Country).filter_by(iso_code="KEN")
-        country = country.with_for_update() if apply else country
-        country_id = country.one().id
+        country_id = _lock_country(session) if apply else session.query(Country).filter_by(iso_code="KEN").one().id
         existing = [_existing(session, edition, country_id) for edition in EDITIONS]
         results = []
         for edition, receipt, row in zip(EDITIONS, receipts, existing, strict=True):
