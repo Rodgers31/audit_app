@@ -44,6 +44,69 @@ def test_pinned_official_release_is_eligible_and_identity_bound():
     assert any(x['status'] == 'published_discrepancy' for x in parsed['reconciliations'])
 
 
+def test_annual_catalogue_uses_its_public_endpoint_with_archived_and_secondary_links():
+    assert d.INDEX == 'https://www.knbs.or.ke/economic-surveys/'
+    browse_links = [
+        f'<a href="/reports/{year}-economic-survey/">{year}</a>'
+        for year in range(2005, 2027)
+    ]
+    browse_links += [
+        '<a href="/economic-surveys/">Catalogue</a>',
+        '<a href="/reports/2022-economic-survey-popular-version/">Popular version</a>',
+        '<a href="/reports_category/economic-surveys/">Category</a>',
+        '<a href="/wp-content/uploads/2026/04/2026-Economic-Survey.pdf">PDF</a>',
+    ]
+    mapping = pages()
+    mapping[d.INDEX] = ('text/html', ''.join(reversed(browse_links)).encode())
+    mapping[source.REPORT_URL] = (
+        'text/html',
+        (f'<a href="{source.URL}">Public Finance</a>'
+         f'<a href="{source.URL}">International Trade</a>').encode(),
+    )
+    receipt, payload, _ = d.discover(SETTINGS, transport=transport(mapping))
+    assert receipt['requests'] == 3
+    assert receipt['report_url'] == source.REPORT_URL
+    assert len(receipt['pages'][d.INDEX]['links']) == 22
+    assert payload == PAYLOAD
+
+
+def test_discovery_default_transport_reuses_verified_publisher_client(monkeypatch):
+    calls = []
+
+    def verified_client(url, *, timeout, follow_redirects):
+        calls.append((url, timeout, follow_redirects))
+        return httpx.Client(transport=transport())
+
+    monkeypatch.setattr(d.tls_chain, 'verified_client', verified_client)
+    _, accepted, _ = d.discover(SETTINGS)
+    assert accepted == PAYLOAD
+    assert calls == [(d.INDEX, 10, False)]
+
+
+def test_old_index_receipt_never_supplies_validator_to_new_catalogue():
+    prior, _, _ = d.discover(SETTINGS, transport=transport(headers={'etag': '"edition-v1"'}))
+    old_state = prior['pages'].pop(d.INDEX)
+    prior['pages'][d.LEGACY_INDEX] = {**old_state, 'url': d.LEGACY_INDEX, 'etag': '"old-index"'}
+    mapping = pages()
+    calls = []
+
+    def respond(request):
+        url = str(request.url)
+        calls.append(url)
+        assert url != d.LEGACY_INDEX
+        if url == source.REPORT_URL:
+            assert request.headers['if-none-match'] == '"edition-v1"'
+            return httpx.Response(304)
+        assert 'if-none-match' not in request.headers
+        kind, body = mapping[url]
+        return httpx.Response(200, headers={'content-type': kind}, content=body)
+
+    receipt, payload, _ = d.discover(SETTINGS, prior['pages'], transport=httpx.MockTransport(respond))
+    assert calls == [d.INDEX, source.REPORT_URL, source.URL]
+    assert set(receipt['pages']) == {d.INDEX, source.REPORT_URL}
+    assert payload == PAYLOAD
+
+
 def test_conditional_pages_still_check_workbook_identity():
     prior, _, _ = d.discover(SETTINGS, transport=transport(headers={'etag': '"owned-v1"'}))
     calls = []
@@ -273,3 +336,34 @@ def test_present_malformed_receipt_is_not_legacy_absence(monkeypatch,receipt):
     monkeypatch.setattr(d,'discover',lambda *a:pytest.fail('Corrupt receipt silently became absence'))
     with pytest.raises(source.OpenDataSourceRefused,match='receipt version'):
         opendata.run(Session(),SETTINGS,DomainRunContext(None,False,job_id=1))
+
+
+@pytest.mark.parametrize(('mutation', 'expectation'), [
+    (None, 'compatible_contract_eligible'),
+    ('units', 'edition_workbook_units_unverified'),
+    ('county', 'edition_county_population_drift'),
+    ('period', 'edition_reference_period_drift'),
+    ('extent', 'edition_status_footnote_drift'),
+])
+def test_genuinely_new_edition_checks_independently_declared_source_contract(mutation, expectation):
+    from b66_sources.compatible_workbook import compatible_workbook
+
+    report = source.REPORT_URL.replace('2026', '2027')
+    workbook = source.URL.replace('/2026/', '/2027/')
+    payload = compatible_workbook(PAYLOAD, mutation=mutation)
+    receipt, accepted, _ = d.discover(SETTINGS, transport=transport(pages(report, workbook, payload)))
+    assert receipt['report_year_label'] == '2027'
+    assert receipt['publication_date'] is None
+    if mutation:
+        assert receipt['reason'] == expectation
+        assert accepted is None
+    else:
+        assert receipt['status'] == expectation
+        assert accepted == payload
+        parsed = parser.parse_compatible_publication(accepted, 2027)
+        assert [len(parsed['rows']), parsed['numeric_cells'], parsed['missing_cells']] == [48, 2125, 83]
+        assert {column['status'] for column in parsed['columns']} == {'revised', 'provisional', 'unspecified'}
+        assert any(row['status'] == 'published_discrepancy' for row in parsed['reconciliations'])
+        assert any(cell['missing'] and cell['amount_million_2dp'] is None
+                   for row in parsed['rows'] for cell in row['cells'].values())
+        assert parsed['unit_attribution'] == {'workbook_table_5_13': {'AU2': 'Ksh Million'}}
