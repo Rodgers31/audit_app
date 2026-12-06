@@ -156,7 +156,7 @@ export interface NationalLoan {
   interest_rate_pct: number | null;
   interest_rate_basis: 'coupon_weighted_average' | 'auction_yield' | null;
   interest_rate_label: string | null;
-  interest_rate_source: FigureSource | null;
+  interest_rate_source: (FigureSource & { issue_date?: string }) | null;
   interest_rate_absent_reason: string | null;
   annual_service_cost: number | null;
   /** `published`: a publisher's own interest-paid figure. `modelled`: balance × a published rate. */

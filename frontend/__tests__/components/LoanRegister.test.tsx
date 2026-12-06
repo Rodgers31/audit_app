@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import LoanRegister from '@/app/debt/LoanRegister';
 import type { NationalLoan, NationalLoansResponse } from '@/lib/api/debt';
 
@@ -68,4 +68,32 @@ test('uses a single validated lender query and preserves manual edits and sort a
     expect(input).toHaveValue('');
   }
   mockSearchParams = new URLSearchParams();
+});
+
+test('shows the exact auction rate, signing and issue dates for a retained CBK result', () => {
+  const source = {
+    publisher: 'Central Bank of Kenya', title: 'Treasury Bills Auction Results',
+    url: 'https://centralbank.go.ke/example.pdf', date_basis: 'auction_results_signed_date',
+    publisher_date: '2026-12-03', issue_date: '2026-12-07', as_of: '2026-12-03',
+  };
+  const loan = {
+    id: 1, lender: 'Treasury Bills', lender_type: 'domestic_bills',
+    outstanding_numeric: 100, interest_rate_pct: 8.7493, interest_rate_basis: 'auction_yield',
+    interest_rate_source: source, annual_service_cost: null,
+  } as NationalLoan;
+  const data: NationalLoansResponse = {
+    loans: [loan], total_loans: 1, total_outstanding: 100, total_annual_service_cost: null,
+    annual_debt_service: { value_kes: null, absent_reason: null }, source: '', source_url: '',
+  };
+  const register = (snapshot: NationalLoansResponse) => <LoanRegister data={snapshot} isLoading={false}
+    isError={false} isFetching={false} retry={jest.fn()} />;
+  const { rerender } = render(register(data));
+  const table = within(screen.getByRole('table'));
+  expect(table.getByText('8.7493%')).toBeVisible();
+  expect(table.getByRole('link', { name: '91-day Treasury bill yield' })).toHaveAttribute('href', source.url);
+  expect(table.getByText('Last verified results signed 3 December 2026 · Issue date 7 December 2026')).toBeVisible();
+
+  rerender(register({ ...data, loans: [{ ...loan, interest_rate_source: { ...source, as_of: null } }] }));
+  expect(table.queryByText(/Last verified results/)).toBeNull();
+  expect(table.getByText('Results signed 3 December 2026 · Issue date 7 December 2026')).toBeVisible();
 });

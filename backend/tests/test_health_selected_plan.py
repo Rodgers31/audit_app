@@ -391,13 +391,12 @@ def test_scheduled_health_probes_configured_url_without_publishing_it(tmp_path):
     curl.write_text('#!/bin/sh\nfor url do :; done\nprintf "%s\\n" "$url" >> "$HEALTH_TEST_CALLS"\n'
                     'case "$url" in *private-source.invalid*) printf 404;; *) printf 200;; esac\n')
     curl.chmod(0o700)
-    # The migrated CBK probes use Python rather than curl. Keep this shell
-    # privacy test independent of issuer network availability for both paths.
+    # Keep all CBK Python probes independent of the publisher in this test.
     python = tmp_path/'python3'
     python.write_text(
         '#!/bin/sh\n'
         'case "$1:$2:$3" in\n'
-        '  -B:-m:seeding.cbk_catalogue|-B:-m:seeding.cbk_inflation_source)\n'
+        '  -B:-m:seeding.cbk_catalogue|-B:-m:seeding.cbk_inflation_source|-B:-m:seeding.cbk_tbill_auction)\n'
         '    printf "%s\\n" "$4" >> "$HEALTH_TEST_CALLS"\n'
         '    printf "200 0\\n";;\n'
         f'  *) exec {quote(sys.executable)} "$@";;\n'
@@ -411,6 +410,7 @@ def test_scheduled_health_probes_configured_url_without_publishing_it(tmp_path):
         private_url,
         'https://centralbank.go.ke/publications/releases/statistical-bulletin/',
         'https://centralbank.go.ke/statistics/inflation-rates/',
+        'https://centralbank.go.ke/statistics/treasury-bills-results/',
     } <= set(calls.read_text().splitlines())
     public = result.stdout + result.stderr + output.read_text() + summary.read_text()
     assert 'CRITICAL|audits configured dataset|404' in public

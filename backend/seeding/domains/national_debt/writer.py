@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timezone
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from models import (
@@ -391,6 +392,7 @@ def write_fixture_debt_records(
 
 def write_verified_debt_records(
     session: Session, records: list[DebtRecord], dataset_id: str, job_id: int | None,
+    *, auction_store=None,
 ) -> tuple[int, int]:
     """Validate domestic source, stored vintage and persistence before commit."""
     incoming = incoming_domestic_batch(records)
@@ -407,7 +409,8 @@ def write_verified_debt_records(
     # Receipt retention can fail between preflight and storage. Refuse the
     # whole register, including external retirement, if readback lost proof.
     with session.begin_nested():
-        result = write_debt_records(session, records, dataset_id, job_id)
+        result = write_debt_records(session, records, dataset_id, job_id,
+                                    retain_auction=True, auction_store=auction_store)
         session.flush()
         if stored_domestic_batch(session, head_only=True) != incoming:
             raise DomesticAdmissionError("Stored CBK domestic register does not match the admitted bulletin")
@@ -415,7 +418,8 @@ def write_verified_debt_records(
 
 
 def write_debt_records(
-    session: Session, records: list[DebtRecord], dataset_id: str, job_id: int | None
+    session: Session, records: list[DebtRecord], dataset_id: str, job_id: int | None,
+    *, retain_auction: bool = False, auction_store=None,
 ) -> tuple[int, int]:
     """
     Persist debt records to database.
@@ -437,6 +441,8 @@ def write_debt_records(
         records: Parsed debt records
         dataset_id: Dataset identifier for provenance
         job_id: Ingestion job ID for tracking
+        retain_auction: Select a verified T-bill rate under the live register lock.
+        auction_store: The native adapter for retained CBK auction PDF bytes.
 
     Returns:
         Tuple of (created_count, updated_count)
@@ -475,6 +481,18 @@ def write_debt_records(
             .all()
         )
 
+        interest_terms, interest_rate = record.interest_terms, record.interest_rate
+        auction_receipt_id = None
+        if retain_auction and record.debt_category == "domestic_bills":
+            from .tbill_publication import select_auction_terms
+
+            provenance = existing_loans[0].provenance if existing_loans else None
+            interest_terms, auction_receipt_id = select_auction_terms(
+                session, interest_terms, record.auction_receipt, provenance, entity.country_id, auction_store,
+            )
+            rate = interest_terms["rate_pct"]
+            interest_rate = Decimal(str(rate)) if rate is not None else None
+
         provenance_entry = {
             "dataset_id": dataset_id,
             "ingestion_job_id": job_id,
@@ -492,12 +510,14 @@ def write_debt_records(
                 item = {**item, "identity": {**item["identity"], "entity_id": entity.id}}
                 bound.append(item)
             provenance_entry["source_evidence"] = persist_evidence(session, source_doc, bound)
-        if record.interest_terms is not None:
+        if interest_terms is not None:
             from .interest_terms import TERMS_KEY
 
             # The API publishes a rate or an annual cost ONLY from this
             # declaration, read off the newest entry. See interest_terms.
-            provenance_entry[TERMS_KEY] = record.interest_terms
+            provenance_entry[TERMS_KEY] = interest_terms
+        if auction_receipt_id is not None:
+            provenance_entry["auction_receipt_id"] = auction_receipt_id
 
         if existing_loans:
             keeper = existing_loans[0]
@@ -538,8 +558,8 @@ def write_debt_records(
                 # A new rate or declaration is churn too. Without this, a run
                 # whose balances did not move appended no provenance entry, and
                 # the row kept publishing whatever its last entry declared.
-                or keeper.interest_rate != record.interest_rate
-                or _stored_terms(keeper) != record.interest_terms
+                or keeper.interest_rate != interest_rate
+                or _stored_terms(keeper) != interest_terms
                 or bool(record.source_evidence)
                 or (record.measurement_period is not None and (
                     (keeper.provenance[-1].get("measurement_period")
@@ -564,12 +584,9 @@ def write_debt_records(
                 resolved_cat = _resolve_debt_category(record.debt_category)
                 if resolved_cat is not None:
                     keeper.debt_category = resolved_cat
-                # Unconditional. ``if record.interest_rate is not None`` kept
-                # the April-2025 fixture's 14.5%/16% on the domestic rows for
-                # every run after the overlays took over their balances. The
-                # run's rate is published or it is NULL; the stored one is
-                # neither evidence nor a fallback.
-                keeper.interest_rate = record.interest_rate
+                # Legacy column values cannot carry forward. A retained
+                # T-bill rate comes from signed auction evidence.
+                keeper.interest_rate = interest_rate
 
                 # A NEW list. Appending to the loaded one and assigning it back
                 # hands SQLAlchemy the same object, which a plain JSONB column
@@ -590,7 +607,7 @@ def write_debt_records(
                 outstanding=record.outstanding,
                 # NULL, not 0: ``or Decimal("0")`` published 0.00% and KES 0
                 # annual cost on 45 of 48 production rows (issue #235).
-                interest_rate=record.interest_rate,
+                interest_rate=interest_rate,
                 issue_date=record.issue_date,
                 maturity_date=record.maturity_date,
                 currency=record.currency,

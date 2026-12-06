@@ -41,16 +41,26 @@ function publishedRate(loan: NationalLoan) {
 }
 
 function Rate({ loan, t }: { loan: NationalLoan; t: Translate }) {
+  const { lang } = useLang();
   const rate = publishedRate(loan);
   if (!rate) return <span className='text-neutral-muted'>{t('debt.register.not_published')}</span>;
   const conflicting = qualificationMessageKey(loan.qualifications?.interest_rate) === 'evidence.status.conflicting';
+  const source = loan.interest_rate_source;
+  const signedAuction = rate.basis === 'auction_yield' && source?.date_basis === 'auction_results_signed_date';
+  const signed = signedAuction ? formatAsAt(source.publisher_date, lang) : null;
+  const issue = signedAuction ? formatAsAt(source.issue_date, lang) : null;
+  const retained = signed != null && source?.as_of === source?.publisher_date;
   return (
     <div className='min-w-0'>
-      <span className='tabular-nums'>{rate.rate.toFixed(2)}%</span>
+      <span className='tabular-nums'>{rate.rate.toFixed(signedAuction ? 4 : 2)}%</span>
       <a href={rate.source} target='_blank' rel='noopener noreferrer'
         className='audit-receipt w-full justify-start text-left [overflow-wrap:anywhere]'>
         {t(rate.basis === 'auction_yield' ? 'debt.register.rate_yield' : 'debt.register.rate_coupon')}
       </a>
+      {signed && <span className='block text-neutral-muted'>
+        {t(retained ? 'debt.register.rate_last_verified' : 'debt.register.rate_results_signed').replace('{date}', signed)}
+        {issue && <> · {t('debt.register.rate_issue_date').replace('{date}', issue)}</>}
+      </span>}
       {conflicting && <span className='block text-neutral-muted'>{t('debt.register.rate_conflict')}</span>}
     </div>
   );

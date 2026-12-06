@@ -2,6 +2,8 @@
 
 from contextlib import nullcontext
 from copy import deepcopy
+from datetime import date, timedelta
+from decimal import Decimal
 from hashlib import sha256
 from types import SimpleNamespace
 from urllib.parse import parse_qs
@@ -308,3 +310,88 @@ def test_later_qualified_decrease_updates_existing_rows(db_session, debt_case):
     assert row.provenance[-1]['measurement_period'] == '2026-07'
     assert row.provenance[-1]['source_evidence'][0]['receipt']['digest'] == digest
     assert row.provenance[-2]['measurement_period'] == '2026-06'
+
+
+def test_mounted_debt_register_retains_last_verified_tbill_rate(client, db_session, debt_case, tmp_path, monkeypatch):
+    import main
+    from seeding.cbk_tbill_auction import AUCTION_PARSER, AuctionEdition, AuctionRate, auction_manifest
+    from seeding.domains.national_debt import tbill_publication
+    from seeding.domains.national_debt.cbk_web_tables import KeyRate, TBILL_91_LABEL
+    from seeding.domains.national_debt.fetcher import _tbill_yield_terms
+    from services.response_receipts import capture_response, copy_receipt, seal_receipt
+
+    store = LocalReceiptStore(tmp_path / 'auctions')
+    verified_bytes = {}
+    monkeypatch.setattr(tbill_publication, 'parse_auction_rate', lambda _edition, body, _date: verified_bytes[body])
+
+    def write_and_read(issue_number, issue_date, rate, *, variant="complete"):
+        records, _ = debt_case('June')
+        bills = next(record for record in records if record.debt_category == 'domestic_bills')
+        if rate is not None:
+            url = ('https://centralbank.go.ke/wp-content/uploads/statistics/'
+                   f'123_RESULTS-{issue_number}-091-2-182-3-364-DATED-{issue_date:%d-%m-%Y}.pdf')
+            body = f'%PDF-1.7\nSynthetic auction notice {issue_number}:{rate}'.encode()
+            auction = AuctionRate(AuctionEdition(issue_date, issue_number, url), issue_date - timedelta(days=4),
+                                  Decimal(rate), Decimal(rate), sha256(body).hexdigest())
+            verified_bytes[body] = auction
+            response = httpx.Response(200, content=body, request=httpx.Request('GET', url),
+                                      headers={'content-type': 'application/pdf'})
+            captured = capture_response(response, store, source_kind='pdf')
+            bills.auction_receipt = seal_receipt(copy_receipt(captured, parser_version=AUCTION_PARSER),
+                                               auction_manifest(auction))
+            bills.interest_terms = _tbill_yield_terms({'outstanding': bills.outstanding}, {
+                'rate': KeyRate(TBILL_91_LABEL, float(rate), issue_date.strftime('%d/%m/%Y'), issue_date),
+                'source_url': url, 'source_title': 'CBK — Treasury Bills Auction Results',
+                'retrieved_at': issue_date.isoformat(), 'auction': auction,
+            })
+            if variant == "foreign_source":
+                bills.interest_terms['rate_source']['url'] = 'https://example.invalid/other.pdf'
+        records += parse_debt_payload({'loans': [_world_bank_record(20)]})
+        write_verified_debt_records(db_session, records, dataset_id='national-debt', job_id=None, auction_store=store)
+        db_session.commit()
+        main.clear_all_caches()
+        response = client.get('/api/v1/debt/loans')
+        assert response.status_code == 200
+        return next(row for row in response.json()['loans'] if row['lender'] == bills.lender)
+
+    first = write_and_read('1', date(2026, 11, 16), '8.7448')
+    assert first['interest_rate_pct'] == 8.7448 and first['annual_service_basis'] == 'modelled'
+    checks = [
+        ('1', date(2026, 11, 16), None, {}),
+        ('2', date(2026, 11, 23), '9.9999', {'variant': 'foreign_source'}),
+        ('1', date(2026, 11, 16), '8.7000', {}),
+        ('3', date(2026, 11, 9), '9.0000', {}),
+    ]
+    for issue, day, rate, options in checks:
+        retained = write_and_read(issue, day, rate, **options)
+        assert retained['interest_rate_pct'] == 8.7448
+        assert retained['interest_rate_source'] == {**first['interest_rate_source'], 'as_of': '2026-11-12'}
+        assert retained['interest_rate_label'].startswith('Last verified CBK 91-day accepted-bid')
+        assert retained['annual_service_cost'] is None
+        assert retained['principal'] == first['principal'] and retained['outstanding'] == first['outstanding']
+
+    newer = write_and_read('4', date(2026, 11, 23), '8.7422')
+    assert newer['id'] == first['id'] and newer['outstanding'] == first['outstanding']
+    assert newer['interest_rate_pct'] == 8.7422 and newer['annual_service_basis'] == 'modelled'
+    assert newer['interest_rate_source']['publisher_date'] == '2026-11-19'
+    assert newer['interest_rate_source']['issue_date'] == '2026-11-23'
+    assert newer['interest_rate_source']['as_of'] is None
+
+    loan = db_session.get(Loan, newer['id'])
+    for field in ('rate', 'digest'):
+        previous_entries = deepcopy(loan.provenance)
+        modified = deepcopy(loan.provenance)
+        for entry in modified:
+            terms = entry['interest_terms']
+            if field == 'rate' and terms['rate_source'] is not None:
+                terms['rate_pct'] = 9.9999
+                terms['rate_source']['accepted_bid_rate_pct'] = '9.9999'
+            elif field == 'digest' and terms['rate_source'] is not None:
+                terms['rate_source']['document_sha256'] = 'a' * 64
+        loan.provenance = modified
+        db_session.commit()
+        absent = write_and_read('4', date(2026, 11, 23), None)
+        assert absent['interest_rate_pct'] is None and absent['annual_service_cost'] is None
+        assert absent['outstanding'] == first['outstanding']
+        loan.provenance = previous_entries
+        db_session.commit()
