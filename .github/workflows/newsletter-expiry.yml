@@ -1,0 +1,56 @@
+name: Expire abandoned newsletter confirmation requests
+
+on:
+  schedule:
+    - cron: '24 5 * * *'
+
+permissions: {}
+
+concurrency:
+  group: newsletter-confirmation-expiry
+  cancel-in-progress: false
+
+jobs:
+  expire:
+    if: >-
+      github.repository == 'Rodgers31/audit_app' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'schedule' && vars.NEWSLETTER_EXPIRY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      APPROVED_SHA: ${{ vars.INGESTION_WRITE_APPROVED_SHA }}
+      AUDIT_GITHUB_DATABASE_TLS: '1'
+      PYTHON_DOTENV_DISABLED: '1'
+    steps:
+      - name: Resolve the existing approved release tag
+        id: release
+        run: |
+          [[ "$APPROVED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          echo "ref=refs/tags/ingestion-release-$APPROVED_SHA" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ steps.release.outputs.ref }}
+          persist-credentials: false
+      - name: Refuse a moved tag or a release without the operator
+        run: |
+          ref="refs/tags/ingestion-release-$APPROVED_SHA"
+          test "$(git cat-file -t "$ref")" = commit
+          test "$(git rev-parse "$ref")" = "$APPROVED_SHA"
+          test "$(git rev-parse HEAD)" = "$APPROVED_SHA"
+          test -f backend/services/newsletter_receipt_store.py
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12.16'
+          architecture: x64
+          check-latest: false
+      - name: Prepare the bounded maintenance runtime and verified TLS
+        run: |
+          python -m pip install --only-binary=:all: --constraint backend/security-constraints.txt SQLAlchemy==2.0.58 psycopg2-binary==2.9.13
+          python -I -B scripts/verification/github_database_qualify.py --prepare-writer-tls
+      - name: Expire one batch on the qualified application database
+        working-directory: backend
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m scripts.expire_newsletter_confirmations --expected-database postgres --expected-role postgres --apply

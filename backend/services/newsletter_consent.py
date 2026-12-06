@@ -9,38 +9,15 @@ from datetime import datetime, timedelta
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, EmailStr, StringConstraints, TypeAdapter, computed_field
-from sqlalchemy import (
-    CheckConstraint, Column, DateTime, MetaData, String, Table, Text, delete, func, select, update,
-)
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from config.settings import settings
 from models import NewsletterSubscriber
 from services.email_service import _hmac_key
+from services.newsletter_receipt_store import requests
 
-metadata = MetaData(schema="auditgava_private")
-requests = Table(
-    "newsletter_consent_requests",
-    metadata,
-    Column("email", String(254), primary_key=True),
-    Column("wording_version", String(80), primary_key=True),
-    Column("language", String(8), nullable=False),
-    Column("wording", Text, nullable=False),
-    Column("privacy_version", String(80), nullable=False),
-    Column("privacy_label", String(80), nullable=False),
-    Column("privacy_path", String(100), nullable=False),
-    Column("token_digest", String(64), unique=True, nullable=False),
-    Column("requested_at", DateTime(timezone=True), nullable=False),
-    Column("expires_at", DateTime(timezone=True), nullable=False),
-    Column("confirmed_at", DateTime(timezone=True)),
-    CheckConstraint("language IN ('en', 'sw', 'plain')", name="newsletter_consent_language"),
-    CheckConstraint("expires_at > requested_at", name="newsletter_consent_expiry"),
-    CheckConstraint(
-        "confirmed_at IS NULL OR confirmed_at >= requested_at AND confirmed_at < expires_at",
-        name="newsletter_consent_confirmation_window",
-    ),
-)
 _subscribers = NewsletterSubscriber.__table__
 _email = TypeAdapter(EmailStr)
 _token = re.compile(r"[A-Za-z0-9_-]{43}")
@@ -189,17 +166,6 @@ def confirm_subscription(
         .returning(requests.c.token_digest)
     ).scalar_one()
     return "confirmed"
-
-
-def expire_pending_confirmations(db: Session, now: datetime) -> int:
-    """Remove unconfirmed requests 30 days after collection."""
-    return db.execute(
-        delete(requests).where(
-            requests.c.confirmed_at.is_(None),
-            requests.c.requested_at <= now - timedelta(days=30),
-            requests.c.expires_at <= now,
-        )
-    ).rowcount
 
 
 def consented_digest_recipients():

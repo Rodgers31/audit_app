@@ -22,13 +22,17 @@ unsubscribe path remains available.
    separately reviewed newsletter receipt migration in the ordered sequence.
    Verify owner access, row-level security and denial for PostgREST access
    roles. Preserve other relation and access contracts in the private schema.
-2. Authorize and verify a recurring run of
-   `python -m scripts.expire_newsletter_confirmations` on the intended
-   application database. It deletes unconfirmed requests at least 30 days old
-   and leaves confirmed receipts. Link validity is 24 hours. The task works
-   even while intake is paused. Record the first run's completion and aggregate
-   count, then verify regular execution. Confirm how protected backup copies
-   expire under the existing retention arrangement.
+2. Verify cleanup with the existing approved writer release that contains
+   the bounded operator. The separate daily workflow waits for the
+   `NEWSLETTER_EXPIRY_ENABLED=true` repository variable. It uses the existing
+   approved ingestion SHA and exact direct tag, approved application
+   database secret and GitHub TLS policy. The workflow admits only scheduled
+   runs from canonical main. Before any first hosted write, confirm that the
+   migration sequence and release are compatible with the existing nightly
+   writer's schema qualification and verify a read-only cleanup receipt.
+   Record the first successful application run, then verify regular execution.
+   Confirm how protected backup copies expire under the existing retention
+   arrangement.
 3. Verify the exact dated Privacy Policy and both public aliases. The
    application accepts either AuditGava HTTPS alias as its configured origin
    and emits canonical `https://www.auditgava.com` links. Check the exact
@@ -51,3 +55,24 @@ keeps its reservation to avoid duplicate mail. After the 24-hour window a
 reader can request a new link. The expiry job logs only the number of requests
 deleted. Keep subscriber addresses, URLs and link secrets out of operator
 receipts.
+
+## Readback and catch-up
+
+Run from the released backend directory with the existing authorized
+`DATABASE_URL` supplied through the operator environment. Use the verified
+database and session role for that target. The operator opens one authenticated
+PostgreSQL connection and refuses a mismatched identity. Remote connections
+require certificate and hostname verification.
+
+```sh
+python -m scripts.expire_newsletter_confirmations --expected-database postgres --expected-role postgres
+python -m scripts.expire_newsletter_confirmations --expected-database postgres --expected-role postgres --apply
+```
+
+The first command is read-only. The second deletes one batch of up to 500
+unconfirmed requests at least 30 days old, even if confirmation intake is
+paused. A live or confirmed request survives. A partial receipt commits the
+bounded delete, reports remaining work and exits 2. A later authenticated
+operator can repeat the same bounded command to catch up without waiting for
+the next schedule. A missing migration or unconfirmed run exits 1. Only
+aggregate counts and state appear in the receipt.

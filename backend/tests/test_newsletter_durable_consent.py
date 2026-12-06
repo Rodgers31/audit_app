@@ -14,8 +14,9 @@ from routers import user_features
 from services import account_export, email_service
 from services.newsletter_consent import (
     ConsentNotice, begin_confirmation, confirm_subscription, consented_digest_recipients,
-    expire_pending_confirmations, metadata, requests, reviewed_newsletter_notices,
+    reviewed_newsletter_notices,
 )
+from services.newsletter_receipt_store import expire_pending_confirmations, metadata, requests
 
 NOW = datetime(2026, 12, 2, 13, 30, tzinfo=timezone.utc)
 NOTICE = ConsentNotice(
