@@ -471,16 +471,15 @@ test.describe('Follow the Money — efficiency + provenance', () => {
     await expect(page.getByText(/Efficiency/)).toHaveCount(0);
   });
 
-  test('committed-amount note is shown when present', async ({ page }) => {
+  test('a legacy commitment amount stays withheld after opening the Money tab', async ({ page }) => {
     await page.goto(`/counties/${COUNTY_ID}`);
     await waitForAppReady(page);
     await countyTabs.followTheMoney(page).click();
 
-    // Copy from FollowTheMoney.tsx — regression guard if the footer gets
-    // refactored away by accident.
     await expect(
-      page.getByText(/Reported procurement commitments KES/).first()
+      page.getByText('Procurement commitments withheld', { exact: true })
     ).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/KES 1\.29B|KES 1,290,000,000/)).toHaveCount(0);
   });
 });
 
@@ -578,7 +577,7 @@ for (const width of [375, 1280]) {
     expect(moneyCalls).toBe(0);
     await expect(panel.getByText('No money flow data available for this period.')).toHaveCount(0);
     await panel.getByRole('button', { name: 'Try again' }).click();
-    await expect(panel.getByText(/Reported procurement commitments KES/).first()).toBeVisible();
+    await expect(panel.getByText('Procurement commitments withheld', { exact: true })).toBeVisible();
     await expect(panel.getByRole('combobox')).toHaveValue('FY2025/26 9M');
     expect(yearsCalls).toBe(2);
     expect(moneyCalls).toBe(1);
