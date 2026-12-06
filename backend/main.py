@@ -3264,28 +3264,11 @@ async def get_counties(fiscal_year: Optional[str] = None):
 
             borrowing_coverage = county_borrowing_coverage(db, entity_ids)
 
-            # 1. Population: latest per entity
+            # 1. Population: the separate county census observation.
             from sqlalchemy import func as _fn
+            from services.population import census_population_source, county_census_rows
 
-            _pop_sub = (
-                db.query(
-                    DBPopulationData.entity_id,
-                    _fn.max(DBPopulationData.year).label("max_year"),
-                )
-                .filter(DBPopulationData.entity_id.in_(entity_ids))
-                .group_by(DBPopulationData.entity_id)
-                .subquery()
-            )
-            pop_rows = (
-                db.query(DBPopulationData)
-                .join(
-                    _pop_sub,
-                    (DBPopulationData.entity_id == _pop_sub.c.entity_id)
-                    & (DBPopulationData.year == _pop_sub.c.max_year),
-                )
-                .all()
-            )
-            pop_map = {p.entity_id: p for p in pop_rows}
+            pop_map = county_census_rows(db, entity_ids)
 
             # 2. Budget lines (all at once, optionally filtered by period)
             bl_query = db.query(DBBudgetLine).filter(
@@ -3571,6 +3554,8 @@ async def get_counties(fiscal_year: Optional[str] = None):
                         # and renders as an em dash; a zero sorted first
                         # and divided into per-capita budget.
                         "population": (pop_data.total_population if pop_data else None),
+                        "population_year": pop_data.year if pop_data else None,
+                        "population_source": census_population_source(db, pop_data),
                         "budget_2025": total_allocated,
                         "total_budget": total_allocated,
                         "total_spent": total_spent,
@@ -3770,12 +3755,9 @@ async def get_county_details(county_id: str, fiscal_year: Optional[str] = None):
                     # start-date picked spend-less projection periods).
                     period_ids = _latest_county_actuals_period_ids(db)
 
-                pop_data = (
-                    db.query(DBPopulationData)
-                    .filter(DBPopulationData.entity_id == e.id)
-                    .order_by(DBPopulationData.year.desc())
-                    .first()
-                )
+                from services.population import census_population_source, county_census_rows
+
+                pop_data = county_census_rows(db, [e.id]).get(e.id)
 
                 bl_query = db.query(DBBudgetLine).filter(
                     DBBudgetLine.entity_id == e.id
@@ -4003,6 +3985,8 @@ async def get_county_details(county_id: str, fiscal_year: Optional[str] = None):
                     # Absent stays absent — same rule as the list
                     # endpoint above and the comprehensive one below.
                     "population": (pop_data.total_population if pop_data else None),
+                    "population_year": pop_data.year if pop_data else None,
+                    "population_source": census_population_source(db, pop_data),
                     "budget_2025": total_allocated,
                     "total_budget": total_allocated,
                     "total_spent": total_spent,
@@ -4123,12 +4107,10 @@ async def get_county_comprehensive(
             metrics = _resolve_fy_metrics(meta)
 
             # --- Population ---
-            pop = (
-                db.query(DBPopulationData)
-                .filter(DBPopulationData.entity_id == entity.id)
-                .order_by(DBPopulationData.year.desc())
-                .first()
-            )
+            from services.population import census_population_source, county_census_rows
+
+            pop = county_census_rows(db, [entity.id]).get(entity.id)
+            population_source = census_population_source(db, pop)
 
             from services.figure_qualification import qualify_rows
 
@@ -4686,12 +4668,12 @@ async def get_county_comprehensive(
             # it is the answer to a question nobody asked.
             per_capita_budget = (
                 round(total_allocated / population, 2)
-                if population
+                if population and population_source
                 else None
             )
             per_capita_debt = (
                 round(total_debt / population, 2)
-                if total_debt is not None and population
+                if total_debt is not None and population and population_source
                 else None
             )
 
@@ -4721,6 +4703,7 @@ async def get_county_comprehensive(
                 "demographics": {
                     "population": population,
                     "population_year": pop.year if pop else None,
+                    "population_source": population_source,
                     "male_population": pop.male_population if pop else None,
                     "female_population": pop.female_population if pop else None,
                     "urban_population": pop.urban_population if pop else None,
@@ -4932,7 +4915,7 @@ async def get_county_comprehensive(
                     # Treasury publication" for every county while the pending
                     # bills beside it were a publication's own figures.
                     "debt": county_debt_provenance_label(loans, total_debt),
-                    "population": "Kenya National Bureau of Statistics (KNBS) Census 2019",
+                    "population": population_source["title"] if population_source else None,
                 },
             }
 
@@ -9273,15 +9256,20 @@ async def get_budget_enhanced(db: Session = Depends(get_db)):
         # 47 counties across every seeded year plus the national rows — which
         # reported 907,025,674 and dragged per_capita_budget_kes down to
         # KES 6,048 (credibility audit F29).
-        from services.population import latest_national_population
+        from services.population import annual_budget_population, national_population_row, wdi_population_source
 
-        total_pop, total_pop_year = latest_national_population(db)
+        latest_population = national_population_row(db)
+        total_pop = latest_population.total_population if latest_population else None
+        total_pop_year = latest_population.year if latest_population else None
 
         # Get latest fiscal summary for budget context — the newest row that
         # cites a page, not simply the newest row.
         from services.publication_gate import latest_publishable_fiscal_summary
 
         latest_fiscal = latest_publishable_fiscal_summary(db)
+        fiscal_population, fiscal_population_source = annual_budget_population(
+            db, latest_fiscal.fiscal_year if latest_fiscal else None,
+        )
 
         # fiscal_summaries stores raw KES (stage1 3a migration).
         budget_raw_kes = (
@@ -9324,6 +9312,7 @@ async def get_budget_enhanced(db: Session = Depends(get_db)):
             # Say which year the population describes, so a per-capita figure
             # can be checked rather than assumed current.
             "total_population_year": total_pop_year,
+            "total_population_source": wdi_population_source(db, latest_population),
             # And say why it is missing when it is. `latest_national_population`
             # no longer substitutes a county sum for the national series
             # (issue #190), so absence here is absence of the series itself —
@@ -9338,14 +9327,19 @@ async def get_budget_enhanced(db: Session = Depends(get_db)):
             "revenue_to_gdp_pct": None,
             "fiscal_to_gdp_absent_reason": "compatible_fiscal_year_gdp_denominator_required",
             "per_capita_budget_kes": (
-                round(budget_raw_kes / total_pop)
-                if budget_raw_kes and total_pop
+                round(budget_raw_kes / fiscal_population)
+                if budget_raw_kes is not None and fiscal_population
                 else None
             ),
             "per_capita_revenue_kes": (
-                round(revenue_raw_kes / total_pop)
-                if revenue_raw_kes and total_pop
+                round(revenue_raw_kes / fiscal_population)
+                if revenue_raw_kes is not None and fiscal_population
                 else None
+            ),
+            "per_capita_population": fiscal_population,
+            "per_capita_population_source": fiscal_population_source,
+            "per_capita_population_absent_reason": (
+                None if fiscal_population else "no_receipt_backed_population_estimate_for_fiscal_year_end"
             ),
             "fiscal_year": latest_fiscal.fiscal_year if latest_fiscal else None,
             "fiscal_measure_qualifications": _fiscal_row_to_dict(latest_fiscal)["measure_qualifications"] if latest_fiscal else {},
