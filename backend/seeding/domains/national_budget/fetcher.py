@@ -17,6 +17,7 @@ import os
 import re
 import time
 from dataclasses import dataclass
+from hashlib import sha256
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -290,6 +291,7 @@ def _fetch_annual_sector_expenditure(
 
     from ...parse_cache import parse_with_cache
     from ...pdf_download import get_or_download_pdf
+    from ...pdf_evidence import bind_parse_receipt, cell_evidence, receipt_for_pdf, seal_pdf_observations
     from .sector_expenditure import parse_sector_expenditure
 
     cache_dir = Path(settings.cache_path) / "pdfs"
@@ -304,6 +306,11 @@ def _fetch_annual_sector_expenditure(
         # The transfer still shares the overall PDF download deadline.
         connect_timeout_seconds=40.0,
     )
+    native_context = dict(session=session, context=context, domain='national_budget') if session is not None else {}
+    receipt = receipt_for_pdf(client, settings, pdf_path, report.url, "cob-annual-sector-v1", **native_context)
+    # The publisher post can share the connection used for listing or PDF
+    # acquisition. The annual text and annex parse can outlast the connection.
+    authority, authority_reason = _read_annual_report_authority(client, pdf_path, receipt, report.url, cache_dir)
     cache_identity = None
     if os.environ.get("SEED_PARSER_ROOT"):
         # parse_with_cache binds the provisioned worker's runtime itself.
@@ -354,28 +361,8 @@ def _fetch_annual_sector_expenditure(
         return [], "annual_ministerial_cohort_incomplete"
 
     records = build_expenditure_records(result, report, annex=annex)
-    from ...pdf_evidence import (
-        receipt_for_pdf,
-        cell_evidence,
-        seal_pdf_observations,
-        bind_parse_receipt,
-    )
-
-    native_context = dict(session=session, context=context, domain='national_budget') if session is not None else {}
-    receipt = receipt_for_pdf(client, settings, pdf_path, report.url, "cob-annual-sector-v1", **native_context)
-    from ...native_report_authority import capture_pdf_report
-    authority, authority_reason = capture_pdf_report(pdf_path, receipt, domain="national_budget")
-    if authority is None:
-        from ...cob_report_metadata import fetch_publisher_receipt
-        try:
-            authority, authority_reason = capture_pdf_report(pdf_path, receipt,
-                domain="national_budget", publisher_loader=lambda: fetch_publisher_receipt(client, report.url, cache_dir))
-        except Exception as exc:
-            # Financial verification is independent; missing report metadata
-            # remains an explicit neutral-announcement refusal.
-            logger.warning("Native national report publisher metadata unavailable: %s", type(exc).__name__)
-            authority_reason = "native_report_publisher_metadata_unavailable"
-
+    if authority is not None and sha256(pdf_path.read_bytes()).hexdigest() != receipt["digest"]:
+        authority, authority_reason = None, "native_report_artifact_changed"
     receipt = bind_parse_receipt(receipt, page_rows)
     evidence = []
     for row in records:
@@ -408,6 +395,21 @@ def _fetch_annual_sector_expenditure(
         f"{report.fiscal_year}"
     )
     return records, status
+
+
+def _read_annual_report_authority(client, path, receipt, url, cache_dir):
+    from ...cob_report_metadata import fetch_publisher_receipt
+    from ...native_report_authority import capture_pdf_report
+
+    try:
+        return capture_pdf_report(
+            path, receipt, domain="national_budget",
+            publisher_loader=lambda: fetch_publisher_receipt(client, url, cache_dir),
+        )
+    except Exception as exc:
+        # Financial verification is independent of the publisher post.
+        logger.warning("Native national report publisher metadata unavailable: %s", type(exc).__name__)
+        return None, "native_report_publisher_metadata_unavailable"
 
 
 def build_expenditure_records(result: Any, report: AnnualReport, *, annex=None) -> List[Dict[str, Any]]:

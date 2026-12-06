@@ -47,6 +47,57 @@ def test_exact_publisher_post_day_qualifies_without_artificial_pdf_label(tmp_pat
     assert authority.value['document_checksum']==pdf['digest']
 
 
+@pytest.mark.parametrize(('mode', 'reason'), [
+    ('available', None),
+    ('unavailable', 'native_report_publisher_metadata_unavailable'),
+    ('changed_pdf', 'native_report_artifact_changed'),
+])
+def test_annual_producer_checks_the_post_before_the_full_parse(tmp_path, monkeypatch, mode, reason):
+    from seeding.config import SeedingSettings
+    from seeding.domains.national_budget import fetcher
+    from seeding.http_client import SeedingHttpClient
+    from test_budget_execution_live import _pages
+
+    path, _, _ = inputs(tmp_path)
+    pages = _pages('ngbirr_fy2025_26_annual_pages.json')
+    requests = []
+
+    def parse_pdf(pdf_path):
+        requests.append('full annual parse')
+        if mode == 'changed_pdf':
+            pdf_path.write_bytes(pdf_path.read_bytes().replace(b'September 2026', b'November 2026'))
+        return [{'page': number, 'text': text} for number, text in pages.items()]
+
+    def serve(request):
+        url = str(request.url)
+        requests.append(url)
+        if url == URL:
+            return httpx.Response(200, content=path.read_bytes(), headers={'content-type': 'application/pdf'})
+        assert url == PAGE
+        if mode == 'unavailable' or 'full annual parse' in requests:
+            raise httpx.ConnectTimeout('Owned late TLS timeout control', request=request)
+        return httpx.Response(200, content=listing(), headers={'content-type': 'text/html'})
+
+    monkeypatch.setattr(fetcher, '_extract_page_texts', parse_pdf)
+    settings = SeedingSettings(cache_path=tmp_path/'cache', max_retries=1, rate_limit='1000/sec')
+    transport = httpx.MockTransport(serve)
+    with SeedingHttpClient(settings, client=httpx.Client(transport=transport),
+                           receipt_store=LocalReceiptStore(tmp_path/'receipts')) as client:
+        report = fetcher.AnnualReport(URL, 'FY 2025/26', 2025)
+        rows, status = fetcher._fetch_annual_sector_expenditure(client, settings, report)
+
+    assert status.startswith('promoted:10/10')
+    assert requests == [URL, PAGE, 'full annual parse']
+    for row in rows:
+        evidence = row['provenance_extra']
+        authority = evidence['_native_report_authority']
+        assert evidence['native_report_authority_reason'] == reason
+        if reason is not None:
+            assert authority is None
+        else:
+            assert authority.value['published_on'] == '2026-09-04'
+
+
 def clock_listing(domain, hour, minute, visible):
     title,page,identifier=(TITLE,PAGE,16454) if domain=='national_budget' else (COUNTY_TITLE,COUNTY_PAGE,16482)
     return listing(title,page,identifier).replace(

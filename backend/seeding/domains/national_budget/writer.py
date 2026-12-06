@@ -293,7 +293,7 @@ def persist_national_budget_records(
     context: DomainRunContext,
 ) -> PersistenceStats:
     """Apply the annual execution cohort only if all its cells bind together."""
-    from ...native_report_authority import lock_native_domain
+    from ...native_report_authority import lock_native_domain, persist_native_report
     from ...native_financial_admission import source_admission_enabled
     from ...pdf_evidence import pdf_cell_bytes_match
     from ...utils import normalize_fiscal_label
@@ -364,6 +364,13 @@ def persist_national_budget_records(
     if not source_admission_enabled() and old_amounts == incoming and _verified_annual_cohort(
         session, prototype, len(annual), rows=prior, require_same_digest=True,
     ):
+        if not context.dry_run and type(context.job_id) is int and context.job_id > 0:
+            # Unchanged financial cells still need publication evidence for this job.
+            source = session.get(SourceDocument, prior[0].source_document_id)
+            persist_native_report(
+                session, source, prototype.provenance_extra.get("_native_report_authority"),
+                context=context, domain="national_budget",
+            )
         result.processed += len(annual)
         result.skipped += len(annual)
         return result
