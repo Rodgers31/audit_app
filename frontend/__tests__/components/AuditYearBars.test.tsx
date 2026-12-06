@@ -66,3 +66,48 @@ it('scrolls the focused region by arrow key while keeping bar keys independent',
   fireEvent.keyDown(screen.getByRole('button', { name: '2024 · 15 Findings' }), { key: 'ArrowRight' });
   expect(region.scrollLeft).toBe(0);
 });
+
+const report = (title: string, hash: string) => ({
+  title,
+  url: `https://www.oagkenya.go.ke/wp-content/uploads/${title.toLowerCase()}.pdf`,
+  fiscal_year: '2023/2024',
+  sha256: hash.repeat(64),
+});
+
+it('puts the bound report count under the matching year and in the focused and table readouts', () => {
+  const input = trends({ '2024': 0, '2025': 20 });
+  input.report_coverage_per_year = {
+    '2024': { reports_read: 2, basis: 'reviewed_oag_report_editions', reason: null,
+      reports: [report('Executives', 'a'), report('Assemblies', 'b')] },
+    '2025': { reports_read: null, basis: null, reason: 'report_read_unconfirmed', reports: [] },
+  };
+  const { container } = render(<AuditYearBars trends={input} />);
+  const matched = screen.getByRole('button', { name: /^2024 · 0 Findings/ });
+  expect(within(matched).getByText('2 reports read')).toBeVisible();
+  expect(screen.getByRole('button', { name: /^2025 · 20 Findings/ })).toHaveTextContent('Unavailable');
+  fireEvent.focus(matched);
+  expect(container.querySelector('[aria-live]')).toHaveTextContent('2024 · 0 · 2 reports read');
+  expect(within(screen.getByRole('table', { hidden: true })).getByText('2 reports read')).toBeInTheDocument();
+  fireEvent.click(screen.getByText('Reports read for this chart'));
+  expect(screen.getByRole('link', { name: '2024 · Executives' })).toHaveAttribute('href', report('Executives', 'a').url);
+});
+
+it.each(['duplicate edition', 'different fiscal year', 'different publisher', 'denominator mismatch'])(
+  'withholds malformed report coverage for %s',
+  issue => {
+    const first = report('Executives', 'a');
+    const second = report('Assemblies', 'b');
+    if (issue === 'duplicate edition') second.sha256 = first.sha256;
+    if (issue === 'different fiscal year') second.fiscal_year = '2024/2025';
+    if (issue === 'different publisher') second.url = 'https://example.com/assemblies.pdf';
+    const input = trends({ '2024': 10 });
+    input.report_coverage_per_year = {
+      '2024': { reports_read: issue === 'denominator mismatch' ? 1 : 2,
+        basis: 'reviewed_oag_report_editions', reason: null, reports: [first, second] },
+    };
+
+    render(<AuditYearBars trends={input} />);
+    expect(screen.getByText('Reports read per year unavailable')).toBeVisible();
+    expect(screen.getByRole('button', { name: '2024 · 10 Findings' })).toBeVisible();
+  },
+);

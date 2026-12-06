@@ -5,7 +5,7 @@ import { useLang } from '@/lib/i18n/LangProvider';
 import FigureShareAction, { type ShareableObservation } from '@/components/sharing/FigureShareAction';
 import ResponsiveTable from '@/components/ui/ResponsiveTable';
 
-export type ChartDatum = { id: string; label: string; value: string | null };
+export type ChartDatum = { id: string; label: string; value: string | null; detail?: string };
 
 export function useChartReadout() {
   const [active, setActive] = useState<string | null>(null);
@@ -51,7 +51,7 @@ export default function ChartReadout({ takeaway, columns, data, activeId, childr
     <figure className='min-w-0 space-y-2'>
       <figcaption className='text-base font-semibold'>{takeaway}</figcaption>
       <p aria-live='polite' className='min-h-5 text-sm text-neutral-muted'>
-        {current && <>{current.label} · {current.value ?? missing}</>}
+        {current && <>{current.label} · {current.value ?? missing}{current.detail && <> · {current.detail}</>}</>}
       </p>
       {children}
       <details className='text-sm'>
@@ -62,7 +62,10 @@ export default function ChartReadout({ takeaway, columns, data, activeId, childr
             <tbody>{data.map(datum => (
               <tr key={datum.id}>
                 <th scope='row' className='border-b border-neutral-border py-2 pr-2 font-normal'>{datum.label}</th>
-                <td className='border-b border-neutral-border py-2 tabular-nums'>{datum.value ?? missing}</td>
+                <td className='border-b border-neutral-border py-2 tabular-nums'>
+                  {datum.value ?? missing}
+                  {datum.detail && <span className='block text-neutral-muted'>{datum.detail}</span>}
+                </td>
               </tr>
             ))}</tbody>
           </table>

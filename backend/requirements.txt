@@ -1,10 +1,9 @@
 -c security-constraints.txt
 
 # Keep the framework pair within the observed and tested serving release lines.
-fastapi>=0.156.4,<0.157
-# FastAPI 0.156 passes positional arguments to get_logger. OpenTelemetry 1.46
-# makes those arguments keyword-only, causing FastAPI to return 500 on requests.
-opentelemetry-api>=1.44.0,<1.46
+fastapi>=0.165.2,<0.166
+# FastAPI 0.165.2 uses the keyword-only OpenTelemetry logger API.
+opentelemetry-api>=1.46.0,<1.47
 starlette>=1.9.0,<1.10
 uvicorn[standard]>=0.32.0
 # Production process manager for the FastAPI app — Dockerfile.prod runs

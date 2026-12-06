@@ -9784,8 +9784,8 @@ async def get_civic_figures(db: Session = Depends(get_db)):
 
     Every fiscal magnitude the glossary cites — nominal GDP, the national
     budget, public debt, the county equitable share — is resolved HERE from
-    its one canonical DB source, with the period it refers to and its
-    provenance, so the glossary renders current numbers and self-updates as
+    its qualified DB source, including separate statutory and Treasury
+    observations, with the period and provenance so Learn self-updates as
     new data is seeded instead of carrying hardcoded literals that silently
     go stale (the exact failure mode behind the 14.6T→15.0T→16.2T GDP drift).
 
@@ -9797,6 +9797,7 @@ async def get_civic_figures(db: Session = Depends(get_db)):
     There is intentionally NO hardcoded magnitude in this endpoint.
     """
     from provenance import vintage_iso
+    from services.enacted_equitable_share import get_enacted_equitable_share
 
     def _figure(value, period, source, as_of, data_quality="official"):
         val = float(value) if value not in (None, 0) else None
@@ -9893,6 +9894,7 @@ async def get_civic_figures(db: Session = Depends(get_db)):
         )
         figures["equitable_share"]["citation"] = share_citation
         figures["equitable_share"]["as_of_absent_reason"] = "Source publication date is unconfirmed; the fiscal period and edition citation are supplied."
+        figures["enacted_equitable_share"] = get_enacted_equitable_share(db)
 
         # ── Public debt — outstanding stock of national debt loans, excluding
         #    pending bills (the `_is_debt_loan` rule used by /debt/national so
@@ -10313,23 +10315,12 @@ def _imf_observations_available(db):
     return inspect(db.connection()).has_table(ImfWeoObservation.__tablename__)
 
 
-def _latest_imf_debt_to_gdp(db):
-    """Latest IMF GGXWDG_NGDP (general-government gross debt, % of GDP) for Kenya.
-
-    Returns ``(ratio_pct, year, vintage_iso)`` for the most recent ACTUAL
-    (non-projection) year in the newest Kenya WEO vintage, or ``None`` if
-    that vintage has no valid actual. The vintage selection remains across
-    Kenya's indicators; an older vintage is never substituted. Forecasts
-    remain available through the separately declared projection series.
-    This is the vintage-consistent headline
-    debt-to-GDP measure (same-year debt and GDP) and avoids the prior bug
-    of dividing a current debt stock by a stale/low nominal-GDP year.
-    """
+def _imf_debt_ratio_snapshot(db):
+    """Load the Kenya ratio observations from the latest country-wide acquisition."""
     if not _imf_observations_available(db):
         return None
     try:
         from models import ImfWeoObservation
-        from services.fiscal_outturns import finite_number
         from sqlalchemy import func as _func
 
         latest_vintage = (
@@ -10349,16 +10340,30 @@ def _latest_imf_debt_to_gdp(db):
             .order_by(ImfWeoObservation.year)
             .all()
         )
+        return latest_vintage, rows
+    except Exception as exc:  # pragma: no cover - defensive
+        logging.warning("IMF debt-to-GDP lookup failed: %s", exc)
+        return None
+
+
+def _imf_debt_ratio_headline(snapshot):
+    """Apply the existing headline's stored projection flags and public rounding."""
+    from services.fiscal_outturns import finite_number
+
+    if snapshot is not None:
+        vintage, rows = snapshot
         for row in reversed(rows):
             if row.is_projection is not False:
                 continue
             value = finite_number(row.value)
             if value is not None:
-                return (round(value, 1), row.year, latest_vintage.isoformat())
-        return None
-    except Exception as exc:  # pragma: no cover - defensive
-        logging.warning("IMF debt-to-GDP lookup failed: %s", exc)
-        return None
+                return (round(value, 1), row.year, vintage.isoformat())
+    return None
+
+
+def _latest_imf_debt_to_gdp(db):
+    """Return the IMF headline (ratio_pct, year, acquisition timestamp)."""
+    return _imf_debt_ratio_headline(_imf_debt_ratio_snapshot(db))
 
 
 @app.get("/api/v1/debt/annual-reports")
@@ -10835,8 +10840,13 @@ async def get_national_debt():
                     _fallback_ratio = _timeline_public["gdp_ratio"] if _timeline_public else None
                     _computed_qualification = (_timeline_public["qualifications"]["gdp_ratio"]
                         if _timeline_public else {"status": "unavailable", "reason": "compatible_qualified_stock_and_annual_gdp_required"})
-                    _imf = _latest_imf_debt_to_gdp(db)
+                    from services.weo_debt_history import qualified_weo_debt_history
+
+                    _imf_snapshot = _imf_debt_ratio_snapshot(db)
+                    _imf = _imf_debt_ratio_headline(_imf_snapshot)
+                    imf_history = None
                     if _imf is not None:
+                        imf_history = qualified_weo_debt_history(_imf_snapshot[1], _imf)
                         debt_to_gdp_ratio = _imf[0]
                         debt_to_gdp_year = _imf[1]
                         debt_to_gdp_basis = (
@@ -10902,6 +10912,7 @@ async def get_national_debt():
                             "debt_to_gdp_basis": debt_to_gdp_basis,
                             "debt_to_gdp_source": debt_to_gdp_source,
                             "debt_to_gdp_vintage": _imf[2] if _imf else None,
+                            "debt_to_gdp_history": imf_history,
                             "debt_to_gdp_observation": _timeline_public if _fallback_ratio is not None and _imf is None else None,
                             "debt_to_gdp_absent_reason": (
                                 None if debt_to_gdp_ratio is not None else
@@ -11027,6 +11038,7 @@ async def get_national_debt():
             "debt_to_gdp_basis": None,
             "debt_to_gdp_source": None,
             "debt_to_gdp_vintage": None,
+            "debt_to_gdp_history": None,
             "debt_to_gdp_absent_reason": _reason,
             "summary": {},
             "categories": {},

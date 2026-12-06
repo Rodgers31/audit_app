@@ -9,7 +9,7 @@ import asyncio
 
 import httpx
 import pytest
-from sqlalchemy import create_engine, select, text
+from sqlalchemy import create_engine, select, text, update
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
@@ -176,6 +176,40 @@ def test_parser_cannot_disguise_invalid_source_as_null_or_numeric_revision(pg, r
         records = parse_imf_weo(payload, vintage=AT + timedelta(days=1))
         write(pg, records)
     assert stored(pg) == [(Decimal('67.3000'), AT, False)]
+
+
+def test_debt_history_requires_exact_retained_postgres_values_and_acquisition(pg):
+    import main
+    from services.weo_debt_history import qualified_weo_debt_history
+
+    records = json.loads((Path(__file__).parent / 'fixtures/imf/accepted-2026-10-27.json').read_text())['rows']
+    for record in records:
+        record['vintage'] = datetime.fromisoformat(record['vintage'])
+    assert write(pg, records).snapshot_rows_inserted == 188
+
+    def history(db):
+        snapshot = main._imf_debt_ratio_snapshot(db)
+        headline = main._imf_debt_ratio_headline(snapshot)
+        assert headline[:2] == (71.3, 2025)
+        return qualified_weo_debt_history(snapshot[1], headline)
+
+    with Session(pg) as db, db.begin():
+        admitted = history(db)
+        assert datetime.fromisoformat(admitted['acquired_at']) == records[0]['vintage']
+        assert admitted['points'][-1] == {'year': 2025, 'value': 71.3}
+        # A changed value outside the headline still breaks the release proof.
+        db.execute(update(Observation).where(Observation.indicator == 'GGXWDG_NGDP',
+                                             Observation.year == 1998).values(value=Decimal('38.5001')))
+
+    with Session(pg) as db:
+        assert history(db) is None
+
+    # Retaining a genuine later acquisition with identical rounded ratios
+    # does not carry over the reviewed edition metadata.
+    later = [dict(record, vintage=record['vintage'] + timedelta(seconds=1)) for record in records]
+    assert write(pg, later).snapshot_rows_inserted == 188
+    with Session(pg) as db:
+        assert history(db) is None
 
 
 def test_accepted_188_observation_input_replays_without_duplicate_facts(pg):
