@@ -643,11 +643,17 @@ test('desktop county headings share the ranked 24 and 23 columns and preserve ke
   await spending.getByRole('button', { name: 'Show all 47 counties' }).press('Enter');
   await expect(items).toHaveCount(47);
   await expect(items.nth(10).getByRole('link')).toBeFocused();
-  const layout = await items.evaluateAll(cards => {
-    const [first, firstEnd, second, last] = [0, 23, 24, 46].map(index => cards[index].getBoundingClientRect());
-    return [first.x === firstEnd.x, second.x === last.x, second.x > first.x, first.y === second.y];
-  });
-  expect(layout).toEqual([true, true, true, true]);
+  // Bulk locator evaluation can crash Playwright's Firefox content process here.
+  const [first, firstEnd, second, last] = await Promise.all(
+    [0, 23, 24, 46].map(index => items.nth(index).boundingBox()),
+  );
+  if (!first || !firstEnd || !second || !last) {
+    throw new Error('Expected a bounding box for each county column boundary');
+  }
+  expect(firstEnd.x).toBe(first.x);
+  expect(last.x).toBe(second.x);
+  expect(second.x).toBeGreaterThan(first.x);
+  expect(second.y).toBe(first.y);
   await expect(items.nth(23)).toContainText(/^24Test county 24/);
   await expect(items.nth(24)).toContainText(/^25Test county 25/);
 
