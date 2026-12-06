@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from cache.redis_cache import cached
 from provenance import vintage_iso
 from services.figure_qualification import FigureQualification, qualify_rows
+from services.population import census_population_source, national_population_row, wdi_population_source
 from services.publication_gate import economic_publication_rows
 
 try:
@@ -56,6 +57,21 @@ logger = logging.getLogger(__name__)
 # ===== Response Models =====
 
 
+class PopulationSource(BaseModel):
+    publisher: str
+    title: str
+    url: str
+    year: int
+    basis: str
+    unit: str
+    dataset: str
+    release: str
+    sha256: str
+    locator: str
+    acquired_at: Optional[str] = None
+    page: Optional[int] = None
+
+
 class PopulationResponse(BaseModel):
     """Population data response."""
 
@@ -72,6 +88,7 @@ class PopulationResponse(BaseModel):
     population_density: Optional[float]
     confidence: Optional[float]
     source_document_id: Optional[int]
+    source_evidence: Optional[PopulationSource] = None
     created_at: str
 
     model_config = ConfigDict(from_attributes=True)
@@ -84,6 +101,7 @@ class PopulationLatestResponse(BaseModel):
     year: int
     source: Optional[str] = None
     updated_at: Optional[str] = None
+    source_evidence: Optional[PopulationSource] = None
 
 
 class GDPResponse(BaseModel):
@@ -173,6 +191,8 @@ class EconomicSummary(BaseModel):
     )
 
     total_population: Optional[int]
+    population_year: Optional[int] = None
+    population_source: Optional[PopulationSource] = None
     total_gdp: Optional[float]
     gdp_growth_rate: Optional[float]
     inflation_rate: Optional[float]
@@ -235,12 +255,8 @@ async def get_population_latest(db: Session = Depends(get_db)):
         # population_data id=69. It could not have served a correct figure, and
         # a synthetic row with ``source_document = None`` published as though it
         # were a measurement.
-        row = (
-            db.query(PopulationData)
-            .filter(PopulationData.entity_id.is_(None))
-            .order_by(desc(PopulationData.year))
-            .first()
-        )
+        row = national_population_row(db)
+        evidence = wdi_population_source(db, row)
     except OperationalError as e:
         logger.error("Database connection error on /population/latest: %s", e)
         raise HTTPException(status_code=503, detail="Database unavailable")
@@ -258,16 +274,12 @@ async def get_population_latest(db: Session = Depends(get_db)):
             ),
         )
 
-    source_name = None
-    if getattr(row, "source_document", None):
-        source_name = row.source_document.title
-
-    created_at = getattr(row, "created_at", None)
     return PopulationLatestResponse(
         population=row.total_population,
         year=row.year,
-        source=source_name,
-        updated_at=created_at.isoformat() if created_at else None,
+        source=evidence["publisher"] if evidence else None,
+        updated_at=evidence["acquired_at"] if evidence else row.created_at.isoformat() if row.created_at else None,
+        source_evidence=evidence,
     )
 
 
@@ -290,7 +302,7 @@ async def get_population(
     db: Session = Depends(get_db),
 ):
     """
-    Get population data from KNBS.
+    Get national population estimates and county census counts.
 
     Supports filtering by:
     - Entity (county or national)
@@ -374,6 +386,7 @@ async def get_population(
                 ),
                 confidence=float(row.confidence) if row.confidence else None,
                 source_document_id=row.source_document_id,
+                source_evidence=wdi_population_source(db, row) if row.entity_id is None else census_population_source(db, row),
                 created_at=row.created_at.isoformat() if row.created_at else "",
             )
         )
@@ -1059,12 +1072,7 @@ async def get_economic_summary(
 
     try:
         # Get latest national population (entity_id is NULL for national)
-        latest_pop = (
-            db.query(PopulationData)
-            .filter(PopulationData.entity_id.is_(None))
-            .order_by(desc(PopulationData.year))
-            .first()
-        )
+        latest_pop = national_population_row(db)
 
         total_population = latest_pop.total_population if latest_pop else None
 
@@ -1145,6 +1153,8 @@ async def get_economic_summary(
         return EconomicSummary(
             qualifications=summary_qualifications,
             total_population=total_population,
+            population_year=latest_pop.year if latest_pop else None,
+            population_source=wdi_population_source(db, latest_pop),
             total_gdp=total_gdp,
             gdp_growth_rate=gdp_growth_rate,
             inflation_rate=inflation_rate,
