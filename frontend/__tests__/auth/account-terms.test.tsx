@@ -30,6 +30,7 @@ it('records the displayed notice only after the current account agrees', async (
   offer.mockReturnValue({ offer: { active: true, notice: NOTICE }, retry });
   lookup.mockResolvedValueOnce(null).mockResolvedValueOnce(NOTICE.version);
   render(<AccountTermsAcceptance accountId='expected-account' />);
+  expect(offer).toHaveBeenCalledWith('en', true, 'account');
   const checkbox = screen.getByRole('checkbox');
   const submit = screen.getByRole('button', { name: 'Record my agreement' });
   expect(checkbox).not.toBeChecked();

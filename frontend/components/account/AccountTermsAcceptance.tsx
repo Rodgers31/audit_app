@@ -19,7 +19,7 @@ const saved = {
 
 export default function AccountTermsAcceptance({ accountId }: { accountId: string }) {
   const { lang } = useLang();
-  const { offer } = useSignupOffer(lang, true);
+  const { offer } = useSignupOffer(lang, true, 'account');
   const notice = typeof offer !== 'string' && offer.active ? offer.notice : null;
   return notice && <AgreementForm key={notice.sha256} accountId={accountId} notice={notice} />;
 }
@@ -72,7 +72,7 @@ function AgreementForm({ accountId, notice }: { accountId: string; notice: Signu
           <p id='account-terms-wording'>{notice.wording}{' '}
             <a href={notice.terms_path} target='_blank' rel='noreferrer' className='underline'>{notice.terms_label}</a>
             {' '}{consent.and[lang]}{' '}
-            <a href={notice.privacy_path} target='_blank' rel='noreferrer' className='underline'>{notice.privacy_label}</a>
+            <a href={notice.privacy_path} target='_blank' rel='noreferrer' className='underline'>{notice.privacy_label}</a>.
           </p>
           <label className='flex min-h-11 items-center gap-2'>
             <input type='checkbox' required checked={agreed} aria-describedby='account-terms-wording'

@@ -463,7 +463,7 @@ function SignupForm({ onClose, signIn }: { onClose: () => void; signIn: () => vo
           </label>
           <p id='signup-wording' className='pt-2'>
             <label htmlFor='signup-agreement'>{notice?.wording ?? consent.agreement[lang]} </label>
-            {terms} {consent.and[lang]} {privacy}{fixture ? '.' : ''}
+            {terms} {consent.and[lang]} {privacy}.
           </p>
         </div> : <p className='text-neutral-muted'>{consent.signupNotice[lang]} {terms} · {privacy}</p>}
         {unavailable && <p role='alert' className='text-signal-alarm'>

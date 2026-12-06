@@ -78,7 +78,7 @@ it('does not replace a later sign-in view with an older signup confirmation', as
 
 it('shows the exact active notice and sends only the issued intent to Supabase signup', async () => {
   const notice = {
-    version: 'synthetic-v1', language: 'en', wording: 'Local rehearsal agreement.',
+    version: 'synthetic-v1', language: 'en', wording: 'I am 18 or older. I agree to the account terms and acknowledge the privacy notice. Read',
     terms_version: 't1', terms_path: '/terms/t1', terms_label: 'Test terms',
     privacy_version: 'p1', privacy_path: '/privacy/p1', privacy_label: 'Test privacy',
     sha256: 'a'.repeat(64),
@@ -90,7 +90,7 @@ it('shows the exact active notice and sends only the issued intent to Supabase s
   const { container } = render(<AuthModal isOpen onClose={jest.fn()} initialMode='register' />);
   const checkbox = await screen.findByRole('checkbox');
   expect(checkbox).not.toBeChecked();
-  expect(screen.getByText('Local rehearsal agreement.')).toBeVisible();
+  expect(checkbox).toHaveAccessibleName(/^I am 18 or older\. I agree to the account terms and acknowledge the privacy notice\. Read Test terms and Test privacy\s*\.$/);
   expect(screen.getByRole('link', { name: 'Test terms' })).toHaveAttribute('href', '/terms/t1');
   expect(screen.getByRole('link', { name: 'Test privacy' })).toHaveAttribute('href', '/privacy/p1');
   expect(screen.getByRole('button', { name: 'Create an account' })).toBeDisabled();

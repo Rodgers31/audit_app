@@ -38,7 +38,7 @@ from services.newsletter_consent import (
 )
 from services.signup_consent import (
     AcceptedSignupNotice, Digest, Language as SignupLanguage, SignupNotice, TermsAcceptance,
-    Version as SignupVersion, reviewed_signup_notices,
+    Version as SignupVersion, reviewed_account_notices, reviewed_signup_notices,
 )
 from sqlalchemy.orm import Session
 from sqlalchemy import func
@@ -140,10 +140,9 @@ class SignupIntent(BaseModel):
 _SIGNUP_PRIVATE = {"Cache-Control": "private, no-store"}
 
 
-def _approved_signup_notice(body: SignupAgreement) -> SignupNotice:
+def _approved_signup_notice(body: SignupAgreement, notices: tuple[SignupNotice, ...]) -> SignupNotice:
     if not body.accepted:
         raise HTTPException(422, "Registration agreement required.", headers=_SIGNUP_PRIVATE)
-    notices = reviewed_signup_notices()
     if not notices:
         raise HTTPException(503, "Registration agreement unavailable.", headers=_SIGNUP_PRIVATE)
     notice = next((item for item in notices if item.language == body.notice_language), None)
@@ -153,9 +152,13 @@ def _approved_signup_notice(body: SignupAgreement) -> SignupNotice:
 
 
 @router.get("/api/v1/signup/consent-notice", response_model=SignupOffer)
-def get_signup_consent_notice(response: Response, language: SignupLanguage = "en"):
+def get_signup_consent_notice(
+    response: Response,
+    language: SignupLanguage = "en",
+    purpose: Literal["signup", "account"] = "signup",
+):
     response.headers.update(_SIGNUP_PRIVATE)
-    notices = reviewed_signup_notices()
+    notices = reviewed_account_notices() if purpose == "account" else reviewed_signup_notices()
     try:
         active = bool(notices) and supabase_admin.signup_consent_enabled()
     except SupabaseAdminError:
@@ -166,7 +169,7 @@ def get_signup_consent_notice(response: Response, language: SignupLanguage = "en
 
 @router.post("/api/v1/signup/consent-intent", response_model=SignupIntent)
 def post_signup_consent_intent(body: SignupIntentRequest, response: Response):
-    notice = _approved_signup_notice(body)
+    notice = _approved_signup_notice(body, reviewed_signup_notices())
     try:
         token = supabase_admin.issue_signup_intent(body.email, notice.reviewed_payload())
     except SupabaseAdminError:
@@ -183,7 +186,7 @@ def post_account_terms_acceptance(
     response: Response,
     account_id: str = Depends(get_verified_account_id),
 ):
-    notice = _approved_signup_notice(body)
+    notice = _approved_signup_notice(body, reviewed_account_notices())
     try:
         receipt = supabase_admin.accept_account_terms(account_id, notice.reviewed_payload())
         if receipt is None:

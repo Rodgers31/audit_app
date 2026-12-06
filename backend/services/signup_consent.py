@@ -54,10 +54,47 @@ class TermsAcceptance(BaseModel):
     notice: AcceptedSignupNotice
 
 
-# Add versions only after the owner and counsel approve the exact wording,
-# linked archives, age treatment and activation of the private Auth storage.
-_REVIEWED_SIGNUP_NOTICES: tuple[SignupNotice, ...] = ()
+# The Auth project's registration switch controls when these notices can be
+# offered or recorded. Keep the same edition across both flows so accepting
+# at signup satisfies the current account edition without writing a second receipt.
+def _december_notice(language: Language, wording: str, terms: str, privacy: str) -> SignupNotice:
+    return SignupNotice(
+        version="2026-12-05-v1",
+        language=language,
+        wording=wording,
+        terms_version="2026-12-05",
+        terms_label=terms,
+        terms_path="/terms/2026-12-05",
+        privacy_version="2026-10-22-sentry-disclosure",
+        privacy_label=privacy,
+        privacy_path="/privacy/2026-10-22-sentry-disclosure",
+    )
+
+
+_DECEMBER_ACCOUNT_NOTICES = (
+    _december_notice("en", "I agree to the account terms and acknowledge the privacy notice. Read",
+                     "Terms of Use", "Privacy Policy"),
+    _december_notice("sw", "Ninakubali masharti ya akaunti na ninathibitisha kuwa nimeisoma sera ya faragha. Soma",
+                     "Masharti ya Matumizi", "Sera ya Faragha"),
+    _december_notice("plain", "I agree to the account rules and confirm I’ve read the privacy notice. Read",
+                     "Terms of Use", "Privacy Policy"),
+)
+
+_SIGNUP_AGE_DECLARATION = {
+    "en": "I am 18 or older.",
+    "sw": "Nina umri wa miaka 18 au zaidi.",
+    "plain": "I’m 18 or older.",
+}
+
+_DECEMBER_SIGNUP_NOTICES = tuple(
+    notice.model_copy(update={"wording": f"{_SIGNUP_AGE_DECLARATION[notice.language]} {notice.wording}"})
+    for notice in _DECEMBER_ACCOUNT_NOTICES
+)
 
 
 def reviewed_signup_notices() -> tuple[SignupNotice, ...]:
-    return _REVIEWED_SIGNUP_NOTICES
+    return _DECEMBER_SIGNUP_NOTICES
+
+
+def reviewed_account_notices() -> tuple[SignupNotice, ...]:
+    return _DECEMBER_ACCOUNT_NOTICES

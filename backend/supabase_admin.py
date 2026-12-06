@@ -31,6 +31,7 @@ import httpx
 _ENV_URL = "SUPABASE_URL"
 _ENV_SERVICE_KEY = "SUPABASE_SERVICE_ROLE_KEY"
 _UUID_TEXT = re.compile(r"(?:[0-9a-f]{32}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})", re.I)
+_REQUIRE_RPC = object()
 
 
 class SupabaseAdminError(RuntimeError):
@@ -89,7 +90,7 @@ def _request(method: str, path: str, **kwargs) -> dict:
     return _raw_request(method, _admin_url(path), **kwargs)
 
 
-def _raw_request(method: str, url: str, *, headers=None, allow_missing_rpc=False, **kwargs):
+def _raw_request(method: str, url: str, *, headers=None, missing_rpc_result=_REQUIRE_RPC, **kwargs):
     """Make an authenticated request to an arbitrary URL and unwrap.
 
     Returns the parsed JSON body, or ``{}`` for empty/204 responses.
@@ -116,13 +117,13 @@ def _raw_request(method: str, url: str, *, headers=None, allow_missing_rpc=False
         raise SupabaseAdminError(503, None) from None
     except httpx.InvalidURL:
         raise SupabaseAdminError(500, None) from None
-    if allow_missing_rpc and resp.status_code == 404:
+    if missing_rpc_result is not _REQUIRE_RPC and resp.status_code == 404:
         try:
             problem = resp.json()
         except (ValueError, RecursionError):
             problem = None
         if isinstance(problem, dict) and problem.get("code") == "PGRST202":
-            return None
+            return missing_rpc_result
     if not 200 <= resp.status_code < 300:
         raise SupabaseAdminError(resp.status_code, None)
     if resp.status_code == 204 or not resp.content:
@@ -261,7 +262,11 @@ def get_account_records(user_id: str) -> tuple[dict, Optional[dict], List[dict],
 
 
 def signup_consent_enabled() -> bool:
-    value = _raw_request("POST", _rest_url("/rpc/auditgava_signup_consent_enabled"), json={})
+    # The app can deploy while the Auth migration is still pending.
+    value = _raw_request(
+        "POST", _rest_url("/rpc/auditgava_signup_consent_enabled"),
+        missing_rpc_result=False, json={},
+    )
     if type(value) is not bool:
         raise SupabaseAdminError(502, None)
     return value
@@ -280,7 +285,7 @@ def account_terms_receipt(user_id: str) -> dict | None:
     # missing-function result represents a legacy installation.
     return _raw_request(
         "POST", _rest_url("/rpc/auditgava_read_terms_receipt"),
-        allow_missing_rpc=True, json={"p_account_id": identity},
+        missing_rpc_result=None, json={"p_account_id": identity},
     )
 
 

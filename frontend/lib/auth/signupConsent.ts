@@ -21,6 +21,7 @@ type SignupOffer =
   | { active: true; notice: SignupNotice | null };
 
 type OfferState = SignupOffer | 'loading' | 'failed';
+type OfferPurpose = 'signup' | 'account';
 
 const version = /^[A-Za-z0-9._-]{1,80}$/;
 const digest = /^[a-f0-9]{64}$/;
@@ -46,8 +47,8 @@ function isSignupNotice(notice: Record<string, unknown>, lang: Lang): notice is 
     text(notice.sha256) && digest.test(notice.sha256);
 }
 
-async function loadSignupOffer(lang: Lang, signal: AbortSignal): Promise<SignupOffer> {
-  const response = await fetch(endpoint(`signup/consent-notice?language=${lang}`), { ...request, signal });
+async function loadSignupOffer(lang: Lang, purpose: OfferPurpose, signal: AbortSignal): Promise<SignupOffer> {
+  const response = await fetch(endpoint(`signup/consent-notice?language=${lang}&purpose=${purpose}`), { ...request, signal });
   if (response.status === 404) return { active: false };
   if (!response.ok) throw new Error('Registration notice unavailable');
   const offer = await response.json();
@@ -58,20 +59,20 @@ async function loadSignupOffer(lang: Lang, signal: AbortSignal): Promise<SignupO
   throw new Error('Invalid registration notice');
 }
 
-export function useSignupOffer(lang: Lang, enabled: boolean) {
-  const [result, setResult] = useState<{ lang: Lang; attempt: number; offer: OfferState }>();
+export function useSignupOffer(lang: Lang, enabled: boolean, purpose: OfferPurpose = 'signup') {
+  const [result, setResult] = useState<{ lang: Lang; purpose: OfferPurpose; attempt: number; offer: OfferState }>();
   const [attempt, retry] = useState(0);
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
-    void loadSignupOffer(lang, controller.signal).then(offer => {
-      if (!controller.signal.aborted) setResult({ lang, attempt, offer });
+    void loadSignupOffer(lang, purpose, controller.signal).then(offer => {
+      if (!controller.signal.aborted) setResult({ lang, purpose, attempt, offer });
     }).catch(() => {
-      if (!controller.signal.aborted) setResult({ lang, attempt, offer: 'failed' });
+      if (!controller.signal.aborted) setResult({ lang, purpose, attempt, offer: 'failed' });
     });
     return () => controller.abort();
-  }, [attempt, enabled, lang]);
-  const offer = result?.lang === lang && result.attempt === attempt ? result.offer : 'loading';
+  }, [attempt, enabled, lang, purpose]);
+  const offer = result?.lang === lang && result.purpose === purpose && result.attempt === attempt ? result.offer : 'loading';
   return { offer, retry: () => retry(previous => previous + 1) };
 }
 
