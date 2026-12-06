@@ -666,6 +666,103 @@ def _repeated_county_pdf_observation(identity, value, source, candidates, receip
     return result
 
 
+def _repeated_cbk_stock_observation(row, identity, value, active, candidates, docs, receipts, origin):
+    """Reconcile verified receipts for the same CBK cell, including a URL move."""
+    from .loan_register_dates import cbk_register_month_end
+    from seeding.domains.national_debt.domestic_admission import _PARSER
+
+    if active is None:
+        return None
+    first = candidates[0]
+    first_ref = first.get("receipt")
+    if not isinstance(first_ref, dict):
+        return None
+    locator = first.get("locator")
+    repeated_pointer = all(candidate == first for candidate in candidates)
+    verified = {}
+    active_proof = None
+    for candidate in candidates:
+        ref = candidate.get("receipt")
+        receipt_id = ref.get("extraction_id") if isinstance(ref, dict) else None
+        source_id = ref.get("source_document_id") if isinstance(ref, dict) else None
+        if (type(receipt_id) is not int or type(source_id) is not int
+                or candidate != {**first, "receipt": {
+                    **first_ref, "extraction_id": receipt_id, "source_document_id": source_id,
+                }}):
+            return None
+        source = docs.get(source_id)
+        extraction = receipts.get(receipt_id)
+        if (source is None or source.country_id != active.country_id or _enum(source.doc_type) != "loan"
+                or extraction is None or extraction.source_document_id != source_id
+                or extraction.extractor != "pdf-receipt-v1"
+                or cbk_register_month_end(row, identity.period, publisher=source.publisher,
+                                          source_url=source.url, locator=locator) is None
+                or extraction.page_number != locator.get("page")):
+            return None
+        if receipt_id not in verified:
+            stored = extraction.extracted_json
+            receipt = stored.get("response_receipt") if isinstance(stored, dict) else None
+            expected_url = source.url.replace(" ", "%20")
+            if (not isinstance(receipt, dict) or receipt.get("parser_version") != _PARSER
+                    or receipt.get("source_kind") != "pdf" or receipt.get("status") != 200
+                    or receipt.get("request") != {"method": "GET", "url": expected_url}
+                    or receipt.get("request_url") != expected_url
+                    or receipt.get("response_url") != expected_url):
+                return None
+            proof = evaluate_qualification(
+                identity, value, source=source, evidence=candidate, receipt=receipt, origin=origin,
+            )
+            # An identical reference is one observation with its original
+            # qualification level. Distinct acquisitions must each verify.
+            if proof.status != "verified" and not repeated_pointer:
+                return None
+            verified[receipt_id] = proof
+        if source_id == active.id:
+            active_proof = verified[receipt_id]
+    return active_proof
+
+
+def _current_cbk_stock_observation(row, identity, active, candidates, docs, receipts, origin):
+    """Qualify the active month's cell while preserving earlier bulletin history."""
+    from seeding.domains.national_debt.domestic_admission import _period
+
+    if active is None or row.principal != row.outstanding:
+        return None
+    # The native writer appends an observation when it changes the active
+    # balance. A missing or out-of-order head cannot choose an older citation.
+    history = row.provenance
+    head = history[-1] if isinstance(history, list) and history else None
+    if not isinstance(head, dict) or not isinstance(head.get("source_evidence"), list):
+        return None
+    month = head.get("measurement_period")
+    try:
+        month_start = _period(month)
+    except ValueError:
+        return None
+    for entry in history[:-1]:
+        if not isinstance(entry, dict) or "measurement_period" not in entry:
+            continue
+        try:
+            prior_start = _period(entry["measurement_period"])
+        except ValueError:
+            # A legacy placeholder cannot displace a verified current cell.
+            # Preserve refusal when the entry carries evidence or another date claim.
+            if (entry.get("source_evidence") not in (None, [])
+                    or any(key in entry for key in ("as_at", "as_of", "measurement_date"))):
+                return None
+        else:
+            if prior_start > month_start:
+                return None
+    current = [candidate for candidate in candidates if candidate["identity"].get("period") == month]
+    if not any(candidate in head["source_evidence"] and isinstance(candidate.get("receipt"), dict)
+               and candidate["receipt"].get("source_document_id") == active.id for candidate in current):
+        return None
+    proof = _repeated_cbk_stock_observation(
+        row, identity.model_copy(update={"period": month}), row.outstanding, active, current, docs, receipts, origin,
+    )
+    return proof if proof is not None and proof.status == "verified" else None
+
+
 def qualify_rows(db, table, rows, *, refresh_identity_map=False):
     """Bounded context loads, independent of row count (at most five queries).
 
@@ -800,6 +897,14 @@ def qualify_rows(db, table, rows, *, refresh_identity_map=False):
                 for e in entries[row.id]
                 if not isinstance(e, dict) or not isinstance(e.get("identity"), dict)
             ]
+            if (table == "loans" and measure == "outstanding" and not malformed
+                    and identity.period in ("conflicting_reporting_dates", "invalid_reporting_date")):
+                current = _current_cbk_stock_observation(
+                    row, identity, doc, matching, docs, receipts, explicit_origin(row, doc),
+                )
+                if current is not None:
+                    qualifications[measure] = current.model_dump(mode="json")
+                    continue
             evidence = (
                 matching[0]
                 if len(matching) == 1
@@ -888,6 +993,15 @@ def qualify_rows(db, table, rows, *, refresh_identity_map=False):
                 origin=origin,
                 refusal=refusal,
             )
+            if (
+                table == "loans"
+                and measure == "outstanding"
+                and refusal == "multiple_observation_evidence"
+                and not malformed
+            ):
+                q = _repeated_cbk_stock_observation(
+                    row, identity, value, doc, matching, docs, receipts, origin,
+                ) or q
             if (
                 budget
                 and refusal == "multiple_observation_evidence"
