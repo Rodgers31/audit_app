@@ -12838,7 +12838,7 @@ async def get_entity(entity_id: int, db: Session = Depends(get_db)):
 async def get_budget_lines(
     entity_id: int,
     period_id: int,
-    skip: int = Query(0, ge=0),
+    skip: int = Query(0, ge=0, le=MAX_ENTITY_OFFSET),
     limit: int = Query(100, ge=1, le=1000),
     db: Session = Depends(get_db),
 ):
@@ -12853,7 +12853,32 @@ async def get_budget_lines(
 
         total = query.count()
         budget_lines = (
-            query.order_by(DBBudgetLine.category).offset(skip).limit(limit).all()
+            query.options(
+                load_only(
+                    DBBudgetLine.id,
+                    DBBudgetLine.entity_id,
+                    DBBudgetLine.period_id,
+                    DBBudgetLine.category,
+                    DBBudgetLine.subcategory,
+                    DBBudgetLine.allocated_amount,
+                    DBBudgetLine.actual_spent,
+                    DBBudgetLine.committed_amount,
+                    DBBudgetLine.currency,
+                    DBBudgetLine.source_document_id,
+                    DBBudgetLine.line_type,
+                    DBBudgetLine.provenance,
+                    DBBudgetLine.created_at,
+                    DBBudgetLine.basis,
+                    raiseload=True,
+                ),
+                joinedload(DBBudgetLine.period).load_only(
+                    DBFiscalPeriod.label, raiseload=True
+                ),
+            )
+            .order_by(DBBudgetLine.category, DBBudgetLine.id)
+            .offset(skip)
+            .limit(limit)
+            .all()
         )
 
         from services.financial_publication import monetary_fields
