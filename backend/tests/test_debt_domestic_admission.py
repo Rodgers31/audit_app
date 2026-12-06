@@ -164,6 +164,66 @@ def test_read_committed_initializer_observes_the_already_committed_register(pg):
         assert len(rows) == 1 and rows[0].outstanding == 10
 
 
+@pytest.mark.parametrize('pending_provenance', [False, True])
+def test_read_committed_stock_replay_preserves_peer_history_and_caller_edit(pg, bulletin_edition, pending_provenance):
+    _bootstrap_empty_register(pg)
+    june, _ = bulletin_edition('June')
+    with Session(pg) as db, db.begin():
+        write_verified_debt_records(db, june, 'national-debt', None)
+    stmt = select(Loan).where(Loan.lender.contains('Treasury Bills'))
+    with Session(pg, autoflush=False) as stale:
+        held = stale.scalar(stmt)
+        assert held.provenance[-1]['measurement_period'] == '2026-06'
+        july, _ = bulletin_edition('July')
+        with Session(pg) as peer, peer.begin():
+            write_verified_debt_records(peer, july, 'national-debt', None)
+        with Session(pg) as reader:
+            accepted = deepcopy(reader.scalar(stmt).provenance)
+
+        if pending_provenance:
+            caller_draft = [*held.provenance, {'caller_note': 'annotation under review'}]
+            held.provenance = caller_draft
+            with pytest.raises(DomesticAdmissionError, match='pending loan provenance conflicts'):
+                write_verified_debt_records(stale, july, 'national-debt', None)
+            assert held.provenance == caller_draft and held in stale.dirty
+        else:
+            held.page_ref = 'Caller review reference'
+            write_verified_debt_records(stale, july, 'national-debt', None)
+            stale.commit()
+
+    with Session(pg) as reader:
+        row = reader.scalar(stmt)
+        assert row.provenance[:len(accepted)] == accepted
+        assert len(row.provenance) == len(accepted) + (not pending_provenance)
+        assert row.page_ref == (None if pending_provenance else 'Caller review reference')
+
+
+def test_fixture_cannot_use_a_cached_publisher_identity_to_bypass_the_stock_gate(pg, bulletin_edition):
+    _bootstrap_empty_register(pg)
+    records, _ = bulletin_edition('June')
+    with Session(pg) as peer, peer.begin():
+        write_verified_debt_records(peer, records, 'national-debt', None)
+    with Session(pg) as peer, peer.begin():
+        source = peer.scalar(select(SourceDocument))
+        source_id, publisher = source.id, source.publisher
+        source.publisher = 'Unreviewed publisher'
+
+    with Session(pg) as stale:
+        held = stale.get(SourceDocument, source_id)
+        assert held.publisher == 'Unreviewed publisher'
+        with Session(pg) as peer, peer.begin():
+            peer.get(SourceDocument, source_id).publisher = publisher
+        with Session(pg) as peer:
+            accepted = _snapshot(peer)
+        fixture = parse_debt_payload({'loans': [_world_bank_record(10)]})
+        with pytest.raises(DomesticAdmissionError, match='Fixture-only mode'):
+            write_fixture_debt_records(stale, fixture, 'national-debt', None)
+        assert held.publisher == 'Unreviewed publisher'
+
+    with Session(pg) as peer:
+        assert _snapshot(peer) == accepted
+
+
 @pytest.fixture
 def cbk_transport_pg():
     with owned_schema() as (engine, _):
@@ -312,8 +372,8 @@ def test_later_qualified_decrease_updates_existing_rows(db_session, debt_case):
     assert row.provenance[-2]['measurement_period'] == '2026-06'
 
 
-def test_mounted_debt_register_retains_last_verified_tbill_rate(client, db_session, debt_case, tmp_path, monkeypatch):
-    import main
+@pytest.fixture
+def signed_auction(tmp_path, monkeypatch):
     from seeding.cbk_tbill_auction import AUCTION_PARSER, AuctionEdition, AuctionRate, auction_manifest
     from seeding.domains.national_debt import tbill_publication
     from seeding.domains.national_debt.cbk_web_tables import KeyRate, TBILL_91_LABEL
@@ -324,26 +384,75 @@ def test_mounted_debt_register_retains_last_verified_tbill_rate(client, db_sessi
     verified_bytes = {}
     monkeypatch.setattr(tbill_publication, 'parse_auction_rate', lambda _edition, body, _date: verified_bytes[body])
 
+    def bind(bills, issue_number, issue_date, rate):
+        url = ('https://centralbank.go.ke/wp-content/uploads/statistics/'
+               f'123_RESULTS-{issue_number}-091-2-182-3-364-DATED-{issue_date:%d-%m-%Y}.pdf')
+        body = f'%PDF-1.7\nSynthetic auction notice {issue_number}:{rate}'.encode()
+        auction = AuctionRate(AuctionEdition(issue_date, issue_number, url), issue_date - timedelta(days=4),
+                              Decimal(rate), Decimal(rate), sha256(body).hexdigest())
+        verified_bytes[body] = auction
+        response = httpx.Response(200, content=body, request=httpx.Request('GET', url),
+                                  headers={'content-type': 'application/pdf'})
+        captured = capture_response(response, store, source_kind='pdf')
+        bills.auction_receipt = seal_receipt(copy_receipt(captured, parser_version=AUCTION_PARSER),
+                                           auction_manifest(auction))
+        bills.interest_terms = _tbill_yield_terms({'outstanding': bills.outstanding}, {
+            'rate': KeyRate(TBILL_91_LABEL, float(rate), issue_date.strftime('%d/%m/%Y'), issue_date),
+            'source_url': url, 'source_title': 'CBK — Treasury Bills Auction Results',
+            'retrieved_at': issue_date.isoformat(), 'auction': auction,
+        })
+
+    return store, bind
+
+
+def test_stock_only_replay_keeps_an_auction_committed_after_loading_the_loan(pg, bulletin_edition, signed_auction):
+    _bootstrap_empty_register(pg)
+    store, bind = signed_auction
+
+    def publish(db, issue=None, issued=None, rate=None):
+        records, _ = bulletin_edition('June')
+        if issue is not None:
+            bill = next(record for record in records if record.debt_category == 'domestic_bills')
+            bind(bill, issue, issued, rate)
+        return write_verified_debt_records(db, records, 'national-debt', None, auction_store=store)
+
+    stmt = select(Loan).where(Loan.lender.contains('Treasury Bills'))
+    with Session(pg) as db, db.begin():
+        publish(db, '2710', date(2026, 11, 30), '8.7472')
+    with Session(pg, autoflush=False) as stale:
+        initial = stale.scalar(stmt)
+        assert initial.provenance[-1]['interest_terms']['rate_pct'] == 8.7472
+        with Session(pg) as peer, peer.begin():
+            publish(peer, '2711', date(2026, 12, 7), '8.7493')
+        with Session(pg) as reader:
+            peer_row = reader.scalar(stmt)
+            accepted = deepcopy(peer_row.provenance)
+            stock = peer_row.outstanding
+            receipt_id = accepted[-1]['auction_receipt_id']
+        assert accepted[-1]['interest_terms']['rate_pct'] == 8.7493
+        publish(stale)
+        stale.commit()
+
+    with Session(pg) as reader:
+        current = reader.scalar(stmt)
+        assert current.outstanding == stock
+        assert current.provenance[:len(accepted)] == accepted
+        last = current.provenance[-1]
+        assert last['auction_receipt_id'] == receipt_id
+        assert last['interest_terms']['rate_pct'] == 8.7493
+        assert last['interest_terms']['annual_cost_kes'] is None
+
+
+def test_mounted_debt_register_retains_last_verified_tbill_rate(client, db_session, debt_case, signed_auction):
+    import main
+
+    store, bind = signed_auction
+
     def write_and_read(issue_number, issue_date, rate, *, variant="complete"):
         records, _ = debt_case('June')
         bills = next(record for record in records if record.debt_category == 'domestic_bills')
         if rate is not None:
-            url = ('https://centralbank.go.ke/wp-content/uploads/statistics/'
-                   f'123_RESULTS-{issue_number}-091-2-182-3-364-DATED-{issue_date:%d-%m-%Y}.pdf')
-            body = f'%PDF-1.7\nSynthetic auction notice {issue_number}:{rate}'.encode()
-            auction = AuctionRate(AuctionEdition(issue_date, issue_number, url), issue_date - timedelta(days=4),
-                                  Decimal(rate), Decimal(rate), sha256(body).hexdigest())
-            verified_bytes[body] = auction
-            response = httpx.Response(200, content=body, request=httpx.Request('GET', url),
-                                      headers={'content-type': 'application/pdf'})
-            captured = capture_response(response, store, source_kind='pdf')
-            bills.auction_receipt = seal_receipt(copy_receipt(captured, parser_version=AUCTION_PARSER),
-                                               auction_manifest(auction))
-            bills.interest_terms = _tbill_yield_terms({'outstanding': bills.outstanding}, {
-                'rate': KeyRate(TBILL_91_LABEL, float(rate), issue_date.strftime('%d/%m/%Y'), issue_date),
-                'source_url': url, 'source_title': 'CBK — Treasury Bills Auction Results',
-                'retrieved_at': issue_date.isoformat(), 'auction': auction,
-            })
+            bind(bills, issue_number, issue_date, rate)
             if variant == "foreign_source":
                 bills.interest_terms['rate_source']['url'] = 'https://example.invalid/other.pdf'
         records += parse_debt_payload({'loans': [_world_bank_record(20)]})

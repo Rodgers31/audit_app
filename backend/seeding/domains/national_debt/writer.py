@@ -12,10 +12,11 @@ from models import (
     DocumentType,
     Entity,
     EntityType,
+    Extraction,
     Loan,
     SourceDocument,
 )
-from sqlalchemy import func, text
+from sqlalchemy import func, inspect, select, text
 from sqlalchemy.orm import Session
 from services.response_receipts import persist_evidence
 
@@ -379,6 +380,36 @@ def _lock_debt_register(session):
         raise DomesticAdmissionError("A national-debt write is already active")
 
 
+def _protect_pending_provenance(session):
+    histories = {}
+    for row in session.dirty:
+        if isinstance(row, Loan):
+            state = inspect(row)
+            history = state.attrs.provenance.history
+            if history.has_changes():
+                histories[state.identity[0]] = history.deleted
+    if not histories:
+        return
+    stored = dict(session.execute(select(Loan.id, Loan.provenance).where(Loan.id.in_(histories))).all())
+    if any(key not in stored or len(previous) != 1 or previous[0] != stored[key]
+           for key, previous in histories.items()):
+        raise DomesticAdmissionError("The pending loan provenance conflicts with the committed register")
+
+
+def _refresh_register_context(session):
+    # The savepoint has flushed nonconflicting caller edits under the lock.
+    # Expire only register identities so subsequent queries can see the peer's
+    # commit and our own edits, rather than appending to a cached history.
+    for row in list(session.identity_map.values()):
+        if isinstance(row, (Loan, Entity, SourceDocument, Extraction)):
+            session.expire(row)
+
+
+def _validate_source_identities(records):
+    for number, record in enumerate(records, start=1):
+        _source_identity(record, record_number=number)
+
+
 def write_fixture_debt_records(
     session: Session, records: list[DebtRecord], dataset_id: str, job_id: int | None,
 ) -> tuple[int, int]:
@@ -387,7 +418,11 @@ def write_fixture_debt_records(
         _lock_debt_register(session)
         if stored_domestic_batch(session):
             raise DomesticAdmissionError("Fixture-only mode would replace accepted CBK domestic evidence")
-    return write_debt_records(session, records, dataset_id, job_id)
+        _validate_source_identities(records)
+        _protect_pending_provenance(session)
+    with session.begin_nested():
+        _refresh_register_context(session)
+        return write_debt_records(session, records, dataset_id, job_id)
 
 
 def write_verified_debt_records(
@@ -405,10 +440,13 @@ def write_verified_debt_records(
                 raise DomesticAdmissionError("CBK domestic bulletin is older than stored accepted evidence")
             if edition.period == accepted.period and edition != accepted:
                 raise DomesticAdmissionError("CBK domestic bulletin conflicts with a stored measurement month")
+        _validate_source_identities(records)
+        _protect_pending_provenance(session)
 
     # Receipt retention can fail between preflight and storage. Refuse the
     # whole register, including external retirement, if readback lost proof.
     with session.begin_nested():
+        _refresh_register_context(session)
         result = write_debt_records(session, records, dataset_id, job_id,
                                     retain_auction=True, auction_store=auction_store)
         session.flush()
@@ -450,8 +488,7 @@ def write_debt_records(
     # Preflight the ENTIRE batch before queries/autoflush, source/publisher
     # changes, reconciliation, subset deletion or lender deduplication. A
     # later unidentified row must leave even caller-owned pending edits alone.
-    for number, record in enumerate(records, start=1):
-        _source_identity(record, record_number=number)
+    _validate_source_identities(records)
 
     created = 0
     updated = 0
