@@ -14,7 +14,7 @@ export default function PublishedPolicy({ title, subtitle, updated, archive, arc
   title: string;
   subtitle: string;
   updated: { iso: string; label: string };
-  archive: { href: string; dateLabel: string; currentHref: string };
+  archive: { href: string; dateLabel: string; currentHref: string; note?: string };
   archived?: boolean;
   summary: readonly string[];
   sections: readonly PolicySection[];
@@ -37,6 +37,7 @@ export default function PublishedPolicy({ title, subtitle, updated, archive, arc
             {archived ? (
               <>
                 <p>Archived version from <time dateTime={updated.iso}>{archive.dateLabel}</time>.</p>
+                {archive.note && <p>{archive.note}</p>}
                 <Link className={styles.link} href={archive.currentHref}>See the current {title}</Link>
               </>
             ) : (
