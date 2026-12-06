@@ -16,21 +16,27 @@
         "(7) If Parliament fails to enact legislation in accordance with an order under clause (6)(b), the Chief Justice shall advise the President to dissolve Parliament and the President shall dissolve Parliament.",
         "(8) If Parliament has been dissolved under clause (7), the new Parliament shall enact the required legislation within the periods specified in the Fifth Schedule beginning with the date of commencement of the term of the new Parliament.",
         "(9) If the new Parliament fails to enact legislation in accordance with clause (8), the provisions of clauses (1) to (8) shall apply afresh."
-      ]
+      ],
+      "summary": "Parliament must pass the laws required by the Constitution within the Fifth Schedule deadlines, starting on the effective date. With support from at least two-thirds of all National Assembly members, the Assembly can extend a deadline once per matter by up to one year, in exceptional circumstances certified by its Speaker. If Parliament misses a deadline, anyone can petition the High Court. The Court can make a declaration and can direct Parliament and the Attorney-General to take steps to get the law passed within a set time and to report progress to the Chief Justice. If Parliament fails to comply, the Chief Justice must advise the President to dissolve it and the President must do so. The new Parliament has the Fifth Schedule periods starting from the start of its term. The process can repeat if it misses them.",
+      "summarySourcePage": 163
     },
     {
       "number": 262,
       "title": "Transitional and consequential provisions",
       "paragraphs": [
         "The transitional and consequential provisions set out in the Sixth Schedule shall take effect on the effective date."
-      ]
+      ],
+      "summary": "The transitional and consequential provisions in the Sixth Schedule took effect on the date the Constitution came into force.",
+      "summarySourcePage": 164
     },
     {
       "number": 263,
       "title": "Effective Date",
       "paragraphs": [
         "This Constitution shall come into force on its promulgation by the President or on the expiry of a period of fourteen days from the date of the publication in the Gazette of the final result of the referendum ratifying this Constitution, whichever is the earlier."
-      ]
+      ],
+      "summary": "The Constitution came into force on the earlier of two events. One was its formal proclamation by the President. The other was the end of 14 days after the final referendum result confirming it was published in the Gazette.",
+      "summarySourcePage": 164
     },
     {
       "number": 264,
@@ -38,7 +44,9 @@
       "paragraphs": [
         "Subject to the Sixth Schedule, for the avoidance of doubt, the Constitution in force immediately before the effective date shall stand repealed on the effective date.",
         "= Schedules to the Constitution ="
-      ]
+      ],
+      "summary": "The Constitution that was in force immediately before the effective date was repealed when this Constitution came into force, subject to the arrangements in the Sixth Schedule.",
+      "summarySourcePage": 164
     }
   ]
 }
