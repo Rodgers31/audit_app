@@ -1746,6 +1746,24 @@ async def verify_data_point(
                     verification, db, getattr(record, "source_document_id", None)
                 )
 
+        elif table_name == "extractions" and measure == "enacted_equitable_share":
+            from services.enacted_equitable_share import get_enacted_equitable_share
+
+            figure = get_enacted_equitable_share(db)
+            citations = (figure["citation"], figure["supporting_citation"])
+            citation = next(
+                (item for item in citations if item and (record_id is None or record_id == item["extraction_id"])),
+                None,
+            )
+            if citation is None or year not in (None, 2026) or entity_id is not None:
+                verification.reason = "no_qualified_enacted_county_equitable_share"
+            else:
+                _attach_source_document(verification, db, citation["source_document_id"])
+                verification.source_url = f"{citation['url']}#page={citation['page']}"
+                verification.value = f"KES {figure['value']:,} enacted county equitable share ({figure['period']})"
+                verification.provenance_chain = list(citations)
+                _grade_verification(verification)
+
         elif table_name == "fiscal_summaries":
             # Every national headline on /budget — appropriated budget, total
             # revenue, debt service — reads this table, and asking where those
@@ -1917,7 +1935,8 @@ async def verify_data_point(
                 detail=(
                     f"Unknown table: {table_name}. Supported: population_data, "
                     "gdp_data, audits, loans, budget_lines, debt_timeline, "
-                    "fiscal_summaries, revenue_by_source, economic_indicators, poverty_indices, pending_bills, counties"
+                    "fiscal_summaries, revenue_by_source, economic_indicators, poverty_indices, pending_bills, counties, "
+                    "extractions with measure=enacted_equitable_share"
                 ),
             )
 

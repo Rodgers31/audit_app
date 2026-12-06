@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import ChartReadout from '@/components/charts/ChartReadout';
 import type { AuditTrendsData } from '@/lib/api/audits';
+import { evidenceUrl } from '@/lib/evidence/qualification';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { AUDITS_MESSAGES } from '@/lib/i18n/messages/audits';
 
@@ -16,8 +17,29 @@ export default function AuditYearBars({ trends }: { trends: AuditTrendsData }) {
   const data = Array.from(new Set(trends.years)).filter(Number.isSafeInteger).sort((a, b) => a - b).map(year => {
     const count = trends.findings_per_year[String(year)];
     const valid = Number.isSafeInteger(count) && count >= 0;
-    return { id: String(year), label: String(year), count: valid ? count : null, value: valid ? format.format(count) : null };
+    const coverage = trends.report_coverage_per_year?.[String(year)];
+    const reportCount = coverage?.reports_read;
+    const receipts = Array.isArray(coverage?.reports) ? coverage.reports.filter(report => {
+      const href = evidenceUrl(report?.url);
+      return href && new URL(href).origin === 'https://www.oagkenya.go.ke'
+        && typeof report.title === 'string' && report.title.trim()
+        && report.fiscal_year === `${year - 1}/${year}`
+        && typeof report.sha256 === 'string' && /^[0-9a-f]{64}$/.test(report.sha256);
+    }) : [];
+    const complete = valid && coverage?.basis === 'reviewed_oag_report_editions'
+      && typeof reportCount === 'number' && Number.isSafeInteger(reportCount) && reportCount > 0
+      && Array.isArray(coverage.reports) && coverage.reports.length === reportCount
+      && receipts.length === reportCount
+      && new Set(receipts.map(report => report.sha256)).size === reportCount
+      && new Set(receipts.map(report => report.url)).size === reportCount;
+    const detail = complete ? copy(reportCount === 1 ? 'audits.report_read' : 'audits.reports_read')
+      .replace('{count}', format.format(reportCount)) : undefined;
+    return {
+      id: String(year), label: String(year), count: valid ? count : null,
+      value: valid ? format.format(count) : null, detail, reports: complete ? receipts : [],
+    };
   });
+  const qualifiedYears = data.filter(datum => datum.detail);
   const counts = data.flatMap(datum => datum.count === null ? [] : [datum.count]);
   const max = Math.max(1, ...counts);
   const total = counts.reduce((sum, count) => sum + count, 0);
@@ -85,12 +107,32 @@ export default function AuditYearBars({ trends }: { trends: AuditTrendsData }) {
                       style={{ height: `${datum.count / max * 64}px` }} />
                   )}
                 </span>
+                {qualifiedYears.length > 0 && (
+                  <span className='order-3 w-full break-words text-xs text-neutral-muted'>
+                    <span className='sr-only'> · </span>
+                    {datum.detail ?? <><span className='sr-only'>{copy('audits.coverage_sources')} · </span>{copy('audits.unavailable')}</>}
+                  </span>
+                )}
               </button>
             ))}
           </div>
         </div>
       </ChartReadout>
-      <p className='text-sm font-semibold text-neutral-text'>{copy('audits.reports_unavailable')}</p>
+      {qualifiedYears.length === 0 ? (
+        <p className='text-sm font-semibold text-neutral-text'>{copy('audits.reports_unavailable')}</p>
+      ) : (
+        <details className='text-sm'>
+          <summary className='flex min-h-11 cursor-pointer items-center underline underline-offset-4'>{copy('audits.coverage_sources')}</summary>
+          <p className='text-neutral-muted'>{copy('audits.coverage_basis')}</p>
+          <ul className='mt-2 space-y-1'>
+            {qualifiedYears.flatMap(datum => datum.reports.map(report => (
+              <li key={report.url} className='break-words'>
+                <a className='audit-receipt' href={report.url}>{datum.label} · <span className='min-w-0 break-words' lang='en'>{report.title}</span></a>
+              </li>
+            )))}
+          </ul>
+        </details>
+      )}
       <p className='text-sm leading-relaxed text-neutral-muted'>{copy('audits.coverage_note')}</p>
     </div>
   );

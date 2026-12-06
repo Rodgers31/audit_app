@@ -95,6 +95,12 @@ export const budgetMessages = {
   'budget.flow.development': { en: 'Development', sw: 'Maendeleo', plain: 'Development' },
   'budget.flow.development_and_net_lending': { en: 'Development and net lending', sw: 'Maendeleo na mikopo halisi', plain: 'Development and net lending' },
   'budget.flow.spending_and_net_lending': { en: 'Spending and net lending', sw: 'Matumizi na mikopo halisi', plain: 'Spending and net lending' },
+  'budget.enacted_equitable_share': {
+    en: 'The enacted equitable share for all counties in {period} is {amount}.',
+    sw: 'Mgao wa haki uliowekwa na sheria kwa kaunti zote katika {period} ni {amount}.',
+    plain: 'The law sets aside {amount} for all counties’ equitable share in {period}.',
+  },
+  'budget.enacted_equitable_share_page': { en: 'PDF p. {page}', sw: 'Ukurasa wa PDF {page}', plain: 'PDF page {page}' },
   'budget.flow.equitable_share': { en: 'Treasury’s fiscal framework shows a county equitable share of {amount}.', sw: 'Mfumo wa fedha wa Hazina ya Taifa unaonyesha mgao sawa wa kaunti wa {amount}.', plain: 'Treasury’s budget framework shows {amount} for counties’ equitable share.' },
   'budget.flow.county_equitable_amount': { en: 'County equitable share in Treasury’s framework', sw: 'Mgao sawa wa kaunti katika mfumo wa fedha wa Hazina', plain: 'Counties’ equitable share in Treasury’s budget framework' },
   'budget.flow.counties': { en: 'Counties', sw: 'Kaunti', plain: 'Counties' },

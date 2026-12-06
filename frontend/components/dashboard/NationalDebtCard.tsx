@@ -129,7 +129,7 @@ export default function NationalDebtCard() {
   const domesticPct = externalPct == null ? null : +(100 - externalPct).toFixed(1);
 
   const modelledYears = debtTimeline.filter(row => row.modelled);
-  const { register, loanEvidence, imf, ratioObservation } = homeDebtSummary(resp, rawLastYear);
+  const { register, loanEvidence, imf, ratioObservation, ratioRelease } = homeDebtSummary(resp, rawLastYear);
   const latestGdpYear = lastYear?.gdpYear;
   const earlierRatio = latestGdpYear == null ? undefined : debtTimeline.find(row =>
     row.gdpRatio != null && row.gdpYear != null && row.gdpYear < latestGdpYear
@@ -239,8 +239,11 @@ export default function NationalDebtCard() {
               </>
             )}
             {gdpRatio != null && <p>{t('home.debt.tooltip_gdp')} · {gdpRatio}%. {ratioBasis}</p>}
-            {imf && <a href='https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO/KEN' target='_blank' rel='noopener noreferrer' className='audit-control underline'>
-              {t('home.debt.gdp_basis_imf')}
+            {imf && <a href={ratioRelease?.url ?? 'https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO/KEN'}
+              target='_blank' rel='noopener noreferrer' className='audit-control underline'>
+              {ratioRelease ? t('debt.gdp.history_workbook').replace('{edition}', new Intl.DateTimeFormat(
+                lang === 'sw' ? 'sw-KE' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }
+              ).format(new Date(ratioRelease.publishedAt))) : t('home.debt.gdp_basis_imf')}
             </a>}
             {register != null && <Link href='/debt#loan-register' className='audit-control underline'>{t('home.debt.card_register_link')}</Link>}
             {loanEvidence.length > 0 && (

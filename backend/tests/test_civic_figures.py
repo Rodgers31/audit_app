@@ -19,7 +19,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 import pytest
-from fiscal_evidence import bind_framework, qualify_synthetic_row
+from tests.fiscal_evidence import bind_framework, qualify_synthetic_row
 from models import (
     DebtCategory,
     Entity,

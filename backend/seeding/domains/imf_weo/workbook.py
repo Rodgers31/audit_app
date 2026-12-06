@@ -1,4 +1,4 @@
-"""Read the reviewed October 2026 IMF WEO workbook without running formulas."""
+"""Read reviewed IMF WEO country worksheets without running formulas."""
 
 from hashlib import sha256
 from io import BytesIO
@@ -6,8 +6,8 @@ import re
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
-WORKBOOK_BYTES = 5_480_592
-WORKBOOK_SHA256 = '2aa4f70a05931197b41ed7e0202dc56eee8d816858ac14521e4f8f5dbc38696c'
+from services.weo_releases import OCTOBER_2026, WorkbookRelease
+
 NS = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
 UNITS = {
     'GGXWDG_NGDP': ('Units', 'Percent'),
@@ -17,8 +17,8 @@ UNITS = {
 }
 
 
-def parse_workbook(payload):
-    if len(payload) != WORKBOOK_BYTES or sha256(payload).hexdigest() != WORKBOOK_SHA256:
+def parse_workbook(payload, release: WorkbookRelease = OCTOBER_2026):
+    if len(payload) != release.size or sha256(payload).hexdigest() != release.sha256:
         raise ValueError('IMF WEO workbook bytes differ from the reviewed release')
 
     result = {}
@@ -52,12 +52,14 @@ def parse_workbook(payload):
                     continue
                 if (indicator in result or value('A') != 'IMF.RES:WEO(9.0.0)'
                         or value('B') != f'KEN.{indicator}.A' or value('H') != 'Annual'
-                        or (value('I'), value('J')) != UNITS[indicator]):
+                        or (value('I'), value('J')) != UNITS[indicator]
+                        or value('L') != release.published_at
+                        or value('P') != str(release.actual_years.get(indicator))):
                     raise ValueError('IMF WEO workbook cohort identity differs')
                 values = {}
                 for column, year in years.items():
                     kind, raw, formula = cells.get(column, (None, None, False))
-                    if raw is None:
+                    if raw is None or raw == '':
                         continue
                     if kind != 'n' or formula:
                         raise ValueError('IMF WEO workbook observation is not a literal number')

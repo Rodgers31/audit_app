@@ -50,6 +50,13 @@ def docker(*args, check=True):
     return result
 
 
+def _check_loopback_port(port):
+    with socket.socket() as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        probe.bind(("127.0.0.1", port))
+        probe.listen()
+
+
 @contextmanager
 def postgres(*, legacy=False):
     image = json.loads(docker("image", "inspect", IMAGE).stdout)[0]
@@ -60,21 +67,22 @@ def postgres(*, legacy=False):
         or image["Architecture"] != server["Arch"]
     ):
         raise RuntimeError("Fixture image/platform mismatch")
-    assigned_port = 55485 if legacy else 55530
+    assigned_port = 55485 if legacy else None
     user = "batch7_worker" if legacy else "batch11_bootstrap"
     password = "batch7-inert-local" if legacy else "inert-local"
-    with socket.socket() as probe:
+    if assigned_port is not None:
         try:
-            probe.bind(("127.0.0.1", assigned_port))
-        except OSError:
-            raise RuntimeError(f"Owned PostgreSQL port{assigned_port} unavailable")
-        port = probe.getsockname()[1]
+            _check_loopback_port(assigned_port)
+        except OSError as exc:
+            raise RuntimeError(f"Owned PostgreSQL port {assigned_port} unavailable") from exc
+    # Let Docker reserve and publish an available loopback port atomically.
+    host_port = str(assigned_port) if assigned_port is not None else ""
     token = uuid4().hex[:16]
     name = "batch11-bootstrap-" + token
     network = name + "-network"
     database = "batch7_etl_worker" if legacy else name
-    url = f"postgresql+psycopg2://{user}:{password}@127.0.0.1:{port}/{database}"
     network_id = container_id = None
+    port = None
     volumes = []
     try:
         network_id = docker(
@@ -91,7 +99,7 @@ def postgres(*, legacy=False):
             "--label",
             "audit.owner=" + OWNER,
             "-p",
-            f"127.0.0.1:{port}:5432",
+            f"127.0.0.1:{host_port}:5432",
             "-e",
             "POSTGRES_USER=" + user,
             "-e",
@@ -103,10 +111,22 @@ def postgres(*, legacy=False):
         state = json.loads(docker("inspect", container_id).stdout)[0]
         if (
             state["Id"] != container_id
+            or state["Name"] != "/" + name
+            or state["Image"] != image["Id"]
             or state["Config"]["Labels"]["audit.owner"] != OWNER
         ):
             raise RuntimeError("Container ownership mismatch")
         volumes = [m["Name"] for m in state["Mounts"] if m["Type"] == "volume"]
+        bindings = state["NetworkSettings"]["Ports"].get("5432/tcp")
+        if not bindings or len(bindings) != 1 or bindings[0]["HostIp"] != "127.0.0.1":
+            raise RuntimeError("Owned PostgreSQL must publish exactly one loopback port")
+        published_port = int(bindings[0]["HostPort"])
+        if not 1 <= published_port <= 65535 or (
+            assigned_port is not None and published_port != assigned_port
+        ):
+            raise RuntimeError("Owned PostgreSQL published port mismatch")
+        port = published_port
+        url = f"postgresql+psycopg2://{user}:{password}@127.0.0.1:{port}/{database}"
         deadline = time.monotonic() + 30
         while docker(
             "exec",
@@ -161,7 +181,6 @@ def postgres(*, legacy=False):
             ):
                 raise RuntimeError("Network cleanup ownership mismatch")
             docker("network", "rm", network_id)
-        with socket.socket() as probe:
-            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            probe.bind(("127.0.0.1", port))
-        print("OWNED_BOOTSTRAP_REMOVED", name, network, volumes, "port_free", port)
+        if port is not None:
+            _check_loopback_port(port)
+            print("OWNED_BOOTSTRAP_REMOVED", name, network, volumes, "port_free", port)

@@ -43,6 +43,7 @@ import RevenueMix from '@/components/budget/RevenueMix';
 import { revenueRanking, type RevFy } from '@/components/budget/RevenueMix.data';
 import { historyPeriods } from '@/components/budget/fiscalHistory';
 import { useBudgetEnhanced, useBudgetOverview } from '@/lib/react-query';
+import { useCivicFigures } from '@/lib/react-query/useCivicFigures';
 import { useFiscalSummary } from '@/lib/react-query/useFiscal';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { AlertTriangle, ExternalLink, Info } from 'lucide-react';
@@ -234,6 +235,8 @@ export default function BudgetSpendingPage() {
     return currentFiscal;
   }, [selectedFY, fiscalHistory, currentFiscal]);
 
+  const { data: civic } = useCivicFigures(Boolean(selectedFiscal));
+
   const selectedHasFlow = useMemo(() => {
     const framework = frameworkOf(selectedFiscal);
     return frameworkSources(framework) != null && frameworkUses(framework) != null;
@@ -351,7 +354,11 @@ export default function BudgetSpendingPage() {
         onSelect={setSelectedFY}
       />
 
-      {selectedFiscal && <div id='budget-flow' className='min-w-0'><BudgetFlowHero data={selectedFiscal} /></div>}
+      {selectedFiscal && (
+        <div id='budget-flow' className='min-w-0'>
+          <BudgetFlowHero data={selectedFiscal} enactedShareFigure={civic?.figures.enacted_equitable_share} />
+        </div>
+      )}
 
       {showHistory && <div id='budget-history' className='min-w-0'><FiscalTrendStrip history={fiscalHistoryRaw} /></div>}
 

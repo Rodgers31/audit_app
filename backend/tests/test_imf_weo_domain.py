@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from typing import Iterator
+import json
+from pathlib import Path
 
 import httpx
 import pytest
@@ -222,9 +224,12 @@ def test_retired_datamapper_routes_use_one_official_workbook_cohort(sqlite_sessi
         response.raise_for_status()
 
     monkeypatch.setattr(imf_fetcher, 'fetch_imf_weo', gone)
-    monkeypatch.setattr(imf_fetcher, 'fetch_reviewed_workbook', lambda client: {
-        indicator: _sample_imf_response(indicator) for indicator in imf_fetcher.INDICATORS
-    }, raising=False)
+    from services.weo_releases import OCTOBER_2026
+
+    recorded = json.loads((Path(__file__).parent / 'fixtures/imf/weo-workbooks-2026.json').read_text())['10']
+    workbook = {code: {'values': {code: {'KEN': data['values']}}}
+                for code, data in recorded['series'].items()}
+    monkeypatch.setattr(imf_fetcher, 'fetch_reviewed_workbook', lambda client: (OCTOBER_2026, workbook))
     result = run_imf_weo_domain(sqlite_session, _build_settings(tmp_path), DomainRunContext(since=None, dry_run=False))
     assert result.errors == []
     assert freshness.get('imf_weo')['mode'] == 'live'
@@ -246,11 +251,10 @@ def test_workbook_resolver_refuses_a_newer_catalogue_link():
     assert requests == [imf_fetcher.WEO_CATALOGUE_URL]
 
 
-def test_reviewed_workbook_refuses_changed_bytes(monkeypatch):
+def test_reviewed_workbook_refuses_changed_bytes():
     from seeding.domains.imf_weo import workbook
 
     candidate = b'not the reviewed workbook'
-    monkeypatch.setattr(workbook, 'WORKBOOK_BYTES', len(candidate))
     with pytest.raises(ValueError, match='bytes differ'):
         workbook.parse_workbook(candidate)
 
