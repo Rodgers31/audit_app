@@ -174,7 +174,7 @@ export default function NationalDebtCard() {
       : null;
 
   const modelledYears = debtTimeline.filter(row => row.modelled);
-  const { stock: latestStock, registerDate, loanEvidence, imf, ratioObservation } = homeDebtSummary(resp, rawLastYear);
+  const { stock: latestStock, registerDate, loanEvidence, imf, ratioObservation, ratioRelease } = homeDebtSummary(resp, rawLastYear);
   const earlierStock = latestStock && timelineResp?.timeline?.map(timelineStock)
     .find(stock => stock != null && stock.month < latestStock.month && stock.value > 0);
   const growthComparison = totalDebt != null && earlierStock && latestStock
@@ -314,8 +314,11 @@ export default function NationalDebtCard() {
             {latestStock && <a href={latestStock.href} target='_blank' rel='noopener noreferrer' className='audit-control underline'>
               {t('home.debt.card_cbk_stock')}
             </a>}
-            {imf && <a href='https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO/KEN' target='_blank' rel='noopener noreferrer' className='audit-control underline'>
-              {t('home.debt.gdp_basis_imf')}
+            {imf && <a href={ratioRelease?.url ?? 'https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO/KEN'}
+              target='_blank' rel='noopener noreferrer' className='audit-control underline'>
+              {ratioRelease ? t('debt.gdp.history_workbook').replace('{edition}', new Intl.DateTimeFormat(
+                lang === 'sw' ? 'sw-KE' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }
+              ).format(new Date(ratioRelease.publishedAt))) : t('home.debt.gdp_basis_imf')}
             </a>}
             {registerAmount != null && <Link href='/debt#loan-register' className='audit-control underline'>{t('home.debt.card_register_link')}</Link>}
             {loanEvidence.length > 0 && (

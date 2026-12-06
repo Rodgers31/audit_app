@@ -453,3 +453,79 @@ def test_actual_native_clock_contract_qualifies_without_redating(pg, zone, skew)
         assert result['stale'] is False
         assert result['last_successful_check_at'] == finish.isoformat()
         assert result['vintage_age_days'] == 90
+
+
+def test_repeat_publication_retains_reviewed_edition_and_uses_genuine_revision(pg):
+    import main
+    from seeding.domains.imf_weo.parser import parse_imf_weo
+    from services.weo_releases import APRIL_2026, OCTOBER_2026
+    from services.weo_debt_history import qualified_weo_debt_history
+
+    editions = json.loads((Path(__file__).parent / 'fixtures/imf/weo-workbooks-2026.json').read_text())
+    april_time = datetime(2026, 4, 16, tzinfo=timezone.utc)
+    october_time = datetime(2026, 10, 15, tzinfo=timezone.utc)
+    later_time = datetime(2027, 1, 3, tzinfo=timezone.utc)
+
+    def capture(release, month, at, *, reviewed=True):
+        data = editions[month]
+        assert data['sha256'] == release.sha256
+        payload = {code: {'values': {code: {'KEN': series['values']}}}
+                   for code, series in data['series'].items()}
+        options = {'source': release.source, 'actual_years': release.actual_years} if reviewed else {}
+        return parse_imf_weo(payload, at, ['KEN'], **options)
+
+    def assert_public(release, value, vintage):
+        with Session(pg) as db:
+            snapshot = main._imf_debt_ratio_snapshot(db)
+            headline = main._imf_debt_ratio_headline(snapshot)
+            assert headline == (value, 2025, vintage.isoformat())
+            history = qualified_weo_debt_history(snapshot[1], headline)
+            assert history['release']['sha256'] == release.sha256
+            assert history['points'][-1] == {'year': 2025, 'value': value}
+            return {row.year: row.value for row in snapshot[1]}
+
+    april = capture(APRIL_2026, '04', april_time)
+    assert write(pg, april).snapshot_rows_inserted == 188
+    assert assert_public(APRIL_2026, 69.3, april_time)[2024] == Decimal('67.3380')
+
+    october = capture(OCTOBER_2026, '10', october_time)
+    assert write(pg, october).snapshot_rows_inserted == 188
+    assert assert_public(OCTOBER_2026, 71.3, october_time)[2024] == Decimal('67.3060')
+
+    assert write(pg, capture(APRIL_2026, '04', later_time)).snapshot_rows_inserted == 0
+    unversioned = capture(APRIL_2026, '04', later_time, reviewed=False)
+    assert next(row for row in unversioned if row['indicator'] == 'GGXWDG_NGDP'
+                and row['year'] == 2026)['is_projection'] is False
+    assert write(pg, unversioned).snapshot_rows_inserted == 188
+    assert_public(OCTOBER_2026, 71.3, october_time)
+
+    assert write(pg, capture(OCTOBER_2026, '10', later_time + timedelta(days=1))).snapshot_rows_inserted == 0
+    conflicting = capture(OCTOBER_2026, '10', later_time + timedelta(days=2))
+    candidate = next(row for row in conflicting if row['indicator'] == 'GGXWDG_NGDP' and row['year'] == 2026)
+    candidate['is_projection'] = False
+    with pytest.raises(ValueError, match='differs from the reviewed workbook'):
+        write(pg, conflicting)
+    candidate['is_projection'] = True
+    candidate['value'] += 1.0
+    with pytest.raises(ValueError, match='differs from the reviewed workbook'):
+        write(pg, conflicting)
+    assert_public(OCTOBER_2026, 71.3, october_time)
+    assert len(stored(pg)) == 564
+
+
+def test_corrupt_workbook_companion_cannot_reenter_through_legacy_fallback(pg):
+    import main
+    from seeding.domains.imf_weo.parser import parse_imf_weo
+    from services.weo_releases import OCTOBER_2026
+
+    edition = json.loads((Path(__file__).parent / 'fixtures/imf/weo-workbooks-2026.json').read_text())['10']
+    payload = {code: {'values': {code: {'KEN': series['values']}}}
+               for code, series in edition['series'].items()}
+    exact = parse_imf_weo(payload, AT, ['KEN'], source=OCTOBER_2026.source,
+                          actual_years=OCTOBER_2026.actual_years)
+    assert write(pg, exact).snapshot_rows_inserted == 188
+    with Session(pg) as db, db.begin():
+        assert main._latest_imf_debt_to_gdp(db)[:2] == (71.3, 2025)
+        db.execute(update(Observation).where(Observation.indicator == 'NGDPD',
+                                             Observation.year == 2025).values(value=1))
+        assert main._latest_imf_debt_to_gdp(db) is None
