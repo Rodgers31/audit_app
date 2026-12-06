@@ -1,4 +1,5 @@
-import type { FiscalMeasureQualification, FiscalTaxObservation } from '@/lib/api/fiscal';
+import type { FiscalMeasureQualification, FiscalTaxObservation, TreasuryPlanEdition } from '@/lib/api/fiscal';
+import { useLang } from '@/lib/i18n/LangProvider';
 
 const LABELS: Record<string, string> = {
   appropriated_budget: 'Approved gross budget',
@@ -9,12 +10,15 @@ const LABELS: Record<string, string> = {
   debt_service_per_shilling: 'Debt service per KES 100 of ordinary revenue',
 };
 
-export default function FiscalMeasureDisclosure({ qualifications, absentReasons, taxObservation }: {
+export default function FiscalMeasureDisclosure({ qualifications, absentReasons, taxObservation, plans }: {
   qualifications?: Record<string, FiscalMeasureQualification>;
   absentReasons?: Record<string, string>;
   taxObservation?: FiscalTaxObservation | null;
+  plans?: TreasuryPlanEdition[];
 }) {
-  if (!qualifications && !absentReasons && !taxObservation) return null;
+  const { t, lang } = useLang();
+  const number = new Intl.NumberFormat(lang === 'sw' ? 'sw-KE' : 'en-KE');
+  if (!qualifications && !absentReasons && !taxObservation && !plans?.length) return null;
   return (
     <details className='mt-3 text-xs leading-relaxed text-neutral-muted'>
       <summary className='min-h-11 cursor-pointer py-2 font-medium text-gov-forest dark:text-emerald-100'>
@@ -42,7 +46,25 @@ export default function FiscalMeasureDisclosure({ qualifications, absentReasons,
         Printed precision: KES 1B. {taxObservation.disclosure}{' '}
         <a className='underline' href={taxObservation.source.url} target='_blank' rel='noopener noreferrer'>{taxObservation.source.title} · {taxObservation.source.page}</a>
       </p>}
-
+      {!!plans?.length && <div aria-label={t('budget.plans.title')} className='mt-3'>
+        <h3 className='font-semibold'>{t('budget.plans.title')}</h3>
+        <ul className='space-y-2 pt-1'>
+          {plans.map(plan => {
+            const framework = plan.stage === 'framework_budget';
+            const amount = framework ? plan.cells_kes.expenditure : plan.gross_budget_kes;
+            const page = framework ? plan.locator.page : plan.locator.voted;
+            return <li key={plan.stage}>
+              <span className='font-medium'>{t(`budget.plans.${plan.stage}`)} · KES {number.format(amount)}</span>{' '}
+              <a href={`${plan.source.url}#page=${page}`} className='underline' target='_blank' rel='noopener noreferrer'>
+                {t('budget.plans.page').replace('{page}', String(page))}
+              </a>
+              {!framework && <>{' · '}<a href={`${plan.source.url}#page=${plan.locator.cfs}`} className='underline' target='_blank' rel='noopener noreferrer'>
+                {t('budget.plans.cfs').replace('{page}', String(plan.locator.cfs))}
+              </a></>}
+            </li>;
+          })}
+        </ul>
+      </div>}
     </details>
   );
 }

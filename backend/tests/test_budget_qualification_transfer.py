@@ -302,6 +302,94 @@ def test_county_totals_require_every_repeated_pdf_receipt_to_verify(context, cas
         assert result["reason"] == "multiple_observation_evidence"
 
 
+@pytest.mark.parametrize("changed,status", [
+    (None, "verified"),
+    ("current_digest", "conflicting"),
+    ("alternate_publisher", "conflicting"),
+    ("alternate_url", "conflicting"),
+    ("alternate_country", "conflicting"),
+    ("local_bytes_digest", "conflicting"),
+    ("local_http_error", "conflicting"),
+    ("local_other_cell", "conflicting"),
+    ("unbound_other_value", "conflicting"),
+    ("unbound_other_identity", "conflicting"),
+    ("unbound_other_refusal", "conflicting"),
+    ("missing_live_proof", "conflicting"),
+])
+def test_county_duplicate_registry_rows_require_one_independently_verified_cell(context, changed, status):
+    engine, evidence, live, digest = context
+    locator = {"page": 43, "table": "pdfplumber table 1", "cell": "Baringo / row 2 / column 4"}
+    evidence.update(source_kind="pdf", locator=locator)
+    live.update(source_kind="pdf", content_type="application/pdf",
+                observations=[{"identity": IDENTITY, "raw_value": "100",
+                               "raw_unit": "KES", "locator": locator}])
+    evidence["receipt"].update(extraction_id=2, source_document_id=2)
+    local = deepcopy(live)
+    local.update(acquisition_kind="local_cached_bytes", status=None, acquired_at=None, content_type=None)
+    retained = deepcopy(evidence)
+    retained["receipt"].update(extraction_id=1, source_document_id=1)
+    retained["checks"]["transport"] = False
+    unbound = deepcopy(evidence)
+    unbound["receipt"] = {"extraction_id": None, "digest": None}
+    unbound["identity"]["entity_id"] = None
+    unbound["checks"] = dict.fromkeys(unbound["checks"], False)
+    unbound["reconciliation"] = {"status": "not_checked", "reason": "untrusted_or_changed_acquisition_envelope"}
+
+    with Session(engine) as db:
+        alias = db.get(SourceDocument, 1)
+        authoritative = db.get(SourceDocument, 2)
+        for doc in (alias, authoritative):
+            doc.meta = {"sha256": digest}
+            doc.content_type = "application/pdf"
+        authoritative.publisher = "Office of the Controller of Budget (OCOB)"
+        current = SourceDocument(id=3, country_id=1, publisher=authoritative.publisher, title="Current CoB report",
+                                 url=authoritative.url, fetch_date=authoritative.fetch_date,
+                                 doc_type=DocumentType.REPORT, meta={"sha256": digest})
+        db.add(current)
+        if changed == "current_digest":
+            current.meta = {"sha256": "a" * 64}
+        elif changed == "alternate_publisher":
+            alias.publisher = "Controller of Budget Research"
+        elif changed == "alternate_url":
+            alias.url += "?edition=other"
+        elif changed == "alternate_country":
+            alias.country_id = 2
+        elif changed == "local_bytes_digest":
+            local["byte_check"]["sha256"] = "a" * 64
+        elif changed == "local_http_error":
+            local["status"] = 404
+        elif changed == "local_other_cell":
+            local["observations"][0]["raw_value"] = "101"
+        elif changed == "unbound_other_value":
+            unbound["raw_value"] = "101"
+        elif changed == "unbound_other_identity":
+            unbound["identity"]["entity_id"] = 2
+        elif changed == "unbound_other_refusal":
+            unbound["reconciliation"]["reason"] = "conflicting_measures"
+
+        original = db.get(Extraction, 1)
+        original.extractor = "pdf-receipt-v1"
+        original.extracted_json = {"response_receipt": local}
+        if changed != "missing_live_proof":
+            db.add(Extraction(id=2, source_document_id=2, extractor="pdf-receipt-v1",
+                              extracted_json={"response_receipt": live}))
+        row = db.get(BudgetLine, 1)
+        row.source_document_id = 3
+        row.provenance = [{"source_evidence": [candidate]} for candidate in (retained, unbound, evidence)]
+        db.commit()
+        result = qualify_rows(db, "budget_lines", [row])[1]["allocated_amount"]
+
+    assert result["status"] == status
+    if status == "verified":
+        assert result["receipt_id"] == 2
+        assert result["source_document_id"] == 2
+        assert result["locator"] == locator
+        assert result["digest"] == digest
+        assert result["value_checked"] and result["document_bytes_checked"]
+    else:
+        assert result["reason"] == "multiple_observation_evidence"
+
+
 def test_budget_qualification_does_not_transfer_unrelated_context_payloads(context):
     engine, _, receipt, digest = context
     statements, clauses = [], []

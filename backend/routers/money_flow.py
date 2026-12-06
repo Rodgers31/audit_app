@@ -334,6 +334,8 @@ def _money_flow_for_entity(
             "total_waste_estimate": None,
             "efficiency_score": None,
             "budget_source": None,
+            "committed_amount": None,
+            "commitment_status": "unavailable",
         }
 
     budget_lines = _money_flow_budget_rows(
@@ -345,17 +347,6 @@ def _money_flow_for_entity(
         allocated = summary["total_allocation"]
         spent = summary["total_spent"]
         budget_source = summary_budget_source(summary)
-        # "Committed" = procurement encumbrances (contracts awarded but
-        # not yet paid out). This is NOT the same as "exchequer release"
-        # — Treasury disbursements aren't currently captured in the COB
-        # reports we ingest. Kept for future-use but deliberately NOT
-        # surfaced as a waterfall stage: an earlier version rendered this
-        # as "Funds Released" which was actively misleading (committed
-        # << spent for most counties, which is impossible to read as
-        # "received < paid").
-        committed_amounts = [b.committed_amount for b in budget_lines if b.committed_amount is not None]
-        committed = sum(float(c) for c in committed_amounts) if committed_amounts else None
-
         # Source doc URL + label from the selected accounting rows. The CoB budget
         # implementation review reports are often H1 (half-year) or Q-
         # specific, so we surface the exact title rather than implying
@@ -366,7 +357,6 @@ def _money_flow_for_entity(
 
     else:
         allocated = None
-        committed = None
         spent = None
         source_doc_url = None
         source_doc_title = None
@@ -380,17 +370,7 @@ def _money_flow_for_entity(
         ).one()
     )
 
-    # --- Build stages ---
-    # We surface three stages from data we ACTUALLY have:
-    #   • Allocated — from COB `allocated_amount` per budget line
-    #   • Spent     — from COB `actual_spent`
-    #   • Flagged   — from OAG audit findings with a KES amount
-    # An older version also rendered a "Funds Released" stage between
-    # allocated and spent, using `committed_amount` as a proxy. That's a
-    # different quantity (procurement encumbrances, not Treasury
-    # disbursements) and produced impossible-looking figures like
-    # "spent > released". Removed until we parse the real exchequer-
-    # release column from CoB.
+    # Publish the supported allocation, spending and audit stages.
     stages: List[Dict[str, Any]] = []
 
     # 1. Allocated
@@ -446,10 +426,13 @@ def _money_flow_for_entity(
         # vocabulary as /comprehensive's budget.source and the county list's
         # budget_source, so the frontend switches one note on one field.
         "budget_source": budget_source,
-        # Surface committed separately (not as a waterfall stage) for
-        # callers that want to show "procurement encumbered" as a
-        # supplementary figure.
-        "committed_amount": committed,
+        # Legacy rows can contain modelled figures or releases. Even an
+        # explicit zero lacks a countywide unpaid-commitment basis.
+        "committed_amount": None,
+        "commitment_status": (
+            "withheld" if any(line.committed_amount is not None for line in budget_lines)
+            else "unavailable"
+        ),
     }
 
 
@@ -584,10 +567,6 @@ async def national_money_flow(
         data_unavailable=allocated is None,
     ))
 
-    # See _money_flow_for_entity — the "Released" stage is intentionally
-    # omitted. Treasury exchequer disbursements aren't captured by the
-    # CoB budget-implementation seeder, and using `committed_amount` as
-    # a proxy (previous behaviour) produced misleading numbers.
     if spent is not None and allocated is not None:
         gap_spent = round(allocated - spent, 2)
     else:
@@ -739,9 +718,6 @@ async def all_counties_money_flow(
             data_unavailable=allocated is None,
         ))
 
-        # "Released" stage intentionally omitted — see comment in
-        # _money_flow_for_entity. Treasury disbursements aren't in our
-        # data, and `committed_amount` is not an equivalent quantity.
         gap_spent = round(allocated - spent, 2) if (spent is not None and allocated is not None) else None
         stages.append(_build_stage(
             stage="Spent", label="Actual Expenditure", amount=spent,
