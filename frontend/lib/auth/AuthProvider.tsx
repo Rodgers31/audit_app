@@ -38,7 +38,7 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<UserProfile>;
-  register: (email: string, password: string, displayName?: string) => Promise<RegistrationResult>;
+  register: (email: string, password: string, displayName?: string, consentIntent?: string) => Promise<RegistrationResult>;
   logout: () => Promise<void>;
   /** Re-fetch the profile from the profiles table */
   refreshUser: () => Promise<void>;
@@ -193,7 +193,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [changeSession, isCurrent]);
 
   const register = useCallback(
-    async (email: string, password: string, displayName?: string): Promise<RegistrationResult> => {
+    async (email: string, password: string, displayName?: string, consentIntent?: string): Promise<RegistrationResult> => {
       const started = generation.current;
       let ticket: number | null = null;
       let registeringId: string | null = null;
@@ -203,7 +203,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           email,
           password,
           options: {
-            data: { display_name: displayName || null },
+            data: {
+              display_name: displayName || null,
+              ...(consentIntent ? { auditgava_signup_intent: consentIntent } : {}),
+            },
             emailRedirectTo: `${getBaseUrl()}/auth/callback`,
           },
         });

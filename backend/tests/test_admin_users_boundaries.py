@@ -15,6 +15,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 import jwt
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
 
 import database
 import supabase_admin as shared_provider
@@ -125,7 +127,13 @@ def harness(monkeypatch):
     app = FastAPI()
     app.include_router(admin_users.router)
     app.dependency_overrides[supabase_auth.get_current_user] = lambda: actor
-    app.dependency_overrides[database.get_db] = lambda: object()
+    engine = create_engine("sqlite://")
+
+    def old_schema_session():
+        with Session(engine) as db:
+            yield db
+
+    app.dependency_overrides[database.get_db] = old_schema_session
     audits = []
 
     def audit(_db, **details):
@@ -135,6 +143,7 @@ def harness(monkeypatch):
     monkeypatch.setattr(admin_users, "record_admin_action", audit)
     with TestClient(app, raise_server_exceptions=False) as client:
         yield SimpleNamespace(app=app, client=client, provider=provider, actor=actor, audits=audits)
+    engine.dispose()
 
 
 @pytest.mark.parametrize("method,path,body", [
@@ -525,3 +534,26 @@ def test_delete_rejects_unverified_wrapped_user_response(harness, result):
     response = harness.client.delete(ROOT + '/' + TARGET)
     assert response.status_code == 502
     assert harness.audits == []
+
+
+@pytest.mark.parametrize("header, status, known_absence", [
+    (None, 404, False), ("unexpected_failure", 404, False), ("user_not_found", 503, False),
+    ("user_not_found", 404, True),
+])
+def test_auth_lookup_preserves_only_the_exact_missing_user_signal(monkeypatch, header, status, known_absence):
+    from admin_users_provider import get_user as admin_lookup
+
+    def respond(request):
+        assert request.url.path == f"/auth/v1/admin/users/{TARGET}"
+        headers = {"x-sb-error-code": header} if header else {}
+        return httpx.Response(status, headers=headers, json={"message": "private fixture text"})
+
+    real_client = httpx.Client
+    monkeypatch.setenv("SUPABASE_URL", "https://owned-lookup.example.test")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "owned-inert-test")
+    monkeypatch.setattr(httpx, "Client", lambda **kwargs: real_client(transport=httpx.MockTransport(respond), **kwargs))
+    for lookup in (admin_lookup, shared_provider.get_user):
+        with pytest.raises(shared_provider.SupabaseAdminError) as result:
+            lookup(TARGET)
+        assert result.value.user_not_found is known_absence
+        assert result.value.body is None and "private fixture" not in str(result.value)
