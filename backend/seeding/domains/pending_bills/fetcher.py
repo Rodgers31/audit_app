@@ -330,7 +330,9 @@ def _fetch_from_treasury_brop(
         if brop_url.startswith("file://"):
             content = Path(brop_url[len("file://"):]).read_bytes()
         else:
-            response = client.get(brop_url, raise_for_status=True)
+            # Stock admission needs the original HTTP acquisition. The
+            # lightweight response cache retains bytes but no acquisition proof.
+            response = client.get(brop_url, raise_for_status=True, cache=False)
             content = response.content
 
         with tempfile.NamedTemporaryFile(
@@ -724,8 +726,9 @@ def fetch_county_payables_payload(
     pdf_url = links[0]
     aging_enabled = os.environ.get("SEED_PENDING_BILLS_AGING_ENABLED") == "true"
     assembly_enabled = os.environ.get("SEED_PENDING_BILLS_ASSEMBLY_AGING_ENABLED") == "true"
-    # Authenticate native stock from parsed PDF cells, even when the shared
-    # download cache already holds the original bytes.
+    # Both the native writer and its dry run require fresh cell evidence,
+    # independent of the optional financial review workflow. Retained PDF
+    # bytes may still be used when the original acquisition checks out.
     fresh_stock = context is not None or aging_enabled or assembly_enabled or _has_aging_pointer(session, pdf_url)
     logger.info("county payables: reading %s", pdf_url)
     try:

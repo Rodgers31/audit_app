@@ -34,7 +34,7 @@ def test_source_admission_reads_process_control_without_changing_generation(monk
 @pytest.mark.parametrize('domain', ['national_budget', 'pending_bills'])
 @pytest.mark.parametrize('admit,generate', [('true', 'false'), ('false', 'true')])
 @pytest.mark.parametrize('scope', ['live', 'dry_run', 'no_job'])
-def test_only_admitted_live_sources_bypass_unsealed_parse_cache(monkeypatch, tmp_path, domain, admit, generate, scope):
+def test_report_parse_cache_matches_each_writer_contract(monkeypatch, tmp_path, domain, admit, generate, scope):
     from types import SimpleNamespace
     from seeding.config import SeedingSettings
     from seeding.types import DomainRunContext
@@ -72,7 +72,52 @@ def test_only_admitted_live_sources_bypass_unsealed_parse_cache(monkeypatch, tmp
         with pytest.raises(pending.CountyPayablesUnavailable) as failure:
             run()
         assert isinstance(failure.value.__cause__, CacheBoundaryReached)
+        # The stock writer validates PDF cells for live and dry-run calls,
+        # regardless of whether separate financial review admission is on.
+        assert calls == [scope == 'no_job']
     else:
         with pytest.raises(CacheBoundaryReached):
             run()
-    assert calls == [not (admit == 'true' and scope == 'live')]
+        assert calls == [not (admit == 'true' and scope == 'live')]
+
+
+def test_offline_county_preview_never_reads_a_report(tmp_path):
+    from seeding.config import SeedingSettings
+    from seeding.domains.pending_bills.fetcher import fetch_county_payables_payload
+    from seeding.types import DomainRunContext
+
+    settings = SeedingSettings(cache_path=tmp_path, live_pdf_fetch_enabled=False)
+    assert fetch_county_payables_payload(object(), settings, context=DomainRunContext(None, False, 23)) is None
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_treasury_pending_bills_cannot_substitute_a_cached_response(tmp_path, monkeypatch):
+    import httpx
+    from seeding.config import SeedingSettings
+    from seeding.domains.pending_bills import brop_parser
+    from seeding.domains.pending_bills.fetcher import _fetch_from_treasury_brop
+    from seeding.http_client import SeedingHttpClient
+    from seeding.storage import SimpleHTTPCache
+    from services.receipt_store import LocalReceiptStore
+
+    url = "https://www.treasury.go.ke/sites/default/files/test-brop.pdf"
+    cache = SimpleHTTPCache(tmp_path / "http")
+    cache.set(httpx.Response(200, request=httpx.Request("GET", url), content=b"%PDF-1.7\n%%EOF"))
+    assert cache.get("GET", url) is not None
+    requests = []
+
+    def response(request):
+        requests.append(request)
+        return httpx.Response(503)
+
+    def reject_parse(*_args, **_kwargs):
+        pytest.fail("Cached BROP bytes reached the native parser after the publisher became unavailable")
+
+    monkeypatch.setattr(brop_parser, "parse_brop_pdf", reject_parse)
+    settings = SeedingSettings(cache_path=tmp_path, max_retries=1)
+    with SeedingHttpClient(settings, cache=cache, receipt_store=LocalReceiptStore(tmp_path / "receipts"),
+                           client=httpx.Client(transport=httpx.MockTransport(response))) as client:
+        with pytest.raises(httpx.HTTPStatusError) as error:
+            _fetch_from_treasury_brop(client, url)
+    assert error.value.response.status_code == 503
+    assert [(request.method, str(request.url)) for request in requests] == [("GET", url)]

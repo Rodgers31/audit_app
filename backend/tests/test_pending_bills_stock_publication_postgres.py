@@ -13,12 +13,13 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from models import Country, Entity, EntityType, IngestionJob, IngestionStatus, Loan
+from models import Country, Entity, EntityType, Extraction, IngestionJob, IngestionStatus, Loan, SourceDocument
 from seeding import freshness
 from seeding.cob_cbirr import LISTING_URL
 from seeding.config import SeedingSettings
 from seeding.domains import pending_bills
 from seeding.http_client import SeedingHttpClient
+from seeding.storage import SimpleHTTPCache
 from seeding.types import DomainRunContext
 from services.receipt_store import LocalReceiptStore
 from test_pending_bills_aging_persistence import populate_counties
@@ -39,6 +40,12 @@ BROP_2026_DIGEST = "39c2e290ecdb6be0d8768344514711a5b0c6a350f0416ed81e529cded60d
 BROP_2025_DIGEST = "e0479eca5a318aa97d6daf11672880433b7d6a4686a09fa3d4895e09d93cf1f4"
 COB_2026_DIGEST = "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
 COB_2025_DIGEST = "825edf1e1a347016a61477002471761e5f826e540ac153d74764087bb920b213"
+
+
+def _native_settings(cache_path, *, parse_cache_enabled=False):
+    return SeedingSettings(cache_path=cache_path, storage_path=cache_path,
+        max_retries=1, live_pdf_fetch_enabled=True, parse_cache_enabled=parse_cache_enabled,
+        counties_budget_cob_reports_url=LISTING_URL, treasury_brop_page_url=BROP_LISTING, treasury_brop_url=BROP_2026)
 
 
 @pytest.fixture
@@ -72,6 +79,8 @@ def native_payables(pg_engine, monkeypatch, tmp_path):
 
     def client(settings):
         return SeedingHttpClient(settings, client=httpx.Client(transport=httpx.MockTransport(publisher)),
+                                 cache=SimpleHTTPCache(settings.cache_path, settings.cache_ttl_seconds)
+                                 if settings.http_cache_enabled else None,
                                  receipt_store=LocalReceiptStore(settings.cache_path / "receipts"))
 
     monkeypatch.setattr(pending_bills, "create_http_client", client)
@@ -86,16 +95,14 @@ def native_payables(pg_engine, monkeypatch, tmp_path):
         db.add(Entity(country_id=country, type=EntityType.NATIONAL, canonical_name="National Government", slug="national"))
         db.commit()
 
-    def execute(attempt, *, commit=True, session=None):
+    def execute(attempt, *, commit=True, session=None, dry_run=False, parse_cache_enabled=False):
         freshness.reset("pending_bills")
-        settings = SeedingSettings(cache_path=tmp_path / attempt, storage_path=tmp_path / attempt,
-            max_retries=1, live_pdf_fetch_enabled=True, parse_cache_enabled=False,
-            counties_budget_cob_reports_url=LISTING_URL, treasury_brop_page_url=BROP_LISTING, treasury_brop_url=BROP_2026)
+        settings = _native_settings(tmp_path / attempt, parse_cache_enabled=parse_cache_enabled)
         with (nullcontext(session) if session is not None else Session(pg_engine)) as db:
-            job = IngestionJob(domain="pending_bills", status=IngestionStatus.RUNNING, dry_run=False)
+            job = IngestionJob(domain="pending_bills", status=IngestionStatus.RUNNING, dry_run=dry_run)
             db.add(job)
             db.flush()
-            result = pending_bills.run(db, settings, DomainRunContext(None, False, job.id))
+            result = pending_bills.run(db, settings, DomainRunContext(None, dry_run, job.id))
             if commit:
                 job.status = IngestionStatus.COMPLETED_WITH_ERRORS if result.errors else IngestionStatus.COMPLETED
                 job.finished_at = result.finished_at
@@ -110,6 +117,54 @@ def native_payables(pg_engine, monkeypatch, tmp_path):
             }
 
     return bodies, execute, snapshot
+
+
+def test_native_pending_bills_uses_source_receipts_on_warm_caches(native_payables, pg_engine, tmp_path, caplog):
+    _, execute, snapshot = native_payables
+    attempt = "warm-caches"
+    first = execute(attempt, parse_cache_enabled=True)
+    assert first.errors == [] and first.items_created == 48
+    accepted = snapshot()
+
+    # A standalone preview can use normalized entries, even if the PDF was
+    # freshly downloaded. Such a cache hit does not grant writer authority.
+    preview_settings = _native_settings(tmp_path / attempt, parse_cache_enabled=True).model_copy(
+        update={"pdf_cache_ttl_seconds": 0}
+    )
+    with caplog.at_level("INFO", logger="seeding.parse_cache"):
+        with pending_bills.create_http_client(preview_settings) as client:
+            pending_bills.fetcher.fetch_county_payables_payload(client, preview_settings)
+            cached = pending_bills.fetcher.fetch_county_payables_payload(client, preview_settings)
+    assert any("cob_cbirr_year_end_payables parse cache HIT" in record.message for record in caplog.records)
+    with Session(pg_engine) as db:
+        with pytest.raises(ValueError, match="native PDF cell evidence|intact PDF manifest"):
+            pending_bills.writer.write_pending_bills(
+                db, pending_bills.parser.parse_pending_bills_payload(cached),
+                source_url=cached["source_url"], source_title=cached["source_title"],
+                publication=cached["publication"], publisher=cached["publisher"],
+                county_table=cached["county_table"], require_native_stock=True,
+            )
+        db.commit()
+    assert snapshot() == accepted
+
+    def publication_rows():
+        with Session(pg_engine) as db:
+            return [list(db.execute(select(model.__table__).order_by(model.id)).mappings())
+                    for model in (Loan, SourceDocument, Extraction)]
+
+    before_preview_run = publication_rows()
+    caplog.clear()
+    with caplog.at_level("INFO", logger="seeding.parse_cache"):
+        dry = execute(attempt, dry_run=True, parse_cache_enabled=True)
+    assert dry.errors == [] and dry.items_updated == 48
+    assert not dry.metadata["refresh_completion"]["complete"]
+    assert publication_rows() == before_preview_run
+    assert any("cob_cbirr_year_end_payables parse cache disabled" in record.message for record in caplog.records)
+
+    live = execute(attempt, parse_cache_enabled=True)
+    assert live.errors == [] and live.items_created == 0 and live.items_updated == 48
+    assert live.metadata["refresh_completion"]["complete"]
+    assert _stable_rows(snapshot()) == _stable_rows(accepted)
 
 
 def _routes(monkeypatch, pg_engine):
