@@ -34,6 +34,27 @@ test('signed xid8 bookmarks preserve every authentication byte through URL parsi
   const params = new URLSearchParams({ snapshot_id: '2', as_of: new Date().toISOString(), visibility_snapshot: signed });
   expect(auditFilters(params).visibility_snapshot).toBe(signed);
 });
+
+test('an existing audit bookmark keeps the 25-row default', () => {
+  const params = new URLSearchParams({ snapshot_id: '2', as_of: new Date().toISOString(), visibility_snapshot: signed, page: '2' });
+  expect(auditFilters(params)).toMatchObject({ page: 2, page_size: 25, visibility_snapshot: signed });
+});
+
+test.each(['1', '5', '10', '25'])('audit page size %s survives a bookmark', page_size => {
+  const params = new URLSearchParams({ snapshot_id: '2', as_of: new Date().toISOString(), visibility_snapshot: signed, page: '2', page_size });
+  expect(auditFilters(params)).toMatchObject({ page: 2, page_size: Number(page_size), visibility_snapshot: signed });
+});
+
+test.each(['', '0', '01', '2', '101', '1e0', '-1'])('invalid page size %j discards its offset and snapshot', page_size => {
+  const params = new URLSearchParams({ snapshot_id: '2', as_of: new Date().toISOString(), visibility_snapshot: signed, page: '2', page_size });
+  expect(auditFilters(params)).toMatchObject({ page: 1, page_size: 25, snapshot_id: undefined, as_of: undefined, visibility_snapshot: undefined });
+});
+
+test('ambiguous page sizes discard the bookmark', () => {
+  const params = new URLSearchParams({ snapshot_id: '2', as_of: new Date().toISOString(), visibility_snapshot: signed, page: '2', page_size: '1' });
+  params.append('page_size', '5');
+  expect(auditFilters(params)).toMatchObject({ page: 1, page_size: 25, snapshot_id: undefined, as_of: undefined, visibility_snapshot: undefined });
+});
 test.each([signed.slice(0, -1), `${signed}a`, signed.replace(/a{64}$/, 'A'.repeat(64)), signed.replace(/a{64}$/, 'z'.repeat(64))])('malformed authentication tag discards the whole bookmark (%s)', value => {
   const params = new URLSearchParams({ snapshot_id: '2', as_of: new Date().toISOString(), visibility_snapshot: value });
   expect(visibilitySnapshot(value)).toBeNull();

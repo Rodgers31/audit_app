@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { JUNE_2026_DEBT_HEADLINE } from '../test/fixtures/debtHeadline';
 import nationalObservation from './fixtures/debt_overview.json';
+import debtGdpHistory from './fixtures/debt_gdp_history.json';
 import lenderGroups from './fixtures/debt_lender_groups.json';
 import { registerApiMocks } from './utils/mockApi';
 
@@ -15,7 +17,7 @@ declare global {
 
 test('the first client frame shows the sourced national debt total', async ({ page }) => {
   // The fixture API refuses the SSR prefetch in this cohort. Observe the first
-  // client commit after the browser receives the separate mocked loan balance.
+  // client commit after the browser receives the dated headline observation.
   await page.addInitScript(() => {
     const frames: HeadlineFrame[] = [];
     window.debtHeadlineFrames = frames;
@@ -31,24 +33,27 @@ test('the first client frame shows the sourced national debt total', async ({ pa
     }).observe(document, { childList: true, subtree: true, characterData: true, attributes: true });
   });
   await page.goto('/debt');
-  const expected = `KES ${(nationalObservation.data.total_outstanding / 1e12).toFixed(2)}T`;
+  const expected = 'KES 13.10T';
   await expect(page.getByTestId('national-debt-outstanding')).toHaveText(expected);
-  await expect(page.getByText('Balance date unavailable', { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.locator('time[datetime="2026-06-30"]').filter({ visible: true })).toHaveText('30 June 2026');
   await expect(page.getByText('Live national debt counter', { exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => window.debtHeadlineFrames)).toEqual([
     { amount: expected, visible: true },
   ]);
 
-  const receipt = page.getByRole('button', { name: /source.*owed by the national government/i });
+  const receipt = page.getByRole('button', { name: /source.*published public debt/i });
   await receipt.press('Enter');
-  const sheet = page.getByRole('dialog', { name: 'Owed by the national government' });
-  await expect(sheet).toContainText(`KES ${nationalObservation.data.total_outstanding.toLocaleString('en-KE')}`);
-  await expect(sheet).toContainText('Balance date unavailable');
+  const sheet = page.getByRole('dialog', { name: 'Published public debt' });
+  await expect(sheet).toContainText('KES 13,097,471,100,000');
+  await expect(sheet).toContainText('Reporting date 30 June 2026');
+  await expect(sheet.getByRole('link', { name: 'Statistical Bulletin, June 2026 · PDF page 56' }))
+    .toHaveAttribute('href', JUNE_2026_DEBT_HEADLINE.observation.source.url + '#page=56');
   await page.keyboard.press('Escape');
   await expect(receipt).toBeFocused();
 });
 
-test('a missing outstanding balance does not become the principal or a guessed date', async ({ page }) => {
+test('an unavailable headline does not become the register or a guessed date', async ({ page }) => {
+  await page.route('**/api/v1/debt/headline', route => route.fulfill({ json: { status: 'no_data', observation: null } }));
   await page.route('**/api/v1/debt/national', route => route.fulfill({ json: {
     ...nationalObservation,
     last_updated: '2026-08-15T00:00:00',
@@ -87,21 +92,62 @@ test('shows the common reporting date only when every outstanding row supports i
 
   secondPeriod = '2026-05-31';
   await page.reload();
-  await expect(page.getByText('Balance date unavailable', { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText('The records have different reporting dates.', { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByTestId('national-debt-outstanding')).toHaveText('KES 13.10T');
   await expect(page.getByText('Reporting date 30 June 2026', { exact: true }).filter({ visible: true })).toHaveCount(0);
 });
 
 test('a failed debt snapshot can be retried without a substitute figure', async ({ page }) => {
   let available = false;
-  await page.route('**/api/v1/debt/national', route => available
-    ? route.fulfill({ json: nationalObservation })
+  await page.route('**/api/v1/debt/headline', route => available
+    ? route.fulfill({ json: JUNE_2026_DEBT_HEADLINE })
     : route.fulfill({ status: 503, json: { status: 'unavailable' } }));
   await page.goto('/debt');
-  await expect(page.getByRole('heading', { name: 'Failed to load debt data' })).toBeVisible();
-  await expect(page.getByTestId('national-debt-outstanding')).toHaveCount(0);
+  await expect(page.getByTestId('national-debt-outstanding')).toHaveText('Debt total unavailable');
   available = true;
   await page.getByRole('button', { name: 'Retry fetch' }).click();
-  await expect(page.getByTestId('national-debt-outstanding')).toHaveText('KES 12.00T');
+  await expect(page.getByTestId('national-debt-outstanding')).toHaveText('KES 13.10T');
+});
+
+test('WEO debt-to-GDP history keeps gaps and the exact release citation', async ({ page }) => {
+  let history = debtGdpHistory;
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.route('**/api/v1/debt/national', route => route.fulfill({ json: {
+    ...nationalObservation,
+    data: {
+      ...nationalObservation.data,
+      debt_to_gdp_ratio: 71.3,
+      debt_to_gdp_vintage: debtGdpHistory.acquired_at,
+      debt_to_gdp_history: history,
+    },
+  } }));
+  await page.goto('/debt');
+
+  const section = page.getByRole('region', { name: 'Debt-to-GDP', exact: true });
+  const chart = section.getByRole('img', { name: 'Observed annual debt-to-GDP' });
+  await expect(chart).toBeVisible();
+  // A missing 2023 starts a fresh path segment at 2024 rather than drawing
+  // through the missing year. The first, isolated observation has its own dot.
+  await expect(chart.locator('path')).toHaveAttribute('d', /^M[^ ]+ M[^ ]+ L[^ ]+$/);
+  await expect(section.getByRole('link', { name: 'October 2026 IMF workbook' }))
+    .toHaveAttribute('href', debtGdpHistory.release.url);
+  expect(await section.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThan(2);
+
+  const disclosure = section.getByText('Read chart data', { exact: true });
+  expect((await disclosure.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await disclosure.focus();
+  await disclosure.press('Enter');
+  const table = section.getByRole('table', { name: 'Observed annual debt-to-GDP' });
+  await expect(table.getByRole('row', { name: '2023 Not published' })).toBeVisible();
+  await expect(table.getByRole('row', { name: '2025 71.3%' })).toBeVisible();
+  await expect(table.getByRole('row', { name: /2026/ })).toHaveCount(0);
+  await disclosure.press('Enter');
+  await expect(table).toBeHidden();
+
+  history = { ...debtGdpHistory, acquired_at: '2027-02-03T12:00:00+00:00' };
+  await page.reload();
+  await expect(section).toContainText('71.3%');
+  await expect(chart).toHaveCount(0);
 });
 
 test('national debt page shows key stats and charts', async ({ page }) => {
@@ -224,21 +270,23 @@ test.describe('debt composition and lender groups', () => {
     const section = page.getByRole('region', { name: 'Who Kenya owes' });
     const donut = section.locator('[data-debt-donut]');
     const center = donut.locator('[data-donut-center]');
-    await expect(center).toContainText('Total owed');
+    await expect(center).toContainText('Register total');
+    await expect(center).toContainText('KES 13.00T');
+    await expect(page.getByTestId('national-debt-outstanding')).toHaveText('KES 13.10T');
     const bounds = (await donut.boundingBox())!;
     const outer = { x: bounds.width * (0.5 + 124 / 280), y: bounds.height / 2 };
     const inner = { x: bounds.width * (0.5 + 94 / 280), y: bounds.height / 2 };
     await donut.tap({ position: outer });
     await expect(center).toContainText('KES 7.15T');
     await donut.tap({ position: outer });
-    await expect(center).toContainText('Total owed');
+    await expect(center).toContainText('Register total');
     const domestic = section.getByRole('button', { name: /^Domestic ·/ });
     await domestic.focus();
     await page.keyboard.press('Enter');
     await expect(domestic).toHaveAttribute('aria-pressed', 'true');
     await expect(center).toContainText('KES 7.15T');
     await page.keyboard.press('Escape');
-    await expect(center).toContainText('Total owed');
+    await expect(center).toContainText('Register total');
 
     const bonds = section.getByRole('button', { name: /^Domestic bonds/ });
     await donut.tap({ position: inner });
@@ -250,7 +298,7 @@ test.describe('debt composition and lender groups', () => {
     await page.keyboard.press('Enter');
     await expect(center).toContainText('KES 6.02T');
     await page.keyboard.press('Escape');
-    await expect(center).toContainText('Total owed');
+    await expect(center).toContainText('Register total');
     await expect(bonds).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   });
@@ -264,7 +312,7 @@ test('previews the lender type and keyed instrument when hovering the chart', as
   const section = page.getByRole('region', { name: 'Who Kenya owes' });
   const donut = section.locator('[data-debt-donut]');
   const center = donut.locator('[data-donut-center]');
-  await expect(center).toContainText('Total owed');
+  await expect(center).toContainText('Register total');
   await donut.scrollIntoViewIfNeeded();
   const bounds = (await donut.boundingBox())!;
   await page.mouse.move(bounds.x + bounds.width * (0.5 + 124 / 280), bounds.y + bounds.height / 2);
@@ -280,6 +328,7 @@ test('previews the lender type and keyed instrument when hovering the chart', as
   await expect(readout).toContainText('World Bank and other multilaterals');
   await expect(readout).toContainText('KES 3.40T · 26%');
   await section.getByRole('heading', { name: 'Breakdown by instrument' }).hover();
+  await expect(center).toContainText('Register total');
   await expect(center).toContainText('7 categories');
   await expect(readout).toHaveCount(0);
 });
@@ -532,11 +581,12 @@ test('the loan register refreshes and retries independently of the debt headline
   let release!: () => void;
   const waitForRelease = new Promise<void>(resolve => { release = resolve; });
   let available = false;
-  const requests = { overview: 0, timeline: 0 };
+  const requests = { overview: 0, timeline: 0, headline: 0 };
   page.on('request', request => {
     const path = new URL(request.url()).pathname;
     if (path === '/api/v1/debt/national') requests.overview += 1;
     if (path === '/api/v1/debt/timeline') requests.timeline += 1;
+    if (path === '/api/v1/debt/headline') requests.headline += 1;
   });
   await page.route('**/api/v1/debt/loans', async route => {
     await waitForRelease;
@@ -545,7 +595,7 @@ test('the loan register refreshes and retries independently of the debt headline
   });
   await page.goto('/debt#loan-register');
   const register = page.getByRole('region', { name: 'The full loan register' });
-  await expect(page.getByTestId('national-debt-outstanding')).toHaveText('KES 12.00T');
+  await expect(page.getByTestId('national-debt-outstanding')).toHaveText('KES 13.10T');
   // The loopback API prefetches an empty register. Retain that last response
   // during a failed background refetch, and retry without fetching the page again.
   await expect(register.getByText('No loan register records are available.')).toBeVisible();
@@ -559,7 +609,7 @@ test('the loan register refreshes and retries independently of the debt headline
   await register.getByRole('button', { name: 'Try again' }).click();
   await expect(register.getByText('No loan register records are available.')).toBeVisible();
   await expect(register.getByRole('alert')).toHaveCount(0);
-  await expect(page.getByTestId('national-debt-outstanding')).toHaveText('KES 12.00T');
+  await expect(page.getByTestId('national-debt-outstanding')).toHaveText('KES 13.10T');
   expect(requests).toEqual(before);
 });
 
@@ -576,9 +626,9 @@ test('a direct loan-register link works while the debt overview is unavailable',
   await page.goto('/debt#loan-register');
   const register = page.getByRole('region', { name: 'The full loan register' });
   const title = register.getByRole('heading', { name: 'The full loan register' });
-  await expect(page.getByText('Failed to load debt data')).toBeVisible();
+  await expect(page.getByText('Some debt records or historical figures are temporarily unavailable.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Retry fetch' })).toBeEnabled();
-  await expect(page.getByTestId('national-debt-outstanding')).toHaveCount(0);
+  await expect(page.getByTestId('national-debt-outstanding')).toHaveText('KES 13.10T');
   await expect(title).toBeInViewport();
   const cards = register.getByRole('list', { name: 'The full loan register' });
   await expect(cards.getByText(longLender, { exact: true })).toBeVisible();
@@ -609,7 +659,7 @@ test('register data missing from a successful HTTP body is unavailable and can b
 
   await page.goto('/debt#loan-register');
   const register = page.getByRole('region', { name: 'The full loan register' });
-  await expect(page.getByText('Failed to load debt data')).toBeVisible();
+  await expect(page.getByText('Some debt records or historical figures are temporarily unavailable.')).toBeVisible();
   await expect(register.getByRole('alert')).toHaveText('The loan register could not be loaded.');
   await expect(register.getByRole('searchbox')).toHaveCount(0);
 
@@ -617,6 +667,6 @@ test('register data missing from a successful HTTP body is unavailable and can b
   await register.getByRole('button', { name: 'Try again' }).click();
   await expect(register.getByText('No loan register records are available.')).toBeVisible();
   await expect(register.getByRole('alert')).toHaveCount(0);
-  await expect(page.getByText('Failed to load debt data')).toBeVisible();
-  await expect(page.getByTestId('national-debt-outstanding')).toHaveCount(0);
+  await expect(page.getByText('Some debt records or historical figures are temporarily unavailable.')).toBeVisible();
+  await expect(page.getByTestId('national-debt-outstanding')).toHaveText('KES 13.10T');
 });

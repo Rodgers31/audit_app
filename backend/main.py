@@ -9389,6 +9389,20 @@ async def get_budget_enhanced(db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
+@app.get("/api/v1/debt/headline")
+async def get_national_debt_headline(db: Session = Depends(get_db)):
+    """A dated national stock from a verified publisher table."""
+    from services.national_debt_headline import national_debt_headline
+
+    if db is None:
+        raise HTTPException(status_code=503, detail="National debt source unavailable")
+    try:
+        observation = national_debt_headline(db)
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=503, detail="National debt source unavailable") from exc
+    return {"status": "success" if observation is not None else "no_data", "observation": observation}
+
+
 @app.get("/api/v1/debt/timeline")
 @cached(key_prefix="debt:timeline", ttl=NIGHTLY_REFRESH_TTL)
 async def get_debt_timeline(db: Session = Depends(get_db)):
@@ -9453,9 +9467,7 @@ async def get_debt_timeline(db: Session = Depends(get_db)):
         if latest_row.updated_at:
             last_updated = latest_row.updated_at.isoformat()
 
-        # ── Cross-check against /debt/national (Loan sum) ──
-        # Same rationale as the reciprocal check on /debt/national:
-        # surface any divergence so callers can display an honest badge.
+        # Preserve both source values for readers inspecting register coverage.
         reconciliation: dict = {
             "primary_source": "debt_timeline_table",
             # debt_timeline stores raw KES with a declared unit column
@@ -9466,7 +9478,8 @@ async def get_debt_timeline(db: Session = Depends(get_db)):
             "secondary_value_kes": None,
             "percent_diff": None,
             "status": "unchecked",
-            "note": "",
+            "reason": "register_population_and_date_not_matched",
+            "note": "The register contains instruments with different reporting dates. Its coverage is distinct from the published national stock.",
         }
         try:
             from models import EntityType as _ET
@@ -9478,8 +9491,7 @@ async def get_debt_timeline(db: Session = Depends(get_db)):
                 # Reconcile against /debt/national, which excludes
                 # PENDING_BILLS — match that filter (including the
                 # NULL-counts-as-debt rule from ``_is_debt_loan``) so
-                # the diff_pct below isn't dominated by a category
-                # mismatch.
+                # its coverage matches the register.
                 from models import DebtCategory as _DC
 
                 loan_sum = (
@@ -9492,40 +9504,14 @@ async def get_debt_timeline(db: Session = Depends(get_db)):
                         ),
                     )
                     .scalar()
-                    or 0
                 )
-                loan_sum_f = float(loan_sum)
-                reconciliation["secondary_value_kes"] = loan_sum_f
-                primary_kes = reconciliation["primary_value_kes"]
-                if primary_kes and loan_sum_f > 0:
-                    diff_pct = abs(primary_kes - loan_sum_f) / primary_kes * 100
-                    reconciliation["percent_diff"] = round(diff_pct, 2)
-                    if diff_pct > 5.0:
-                        reconciliation["status"] = "divergent"
-                        reconciliation["note"] = (
-                            "DebtTimeline and loans_table disagree by more "
-                            "than 5%. These are independent sources."
-                        )
-                        logging.warning(
-                            "/debt/timeline reconciliation divergent: "
-                            "timeline=%.0f KES, loans=%.0f KES, diff=%.2f%%",
-                            primary_kes,
-                            loan_sum_f,
-                            diff_pct,
-                        )
-                    else:
-                        reconciliation["status"] = "consistent"
+                if loan_sum is not None:
+                    reconciliation["secondary_value_kes"] = float(loan_sum)
         except Exception as exc:  # pragma: no cover
             logger.warning("timeline reconciliation failed: %s", exc)
 
         # ── Freshness + trust metadata ──────────────────────────────
         covers_through_label = f"{rows[-1].year}" if rows else None
-        timeline_quality_notes: list[str] = []
-        if reconciliation.get("status") == "divergent":
-            timeline_quality_notes.append(
-                reconciliation.get("note")
-                or "Debt sources diverge beyond reconciliation threshold."
-            )
         src_updated = rows[-1].updated_at if rows and rows[-1].updated_at else None
 
         return {
@@ -9537,11 +9523,8 @@ async def get_debt_timeline(db: Session = Depends(get_db)):
                 covers_through=covers_through_label,
                 cache_ttl_seconds=86400,
                 source_updated_at=src_updated,
-                data_quality=(
-                    "mixed" if reconciliation.get("status") == "divergent"
-                    else "official"
-                ),
-                quality_notes=timeline_quality_notes or None,
+                data_quality="official",
+                quality_notes=[reconciliation["note"]],
             ),
             "last_updated": last_updated,
             "source": source_title,
@@ -9801,8 +9784,8 @@ async def get_civic_figures(db: Session = Depends(get_db)):
 
     Every fiscal magnitude the glossary cites — nominal GDP, the national
     budget, public debt, the county equitable share — is resolved HERE from
-    its one canonical DB source, with the period it refers to and its
-    provenance, so the glossary renders current numbers and self-updates as
+    its qualified DB source, including separate statutory and Treasury
+    observations, with the period and provenance so Learn self-updates as
     new data is seeded instead of carrying hardcoded literals that silently
     go stale (the exact failure mode behind the 14.6T→15.0T→16.2T GDP drift).
 
@@ -9814,6 +9797,7 @@ async def get_civic_figures(db: Session = Depends(get_db)):
     There is intentionally NO hardcoded magnitude in this endpoint.
     """
     from provenance import vintage_iso
+    from services.enacted_equitable_share import get_enacted_equitable_share
 
     def _figure(value, period, source, as_of, data_quality="official"):
         val = float(value) if value not in (None, 0) else None
@@ -9910,6 +9894,7 @@ async def get_civic_figures(db: Session = Depends(get_db)):
         )
         figures["equitable_share"]["citation"] = share_citation
         figures["equitable_share"]["as_of_absent_reason"] = "Source publication date is unconfirmed; the fiscal period and edition citation are supplied."
+        figures["enacted_equitable_share"] = get_enacted_equitable_share(db)
 
         # ── Public debt — outstanding stock of national debt loans, excluding
         #    pending bills (the `_is_debt_loan` rule used by /debt/national so
@@ -10330,28 +10315,29 @@ def _imf_observations_available(db):
     return inspect(db.connection()).has_table(ImfWeoObservation.__tablename__)
 
 
-def _latest_imf_debt_to_gdp(db):
-    """Latest IMF GGXWDG_NGDP (general-government gross debt, % of GDP) for Kenya.
-
-    Returns ``(ratio_pct, year, vintage_iso)`` for the most recent ACTUAL
-    (non-projection) year in the newest Kenya WEO vintage, or ``None`` if
-    that vintage has no valid actual. The vintage selection remains across
-    Kenya's indicators; an older vintage is never substituted. Forecasts
-    remain available through the separately declared projection series.
-    This is the vintage-consistent headline
-    debt-to-GDP measure (same-year debt and GDP) and avoids the prior bug
-    of dividing a current debt stock by a stale/low nominal-GDP year.
-    """
+def _imf_debt_ratio_snapshot(db):
+    """Prefer a verified publisher edition, with the existing legacy acquisition fallback."""
     if not _imf_observations_available(db):
         return None
     try:
         from models import ImfWeoObservation
-        from services.fiscal_outturns import finite_number
         from sqlalchemy import func as _func
+        from services.weo_debt_history import reviewed_weo_snapshot
+        from services.weo_releases import WORKBOOK_RELEASES
 
+        reviewed = reviewed_weo_snapshot(db)
+        if reviewed is not None:
+            return reviewed
+
+        workbook_sources = {book.source for book in WORKBOOK_RELEASES}
+        workbook_vintages = db.query(ImfWeoObservation.vintage).filter(
+            ImfWeoObservation.country_code == "KEN",
+            ImfWeoObservation.source.in_(workbook_sources),
+        )
         latest_vintage = (
             db.query(_func.max(ImfWeoObservation.vintage))
-            .filter(ImfWeoObservation.country_code == "KEN")
+            .filter(ImfWeoObservation.country_code == "KEN",
+                    ~ImfWeoObservation.vintage.in_(workbook_vintages))
             .scalar()
         )
         if latest_vintage is None:
@@ -10366,16 +10352,35 @@ def _latest_imf_debt_to_gdp(db):
             .order_by(ImfWeoObservation.year)
             .all()
         )
-        for row in reversed(rows):
-            if row.is_projection is not False:
-                continue
-            value = finite_number(row.value)
-            if value is not None:
-                return (round(value, 1), row.year, latest_vintage.isoformat())
-        return None
+        return latest_vintage, rows
     except Exception as exc:  # pragma: no cover - defensive
         logging.warning("IMF debt-to-GDP lookup failed: %s", exc)
         return None
+
+
+def _imf_debt_ratio_headline(snapshot):
+    """Apply the existing headline's stored projection flags and public rounding."""
+    from services.fiscal_outturns import finite_number
+    from services.weo_debt_history import reviewed_ratio_release
+
+    if snapshot is not None:
+        vintage, rows = snapshot
+        release = reviewed_ratio_release(rows, vintage)
+        for row in reversed(rows):
+            if release is not None:
+                if row.year > release.actual_year:
+                    continue
+            elif row.is_projection is not False:
+                continue
+            value = finite_number(row.value)
+            if value is not None:
+                return (round(value, 1), row.year, vintage.isoformat())
+    return None
+
+
+def _latest_imf_debt_to_gdp(db):
+    """Return the IMF headline (ratio_pct, year, acquisition timestamp)."""
+    return _imf_debt_ratio_headline(_imf_debt_ratio_snapshot(db))
 
 
 @app.get("/api/v1/debt/annual-reports")
@@ -10816,48 +10821,20 @@ async def get_national_debt():
                     # reconciliation block: DebtTimeline is an independent
                     # source to CHECK this endpoint against, not an input to it.
 
-                    reconciliation: dict = {
+                    reconciliation = {
                         "primary_source": "loans_table",
                         "primary_value_kes": total_outstanding,
                         "secondary_source": "debt_timeline_table",
-                        "secondary_value_kes": None,
-                        "secondary_absent_reason": (_timeline_public['absent_reasons'].get('total')
-                                                    if _timeline_public else 'no_timeline_observation'),
-                        "secondary_year": None,
+                        "secondary_value_kes": _timeline_public["total"] if _timeline_public else None,
+                        "secondary_absent_reason": (_timeline_public["absent_reasons"].get("total")
+                                                    if _timeline_public else "no_timeline_observation"),
+                        "secondary_year": (latest_timeline_row.year
+                                           if _timeline_public and _timeline_public["total"] is not None else None),
                         "percent_diff": None,
                         "status": "unchecked",
-                        "note": "",
+                        "reason": "register_population_and_date_not_matched",
+                        "note": "The register contains instruments with different reporting dates. Its coverage is distinct from the published national stock.",
                     }
-                    if _timeline_public and _timeline_public['total'] is not None:
-                        # DebtTimeline stores raw KES (stage1 3a migration).
-                        secondary_kes = _timeline_public['total']
-                        reconciliation["secondary_value_kes"] = secondary_kes
-                        reconciliation["secondary_year"] = latest_timeline_row.year
-                        if total_outstanding > 0:
-                            diff_pct = (
-                                abs(total_outstanding - secondary_kes)
-                                / total_outstanding
-                                * 100
-                            )
-                            reconciliation["percent_diff"] = round(diff_pct, 2)
-                            if diff_pct > 5.0:
-                                reconciliation["status"] = "divergent"
-                                reconciliation["note"] = (
-                                    "Loan-sum and DebtTimeline disagree by more "
-                                    "than 5%. The two tables are seeded from "
-                                    "different source documents; the loan-level "
-                                    "sum is the authoritative value for this "
-                                    "endpoint."
-                                )
-                                logging.warning(
-                                    "/debt/national reconciliation divergent: "
-                                    "loans=%.0f KES, timeline=%.0f KES, diff=%.2f%%",
-                                    total_outstanding,
-                                    secondary_kes,
-                                    diff_pct,
-                                )
-                            else:
-                                reconciliation["status"] = "consistent"
 
                     # Headline debt-to-GDP: prefer the IMF published ratio
                     # (GGXWDG_NGDP), which is vintage-consistent (same-year
@@ -10880,8 +10857,13 @@ async def get_national_debt():
                     _fallback_ratio = _timeline_public["gdp_ratio"] if _timeline_public else None
                     _computed_qualification = (_timeline_public["qualifications"]["gdp_ratio"]
                         if _timeline_public else {"status": "unavailable", "reason": "compatible_qualified_stock_and_annual_gdp_required"})
-                    _imf = _latest_imf_debt_to_gdp(db)
+                    from services.weo_debt_history import qualified_weo_debt_history
+
+                    _imf_snapshot = _imf_debt_ratio_snapshot(db)
+                    _imf = _imf_debt_ratio_headline(_imf_snapshot)
+                    imf_history = None
                     if _imf is not None:
+                        imf_history = qualified_weo_debt_history(_imf_snapshot[1], _imf)
                         debt_to_gdp_ratio = _imf[0]
                         debt_to_gdp_year = _imf[1]
                         debt_to_gdp_basis = (
@@ -10947,6 +10929,7 @@ async def get_national_debt():
                             "debt_to_gdp_basis": debt_to_gdp_basis,
                             "debt_to_gdp_source": debt_to_gdp_source,
                             "debt_to_gdp_vintage": _imf[2] if _imf else None,
+                            "debt_to_gdp_history": imf_history,
                             "debt_to_gdp_observation": _timeline_public if _fallback_ratio is not None and _imf is None else None,
                             "debt_to_gdp_absent_reason": (
                                 None if debt_to_gdp_ratio is not None else
@@ -11072,6 +11055,7 @@ async def get_national_debt():
             "debt_to_gdp_basis": None,
             "debt_to_gdp_source": None,
             "debt_to_gdp_vintage": None,
+            "debt_to_gdp_history": None,
             "debt_to_gdp_absent_reason": _reason,
             "summary": {},
             "categories": {},
@@ -11830,18 +11814,16 @@ IMF_BROADER_USD_KES = float(os.environ.get("IMF_BROADER_USD_KES", "130"))
 
 @app.get("/api/v1/debt/broader")
 async def get_debt_broader(db: Session = Depends(get_db)):
-    """IMF's General-Government Gross Debt for Kenya.
+    """IMF WEO gross debt series for Kenya.
 
-    Companion to ``/api/v1/debt/national`` (which returns CBK's
-    Central-Government figure). The two measures differ by ~400-600B
-    KES — the gap is county-government debt, SOE guarantees, pension
-    arrears, and pending bills that Treasury's headline number leaves
-    out. The debt page renders both side-by-side so readers can see
-    the gap and we can later surface its components (Phase 2).
+    Reviewed editions use Kenya's published country coverage. The currency
+    estimates from this series and the separately sourced national debt
+    stock use different measurement methods and reporting periods.
 
-    Returns a timeseries with each year's debt-to-GDP ratio and an
-    absolute KES estimate derived from IMF's USD GDP projection times
-    ``IMF_BROADER_USD_KES``. Retained acquisition age and the last
+    Returns each year's debt-to-GDP ratio and an approximate KES value
+    derived using IMF nominal USD GDP and ``IMF_BROADER_USD_KES``. The
+    estimate is projected if either input is a projection. ``latest``
+    requires two verified actual inputs. Retained acquisition age and the last
     qualified successful live check are separate: an unchanged check
     advances freshness without pretending the observations were revised.
 
@@ -11857,38 +11839,28 @@ async def get_debt_broader(db: Session = Depends(get_db)):
     if not _imf_observations_available(db):
         return {"status": "unavailable", "reason": "not_seeded_yet"}
 
-    from sqlalchemy import func  # local — main.py uses local imports for sqla
-
-    from models import ImfWeoObservation  # local import — avoids circular
-
-    # Latest vintage per indicator. IMF publishes new vintages twice a
-    # year; within a vintage, the same year can have different values
-    # across indicators, but we want the NEWEST snapshot we've seen.
-    latest_vintage_subq = (
-        db.query(func.max(ImfWeoObservation.vintage))
-        .filter(ImfWeoObservation.country_code == "KEN")
-        .scalar()
-    )
-    if latest_vintage_subq is None:
-        # Seeder has never populated the table. Frontend hides the card.
-        # Do NOT cache — otherwise the first seeder run leaves users
-        # stuck with "unavailable" for up to 24h.
+    snapshot = _imf_debt_ratio_snapshot(db)
+    if snapshot is None:
         return {"status": "unavailable", "reason": "not_seeded_yet"}
+    selected_vintage, _ = snapshot
     # Pass vintage as kwarg so @cached bakes it into the key —
     # a new vintage invalidates the cache automatically.
     payload = await _get_debt_broader_cached(
-        db=db, vintage=latest_vintage_subq.isoformat()
+        db=db, vintage=selected_vintage.isoformat()
     )
     # A successful unchanged check retains the numeric cache key, but advances
     # independently verified freshness. Never mutate the shared cached payload.
     from services.imf_freshness import with_imf_check_freshness
 
-    return with_imf_check_freshness(db, payload, latest_vintage_subq)
+    return with_imf_check_freshness(db, payload, selected_vintage)
 
 
-@cached(key_prefix="debt:broader", ttl=86400)  # IMF WEO updates twice a year
+@cached(key_prefix="debt:broader:reviewed-inputs", ttl=86400)  # IMF WEO updates twice a year
 async def _get_debt_broader_cached(db: Session, vintage: str):
     from models import ImfWeoObservation  # local — avoids circular import
+    from services.fiscal_outturns import finite_number
+    from services.weo_debt_history import release_reference, reviewed_ratio_release
+    from services.weo_releases import WORKBOOK_RELEASES, matches_workbook_cohort
 
     latest_vintage_subq = datetime.datetime.fromisoformat(vintage)
 
@@ -11904,49 +11876,63 @@ async def _get_debt_broader_cached(db: Session, vintage: str):
         .all()
     )
 
-    by_indicator: Dict[str, Dict[int, Any]] = {}
-    for row in rows:
-        bucket = by_indicator.setdefault(row.indicator, {})
-        bucket[row.year] = {
-            "value": float(row.value) if row.value is not None else None,
-            "is_projection": row.is_projection,
-        }
+    release = reviewed_ratio_release(
+        [row for row in rows if row.indicator == "GGXWDG_NGDP"], latest_vintage_subq
+    )
+    # The retained DataMapper receipt qualifies the ratio only. A false
+    # legacy acquisition-year flag does not certify the companion GDP.
+    workbook = next((book for book in WORKBOOK_RELEASES
+                     if release and book.source == release.workbook_source), None)
+    if workbook and not matches_workbook_cohort(workbook, [
+        (row.indicator, row.year, row.value, row.is_projection)
+        for row in rows if row.source == workbook.source
+    ]):
+        workbook = None
 
-    debt_pct = by_indicator.get("GGXWDG_NGDP", {})
-    gdp_usd = by_indicator.get("NGDPD", {})  # billions USD
+    debt_pct = {row.year: row for row in rows if row.indicator == "GGXWDG_NGDP"}
+    gdp_usd = {row.year: row for row in rows if row.indicator == "NGDPD"}  # billions USD
+
+    def projection(row, value, cutoff):
+        if value is None:
+            return None
+        if cutoff is not None:
+            return row.year > cutoff
+        return True if row.is_projection is True else None
 
     fx = IMF_BROADER_USD_KES
     timeseries = []
-    for year in sorted(set(debt_pct.keys()) | set(gdp_usd.keys())):
-        pct = debt_pct.get(year, {}).get("value")
-        gdp_b = gdp_usd.get(year, {}).get("value")
+    for year in sorted(debt_pct.keys() | gdp_usd.keys()):
+        ratio = debt_pct.get(year)
+        gdp = gdp_usd.get(year)
+        pct = finite_number(ratio.value) if ratio is not None else None
+        gdp_b = finite_number(gdp.value) if gdp is not None else None
+        ratio_projection = projection(ratio, pct, release.actual_year if release else None)
+        gdp_cutoff = workbook.actual_years["NGDPD"] if workbook and gdp and gdp.source == workbook.source else None
+        gdp_projection = projection(gdp, gdp_b, gdp_cutoff)
         value_kes: float | None = None
         gdp_kes: float | None = None
-        if pct is not None and gdp_b is not None:
+        estimate_projection: bool | None = None
+        if pct is not None and gdp_b is not None and ratio.source == gdp.source:
             # NGDPD is in USD billions → KES absolute
             gdp_kes = gdp_b * 1e9 * fx
             value_kes = gdp_kes * (pct / 100.0)
+            if True in (ratio_projection, gdp_projection):
+                estimate_projection = True
+            elif ratio_projection is False and gdp_projection is False:
+                estimate_projection = False
         timeseries.append(
             {
                 "year": year,
                 "debt_to_gdp": pct,
+                "debt_to_gdp_is_projection": ratio_projection,
                 "gdp_kes": gdp_kes,
+                "gdp_is_projection": gdp_projection,
                 "value_kes": value_kes,
-                "is_projection": debt_pct.get(year, {}).get("is_projection", False),
+                "is_projection": estimate_projection,
             }
         )
 
-    # "Latest" = most recent ACTUAL (non-projection) year that has both
-    # debt% and GDP. The timeseries includes IMF forecasts out to 2030;
-    # picking the furthest year would show a 5-6 year projection as the
-    # "current" figure, which overstates debt (debt and USD GDP both
-    # grow over time) and confuses readers comparing against CBK's
-    # "as-of-today" total. Fall back to the latest projection only when
-    # no non-projection rows exist (i.e. a very old vintage or brand-new
-    # country with only forecasts available).
-    complete = [t for t in timeseries if t["value_kes"] is not None]
-    actuals = [t for t in complete if not t.get("is_projection")]
-    latest = (actuals or complete)[-1] if complete else None
+    latest = next((row for row in reversed(timeseries) if row["is_projection"] is False), None)
 
     # Conservative acquisition-age fallback. The public route overlays
     # independently qualified check freshness outside this numeric cache.
@@ -11961,7 +11947,13 @@ async def _get_debt_broader_cached(db: Session, vintage: str):
             "name": "IMF World Economic Outlook",
             "indicator": "General Government Gross Debt",
             "code": "GGXWDG",
-            "dataset_url": "https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO/KEN",
+            "dataset_url": release.workbook_url if release else "https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO/KEN",
+            **({
+                "release": release_reference(release),
+                "latest_actual_year": release.actual_year,
+                "reporting_period": "calendar_year_average_of_fiscal_years",
+                "coverage": "central_government",
+            } if release else {}),
         },
         "latest": latest,
         "timeseries": timeseries,
@@ -11999,6 +11991,25 @@ def _debt_sustainability_snapshot(db: Session):
         # Each optional IMF reader checks storage independently of the other
         # seeded datasets, before querying this shared PostgreSQL transaction.
         _imf_headline = _latest_imf_debt_to_gdp(db)
+        imf_publication = {}
+        if _imf_headline:
+            from services.weo_debt_history import kenya_debt_ratios, release_reference, reviewed_ratio_release
+            from models import ImfWeoObservation
+
+            try:
+                acquired = datetime.datetime.fromisoformat(_imf_headline[2])
+            except (TypeError, ValueError):
+                acquired = None
+            if acquired is not None:
+                ratio_rows = db.scalars(kenya_debt_ratios().where(ImfWeoObservation.vintage == acquired)).all()
+                release = reviewed_ratio_release(ratio_rows, acquired)
+                if release is not None:
+                    imf_publication = {
+                        "release": release_reference(release),
+                        "latest_actual_year": release.actual_year,
+                        "reporting_period": "calendar_year_average_of_fiscal_years",
+                        "coverage": "central_government",
+                    }
         projections, projections_source, projections_absent_reason = (
             _published_debt_projections(db)
         )
@@ -12055,6 +12066,7 @@ def _debt_sustainability_snapshot(db: Session):
                 "basis": ratio_basis,
                 "source": ratio_source,
                 "vintage": _imf_headline[2] if _imf_headline else None,
+                **imf_publication,
                 "source_document_id": latest_dt.source_document_id if latest_dt and not _imf_headline else None,
                 "period": timeline_public["period"] if timeline_public and not _imf_headline else None,
                 "qualifications": timeline_public["qualifications"] if timeline_public and not _imf_headline else None,

@@ -123,7 +123,9 @@ jobs:
 
       - name: Prepare owned audit epoch test fixture
         timeout-minutes: 5
-        run: python .github/scripts/prepare_audit_epoch_test_fixture.py prepare --state "$RUNNER_TEMP/audit-epoch-fixture-state.json" --port 55534
+        run: |
+          mkdir -p backend/.ci-test-results
+          python .github/scripts/prepare_audit_epoch_test_fixture.py prepare --state "$RUNNER_TEMP/audit-epoch-fixture-state.json" --port 55534 --failure-receipt backend/.ci-test-results/audit-epoch-prepare-failure.json
 
       - name: Prepare owned nightly test databases
         timeout-minutes: 3
@@ -176,6 +178,7 @@ jobs:
             backend/.ci-test-results/collection-*.json
             backend/.ci-test-results/results-*.xml
             backend/.ci-test-results/summary.json
+            backend/.ci-test-results/audit-epoch-prepare-failure.json
             backend/coverage.xml
           if-no-files-found: warn
           retention-days: 14
@@ -277,7 +280,7 @@ jobs:
           npm test -- --ci --coverage --passWithNoTests
 
       - name: Verify production incident routing
-        run: node --test .github/scripts/production_ui.test.cjs .github/scripts/sentry_incidents.test.cjs
+        run: node --test .github/scripts/production_ui.test.cjs .github/scripts/sentry_incidents.test.cjs .github/scripts/nightly_phase_alerts.test.cjs
 
       - name: Verify production dependency boundary
         run: |

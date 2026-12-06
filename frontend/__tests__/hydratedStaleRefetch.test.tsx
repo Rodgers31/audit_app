@@ -33,6 +33,7 @@ import {
 import React, { isValidElement, ReactElement, ReactNode } from 'react';
 import { unstable_cache } from 'next/cache';
 
+import { JUNE_2026_DEBT_HEADLINE } from '../test/fixtures/debtHeadline';
 import { useCompareCounties } from '@/app/counties/compare/ComparePageClient';
 import { getQueryClient } from '@/lib/react-query/getQueryClient';
 import { ISR_REVALIDATE_SECONDS, SSR_HYDRATED_STALE_TIME_MS } from '@/lib/react-query/isr';
@@ -56,6 +57,7 @@ import {
 } from '@/lib/react-query/useBudget';
 import { useCounties, useCountyFiscalYears } from '@/lib/react-query/useCounties';
 import {
+  useDebtHeadline,
   useDebtTimeline,
   useNationalDebtOverview,
   useNationalLoans,
@@ -96,6 +98,7 @@ const FY = 'FY 2024/25';
 /** Server phase: answer everything, so every prefetch lands in the state. */
 function serveEverything() {
   mockGet.mockImplementation((url: string) => {
+    if (url === '/debt/headline') return Promise.resolve({ data: JUNE_2026_DEBT_HEADLINE });
     if (url === '/debt/national') {
       return Promise.resolve({ data: { status: 'success', data: { total_outstanding: 12_000_000_000_000 } } });
     }
@@ -154,6 +157,7 @@ const ROUTES: Route[] = [
         useReader: () => useNationalBudgetSummary(),
       },
       '["counties","filtered",null]': { useReader: () => useCounties() },
+      '["debt","headline"]': { useReader: useDebtHeadline },
       '["debt","national"]': { useReader: () => useNationalDebtOverview() },
       '["debt","national-loans"]': { useReader: () => useNationalLoans() },
       '["debt","national-timeline"]': { useReader: () => useDebtTimeline() },
@@ -163,6 +167,9 @@ const ROUTES: Route[] = [
   {
     path: '/counties',
     load: () => import('@/app/counties/page') as never,
+    snapshotRevalidate: () => jest.mocked(unstable_cache).mock.calls.find(
+      ([, key]) => key?.[0] === 'county-explorer-snapshot'
+    )?.[2]?.revalidate,
     readers: {
       '["counties","filtered",null]': {
         useReader: () => useCounties({ fiscalYear: undefined }),
@@ -216,6 +223,7 @@ const ROUTES: Route[] = [
       ([, key]) => key?.[0] === 'debt-page-snapshot'
     )?.[2]?.revalidate,
     readers: {
+      '["debt","headline"]': { useReader: useDebtHeadline },
       '["debt","national"]': { useReader: () => useNationalDebtOverview() },
       // `DebtPageClient` gates these on `backendReady = !!overview`, which is
       // true on first render when the overview is hydrated.

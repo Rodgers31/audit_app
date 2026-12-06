@@ -15,7 +15,7 @@ function isCountyFlight(url: URL, county: County) {
   return url.pathname === '/counties/' + countyOptions[county].id && url.searchParams.has('_rsc');
 }
 
-async function openCounty(page: Page, county: County) {
+async function countyLink(page: Page, county: County) {
   const year = page.getByRole('combobox', { name: 'Year', exact: true });
   await expect(year).toBeEnabled();
   await page.getByRole('searchbox').fill(county);
@@ -28,6 +28,11 @@ async function openCounty(page: Page, county: County) {
   const target = new URL(href, page.url());
   expect(target.pathname).toBe('/counties/' + countyOptions[county].id);
   expect(target.searchParams.get('fy')).toBe(await year.inputValue());
+  return { link, href };
+}
+
+async function openCounty(page: Page, county: County) {
+  const { link, href } = await countyLink(page, county);
   await link.click();
   return href;
 }
@@ -86,6 +91,93 @@ test('an ordinary Explorer click and browser history keep the correct county', a
   await expectCounty(page, 'Nairobi', href);
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(originalDocument);
 });
+
+for (const { name, leaveDuringRecovery } of [
+  { name: 'Back to a county whose navigation was interrupted completes the county page', leaveDuringRecovery: false },
+  { name: 'another Back retries a county recovery that was left in progress', leaveDuringRecovery: true },
+]) {
+  test(name, async ({ page }) => {
+    const errors: Error[] = [];
+    page.on('pageerror', error => errors.push(error));
+    const prefetch = page.waitForResponse(response => {
+      const url = new URL(response.url());
+      return isCountyFlight(url, 'Nairobi') && url.searchParams.has('fy') &&
+        Boolean(response.request().headers()['next-router-prefetch']);
+    });
+    await page.goto('/counties');
+    const originalDocument = await page.evaluate(() => performance.timeOrigin);
+    const firstRead = Promise.withResolvers<void>();
+    const recoveryRead = Promise.withResolvers<void>();
+    let delayedRequest: ReturnType<Route['request']> | undefined;
+    let recoveryRequest: ReturnType<Route['request']> | undefined;
+    let fullReads = 0;
+    const firstResponse = page.waitForResponse(response => response.request() === delayedRequest);
+    const recoveryResponse = leaveDuringRecovery ? page.waitForResponse(response => response.request() === recoveryRequest) : undefined;
+    await page.route(url => isCountyFlight(url, 'Nairobi'), async route => {
+      const request = route.request();
+      if (request.headers()['next-router-prefetch']) return route.continue();
+      fullReads++;
+      if (!delayedRequest) {
+        delayedRequest = request;
+        await firstRead.promise;
+      } else if (leaveDuringRecovery && fullReads === 2) {
+        recoveryRequest = request;
+        await recoveryRead.promise;
+      }
+      await route.continue();
+    });
+
+    const budgetHeading = page.getByRole('heading', { name: /Kenya.s Budget & Spending/i, level: 1 });
+    const { link, href } = await countyLink(page, 'Nairobi');
+    await link.scrollIntoViewIfNeeded();
+    const prefetched = await prefetch;
+    expect(await prefetched.finished()).toBeNull();
+    expect(new URL(prefetched.url()).searchParams.get('fy')).toBe(new URL(href, page.url()).searchParams.get('fy'));
+    try {
+      await link.click();
+      await expect(page).toHaveURL(new URL(href, page.url()).href);
+      await expect(page.getByRole('status').getByText('Loading county data…')).toBeAttached();
+      await page.getByRole('banner').getByRole('link', { name: 'Budget', exact: true }).first().click();
+      await expect(budgetHeading).toBeVisible();
+    } finally {
+      firstRead.resolve();
+    }
+    const abandoned = await firstResponse;
+    expect(abandoned.status()).toBe(200);
+    expect(await abandoned.finished()).toBeNull();
+    await expect(budgetHeading).toBeVisible();
+    expect(fullReads).toBe(1);
+    const historyLength = await page.evaluate(() => history.length);
+
+    await page.goBack({ waitUntil: 'commit' });
+    if (recoveryResponse) {
+      try {
+        await expect.poll(() => fullReads).toBe(2);
+        await page.goForward({ waitUntil: 'commit' });
+        await expect(budgetHeading).toBeVisible();
+      } finally {
+        recoveryRead.resolve();
+      }
+      const abandonedRecovery = await recoveryResponse;
+      expect(abandonedRecovery.status()).toBe(200);
+      expect(await abandonedRecovery.finished()).toBeNull();
+      await page.goBack({ waitUntil: 'commit' });
+    }
+    await expectCounty(page, 'Nairobi', href);
+    const expectedReads = leaveDuringRecovery ? 3 : 2;
+    expect(fullReads).toBe(expectedReads);
+    await page.goForward({ waitUntil: 'commit' });
+    await expect(budgetHeading).toBeVisible();
+    await page.goBack({ waitUntil: 'commit' });
+    await expectCounty(page, 'Nairobi', href);
+    await page.goBack({ waitUntil: 'commit' });
+    await expect(page.getByRole('heading', { name: explorer, level: 1 })).toBeVisible();
+    expect(fullReads).toBe(expectedReads);
+    expect(await page.evaluate(() => performance.timeOrigin)).toBe(originalDocument);
+    expect(await page.evaluate(() => history.length)).toBe(historyLength);
+    expect(errors).toEqual([]);
+  });
+}
 
 test('a cancelled Flight request before response headers falls back to the county document', async ({ page }) => {
   await page.goto('/counties');

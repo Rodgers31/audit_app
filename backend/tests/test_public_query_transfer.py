@@ -106,7 +106,8 @@ def test_money_flow_does_not_transfer_unused_budget_or_document_text(
     assert body["stages"][0]["amount"] == 100
     assert body["stages"][1]["amount"] == 50
     if surface == "county":
-        assert body["committed_amount"] == 70  # component cohort retained
+        assert body["committed_amount"] is None
+        assert body["commitment_status"] == "withheld"
     assert body["audit_amount_coverage"]["findings_with_amount"] == 6
     budget_selections = [
         s for s in selections if "budget_lines_category" in s["columns"]

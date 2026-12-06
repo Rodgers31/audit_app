@@ -1,5 +1,5 @@
-import TermsOfUse20260301 from './TermsOfUse20260301';
+import TermsOfUse20261205 from './TermsOfUse20261205';
 
 export default function TermsPage() {
-  return <TermsOfUse20260301 />;
+  return <TermsOfUse20261205 />;
 }

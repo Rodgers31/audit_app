@@ -17,7 +17,23 @@ export type CivicFigureKey =
   | 'nominal_gdp'
   | 'national_budget'
   | 'public_debt'
-  | 'equitable_share';
+  | 'equitable_share'
+  | 'enacted_equitable_share';
+
+interface CivicFigureCitation {
+  url?: string;
+  page?: string | number;
+  title?: string;
+  edition?: string;
+  publisher?: string;
+  column?: string;
+  sha256?: string;
+  locator?: string;
+  basis?: string;
+  printed_page?: number;
+  source_document_id?: number;
+  extraction_id?: number;
+}
 
 export interface CivicFigure {
   /** True only when a real value AND its period were resolved from the DB. */
@@ -33,14 +49,9 @@ export interface CivicFigure {
   as_of: string | null;
   /** "official" | "estimated" | "projected". */
   data_quality: string;
-  citation?: {
-    url?: string;
-    page?: string | number;
-    title?: string;
-    edition?: string;
-    publisher?: string;
-    column?: string;
-  } | null;
+  basis?: string;
+  citation?: CivicFigureCitation | null;
+  supporting_citation?: CivicFigureCitation | null;
 }
 
 export interface CivicFiguresResponse {
@@ -84,6 +95,25 @@ export function treasuryEquitableShare(figure?: CivicFigure) {
     sourceHref: href,
     sourceLabel: [publisher?.trim() ?? 'The National Treasury', title, citation.page].filter(Boolean).join(' · '),
   };
+}
+
+/** A scheduled allocation carries the exact Act and fiscal period. */
+export function enactedEquitableShare(figure?: CivicFigure) {
+  const period = figure?.period;
+  const citation = figure?.citation;
+  const href = civicSourcePageHref(citation?.url, citation?.page);
+  if (figure?.available !== true || figure.basis !== 'enacted_national_allocation'
+      || typeof figure.value !== 'number' || !Number.isSafeInteger(figure.value) || figure.value <= 0
+      || figure.unit !== 'kes' || figure.data_quality !== 'official'
+      || !period || fiscalYear(period) !== '2026/27' || figure.as_of !== '2026-06-19'
+      || figure.source !== 'Division of Revenue Act, 2026 (No. 17)'
+      || citation?.title !== figure.source || citation.publisher !== 'Government Printer'
+      || citation.page !== 5 || citation.printed_page !== 341
+      || citation.locator !== 'Section 4 Schedule, line D'
+      || citation.edition !== 'Kenya Gazette Supplement No. 149, 2026-06-19'
+      || href !== 'https://kenyalaw.org/akn/ke/act/2026/17/eng@2026-06-19/publication#page=5') return null;
+
+  return { amountKes: figure.value, period, sourceHref: href, sourceLabel: citation.title, sourcePage: citation.page };
 }
 
 export const getCivicFigures = async (signal?: AbortSignal): Promise<CivicFiguresResponse> => {

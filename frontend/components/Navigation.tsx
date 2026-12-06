@@ -260,8 +260,8 @@ function PublicNavigation({ pathname }: { pathname: string }) {
             </div>
             <nav aria-label={t('shell.mobile_nav')}>
               {GROUPS.map(({ label, items }) => (
-                <div className='my-4' key={label}>
-                  <h2 className='border-b border-neutral-border pb-2 text-sm font-semibold text-neutral-muted'>{t(label)}</h2>
+                <div className={styles.drawerGroup} key={label}>
+                  <h2 className={`${styles.drawerGroupHeading} text-neutral-muted`}>{t(label)}</h2>
                   {items.map(({ href, name, hint }) => (
                     <Link key={href} href={href} aria-current={active(href) ? 'page' : undefined}
                       onClick={() => setMobileOpen(false)}

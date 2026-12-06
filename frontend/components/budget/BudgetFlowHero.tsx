@@ -30,7 +30,9 @@
  * interest + principal over tax + non-tax revenue).
  */
 
-import type { FiscalMeasureQualification, FiscalTaxObservation } from '@/lib/api/fiscal';
+import EnactedEquitableShare from '@/components/evidence/EnactedEquitableShare';
+import { enactedEquitableShare, type CivicFigure } from '@/lib/api/civic';
+import type { FiscalMeasureQualification, FiscalTaxObservation, TreasuryPlanEdition } from '@/lib/api/fiscal';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { pdfShareSource } from '@/lib/sharing/shareQualifiedFigure';
 import FiscalMeasureDisclosure from './FiscalMeasureDisclosure';
@@ -41,6 +43,7 @@ import {
   frameworkCitation,
   qualifiedFrameworkValue,
   fiscalColumnLabel,
+  fiscalYear,
   frameworkOf,
   frameworkSources,
   frameworkUses,
@@ -51,6 +54,7 @@ export interface FlowHeroInput {
   absent_reasons?: Record<string, string>;
   measure_qualifications?: Record<string, FiscalMeasureQualification>;
   tax_split_observation?: FiscalTaxObservation | null;
+  treasury_plan_editions?: TreasuryPlanEdition[];
   /** Billions KES of the gross budget that is redemption of maturing debt. */
   debt_redemption_billion?: number | null;
   /** The enacted headline, once sourced for this year. Absent until then. */
@@ -73,6 +77,7 @@ export interface FlowHeroInput {
 
 interface Props {
   data: FlowHeroInput | null | undefined;
+  enactedShareFigure?: CivicFigure;
 }
 
 // Each choice is a printed cell. The chart also shows differences and shares.
@@ -106,7 +111,7 @@ function fmtT(billionKES?: number | null): string {
   return billionKES == null ? '—' : formatBudgetPart(billionKES);
 }
 
-export default function BudgetFlowHero({ data }: Props) {
+export default function BudgetFlowHero({ data, enactedShareFigure }: Props) {
   const { t, lang } = useLang();
 
   const fy = data?.fiscal_year ?? '—';
@@ -131,6 +136,8 @@ export default function BudgetFlowHero({ data }: Props) {
   const qualifiedShare = qualifiedFrameworkValue(ff, 'county_equitable_share_billion');
   const qualifiedTransfers = qualifiedFrameworkValue(ff, 'county_transfers_billion');
   const equitableShareB = qualifiedShare != null && qualifiedTransfers != null && qualifiedShare <= qualifiedTransfers ? qualifiedShare : null;
+
+  const enactedShare = enactedEquitableShare(enactedShareFigure);
 
   const debtServiceCents = data?.debt_service_per_shilling ?? null;
 
@@ -226,7 +233,8 @@ export default function BudgetFlowHero({ data }: Props) {
               )}
             </p>
 
-            <FiscalMeasureDisclosure qualifications={data?.measure_qualifications} absentReasons={data?.absent_reasons} taxObservation={data?.tax_split_observation} />
+            <FiscalMeasureDisclosure qualifications={data?.measure_qualifications} absentReasons={data?.absent_reasons}
+              taxObservation={data?.tax_split_observation} plans={data?.treasury_plan_editions} />
             <p className='text-xs text-neutral-muted mt-1'>Fiscal framework: {fiscalColumnLabel(data)} · {ff?.source?.edition ?? 'Edition unconfirmed'}</p>
 
             {/*
@@ -373,6 +381,12 @@ export default function BudgetFlowHero({ data }: Props) {
               <p className='text-sm text-neutral-muted'>{t('budget.flow.missing_uses')}</p>
             </div>
           )}
+        </div>
+      )}
+
+      {enactedShare && fiscalYear(enactedShare.period) === fiscalYear(fy) && (
+        <div className='border-t border-neutral-border pt-3'>
+          <EnactedEquitableShare share={enactedShare} />
         </div>
       )}
 

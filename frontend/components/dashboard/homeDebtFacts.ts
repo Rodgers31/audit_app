@@ -1,6 +1,7 @@
 import type { DebtTimelineEntry } from '@/lib/api/debt';
 import { dsaHref, readDsaRating } from '@/lib/debt/dsaRating';
 import { publishedHeadlineRatio, publishedTimelineRatio } from '@/lib/debt/qualification';
+import { qualifiedDebtGdpHistory } from '@/lib/debt/weoHistory';
 import { registerDateLabel, registerEvidence, type RegisterCategories } from '@/lib/debt/registerScope';
 import { evidenceUrl, type QualificationRows } from '@/lib/evidence/qualification';
 import type { Lang } from '@/lib/i18n/messages';
@@ -10,12 +11,12 @@ import { toRawKES } from '@/lib/utils';
 type DebtOverview = {
   status?: string;
   total_outstanding?: number | null;
-  total_debt?: number | null;
   categories?: RegisterCategories;
   reconciliation?: { primary_source?: string; primary_value_kes?: number | null };
   debt_to_gdp_year?: number;
   debt_to_gdp_source?: string;
   debt_to_gdp_vintage?: string | null;
+  debt_to_gdp_history?: unknown;
   debt_to_gdp_observation?: DebtTimelineEntry;
   debt_sustainability?: unknown;
   figure_qualifications?: { loans?: QualificationRows };
@@ -83,25 +84,29 @@ export function shareTimelineStock(row: DebtTimelineEntry | undefined, metric: s
 
 export function homeDebtSummary(overview: (DebtOverview & { data?: DebtOverview }) | null | undefined, latest: DebtTimelineEntry | null | undefined) {
   const data = overview?.data ?? overview;
-  const registerAmount = data?.total_outstanding ?? data?.total_debt;
+  const registerAmount = data?.total_outstanding;
   const zeroDeclared = overview?.status === 'success' && data?.reconciliation?.primary_source === 'loans_table'
     && data.reconciliation.primary_value_kes === 0;
   const register = (overview?.status == null || overview.status === 'success') && realAmount(registerAmount)
     && (registerAmount > 0 || zeroDeclared) ? registerAmount : null;
-  const { rows, loanEvidence, registerDate } = registerEvidence(data?.categories, register, data?.figure_qualifications?.loans);
+  const { rows, loanEvidence, registerDate, registerMixedDates } = registerEvidence(data?.categories, register, data?.figure_qualifications?.loans);
 
   const headline = publishedHeadlineRatio(data);
   const ratioValue = headline ?? publishedTimelineRatio(latest);
   const imf = headline != null && data?.debt_to_gdp_source === 'IMF World Economic Outlook';
+  const ratioRelease = imf && headline != null
+    ? qualifiedDebtGdpHistory(data?.debt_to_gdp_history, headline, data?.debt_to_gdp_year,
+        data?.debt_to_gdp_vintage ?? undefined)?.release
+    : undefined;
   const ratioObservation = imf ? null : headline != null ? data?.debt_to_gdp_observation : latest;
   const dsaRating = readDsaRating(data?.debt_sustainability);
   const dsaSource = dsaRating && dateStamp(dsaRating.source.dsa_date) && Number.isSafeInteger(dsaRating.source.page)
     && dsaRating.source.page > 0 ? evidenceUrl(dsaHref(dsaRating)) : undefined;
   return {
-    register, registerDate, rows, loanEvidence, stock: timelineStock(latest),
+    register, registerDate, registerMixedDates, rows, loanEvidence,
     ratioValue, imf, ratioObservation, ratioStock: timelineStock(ratioObservation),
     ratioYear: imf ? data?.debt_to_gdp_year : ratioObservation?.year,
     ratioVintage: imf ? dateStamp(data?.debt_to_gdp_vintage?.slice(0, 10)) : null,
-    dsa: dsaSource ? dsaRating : null, dsaSource,
+    ratioRelease, dsa: dsaSource ? dsaRating : null, dsaSource,
   };
 }

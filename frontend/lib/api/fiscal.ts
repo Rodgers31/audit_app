@@ -12,7 +12,10 @@ export interface FiscalMeasureQualification {
   basis: string;
   vintage: string;
   precision_kes: number;
-  source: { title?: string; publisher?: string; column?: string; url: string; page: string | number; sha256: string };
+  source: {
+    title?: string; publisher?: string; column?: string; column_identification?: string;
+    url: string; page: string | number; sha256: string;
+  };
 }
 
 export interface FiscalTaxObservation {
@@ -21,11 +24,19 @@ export interface FiscalTaxObservation {
   source: { title: string; url: string; page: string };
 }
 
+export type TreasuryPlanEdition = {
+  source: { title: string; url: string };
+} & (
+  | { stage: 'original_approved' | 'supplementary_i'; gross_budget_kes: number; locator: { voted: number; cfs: number } }
+  | { stage: 'framework_budget'; cells_kes: { expenditure: number }; locator: { page: number } }
+);
+
 export interface FiscalYearData {
   fiscal_year: string;
   absent_reasons?: Record<string, string>;
   measure_qualifications?: Record<string, FiscalMeasureQualification>;
   tax_split_observation?: FiscalTaxObservation | null;
+  treasury_plan_editions?: TreasuryPlanEdition[];
   /** Declared unit of the money fields. "KES" = raw KES (stage1 3a
    *  migration). Absent on a pre-migration backend, whose values are
    *  bare billions — convert with toRawKES(), never by guessing. */

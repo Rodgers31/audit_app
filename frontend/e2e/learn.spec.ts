@@ -28,6 +28,17 @@ async function glossary(page: Page) {
   await expect(page.getByRole('searchbox', { name: 'Search glossary' })).toBeVisible();
 }
 
+async function mockArticle175WithoutSummary(page: Page) {
+  await page.route('**/data/constitution/chapter-11.json', async (route) => {
+    const response = await route.fetch();
+    const chapter = await response.json();
+    const article = chapter.articles.find((item: { number: number }) => item.number === 175);
+    delete article.summary;
+    delete article.summarySourcePage;
+    await route.fulfill({ response, json: chapter });
+  });
+}
+
 test('a glossary reference opens its exact Constitution article', async ({ page }) => {
   await glossary(page);
   await page.getByRole('searchbox', { name: 'Search glossary' }).fill('National Debt');
@@ -53,6 +64,33 @@ test('a Constitution glossary phrase opens the shared definition and restores fo
   await expect(term).toBeFocused();
 });
 
+test('the selected article links to its page in Uraia Trust’s Kiswahili translation', async ({ page, browserName }) => {
+  await page.goto('/learn?article=201#constitution-book');
+  const translation = page.getByRole('link', { name: 'Article 201 in Kiswahili · Uraia Trust translation (PDF)' });
+  const source = 'https://uraia.or.ke/wp-content/uploads/2026/09/Katiba-ya-Kenya.pdf';
+  await expect(translation).toHaveAttribute('href', source + '#page=165');
+  await expect(translation).toHaveAttribute('hreflang', 'sw');
+  await translation.focus();
+  await expect(translation).toBeFocused();
+  if (browserName === 'chromium') {
+    for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const box = await translation.boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    }
+  }
+  await page.locator('header summary').filter({ hasText: /^Language$/ }).click();
+  await page.locator('header').getByRole('radio', { name: 'Kiswahili', exact: true }).check();
+  const sw = page.getByRole('link', { name: 'Kifungu cha 201 kwa Kiswahili · Tafsiri ya Uraia Trust (PDF)' });
+  await expect(sw).toHaveAttribute('href', source + '#page=165');
+  await expect(page).toHaveURL(/article=201/);
+  await page.goto('/learn?article=264#constitution-book');
+  const last = page.getByRole('link', { name: /Kifungu cha 264 kwa Kiswahili/ });
+  await expect(last).toHaveAttribute('href', source + '#page=224');
+  await expect(page.getByRole('heading', { name: /Repeal of previous constitution/i })).toBeVisible();
+});
+
 test('Budget links the exact Constitution article and the reader links back', async ({ page }) => {
   await page.goto('/budget');
   const article = page.getByRole('link', { name: 'Article 201', exact: true });
@@ -63,12 +101,38 @@ test('Budget links the exact Constitution article and the reader links back', as
   await expect(reader.getByRole('link', { name: 'Budget', exact: true })).toHaveAttribute('href', '/budget');
 });
 
+test('source-linked county finance summaries point to the correct articles and keep the transcription available', async ({ page }) => {
+  const cases = [
+    [209, 124, 'Only the national government can impose income tax'],
+    [217, 128, 'Every five years, the Senate decides'],
+    [218, 129, 'At least two months before the financial year ends'],
+    [219, 130, 'without undue delay or deductions'],
+  ] as const;
+  for (const [number, pdfPage, excerpt] of cases) {
+    await page.goto(`/learn?article=${number}`);
+    const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });
+    await reader.getByText('Plain English', { exact: true }).click();
+    await expect(reader.getByText(excerpt, { exact: false })).toBeVisible();
+    const source = reader.getByRole('link', { name: `Read Article ${number} in the Constitution (PDF p. ${pdfPage})` });
+    await expect(source).toHaveAttribute('href', `https://parliament.go.ke/sites/default/files/2025-04/The_Constitution_of_Kenya_2010.pdf#page=${pdfPage}`);
+    await reader.getByText('Official text', { exact: true }).click();
+    await expect(reader.getByRole('link', { name: /Authoritative text from Kenya Law/ })).toBeVisible();
+    await expect(source).toHaveCount(0);
+  }
+  await mockArticle175WithoutSummary(page);
+  await page.goto('/learn?article=175');
+  await expect(page.getByRole('radio', { name: 'Plain English' })).toBeDisabled();
+});
+
 test('the Article 206 summary explains both the receipts exceptions and approvals', async ({ page }) => {
   await page.goto('/learn?article=206');
   const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });
   await expect(reader.getByRole('heading', { name: 'Consolidated Fund and other public funds' })).toBeVisible();
-  await expect(reader.getByText(/direct some receipts to a separate public fund/)).toBeVisible();
-  await expect(reader.getByText(/Controller of Budget’s approval.*Articles 222 or 223/)).toBeVisible();
+  await expect(reader.getByText(/direct receipts into a separate public fund/)).toBeVisible();
+  await expect(reader.getByText(/Controller of Budget's approval.*Article 222 or 223/)).toBeVisible();
+  await expect(reader.getByText(/other national public funds need authority under an Act of Parliament/)).toBeVisible();
+  await expect(reader.getByRole('link', { name: 'Read Article 206 in the Constitution (PDF p. 123)' }))
+    .toHaveAttribute('href', 'https://parliament.go.ke/sites/default/files/2025-04/The_Constitution_of_Kenya_2010.pdf#page=123');
   await expect(page.getByText('Plain-English explanations of common budget, audit and public finance terms.')).toBeVisible();
 });
 async function quiz(page: Page) {
@@ -209,6 +273,29 @@ test.describe('Learn Page', () => {
     await expect(official).toBeChecked();
   });
 
+  test('reviewed borrowing and county participation notes link to the Parliament PDF', async ({ page }) => {
+    const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });
+    const parliament = 'https://parliament.go.ke/sites/default/files/2025-04/The_Constitution_of_Kenya_2010.pdf';
+    await page.goto('/learn?article=212');
+    await expect(reader.getByRole('radio', { name: 'Plain English' })).toBeChecked();
+    await expect(reader.getByText(/both a national government guarantee and approval/)).toBeVisible();
+    await expect(reader.getByRole('link', { name: 'Read Article 212 in the Constitution (PDF p. 126)' }))
+      .toHaveAttribute('href', `${parliament}#page=126`);
+
+    await reader.getByRole('radio', { name: 'Plain English' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(reader.getByRole('radio', { name: 'Official text' })).toBeChecked();
+    await expect(reader.getByText(/^A county government may borrow only/)).toBeVisible();
+    await expect(reader.getByRole('link', { name: /Read Article 212 in the Constitution/ })).toHaveCount(0);
+
+    await page.goto('/learn?article=196');
+    await reader.getByRole('radio', { name: 'Official text' }).focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(reader.getByText(/only in exceptional circumstances/)).toBeVisible();
+    await expect(reader.getByRole('link', { name: 'Read Article 196 in the Constitution (PDF p. 119)' }))
+      .toHaveAttribute('href', `${parliament}#page=119`);
+  });
+
   test('saved Constitution articles persist locally and reopen across chapters', async ({ context, page }) => {
     const secondTab = await context.newPage();
     const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });
@@ -296,7 +383,8 @@ test.describe('Learn Page', () => {
       await expect(drawer).toBeHidden();
       await expect(chapters).toBeFocused();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
-      await page.goto('/learn?article=215');
+      await mockArticle175WithoutSummary(page);
+      await page.goto('/learn?article=175');
       await expect(reader.getByRole('radio', { name: 'Official text' })).toBeChecked();
       await expect(reader.getByRole('radio', { name: 'Plain English' })).toBeDisabled();
       await expect(reader.getByText('A plain-English summary is unavailable for this article.')).toBeVisible();

@@ -2,6 +2,7 @@
  * Debt API service
  */
 import type { Qualifications } from '@/lib/evidence/qualification';
+import { readDebtHeadline } from '@/lib/debt/headline';
 import { apiClient } from './axios';
 import { apiGet } from './request';
 import { COUNTIES_ENDPOINTS, DEBT_ENDPOINTS, buildUrlWithParams } from './endpoints';
@@ -24,6 +25,35 @@ export const getNationalDebtOverview = async (signal?: AbortSignal): Promise<any
   return response.data;
 };
 
+export interface DebtHeadlineSource {
+  publisher: string;
+  title: string;
+  url: string;
+  page: number;
+}
+
+export interface DebtHeadlineObservation {
+  as_of: string;
+  total_debt_kes: number;
+  domestic_debt_kes: number | null;
+  external_debt_kes: number | null;
+  scope: string;
+  source: DebtHeadlineSource;
+  precision_kes: number;
+  review_status?: string;
+  component_rounding_difference_kes?: number;
+  corroboration?: { source: DebtHeadlineSource };
+}
+
+export type DebtHeadlineResponse =
+  | { status: 'success'; observation: DebtHeadlineObservation }
+  | { status: 'no_data' | 'error'; observation: null };
+
+export const getDebtHeadline = async (signal?: AbortSignal): Promise<DebtHeadlineResponse> => {
+  const response = await apiGet<unknown>(apiClient, DEBT_ENDPOINTS.HEADLINE, signal);
+  return readDebtHeadline(response.data);
+};
+
 /** IMF General-Government Gross Debt ("broader measure").
  *
  * Populated nightly by the `imf_weo` seeder. Shape documented in
@@ -33,9 +63,12 @@ export const getNationalDebtOverview = async (signal?: AbortSignal): Promise<any
 export interface BroaderDebtYearPoint {
   year: number;
   debt_to_gdp: number | null;
+  debt_to_gdp_is_projection: boolean | null;
   gdp_kes: number | null;
+  gdp_is_projection: boolean | null;
   value_kes: number | null;
-  is_projection: boolean;
+  /** Whether the KES estimate uses a projection. Null indicates absent or unverified inputs. */
+  is_projection: boolean | null;
 }
 
 export interface BroaderDebtResponse {
@@ -47,6 +80,7 @@ export interface BroaderDebtResponse {
     code: string;
     dataset_url: string;
   };
+  /** Newest KES estimate based on two verified actual observations. */
   latest?: BroaderDebtYearPoint | null;
   timeseries?: BroaderDebtYearPoint[];
   fx_rate_used?: number;

@@ -701,7 +701,7 @@ def test_other_actual_typed_producers_on_owned_sqlite(tmp_path, monkeypatch, pro
     from models import Base
     from test_response_receipts import (
         test_actual_fetch_writer_commit_reopen_one_response_many_rows,
-        test_retained_real_kra_dashboard_fetch_parser_writer,
+        test_retained_real_kra_dashboard_without_pdf_is_held,
         test_debt_gdp_retains_precision_and_independent_source,
     )
 
@@ -713,7 +713,7 @@ def test_other_actual_typed_producers_on_owned_sqlite(tmp_path, monkeypatch, pro
                 engine, tmp_path, monkeypatch
             )
         elif producer == "kra":
-            test_retained_real_kra_dashboard_fetch_parser_writer(engine, tmp_path)
+            test_retained_real_kra_dashboard_without_pdf_is_held(engine, tmp_path)
         else:
             test_debt_gdp_retains_precision_and_independent_source(engine, tmp_path)
     finally:

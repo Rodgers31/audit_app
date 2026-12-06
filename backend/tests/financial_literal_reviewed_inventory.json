@@ -1,6 +1,6 @@
 {
   "backend/main.py": {
-    "ast_sha256": "0fcac8e014b0541a51e68979ab91a7bf0961f66bad919c06b91834956295f3da",
+    "ast_sha256": "93b054ff8d8698a4a17986ce5bbea71ec06a919ee390e9e87cf6f56adfec658b",
     "sites": [
       {
         "signature": "'_MAX_COUNTY_BUDGET_KES' is published from typed-in numbers [50000000000]. Nothing measured it. Serve a sourced figure or serve nothing.",
@@ -37,7 +37,7 @@
     ]
   },
   "backend/routers/data_provenance.py": {
-    "ast_sha256": "6be7472df67eb659e778a8f1f0157b5867ab66c226bcaf7fe645c6f3c3608680",
+    "ast_sha256": "36b9813bd1bc3a5eea247a12eb047c2c0125ca3ba331094e81240595bd10aaee",
     "sites": [
       {
         "signature": "'budget_lines' is published from typed-in numbers [180]. Nothing measured it. Serve a sourced figure or serve nothing.",
@@ -208,7 +208,7 @@
     ]
   },
   "backend/services/fiscal_qualification.py": {
-    "ast_sha256": "990033c802c9de0661dcfac0fd6e34d85248d33143b69a6bf9d054f83a0f53a1",
+    "ast_sha256": "2ca03b4bf8015e98b2a0207179db8e88dd9f3a66b571ade9e4f38d5c971e7036",
     "sites": [
       {
         "signature": "'ordinary_revenue_billion' is published from typed-in numbers [2041]. Nothing measured it. Serve a sourced figure or serve nothing.",
@@ -333,6 +333,75 @@
         "tracking": "https://github.com/Rodgers31/audit_app/issues/888",
         "reviewed_against": "FY2026/27 Treasury Budget Statement Statistical Annex Table 3A, physical PDF page 11, FY2022/23 Actual (KES million), SHA-256 8847f557e9663e06ab8e070427449f11d7d8b53502f256500302c6fea12f609f",
         "review_context": "https://github.com/Rodgers31/audit_app/pull/1091"
+      }
+    ]
+  },
+  "backend/services/weo_releases.py": {
+    "ast_sha256": "2b188c5e78220320bc3bedc879cb26c431161b718aa80fca173874efee49b4f8",
+    "sites": [
+      {
+        "signature": "'NGDP_RPCH' is published from typed-in numbers [2024]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Official series-specific actual-year metadata in Countries!P7659 of the reviewed April 2026 workbook",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/1035",
+        "reviewed_against": "IMF WEO April 2026 publisher workbook",
+        "review_context": "docs/verification/redesign/w3-debt-gdp-context/README.md"
+      },
+      {
+        "signature": "'NGDPD' is published from typed-in numbers [2024]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Official series-specific actual-year metadata in Countries!P7661 of the reviewed April 2026 workbook",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/1035",
+        "reviewed_against": "IMF WEO April 2026 publisher workbook",
+        "review_context": "docs/verification/redesign/w3-debt-gdp-context/README.md"
+      },
+      {
+        "signature": "'GGXCNL_NGDP' is published from typed-in numbers [2025]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Official series-specific actual-year metadata in Countries!P7690 of the reviewed April 2026 workbook",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/1035",
+        "reviewed_against": "IMF WEO April 2026 publisher workbook",
+        "review_context": "docs/verification/redesign/w3-debt-gdp-context/README.md"
+      },
+      {
+        "signature": "'GGXWDG_NGDP' is published from typed-in numbers [2025]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Official series-specific actual-year metadata in Countries!P7698 of the reviewed April 2026 workbook",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/1035",
+        "reviewed_against": "IMF WEO April 2026 publisher workbook",
+        "review_context": "docs/verification/redesign/w3-debt-gdp-context/README.md"
+      },
+      {
+        "signature": "'NGDP_RPCH' is published from typed-in numbers [2025]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Official series-specific actual-year metadata in Countries!P7659 of the reviewed October 2026 workbook",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/1035",
+        "reviewed_against": "IMF WEO October 2026 publisher workbook",
+        "review_context": "docs/verification/redesign/w3-debt-gdp-context/README.md"
+      },
+      {
+        "signature": "'NGDPD' is published from typed-in numbers [2025]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Official series-specific actual-year metadata in Countries!P7661 of the reviewed October 2026 workbook",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/1035",
+        "reviewed_against": "IMF WEO October 2026 publisher workbook",
+        "review_context": "docs/verification/redesign/w3-debt-gdp-context/README.md"
+      },
+      {
+        "signature": "'GGXCNL_NGDP' is published from typed-in numbers [2025]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Official series-specific actual-year metadata in Countries!P7690 of the reviewed October 2026 workbook",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/1035",
+        "reviewed_against": "IMF WEO October 2026 publisher workbook",
+        "review_context": "docs/verification/redesign/w3-debt-gdp-context/README.md"
+      },
+      {
+        "signature": "'GGXWDG_NGDP' is published from typed-in numbers [2025]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Official series-specific actual-year metadata in Countries!P7698 of the reviewed October 2026 workbook",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/1035",
+        "reviewed_against": "IMF WEO October 2026 publisher workbook",
+        "review_context": "docs/verification/redesign/w3-debt-gdp-context/README.md"
       }
     ]
   }

@@ -1,7 +1,7 @@
 """Original browser suite's synthetic, loopback-only API. No provider access.
 
-Uses production readers with a disposable SQLite database. Every fiscal amount,
-finding and document here is invented solely for browser contracts, not Kenya data.
+Uses production readers with a disposable SQLite database. The browser readiness
+lane replays the reviewed Treasury headline receipt. Other records are synthetic.
 """
 import asyncio
 import os
@@ -12,6 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 # Also isolate direct Playwright/config invocation, which otherwise merges the
 # parent's environment into webServer.env.
+headline_fixture_enabled = os.environ.get('BROWSER_READINESS_DEBT_HEADLINE') == '1'
 _allowed = {k: os.environ[k] for k in ('PATH', 'HOME', 'TMPDIR', 'PYTHONDONTWRITEBYTECODE') if k in os.environ}
 os.environ.clear(); os.environ.update(_allowed)
 # Disable both independent environment-file loaders BEFORE application imports.
@@ -43,7 +44,7 @@ import database
 seed_local_fixture(database)
 import main
 from middleware.security import RateLimitMiddleware
-from models import Audit, BudgetLine, Entity, EntityType, FiscalSummary, Severity
+from models import Audit, BudgetLine, DocumentStatus, DocumentType, Entity, EntityType, Extraction, FiscalSummary, Severity, SourceDocument
 from services.county_identity import official_county_code
 from services.fiscal_framework_qualification import PRECISION_KES, bind_framework_evidence
 from services.fiscal_qualification import MONEY_BASES, VERSION, measure_evidence
@@ -53,7 +54,39 @@ from services.fiscal_qualification import MONEY_BASES, VERSION, measure_evidence
 rate_guard, = (entry for entry in main.app.user_middleware if entry.cls is RateLimitMiddleware)
 rate_guard.kwargs.update(calls=2400, aggregate_calls=3600)
 
+
+def seed_debt_headline(db):
+    from services.treasury_national_debt import AS_OF, EXTRACTOR, MONTHLY, PARSER, PUBLISHER, QEBR, SCOPE
+
+    # Replay the registered form of the two reviewed receipts in local SQLite.
+    # The normal API still checks the document identities and both manifests.
+    quarter = dict(as_of=AS_OF, scope=SCOPE, total_debt_kes=13_532_784_000_000,
+                   domestic_debt_kes=7_784_628_000_000, external_debt_kes=5_748_155_000_000,
+                   precision_kes=1_000_000, review_status='provisional', table='Table 11',
+                   component_rounding_difference_kes=-1_000_000)
+    month = dict(as_of=AS_OF, scope=SCOPE, total_debt_kes=13_532_780_000_000,
+                 domestic_debt_kes=7_784_630_000_000, external_debt_kes=5_748_160_000_000,
+                 precision_kes=10_000_000, review_status='provisional', component_rounding_difference_kes=10_000_000,
+                 annex=dict(domestic_debt_kes=7_784_628_300_000, external_debt_kes=5_748_155_450_000,
+                            component_total_kes=13_532_783_750_000, precision_kes=10_000, page=4),
+                 corroboration={**quarter, 'source': QEBR.source()})
+    for edition, observation in ((MONTHLY, month), (QEBR, quarter)):
+        doc = SourceDocument(country_id=1, publisher=PUBLISHER, title=edition.title, url=edition.url,
+                             fetch_date=FIXTURE_TIMESTAMP, doc_type=DocumentType.REPORT,
+                             status=DocumentStatus.AVAILABLE, http_status=200, meta=edition.metadata)
+        db.add(doc)
+        db.flush()
+        receipt = dict(request=dict(method='GET', url=edition.url), request_url=edition.url, response_url=edition.url,
+                       source_kind='pdf', status=200, byte_size=edition.size, digest=edition.digest,
+                       storage_key=edition.digest, byte_check=dict(status='matched', sha256=edition.digest),
+                       parser_version=PARSER, observations=[observation])
+        db.add(Extraction(source_document_id=doc.id, extractor=EXTRACTOR, page_number=edition.page,
+                          extracted_json={'response_receipt': receipt}))
+
+
 with database.SessionLocal() as db:
+    if headline_fixture_enabled:
+        seed_debt_headline(db)
     # The base acceptance fixture deliberately has only two counties. Add the
     # full synthetic list so pagination, deep links and back navigation execute.
     for route_id, name in main.COUNTY_MAPPING.items():
@@ -124,9 +157,11 @@ assert not main.AUTO_SEEDER_ENABLED and not main._WARMUP_ENABLED
 assert str(database.engine.url).startswith('sqlite:///')
 @main.app.middleware('http')
 async def fixture_prefetch_responses(request, call_next):
-    # A successful prefetched query would hide browser-only hostile responses
-    # behind its staleTime. Only national observation inputs are per-test.
-    if request.url.path == '/api/v1/debt/national':
+    # The broad legacy cohort supplies its own browser observations. Readiness
+    # needs an actual headline from the registered source, alongside its chart fixture.
+    if request.url.path == '/api/v1/debt/national' or (
+        request.url.path == '/api/v1/debt/headline' and not headline_fixture_enabled
+    ):
         from fastapi.responses import JSONResponse
         return JSONResponse({'status':'unavailable','reason':'synthetic_browser_prefetch_absence'}, status_code=503)
     if (request.url.path == '/api/v1/counties/047/comprehensive'

@@ -18,20 +18,10 @@ export const HOME_DEBT_EXPLANATION = {
     plain: 'The loan records have no shared reporting date.',
   },
   history: { en: 'Published debt series', sw: 'Takwimu za deni zilizochapishwa', plain: 'Published debt total' },
-  publication: {
-    en: 'Central Bank of Kenya · {period}.',
-    sw: 'Benki Kuu ya Kenya · {period}.',
-    plain: 'Central Bank of Kenya report for {period}.',
-  },
   publicationMissing: {
     en: 'A verified amount and reporting period are unavailable.',
     sw: 'Kiasi na kipindi cha taarifa vilivyothibitishwa havipatikani.',
     plain: 'We could not verify the amount and the period it covers.',
-  },
-  difference: {
-    en: 'Difference between the two figures: {amount}.',
-    sw: 'Tofauti kati ya kiasi hicho: {amount}.',
-    plain: 'The two amounts differ by {amount}.',
   },
   reconciliation: {
     en: 'Reconciling the amounts requires matching the reporting dates, scope and components of the two series.',
