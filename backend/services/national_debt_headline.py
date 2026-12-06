@@ -3,6 +3,7 @@ from decimal import Decimal, InvalidOperation
 
 from models import DebtTimeline
 from seeding.domains.debt_timeline.publication import public_debt_rows
+from services.treasury_national_debt import latest_treasury_observation
 
 
 # The reviewed Treasury/CBK table reports June closing stocks in millions of
@@ -67,6 +68,12 @@ def cbk_june_observation(row):
 
 
 def national_debt_headline(db):
+    # September supersedes the June close only after both enrolled Treasury
+    # publications have independently qualified at their printed precision.
+    september = latest_treasury_observation(db)
+    if september is not None:
+        return september
+
     row = db.query(DebtTimeline).filter(DebtTimeline.year == 2026).one_or_none()
     if row is None:
         return None
