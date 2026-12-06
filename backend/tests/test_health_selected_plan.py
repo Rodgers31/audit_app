@@ -58,7 +58,6 @@ async function run(script,plan,inventory){process.env.HEALTH_PLAN=plan.repeat(64
 
 
 @pytest.mark.parametrize('domain,path', [
-    ('economic_indicators','https://www.centralbank.go.ke/inflation-rates/'),
     ('revenue_by_source','https://www.kra.go.ke/news-center/press-release'),
     ('population','https://api.worldbank.org/v2/country/KEN/indicator/SP.POP.TOTL'),
     ('national_gdp','https://api.worldbank.org/v2/country/KEN/indicator/NY.GDP.MKTP.CN'),
@@ -67,6 +66,33 @@ def test_selected_component_inventory_includes_actual_fetcher_endpoint(domain,pa
     from seeding.source_plan import SourcePlan,health_source_lines
     urls = [line.split('|')[1] for line in health_source_lines(SourcePlan((domain,),False,False)).splitlines()]
     assert any(url.split('?')[0] == path for url in urls),urls
+
+
+@pytest.mark.parametrize('domains', [
+    ('economic_indicators',),
+    ('debt_timeline',),
+    ('debt_timeline', 'economic_indicators'),
+])
+def test_selected_cbk_inventory_uses_only_the_requested_widget_probes(domains):
+    from seeding.config import SeedingSettings
+    from seeding.source_plan import SourcePlan, health_source_lines
+
+    expected = {
+        'economic_indicators': 'economic_indicators CBK inflation|'
+                               'https://centralbank.go.ke/statistics/inflation-rates/|true|cbk_inflation',
+        'debt_timeline': 'debt_timeline bulletins|'
+                         'https://centralbank.go.ke/publications/releases/statistical-bulletin/|true|cbk_bulletins',
+    }
+    inventory = health_source_lines(SourcePlan(domains, False, False), SeedingSettings(
+        cbk_statistical_bulletin_url=None,
+        cbk_statistical_bulletin_page_url='https://www.centralbank.go.ke/releases/statistical-bulletin/',
+    )).splitlines()
+    widgets = [line for line in inventory if line.endswith(('|cbk_inflation', '|cbk_bulletins'))]
+    assert widgets == [expected[domain] for domain in domains]
+    urls = [line.split('|')[1] for line in inventory]
+    assert 'https://www.centralbank.go.ke/inflation-rates/' not in urls
+    assert 'https://www.centralbank.go.ke/releases/statistical-bulletin/' not in urls
+    assert 'https://centralbank.go.ke/wp-admin/admin-ajax.php' not in urls
 
 
 def test_debt_inventory_probes_the_reviewed_archives_only_with_bulletin_discovery():
@@ -78,6 +104,9 @@ def test_debt_inventory_probes_the_reviewed_archives_only_with_bulletin_discover
     discovered = health_source_lines(plan, SeedingSettings(cbk_statistical_bulletin_url=None))
     override = health_source_lines(plan, SeedingSettings(
         cbk_statistical_bulletin_url='https://www.centralbank.go.ke/configured.pdf'))
+    assert ('debt_timeline configured bulletin|https://www.centralbank.go.ke/configured.pdf|true'
+            in override.splitlines())
+    assert '|cbk_bulletins' not in override and '|cbk_inflation' not in override
     for url in _CBK_ARCHIVES:
         assert discovered.count(f'|{url}|') == 1
         assert url not in override
