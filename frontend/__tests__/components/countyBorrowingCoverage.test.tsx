@@ -91,6 +91,39 @@ test('checked source dates distinguish the reporting period from the scope revie
   expect(screen.getByRole('note')).not.toHaveTextContent('dated zero');
 });
 
+const countyScopeReview: BorrowingCoverage['reviewed_scope'] = {
+  scope_reviewed_on: '2026-12-05',
+  limitation: { en: 'The checked report covers the County Executive only.',
+    sw: 'Ripoti iliyokaguliwa inahusu Serikali Tendaji ya Kaunti pekee.',
+    plain: 'The report only covers the county executive.' },
+  sources: [{ url: 'https://example.invalid/report.pdf#page=86', publisher: 'County Executive',
+    title: 'Financial statement', scope: 'executive_only', pdf_pages: [86, 87],
+    artifact_sha256: 'a'.repeat(64), reporting_period_end: '2026-06-30' }],
+};
+
+test('read-only source review explains the dash and links to the checked physical page', () => {
+  render(<LangProvider><CountyBorrowingNote balance={null} absentReason='no_eligible_instruments'
+    coverage={{ status: 'not_integrated', sources: [], reviewed_scope: countyScopeReview }} /></LangProvider>);
+  expect(screen.getByRole('note')).toHaveTextContent('does not mean zero debt');
+  expect(screen.getByTestId('county-borrowing-scope-review')).toHaveTextContent('covers the County Executive only');
+  expect(screen.getByTestId('county-borrowing-scope-review')).toHaveTextContent('Source scope reviewed: 2026-12-05');
+  expect(screen.getByTestId('county-borrowing-scope-review')).toHaveTextContent('Report period ended: 2026-06-30');
+  expect(screen.getByRole('link', { name: /County Executive.*Financial statement.*86, 87/ }))
+    .toHaveAttribute('href', 'https://example.invalid/report.pdf#page=86');
+});
+
+test('an unverified scope citation does not suppress existing eligible evidence', () => {
+  const review = { ...countyScopeReview, sources: [{ ...countyScopeReview.sources[0], url: 'javascript:alert(1)' }] };
+  render(<LangProvider><CountyBorrowingNote balance={0} asAt='2025-06-30' coverage={{
+    status: 'dated_explicit_zero', reviewed_scope: review, sources: [{
+      url: 'https://example.invalid/eligible.pdf', scope: 'eligible_instrument', pdf_pages: [5],
+    }],
+  }} /></LangProvider>);
+  expect(screen.getByRole('note')).toHaveTextContent('dated zero');
+  expect(screen.queryByTestId('county-borrowing-scope-review')).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /Checked source 1/ })).toHaveAttribute('href', 'https://example.invalid/eligible.pdf');
+});
+
 test('unknown scope review date is not completed from the reporting date', () => {
   render(<LangProvider><CountyBorrowingNote balance={null} coverage={{
     status: 'withheld_or_conflicting', complete_liability_coverage: false,
