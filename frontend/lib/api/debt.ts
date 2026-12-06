@@ -33,9 +33,12 @@ export const getNationalDebtOverview = async (signal?: AbortSignal): Promise<any
 export interface BroaderDebtYearPoint {
   year: number;
   debt_to_gdp: number | null;
+  debt_to_gdp_is_projection: boolean | null;
   gdp_kes: number | null;
+  gdp_is_projection: boolean | null;
   value_kes: number | null;
-  is_projection: boolean;
+  /** Whether the KES estimate uses a projection. Null indicates absent or unverified inputs. */
+  is_projection: boolean | null;
 }
 
 export interface BroaderDebtResponse {
@@ -47,6 +50,7 @@ export interface BroaderDebtResponse {
     code: string;
     dataset_url: string;
   };
+  /** Newest KES estimate based on two verified actual observations. */
   latest?: BroaderDebtYearPoint | null;
   timeseries?: BroaderDebtYearPoint[];
   fx_rate_used?: number;

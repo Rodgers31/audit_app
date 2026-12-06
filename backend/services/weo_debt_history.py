@@ -8,7 +8,7 @@ from hashlib import sha256
 from sqlalchemy import select
 
 from models import ImfWeoObservation
-from services.weo_releases import APRIL_2026, OCTOBER_2026, WORKBOOK_RELEASES, workbook_cohort_digest
+from services.weo_releases import APRIL_2026, OCTOBER_2026, WORKBOOK_RELEASES, matches_workbook_cohort
 
 
 @dataclass(frozen=True)
@@ -122,7 +122,7 @@ def reviewed_weo_snapshot(db):
                     observation.indicator, observation.year, observation.value, observation.is_projection,
                 ).where(observation.country_code == 'KEN', observation.vintage == acquired,
                         observation.source == workbook.source)).all()
-                if any(row.value is None for row in complete) or workbook_cohort_digest(complete) != workbook.cohort_digest:
+                if not matches_workbook_cohort(workbook, complete):
                     continue
             return rows[0].vintage, rows
     return None

@@ -446,5 +446,7 @@ def test_broader_series_keeps_its_declared_forecast(db_session):
     )
     assert body["timeseries"][0]["debt_to_gdp"] == 69.3
     assert body["timeseries"][0]["is_projection"] is True
-    assert body["latest"]["is_projection"] is True
+    assert body["timeseries"][0]["debt_to_gdp_is_projection"] is True
+    assert body["timeseries"][0]["gdp_is_projection"] is True
+    assert body["latest"] is None
     assert body["vintage"] == VINTAGE.isoformat() + "+00:00"

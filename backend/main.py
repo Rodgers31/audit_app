@@ -11863,9 +11863,10 @@ async def get_debt_broader(db: Session = Depends(get_db)):
     estimates from this series and the separately sourced national debt
     stock use different measurement methods and reporting periods.
 
-    Returns a timeseries with each year's debt-to-GDP ratio and an
-    absolute KES estimate derived from IMF's USD GDP projection times
-    ``IMF_BROADER_USD_KES``. Retained acquisition age and the last
+    Returns each year's debt-to-GDP ratio and an approximate KES value
+    derived using IMF nominal USD GDP and ``IMF_BROADER_USD_KES``. The
+    estimate is projected if either input is a projection. ``latest``
+    requires two verified actual inputs. Retained acquisition age and the last
     qualified successful live check are separate: an unchanged check
     advances freshness without pretending the observations were revised.
 
@@ -11897,10 +11898,12 @@ async def get_debt_broader(db: Session = Depends(get_db)):
     return with_imf_check_freshness(db, payload, selected_vintage)
 
 
-@cached(key_prefix="debt:broader:reviewed-release", ttl=86400)  # IMF WEO updates twice a year
+@cached(key_prefix="debt:broader:reviewed-inputs", ttl=86400)  # IMF WEO updates twice a year
 async def _get_debt_broader_cached(db: Session, vintage: str):
     from models import ImfWeoObservation  # local — avoids circular import
+    from services.fiscal_outturns import finite_number
     from services.weo_debt_history import release_reference, reviewed_ratio_release
+    from services.weo_releases import WORKBOOK_RELEASES, matches_workbook_cohort
 
     latest_vintage_subq = datetime.datetime.fromisoformat(vintage)
 
@@ -11919,50 +11922,60 @@ async def _get_debt_broader_cached(db: Session, vintage: str):
     release = reviewed_ratio_release(
         [row for row in rows if row.indicator == "GGXWDG_NGDP"], latest_vintage_subq
     )
-    by_indicator: Dict[str, Dict[int, Any]] = {}
-    for row in rows:
-        bucket = by_indicator.setdefault(row.indicator, {})
-        bucket[row.year] = {
-            "value": float(row.value) if row.value is not None else None,
-            "is_projection": row.is_projection,
-        }
+    # The retained DataMapper receipt qualifies the ratio only. A false
+    # legacy acquisition-year flag does not certify the companion GDP.
+    workbook = next((book for book in WORKBOOK_RELEASES
+                     if release and book.source == release.workbook_source), None)
+    if workbook and not matches_workbook_cohort(workbook, [
+        (row.indicator, row.year, row.value, row.is_projection)
+        for row in rows if row.source == workbook.source
+    ]):
+        workbook = None
 
-    debt_pct = by_indicator.get("GGXWDG_NGDP", {})
-    gdp_usd = by_indicator.get("NGDPD", {})  # billions USD
+    debt_pct = {row.year: row for row in rows if row.indicator == "GGXWDG_NGDP"}
+    gdp_usd = {row.year: row for row in rows if row.indicator == "NGDPD"}  # billions USD
+
+    def projection(row, value, cutoff):
+        if value is None:
+            return None
+        if cutoff is not None:
+            return row.year > cutoff
+        return True if row.is_projection is True else None
 
     fx = IMF_BROADER_USD_KES
     timeseries = []
-    for year in sorted(set(debt_pct.keys()) | set(gdp_usd.keys())):
-        pct = debt_pct.get(year, {}).get("value")
-        gdp_b = gdp_usd.get(year, {}).get("value")
+    for year in sorted(debt_pct.keys() | gdp_usd.keys()):
+        ratio = debt_pct.get(year)
+        gdp = gdp_usd.get(year)
+        pct = finite_number(ratio.value) if ratio is not None else None
+        gdp_b = finite_number(gdp.value) if gdp is not None else None
+        ratio_projection = projection(ratio, pct, release.actual_year if release else None)
+        gdp_cutoff = workbook.actual_years["NGDPD"] if workbook and gdp and gdp.source == workbook.source else None
+        gdp_projection = projection(gdp, gdp_b, gdp_cutoff)
         value_kes: float | None = None
         gdp_kes: float | None = None
-        if pct is not None and gdp_b is not None:
+        estimate_projection: bool | None = None
+        if pct is not None and gdp_b is not None and ratio.source == gdp.source:
             # NGDPD is in USD billions → KES absolute
             gdp_kes = gdp_b * 1e9 * fx
             value_kes = gdp_kes * (pct / 100.0)
+            if True in (ratio_projection, gdp_projection):
+                estimate_projection = True
+            elif ratio_projection is False and gdp_projection is False:
+                estimate_projection = False
         timeseries.append(
             {
                 "year": year,
                 "debt_to_gdp": pct,
+                "debt_to_gdp_is_projection": ratio_projection,
                 "gdp_kes": gdp_kes,
+                "gdp_is_projection": gdp_projection,
                 "value_kes": value_kes,
-                "is_projection": year > release.actual_year if release else debt_pct.get(year, {}).get("is_projection", False),
+                "is_projection": estimate_projection,
             }
         )
 
-    # "Latest" = most recent ACTUAL (non-projection) year that has both
-    # debt% and GDP. The timeseries includes IMF forecasts out to 2030;
-    # picking the furthest year would show a 5-6 year projection as the
-    # "current" figure, which overstates debt (debt and USD GDP both
-    # grow over time) and confuses readers comparing against CBK's
-    # "as-of-today" total. Fall back to the latest projection only when
-    # no non-projection rows exist (i.e. a very old vintage or brand-new
-    # country with only forecasts available).
-    complete = [t for t in timeseries if t["value_kes"] is not None]
-    actuals = [t for t in complete if not t.get("is_projection")]
-    eligible = actuals if release else actuals or complete
-    latest = eligible[-1] if eligible else None
+    latest = next((row for row in reversed(timeseries) if row["is_projection"] is False), None)
 
     # Conservative acquisition-age fallback. The public route overlays
     # independently qualified check freshness outside this numeric cache.

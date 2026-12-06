@@ -49,3 +49,10 @@ def workbook_cohort_digest(rows) -> str:
         for indicator, year, value, projected in sorted(rows)
     )
     return sha256(content.encode('ascii')).hexdigest()
+
+
+def matches_workbook_cohort(workbook: WorkbookRelease, rows) -> bool:
+    """Qualify the exact stored cohort before relying on any workbook cutoff."""
+    return all(value is not None for _, _, value, _ in rows) and (
+        workbook_cohort_digest(rows) == workbook.cohort_digest
+    )

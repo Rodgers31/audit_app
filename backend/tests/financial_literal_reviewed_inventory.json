@@ -1,6 +1,6 @@
 {
   "backend/main.py": {
-    "ast_sha256": "6ff0fa729aec3e614a96977f352424f67a5ea5f4b36ad8b611b9715144de2de0",
+    "ast_sha256": "fddef84eed271fa160fc5ce6e0a2c9964bb9f02ddd72dcd5fc34d9db3daf9251",
     "sites": [
       {
         "signature": "'_MAX_COUNTY_BUDGET_KES' is published from typed-in numbers [50000000000]. Nothing measured it. Serve a sourced figure or serve nothing.",
@@ -337,7 +337,7 @@
     ]
   },
   "backend/services/weo_releases.py": {
-    "ast_sha256": "5ce3196a7d00fd1f2f66b4e23c35244362575273e7bffec840f16dbe51a25e96",
+    "ast_sha256": "55a46109654452742e0da7393511a77f1e01692aa6078c08aed49c590739463d",
     "sites": [
       {
         "signature": "'NGDP_RPCH' is published from typed-in numbers [2024]. Nothing measured it. Serve a sourced figure or serve nothing.",
