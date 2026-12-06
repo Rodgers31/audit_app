@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { use, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import {activeJob, ingestionFilters, formatIngestionTime as formatDate, parseIngestionJob, type IngestionJob} from '@/lib/admin/ingestion';
+import {activeJob, ingestionFilters, formatIngestionTime as formatDate, KNBS_CHECK_STATUSES, KNBS_REVIEW_REASONS, parseIngestionJob, type IngestionJob} from '@/lib/admin/ingestion';
 import {useOperationsAccess} from '@/lib/admin/ingestionPolling';
 
 export default function IngestionJobDetailPage({
@@ -93,6 +93,19 @@ function IngestionJobDetail({jobId}:{jobId:string}) {
         <dl className={`${styles.facts} mt-6`}><div><dt>Data items processed</dt><dd>{data.items_processed.toLocaleString()}</dd></div><div><dt>Data items created</dt><dd>{data.items_created.toLocaleString()}</dd></div><div><dt>Data items updated</dt><dd>{data.items_updated.toLocaleString()}</dd></div><div><dt>Recorded errors</dt><dd>{data.error_count.toLocaleString()}</dd></div></dl>
         <p className={styles.quiet}>Finished {formatDate(data.finished_at)} · {formatDuration(data.duration_seconds)}</p>
       </section>
+      {data.knbsCheck && <section className={styles.panel} aria-labelledby='knbs-check-heading'>
+        <h2 id='knbs-check-heading'>KNBS Economic Survey check</h2>
+        <dl className={styles.facts}>
+          <div><dt>Last checked</dt><dd>{data.knbsCheck.checkedAt === null
+            ? 'No check recorded for this run' : formatDate(data.knbsCheck.checkedAt)}</dd></div>
+          <div><dt>Check outcome</dt><dd>{KNBS_CHECK_STATUSES[data.knbsCheck.status]}</dd></div>
+          <div><dt>Last accepted edition</dt><dd>{data.knbsCheck.lastAccepted
+            ? `${data.knbsCheck.lastAccepted.reportYear} Economic Survey · extraction #${data.knbsCheck.lastAccepted.extractionId}`
+            : 'No recorded extraction'}</dd></div>
+        </dl>
+        {data.knbsCheck.reviewReason && <p>{KNBS_REVIEW_REASONS[data.knbsCheck.reviewReason]}</p>}
+        <p className={styles.quiet}>Acceptance records a source extraction. Financial publication requires separate verification.</p>
+      </section>}
       <GenerationOutcomes metadata={data.metadata} domain={data.domain} jobId={data.id}/>
       {data.error_count>0&&<div className={styles.notice}><strong>Inspect the recorded failure before retrying</strong><p>Diagnostic details are withheld from this page. Use the dedicated runner logs and the original command receipt to determine whether work committed.</p><Link className={styles.button} href='/admin/etl'>Run & recover</Link></div>}
       <ReceiptRetention metadata={data.metadata}/>

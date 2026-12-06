@@ -15,6 +15,7 @@ import math
 import re
 import sys
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Any, Dict, List, Literal, Optional
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -25,6 +26,7 @@ from sqlalchemy import desc, func
 from sqlalchemy.exc import TimeoutError as DatabaseTimeout
 from sqlalchemy.orm import Session
 
+from services.figure_comparison import LoanFigureEvidence, loan_figure_evidence
 from services.figure_qualification import FigureQualification, qualify_rows
 from services.audit_citations import safe_source_url
 from services.publication_gate import (
@@ -256,6 +258,7 @@ class DataPointVerification(BaseModel):
     fiscal_framework: Optional[Dict[str, Any]] = None
     fiscal_framework_absent_reason: Optional[str] = None
     debt_period: Optional[Dict[str, Any]] = None
+    loan_evidence: LoanFigureEvidence | None = None
     source_document: Optional[str] = None
     source_url: Optional[str] = None
     publisher: Optional[str] = None
@@ -1960,6 +1963,28 @@ async def verify_data_point(
             qualifications = debt_qualifications(db, [record])[record.id]
         else:
             qualifications = qualify_rows(db, table_name, [record])[record.id]
+        if table_name == "loans" and record_id is not None:
+            verification.loan_evidence = loan_figure_evidence(
+                db, record, FigureQualification.model_validate(qualifications["outstanding"])
+            )
+            evidence = verification.loan_evidence
+            if evidence is not None and evidence.selected_observation is not None:
+                published = evidence.observations[evidence.selected_observation]
+                qualifications["outstanding"] = published.qualification.model_dump(mode="json")
+                amount = f"{Decimal(published.amount_kes):,f}"
+                if "." in amount:
+                    amount = amount.rstrip("0").rstrip(".")
+                verification.value = f"KES {amount} ({record.lender})"
+                verification.source_document = published.document
+                verification.source_url = published.qualification.source_url
+                verification.publisher = published.qualification.publisher
+                verification.fetch_date = published.acquired_at
+            elif evidence is not None and evidence.observations:
+                q = qualifications["outstanding"]
+                q.update(status="unavailable", reason=evidence.selection_reason, source_kind="unknown",
+                         value_checked=False, document_bytes_checked=False,
+                         receipt_id=None, digest=None, locator=None)
+                q["identity"]["period"] = "unreported_reporting_date"
         # Keep existing coherent-GDP refusal; new receipts cannot rescue a
         # contradicting publisher/country/measure declaration.
         if (

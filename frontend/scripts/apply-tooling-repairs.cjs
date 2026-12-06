@@ -8,9 +8,9 @@ const patchSet = require('./tooling-repairs.json');
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 const digest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const matcherEntries = {
-  minimatch: { file: 'dist/commonjs/index.js', sha256: '235c5458355f1449cc100f1cea1a43d45f788a4feb524a83497aa146bea88f32' },
+  minimatch: { file: 'dist/commonjs/index.js', sha256: '3a1b002635ceba395e129af8cb390d6d85da6ff3009fdec6d6eddc33faa6257d' },
   rimraf: { file: 'dist/commonjs/index.js', sha256: '527e3ad870373000e45036d4b7dc6b390fa766c0024af0cd2a3b7190de02ca17' },
-  glob: { file: 'dist/commonjs/index.min.js', sha256: 'e0e787fa4b225c70db7aab2886011cae21855ef232908db066ce054c8f8ded16' },
+  glob: { file: 'dist/commonjs/index.min.js', sha256: '581e6fc0a4d84b42167786025e368c711ea4f321dac4a9a8edcce6e77bc97dc1' },
 };
 
 function validateRelativePath(relative) {
@@ -122,33 +122,26 @@ function planRepairs(root, { check = false, production = false } = {}) {
   }
   assert.ok(argparse.length > 0 && argparse.every(([, record]) => record.version === '2.0.1' && record.dev === true),
     'tooling repair: reviewed argparse 2.0.1 required');
-  for (const [name, version] of [['minimatch', '11.0.3'], ['glob', '14.0.3'], ['rimraf', '6.1.3']]) {
+  for (const [name, version] of [['minimatch', '11.0.10'], ['glob', '14.0.7'], ['rimraf', '6.1.3']]) {
     const entries = Object.entries(lock.packages).filter(([entry]) => named(entry, name));
-    assert.ok(entries.length > 0, `tooling repair: missing reviewed ${name}`);
-    for (const [entry, record] of entries) {
-      validateRelativePath(entry);
-      // The Next.js SDK ships its source-map uploader's own matcher versions.
-      // Its isolated copies are never used by the repaired lint and test tools.
-      const sentryVersion = { glob: '14.0.7', minimatch: '11.0.10' }[name];
-      if (sentryVersion && entry === `node_modules/@sentry/bundler-plugins/node_modules/${name}`) {
-        assert.equal(record.version, sentryVersion, `tooling repair: incompatible matcher graph ${entry}`);
-        continue;
-      }
-      assert.ok(entry.startsWith('node_modules/') && record.version === version && record.dev === true,
-        `tooling repair: incompatible matcher graph ${entry}`);
-    }
+    // The Sentry build and developer tools resolve the same glob and minimatch.
+    // Only rimraf is absent from a production installation.
+    const record = lock.packages[`node_modules/${name}`];
+    assert.ok(entries.length === 1 && record?.version === version &&
+      (name === 'rimraf' ? record.dev === true : record.dev === undefined),
+      `tooling repair: incompatible matcher graph ${name}`);
   }
   for (const [name, file, dependency, version] of [
-    ['eslint', 'package.json', 'minimatch', '11.0.3'], ['@eslint/eslintrc', 'package.json', 'minimatch', '11.0.3'],
-    ['@humanwhocodes/config-array', 'package.json', 'minimatch', '11.0.3'], ['eslint-plugin-import', 'package.json', 'minimatch', '11.0.3'],
-    ['eslint-plugin-react', 'package.json', 'minimatch', '11.0.3'], ['eslint-plugin-jsx-a11y', 'package.json', 'minimatch', '11.0.3'],
-    ['flat-cache', 'package.json', 'rimraf', '6.1.3'], ['rimraf', 'package.json', 'glob', '14.0.3'],
+    ['eslint', 'package.json', 'minimatch', '11.0.10'], ['@eslint/eslintrc', 'package.json', 'minimatch', '11.0.10'],
+    ['@humanwhocodes/config-array', 'package.json', 'minimatch', '11.0.10'], ['eslint-plugin-import', 'package.json', 'minimatch', '11.0.10'],
+    ['eslint-plugin-react', 'package.json', 'minimatch', '11.0.10'], ['eslint-plugin-jsx-a11y', 'package.json', 'minimatch', '11.0.10'],
+    ['flat-cache', 'package.json', 'rimraf', '6.1.3'], ['rimraf', 'package.json', 'glob', '14.0.7'],
     // Node searches from the source file's directory, not just its package root.
-    ['eslint', 'lib/cli-engine/file-enumerator.js', 'minimatch', '11.0.3'],
-    ['eslint', 'lib/eslint/eslint-helpers.js', 'minimatch', '11.0.3'],
-    ['@humanwhocodes/config-array', 'api.js', 'minimatch', '11.0.3'],
+    ['eslint', 'lib/cli-engine/file-enumerator.js', 'minimatch', '11.0.10'],
+    ['eslint', 'lib/eslint/eslint-helpers.js', 'minimatch', '11.0.10'],
+    ['@humanwhocodes/config-array', 'api.js', 'minimatch', '11.0.10'],
     ['flat-cache', 'src/del.js', 'rimraf', '6.1.3'],
-    ['rimraf', 'dist/commonjs/index.js', 'glob', '14.0.3'],
+    ['rimraf', 'dist/commonjs/index.js', 'glob', '14.0.7'],
   ]) {
     const entry = `node_modules/${name}`;
     const installed = inspectPath(root, entry, true);
@@ -163,7 +156,7 @@ function planRepairs(root, { check = false, production = false } = {}) {
     const packageEntry = path.dirname(relative);
     const target = regularPath(root, relative), record = lock.packages[packageEntry];
     const metadata = JSON.parse(fs.readFileSync(target));
-    assert.ok(named(packageEntry, dependency) && record && record.version === version && record.dev === true &&
+    assert.ok(packageEntry === `node_modules/${dependency}` && record && record.version === version &&
       metadata.name === dependency && metadata.version === version,
     `tooling repair: unreviewed resolved matcher ${name} -> ${relative}`);
     // A package.json link can expose modern metadata while another entry runs.

@@ -3208,7 +3208,7 @@ def county_database_required(function):
 @app.get("/api/v1/counties")
 @county_database_required
 @cached(key_prefix="counties:all", ttl=3600)  # Cache for 1 hour
-async def get_counties(fiscal_year: Optional[str] = None):
+async def get_counties(fiscal_year: Optional[str] = None, include_gcp: bool = False, include_poverty: bool = False):
     """Get all counties from database with full financial breakdown.
 
     Args:
@@ -3401,6 +3401,15 @@ async def get_counties(fiscal_year: Optional[str] = None):
                 financial_summary,
                 publish_county_budget,
             )
+
+            gcp_contexts = {}
+            if include_gcp:
+                from services.knbs_gcp import county_gcp_contexts
+                gcp_contexts = county_gcp_contexts(db, entities, latest_only=True)
+            poverty_contexts = {}
+            if include_poverty:
+                from services.knbs_poverty import county_poverty_contexts
+                poverty_contexts = county_poverty_contexts(db, entities)
 
             # ── BUILD RESULTS from pre-loaded data ──
             results = []
@@ -3608,6 +3617,8 @@ async def get_counties(fiscal_year: Optional[str] = None):
                         "debt": total_debt,
                         **debt_summary,
                         "gdp": float(gdp_data.gdp_value) if gdp_data else None,
+                        **({"gcp_history": gcp_contexts.get(e.id)} if include_gcp else {}),
+                        **({"knbs_poverty": poverty_contexts.get(e.id)} if include_poverty else {}),
                         "financial_health_score": health_score,
                         "financial_health": _health,
                         "audit_rating": audit_rating,
@@ -4135,6 +4146,11 @@ async def get_county_comprehensive(
             )
 
             from services.figure_qualification import qualify_rows
+
+            from services.knbs_gcp import county_gcp_context
+            from services.knbs_poverty import county_poverty_contexts
+            gcp_history = county_gcp_context(db, entity)
+            knbs_poverty = county_poverty_contexts(db, [entity]).get(entity.id)
 
             # Exact county facts for this profile; metadata or a national
             # observation cannot stand in for the row being displayed.
@@ -4770,6 +4786,8 @@ async def get_county_comprehensive(
                 # they are what gets served.
                 "economic_profile": {
                     "latest_gcp": gcp_profile,
+                    "gcp_history": gcp_history,
+                    "knbs_poverty": knbs_poverty,
                     "latest_poverty": poverty_profile,
                     "economic_base": None,
                     "major_issues": _county_major_issues(audits, _finding_titles),
@@ -7142,6 +7160,19 @@ def _sector_bucket(raw: str) -> str:
         if needle in s:
             return label
     return "Other"
+
+
+@app.get("/api/v1/sectors/county-programmes")
+def get_county_service_programmes(db: Session = Depends(get_db)):
+    """Selected named development programmes with matching reported actuals."""
+    from services.county_service_programmes import public_county_service_programmes
+
+    if db is None:
+        raise HTTPException(status_code=503, detail="County service reports unavailable")
+    try:
+        return public_county_service_programmes(db)
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=503, detail="County service reports unavailable") from exc
 
 
 @app.get("/api/v1/sectors/spending")

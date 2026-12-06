@@ -19,7 +19,7 @@ it('explains current deletion and backup scope before requesting an explicit con
   let completed!: () => void;
   mockDeleteAccount.mockReturnValueOnce(new Promise<void>(resolve => { completed = resolve; }));
   render(<AccountDataActions accountId='synthetic-account' />);
-  const scope = 'Deletes your account, watchlist and alerts now. Your newsletter subscription stays as it is. Backup copies may remain until they expire.';
+  const scope = 'Deletes your account, watchlist and alerts now. Your newsletter subscription stays as it is. Supabase keeps the last seven daily database backups. A backup made before you delete your account may still contain your data.';
   const launch = screen.getByRole('button', { name: 'Delete my account' });
   expect(launch).toHaveAccessibleDescription(scope);
   fireEvent.click(launch);

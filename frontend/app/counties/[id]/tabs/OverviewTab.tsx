@@ -14,6 +14,8 @@ import { ABSENT, fmtKES, fmtLabel, fmtPop, pct } from '../shared';
 import OverviewHighlights, { type OverviewDestination } from './OverviewHighlights';
 import { COUNTY_OVERVIEW_MESSAGES } from '@/lib/i18n/messages/countyDetail';
 import KPI from './KPI';
+import CountyProductHistory from './CountyProductHistory';
+import CountyPoverty from './CountyPoverty';
 import { countyRevenueNotes } from '@/lib/counties/revenueNotes';
 
 /* ═══════════ Officials Card — Who Runs This County ═══════════ */
@@ -143,7 +145,9 @@ function AdditionalCountyDetails({ data }: { data: CountyComprehensive }) {
       {/* Missing funds banner */}
       <UnaccountedFindings cases={missing_funds.cases} />
 
-      {economic_profile.latest_gcp && <div className={styles.section}><h3 className='font-semibold'>{t('evidence.county.gcp_title')} · {economic_profile.latest_gcp.year}{economic_profile.latest_gcp.quarter ? ` · ${economic_profile.latest_gcp.quarter}` : ''}</h3><p>{economic_profile.latest_gcp.gdp_value == null ? t('evidence.page.not_published') : `${economic_profile.latest_gcp.currency} ${economic_profile.latest_gcp.gdp_value.toLocaleString('en-KE')}`}</p><FigureEvidence label='gross county product' labelKey='evidence.label.gross_county_product' qualifications={economic_profile.latest_gcp.qualifications} table='gdp_data' recordId={economic_profile.latest_gcp.record_id} /></div>}
+      {economic_profile.gcp_history && <CountyProductHistory history={economic_profile.gcp_history} />}
+      {economic_profile.knbs_poverty && <CountyPoverty context={economic_profile.knbs_poverty} />}
+      {!economic_profile.gcp_history && economic_profile.latest_gcp && <div className={styles.section}><h3 className='font-semibold'>{t('evidence.county.gcp_title')} · {economic_profile.latest_gcp.year}{economic_profile.latest_gcp.quarter ? ` · ${economic_profile.latest_gcp.quarter}` : ''}</h3><p>{economic_profile.latest_gcp.gdp_value == null ? t('evidence.page.not_published') : `${economic_profile.latest_gcp.currency} ${economic_profile.latest_gcp.gdp_value.toLocaleString('en-KE')}`}</p><FigureEvidence label='gross county product' labelKey='evidence.label.gross_county_product' qualifications={economic_profile.latest_gcp.qualifications} table='gdp_data' recordId={economic_profile.latest_gcp.record_id} /></div>}
       {economic_profile.latest_poverty && <div className={styles.section}><h3 className='font-semibold'>{t('evidence.county.poverty_title')} · {economic_profile.latest_poverty.year}</h3><p>{t('evidence.county.headcount')}: {economic_profile.latest_poverty.poverty_headcount_rate == null ? t('evidence.page.not_published') : `${economic_profile.latest_poverty.poverty_headcount_rate}%`}</p><p>{t('evidence.county.extreme')}: {economic_profile.latest_poverty.extreme_poverty_rate == null ? t('evidence.page.not_published') : `${economic_profile.latest_poverty.extreme_poverty_rate}%`}</p><p>{t('evidence.county.gini')}: {economic_profile.latest_poverty.gini_coefficient ?? t('evidence.page.not_published')}</p><FigureEvidence label='poverty observations' labelKey='evidence.label.poverty_observations' qualifications={economic_profile.latest_poverty.qualifications} table='poverty_indices' recordId={economic_profile.latest_poverty.record_id} /></div>}
       {/* About this county */}
       <div className={styles.section}>
