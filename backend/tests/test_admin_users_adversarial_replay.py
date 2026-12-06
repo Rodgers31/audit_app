@@ -1,7 +1,7 @@
 """Independent users-lane replay using actual provider code and memory HTTP.
 
-Every identity, credential, response and transport is inert. No production
-environment, socket, database, email or deletion is used here.
+Every identity, credential, response and transport is inert. The router uses
+an in-memory session, and all provider calls stay in the mock transport.
 """
 from copy import deepcopy
 from types import SimpleNamespace
@@ -10,6 +10,8 @@ import httpx
 import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
 
 import admin_users_provider as provider
 import database
@@ -51,27 +53,42 @@ def memory(monkeypatch):
     app = FastAPI()
     app.include_router(admin_users.router)
     app.dependency_overrides[supabase_auth.get_current_user] = lambda: supabase_auth.AdminUser(id=ACTOR, email=None, roles=["admin"])
-    app.dependency_overrides[database.get_db] = lambda: object()
+    engine = create_engine("sqlite://")
+
+    def old_schema_session():
+        with Session(engine) as db:
+            yield db
+
+    app.dependency_overrides[database.get_db] = old_schema_session
 
     def audit(_db, **details):
         state.audits.append(details)
         return True
 
     monkeypatch.setattr(admin_users, "record_admin_action", audit)
-    with TestClient(app, raise_server_exceptions=False) as client:
-        state.client = client
-        yield state
+    try:
+        with TestClient(app, raise_server_exceptions=False) as client:
+            state.client = client
+            yield state
+    finally:
+        engine.dispose()
 
 
 @pytest.mark.parametrize("acknowledgment", [
     {"success": False}, {"ok": 0}, {"ok": "false"},
     {"error_code": "invalid_request"}, {"arbitrary": "unrecognized-provider-schema"},
 ])
-@pytest.mark.parametrize("method,suffix", [("DELETE", ""), ("POST", "/send-reset")])
-def test_http_200_semantic_failure_does_not_certify_mutation(memory, acknowledgment, method, suffix):
+@pytest.mark.parametrize("method,suffix,provider_path", [
+    ("DELETE", "", "/auth/v1/admin/users/" + TARGET),
+    ("POST", "/send-reset", "/auth/v1/recover"),
+])
+def test_http_200_semantic_failure_does_not_certify_mutation(memory, acknowledgment, method, suffix, provider_path):
     memory.acknowledgment = acknowledgment
     response = memory.client.request(method, ROOT + "/" + TARGET + suffix, json={} if method == "POST" else None)
     assert response.status_code == 502
+    assert [(request.method, request.url.path) for request in memory.requests] == [
+        ("GET", "/auth/v1/admin/users/" + TARGET), (method, provider_path),
+    ]
     assert memory.audits == []
 
 

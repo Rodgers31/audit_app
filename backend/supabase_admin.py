@@ -31,22 +31,30 @@ import httpx
 _ENV_URL = "SUPABASE_URL"
 _ENV_SERVICE_KEY = "SUPABASE_SERVICE_ROLE_KEY"
 _UUID_TEXT = re.compile(r"(?:[0-9a-f]{32}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})", re.I)
+_REQUIRE_RPC = object()
 
 
 class SupabaseAdminError(RuntimeError):
-    """Safe status-only diagnostic shared by legacy and active providers.
+    """Safe diagnostic shared by legacy and active providers.
 
     The second argument remains accepted for import/caller compatibility, but
     is never rendered or retained. ``body`` is always None; no trusted consumer
     of raw provider diagnostics exists in the repository.
     """
 
-    def __init__(self, status_code: int, body: Any):
+    def __init__(self, status_code: int, body: Any, *, user_not_found=False):
         if type(status_code) is not int or not 100 <= status_code <= 599:
             status_code = 502
         super().__init__(f"Supabase admin API returned {status_code}")
         self.status_code = status_code
         self.body = None
+        self.user_not_found = status_code == 404 and user_not_found is True
+
+    @classmethod
+    def from_response(cls, response):
+        # Supabase Auth sets this exact code when the requested user is absent.
+        # A gateway or route 404 does not establish the state of the account.
+        return cls(response.status_code, None, user_not_found=response.headers.get("x-sb-error-code") == "user_not_found")
 
 
 def _config() -> tuple[str, str]:
@@ -89,7 +97,7 @@ def _request(method: str, path: str, **kwargs) -> dict:
     return _raw_request(method, _admin_url(path), **kwargs)
 
 
-def _raw_request(method: str, url: str, *, headers=None, **kwargs):
+def _raw_request(method: str, url: str, *, headers=None, missing_rpc_result=_REQUIRE_RPC, **kwargs):
     """Make an authenticated request to an arbitrary URL and unwrap.
 
     Returns the parsed JSON body, or ``{}`` for empty/204 responses.
@@ -116,8 +124,15 @@ def _raw_request(method: str, url: str, *, headers=None, **kwargs):
         raise SupabaseAdminError(503, None) from None
     except httpx.InvalidURL:
         raise SupabaseAdminError(500, None) from None
+    if missing_rpc_result is not _REQUIRE_RPC and resp.status_code == 404:
+        try:
+            problem = resp.json()
+        except (ValueError, RecursionError):
+            problem = None
+        if isinstance(problem, dict) and problem.get("code") == "PGRST202":
+            return missing_rpc_result
     if not 200 <= resp.status_code < 300:
-        raise SupabaseAdminError(resp.status_code, None)
+        raise SupabaseAdminError.from_response(resp)
     if resp.status_code == 204 or not resp.content:
         return {}
     try:
@@ -251,6 +266,42 @@ def get_account_records(user_id: str) -> tuple[dict, Optional[dict], List[dict],
         "id,user_id,alert_type,title,body,item_type,item_id,read,created_at",
     )
     return user, profile, watchlist, alerts
+
+
+def signup_consent_enabled() -> bool:
+    # The app can deploy while the Auth migration is still pending.
+    value = _raw_request(
+        "POST", _rest_url("/rpc/auditgava_signup_consent_enabled"),
+        missing_rpc_result=False, json={},
+    )
+    if type(value) is not bool:
+        raise SupabaseAdminError(502, None)
+    return value
+
+
+def issue_signup_intent(email: str, notice: dict) -> str | None:
+    return _raw_request(
+        "POST", _rest_url("/rpc/auditgava_issue_signup_intent"),
+        json={"p_email": email, "p_notice": notice},
+    )
+
+
+def account_terms_receipt(user_id: str) -> dict | None:
+    identity = _profile_identity(user_id, status_code=400)
+    # Code can serve before the auth-project migration. Only the provider's
+    # missing-function result represents a legacy installation.
+    return _raw_request(
+        "POST", _rest_url("/rpc/auditgava_read_terms_receipt"),
+        missing_rpc_result=None, json={"p_account_id": identity},
+    )
+
+
+def accept_account_terms(user_id: str, notice: dict) -> dict | None:
+    identity = _profile_identity(user_id, status_code=400)
+    return _raw_request(
+        "POST", _rest_url("/rpc/auditgava_accept_account_terms"),
+        json={"p_account_id": identity, "p_notice": notice},
+    )
 
 
 def verify_account_session(user_id: str, access_token: str) -> None:
