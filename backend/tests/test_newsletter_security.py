@@ -7,6 +7,8 @@ import pytest
 from models import NewsletterSubscriber
 from services import email_service
 
+send_welcome = email_service.send_welcome_email
+
 
 @pytest.fixture(autouse=True)
 def no_mail(monkeypatch):
@@ -44,6 +46,21 @@ def test_new_subscription_mails_once_and_retries_do_not(client, db_session, no_m
         )
     assert db_session.query(NewsletterSubscriber).count() == 1
     no_mail.assert_called_once_with("new@example.com")
+
+
+def test_legacy_subscription_and_welcome_make_no_delivery_schedule_promise(client, monkeypatch):
+    sent = []
+    monkeypatch.setattr(email_service, "send_welcome_email", send_welcome)
+    monkeypatch.setattr(email_service, "_smtp_configured", lambda: True)
+    monkeypatch.setattr(email_service, "_send_message", sent.append)
+
+    response = client.post("/api/v1/newsletter/subscribe", json={"email": "legacy-copy@example.com"})
+    assert response.status_code == 200
+    assert response.json() == {"status": "subscribed", "message": "You're subscribed."}
+    assert len(sent) == 1
+    parts = [part.get_payload(decode=True).decode("utf-8") for part in sent[0].get_payload()]
+    assert all("weekly" not in part and "monthly" not in part for part in parts)
+    assert all("when we publish a digest" in part for part in parts)
 
 
 def test_anonymous_resubscription_cannot_undo_opt_out(client, db_session, no_mail):

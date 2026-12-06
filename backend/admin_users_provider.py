@@ -21,7 +21,7 @@ def _request(method, path, *, headers=None, **kwargs):
         with httpx.Client(timeout=15.0) as client:
             response = client.request(method, base + path, headers={**_headers(), **(headers or {})}, **kwargs)
         if not 200 <= response.status_code < 300:
-            raise SupabaseAdminError(response.status_code, None)
+            raise SupabaseAdminError.from_response(response)
         if response.status_code == 204 or not response.content:
             return {}
         return response.json()
