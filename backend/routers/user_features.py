@@ -400,19 +400,23 @@ class _NewsletterDispatch:
             token = begin_confirmation(db, email, notice, datetime.now(timezone.utc))
             db.commit()
             if token is not None:
-                background_tasks.add_task(self._deliver_confirmation, email, token)
+                logger.info("Newsletter confirmation request recorded")
+                background_tasks.add_task(self._deliver_confirmation, email, token, notice.language)
                 handed_off = True
         finally:
             if not handed_off:
                 self._slots.release()
 
-    def _deliver_confirmation(self, email: str, token: str) -> None:
+    def _deliver_confirmation(self, email: str, token: str, language: Language) -> None:
         from services.email_service import send_newsletter_confirmation
 
         try:
             # An unconfirmed SMTP outcome can still mean the receiver got the
             # link. Keep its reservation valid and let it expire normally.
-            send_newsletter_confirmation(email, token)
+            if send_newsletter_confirmation(email, token, language):
+                logger.info("Newsletter confirmation accepted by SMTP")
+            else:
+                logger.warning("Newsletter confirmation SMTP acceptance was not confirmed")
         finally:
             self._slots.release()
 
@@ -460,10 +464,17 @@ def confirm_newsletter(
     if not reviewed_newsletter_notices():
         raise HTTPException(503, "Newsletter confirmation is unavailable.", headers=headers)
     _newsletter_key_ready()
-    disposition = confirm_subscription(db, body.token.get_secret_value(), datetime.now(timezone.utc))
+    try:
+        disposition = confirm_subscription(db, body.token.get_secret_value(), datetime.now(timezone.utc))
+        if disposition is not None:
+            db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(503, "Newsletter confirmation is unavailable.", headers=headers) from None
     if disposition is None:
         raise HTTPException(403, "Invalid or expired confirmation link.", headers=headers)
-    db.commit()
+    if disposition == "confirmed":
+        logger.info("Newsletter subscription confirmed")
     response.headers.update(headers)
     return NewsletterConfirmationReceipt(status=disposition)
 
@@ -487,7 +498,9 @@ def subscribe_newsletter(
     db: Session = Depends(get_db),
 ):
     """Create one subscription. Retries never enqueue another welcome email."""
-    from services.email_service import send_welcome_email, unsubscribe_email_ready, verify_unsubscribe_token
+    from services.email_service import (
+        newsletter_link_origin, send_welcome_email, unsubscribe_email_ready, verify_unsubscribe_token,
+    )
 
     email = body.email.lower()
     notices = reviewed_newsletter_notices()
@@ -498,9 +511,16 @@ def subscribe_newsletter(
             or body.notice_sha256 != notice.sha256 or body.token is not None
         ):
             raise HTTPException(409, "Refresh the page and review the current newsletter notice.")
-        if not unsubscribe_email_ready():
-            raise HTTPException(503, "Newsletter confirmation is temporarily unavailable.")
-        _confirmation_dispatch.request_confirmation(db, email, notice, background_tasks)
+        unavailable = HTTPException(
+            503, "Newsletter confirmation is temporarily unavailable.", headers={"Cache-Control": "no-store"},
+        )
+        if not unsubscribe_email_ready() or newsletter_link_origin() is None:
+            raise unavailable
+        try:
+            _confirmation_dispatch.request_confirmation(db, email, notice, background_tasks)
+        except SQLAlchemyError:
+            db.rollback()
+            raise unavailable from None
         return NewsletterResponse(status="pending", message=_CONFIRMATION_REQUEST_MESSAGE)
 
     _newsletter_key_ready()
