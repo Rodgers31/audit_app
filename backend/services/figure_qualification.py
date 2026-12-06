@@ -666,6 +666,62 @@ def _repeated_county_pdf_observation(identity, value, source, candidates, receip
     return result
 
 
+def _repeated_cbk_stock_observation(row, identity, value, active, candidates, docs, receipts, origin):
+    """Reconcile verified receipts for the same CBK cell, including a URL move."""
+    from .loan_register_dates import cbk_register_month_end
+    from seeding.domains.national_debt.domestic_admission import _PARSER
+
+    if active is None:
+        return None
+    first = candidates[0]
+    first_ref = first.get("receipt")
+    if not isinstance(first_ref, dict):
+        return None
+    locator = first.get("locator")
+    repeated_pointer = all(candidate == first for candidate in candidates)
+    verified = {}
+    active_proof = None
+    for candidate in candidates:
+        ref = candidate.get("receipt")
+        receipt_id = ref.get("extraction_id") if isinstance(ref, dict) else None
+        source_id = ref.get("source_document_id") if isinstance(ref, dict) else None
+        if (type(receipt_id) is not int or type(source_id) is not int
+                or candidate != {**first, "receipt": {
+                    **first_ref, "extraction_id": receipt_id, "source_document_id": source_id,
+                }}):
+            return None
+        source = docs.get(source_id)
+        extraction = receipts.get(receipt_id)
+        if (source is None or source.country_id != active.country_id or _enum(source.doc_type) != "loan"
+                or extraction is None or extraction.source_document_id != source_id
+                or extraction.extractor != "pdf-receipt-v1"
+                or cbk_register_month_end(row, identity.period, publisher=source.publisher,
+                                          source_url=source.url, locator=locator) is None
+                or extraction.page_number != locator.get("page")):
+            return None
+        if receipt_id not in verified:
+            stored = extraction.extracted_json
+            receipt = stored.get("response_receipt") if isinstance(stored, dict) else None
+            expected_url = source.url.replace(" ", "%20")
+            if (not isinstance(receipt, dict) or receipt.get("parser_version") != _PARSER
+                    or receipt.get("source_kind") != "pdf" or receipt.get("status") != 200
+                    or receipt.get("request") != {"method": "GET", "url": expected_url}
+                    or receipt.get("request_url") != expected_url
+                    or receipt.get("response_url") != expected_url):
+                return None
+            proof = evaluate_qualification(
+                identity, value, source=source, evidence=candidate, receipt=receipt, origin=origin,
+            )
+            # An identical reference is one observation with its original
+            # qualification level. Distinct acquisitions must each verify.
+            if proof.status != "verified" and not repeated_pointer:
+                return None
+            verified[receipt_id] = proof
+        if source_id == active.id:
+            active_proof = verified[receipt_id]
+    return active_proof
+
+
 def qualify_rows(db, table, rows, *, refresh_identity_map=False):
     """Bounded context loads, independent of row count (at most five queries).
 
@@ -800,26 +856,6 @@ def qualify_rows(db, table, rows, *, refresh_identity_map=False):
                 for e in entries[row.id]
                 if not isinstance(e, dict) or not isinstance(e.get("identity"), dict)
             ]
-            if (table == "loans" and measure == "outstanding" and len(matching) > 1
-                    and not malformed and all(item == matching[0] for item in matching)):
-                from .loan_register_dates import cbk_register_month_end
-
-                # The June repair reuses the original retained cell in the
-                # new register entry. An identical pointer is one observation.
-                repeated = matching[0]
-                previous_ref = repeated.get("receipt")
-                previous_id = previous_ref.get("extraction_id") if isinstance(previous_ref, dict) else None
-                previous = receipts.get(previous_id) if type(previous_id) is int else None
-                stored = previous.extracted_json if previous is not None else None
-                retained = stored.get("response_receipt") if isinstance(stored, dict) else None
-                if (doc is not None and previous_ref is not None
-                        and isinstance(retained, dict) and retained.get("parser_version") == "cbk-debt-bulletin-v1"
-                        and previous_ref.get("source_document_id") == row.source_document_id
-                        and cbk_register_month_end(
-                            row, identity.period, publisher=doc.publisher, source_url=doc.url,
-                            locator=repeated.get("locator"),
-                        ) is not None):
-                    matching = matching[:1]
             evidence = (
                 matching[0]
                 if len(matching) == 1
@@ -908,6 +944,15 @@ def qualify_rows(db, table, rows, *, refresh_identity_map=False):
                 origin=origin,
                 refusal=refusal,
             )
+            if (
+                table == "loans"
+                and measure == "outstanding"
+                and refusal == "multiple_observation_evidence"
+                and not malformed
+            ):
+                q = _repeated_cbk_stock_observation(
+                    row, identity, value, doc, matching, docs, receipts, origin,
+                ) or q
             if (
                 budget
                 and refusal == "multiple_observation_evidence"

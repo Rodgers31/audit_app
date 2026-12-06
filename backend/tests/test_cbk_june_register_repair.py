@@ -18,19 +18,20 @@ from tests.acceptance_owned_pg import owned_schema
 
 
 JUNE_URL = "https://centralbank.go.ke/wp-content/uploads/documents/test-june-2026-bulletin.pdf"
+OTHER_JUNE_URL = "https://www.centralbank.go.ke/uploads/statistical_bulletin/replayed-june-2026-bulletin.pdf"
 
 
-def _parse_bulletin(body, store, monkeypatch, *, month="June"):
+def _parse_bulletin(body, store, monkeypatch, *, month="June", url=JUNE_URL):
     row = f"{month} 1133165.1 6021154.1 0.0 90992.7 3558.3 78331.9 7327202.1"
     year = "2025/2026" if month == "June" else "2026/2027"
     page = cbk_bulletin._located_text(
         f"{cbk_bulletin._TABLE_TITLE_ANCHOR}\nShillings million\n{year}\n{row}\n", 57)
     monkeypatch.setattr(cbk_bulletin, "_extract_domestic_debt_page_text", lambda _: page)
     response = httpx.Response(200, headers={"content-type": "application/pdf"}, content=body,
-                              request=httpx.Request("GET", JUNE_URL))
+                              request=httpx.Request("GET", url))
     case = SimpleNamespace(get=lambda *_args, **_kwargs: response, receipt_store=store)
     loans = cbk_bulletin.fetch_domestic_debt_from_cbk_bulletin(case,
-        SeedingSettings(cbk_statistical_bulletin_url=JUNE_URL))
+        SeedingSettings(cbk_statistical_bulletin_url=url))
     return parser.parse_debt_payload({"loans": loans})
 
 
@@ -218,6 +219,65 @@ def test_public_register_keeps_cbk_report_dates_separate_from_instrument_dates(c
         assert proof["status"] == "conflicting"
         assert proof["reason"] == "multiple_observation_evidence"
     assert _snapshot(engine) == before_read
+
+
+@pytest.mark.parametrize("variant", [
+    "same_url", "other_cbk_path", "changed_locator", "failed_byte_check", "unbound_receipt_url",
+])
+def test_public_register_same_june_pdf_reacquisition(case, client, monkeypatch, variant):
+    from copy import deepcopy
+
+    from database import get_db
+    from main import app, clear_all_caches
+
+    engine, store = case
+    approved = _preflight(engine, store)
+    with Session(engine) as db, db.begin():
+        command.repair(db, store, approved_plan=approved["plan_sha256"])
+        old_source = db.get(SourceDocument, command.JUNE_DOCUMENT).url
+    url = OTHER_JUNE_URL if variant == "other_cbk_path" else old_source
+    records = _parse_bulletin(store.read(command.JUNE_DIGEST), store, monkeypatch, url=url)
+    with Session(engine) as db, db.begin():
+        writer.write_verified_debt_records(db, records, "native", None)
+        row = db.get(Loan, 383)
+        original = row.provenance[0]["source_evidence"][0]["receipt"]
+        replayed = row.provenance[-1]["source_evidence"][0]["receipt"]
+        assert original["extraction_id"] != replayed["extraction_id"]
+        assert original["digest"] == replayed["digest"]
+        if variant == "changed_locator":
+            history = deepcopy(row.provenance)
+            history[0]["source_evidence"][0]["locator"]["page"] = 58
+            row.provenance = history
+        if variant in ("failed_byte_check", "unbound_receipt_url"):
+            extraction = db.get(Extraction, original["extraction_id"])
+            payload = deepcopy(extraction.extracted_json)
+            receipt = payload["response_receipt"]
+            if variant == "failed_byte_check":
+                receipt["byte_check"]["status"] = "missing"
+            else:
+                other_edition = old_source.rsplit("/", 1)[0] + "/different-bulletin.pdf"
+                receipt["request_url"] = receipt["response_url"] = receipt["request"]["url"] = other_edition
+            extraction.extracted_json = payload
+
+    def owned_db():
+        with Session(engine) as db:
+            yield db
+
+    monkeypatch.setitem(app.dependency_overrides, get_db, owned_db)
+    clear_all_caches()
+    for endpoint in ("/api/v1/debt/loans", "/api/v1/debt/top-loans?limit=100"):
+        response = client.get(endpoint)
+        assert response.status_code == 200, response.text
+        loan = next(loan for loan in response.json()["loans"] if loan["id"] == 383)
+        proof = loan["qualifications"]["outstanding"]
+        if variant in ("same_url", "other_cbk_path"):
+            assert loan["reporting_date"] == "2026-06-30"
+            assert proof["status"] == "verified"
+            assert proof["source_url"] == url and proof["locator"]["page"] == 57
+            assert proof["source_document_id"] == replayed["source_document_id"]
+        else:
+            assert loan["reporting_date"] is None and proof["status"] == "conflicting"
+        assert loan["issue_date"] == loan["maturity_date"] == "" and loan["status"] is None
 
 
 def test_stale_preflight_and_missing_retained_bytes_preserve_register(case, tmp_path):
