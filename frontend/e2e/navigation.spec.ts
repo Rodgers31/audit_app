@@ -54,6 +54,40 @@ test.describe('Navigation — desktop header', () => {
   });
 });
 
+test('Audit findings and browser Back work without crypto.randomUUID', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window.crypto, 'randomUUID', { configurable: true, value: undefined });
+  });
+  const trackerErrors: string[] = [];
+  page.on('pageerror', error => {
+    if (error.message.includes('randomUUID')) trackerErrors.push(error.message);
+  });
+  page.on('console', message => {
+    if (message.type() === 'error' && message.text().includes('randomUUID')) {
+      trackerErrors.push(message.text());
+    }
+  });
+  const point = () => page.evaluate(() => window.history.state?.__auditgavaHistory);
+
+  await page.goto('/audits');
+  await expect.poll(async () => ({ point: await point(), trackerErrors })).toMatchObject({
+    point: { document: expect.any(String), position: 0 },
+    trackerErrors: [],
+  });
+  const initial = await point();
+  const auditHeading = page.getByRole('heading', { level: 1, name: /audit findings/i });
+  await expect(auditHeading).toBeVisible();
+
+  await nav.learn(page).click();
+  await expect(page).toHaveURL(/\/learn$/);
+  await expect.poll(point).toMatchObject({ document: initial.document, position: 1 });
+  await page.goBack();
+  await expect(page).toHaveURL(/\/audits$/);
+  await expect(auditHeading).toBeVisible();
+  await expect.poll(point).toEqual(initial);
+  expect(trackerErrors).toEqual([]);
+});
+
 test.describe('Navigation — mobile menu', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
