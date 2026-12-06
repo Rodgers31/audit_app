@@ -125,24 +125,30 @@ def _knbs_check(job, raw, started, finished):
     terminal = job.status.value
     failure = terminal == "failed"
     receipt = raw.get("release_discovery_failure" if failure else "release_discovery")
-    if (not isinstance(receipt, dict) or receipt.get("version") != "knbs-discovery-v1"
+    version = "knbs-discovery-failure-v1" if failure else "knbs-discovery-v1"
+    if (not isinstance(receipt, dict) or receipt.get("version") != version
             or receipt.get("public_qualification") != "not_granted"):
         return None
-    checked_at = receipt.get("checked_at")
-    if not isinstance(checked_at, str) or len(checked_at) > 40:
-        return None
-    try:
-        checked = datetime.fromisoformat(checked_at)
-        if checked.utcoffset() is None or not started <= checked <= finished:
-            return None
-    except ValueError:
-        return None
-
     source_status = receipt.get("status")
+    checked_at = receipt.get("checked_at")
+    checked = None
+    if failure and source_status == "not_checked":
+        if "checked_at" not in receipt or checked_at is not None:
+            return None
+    else:
+        if not isinstance(checked_at, str) or len(checked_at) > 40:
+            return None
+        try:
+            checked = datetime.fromisoformat(checked_at)
+            if checked.utcoffset() is None or not started <= checked <= finished:
+                return None
+        except ValueError:
+            return None
+
     extraction_status = raw.get("extraction_status")
     reason = None
-    if failure and source_status == "check_failed":
-        status = "failed"
+    if failure and source_status in ("not_checked", "check_failed", "ingestion_failed"):
+        status = "failed" if source_status == "check_failed" else source_status
     elif terminal == "completed_with_errors" and source_status == "quarantined_review_candidate":
         status = "quarantined"
         original_reason = receipt.get("reason")
@@ -178,7 +184,7 @@ def _knbs_check(job, raw, started, finished):
             last_accepted = {"report_year": int(report[1]), "extraction_id": extraction_id}
     if status == "accepted" and last_accepted is None:
         return None
-    return {"status": status, "checked_at": checked.astimezone(timezone.utc).isoformat(),
+    return {"status": status, "checked_at": checked.astimezone(timezone.utc).isoformat() if checked is not None else None,
             "last_accepted": last_accepted, "review_reason": reason}
 
 

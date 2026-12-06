@@ -231,9 +231,9 @@ def test_handler_selects_discovery_only_after_native_ownership(monkeypatch):
     monkeypatch.setattr(opendata, 'previous_pages', lambda *a: None)
     monkeypatch.setattr(opendata, 'last_recorded_edition', lambda *a: None)
     original = d.discover
-    def local(settings, previous):
+    def local(settings, previous, **kwargs):
         order.append('discover')
-        return original(settings, previous, transport=transport())
+        return original(settings, previous, transport=transport(), **kwargs)
     monkeypatch.setattr(d, 'discover', local)
     monkeypatch.setattr(source, 'fetch_publication', lambda: pytest.fail('Discovery opt-in ignored'))
     monkeypatch.setattr(opendata.writer, 'persist', lambda *a: {'created': 0, 'unchanged': 1})
@@ -382,7 +382,7 @@ def test_county_contexts_follow_the_verified_workbook_decision(monkeypatch, edit
     workbook = source.URL.replace('/2026/', '/2027/')
     original_discover = d.discover
     fixture_transport = transport(pages(report, workbook, payload))
-    monkeypatch.setattr(d, 'discover', lambda settings, previous: original_discover(settings, previous, transport=fixture_transport))
+    monkeypatch.setattr(d, 'discover', lambda settings, previous, **kwargs: original_discover(settings, previous, transport=fixture_transport, **kwargs))
     monkeypatch.setattr(opendata, 'previous_pages', lambda *args: None)
     monkeypatch.setattr(opendata, 'last_recorded_edition', lambda *args: None)
     monkeypatch.setattr(opendata.writer, 'require_ownership', lambda *args, **kwargs: None)

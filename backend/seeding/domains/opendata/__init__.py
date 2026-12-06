@@ -83,11 +83,15 @@ def run(session, settings, context):
     try:
         if settings.opendata_ingestion_enabled is not True:
             raise source.OpenDataSourceRefused("OpenData ingestion is disabled; explicit reviewed-source opt-in required")
+        if settings.knbs_release_discovery_enabled is True:
+            from .discovery import KnbsDiscoveryProgress, discover
+
+            context.knbs_discovery = KnbsDiscoveryProgress()
         writer.require_ownership(session, context, lock=False)
         discovery_receipt = None
         if settings.knbs_release_discovery_enabled is True:
-            from .discovery import discover
-            discovery_receipt, payload, fetched_at = discover(settings, previous_pages(session, context.job_id))
+            previous = previous_pages(session, context.job_id)
+            discovery_receipt, payload, fetched_at = discover(settings, previous, progress=context.knbs_discovery)
             # Re-prove ownership after transport even when there are no fact writes.
             writer.require_ownership(session, context)
             if payload is None:

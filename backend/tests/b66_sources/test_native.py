@@ -1,5 +1,6 @@
 """Real native CLI and durable exclusion, with only source transport injected."""
 from contextlib import contextmanager
+import json
 import os
 from pathlib import Path
 import signal
@@ -155,6 +156,71 @@ def test_job_detail_keeps_knbs_last_accepted_during_failure_and_recovery(opendat
             WHERE id = :id
         """), {'id': job['id']})
     assert 'knbs_check' not in client.get(path, headers=AUTH).json()['metadata']
+
+
+def test_knbs_job_detail_distinguishes_pre_discovery_and_later_ingestion_failure(opendata_pg, tmp_path):
+    from routers import admin
+
+    client, _, engine, url = opendata_pg
+    client.app.include_router(admin.router)
+    with process(tmp_path, url) as (child, log):
+        assert child.wait(timeout=20) == 0, log.read_text()
+    [accepted] = query(engine, 'SELECT id,metadata FROM ingestion_jobs')
+    original = query(engine, 'SELECT id,extracted_json,created_at FROM extractions')
+    assert len(original) == 1
+
+    with engine.begin() as db:
+        db.execute(text("""
+            UPDATE ingestion_jobs SET metadata=jsonb_set(metadata, '{release_discovery,pages}', '{}'::jsonb)
+            WHERE id=:id
+        """), {'id': accepted['id']})
+        db.execute(text('TRUNCATE batch11_markers'))
+    with process(tmp_path, url) as (child, log):
+        assert child.wait(timeout=20) == 1 and 'KNBS prior pages refused' in log.read_text()
+    assert not query(engine, 'SELECT stage FROM batch11_markers')
+
+    def read_failed():
+        [row] = query(engine, 'SELECT id,status::text FROM ingestion_jobs ORDER BY id DESC LIMIT 1')
+        assert row['status'] == 'FAILED'
+        response = client.get(f"/api/v1/admin/ingestion-jobs/{row['id']}", headers=AUTH)
+        assert response.status_code == 200
+        check = response.json()['metadata']['knbs_check']
+        assert check['last_accepted'] == {'report_year': 2026, 'extraction_id': original[0]['id']}
+        assert query(engine, 'SELECT id,extracted_json,created_at FROM extractions') == original
+        return check, row['id']
+
+    check, _ = read_failed()
+    assert check['status'] == 'not_checked' and check['checked_at'] is None
+
+    with engine.begin() as db:
+        db.execute(text('UPDATE ingestion_jobs SET metadata=CAST(:metadata AS jsonb) WHERE id=:id'),
+                   {'id': accepted['id'], 'metadata': json.dumps(accepted['metadata'])})
+        db.execute(text("UPDATE batch11_control SET mode='observe_post'"))
+        db.execute(text("""
+            CREATE FUNCTION fixture_knbs_fail_commit() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+              IF NEW.domain = 'opendata' AND NEW.status = 'COMPLETED' THEN
+                RAISE EXCEPTION 'Owned persistence after KNBS discovery';
+              END IF;
+              RETURN NEW;
+            END; $$;
+            CREATE TRIGGER fixture_knbs_fail_commit BEFORE UPDATE ON ingestion_jobs
+              FOR EACH ROW EXECUTE FUNCTION fixture_knbs_fail_commit()
+        """))
+    with process(tmp_path, url) as (child, log):
+        assert child.wait(timeout=20) == 1 and 'Owned persistence after KNBS discovery' in log.read_text()
+    check, failed_id = read_failed()
+    markers = {row['stage'] for row in query(engine, 'SELECT stage FROM batch11_markers')}
+    assert markers == {'discovery', check['checked_at']}
+    assert check['status'] == 'ingestion_failed'
+
+    with engine.begin() as db:
+        db.execute(text("""
+            UPDATE ingestion_jobs SET metadata=jsonb_set(metadata, '{release_discovery_failure,version}',
+                '"knbs-discovery-v1"'::jsonb) WHERE id=:id
+        """), {'id': failed_id})
+    response = client.get(f'/api/v1/admin/ingestion-jobs/{failed_id}', headers=AUTH)
+    assert response.status_code == 200 and 'knbs_check' not in response.json()['metadata']
 
 
 def test_direct_handler_without_owner_refuses_before_network(opendata_pg,monkeypatch):

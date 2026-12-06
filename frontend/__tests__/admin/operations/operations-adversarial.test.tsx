@@ -58,14 +58,16 @@ afterEach(() => jest.useRealTimers());
 
 test.each([
   ['completed', false, 'accepted', null, 'Source extraction accepted'],
-  ['failed', false, 'failed', null, 'Check failed'],
+  ['failed', false, 'failed', null, 'Source check failed'],
+  ['failed', false, 'not_checked', null, 'Source check did not start'],
+  ['failed', false, 'ingestion_failed', null, 'Source checked · ingestion failed'],
   ['completed', true, 'preview', null, 'Dry-run preview'],
   ['completed_with_errors', false, 'quarantined', 'same_url_changed_bytes', 'Edition quarantined for review'],
 ])('the authenticated KNBS job detail shows %s and the retained extraction', async (status, dryRun, check, reason, label) => {
   const failed = status === 'failed' || status === 'completed_with_errors';
   const row = { ...job, domain: 'opendata', status, dry_run: dryRun,
     error_count: failed ? 1 : 0, errors: failed ? ['WITHHELD_SECRET'] : [],
-    metadata: { knbs_check: { status: check, checked_at: timestamp, review_reason: reason,
+    metadata: { knbs_check: { status: check, checked_at: check === 'not_checked' ? null : timestamp, review_reason: reason,
       last_accepted: { report_year: 2026, extraction_id: 9, private_url: 'PRIVATE_URL' } } },
   };
   get.mockResolvedValue({ data: row });
@@ -73,6 +75,11 @@ test.each([
   const panel = await screen.findByRole('region', { name: 'KNBS Economic Survey check' });
   expect(within(panel).getByText(label)).toBeInTheDocument();
   expect(within(panel).getByText('Last checked')).toBeInTheDocument();
+  if (check === 'not_checked') {
+    expect(within(panel).getByText('No check recorded for this run')).toBeInTheDocument();
+    expect(parseIngestionJob({ ...row, metadata: { knbs_check: { ...row.metadata.knbs_check,
+      checked_at: timestamp } } }).knbsCheck).toBeUndefined();
+  }
   expect(within(panel).getByText('2026 Economic Survey · extraction #9')).toBeInTheDocument();
   if (reason) expect(within(panel).getByText('The published file changed at the same URL.')).toBeInTheDocument();
   expect(screen.queryByText(/PRIVATE_URL|WITHHELD_SECRET/)).not.toBeInTheDocument();

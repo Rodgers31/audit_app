@@ -5,6 +5,7 @@ read, so a listing 304 cannot conceal a publisher revision.
 """
 from contextlib import contextmanager
 from contextvars import ContextVar
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from hashlib import sha256
 from html.parser import HTMLParser
@@ -31,6 +32,7 @@ MAX_PAGES = 2
 MAX_REPORT_LINKS = 100
 MAX_WORKBOOK_LINKS = 16
 RECEIPT_VERSION = 'knbs-discovery-v1'
+FAILURE_RECEIPT_VERSION = 'knbs-discovery-failure-v1'
 _ACTIVE_DEADLINE = ContextVar('knbs_active_deadline', default=None)
 REPORT_PATH = r'/reports/(20[0-9]{2})-economic-survey/'
 WORKBOOK_PATH = r'/wp-content/uploads/20[0-9]{2}/(?:0[1-9]|1[0-2])/Chapter-5-Public-Finance(?:-[A-Za-z0-9]+)?\.xlsx'
@@ -252,7 +254,25 @@ def _client(transport):
     return httpx.Client(trust_env=False, follow_redirects=False, timeout=10, transport=transport)
 
 
-def discover(settings, previous=None, *, transport=None):
+@dataclass
+class KnbsDiscoveryProgress:
+    """In-memory observation of the bounded discovery, independent of commits."""
+    checked_at: datetime | None = None
+    completed: bool = False
+
+
+@contextmanager
+def _observed_budget(transport, progress):
+    with deadline() as started, _client(transport) as client:
+        budget = FetchBudget(client, started)
+        try:
+            yield budget
+        finally:
+            if progress is not None and progress.checked_at is None and budget.requests:
+                progress.checked_at = datetime.now(timezone.utc)
+
+
+def discover(settings, previous=None, *, transport=None, progress=None):
     """Observe the latest official report and return eligible workbook bytes.
 
     Injected transport is for owned fixtures; it cannot bypass URL, byte,
@@ -261,8 +281,7 @@ def discover(settings, previous=None, *, transport=None):
     if settings.opendata_ingestion_enabled is not True or settings.knbs_release_discovery_enabled is not True:
         raise source.OpenDataSourceRefused('KNBS discovery disabled; both explicit opt-ins required')
     prior = {} if previous is None else prior_pages(previous)
-    with deadline() as started, _client(transport) as client:
-        budget = FetchBudget(client, started)
+    with _observed_budget(transport, progress) as budget:
         # A retained validator applies only to its original URL.
         index = _page(budget, INDEX, 'index', prior.get(INDEX))
         report_url = max(index['links'], key=lambda u: int(re.fullmatch(REPORT_PATH, urlsplit(u).path)[1]))
@@ -307,7 +326,10 @@ def discover(settings, previous=None, *, transport=None):
             'workbook_url': workbook_url, 'artifact_sha256': digest, 'artifact_bytes': len(payload),
             'public_qualification': 'not_granted', 'pages': {INDEX: index, report_url: report},
             'requests': budget.requests, 'response_bytes': budget.bytes,
-            'elapsed_seconds': round(time.monotonic() - started, 6),
+            'elapsed_seconds': round(time.monotonic() - budget.started, 6),
             'budgets': {'requests': MAX_REQUESTS, 'response_bytes': MAX_BYTES,
                         'runtime_seconds': MAX_SECONDS, 'redirects': 0, 'retries_per_request': 1}}
+        if progress is not None:
+            progress.checked_at = checked
+            progress.completed = True
         return receipt, payload if parsed is not None else None, checked

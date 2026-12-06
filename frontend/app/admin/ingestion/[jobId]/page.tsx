@@ -96,7 +96,8 @@ function IngestionJobDetail({jobId}:{jobId:string}) {
       {data.knbsCheck && <section className={styles.panel} aria-labelledby='knbs-check-heading'>
         <h2 id='knbs-check-heading'>KNBS Economic Survey check</h2>
         <dl className={styles.facts}>
-          <div><dt>Last checked</dt><dd>{formatDate(data.knbsCheck.checkedAt)}</dd></div>
+          <div><dt>Last checked</dt><dd>{data.knbsCheck.checkedAt === null
+            ? 'No check recorded for this run' : formatDate(data.knbsCheck.checkedAt)}</dd></div>
           <div><dt>Check outcome</dt><dd>{KNBS_CHECK_STATUSES[data.knbsCheck.status]}</dd></div>
           <div><dt>Last accepted edition</dt><dd>{data.knbsCheck.lastAccepted
             ? `${data.knbsCheck.lastAccepted.reportYear} Economic Survey · extraction #${data.knbsCheck.lastAccepted.extractionId}`

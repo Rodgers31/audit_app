@@ -21,11 +21,13 @@ export const KNBS_CHECK_STATUSES = {
   accepted: 'Source extraction accepted',
   preview: 'Dry-run preview',
   quarantined: 'Edition quarantined for review',
-  failed: 'Check failed',
+  not_checked: 'Source check did not start',
+  failed: 'Source check failed',
+  ingestion_failed: 'Source checked · ingestion failed',
 };
 export type KnbsCheck = {
   status: keyof typeof KNBS_CHECK_STATUSES;
-  checkedAt: string;
+  checkedAt: string | null;
   lastAccepted: { reportYear: number; extractionId: number } | null;
   reviewReason: keyof typeof KNBS_REVIEW_REASONS | null;
 };
@@ -34,8 +36,8 @@ function parseKnbsCheck(raw: unknown): KnbsCheck | null {
     const data = record(raw);
     const status = text(data.status) as KnbsCheck['status'];
     if (!Object.hasOwn(KNBS_CHECK_STATUSES, status)) return null;
-    const checkedAt = date(data.checked_at);
-    if (!/(?:Z|[+-]\d{2}:\d{2})$/.test(checkedAt)) return null;
+    const checkedAt = data.checked_at === null ? null : date(data.checked_at);
+    if (status === 'not_checked' ? checkedAt !== null : checkedAt === null || !/(?:Z|[+-]\d{2}:\d{2})$/.test(checkedAt)) return null;
     const edition = data.last_accepted === null ? null : record(data.last_accepted);
     const lastAccepted = edition === null ? null : {
       reportYear: integer(edition.report_year, 2026, 2099),
@@ -187,7 +189,7 @@ export function parseIngestionJob(raw: unknown): IngestionJob {
   const dryRun = boolean(v.dry_run);
   const parsedCheck = domain === 'opendata' ? parseKnbsCheck(meta.knbs_check) : null;
   const knbsCheck = parsedCheck && (
-    parsedCheck.status === 'failed' && status === 'failed' ||
+    (parsedCheck.status === 'failed' || parsedCheck.status === 'not_checked' || parsedCheck.status === 'ingestion_failed') && status === 'failed' ||
     parsedCheck.status === 'quarantined' && status === 'completed_with_errors' ||
     parsedCheck.status === 'preview' && status === 'completed' && dryRun ||
     parsedCheck.status === 'accepted' && status === 'completed' && !dryRun

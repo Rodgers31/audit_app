@@ -63,7 +63,12 @@ if os.environ.get('B66_SOURCE_CHILD') == 'true':
             else: raise RuntimeError('Unexpected fixture source URL')
             return httpx.Response(200, headers={'content-type':kind,'etag':'"owned-v1"'}, stream=httpx.ByteStream(body))
         def discover(settings,previous=None,**kwargs):
-            return original_discover(settings,previous,transport=httpx.MockTransport(respond))
+            discovered = original_discover(settings,previous,transport=httpx.MockTransport(respond),**kwargs)
+            if mode() == 'observe_post':
+                with SessionLocal.begin() as db:
+                    db.execute(text("INSERT INTO batch11_markers(stage) VALUES (:checked_at)"),
+                        {'checked_at': discovered[0]['checked_at']})
+            return discovered
         d.discover = discover
         @event.listens_for(Session, 'before_flush')
         def write(session, ctx, instances):
