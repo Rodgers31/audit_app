@@ -18,12 +18,14 @@ from services.nandi_pending_bills_history import (
 )
 from services.county_identity import resolve_official_county_entity
 from services.receipt_store import LocalReceiptStore, configured_receipt_store
-from services.response_receipts import persist_receipt, receipt_is_sealed
+from services.response_receipts import persist_receipt, promote_sealed_receipt, receipt_is_sealed
 
 
-def register(session, receipt, *, apply=False):
+def register(session, receipt, *, apply=False, custody=None):
     if not receipt_is_sealed(receipt) or (observation := read_receipt(receipt)) is None:
         raise NandiHistoryRefused("A sealed acquisition from the reviewed Nandi edition is required")
+    if apply and custody is None:
+        raise NandiHistoryRefused("Apply requires an explicit receipt custody target")
     with session.begin_nested():
         if apply:
             if session.scalar(text("SHOW transaction_isolation")) != "read committed":
@@ -38,6 +40,12 @@ def register(session, receipt, *, apply=False):
             return {"disposition": "unchanged", "source_document_id": existing[1], "extraction_id": existing[2]}
         if not apply:
             return {"disposition": "would_insert", "source_document_id": None, "extraction_id": None}
+        try:
+            receipt = promote_sealed_receipt(receipt, custody())
+        except (OSError, ValueError) as exc:
+            raise NandiHistoryRefused("Nandi custody promotion did not retain the verified original") from exc
+        if read_receipt(receipt) != observation:
+            raise NandiHistoryRefused("Promoted Nandi evidence differs from the reviewed observation")
         acquired = datetime.fromisoformat(receipt["acquired_at"])
         document = SourceDocument(
             country_id=county.country_id, url=URL, title=TITLE, publisher=PUBLISHER,
@@ -56,25 +64,34 @@ def register(session, receipt, *, apply=False):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    store = parser.add_mutually_exclusive_group(required=True)
+    store = parser.add_mutually_exclusive_group()
     store.add_argument("--receipt-dir", type=Path)
     store.add_argument("--configured-receipt-store", action="store_true")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--preflight", action="store_true", help="Read the target database without applying changes")
     mode.add_argument("--apply", action="store_true", help="Register the exact receipt on the configured target")
     args = parser.parse_args(argv)
+    if args.apply and not (args.receipt_dir or args.configured_receipt_store):
+        parser.error("--apply requires --receipt-dir or --configured-receipt-store")
     settings = get_settings()
-    custody = configured_receipt_store(settings) if args.configured_receipt_store else LocalReceiptStore(args.receipt_dir)
-    with TemporaryDirectory() as directory, SeedingHttpClient(settings, receipt_store=custody) as client:
-        receipt = acquire(client, Path(directory))
-    result = {"observation": read_receipt(receipt), "registration": None}
-    if args.preflight or args.apply:
-        from database import SessionLocal
 
-        with SessionLocal.begin() as session:
-            if args.preflight:
-                session.execute(text("SET TRANSACTION READ ONLY"))
-            result["registration"] = register(session, receipt, apply=args.apply)
+    def destination():
+        if args.configured_receipt_store:
+            return configured_receipt_store(settings)
+        return LocalReceiptStore(args.receipt_dir)
+
+    with TemporaryDirectory() as directory:
+        scratch = Path(directory)
+        with SeedingHttpClient(settings, receipt_store=LocalReceiptStore(scratch / "receipts")) as client:
+            receipt = acquire(client, scratch)
+        result = {"observation": read_receipt(receipt), "registration": None}
+        if args.preflight or args.apply:
+            from database import SessionLocal
+
+            with SessionLocal.begin() as session:
+                if args.preflight:
+                    session.execute(text("SET TRANSACTION READ ONLY"))
+                result["registration"] = register(session, receipt, apply=args.apply, custody=destination)
     print(json.dumps(result, indent=2))
 
 

@@ -13,6 +13,7 @@ import styles from '../../CountyExperience.module.css';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { useCountyPendingBills } from '@/lib/react-query/useDebt';
 import { formatAsAt, pendingBillsNoteLines } from '@/lib/counties/pendingBillsNotes';
+import { normalizeCountyName } from '@/lib/counties/regions';
 import type { CountyTreasuryPendingBillsHistory } from '@/lib/api/debt';
 import { pdfShareSource } from '@/lib/sharing/shareQualifiedFigure';
 import {
@@ -78,7 +79,8 @@ export default function BudgetTab({ data }: { data: CountyComprehensive }) {
   const validDate = !requestedDate || /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) && !Number.isNaN(Date.parse(requestedDate)) && new Date(requestedDate).toISOString().slice(0, 10) === requestedDate;
   const { data: countyPendingBills, isPending, error, refetch } = useCountyPendingBills(data.id.toString(), { enabled: validDate }, requestedDate);
   const treasuryHistory = countyPendingBills?.county_treasury_observation;
-  const matchingHistory = validDate && requestedDate && treasuryHistory?.as_at === requestedDate ? treasuryHistory : undefined;
+  const matchingHistory = validDate && requestedDate && treasuryHistory?.as_at === requestedDate
+    && normalizeCountyName(data.name) === 'nandi' ? treasuryHistory : undefined;
   const pendingRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (window.location.hash === '#pending-bills') {

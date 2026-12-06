@@ -37,13 +37,13 @@ const countyTreasury = {
   assembly_pending: 0, assembly_basis: 'explicit_nil_in_narrative', component_difference_kes: 1,
   aging_buckets: null, aging_absent_reason: 'published_aging_repeats_opening_stock',
   source: {
-    publisher: 'Nandi County Treasury',
+    publisher: 'Nandi County Treasury', title: 'Quarter Two Nandi County Budget Implementation Review Report, FY 2025/26',
     url: 'https://nandi.go.ke/wp-content/uploads/Q2%20COUNTY%20BUDGET%20IMPLEMENTATION%20REVIEW%20REPORT%20FY%202025-2026.pdf',
     page: 7, table: 'Table 1.2', sha256: '4a392367aab6fe629fba716c733ac2dde0942efc98d05145c98e6cb1a3d8e3b0',
   },
 };
 const nandiHistory = {
-  county_id: 'nandi', total_pending: null, selection: { as_at: '2025-12-31' },
+  county: 'Nandi County', county_id: 'nandi', total_pending: null, selection: { as_at: '2025-12-31' },
   county_treasury_observation: countyTreasury,
 };
 
@@ -51,12 +51,21 @@ test('county treasury history preserves explicit Assembly zero and separate comp
   get.mockResolvedValue({data: nandiHistory});
   expect(await getCountyPendingBills('nandi', undefined, '2025-12-31')).toEqual(nandiHistory);
   await expect(getCountyPendingBills('nandi')).rejects.toThrow(/does not match/);
+  get.mockResolvedValue({data: {...nandiHistory, selection: {as_at: '2026-06-30'}, county_treasury_observation: {...countyTreasury, as_at: '2026-06-30'}}});
+  await expect(getCountyPendingBills('nandi', undefined, '2026-06-30')).rejects.toThrow(/does not match/);
 });
 
 test.each([
   {as_at: '2026-06-30'}, {assembly_pending: null}, {aging_buckets: {'180d+': 10}},
-  {source: {...countyTreasury.source, url: 'https://elsewhere.example/report.pdf'}},
+  {source: {...countyTreasury.source, url: 'https://nandi.go.ke/other-report.pdf'}},
+  {source: {...countyTreasury.source, page: 8}}, {source: {...countyTreasury.source, table: 'Table 1.3'}},
+  {source: {...countyTreasury.source, title: 'Another quarterly report'}},
 ])('misbound county treasury observation is refused: %j', async candidate => {
   get.mockResolvedValue({data: {...nandiHistory, county_treasury_observation: {...countyTreasury, ...candidate}}});
   await expect(getCountyPendingBills('nandi', undefined, '2025-12-31')).rejects.toThrow(/does not match/);
+});
+
+test('a Nandi receipt cannot be returned for a resolved Kiambu result', async () => {
+  get.mockResolvedValue({data: {...nandiHistory, county_id: 'kiambu', county: 'Kiambu County'}});
+  await expect(getCountyPendingBills('kiambu', undefined, '2025-12-31')).rejects.toThrow(/does not match/);
 });

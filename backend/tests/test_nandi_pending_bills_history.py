@@ -98,6 +98,7 @@ def test_genuine_nandi_history_keeps_current_and_historical_cob_stock(
     accepted = snapshot()
     body = original_pdf.read_bytes()
     receipt, _ = _receipt(tmp_path, body)
+    destination = _RecordingStore(tmp_path / "registered")
     historical_url = "/api/v1/pending-bills/counties/nandi?as_at=2025-12-31"
     county_url = "/api/v1/pending-bills/counties/nandi"
     summary_url = "/api/v1/pending-bills/summary"
@@ -121,11 +122,13 @@ def test_genuine_nandi_history_keeps_current_and_historical_cob_stock(
 
         with Session(pg_engine) as session, session.begin():
             with pytest.raises(NandiHistoryRefused, match="sealed acquisition"):
-                register(session, dict(receipt), apply=True)
+                register(session, dict(receipt), apply=True, custody=lambda: destination)
             assert register(session, receipt)["disposition"] == "would_insert"
             assert session.query(SourceDocument).filter_by(url=URL).count() == 0
-            added = register(session, receipt, apply=True)
+            assert destination.puts == []
+            added = register(session, receipt, apply=True, custody=lambda: destination)
             assert added["disposition"] == "inserted"
+            assert destination.puts == [DIGEST] and destination.read(DIGEST) == body
         main.clear_all_caches()
         historical = api.get(historical_url).json()
         observed = historical.pop("county_treasury_observation")
@@ -146,36 +149,120 @@ def test_genuine_nandi_history_keeps_current_and_historical_cob_stock(
 
         again, _ = _receipt(tmp_path, body)
         with Session(pg_engine) as session, session.begin():
-            assert register(session, again, apply=True) == {**added, "disposition": "unchanged"}
+            assert register(session, again, apply=True, custody=lambda: destination) == {**added, "disposition": "unchanged"}
             original = session.get(Extraction, added["extraction_id"])
             session.add(Extraction(source_document_id=original.source_document_id, extractor=original.extractor,
                                    page_number=original.page_number, extracted_json=original.extracted_json))
         assert snapshot() == accepted
+        assert destination.puts == [DIGEST]
         with Session(pg_engine) as session, session.begin():
             with pytest.raises(NandiHistoryRefused, match="Ambiguous"):
-                register(session, again, apply=True)
+                register(session, again, apply=True, custody=lambda: destination)
             assert session.query(Loan).count() == len(accepted)
         main.clear_all_caches()
         assert api.get(historical_url).json() == historical_base
 
 
+@pytest.mark.parametrize("lost", ["scratch_before_promotion", "destination_before_persistence"])
 def test_late_custody_failure_leaves_no_nandi_registration(
-    pg_engine, original_pdf, tmp_path, monkeypatch,
+    pg_engine, original_pdf, tmp_path, monkeypatch, lost,
 ):
     from test_pending_bills_aging_persistence import populate_counties
     from models import Country
 
     receipt, store = _receipt(tmp_path, original_pdf.read_bytes())
+    destination = _RecordingStore(tmp_path / "registered")
     with Session(pg_engine) as session, session.begin():
         populate_counties(session, session.query(Country).one().id)
 
     def missing(digest):
         raise FileNotFoundError(digest)
 
-    monkeypatch.setattr(store, "read", missing)
+    if lost == "scratch_before_promotion":
+        monkeypatch.setattr(store, "read", missing)
+    else:
+        retained = destination.read
+        reads = []
+        def read_once(digest):
+            reads.append(digest)
+            return retained(digest) if len(reads) == 1 else missing(digest)
+
+        monkeypatch.setattr(destination, "read", read_once)
     with Session(pg_engine) as session, session.begin():
-        with pytest.raises(NandiHistoryRefused, match="Stored Nandi evidence"):
-            register(session, receipt, apply=True)
+        with pytest.raises(NandiHistoryRefused, match="custody promotion|Stored Nandi evidence"):
+            register(session, receipt, apply=True, custody=lambda: destination)
+        assert destination.puts == ([] if lost == "scratch_before_promotion" else [DIGEST])
         assert session.query(SourceDocument).count() == 0
         assert session.query(Extraction).count() == 0
         assert session.query(Loan).count() == 0
+
+
+@pytest.mark.parametrize(("mode", "changed"), [([], False), (["--preflight"], False), (["--apply"], True)])
+def test_operator_preflight_and_invalid_apply_do_not_put_to_destination(
+    original_pdf, tmp_path, monkeypatch, mode, changed,
+):
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+
+    import database
+    from scripts import register_nandi_pending_bills_history as operator
+
+    body = original_pdf.read_bytes()
+    if changed:
+        body = body[:-1] + bytes((body[-1] ^ 1,))
+    destination = _RecordingStore(tmp_path / "destination")
+    connections = []
+    destination_requests = []
+
+    def configured(settings):
+        destination_requests.append(settings)
+        return destination
+
+    monkeypatch.setattr(operator, "configured_receipt_store", configured)
+
+    def publisher(request):
+        assert str(request.url) == URL
+        return httpx.Response(200, content=body, headers={"content-type": "application/pdf"})
+
+    def client(settings, *, receipt_store):
+        return SeedingHttpClient(settings, receipt_store=receipt_store,
+                                 client=httpx.Client(transport=httpx.MockTransport(publisher)))
+
+    @contextmanager
+    def begin():
+        connections.append("connected")
+        yield SimpleNamespace(execute=lambda sql: connections.append(str(sql)))
+
+    monkeypatch.setattr(operator, "SeedingHttpClient", client)
+    monkeypatch.setattr(database, "SessionLocal", SimpleNamespace(begin=begin))
+    monkeypatch.setattr(operator, "register", lambda *args, **kwargs: {"disposition": "would_insert"})
+    if changed:
+        with pytest.raises(NandiHistoryRefused):
+            operator.main(["--configured-receipt-store", *mode])
+    else:
+        operator.main(["--configured-receipt-store", *mode])
+    assert destination.puts == destination_requests == []
+    assert connections == (["connected", "SET TRANSACTION READ ONLY"] if mode == ["--preflight"] else [])
+
+
+class _RecordingStore(LocalReceiptStore):
+    def __init__(self, directory):
+        super().__init__(directory)
+        self.puts = []
+
+    def put(self, body):
+        key = super().put(body)
+        self.puts.append(key)
+        return key
+
+
+def test_apply_without_custody_refuses_before_settings(monkeypatch):
+    from scripts import register_nandi_pending_bills_history as operator
+
+    def fail_settings():
+        pytest.fail("invalid apply cannot resolve settings or acquire a source")
+
+    monkeypatch.setattr(operator, "get_settings", fail_settings)
+    with pytest.raises(SystemExit) as failure:
+        operator.main(["--apply"])
+    assert failure.value.code == 2
