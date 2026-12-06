@@ -23,6 +23,9 @@ updates:
       frontend-security:
         applies-to: security-updates
         patterns: ["*"]
+  # Changes to hash-enrolled backend manifests need both reviewed Linux wheel
+  # profiles and installed-payload verification. Split other routine updates
+  # into a separate PR when that qualification is still pending.
   - package-ecosystem: pip
     directories:
       - /backend
