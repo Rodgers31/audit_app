@@ -6,6 +6,7 @@ from models import Country, DocumentStatus, DocumentType, Extraction, FiscalSumm
 from services.fiscal_qualification import VERSION, fiscal_year_key, measure_evidence, qualify_measure
 from services.response_receipts import persist_evidence, receipt_is_sealed
 
+from . import treasury_plan_editions as plans
 from .history_measures import BUDGETS, TREASURY_EDITION, EDITIONS, GROSS_BASIS, PARSER, SERVICE_BASIS
 
 
@@ -91,6 +92,27 @@ def _register_receipt(session, doc, edition, receipt):
     return extraction
 
 
+def _has_registered_debt_service_plan(row, amount, proof):
+    """Identify the original plan in the overlapping FY 2025/26 receipt."""
+    document = plans.SUPPLEMENT
+    source = proof["source"]
+    if proof["vintage"] != "Approved" or not plans.matches_document(source, document):
+        return False
+    entries = row.meta.get(plans.PLAN_METADATA)
+    if not isinstance(entries, dict) or entries.get(document.digest) != {
+        key: proof.get(key) for key in ("source_document_id", "extraction_id")
+    }:
+        return False
+    return any(
+        plan["stage"] == "original_approved"
+        and plans.matches_document(plan["source"], document)
+        and plan["planned_debt_service_kes"] == amount
+        and plan["precision_kes"] == proof["precision_kes"]
+        and source["page"] == f"CFS interest & redemption, PDF p.{plan['locator']['cfs']}"
+        for plan in plans.valid_stored_editions(row)
+    )
+
+
 def _register_observation(row, edition, observation, document_id, extraction_id):
     identity = observation["identity"]
     period, field = identity["period"], identity["measure"]
@@ -101,7 +123,9 @@ def _register_observation(row, edition, observation, document_id, extraction_id)
         # The existing FY 2022/23 publication is a different (preliminary)
         # edition. Store the restated actual in this extraction only.
         outcome = "alternate_edition"
-    elif proof:
+    elif proof and not (
+        field == "debt_service_cost" and _has_registered_debt_service_plan(row, current, proof)
+    ):
         outcome = ("already_qualified" if current == candidate and proof["vintage"] == vintage
                    and proof["source"]["sha256"] == edition.sha256 else "retained_other_qualified_edition")
     else:
@@ -123,6 +147,8 @@ def _register_observation(row, edition, observation, document_id, extraction_id)
         if field == "appropriated_budget":
             meta["budget_basis"] = GROSS_BASIS
             meta["budget_basis_source"] = source
+        elif field == "debt_service_cost":
+            meta["debt_service_source"] = source
         setattr(row, field, candidate)
         row.meta = meta
         if qualify_measure(row, field)[2] is not None:

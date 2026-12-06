@@ -6,6 +6,7 @@ from seeding.domains.fiscal_summary.history_measures import (
     BUDGETS, TREASURY_EDITION, _observation, read_original_budget, read_paid_debt_service,
 )
 from seeding.domains.fiscal_summary.history_measure_writer import _register_observation, register_history
+from seeding.domains.fiscal_summary import treasury_plan_editions as plans
 from models import FiscalSummary
 from services.fiscal_qualification import VERSION, measure_evidence, qualify_measure
 
@@ -100,6 +101,46 @@ def test_different_qualified_edition_is_preserved():
     result = _register_observation(row, TREASURY_EDITION, _observation(value, TREASURY_EDITION), 10, 20)
     assert result["outcome"] == "retained_other_qualified_edition"
     assert qualify_measure(row, value.field) == (44_000_000, proof, None)
+
+
+@pytest.mark.parametrize(("vintage", "extraction_id", "has_edition", "replaced"), [
+    ("Approved", 20, True, True),
+    ("Approved", 21, True, False),
+    ("Approved", 20, False, False),
+    ("Actual", 20, True, False),
+    ("Preliminary", 20, True, False),
+])
+def test_only_the_linked_approved_plan_yields_to_the_paid_receipt(
+    monkeypatch, vintage, extraction_id, has_edition, replaced,
+):
+    value = read_paid_debt_service(DEBT_COVER, DEBT_PAGE, DEBT_NOTES)[-1]
+    plan = plans.SUPPLEMENT
+    source = {"url": plan.url, "sha256": plan.digest, "page": "CFS interest & redemption, PDF p.902"}
+    planned_amount = 1_901_389_947_018
+    proof = measure_evidence(planned_amount, value.period, value.basis, vintage, 1, source)
+    proof.update(source_document_id=10, extraction_id=extraction_id)
+    row = FiscalSummary(fiscal_year=value.period, unit="KES", debt_service_cost=planned_amount, meta={
+        plans.PLAN_METADATA: {plan.digest: {"source_document_id": 10, "extraction_id": 20}},
+        "fiscal_measure_contract": {"version": VERSION, "measures": {value.field: proof}},
+        "debt_service_source": source,
+    })
+    registered = [{"stage": "original_approved", "planned_debt_service_kes": planned_amount,
+                   "precision_kes": 1, "locator": {"cfs": 902}, "source": source}]
+    monkeypatch.setattr(plans, "valid_stored_editions", lambda row: registered if has_edition else [])
+
+    observation = _observation(value, TREASURY_EDITION)
+    result = _register_observation(row, TREASURY_EDITION, observation, 30, 40)
+    amount, selected, reason = qualify_measure(row, value.field)
+    assert reason is None
+    if replaced:
+        assert result["outcome"] == "qualified"
+        assert (amount, selected["vintage"], selected["extraction_id"]) == (0, "Actual", 40)
+        assert row.meta["debt_service_source"] == selected["source"]
+        assert _register_observation(row, TREASURY_EDITION, observation, 30, 40)["outcome"] == "already_qualified"
+    else:
+        assert result["outcome"] == "retained_other_qualified_edition"
+        assert (amount, selected) == (planned_amount, proof)
+    assert row.meta[plans.PLAN_METADATA] == {plan.digest: {"source_document_id": 10, "extraction_id": 20}}
 
 
 def test_forged_or_incomplete_inventory_never_opens_db_transaction():
