@@ -325,7 +325,7 @@ function titleCase(s) {
 
 /* ───────────────────────── Editorial merge ───────────────────────── */
 
-const EDITORIAL_FIELDS = ['label', 'summary', 'summarySourcePage', 'explanation', 'tags'];
+const EDITORIAL_FIELDS = ['label', 'summary', 'summarySourcePage', 'summaryKenyaLawSourcePage', 'explanation', 'tags'];
 
 function mergeWithExisting(parsedChapter) {
   const target = join(DATA_DIR, `chapter-${parsedChapter.number}.json`);
