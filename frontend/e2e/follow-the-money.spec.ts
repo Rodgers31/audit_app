@@ -36,7 +36,7 @@ test.describe('County detail — Money flow', () => {
     await expect(panel.getByRole('button', { name: /^Allocated KES/ })).toBeVisible();
     await expect(panel.getByRole('button', { name: /^Spent KES/ })).toBeVisible();
     await expect(panel.getByText(/Unspent KES/)).toBeVisible();
-    await expect(panel.getByText(/Not yet paid out at report time/i)).toBeVisible();
+    await expect(panel.getByText('Unspent is the allocation minus reported expenditure.', { exact: true })).toBeVisible();
     await expect(panel.getByText(/Funds Released|Efficiency/)).toHaveCount(0);
   });
 

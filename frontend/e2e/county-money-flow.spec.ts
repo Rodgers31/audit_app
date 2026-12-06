@@ -3,6 +3,25 @@ import fixture from './fixtures/county_money_flow.json';
 
 test.use({ hasTouch: true, viewport: { width: 360, height: 820 }, reducedMotion: 'reduce' });
 
+const unspentCopy = [
+  ['en', 'Money', 'Read chart data', 'Unspent', 'Unspent is the allocation minus reported expenditure.'],
+  ['sw', 'Fedha', 'Soma takwimu za chati', 'Haijatumika', 'Kiasi ambacho hakijatumika ni mgao ukiondoa matumizi yaliyoripotiwa.'],
+  ['plain', 'Money', 'Read chart data', 'Unspent', 'To get the unspent amount, subtract reported spending from the amount allocated.'],
+] as const;
+
+for (const [lang, tab, chartData, unspent, note] of unspentCopy) {
+  test(`explains unspent as reported expenditure subtracted from allocation in ${lang}`, async ({ page }) => {
+    await page.addInitScript(language => localStorage.setItem('auditgava-lang', language), lang);
+    await page.route('**/api/v1/counties/001/money-flow?*', route => route.fulfill({ json: fixture }));
+    await page.goto('/counties/001?tab=money&fy=FY2024%2F25');
+
+    const panel = page.getByRole('tabpanel', { name: tab, exact: true });
+    await expect(panel.getByText(note, { exact: true })).toBeVisible();
+    await panel.getByText(chartData, { exact: true }).click();
+    await expect(panel.getByRole('row', { name: `${unspent} KES 2,410,000,000`, exact: true })).toBeVisible();
+  });
+}
+
 test('reads allocation/spent/unspent by touch and keyboard, exposes exact values and preserves the Audit destination', async ({ page }) => {
   await page.route('**/api/v1/counties/001/money-flow?*', route => route.fulfill({ json: fixture }));
   await page.goto('/counties/001?tab=money&fy=FY2024%2F25&from=money&keep=one&keep=two#record');
