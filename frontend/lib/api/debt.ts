@@ -63,9 +63,12 @@ export const getDebtHeadline = async (signal?: AbortSignal): Promise<DebtHeadlin
 export interface BroaderDebtYearPoint {
   year: number;
   debt_to_gdp: number | null;
+  debt_to_gdp_is_projection: boolean | null;
   gdp_kes: number | null;
+  gdp_is_projection: boolean | null;
   value_kes: number | null;
-  is_projection: boolean;
+  /** Whether the KES estimate uses a projection. Null indicates absent or unverified inputs. */
+  is_projection: boolean | null;
 }
 
 export interface BroaderDebtResponse {
@@ -77,6 +80,7 @@ export interface BroaderDebtResponse {
     code: string;
     dataset_url: string;
   };
+  /** Newest KES estimate based on two verified actual observations. */
   latest?: BroaderDebtYearPoint | null;
   timeseries?: BroaderDebtYearPoint[];
   fx_rate_used?: number;
@@ -186,7 +190,7 @@ export interface NationalLoan {
   interest_rate_pct: number | null;
   interest_rate_basis: 'coupon_weighted_average' | 'auction_yield' | null;
   interest_rate_label: string | null;
-  interest_rate_source: FigureSource | null;
+  interest_rate_source: (FigureSource & { issue_date?: string }) | null;
   interest_rate_absent_reason: string | null;
   annual_service_cost: number | null;
   /** `published`: a publisher's own interest-paid figure. `modelled`: balance × a published rate. */

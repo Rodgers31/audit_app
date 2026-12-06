@@ -2,6 +2,7 @@
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import mockPacket from '@/test/fixtures/deploymentFiscalFiveYears20261105.json';
+import type { CivicFiguresResponse } from '@/lib/api/civic';
 import { frameworkOf, frameworkSources, frameworkUses } from '@/lib/fiscal/framework';
 
 let mockFiscal: any = mockPacket.fiscal;
@@ -10,6 +11,8 @@ jest.mock('@/lib/react-query', () => ({
   useBudgetOverview: () => ({ data: mockOverview, isLoading: false, isError: false }),
   useBudgetEnhanced: () => ({ data: mockPacket.enhanced }),
 }));
+let mockCivic: CivicFiguresResponse | undefined;
+jest.mock('@/lib/react-query/useCivicFigures', () => ({ useCivicFigures: () => ({ data: mockCivic }) }));
 jest.mock('@/lib/react-query/useFiscal', () => ({
   useFiscalSummary: () => ({ data: mockFiscal, isLoading: false, isError: false }),
 }));
@@ -69,7 +72,7 @@ beforeAll(() => {
     observe() {} unobserve() {} disconnect() {} takeRecords() { return []; }
   } as unknown as typeof IntersectionObserver;
 });
-beforeEach(() => { mockFiscal = mockPacket.fiscal; mockOverview = mockPacket.overview; });
+beforeEach(() => { mockFiscal = mockPacket.fiscal; mockOverview = mockPacket.overview; mockCivic = undefined; });
 
 test.each(expected)('real budget picker renders $year with its own source column and quantities', e => {
   const row: any = mockPacket.fiscal.history.find(r => r.fiscal_year === e.year);
@@ -126,4 +129,31 @@ test('the conservative public-only mirror withdraws five unproven years without 
   expect(screen.getByText(/How FY 2026\/27 breaks down is withheld/)).toBeInTheDocument();
   expect(screen.queryByText('Where the money comes from')).not.toBeInTheDocument();
   expect(screen.queryByText('KES 0 approved for FY 2026/27')).not.toBeInTheDocument();
+});
+
+test('shows the enacted share alongside the framework and only for its own fiscal year', () => {
+  const title = 'Division of Revenue Act, 2026 (No. 17)';
+  const url = 'https://kenyalaw.org/akn/ke/act/2026/17/eng@2026-06-19/publication';
+  mockCivic = {
+    data_source: 'test fixture',
+    status: 'success',
+    figures: {
+      enacted_equitable_share: {
+        value: 428_000_000_000, available: true, unit: 'kes', period: 'FY 2026/27',
+        data_quality: 'official', basis: 'enacted_national_allocation', source: title, as_of: '2026-06-19',
+        citation: {
+          url, title, publisher: 'Government Printer', page: 5, printed_page: 341,
+          locator: 'Section 4 Schedule, line D', edition: 'Kenya Gazette Supplement No. 149, 2026-06-19',
+        },
+      },
+    },
+  };
+  render(<BudgetPage />);
+  const statutory = 'The enacted equitable share for all counties in FY 2026/27 is KES 428 billion.';
+  expect(screen.getByText(statutory)).toBeVisible();
+  expect(screen.getByText('Treasury’s fiscal framework shows a county equitable share of KES 420B.')).toBeVisible();
+  expect(screen.getByRole('link', { name: `${title} · PDF p. 5` })).toHaveAttribute('href', `${url}#page=5`);
+
+  fireEvent.click(screen.getByRole('button', { name: 'FY2025/26' }));
+  expect(screen.queryByText(statutory)).not.toBeInTheDocument();
 });

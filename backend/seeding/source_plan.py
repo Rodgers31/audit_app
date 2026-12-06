@@ -17,6 +17,7 @@ from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode, quote_plus
 from .cbk_catalogue import CBK_CATALOGUE_URL, cbk_catalogue_uses_widget, cbk_document_url
 from .registries import _BUILTIN_DOMAIN_PACKAGES
 from .cbk_inflation_source import CBK_INFLATION_PAGE
+from .cbk_tbill_auction import CBK_TBILL_RESULTS
 
 LEGACY_DOMAINS = tuple(sorted(p.rsplit('.', 1)[1] for p in _BUILTIN_DOMAIN_PACKAGES))
 DAILY = '0 2 * * 1-6'
@@ -38,7 +39,8 @@ _SOURCE_LITERALS = {
     'domains/national_gdp/fetcher.py': {'_WB_GDP_URL':str, '_WB_POVERTY_URL':str, '_POVERTY_INDICATORS':dict},
     'domains/debt_timeline/fetcher.py': {'_WB_GDP_URL':str, '_CBK_ARCHIVES':dict},
     'domains/imf_weo/fetcher.py': {'_BASE_URL':str, 'INDICATORS':tuple, 'COUNTRIES':tuple,
-                                   'WEO_CATALOGUE_URL':str, 'WEO_WORKBOOK_URL':str},
+                                   'WEO_CATALOGUE_URL':str},
+    'weo_workbook_sources.py': {'WEO_WORKBOOK_URLS':dict},
     'domains/revenue_by_source/kra_discovery.py': {'KRA_BASE':str, 'ANNUAL_SLUG':str},
     'domains/revenue_by_source/fetcher.py': {'_WB_BASE':str, '_WB_REVENUE_INDICATORS':dict},
     'kra_report_catalogue.py': {'CATALOGUE_URL':str},
@@ -50,7 +52,7 @@ _SOURCE_LITERALS = {
     'domains/national_debt/wb_ids.py': {'_WB_BASE':str, 'WB_IDS_CREDITORS':list},
     'domains/national_debt/wb_ids_creditors.py': {'_IDS_BASE':str, 'SERIES':dict, 'TOTAL_SERIES':str, 'EXTERNAL_TOTAL_SERIES':str},
     'domains/national_debt/fx.py': {'_WB_BASE':str, 'FX_SERIES':str},
-    'domains/national_debt/cbk_web_tables.py': {'BONDS_URL':str, 'KEY_RATES_URL':str},
+    'domains/national_debt/cbk_web_tables.py': {'BONDS_URL':str},
     'domains/cra/source.py': {'URL':str},
     'domains/opendata/source.py': {'URL':str, 'REPORT_URL':str},
     'domains/opendata/discovery.py': {'INDEX':str},
@@ -80,6 +82,14 @@ def _literal_table_schema(name, value):
                         or any(type(year) is not int for year in entry[1:])
                         or not 1900<=entry[1]<=entry[2]<=9999):
                     raise ValueError('Wrong CBK archive source entry')
+        elif name=='WEO_WORKBOOK_URLS':
+            filenames = {'2026-10': 'WEOOct2026all.xlsx', '2026-04': 'WEOApr2026all.xlsx'}
+            media_path = r'https://data\.imf\.org/-/media/iData/External-Storage/Documents/[A-F0-9]{32}/en/'
+            if value.keys() != filenames.keys() or any(
+                type(url) is not str or not re.fullmatch(media_path + re.escape(filenames[edition]), url)
+                for edition, url in value.items()
+            ):
+                raise ValueError('Wrong IMF workbook edition source entry')
         elif name in ('_WB_INDICATORS','_WB_REVENUE_INDICATORS'):
             fields = ({'description','divisor','indicator_type','measure','round_digits','unit'}
                       if name=='_WB_INDICATORS' else {'description','revenue_type','wb_name'})
@@ -432,11 +442,14 @@ def health_source_lines(plan, settings=None):
         fx = literals('domains/national_debt/fx.py')
         mapping['national_debt'].append(('USD KES FX',small_api(fx['_WB_BASE']+'/'+fx['FX_SERIES'])))
         tables = literals('domains/national_debt/cbk_web_tables.py')
-        mapping['national_debt'] += [('bond register',tables['BONDS_URL'],False),('Tbill key rates',tables['KEY_RATES_URL'],False)]
-    imf = literals('domains/imf_weo/fetcher.py')
-    mapping['imf_weo'] = [(code,imf['_BASE_URL']+'/'+code+'/'+';'.join(imf['COUNTRIES'])) for code in imf['INDICATORS']]
-    mapping['imf_weo'] += [('WEO workbook catalogue', imf['WEO_CATALOGUE_URL'], False),
-                           ('reviewed WEO workbook', imf['WEO_WORKBOOK_URL'], False)]
+        mapping['national_debt'] += [('bond register',tables['BONDS_URL'],False),
+                                     ('Tbill key rates',CBK_TBILL_RESULTS,'cbk_tbill_auction',False)]
+    if 'imf_weo' in plan.domains:
+        imf = literals('domains/imf_weo/fetcher.py')
+        mapping['imf_weo'] = [(code,imf['_BASE_URL']+'/'+code+'/'+';'.join(imf['COUNTRIES'])) for code in imf['INDICATORS']]
+        mapping['imf_weo'].append(('WEO workbook catalogue', imf['WEO_CATALOGUE_URL'], False))
+        workbooks = literals('weo_workbook_sources.py')['WEO_WORKBOOK_URLS']
+        mapping['imf_weo'] += [(f'reviewed WEO workbook {edition}', url, False) for edition, url in workbooks.items()]
     if 'cra' in plan.domains:
         mapping['cra'] = [('reviewed edition',literals('domains/cra/source.py')['URL'])]
     if 'opendata' in plan.domains:
@@ -476,7 +489,7 @@ def health_source_lines(plan, settings=None):
         if type(configured) is str and configured.startswith(('http:','https:')):
             specs.append(('configured dataset',configured))
         for component,url,*options in specs:
-            critical = url != 'reference' and options != [False]
+            critical = url != 'reference' and False not in options
             discovery = options[0] if options and type(options[0]) is str else ''
             label = domain+' '+component
             if (not re.fullmatch(r'[a-zA-Z0-9_ .:/-]{1,160}',label) or type(url) is not str or len(url)>2048

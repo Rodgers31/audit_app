@@ -390,6 +390,13 @@ jobs:
               )
               return
             fi
+            if [ "${discovery:-none}" = cbk_tbill_auction ]; then
+              (
+                cd "${GITHUB_WORKSPACE:-.}/backend" &&
+                  python3 -B -m seeding.cbk_tbill_auction "$2" "$3"
+              )
+              return
+            fi
             # A bounded prefix establishes transport only, never full edition
             # acceptance. Large reviewed PDFs must not require full downloads.
             case "$2" in
@@ -419,7 +426,7 @@ jobs:
             IFS='|' read -r label url critical discovery extra <<< "${SOURCES[$1]}"
             if ! [[ "$label" =~ $label_pattern ]] || [ "${#label}" -gt 512 ] || [ -n "$extra" ] ||
                ! [[ "$critical" =~ ^(true|false)$ ]] ||
-               ! [[ "${discovery:-none}" =~ ^(none|treasury_editions|cbk_bulletins|cbk_inflation)$ ]] ||
+               ! [[ "${discovery:-none}" =~ ^(none|treasury_editions|cbk_bulletins|cbk_inflation|cbk_tbill_auction)$ ]] ||
                ! { [[ "$url" =~ ^https?://[^[:space:]\|]+$ ]] ||
                    { [ "$url" = missing ] && [ "$critical" = true ]; } ||
                    { [ "$url" = reference ] && [ "$critical" = false ] &&

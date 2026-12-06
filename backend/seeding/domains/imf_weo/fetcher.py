@@ -28,16 +28,14 @@ from urllib.parse import urljoin, urlsplit
 
 from ...config import SeedingSettings
 from ...http_client import SeedingHttpClient
-from .workbook import WORKBOOK_BYTES, parse_workbook
+from services.weo_releases import WORKBOOK_RELEASES, WorkbookRelease
+from .workbook import parse_workbook
 
 logger = logging.getLogger("seeding.imf_weo.fetcher")
 
 _BASE_URL = "https://www.imf.org/external/datamapper/api/v1"
 WEO_CATALOGUE_URL = "https://data.imf.org/datasets/WEO"
-WEO_WORKBOOK_URL = (
-    "https://data.imf.org/-/media/iData/External-Storage/Documents/"
-    "0FA3DC49A04D446E9D69DBEB29979E1C/en/WEOOct2026all.xlsx"
-)
+
 
 # ── Indicators ────────────────────────────────────────────────────
 INDICATORS: tuple[str, ...] = (
@@ -92,7 +90,7 @@ def fetch_imf_weo(
     return results
 
 
-def fetch_reviewed_workbook(client: SeedingHttpClient) -> Dict[str, Dict[str, Any]]:
+def fetch_reviewed_workbook(client: SeedingHttpClient) -> tuple[WorkbookRelease, Dict[str, Dict[str, Any]]]:
     """Only use the reviewed workbook while the publisher lists it as current."""
     class CurrentWorkbooks(HTMLParser):
         def __init__(self):
@@ -112,8 +110,10 @@ def fetch_reviewed_workbook(client: SeedingHttpClient) -> Dict[str, Dict[str, An
                            allowed_hosts={'data.imf.org'})
     parser = CurrentWorkbooks()
     parser.feed(catalogue.text)
-    if parser.links != {WEO_WORKBOOK_URL}:
+    releases = [release for release in WORKBOOK_RELEASES if parser.links == {release.url}]
+    if not releases:
         raise ValueError('IMF WEO catalogue no longer identifies the reviewed workbook as current')
-    workbook = client.get(WEO_WORKBOOK_URL, max_seconds=45, max_bytes=WORKBOOK_BYTES,
+    release, = releases
+    workbook = client.get(release.url, max_seconds=45, max_bytes=release.size,
                           allowed_hosts={'data.imf.org'})
-    return parse_workbook(workbook.content)
+    return release, parse_workbook(workbook.content, release)
