@@ -1,5 +1,6 @@
 """Retained-byte parser -> real PostgreSQL writer -> metadata read controls."""
 from contextlib import nullcontext
+from contextvars import Context
 from decimal import Decimal
 import hashlib
 import json
@@ -214,45 +215,92 @@ def test_retained_real_cbk_html_writer_roundtrip(pg, tmp_path):
         assert LocalReceiptStore(tmp_path/'response-receipts').read(receipt['digest']) == body
 
 
-def test_retained_real_kra_dashboard_fetch_parser_writer(pg, tmp_path):
+def test_retained_real_kra_dashboard_without_pdf_is_held(pg, tmp_path):
     import gzip
-    from seeding.domains.revenue_by_source.fetcher import _read_release, _overlay_kra_release
+    from seeding.domains.revenue_by_source.annual_publication import NAMES
+    from seeding.domains.revenue_by_source.fetcher import _apply_kra_live
+    from seeding.domains.revenue_by_source.kra_discovery import ANNUAL_TOTALS, CUSTOMS_HEAD
     from seeding.domains.revenue_by_source.parser import parse_revenue_payload
     from seeding.domains.revenue_by_source.writer import persist_revenue_records
     from models import RevenueBySource
     from test_national_gdp_source_creation import country
-    base = Path(__file__).parent/'fixtures/kra'
-    page_url = 'https://www.kra.go.ke/annual-revenue-performance-fy-2025-2026'
-    page = (base/'fy2025_26_annual_page.html').read_bytes()
-    shell = (base/'fy2025_26_dashboard_shell.html').read_bytes()
-    with gzip.open(base/'fy2025_26_dashboard_bundle.js.gz', 'rb') as f: bundle = f.read()
+    base = Path(__file__).parent / 'fixtures/kra'
+    comparison = json.loads((base / 'fy2025_26_primary_source_comparison_298.json').read_bytes())
+    page_url = comparison['official_page']
+    bundle_url = comparison['dashboard']['source_url']
+    report_url = comparison['publisher_pdf']['source_url']
+    bundle = gzip.decompress((base / 'fy2025_26_dashboard_bundle.js.gz').read_bytes())
+    responses = {
+        page_url: ('text/html', (base / 'fy2025_26_annual_page.html').read_bytes()),
+        'https://krarevenue2526testingdashboard.bolt.host': (
+            'text/html', (base / 'fy2025_26_dashboard_shell.html').read_bytes(),
+        ),
+        bundle_url: ('application/javascript', bundle),
+    }
+    requested = []
+
     def handler(request):
-        body = page if str(request.url) == page_url else bundle if request.url.path.endswith('.js') else shell
-        return httpx.Response(200, content=body, headers={'content-type':'application/javascript' if request.url.path.endswith('.js') else 'text/html'})
-    settings = SeedingSettings(storage_path=tmp_path,cache_path=tmp_path,http_cache_enabled=False)
-    with SeedingHttpClient(settings,client=httpx.Client(transport=httpx.MockTransport(handler))) as client:
-        release = _read_release(client,page_url,None)
-    assert release is not None and release.response_receipt['digest'] == hashlib.sha256(bundle).hexdigest()
-    rows, status = _overlay_kra_release([],release)
-    assert status.startswith('promoted')
+        url = str(request.url).rstrip('/')
+        requested.append(url)
+        if url not in responses:
+            return httpx.Response(404)
+        media, body = responses[url]
+        return httpx.Response(200, content=body, headers={'content-type': media})
+
+    settings = SeedingSettings(kra_revenue_url=page_url, storage_path=tmp_path,
+                               cache_path=tmp_path, http_cache_enabled=False)
+    with SeedingHttpClient(settings, client=httpx.Client(transport=httpx.MockTransport(handler))) as client:
+        candidates, status = Context().run(_apply_kra_live, [], client, settings)
+    assert status.startswith('annual_edition_held(FY 2025/26')
+    assert requested.count(report_url) == 1
+
     with Session(pg) as db:
-        db.add(country()); db.commit()
-        stats = persist_revenue_records(db,parse_revenue_payload(rows),settings,DomainRunContext(since=None,dry_run=False))
+        db.add(country())
+        db.commit()
+        stats = persist_revenue_records(db, parse_revenue_payload(candidates), settings,
+                                        DomainRunContext(since=None, dry_run=False))
         assert not stats.errors, stats.errors
         db.commit()
     with Session(pg) as db:
         rows = db.scalars(select(RevenueBySource)).all()
-        evidence = [r.meta['source_evidence'][0] for r in rows if r.meta.get('source_evidence')]
-        assert len(evidence) == 5
-        ids = {e['receipt']['extraction_id'] for e in evidence}
-        assert len(ids) == 1
-        receipt = db.get(Extraction,ids.pop()).extracted_json['response_receipt']
-        assert len(receipt['observations']) == 5
-        assert receipt['byte_size'] == len(bundle) == 628097
-        for e in evidence:
-            if 'char_start' in e['locator']:
-                assert bundle.decode()[e['locator']['char_start']:e['locator']['char_end']] == e['raw_value']
-        assert all(r.share_of_total_pct is None for r in rows)
+        assert {row.revenue_type for row in rows} == set(NAMES)
+        assert {row.fiscal_year for row in rows} == {'FY 2025/26'}
+        assert all(row.amount_billion_kes is None and row.share_of_total_pct is None for row in rows)
+        assert all(not row.meta.get('source_evidence') for row in rows)
+        extraction, = db.scalars(select(Extraction)).all()
+        for row in rows:
+            assert row.meta['annual_publication'] == {
+                'status': 'unavailable', 'dashboard_extraction_id': extraction.id, 'report_extraction_id': None,
+            }
+        receipt = extraction.extracted_json['response_receipt']
+        assert receipt['digest'] == comparison['dashboard']['sha256'] == hashlib.sha256(bundle).hexdigest()
+        assert receipt['byte_size'] == len(bundle) == 628097 and receipt['response_url'] == bundle_url
+        assert {cell['identity']['dimensions']['revenue_type'] for cell in receipt['observations']} == set(NAMES)
+        original = LocalReceiptStore(tmp_path / 'response-receipts').read(receipt['digest'])
+        assert original == bundle
+        js = original.decode()
+        source_keys = {
+            'PAYE': 'paye', 'VAT': 'domestic_vat', 'Corporation Tax': 'corporation_tax',
+            'Excise Duty': 'domestic_excise', CUSTOMS_HEAD: 'customs',
+            **dict(zip(ANNUAL_TOTALS, ('total', 'exchequer', 'agency'))),
+        }
+        non_offset_cells = {
+            CUSTOMS_HEAD: ('customsVsDomestic', 'customs.value'),
+            ANNUAL_TOTALS[0]: ('overviewMetrics', 'totalRevenue.value'),
+            ANNUAL_TOTALS[1]: ('exchequerVsAgency', 'exchequer.collected'),
+            ANNUAL_TOTALS[2]: ('exchequerVsAgency', 'agency.collected'),
+        }
+        for cell in receipt['observations']:
+            locator = cell['locator']
+            name = cell['identity']['dimensions']['revenue_type']
+            assert locator['edition'] == cell['identity']['period'] == 'FY 2025/26'
+            assert cell['raw_unit'] == 'KES'
+            expected = comparison['dashboard'][source_keys[name]]
+            assert Decimal(cell['raw_value']).scaleb(-9) == Decimal(expected)
+            if name in non_offset_cells:
+                assert (locator['table'], locator['cell']) == non_offset_cells[name]
+            else:
+                assert js[locator['char_start']:locator['char_end']] == cell['raw_value']
 
 
 def test_debt_gdp_retains_precision_and_independent_source(pg, tmp_path):
