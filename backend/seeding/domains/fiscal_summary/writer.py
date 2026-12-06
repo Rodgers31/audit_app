@@ -297,47 +297,99 @@ def _preserve_actual_lineage(session, existing, meta):
 
 
 def _retain_last_good(record, existing):
-    """An unavailable refresh cannot downgrade already qualified observations."""
+    """Preserve accepted plans against both missing and unsupported revisions."""
+    from copy import copy, deepcopy
+    from types import SimpleNamespace
+    from services.fiscal_qualification import fiscal_values, fiscal_year_key, published_framework, VERSION
+    from .treasury_plan_editions import (
+        ANNEX, ANNEX_FIELDS, ANNEX_TOP_LEVEL, FIRST_REVIEWED_CURRENT_FY,
+        annex_source, budget_source, exact_annex, exact_legacy_budget, matches_document,
+    )
+
+    meta = existing.meta if existing is not None and isinstance(existing.meta, dict) else {}
+    contract = deepcopy(getattr(record, "fiscal_measure_contract", None) or {"version": VERSION, "measures": {}})
+    measures = contract["measures"]
+    values = fiscal_values(existing) if existing is not None else {"measure_qualifications": {}}
+    proofs = values["measure_qualifications"]
+    old_budget = proofs.get("appropriated_budget", {}).get("source")
+    new_budget = measures.get("appropriated_budget", {}).get("source")
+    if budget_source(old_budget) or budget_source(new_budget):
+        exact = exact_legacy_budget(record, measures)
+        if not exact and not budget_source(old_budget):
+            raise ValueError("Treasury original expenditure plan edition not qualified")
+        if budget_source(old_budget) and (not exact or proofs["appropriated_budget"]["precision_kes"] == 1):
+            measures.pop("appropriated_budget", None)
+            if measures.get("debt_service_cost", {}).get("vintage") == "Approved":
+                measures.pop("debt_service_cost", None)
+
+    raw_framework = getattr(record, "fiscal_framework", None) or {}
+    candidate = published_framework(SimpleNamespace(fiscal_year=record.fiscal_year, meta={"fiscal_framework": raw_framework}))
+    old_framework = published_framework(existing) if existing is not None else None
+    old_source = (old_framework or {}).get("source", {})
+    claimed_source = raw_framework.get("source") if isinstance(raw_framework, dict) else None
+    candidate_source = claimed_source if isinstance(claimed_source, dict) else {}
+    period = fiscal_year_key(record.fiscal_year) or ""
+    keep_framework = candidate is None and old_framework is not None
+    claims_reviewed_annex = (candidate_source.get("sha256") == ANNEX.digest
+                             or candidate_source.get("url") in (ANNEX.url, *ANNEX.alternates))
+    is_current_plan = period >= FIRST_REVIEWED_CURRENT_FY and (
+        claims_reviewed_annex or candidate_source.get("column") not in {"Actual", "Preliminary"})
+    if is_current_plan and (annex_source(old_source) or annex_source(candidate_source)):
+        exact = exact_annex(candidate) and all(
+            field not in measures or measures[field].get("vintage") in {"Actual", "Preliminary"} or (
+                matches_document(measures[field].get("source"), ANNEX)
+                and _raw_kes(getattr(record, field)) == _raw_kes(candidate.get(ANNEX_FIELDS[cell]))
+            ) for field, cell in ANNEX_TOP_LEVEL.items()
+        )
+        if not exact and old_framework is None:
+            raise ValueError("Treasury Annex plan edition or fiscal cells not qualified")
+        if not exact or old_source.get("column") in {"Actual", "Preliminary"}:
+            keep_framework = True
+            for field in ANNEX_TOP_LEVEL:
+                old_proof = proofs.get(field, {})
+                if (old_proof.get("vintage") in {"Actual", "Preliminary"}
+                        or old_proof.get("vintage") == "Approved" and matches_document(old_proof.get("source"), ANNEX)):
+                    measures.pop(field, None)
+
+    for field in ("debt_service_cost", "total_revenue", "tax_revenue", "non_tax_revenue"):
+        incoming = measures.get(field, {})
+        if (proofs.get(field, {}).get("vintage") in {"Actual", "Preliminary"}
+                and incoming.get("vintage") == "Approved"
+                and (budget_source(incoming.get("source")) or annex_source(incoming.get("source")))):
+            measures.pop(field)
+
     if existing is None:
         return record
-    from copy import copy, deepcopy
-    from services.fiscal_qualification import fiscal_values, published_framework, VERSION
-    values=fiscal_values(existing)
-    proofs=values["measure_qualifications"]
-    result=copy(record)
-    contract=deepcopy(getattr(record,"fiscal_measure_contract",None) or {"version":VERSION,"measures":{}})
-    retained=[]
-    for field,proof in proofs.items():
-        if field in contract["measures"]:
+    result = copy(record)
+    retained = []
+    old_measures = (meta.get("fiscal_measure_contract") or {}).get("measures", {})
+    source_fields = {"appropriated_budget": "budget_basis_source", "total_revenue": "revenue_source",
+                     "debt_service_cost": "debt_service_source"}
+    for field, proof in proofs.items():
+        if field in measures:
             continue
-        if field in ("tax_revenue","non_tax_revenue") and getattr(record,"tax_split_absent_reason",None):
+        if field in ("tax_revenue", "non_tax_revenue") and getattr(record, "tax_split_absent_reason", None) and not keep_framework:
             continue
-        setattr(result,field,values[field]/1e9)
-        contract["measures"][field]=deepcopy(proof)
+        setattr(result, field, values[field])
+        measures[field] = deepcopy(old_measures[field])
         retained.append(field)
-        source_field={"appropriated_budget":"budget_basis_source","total_revenue":"revenue_source","debt_service_cost":"debt_service_source"}.get(field)
-        if source_field:
-            setattr(result,source_field,deepcopy(proof["source"]))
-    if retained:
-        result.fiscal_measure_contract=contract
-        result.retained_measure_fields=retained
+        if field in source_fields:
+            source_field = source_fields[field]
+            setattr(result, source_field, deepcopy(meta.get(source_field, proof["source"])))
     if "appropriated_budget" in retained:
-        result.budget_basis=(existing.meta or {}).get("budget_basis")
-    candidate_framework = getattr(result, 'fiscal_framework', None)
-    from types import SimpleNamespace
-    candidate_public = published_framework(SimpleNamespace(
-        fiscal_year=result.fiscal_year, meta={'fiscal_framework': candidate_framework}))
-    if candidate_public is None:
-        framework=published_framework(existing)
-        if framework is not None:
-            # Preserve the original per-cell proofs; the public serialization
-            # deliberately excludes parser input and cannot be re-ingested.
-            result.fiscal_framework=deepcopy(existing.meta["fiscal_framework"])
-            result.split_basis="treasury_fiscal_framework"
-            result.fiscal_framework_absent_reason=None
-            result.retained_measure_fields = [*retained, 'fiscal_framework']
-    if getattr(result,"tax_split_observation",None) is None:
-        result.tax_split_observation=deepcopy((existing.meta or {}).get("tax_split_observation"))
+        result.budget_basis = meta.get("budget_basis")
+        result.debt_redemption = meta.get("debt_redemption_billion")
+    if keep_framework:
+        result.fiscal_framework = deepcopy(meta["fiscal_framework"])
+        result.split_basis = "treasury_fiscal_framework"
+        result.fiscal_framework_absent_reason = None
+        result.tax_split_absent_reason = meta.get("tax_split_absent_reason")
+        retained.append("fiscal_framework")
+    if getattr(result, "tax_split_observation", None) is None:
+        result.tax_split_observation = deepcopy(meta.get("tax_split_observation"))
+    if retained:
+        result.fiscal_measure_contract = contract
+        result.retained_measure_fields = retained
     return result
 
 
@@ -414,6 +466,7 @@ def _write_fiscal_summary_records(
         return created, updated
 
     from seeding.fiscal_historical_sources import OUTTURN_SHA256, OUTTURN_URL, YEAR
+    from .treasury_plan_editions import PLAN_METADATA
 
     source_doc = _get_or_create_source_document(session, metadata)
 
@@ -421,6 +474,8 @@ def _write_fiscal_summary_records(
         existing = (
             session.query(FiscalSummary)
             .filter(FiscalSummary.fiscal_year == record.fiscal_year)
+            .with_for_update()
+            .populate_existing()
             .first()
         )
 
@@ -461,10 +516,13 @@ def _write_fiscal_summary_records(
         # WHICH measure it is publishing — "no number without provenance"
         # applies to a number's definition, not only its value.
         basis_meta = _budget_basis_meta(record)
+        if existing is not None and isinstance(existing.meta, dict) and PLAN_METADATA in existing.meta:
+            basis_meta[PLAN_METADATA] = existing.meta[PLAN_METADATA]
         actual_source_doc = _persist_actual_source(session, record, basis_meta)
         actual_source_doc = actual_source_doc or _preserve_actual_lineage(session, existing, basis_meta)
         _persist_historical_outturn(session, record, basis_meta)
-        row_source_doc = actual_source_doc or source_doc
+        retained_primary = existing is not None and PLAN_METADATA in basis_meta
+        row_source_doc = actual_source_doc or (existing.source_document if retained_primary else None) or source_doc
         fields["meta"] = basis_meta
         fields["page_ref"] = None
         if basis_meta:
@@ -477,6 +535,8 @@ def _write_fiscal_summary_records(
                     if isinstance(proof,dict) and proof.get("source_document_id")==actual_source_doc.id:
                         page_ref=proof["source"]["page"]
                         break
+            elif retained_primary:
+                page_ref = existing.page_ref
             else:
                 page_ref = (basis_meta.get("budget_basis_source") or {}).get("page") or (
                     (basis_meta.get("fiscal_framework") or {}).get("source") or {}

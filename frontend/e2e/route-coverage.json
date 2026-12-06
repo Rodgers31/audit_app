@@ -50,5 +50,6 @@
   {"route": "/status", "access": "admin", "sample": "/status", "coverage": "operations/operations.spec.ts checks refresh, updated observations and worker receipts navigation"},
   {"route": "/terms", "access": "public", "sample": "/terms", "heading": "Terms of Use", "coverage": "public-disclosure.spec.ts follows the current and archive links; page.test.tsx covers content", "sections": ["The short version"]},
   {"route": "/terms/2026-03-01", "access": "public", "sample": "/terms/2026-03-01", "heading": "Terms of Use archive", "coverage": "public-disclosure.spec.ts checks dated archive and return link"},
+  {"route": "/terms/2026-12-05", "access": "public", "sample": "/terms/2026-12-05", "heading": "Terms of Use archive", "coverage": "public-disclosure.spec.ts checks the archive date, reuse licences and return to current terms"},
   {"route": "/transparency", "access": "public", "sample": "/transparency", "heading": "Follow the Money", "sections": ["National spending figures", "County spending"], "coverage": "follow-the-money.spec.ts compares scoped amounts, tabs and waterfall behavior"}
 ]

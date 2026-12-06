@@ -1,0 +1,23 @@
+{
+  "period": "FY 2024/25",
+  "press_publication_date": "2025-07-10",
+  "press_edition_sha256": "0f215cf2036da81132e29f68be6123b628203be312e0fa5334a0cd9b5dfd9fae",
+  "infographic_sha256": "57998cda3a728c8465e731853f78f2449da44514f80750efdb4d6a07a699427d",
+  "infographic_bytes": 837931,
+  "cells": {
+    "PAYE": {
+      "field": "Pay As You Earn",
+      "press_prefix": "Pay As You Earn (P.A.YE):",
+      "raw_value": "560.945",
+      "raw_unit": "billion_KES",
+      "box_per_thousand": [406, 519, 594, 580]
+    },
+    "Corporation Tax": {
+      "field": "Corporation Tax",
+      "press_prefix": "Corporation Tax:",
+      "raw_value": "301.809",
+      "raw_unit": "billion_KES",
+      "box_per_thousand": [596, 519, 783, 580]
+    }
+  }
+}

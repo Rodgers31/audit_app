@@ -26,6 +26,26 @@ for (const policy of [
   });
 }
 
+test('the December terms archive shows the reuse licences and links back to current terms', async ({ page }) => {
+  const response = await page.goto('/terms/2026-12-05#intellectual-property');
+  expect(response?.status()).toBe(200);
+  const main = page.getByRole('main');
+  await expect(main.getByRole('heading', { level: 1, name: 'Terms of Use archive', exact: true })).toBeVisible();
+  const archiveDate = main.getByText('Archived version from 5 December 2026.', { exact: true });
+  await expect(archiveDate.locator('time')).toHaveAttribute('datetime', '2026-12-05');
+
+  const reuse = main.getByRole('region', { name: /intellectual property/i });
+  await expect(reuse.getByRole('link', { name: 'MIT License', exact: true }))
+    .toHaveAttribute('href', 'https://github.com/Rodgers31/audit_app/blob/main/LICENSE');
+  await expect(reuse.getByRole('link', { name: 'Creative Commons Attribution 4.0 International (CC BY 4.0)', exact: true }))
+    .toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/');
+  await expect(reuse).toContainText('Government reports, third-party data and translations retain their publishers’ terms.');
+
+  await main.getByRole('link', { name: 'See the current Terms of Use' }).click();
+  await expect(page).toHaveURL(/\/terms$/);
+  await expect(main.getByRole('heading', { level: 1, name: 'Terms of Use', exact: true })).toBeVisible();
+});
+
 for (const mode of [
   { language: 'en', choice: 'English', navigation: 'Primary navigation', counties: 'Counties' },
   { language: 'sw', choice: 'Kiswahili', navigation: 'Urambazaji mkuu', counties: 'Kaunti' },

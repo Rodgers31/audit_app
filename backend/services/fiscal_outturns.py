@@ -38,10 +38,14 @@ def has_source_locator(source):
 
 def fiscal_outturn(row):
     from services.fiscal_framework_qualification import qualified_framework
+    from seeding.domains.fiscal_summary.treasury_plan_editions import valid_stored_editions
     framework, reason = qualified_framework(row)
     result = _outturn_from_framework(row, framework)
     if reason:
         result['absent_reason'] = reason
+    editions = valid_stored_editions(row)
+    if editions:
+        result['treasury_plan_editions'] = editions
     return result
 
 

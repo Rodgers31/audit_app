@@ -13,6 +13,7 @@ const FOOTER_LINKS = [
   ['shell.about', '/about'],
   ['shell.footer_privacy', '/privacy'],
   ['shell.footer_terms', '/terms'],
+  ['shell.footer_content_licence', '/terms#intellectual-property'],
   ['shell.accessibility', '/accessibility'],
   ['shell.newsletter', '/#newsletter'],
 ] as const;
