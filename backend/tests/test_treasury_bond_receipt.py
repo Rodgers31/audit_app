@@ -50,8 +50,8 @@ def test_modified_publisher_bytes_are_refused_even_if_network_claim_matches(tmp_
                         digest="a" * 64, size=7)
 
 
-def _register_link(db, loan, document_id, url, digest, *, wrong_basis=False):
-    item = add_observation(db, loan, document_id=document_id, edition_digest=digest)
+def _register_link(db, loan, document_id, url, digest, *, wrong_basis=False, **observation):
+    item = add_observation(db, loan, document_id=document_id, edition_digest=digest, **observation)
     document = db.get(SourceDocument, document_id)
     document.url = url
     extraction = db.get(Extraction, item["receipt"]["extraction_id"])
@@ -62,21 +62,24 @@ def _register_link(db, loan, document_id, url, digest, *, wrong_basis=False):
     return item
 
 
-def test_archive_and_catalogue_delivery_share_one_cell_without_switching_the_main_source(client, db_session, register):
+@pytest.mark.parametrize("register_document", [31, 32])
+def test_archive_and_catalogue_delivery_share_one_cell_without_switching_the_main_source(
+    client, db_session, register, register_document,
+):
     digest, archive, catalogue = CBK_BOND_EDITIONS["2026-06"]
     _register_link(db_session, register, 31, archive, digest)
     _register_link(db_session, register, 32, catalogue, digest)
     add_observation(db_session, register, bureau="treasury", document_id=33, raw="6021.15")
-    register.source_document_id = 31
+    register.source_document_id = register_document
     db_session.commit()
     report = verify(client, register)
     history = report["loan_evidence"]
-    assert db_session.get(SourceDocument, register.source_document_id).url == archive
+    assert db_session.get(SourceDocument, register.source_document_id).url == {31: archive, 32: catalogue}[register_document]
     assert report["source_url"] == catalogue
     assert len(history["observations"]) == 2
     cbk = history["observations"][history["selected_observation"]]
     assert cbk["qualification"]["source_url"] == catalogue
-    assert cbk["qualification"]["source_document_id"] == 31
+    assert cbk["qualification"]["source_document_id"] == register_document
     assert history["comparison"]["status"] == "agreement"
     assert Decimal(history["comparison"]["precision_kes"]) == 10_000_000
 
@@ -91,3 +94,41 @@ def test_catalogue_link_cannot_grant_proof_for_edited_receipt(client, db_session
     history = verify(client, register)["loan_evidence"]
     assert len(history["observations"]) == 1
     assert history["comparison"]["status"] == "unavailable"
+
+
+@pytest.mark.parametrize("fault", ["different_host", "different_path", "query", "wrong_page", "crossed_receipt", "unchecked"])
+def test_migrated_cbk_history_retains_only_the_exact_edition_identity(client, db_session, register, fault):
+    december_digest, _, december_url = CBK_BOND_EDITIONS["2025-12"]
+    june_digest, archive, june_url = CBK_BOND_EDITIONS["2026-06"]
+    _register_link(db_session, register, 2430, december_url, december_digest, period="2025-12", raw="5578982.4")
+    _register_link(db_session, register, 2561, june_url, june_digest)
+
+    url = {
+        "different_host": june_url.replace("centralbank.go.ke", "centralbank.go.ke.example.invalid"),
+        "different_path": june_url.replace("75890805_", ""),
+        "query": june_url + "?download=1",
+    }.get(fault, june_url)
+    other = _register_link(db_session, register, 2562, url, june_digest, verified=fault != "unchecked")
+    extraction = db_session.get(Extraction, other["receipt"]["extraction_id"])
+    receipt = extraction.extracted_json["response_receipt"]
+    if fault == "crossed_receipt":
+        extraction.extracted_json = {"response_receipt": {**receipt, "request_url": archive}}
+    if fault == "wrong_page":
+        other["locator"]["page"] = 56
+        [observed] = receipt["observations"]
+        extraction.extracted_json = {"response_receipt": {
+            **receipt, "observations": [{**observed, "locator": other["locator"]}],
+        }}
+
+    register.source_document_id = 2562
+    db_session.commit()
+    report = verify(client, register)
+    history = report["loan_evidence"]
+    assert history["selected_observation"] is None
+    assert history["comparison"]["status"] == "unavailable"
+    assert report["qualifications"]["outstanding"]["status"] != "verified"
+    assert [(item["qualification"]["identity"]["period"], item["qualification"]["source_document_id"],
+             item["qualification"]["digest"], Decimal(item["precision_kes"])) for item in history["observations"]] == [
+        ("2025-12", 2430, december_digest, Decimal(100_000)),
+        ("2026-06", 2561, june_digest, Decimal(100_000)),
+    ]
