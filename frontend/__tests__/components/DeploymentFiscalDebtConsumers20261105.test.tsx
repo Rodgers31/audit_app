@@ -6,6 +6,7 @@ const mockTimeline = jest.fn();
 const mockOverview = jest.fn();
 const mockFiscal = jest.fn();
 jest.mock('@/lib/react-query/useDebt', () => ({
+  useDebtHeadline: () => ({ data: undefined }),
   useDebtTimeline: () => mockTimeline(),
   useNationalDebtOverview: () => mockOverview(),
 }));

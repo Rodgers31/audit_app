@@ -69,6 +69,31 @@ debt_fixture_amounts = {"initial": 12_000_000_000_000, "updated": 13_000_000_000
 @main.app.middleware("http")
 async def national_debt_fixture(request, call_next):
     # Default to absence so browser-only observations can use their own data.
+    if request.url.path == "/api/v1/debt/headline":
+        from fastapi.responses import JSONResponse
+
+        if debt_fixture_state == "unavailable":
+            return JSONResponse({"status": "error", "observation": None}, status_code=503)
+        amount = debt_fixture_amounts.get(debt_fixture_state)
+        if amount is None:
+            return JSONResponse({"status": "no_data", "observation": None})
+        september = debt_fixture_state == "updated"
+        total = 13_532_780_000_000 if september else 13_097_471_100_000
+        return JSONResponse({"status": "success", "observation": {
+            "as_of": "2026-09-30" if september else "2026-06-30",
+            "total_debt_kes": 0 if debt_fixture_state == "zero" else total,
+            "domestic_debt_kes": None,
+            "external_debt_kes": None,
+            "scope": "gross_public_and_publicly_guaranteed_debt",
+            "source": {
+                "publisher": "The National Treasury" if september else "Central Bank of Kenya",
+                "title": "Synthetic browser acceptance observation",
+                "url": "https://www.treasury.go.ke/synthetic-browser-headline.pdf" if september
+                else "https://www.centralbank.go.ke/synthetic-browser-headline.pdf",
+                "page": 1 if september else 56,
+            },
+            "precision_kes": 10_000_000 if september else 100_000,
+        }})
     if request.url.path == "/api/v1/debt/national":
         from fastapi.responses import JSONResponse
 
