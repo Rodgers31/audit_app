@@ -30,25 +30,32 @@ in that coverage. Chapter 11 citations cover 174, 176–177, 179–180, 185–18
 from Learn and the chapter's existing notes. The article bodies remain the
 bundled transcription.
 
-The reader now has 57 summaries, of which 42 have Parliament page citations.
-Fifteen existing notes elsewhere still need source review. The following
-articles continue to use the unavailable-summary fallback.
+## Complete article review
 
-| Chapter | Articles without a summary |
-| --- | --- |
-| 2 | 5, 7, 9, 11 |
-| 3 | 13, 15, 17–18 |
-| 4 | 19–59 |
-| 5 | 60–72 |
-| 6 | 77–78, 80 |
-| 7 | 81–92 |
-| 8 | 93–128 |
-| 9 | 129–158 |
-| 10 | 159–173 |
-| 11 | 175, 178, 181–184, 188, 190–192, 194–195, 197–200 |
-| 13 | 232–237 |
-| 14 | 238–247 |
-| 15 | 248–254 |
-| 16 | 255–257 |
-| 17 | 258–260 |
-| 18 | 261–264 |
+The reader now has a source-linked plain-English note for every article
+from 1 through 264. The bundled transcriptions and chapter metadata
+remain as reviewed in #1175. The availability fallback is exercised using
+a missing-note fixture.
+
+| Reviewed batch | Articles | Pull request |
+| --- | ---: | --- |
+| Republic, constitutional foundations and citizenship | 1–18 | #1198 |
+| Bill of Rights | 19–59 | #1201 |
+| Land, leadership and representation | 60–92 | #1203 |
+| Legislature | 93–128 | #1206 |
+| Executive | 129–158 | #1209 |
+| Judiciary | 159–173 | #1210 |
+| Devolution and public finance | 174–231 | #1197, #1211 |
+| Public service, national security, commissions and independent offices | 232–254 | #1213 |
+| Amendment, general provisions and transition | 255–264 | #1212 |
+
+Article 14(5) differs across editions on the effective-date wording. Its
+note describes the shared right to apply to regain citizenship. It links
+[Parliament's edition, physical page 16](https://parliament.go.ke/sites/default/files/2025-04/The_Constitution_of_Kenya_2010.pdf#page=16)
+and the [National Council for Law Reporting's revised 2012 edition, physical page 17](https://www.ombudsman.go.ke/sites/default/files/2023-09/Constitution-of-Kenya-2010.pdf#page=17).
+The revised edition is hosted by the Commission on Administrative Justice
+and has SHA-256 `6e149b2f5964b1ac458a1b5191332f764223bf27f94a088a594cc7a00f39d1d3`.
+
+The Kiswahili links reviewed in #1172 use physical pages in the standalone
+[Uraia Trust translation](https://uraia.or.ke/wp-content/uploads/2026/09/Katiba-ya-Kenya.pdf).
+They are available in both the plain-English and official-text modes.
