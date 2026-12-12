@@ -16,13 +16,13 @@ test('every migrated caller resolves the modern matcher and cache traversal grap
   for (const name of ['eslint', '@eslint/eslintrc', '@humanwhocodes/config-array',
     'eslint-plugin-import', 'eslint-plugin-react', 'eslint-plugin-jsx-a11y']) {
     const caller = createRequire(require.resolve(`${name}/package.json`));
-    assert.equal(caller('minimatch/package.json').version, '11.0.3', name);
+    assert.equal(caller('minimatch/package.json').version, '11.0.10', name);
     assert.equal(typeof caller('minimatch').minimatch, 'function');
   }
   const cache = createRequire(require.resolve('flat-cache/package.json'));
   assert.equal(cache('rimraf/package.json').version, '6.1.3');
   const remover = createRequire(cache.resolve('rimraf/package.json'));
-  assert.equal(remover('glob/package.json').version, '14.0.3');
+  assert.equal(remover('glob/package.json').version, '14.0.7');
 });
 
 test('all 54 baseline lint rule settings survive for every supported source extension', async () => {
