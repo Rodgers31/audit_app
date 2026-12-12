@@ -5,6 +5,18 @@ production, worker, upload, publication, financial-generation or hosting authori
 The accepted deployment remains `2e206ed9974b254adf75b44867915e326d54487c`.
 Issues #481, #778, #809 and #774 retain their operational acceptance gaps.
 
+## Current connection arithmetic, 12 December 2026
+
+The saved-grant verification command can run one child per web process. It
+opens a separate one-client pool at the parent request database destination,
+with zero overflow. The offline evaluator reserves that client alongside the
+existing seven auxiliary slots below. The resulting planning ceilings are
+23 clients per web process and 25 for one web process plus one social worker
+with inactive ETL and admin processes, before other clients and reserve.
+The original November observations and arithmetic below describe the earlier
+release. A current connection declaration still requires independent evidence
+for the client population, its matching limit and the intended operating load.
+
 ## Corrected connection arithmetic
 
 The offline [budget evaluator](../../../scripts/verification/evaluate_social_operating_budget.py)
