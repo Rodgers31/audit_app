@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -14,7 +14,10 @@ export function CommandHistory({access}: {access:EtlAccess}) {
   const {canonical,...filters}=commandFilters(new URLSearchParams(search));
   const canonicalQuery=canonical.toString(), supplied=search.toString();
   const pendingQuery=useRef<string|null>(null);
-  if(pendingQuery.current===canonicalQuery) pendingQuery.current=null;
+  useLayoutEffect(()=>{
+    // A suspended navigation can still leave the previous controls active.
+    if(pendingQuery.current===canonicalQuery) pendingQuery.current=null;
+  },[canonicalQuery]);
   const scope=JSON.stringify([access.lifetime,filters]);
   const previous=useRef<{scope:string;entries:Map<string,EtlCommand>}>({scope,entries:new Map()});
   if(previous.current.scope!==scope) previous.current={scope,entries:new Map()};

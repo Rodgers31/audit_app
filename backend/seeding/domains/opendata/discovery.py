@@ -1,13 +1,11 @@
-"""Bounded official release observation, separate from extraction approval.
+"""Bounded official release discovery for source-bound extraction only.
 
-Only the already reviewed URL/content pair may reach the pinned parser/writer.
-An unknown edition, including a structurally compatible reissue, is a review
-candidate until its units, labels and discrepancies have edition-specific review.
-No raw HTML/workbook is saved to disk. Conditional state is a small native-job
-receipt; a 304 reuses only observed links, never certifies financial freshness.
+Conditional listing receipts retain observed links. Workbook bytes are always
+read, so a listing 304 cannot conceal a publisher revision.
 """
 from contextlib import contextmanager
 from contextvars import ContextVar
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from hashlib import sha256
 from html.parser import HTMLParser
@@ -21,15 +19,20 @@ from urllib.parse import urljoin, urlsplit
 
 import httpx
 
+from ... import tls_chain
 from . import parser, source
 
-INDEX = 'https://www.knbs.or.ke/reports/'
+INDEX = 'https://www.knbs.or.ke/economic-surveys/'
+LEGACY_INDEX = 'https://www.knbs.or.ke/reports/'
 MAX_REQUESTS = 6
 MAX_BYTES = 2 * 1024 * 1024
 MAX_PAGE_BYTES = 256 * 1024
 MAX_SECONDS = 45
 MAX_PAGES = 2
+MAX_REPORT_LINKS = 100
+MAX_WORKBOOK_LINKS = 16
 RECEIPT_VERSION = 'knbs-discovery-v1'
+FAILURE_RECEIPT_VERSION = 'knbs-discovery-failure-v1'
 _ACTIVE_DEADLINE = ContextVar('knbs_active_deadline', default=None)
 REPORT_PATH = r'/reports/(20[0-9]{2})-economic-survey/'
 WORKBOOK_PATH = r'/wp-content/uploads/20[0-9]{2}/(?:0[1-9]|1[0-2])/Chapter-5-Public-Finance(?:-[A-Za-z0-9]+)?\.xlsx'
@@ -39,7 +42,10 @@ def official_url(url, kind):
     if type(url) is not str or len(url) > 512 or not url.isascii():
         raise source.OpenDataSourceRefused('KNBS URL shape refused')
     parsed = urlsplit(url)
-    path = REPORT_PATH if kind == 'report' else WORKBOOK_PATH if kind == 'workbook' else r'/reports/' if kind == 'index' else None
+    path = {
+        'report': REPORT_PATH, 'workbook': WORKBOOK_PATH,
+        'index': r'/economic-surveys/', 'legacy_index': r'/reports/',
+    }.get(kind)
     if (path is None or parsed.scheme != 'https' or parsed.netloc != 'www.knbs.or.ke'
             or parsed.query or parsed.fragment or re.fullmatch(path, parsed.path) is None):
         raise source.OpenDataSourceRefused('KNBS URL is outside the official discovery contract')
@@ -100,10 +106,12 @@ class Links(HTMLParser):
             url = urljoin(self.base, href)
             path = urlsplit(url).path
             # Ignore ordinary navigation; a source-shaped hostile link refuses.
-            relevant = 'economic-survey' in path if self.kind == 'report' else 'Chapter-5-Public-Finance' in path
+            relevant = (re.fullmatch(REPORT_PATH, path) is not None if self.kind == 'report'
+                        else 'Chapter-5-Public-Finance' in path)
             if relevant:
                 self.links.add(official_url(url, self.kind))
-                if len(self.links) > 16:
+                limit = MAX_REPORT_LINKS if self.kind == 'report' else MAX_WORKBOOK_LINKS
+                if len(self.links) > limit:
                     raise source.OpenDataSourceRefused('KNBS source candidate count exceeded')
 
 
@@ -117,24 +125,32 @@ def page_state(value, url):
         if v is not None and (type(v) is not str or not v or len(v) > 256 or any(ord(c) < 32 or ord(c) > 126 for c in v)):
             raise source.OpenDataSourceRefused('KNBS conditional validator refused')
     links = value['links']
-    if type(links) is not list or not 1 <= len(links) <= 16 or len(set(links)) != len(links):
+    link_kind = 'report' if url in (INDEX, LEGACY_INDEX) else 'workbook'
+    limit = MAX_REPORT_LINKS if link_kind == 'report' else MAX_WORKBOOK_LINKS
+    if (type(links) is not list or not 1 <= len(links) <= limit or
+            any(type(link) is not str for link in links) or len(set(links)) != len(links)):
         raise source.OpenDataSourceRefused('KNBS conditional links refused')
     for link in links:
-        official_url(link, 'report' if url == INDEX else 'workbook')
+        official_url(link, link_kind)
     return value
 
 
 def prior_pages(value):
     """A retained receipt is distinct from absence; never downgrade corruption."""
-    if type(value) is not dict or len(value) != MAX_PAGES or INDEX not in value:
+    if type(value) is not dict or len(value) != MAX_PAGES:
+        raise source.OpenDataSourceRefused('KNBS prior pages refused')
+    index_url = INDEX if INDEX in value else LEGACY_INDEX
+    if index_url not in value:
         raise source.OpenDataSourceRefused('KNBS prior pages refused')
     for url, state in value.items():
-        official_url(url, 'index' if url == INDEX else 'report')
+        kind = 'report' if url != index_url else 'index' if index_url == INDEX else 'legacy_index'
+        official_url(url, kind)
         page_state(state, url)
-    reports = [url for url in value if url != INDEX]
-    if len(reports) != 1 or reports[0] not in value[INDEX]['links']:
+    reports = [url for url in value if url != index_url]
+    if len(reports) != 1 or reports[0] not in value[index_url]['links']:
         raise source.OpenDataSourceRefused('KNBS prior pages association refused')
     return value
+
 
 
 class FetchBudget:
@@ -232,8 +248,32 @@ def _page(budget, url, kind, prior):
         'etag': state.get('etag'), 'last_modified': state.get('last-modified'), 'links': sorted(links.links)}, url)
 
 
-def discover(settings, previous=None, *, transport=None):
-    """Observe latest official report. Return receipt + approved pinned bytes.
+def _client(transport):
+    if transport is None:
+        return tls_chain.verified_client(INDEX, timeout=10, follow_redirects=False)
+    return httpx.Client(trust_env=False, follow_redirects=False, timeout=10, transport=transport)
+
+
+@dataclass
+class KnbsDiscoveryProgress:
+    """In-memory observation of the bounded discovery, independent of commits."""
+    checked_at: datetime | None = None
+    completed: bool = False
+
+
+@contextmanager
+def _observed_budget(transport, progress):
+    with deadline() as started, _client(transport) as client:
+        budget = FetchBudget(client, started)
+        try:
+            yield budget
+        finally:
+            if progress is not None and progress.checked_at is None and budget.requests:
+                progress.checked_at = datetime.now(timezone.utc)
+
+
+def discover(settings, previous=None, *, transport=None, progress=None):
+    """Observe the latest official report and return eligible workbook bytes.
 
     Injected transport is for owned fixtures; it cannot bypass URL, byte,
     request, retry or hard runtime checks. All production ceilings are fixed.
@@ -241,9 +281,8 @@ def discover(settings, previous=None, *, transport=None):
     if settings.opendata_ingestion_enabled is not True or settings.knbs_release_discovery_enabled is not True:
         raise source.OpenDataSourceRefused('KNBS discovery disabled; both explicit opt-ins required')
     prior = {} if previous is None else prior_pages(previous)
-    with deadline() as started, httpx.Client(trust_env=False, follow_redirects=False,
-            timeout=10, transport=transport) as client:
-        budget = FetchBudget(client, started)
+    with _observed_budget(transport, progress) as budget:
+        # A retained validator applies only to its original URL.
         index = _page(budget, INDEX, 'index', prior.get(INDEX))
         report_url = max(index['links'], key=lambda u: int(re.fullmatch(REPORT_PATH, urlsplit(u).path)[1]))
         report = _page(budget, report_url, 'report', prior.get(report_url))
@@ -254,23 +293,43 @@ def discover(settings, previous=None, *, transport=None):
         digest = sha256(payload).hexdigest()
         pinned = (report_url == source.REPORT_URL and workbook_url == source.URL
                   and digest == source.SHA256 and len(payload) == source.ARTIFACT_BYTES)
-        reason = None if pinned else 'unreviewed_edition_or_url_or_content_identity'
+        report_year = int(re.fullmatch(REPORT_PATH, urlsplit(report_url).path)[1])
+        parsed = None
+        reason = 'unreviewed_edition_or_url_or_content_identity'
+        status = 'quarantined_review_candidate'
         if pinned:
-            # Validate the real accepted contract before declaring extraction eligible.
-            parser.parse_publication(payload)
+            parsed = parser.parse_publication(payload)
+            status = 'pinned_contract_eligible'
+            reason = None
+        elif report_year > 2026 and digest != source.SHA256:
+            upload_year = int(urlsplit(workbook_url).path.split('/')[3])
+            if upload_year not in (report_year, report_year + 1):
+                reason = 'edition_workbook_url_period_drift'
+            else:
+                try:
+                    parsed = parser.parse_compatible_publication(payload, report_year)
+                except source.OpenDataSourceRefused as refusal:
+                    reason = str(refusal)
+                else:
+                    status = 'compatible_contract_eligible'
+                    reason = None
         checked = datetime.now(timezone.utc)
         receipt = {'version': RECEIPT_VERSION, 'checked_at': checked.isoformat(),
             'generated_by': 'seeding/domains/opendata/discovery.py',
             'generator_sha256': sha256(Path(__file__).read_bytes()).hexdigest(),
             'parser_sha256': sha256(Path(parser.__file__).read_bytes()).hexdigest(),
-            'status': 'pinned_contract_eligible' if pinned else 'quarantined_review_candidate',
+            'status': status,
             'reason': reason, 'report_url': report_url,
-            'report_year_label': re.fullmatch(REPORT_PATH, urlsplit(report_url).path)[1],
-            'publication_date': None, 'reference_periods': None if not pinned else '2015/16-2025/26; raw labels in extraction',
+            'report_year_label': str(report_year),
+            'publication_date': None, 'reference_periods': (
+                sorted({column['fiscal_year'] for column in parsed['columns']}) if parsed else None),
             'workbook_url': workbook_url, 'artifact_sha256': digest, 'artifact_bytes': len(payload),
             'public_qualification': 'not_granted', 'pages': {INDEX: index, report_url: report},
             'requests': budget.requests, 'response_bytes': budget.bytes,
-            'elapsed_seconds': round(time.monotonic() - started, 6),
+            'elapsed_seconds': round(time.monotonic() - budget.started, 6),
             'budgets': {'requests': MAX_REQUESTS, 'response_bytes': MAX_BYTES,
                         'runtime_seconds': MAX_SECONDS, 'redirects': 0, 'retries_per_request': 1}}
-        return receipt, payload if pinned else None, checked
+        if progress is not None:
+            progress.checked_at = checked
+            progress.completed = True
+        return receipt, payload if parsed is not None else None, checked
