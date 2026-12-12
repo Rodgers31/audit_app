@@ -27,25 +27,120 @@ them having to remember.
 from __future__ import annotations
 
 import json
+from datetime import datetime
+from types import SimpleNamespace
 
+import httpx
 import pytest
 
-from models import PopulationData
+from models import DocumentType, PopulationData, SourceDocument
+from seeding.observations import worldbank_observations
+from services.receipt_store import LocalReceiptStore
+from services.response_receipts import persist_receipt
 from tests.test_model_responses_are_cacheable import FakeRedisClient
 
 URL = "/api/v1/economic/population/latest"
-SEEDED_POPULATION = 47_564_296
+SEEDED_POPULATION = 50_123_456
+YEAR = 2019
 
 
 @pytest.fixture()
-def cache_with_client(db_session):
-    """A live cache pointed at a serialising client, with population seeded."""
-    import cache.redis_cache as rc
-
-    db_session.add(
-        PopulationData(entity_id=None, year=2019, total_population=SEEDED_POPULATION)
+def sourced_population(db_session, seed_country, tmp_path):
+    """Link a synthetic observation to the exact bytes used by the reader."""
+    indicator = "SP.POP.TOTL"
+    release = "2020-01-15"
+    receipt_client = SimpleNamespace(receipt_store=LocalReceiptStore(tmp_path))
+    response = httpx.Response(
+        200,
+        request=httpx.Request(
+            "GET",
+            f"https://api.worldbank.org/v2/country/KEN/indicator/{indicator}?date={YEAR}&format=json",
+        ),
+        json=[
+            {
+                "page": 1,
+                "pages": 1,
+                "total": 1,
+                "sourceid": "2",
+                "lastupdated": release,
+            },
+            [
+                {
+                    "countryiso3code": "KEN",
+                    "country": {"id": "KE"},
+                    "indicator": {"id": indicator},
+                    "date": str(YEAR),
+                    "value": SEEDED_POPULATION,
+                }
+            ],
+        ],
     )
+    [observation] = worldbank_observations(
+        response,
+        receipt_client,
+        indicator=indicator,
+        measure="total_population",
+        unit="persons",
+        raw_unit="persons",
+        quantum="1",
+        basis="annual_population_estimate",
+        identity_dimensions={"dataset": "2", "release": release},
+    ).evidence[YEAR]
+    receipt = observation["_response_receipt"]
+    source = SourceDocument(
+        country_id=seed_country.id,
+        publisher="World Bank",
+        title="World Bank World Development Indicators",
+        url=f"https://data.worldbank.org/indicator/{indicator}?locations=KE",
+        fetch_date=datetime.fromisoformat(receipt["acquired_at"]),
+        doc_type=DocumentType.OTHER,
+    )
+    db_session.add(source)
+    db_session.flush()
+    extraction = persist_receipt(
+        db_session, source, receipt, extractor="world-bank-population-v1"
+    )
+    proof = {
+        "source_document_id": source.id,
+        "extraction_id": extraction.id,
+        "digest": receipt["digest"],
+        "locator": observation["locator"],
+        "value": SEEDED_POPULATION,
+        "release": release,
+    }
+    return PopulationData(
+        entity_id=None,
+        year=YEAR,
+        total_population=SEEDED_POPULATION,
+        source_document_id=source.id,
+        extraction_id=extraction.id,
+        source_hash=receipt["digest"],
+        meta={
+            "world_bank_population_v1": {
+                "release": release,
+                "fields": {"total_population": proof},
+            }
+        },
+    )
+
+
+@pytest.fixture(params=["sourced", "missing_source"])
+def current_population(request, db_session):
+    if request.param == "sourced":
+        row = request.getfixturevalue("sourced_population")
+    else:
+        row = PopulationData(
+            entity_id=None, year=YEAR, total_population=SEEDED_POPULATION
+        )
+    db_session.add(row)
     db_session.commit()
+    return row
+
+
+@pytest.fixture()
+def cache_with_client():
+    """Point the real cache at a serialising client."""
+    import cache.redis_cache as rc
 
     fake = FakeRedisClient()
     original_client = rc.cache.client
@@ -74,7 +169,7 @@ STALE_ENTRIES = {
 class TestABuildDoesNotReadAnotherBuildsEntries:
     @pytest.mark.parametrize("shape", sorted(STALE_ENTRIES))
     def test_a_previous_builds_entry_is_not_served(
-        self, client, cache_with_client, shape
+        self, client, cache_with_client, current_population, shape
     ):
         cache, fake = cache_with_client
 
@@ -82,11 +177,29 @@ class TestABuildDoesNotReadAnotherBuildsEntries:
         cache.namespace = "build-A"
         warm = client.get(URL)
         assert warm.status_code == 200, warm.text
+        expected = warm.json()
+        assert expected["population"] == SEEDED_POPULATION
+        assert expected["year"] == YEAR
+        source = current_population.source_document
+        if source is None:
+            assert expected["source"] is None
+            assert expected.get("source_evidence") is None
+        elif "source_evidence" in expected:
+            assert expected["source"] == source.publisher
+            evidence = expected["source_evidence"]
+            assert evidence is not None
+            assert evidence["title"] == source.title
+            assert evidence["url"] == source.url
+            assert evidence["sha256"] == current_population.source_hash
+            assert evidence["locator"] == "$[1][0].value"
+        else:
+            assert expected["source"] == source.title
         assert fake.store, "nothing was cached; this test would prove nothing"
         key = next(iter(fake.store))
 
         # Plant what the previous build had written under that exact key.
-        fake.store[key] = json.dumps(STALE_ENTRIES[shape])
+        planted = json.dumps(STALE_ENTRIES[shape])
+        fake.store[key] = planted
 
         # POSITIVE CONTROL. The planted entry must genuinely be reachable
         # within its own build, or "build B ignored it" would be vacuous.
@@ -109,11 +222,16 @@ class TestABuildDoesNotReadAnotherBuildsEntries:
             f"the new build served the previous build's {shape} entry "
             f"({body!r}). Redis outlives a deploy; the key must not."
         )
-        assert body["source"] == "KNBS", (
+        assert body["source"] == expected["source"], (
             "the new build published the previous build's provenance "
             f"({body['source']!r}). This is the failure mode that does not "
             "raise — it just states something untrue until the TTL expires."
         )
+        assert body == expected
+        assert fake.store[key] == planted
+        new_keys = fake.store.keys() - {key}
+        assert len(new_keys) == 1
+        assert "build-B" in next(iter(new_keys))
 
 
 class TestTheNamespaceIsObservable:

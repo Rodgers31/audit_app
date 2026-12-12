@@ -28,7 +28,7 @@ def run(
 
     with create_http_client(settings) as client:
         try:
-            payload = fetcher.fetch_population_payload(client, settings)
+            records = fetcher.fetch_population_payload(client, settings)
         except Exception as exc:  # pragma: no cover - network failure path
             logger.exception(
                 "Failed to fetch population payload", extra={"error": str(exc)}
@@ -43,7 +43,6 @@ def run(
                 .model_copy(update={"finished_at": datetime.now(timezone.utc)})
             )
 
-    records = parser.parse_population_payload(payload)
     stats = writer.persist_population_records(session, records, context)
 
     errors.extend(stats.errors)
@@ -84,7 +83,7 @@ def run(
                         f"census (KNBS Volume I, Table 2.2)"
                         + (
                             f"; national series from World Bank SP.POP.*"
-                            if payload
+                            if records
                             else ""
                         )
                     ),
@@ -118,6 +117,8 @@ def run(
         errors=errors,
         metadata={
             "skipped": stats.skipped,
+            "wdi_same_year_revisions": stats.revisions,
+            "wdi_new_reference_years": stats.new_years,
             "source_url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=KE",
             "census_counties": {
                 "processed": census.processed,
