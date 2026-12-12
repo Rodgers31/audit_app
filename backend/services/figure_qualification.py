@@ -971,6 +971,12 @@ def qualify_rows(db, table, rows, *, refresh_identity_map=False):
                 for e in entries[row.id]
                 if not isinstance(e, dict) or not isinstance(e.get("identity"), dict)
             ]
+            if table == "loans" and measure == "outstanding" and len(matching) > 1 and not malformed:
+                from .figure_comparison import verified_treasury_bond_supplement
+
+                supplement = verified_treasury_bond_supplement(row, identity, doc, docs, receipts)
+                if supplement is not None:
+                    matching = [candidate for candidate in matching if candidate is not supplement]
             if (table == "loans" and measure == "outstanding" and not malformed
                     and identity.period in ("conflicting_reporting_dates", "invalid_reporting_date")):
                 current = _current_cbk_stock_observation(

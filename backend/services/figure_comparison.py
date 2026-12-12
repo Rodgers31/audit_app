@@ -10,7 +10,7 @@ from urllib.parse import quote, urlsplit, urlunsplit
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from models import EntityType, Extraction, Loan, SourceDocument
+from models import DocumentStatus, DocumentType, EntityType, Extraction, Loan, SourceDocument
 from .figure_qualification import FigureQualification, evaluate_qualification, explicit_origin, _number
 
 COVERAGE = "kenya_national_domestic_treasury_bonds"
@@ -142,6 +142,54 @@ def _published_precision(document, receipt, evidence, period):
     if type(rounding) is int and 0 <= rounding <= 9:
         precision = max(precision, Decimal(1).scaleb(-rounding))
     return precision
+
+
+def verified_treasury_bond_supplement(loan, identity, active, documents, extractions):
+    """Identify the reviewed supplemental cell without changing its public history."""
+    if loan.lender != LENDER or active is None or not isinstance(loan.provenance, list):
+        return None
+    from seeding.treasury_bond_receipt import LOCATOR, PARSER, PERIOD, SHA256, TITLE, URL, observation_identity
+
+    dataset = "treasury-june-2026-bond-stock-comparison"
+    marked = [entry for entry in loan.provenance if isinstance(entry, dict) and entry.get("dataset_id") == dataset]
+    if len(marked) != 1 or marked[0].get("measurement_period") != PERIOD:
+        return None
+    items = marked[0].get("source_evidence")
+    if not isinstance(items, list) or len(items) != 1 or not isinstance(items[0], dict):
+        return None
+    [evidence] = items
+    ref = evidence.get("receipt")
+    expected = identity.model_copy(update={"period": PERIOD})
+    if (
+        expected.model_dump() != observation_identity(loan.entity_id)
+        or evidence.get("locator") != LOCATOR or not isinstance(ref, dict)
+        or ref.get("digest") != SHA256 or type(ref.get("source_document_id")) is not int
+        or type(ref.get("extraction_id")) is not int
+    ):
+        return None
+    document = documents.get(ref["source_document_id"])
+    extraction = extractions.get(ref["extraction_id"])
+    if (
+        document is None or document.id == active.id or document.country_id != active.country_id
+        or document.publisher != "National Treasury" or document.url != URL or document.title != TITLE
+        or document.doc_type != DocumentType.REPORT or document.status != DocumentStatus.AVAILABLE
+        or document.http_status != 200
+        or document.meta != {"dataset": dataset, "sha256": SHA256}
+        or extraction is None or extraction.source_document_id != document.id
+        or extraction.extractor != "pdf-receipt-v1" or extraction.page_number != LOCATOR["page"]
+        or not isinstance(extraction.extracted_json, dict)
+    ):
+        return None
+    receipt = extraction.extracted_json.get("response_receipt")
+    if (
+        not isinstance(receipt, dict) or receipt.get("digest") != SHA256
+        or receipt.get("status") != 200 or receipt.get("parser_version") != PARSER
+        or receipt.get("request") != {"method": "GET", "url": URL}
+        or _published_precision(document, receipt, evidence, PERIOD) is None
+    ):
+        return None
+    proof = evaluate_qualification(expected, evidence.get("value"), source=document, evidence=evidence, receipt=receipt)
+    return evidence if proof.status == "verified" and proof.source_kind == "pdf" else None
 
 
 def _loan_observations(db, loan, identity):
