@@ -772,6 +772,42 @@ def test_late_worker_cannot_submit_an_expired_claim(fixture, tmp_path):
         assert not mail.messages
 
 
+def test_claim_that_expires_during_watch_lookup_never_reaches_smtp(fixture, tmp_path, monkeypatch):
+    factory, client, _, counties = fixture
+    consent_before_publication(factory, client)
+    report = ingest(factory, tmp_path, counties)
+    with factory.begin() as db:
+        assert accept_publication(db, **report) == ("accepted", 1)
+        claim = outbound.claim_next(db)
+        assert claim is not None
+        row = db.get(CountyFollowEmailDelivery, claim[0])
+        deadline = db.scalar(text("SELECT clock_timestamp() + interval '3 seconds'"))
+        row.available_at = deadline
+
+    original_lookup = outbound.current_watch_id
+
+    def watch_lookup_crossing_deadline(**kwargs):
+        watch_id = original_lookup(**kwargs)
+        assert watch_id == WATCH_ID
+        with factory() as clock:
+            assert clock.scalar(text("SELECT clock_timestamp()")) < deadline
+            clock.execute(text("""
+                SELECT pg_sleep(GREATEST(0, EXTRACT(EPOCH FROM
+                    CAST(:deadline AS timestamptz) - clock_timestamp()))::double precision)
+            """), {"deadline": deadline})
+            assert clock.scalar(text("SELECT clock_timestamp()")) >= deadline
+        return watch_id
+
+    monkeypatch.setattr(outbound, "current_watch_id", watch_lookup_crossing_deadline)
+    with sink("accept") as (mail, send):
+        with factory.begin() as db:
+            assert outbound._process_claim(db, claim, send) == "uncertain"
+            row = db.get(CountyFollowEmailDelivery, claim[0])
+            assert (row.status, row.claim, row.last_result) == ("uncertain", None, "claim_expired")
+        assert outbound.deliver_next(factory, send=send) == "empty"
+        assert not mail.messages
+
+
 def test_changed_launch_date_suppresses_prelaunch_queue(fixture, tmp_path, monkeypatch):
     factory, client, _, counties = fixture
     consent_before_publication(factory, client)

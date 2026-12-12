@@ -166,7 +166,11 @@ def _process_claim(db, claim, send):
         return _finish(db, delivery, "retry" if error.operational else "suppressed", "publication_unavailable")
     except SupabaseAdminError as error:
         return _finish(db, delivery, "suppressed" if error.status_code == 404 else "retry", "auth_lookup_unavailable")
-    outcome = send(_message(delivery, publication, county, email))
+    message = _message(delivery, publication, county, email)
+    # The report and account checks can outlast the lease.
+    if delivery.available_at <= db.scalar(select(func.clock_timestamp())):
+        return _finish(db, delivery, "uncertain", "claim_expired")
+    outcome = send(message)
     if outcome not in ("sent", "retry", "failed", "uncertain"):
         outcome = "uncertain"
     return _finish(db, delivery, outcome, f"smtp_{outcome}")
