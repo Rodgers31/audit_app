@@ -12,7 +12,10 @@ import styles from '../../CountyExperience.module.css';
  */
 import { useLang } from '@/lib/i18n/LangProvider';
 import { useCountyPendingBills } from '@/lib/react-query/useDebt';
-import { pendingBillsNoteLines } from '@/lib/counties/pendingBillsNotes';
+import { formatAsAt, pendingBillsNoteLines } from '@/lib/counties/pendingBillsNotes';
+import { normalizeCountyName } from '@/lib/counties/regions';
+import type { CountyTreasuryPendingBillsHistory } from '@/lib/api/debt';
+import { pdfShareSource } from '@/lib/sharing/shareQualifiedFigure';
 import {
   agingDistributionSupport,
   agingUnsupportedNote,
@@ -38,6 +41,35 @@ const AGING_COLORS: Record<string, string> = {
   '180d+': '#ef4444',
 };
 
+function CountyTreasuryHistory({ history }: { history: CountyTreasuryPendingBillsHistory }) {
+  const { lang, t } = useLang();
+  const date = formatAsAt(history.as_at, lang);
+  const number = new Intl.NumberFormat(lang === 'sw' ? 'sw-KE' : 'en-KE');
+  const source = pdfShareSource(history.source.url, history.source.page, lang);
+  if (!date) return null;
+  return (
+    <section aria-labelledby='county-treasury-pending-title' className='my-4 space-y-2 rounded-lg border border-neutral-border p-4'>
+      <h4 id='county-treasury-pending-title' className='text-sm font-semibold text-neutral-text'>
+        {t('county.budget.pending_treasury_title')}
+      </h4>
+      <p className='font-semibold tabular-nums'>{history.currency} {number.format(history.total_pending)}</p>
+      <p className='text-sm text-neutral-muted'>
+        {t('county.budget.pending_treasury_date').replace('{date}', date)}
+      </p>
+      <p className='text-sm text-neutral-muted'>
+        {t('county.budget.pending_treasury_assembly').replace('{amount}', `${history.currency} ${number.format(history.assembly_pending)}`)}
+      </p>
+      {history.component_difference_kes !== 0 && (
+        <p className='text-sm text-neutral-muted'>{t('county.budget.pending_treasury_components')}</p>
+      )}
+      <p className='text-sm text-neutral-muted'>{t('county.budget.pending_treasury_aging')}</p>
+      <a className='audit-receipt inline-flex min-h-11 items-center' href={source.url} target='_blank' rel='noopener noreferrer'>
+        {t('county.budget.pending_original_report')} · {history.source.table} · {source.location}
+      </a>
+    </section>
+  );
+}
+
 export default function BudgetTab({ data }: { data: CountyComprehensive }) {
   const { t } = useLang();
   const { budget, debt } = data;
@@ -46,6 +78,9 @@ export default function BudgetTab({ data }: { data: CountyComprehensive }) {
   const requestedDate = search?.get('as_at') || undefined;
   const validDate = !requestedDate || /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) && !Number.isNaN(Date.parse(requestedDate)) && new Date(requestedDate).toISOString().slice(0, 10) === requestedDate;
   const { data: countyPendingBills, isPending, error, refetch } = useCountyPendingBills(data.id.toString(), { enabled: validDate }, requestedDate);
+  const treasuryHistory = countyPendingBills?.county_treasury_observation;
+  const matchingHistory = validDate && requestedDate && treasuryHistory?.as_at === requestedDate
+    && normalizeCountyName(data.name) === 'nandi' ? treasuryHistory : undefined;
   const pendingRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (window.location.hash === '#pending-bills') {
@@ -226,7 +261,12 @@ export default function BudgetTab({ data }: { data: CountyComprehensive }) {
           {!validDate && <p role='alert'>{t('county.budget.pending_invalid_date')}</p>}
           {validDate && requestedDate && isPending && <p role='status'>{t('county.budget.pending_loading_period')}</p>}
           {validDate && error && <p role='alert'>{t('county.budget.pending_load_error')} <button type='button' onClick={() => refetch()}>{t('county.budget.pending_retry')}</button></p>}
-          {validDate && requestedDate && !isPending && !error && totalPending === null && <p role='status'>{t('county.budget.pending_date_unavailable').replace('{date}', requestedDate)}</p>}
+          {validDate && requestedDate && !isPending && !error && totalPending === null && (
+            <p role='status'>{matchingHistory
+              ? t('county.budget.pending_treasury_comparable_unavailable')
+              : t('county.budget.pending_date_unavailable').replace('{date}', requestedDate)}</p>
+          )}
+          {!isPending && !error && matchingHistory && <CountyTreasuryHistory history={matchingHistory} />}
           {countyPendingBills?.pending_bills_source && <p className='text-xs text-gray-600 dark:text-neutral-muted mb-3'>{t('county.budget.pending_source').replace('{publisher}', countyPendingBills.pending_bills_source.publisher ?? t('county.budget.pending_publisher_unknown'))} {countyPendingBills.pending_bills_source.url?.startsWith('https://') && <a className='underline' href={countyPendingBills.pending_bills_source.url} target='_blank' rel='noopener noreferrer'>{t('county.budget.pending_original_report')}</a>}</p>}
           {pendingBillsNoteLines(countyPendingBills?.pending_bills_notes, t, fmtKES).map(note => <p key={note} className='text-xs text-gray-600 dark:text-neutral-muted mb-2'>{note}</p>)}
 

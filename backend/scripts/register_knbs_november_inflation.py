@@ -20,7 +20,7 @@ from seeding.knbs_november_registration import (
     NovemberRegistrationRefused, persist_november_release, preview_november_release,
 )
 from seeding.types import DomainRunContext
-from services.receipt_store import LocalReceiptStore, configured_receipt_store
+from services.receipt_store import LocalReceiptStore, configured_receipt_store, receipt_target
 
 
 def _fingerprint(value):
@@ -32,17 +32,10 @@ def _plan(session, settings):
     # a DSN. Include the configured endpoint to separate otherwise identical DBs.
     db_identity = session.execute(text("SELECT current_database(), current_schema(), current_user")).one()
     endpoint = session.get_bind().url
-    backend = settings.receipt_storage_backend
-    if backend == "r2":
-        destination = (settings.receipt_r2_account_id, settings.receipt_r2_bucket, settings.receipt_r2_jurisdiction)
-    elif backend == "supabase":
-        destination = (settings.receipt_supabase_url, settings.receipt_supabase_bucket)
-    else:
-        destination = (str(Path(settings.storage_path).resolve()),)
     return {
         "version": 1,
         "database_sha256": _fingerprint([endpoint.host, endpoint.port, *db_identity]),
-        "receipt_target": {"backend": backend, "sha256": _fingerprint(destination)},
+        "receipt_target": receipt_target(settings),
         **preview_november_release(session),
     }
 

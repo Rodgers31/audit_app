@@ -173,6 +173,79 @@ def capture_response(
     return captured
 
 
+def _promote_receipt_bytes(receipt, body, destination: ReceiptStore, *, readback_error, recheck):
+    """Copy already verified bytes and seal the same acquisition in new custody."""
+    digest = receipt["digest"]
+    token = begin_capture()
+    matched = False
+    try:
+        put_and_read = getattr(destination, "put_and_read", None)
+        if callable(put_and_read):
+            key, retained = put_and_read(body)
+        else:
+            key = destination.put(body)
+            retained = destination.read(key)
+        if key != digest or retained != body:
+            raise ValueError(readback_error)
+        matched = True
+    finally:
+        if recheck:
+            outcome = finish_recheck(token, receipt._retention_outcome, matched=matched)
+        else:
+            outcome = finish_capture(token, matched=matched)
+
+    promoted = CapturedReceipt({
+        **deepcopy(dict(receipt)),
+        "storage_scope": getattr(destination, "storage_scope", "unspecified"),
+        "byte_check": {"status": "matched", "sha256": digest, "checked_at": now_iso()},
+    }, _capability=_CAPABILITY)
+    promoted._store = destination
+    promoted._retention_outcome = outcome
+    return seal_receipt(promoted)
+
+
+def promote_sealed_receipt(receipt, store: ReceiptStore):
+    """Move only verified parser evidence from temporary to selected custody."""
+    if (
+        not receipt_is_sealed(receipt) or receipt._bound_source or receipt._store is None
+        or receipt.get("byte_check", {}).get("status") != "matched"
+        or receipt.get("storage_key") != receipt.get("digest")
+    ):
+        raise ValueError("Custody promotion requires retained bytes and an unbound captured parser manifest")
+    body = receipt._store.read(receipt["storage_key"])
+    if len(body) != receipt["byte_size"] or hashlib.sha256(body).hexdigest() != receipt["digest"]:
+        raise ValueError("Original acquisition does not match retained bytes")
+    return _promote_receipt_bytes(
+        receipt, body, store, readback_error="Promoted receipt does not match the original acquisition", recheck=False,
+    )
+
+
+def promote_verified_pdf_receipt(receipt, destination: ReceiptStore):
+    """Copy a sealed publisher PDF from staging without altering its acquisition."""
+    if (
+        not receipt_is_sealed(receipt) or receipt._bound_source
+        or receipt.get("source_kind") != "pdf" or receipt.get("acquisition_kind") is not None
+        or receipt.get("status") != 200 or receipt.get("request_url") != receipt.get("response_url")
+        or receipt.get("request") != {"method": "GET", "url": receipt.get("request_url")}
+        or receipt.get("storage_scope") != "local"
+        or receipt.get("storage_key") != receipt.get("digest")
+        or receipt.get("byte_check", {}).get("status") != "matched"
+        or receipt["byte_check"].get("sha256") != receipt.get("digest")
+    ):
+        raise ValueError("Custody transfer requires an unbound sealed publisher PDF in local staging")
+    digest = receipt["digest"]
+    try:
+        body = receipt._store.read(digest)
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise ValueError("Staged PDF bytes are unavailable for custody transfer") from exc
+    if not body.startswith(b"%PDF-") or len(body) != receipt["byte_size"] or hashlib.sha256(body).hexdigest() != digest:
+        raise ValueError("Staged PDF bytes differ from the sealed acquisition")
+    return _promote_receipt_bytes(
+        receipt, body, destination, readback_error="Promoted PDF custody readback differs from the sealed acquisition",
+        recheck=True,
+    )
+
+
 
 def retain_sealed_response(receipt, body, store):
     """Move an exact staged response to configured custody without restamping its acquisition."""
