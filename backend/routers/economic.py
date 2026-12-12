@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from cache.redis_cache import cached
+from monitoring.instrumentation import ECONOMIC_INDICATOR_FAILURE_LOGGER, EconomicIndicatorReadError
 from provenance import vintage_iso
 from services.figure_qualification import FigureQualification, qualify_rows
 from services.population import (
@@ -58,6 +59,7 @@ except Exception as e:
 
 router = APIRouter(prefix="/api/v1/economic", tags=["Economic Data"])
 logger = logging.getLogger(__name__)
+indicator_failure_logger = logging.getLogger(ECONOMIC_INDICATOR_FAILURE_LOGGER)
 
 
 # ===== Response Models =====
@@ -642,12 +644,9 @@ async def get_economic_indicators(
         if response is not None:
             response.headers["X-Economic-Withheld-Count"] = str(sum(withheld.values()))
             response.headers["X-Economic-Withheld-Reasons"] = "; ".join(sorted(withheld))
-    except OperationalError as e:
-        logger.error("Database connection error on /indicators: %s", e)
-        raise HTTPException(status_code=503, detail="Database unavailable")
     except SQLAlchemyError as e:
-        logger.error("Database error on /indicators: %s", e)
-        raise HTTPException(status_code=500, detail="Database query failed")
+        indicator_failure_logger.error("Economic indicators database read failed")
+        raise EconomicIndicatorReadError(unavailable=isinstance(e, OperationalError)) from e
 
     # Batch load all entities in one query
     entity_ids = {r.entity_id for r in results if r.entity_id}
