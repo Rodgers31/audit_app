@@ -142,6 +142,17 @@ def _legacy_wdi(row):
     )
 
 
+def _unlinked_provisional_total(row):
+    return row.meta in (None, {}) and not row.publishable and all(
+        value is None
+        for value in (
+            row.source_document_id, row.extraction_id, row.source_hash, row.source_page,
+            row.page_ref, row.basis, row.quarantine_reason, row.confidence_score,
+            row.male_population, row.female_population, row.urban_population,
+            row.rural_population, row.population_density,
+        )
+    )
+
 def _source_document(session, country_id, indicator, receipt):
     url = _wdi_url(indicator)
     doc = session.scalar(
@@ -282,10 +293,13 @@ def persist_population_records(
             # Take a fresh view after acquiring the series lock. Stronger PostgreSQL
             # snapshots cannot do this even when there were no prior national rows.
             existing, accepted_releases = {}, {}
-            for row in session.scalars(
+            rows = session.scalars(
                 select(PopulationData).where(PopulationData.entity_id.is_(None))
                 .execution_options(populate_existing=True)
-            ):
+            ).all()
+            latest_year = max(max(proposals), max((row.year for row in rows), default=0))
+            latest_count = sum(row.year == latest_year for row in rows)
+            for row in rows:
                 source = wdi_population_source(session, row, refresh_identity_map=True)
                 if (
                     isinstance(row.meta, dict)
@@ -296,7 +310,16 @@ def persist_population_records(
                         "Stored national population receipt no longer matches its observation"
                     )
                 if source is None and not _legacy_wdi(row):
-                    continue
+                    if (
+                        row.year != latest_year or row.year not in proposals
+                        or not _unlinked_provisional_total(row)
+                    ):
+                        continue
+                    # A completely unlinked total carries no publisher claim.
+                    # Confirm the singleton with the new originals only when
+                    # its amount agrees; do not create a duplicate latest year.
+                    if latest_count != 1 or row.total_population != proposals[row.year][0].total_population:
+                        raise ValueError("Latest unlinked national population conflicts with the verified WDI batch")
                 if row.year in existing:
                     raise ValueError(
                         "Conflicting stored national population identities"
