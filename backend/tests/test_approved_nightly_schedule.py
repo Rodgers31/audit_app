@@ -137,3 +137,96 @@ const github = { rest: {
 """, str(script)], cwd=ROOT, capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
     assert json.loads(result.stdout) == {'posts': 4, 'reads': 4}
+
+
+@pytest.mark.parametrize('scenario', [
+    'transient', 'last_attempt', 'persistent', 'missing_response', 'string_status',
+    'malformed_body', 'forbidden', 'rate_limit', 'server_error', 'timeout',
+    'mismatch_id', 'mismatch_sha', 'mismatch_event', 'missing_data',
+    'bad_dispatch_reply', 'dispatch_rejected',
+])
+def test_dispatched_child_readback_retries_only_genuine_absence(scenario):
+    script = ROOT / '.github/scripts/dispatch-approved-nightly.cjs'
+    result = subprocess.run(['node', '-e', """
+const assert = require('node:assert/strict');
+const timers = require('node:timers/promises');
+const pauses = [];
+const timeouts = [];
+timers.setTimeout = async delay => { pauses.push(delay); };
+const timeout = AbortSignal.timeout;
+AbortSignal.timeout = ms => { timeouts.push(ms); return timeout(ms); };
+const dispatch = require(process.argv[1]);
+const scenario = process.argv[2];
+const pin = 'a'.repeat(40);
+const tag = 'ingestion-release-' + pin;
+const child = { id: 456, head_sha: pin, event: 'workflow_dispatch' };
+const context = {
+  eventName: 'schedule', ref: 'refs/heads/main', repo: {owner: 'Rodgers31', repo: 'audit_app'},
+  payload: {schedule: '0 3 * * 0'},
+};
+const notFound = Object.assign(new Error('Not Found'), {
+  status: 404, response: {status: 404, data: {message: 'Not Found', status: '404'}},
+});
+const statusError = code => Object.assign(new Error('HTTP ' + code), {
+  status: code, response: {status: code, data: {message: 'HTTP ' + code}},
+});
+let posts = 0;
+let reads = 0;
+const actions = {
+  getWorkflowRun: async ({owner, repo, run_id, request}) => {
+    reads++;
+    assert.ok(request.signal instanceof AbortSignal);
+    assert.deepEqual({owner, repo, run_id}, {owner: 'Rodgers31', repo: 'audit_app', run_id: child.id});
+    if (scenario === 'persistent' || (scenario === 'last_attempt' && reads <= 3) ||
+        ((scenario === 'transient' || scenario === 'mismatch_sha') && reads === 1)) throw notFound;
+    if (scenario === 'missing_response') throw Object.assign(new Error('Missing response'), {status: 404});
+    if (scenario === 'string_status') throw Object.assign(new Error('String status'), {
+      status: '404', response: notFound.response,
+    });
+    if (scenario === 'malformed_body') throw Object.assign(new Error('Malformed body'), {
+      status: 404, response: {status: 404, data: '<html>Not Found</html>'},
+    });
+    if (scenario === 'forbidden') throw statusError(403);
+    if (scenario === 'rate_limit') throw statusError(429);
+    if (scenario === 'server_error') throw statusError(503);
+    if (scenario === 'timeout') throw new DOMException('Read timed out', 'TimeoutError');
+    if (scenario === 'missing_data') return {};
+    const mismatches = {
+      mismatch_id: {id: 457}, mismatch_sha: {head_sha: 'b'.repeat(40)}, mismatch_event: {event: 'schedule'},
+    };
+    return {data: {...child, ...mismatches[scenario]}};
+  },
+};
+const github = {rest: {git: {getRef: async () => ({data: {
+  ref: 'refs/tags/' + tag, object: {type: 'commit', sha: pin},
+}})}, actions}, request: async (method, params) => {
+  posts++;
+  assert.equal(method, 'POST /repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches');
+  assert.equal(params.workflow_id, 'seed.yml');
+  assert.equal(params.ref, tag);
+  if (scenario === 'dispatch_rejected') throw notFound;
+  if (scenario === 'bad_dispatch_reply') return {status: 200, data: {workflow_run_id: '456'}};
+  return {status: 200, data: {workflow_run_id: child.id}};
+}};
+(async () => {
+  const run = dispatch(github, context, pin, '2');
+  if (scenario === 'transient' || scenario === 'last_attempt') {
+    assert.equal(await run, child.id);
+  } else if (scenario === 'persistent') {
+    await assert.rejects(run, /writer run 456.*Check Actions before dispatching again/);
+  } else if (scenario.startsWith('mismatch') || scenario === 'missing_data') {
+    await assert.rejects(run, /exact approved writer revision/);
+  } else if (scenario === 'bad_dispatch_reply') {
+    await assert.rejects(run, /did not return a writer run ID/);
+  } else {
+    await assert.rejects(run);
+  }
+  const expectedPauses = ['persistent', 'last_attempt'].includes(scenario) ? [1000, 2000, 4000] :
+    ['transient', 'mismatch_sha'].includes(scenario) ? [1000] : [];
+  assert.equal(posts, 1);
+  assert.deepEqual(pauses, expectedPauses);
+  assert.equal(reads, ['bad_dispatch_reply', 'dispatch_rejected'].includes(scenario) ? 0 : expectedPauses.length + 1);
+  assert.deepEqual(timeouts, Array(reads).fill(5000));
+})().catch(error => { console.error(error); process.exitCode = 1; });
+""", str(script), scenario], cwd=ROOT, capture_output=True, text=True, timeout=10)
+    assert result.returncode == 0, result.stdout + result.stderr
