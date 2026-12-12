@@ -94,6 +94,29 @@ class _Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?")[0]
+        if path.startswith('/cbk-archive/'):
+            assert self.headers.get('Range') == 'bytes=0-65535'
+            outcome = path.removeprefix('/cbk-archive/').removesuffix('.pdf')
+            pdf_prefix = b'%PDF-1.7\n'
+            status, media, body = {
+                'whole': (200, 'application/pdf', pdf_prefix),
+                'partial': (206, 'Application/PDF; charset=binary', pdf_prefix),
+                'html': (200, 'text/html', b'<html>Maintenance</html>'),
+                'wrong-type': (200, 'text/html', pdf_prefix),
+                'mislabeled': (200, 'application/pdf', b'<html>Maintenance</html>'),
+                'empty': (204, 'application/pdf', b''),
+                'redirect': (307, 'text/html', b'<html>Redirect</html>'),
+            }[outcome]
+            self.send_response(status)
+            self.send_header('Content-Type', media)
+            if status == 206:
+                self.send_header('Content-Range', f'bytes 0-{len(body)-1}/100000')
+            if status == 307:
+                self.send_header('Location', f'http://127.0.0.1:{self.server.server_port}/cbk-archive/whole.pdf')
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if path == '/large.pdf':
             if self.headers.get('Range') != 'bytes=0-65535':
                 self.send_response(400); self.end_headers(); return
@@ -442,6 +465,28 @@ def test_large_editions_use_a_bounded_prefix_without_claiming_full_content(tmp_p
     stdout,outputs,_=_run(tmp_path,[f'Large reviewed edition|{host}/large.pdf|true'])
     assert '[OK]   Large reviewed edition (206)' in stdout
     assert outputs['has_failures']=='false' and outputs['critical_reachable']=='true'
+
+
+@pytest.mark.parametrize(('outcome', 'code', 'reachable'), [
+    ('whole', '200', True), ('partial', '206', True),
+    ('html', '422', False), ('wrong-type', '422', False), ('mislabeled', '422', False),
+    ('empty', '422', False), ('redirect', '307', False),
+])
+def test_cbk_archive_health_requires_a_pdf_transport_prefix(tmp_path, host, outcome, code, reachable):
+    from seeding.config import SeedingSettings
+    from seeding.source_plan import SourcePlan, health_source_lines
+
+    plan = SourcePlan(('debt_timeline',), False, False)
+    inventory = health_source_lines(plan, SeedingSettings(cbk_statistical_bulletin_url=None))
+    archive, = [line for line in inventory.splitlines() if line.startswith('debt_timeline CBK historical balances 2018-2022|')]
+    fields = archive.split('|')
+    fields[1] = f'{host}/cbk-archive/{outcome}.pdf'
+    _, outputs, _ = _run(tmp_path, ['|'.join(fields)])
+    severity = 'OK' if reachable else 'CRITICAL'
+    assert outputs['report'].strip() == f'{severity}|{fields[0]}|{code}'
+    assert outputs['has_failures'] == str(not reachable).lower()
+    assert outputs['critical_reachable'] == str(reachable).lower()
+    assert outputs['unprobed'] == '0'
 
 
 def test_auto_close_requires_measured_critical_success():
