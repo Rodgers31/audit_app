@@ -41,5 +41,51 @@
     "scope_reviewed_on": "2026-10-25",
     "instruments": [],
     "md5": "0c0f7b1eb6f63d3b16d0720ed627da40"
+  },
+  {
+    "id": "treasury_guaranteed_stock_2026",
+    "url": "https://www.treasury.go.ke/sites/default/files/Annual%20Debt%20Management%20Reports%202025-2026.pdf",
+    "publisher": "National Treasury",
+    "title": "Annual Public Debt Management Report FY2025/26",
+    "scope": "national_guaranteed_stock_register_2026",
+    "county_slugs": [],
+    "status": "not_reported_in_checked_source",
+    "reason": "Table 16 lists KenGen, Kenya Ports Authority and Kenya Airways. No county borrower appears in this national guarantees register.",
+    "reporting_period_end": "2026-06-30",
+    "sha256": "169db86cc5fe4ae00bccefd5e030a37a9f5126a5010f20dd16d07cdcb13dd85f",
+    "size_bytes": 2968132,
+    "page_count": 114,
+    "pages": {
+      "58": "f2ba0c73ea87e8a23414c9c1365f1993d21f60fc78cf796506212e3cb5297a8b",
+      "59": "f39c066ac3751ec9f331cc5fed5ff1bd224deefe0c8f2a47a60aabaf6eab386c",
+      "60": "525ea3280e0d85eeefb3e12f9faf5cda328ba85bef840440e689258b8b2786d0"
+    },
+    "scope_reviewed_on": "2026-12-05",
+    "instruments": [],
+    "md5": "1411b8af833f610d6801a686f57619b7"
+  },
+  {
+    "id": "nairobi_sidian_payroll_approval_2026",
+    "url": "https://nairobiassembly.go.ke/ncca/wp-content/uploads/hansard/2026/5th-March-2026.pdf",
+    "publisher": "Nairobi City County Assembly",
+    "title": "Nairobi City County Assembly Hansard \u2014 5 March 2026",
+    "scope": "nairobi_sidian_payroll_support_approval",
+    "county_slugs": [
+      "nairobi-county"
+    ],
+    "status": "withheld_or_conflicting",
+    "reason": "The Assembly adopted its report on the Sidian payroll-support MoU. The proceedings supply no executed contract reference, issue date or dated principal balance.",
+    "reporting_period_end": null,
+    "sha256": "a31fdca30e97e160d04bc169c209d7630d5ed61fd7e99be745d647f470b269e6",
+    "size_bytes": 690155,
+    "page_count": 24,
+    "pages": {
+      "5": "27436052cebdac3a66f65e3e88f459b17317420c1190c53198912c3cef436c76",
+      "6": "25cfefde9bf6d5b2d7a90d5dfe53b48967b9b449a98407cca387b0c2ade1afdd",
+      "8": "b1541e7045447ccd85fe6c8ecbc85066f1b872b20da2690362c9454984cc4aa7"
+    },
+    "scope_reviewed_on": "2026-12-05",
+    "instruments": [],
+    "md5": "498c7c73f1e5c831feac102fbea92475"
   }
 ]
