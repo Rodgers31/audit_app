@@ -172,12 +172,16 @@ def _verified_knbs_monthly_rate(proof, identity):
     )
 
 
+def cbk_matches_knbs_precision(cbk_value, knbs_value):
+    return cbk_value.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP) == knbs_value
+
+
 def cbk_repeats_reviewed_knbs_rate(record, prior_value, proof, identity):
     """A proven KNBS report states one decimal while the CBK table states two."""
     return (
         record.metadata.get("publisher") == PUBLISHER
         and _verified_knbs_monthly_rate(proof, identity)
-        and record.value.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP) == prior_value
+        and cbk_matches_knbs_precision(record.value, prior_value)
     )
 
 

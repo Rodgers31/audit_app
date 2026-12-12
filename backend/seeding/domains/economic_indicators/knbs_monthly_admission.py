@@ -1,7 +1,6 @@
 """Admit one checked KNBS monthly CPI package under the existing inflation lock."""
 
 from datetime import datetime, timedelta, timezone
-from decimal import Decimal, ROUND_HALF_UP
 from hashlib import md5, sha256
 from types import SimpleNamespace
 
@@ -17,8 +16,15 @@ from ...knbs_monthly_inflation import (
     KnbsMonthlyRefused, monthly_identity, monthly_locator, observation_day,
 )
 from .cbk_inflation import PUBLISHER as CBK_PUBLISHER
-from .inflation_admission import MonthlyRateRefused, accepted_monthly_authority, lock_monthly_rates
+from .inflation_admission import (
+    MonthlyRateRefused, accepted_monthly_authority, cbk_matches_knbs_precision, lock_monthly_rates,
+    monthly_rate_candidate,
+)
 from .parser import parse_economic_payload
+
+
+class KnbsMonthlySourceConflict(KnbsMonthlyRefused):
+    """Both verified publishers disagree for a month with no selected headline."""
 
 
 def _month_rows(session, month):
@@ -98,7 +104,7 @@ def _retained_selection(rows, records, proofs, month, source):
         if (
             kind == YOY_TYPE and proof["status"] == "verified" and proof["publisher"] == CBK_PUBLISHER
             and accepted_monthly_authority(proof, identity)
-            and row.value.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP) == record.value
+            and cbk_matches_knbs_precision(row.value, record.value)
         ):
             existing[kind] = row
             continue
@@ -117,7 +123,23 @@ def _retained_selection(rows, records, proofs, month, source):
     return existing, direct_receipts
 
 
-def persist_knbs_monthly_release(session, release, store, *, dry_run=False):
+def _check_competing_cbk(candidates, month, knbs_value):
+    period = f"{month:%Y-%m}"
+    for record in candidates:
+        if (
+            record.indicator_type != YOY_TYPE or record.metadata.get("publisher") != CBK_PUBLISHER
+            or record.metadata.get("reference_month") != period
+        ):
+            continue
+        try:
+            identity, _ = monthly_rate_candidate(record)
+        except MonthlyRateRefused:
+            continue  # The ordinary writer will diagnose the unqualified CBK input.
+        if identity.period == period and not cbk_matches_knbs_precision(record.value, knbs_value):
+            raise KnbsMonthlySourceConflict(f"Qualified KNBS and CBK rates disagree for {period}")
+
+
+def persist_knbs_monthly_release(session, release, store, *, candidates=(), dry_run=False):
     """Add the package atomically and retain any already verified comparable CBK YoY cell."""
     records, acquisition, source_fields, observed_at = _check_payload(release)
     try:
@@ -154,6 +176,8 @@ def persist_knbs_monthly_release(session, release, store, *, dry_run=False):
     country_id = session.scalar(select(Country.id).where(Country.iso_code == "KEN"))
     if country_id is None:
         raise KnbsMonthlyRefused("Kenya country identity is required for KNBS monthly CPI")
+    if YOY_TYPE not in existing:
+        _check_competing_cbk(candidates, release.month, records[YOY_TYPE].value)
 
     try:
         retained = retain_sealed_response(acquisition, release.body, store)

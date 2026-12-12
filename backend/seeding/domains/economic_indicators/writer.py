@@ -22,14 +22,15 @@ from services.receipt_store import LocalReceiptStore, configured_receipt_store
 from services.response_receipts import persist_evidence
 
 from ...config import SeedingSettings
-from ...knbs_monthly_inflation import MEASURES, KnbsMonthlyRefused, KnbsMonthlyRelease
+from ...knbs_monthly_inflation import MEASURES, YOY_TYPE, KnbsMonthlyRefused, KnbsMonthlyRelease
 from ...types import DomainRunContext
 from .inflation_admission import (
     MONTHLY_RATE_TYPES, MonthlyRateRefused, accepted_monthly_authority, cbk_repeats_reviewed_knbs_rate, lock_monthly_rates,
     monthly_evidence_on_wrong_series,
     monthly_rate_candidate,
 )
-from .knbs_monthly_admission import persist_knbs_monthly_release
+from .cbk_inflation import PUBLISHER as CBK_PUBLISHER
+from .knbs_monthly_admission import KnbsMonthlySourceConflict, persist_knbs_monthly_release
 from .parser import EconomicIndicatorRecord
 from .wdi_inflation_admission import WDI_CPI_SERIES, AnnualWdiRefused, annual_wdi_candidate
 
@@ -297,14 +298,16 @@ def persist_economic_records(
     sources_by_url: dict[str, SourceDocument] = {}
     monthly_inventory = None
     annual_inventory = None
+    disputed_month = None
 
     if knbs_release is not None:
+        records = tuple(records)
         stats.processed += len(MEASURES)
         try:
             if context.dry_run:
                 with TemporaryDirectory(prefix="knbs-monthly-dry-run-") as directory:
                     stats.created += persist_knbs_monthly_release(
-                        session, knbs_release, LocalReceiptStore(Path(directory)), dry_run=True,
+                        session, knbs_release, LocalReceiptStore(Path(directory)), candidates=records, dry_run=True,
                     )
             else:
                 if settings.receipt_storage_backend == "local" and session.get_bind().url.host not in {
@@ -312,9 +315,11 @@ def persist_economic_records(
                 }:
                     raise KnbsMonthlyRefused("A remote database requires configured durable KNBS receipt custody")
                 stats.created += persist_knbs_monthly_release(
-                    session, knbs_release, configured_receipt_store(settings),
+                    session, knbs_release, configured_receipt_store(settings), candidates=records,
                 )
         except KnbsMonthlyRefused as exc:
+            if isinstance(exc, KnbsMonthlySourceConflict):
+                disputed_month = knbs_release.month.strftime("%Y-%m")
             msg = f"Refused KNBS monthly CPI: {exc}"
             logger.error(msg)
             stats.errors.append(msg)
@@ -333,6 +338,10 @@ def persist_economic_records(
         if record.indicator_type in MONTHLY_RATE_TYPES:
             try:
                 candidate = monthly_rate_candidate(record)
+                if (candidate[0].period == disputed_month and record.indicator_type == YOY_TYPE
+                        and record.metadata.get("publisher") == CBK_PUBLISHER):
+                    stats.skipped += 1
+                    continue
                 if monthly_inventory is None:
                     monthly_inventory = _monthly_inventory(session)
                 by_month, proven = monthly_inventory

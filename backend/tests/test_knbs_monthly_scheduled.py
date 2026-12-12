@@ -309,3 +309,65 @@ def test_partial_preexisting_knbs_bindings_cannot_authorize_a_repair(native):
     before, writes = _snapshot(engine), store.writes[:]
     assert any("partial or has multiple retained bindings" in error for error in _run(native).errors)
     assert _snapshot(engine) == before and store.writes == writes
+
+
+def test_first_month_dual_publisher_conflict_keeps_previous_observation_until_resolved(native):
+    engine, _, state, store, _, _ = native
+    state.update(availability=503, cbk_rate="historical")
+    assert not _run(native).errors
+    prior = _snapshot(engine)[0]
+
+    state.update(availability=200, cbk_rate="7.55")
+    initial = _run(native)
+    assert initial.errors == ["Refused KNBS monthly CPI: Qualified KNBS and CBK rates disagree for 2026-12"]
+    assert _december_data(engine) == {}, "A newly disputed month must not replace the prior public period"
+    assert store.writes == store.reads == []
+    after = _snapshot(engine)
+    assert [row for row in after[0] if row["indicator_date"] <= datetime(2026, 10, 31)] == prior
+    assert [row["value"] for row in after[0] if row["indicator_date"] == datetime(2026, 11, 30)] == [Decimal("7.63")]
+    assert not any(row["publisher"] == monthly.KNBS_PUBLISHER for row in after[1])
+
+    replay = _run(native)
+    assert replay.errors == initial.errors and replay.items_created == replay.items_updated == 0
+    assert _snapshot(engine) == after and store.writes == []
+
+    state["cbk_rate"] = "7.52"
+    recovery = _run(native)
+    assert not recovery.errors and recovery.items_created == 3
+    recovered = _snapshot(engine)
+    writes = [sha256(state["pdf"]).hexdigest()]
+    assert store.writes == writes and len(_december_data(engine)) == 3
+    final = _run(native)
+    assert not final.errors and final.items_created == final.items_updated == 0
+    assert _snapshot(engine) == recovered and store.writes == writes
+
+
+def test_unqualified_cbk_cell_does_not_veto_the_genuine_knbs_report(native, monkeypatch):
+    engine, _, state, store, _, _ = native
+    state["cbk_rate"] = "7.52"
+    fetch_cbk = fetcher._fetch_cbk
+
+    def altered_cbk(client):
+        rows, status, errors = fetch_cbk(client)
+        return [
+            {**row, "value": "7.55"} if row["reference_month"] == "2026-12" else row
+            for row in rows
+        ], status, errors
+
+    monkeypatch.setattr(fetcher, "_fetch_cbk", altered_cbk)
+    result = _run(native)
+    assert any("publisher cell failed qualification" in error for error in result.errors)
+    assert set(_december_data(engine)) == set(monthly.MEASURES)
+    assert _december_data(engine)[monthly.YOY_TYPE][1]["publisher"] == monthly.KNBS_PUBLISHER
+    assert store.writes == [sha256(state["pdf"]).hexdigest()]
+
+
+def test_unqualified_knbs_body_does_not_veto_the_genuine_cbk_month(native):
+    engine, _, state, store, _, _ = native
+    state.update(cbk_rate="7.55", pdf=b"<html>No release from the publisher</html>")
+    result = _run(native)
+    assert not result.errors
+    accepted = _december_data(engine)
+    assert set(accepted) == {monthly.YOY_TYPE}
+    assert accepted[monthly.YOY_TYPE][0] == Decimal("7.55")
+    assert accepted[monthly.YOY_TYPE][1]["publisher"] == cbk_inflation.PUBLISHER and store.writes == []
