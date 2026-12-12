@@ -18,6 +18,10 @@ from tests.acceptance_owned_pg import owned_schema
 
 
 JUNE_URL = "https://centralbank.go.ke/wp-content/uploads/documents/test-june-2026-bulletin.pdf"
+LEGACY_JUNE_URL = (
+    "https://www.centralbank.go.ke/uploads/statistical_bulletin/"
+    "75890805_Statistical Bulletin - June 2026.pdf"
+)
 OTHER_JUNE_URL = "https://www.centralbank.go.ke/uploads/statistical_bulletin/replayed-june-2026-bulletin.pdf"
 
 
@@ -84,15 +88,21 @@ def stage_register(engine, records):
 
 
 @pytest.fixture
-def case(tmp_path, monkeypatch):
+def case(request, tmp_path, monkeypatch):
     store = LocalReceiptStore(tmp_path)
     body = b"%PDF-1.7\n synthetic June fixture"
     monkeypatch.setattr(command, "JUNE_DIGEST", sha256(body).hexdigest())
     monkeypatch.setattr(command, "JUNE_BYTES", len(body))
-    records = _parse_bulletin(body, store, monkeypatch)
+    catalogue_url = getattr(request, "param", JUNE_URL)
+    records = _parse_bulletin(body, store, monkeypatch, url=catalogue_url)
     with owned_schema() as (engine, _):
         Base.metadata.create_all(engine)
         stage_register(engine, records)
+        if catalogue_url == LEGACY_JUNE_URL:
+            # Earlier ingestion retained the catalogue spelling even though
+            # HTTP receipts already recorded the same URL with encoded spaces.
+            with Session(engine) as db, db.begin():
+                db.get(SourceDocument, command.JUNE_DOCUMENT).url = catalogue_url
         yield engine, store
 
 
@@ -135,6 +145,7 @@ def test_restore_three_june_rows_and_replay_without_receipt_or_other_row_churn(c
     assert _snapshot(engine) == after
 
 
+@pytest.mark.parametrize("case", [JUNE_URL, LEGACY_JUNE_URL], indirect=True, ids=["current-url", "literal-space-url"])
 @pytest.mark.parametrize("damage", [None, "conflict", "incomplete", "missing_locator"])
 def test_public_register_keeps_cbk_report_dates_separate_from_instrument_dates(case, client, monkeypatch, damage):
     from copy import deepcopy
@@ -178,6 +189,7 @@ def test_public_register_keeps_cbk_report_dates_separate_from_instrument_dates(c
 
     monkeypatch.setitem(app.dependency_overrides, get_db, owned_db)
     before_read = _snapshot(engine)
+    citation_url = next(doc["url"] for doc in before_read[1] if doc["id"] == command.JUNE_DOCUMENT).replace(" ", "%20")
     for endpoint in ("/api/v1/debt/loans", "/api/v1/debt/top-loans?limit=100"):
         response = client.get(endpoint)
         assert response.status_code == 200, response.text
@@ -192,8 +204,9 @@ def test_public_register_keeps_cbk_report_dates_separate_from_instrument_dates(c
                 assert row["reporting_date"] is None
                 assert outstanding["status"] == ("qualified" if damage == "incomplete" else "conflicting")
             else:
-                assert row["reporting_date"] == "2026-06-30"
+                assert row["reporting_date"] == "2026-06-30", (loan_id, outstanding)
                 assert outstanding["status"] == "verified"
+                assert outstanding["source_url"] == citation_url
         instrument = public[900]
         assert instrument["issue_date"] == "2023-07-01"
         assert instrument["maturity_date"] == "2044-12-31"
@@ -222,6 +235,7 @@ def test_public_register_keeps_cbk_report_dates_separate_from_instrument_dates(c
     assert _snapshot(engine) == before_read
 
 
+@pytest.mark.parametrize("case", [JUNE_URL, LEGACY_JUNE_URL], indirect=True, ids=["current-url", "literal-space-url"])
 @pytest.mark.parametrize("variant", [
     "same_url", "other_cbk_path", "changed_locator", "failed_byte_check", "unbound_receipt_url",
 ])
@@ -236,7 +250,7 @@ def test_public_register_same_june_pdf_reacquisition(case, client, monkeypatch, 
     with Session(engine) as db, db.begin():
         command.repair(db, store, approved_plan=approved["plan_sha256"])
         old_source = db.get(SourceDocument, command.JUNE_DOCUMENT).url
-    url = OTHER_JUNE_URL if variant == "other_cbk_path" else old_source
+    url = OTHER_JUNE_URL if variant == "other_cbk_path" else old_source.replace(" ", "%20")
     records = _parse_bulletin(store.read(command.JUNE_DIGEST), store, monkeypatch, url=url)
     with Session(engine) as db, db.begin():
         writer.write_verified_debt_records(db, records, "native", None)
