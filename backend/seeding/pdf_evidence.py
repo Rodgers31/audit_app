@@ -309,6 +309,11 @@ def bind_pdf_evidence(
     return out
 
 
+def pdf_cell_bytes_match(item) -> bool:
+    """Check bytes on ingress. Binding a new observation also requires a sealed receipt."""
+    return isinstance(item, PdfCellEvidence) and (item.get("checks") or {}).get("bytes") is True
+
+
 def seal_pdf_observations(evidence: list) -> None:
     """Freeze the parser's raw-cell manifest before writers bind row identities."""
     manifests = {}

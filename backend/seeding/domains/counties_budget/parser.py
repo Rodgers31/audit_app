@@ -46,6 +46,7 @@ class BudgetRecord:
     source_evidence: list = field(default_factory=list)
     publication_evidence: object = None
     publication_refusal: Optional[str] = None
+    cob_execution_cohort: bool = False
 
 
 def _iter_records(payload: Any) -> Iterable[Dict[str, Any]]:
@@ -167,13 +168,15 @@ def parse_budget_payload(payload: Dict[str, Any]) -> List[BudgetRecord]:
                 raw["revenue_coverage"] if isinstance(raw.get("revenue_coverage"), dict) else None
             ),
             source_evidence=raw.get("source_evidence") or [],
+            cob_execution_cohort=raw.get("cob_execution_cohort") is True,
             publication_evidence=(raw.get("publication_evidence")
                 if isinstance(raw.get("publication_evidence"), PublicationDateEvidence) else None),
             publication_refusal=(raw.get("publication_refusal")
                 if raw.get("publication_refusal") in {
                     "qualification_disabled", "publication_acquisition_unavailable", "publication_official_pdf_required",
                     "publication_retained_bytes_mismatch", "publication_page_text_limit", "publication_date_missing_or_ambiguous",
-                    "publication_date_chronology_invalid", "publication_source_changed_during_parse", "publication_date_evidence_invalid"
+                    "publication_date_chronology_invalid", "publication_source_changed_during_parse", "publication_date_evidence_invalid",
+                    "publication_wpdm_artifact_unreviewed", "publication_wpdm_post_unavailable", "publication_wpdm_post_unreviewed",
                 } else "publication_parser_authority_unavailable"),
         )
         normalized.append(record)

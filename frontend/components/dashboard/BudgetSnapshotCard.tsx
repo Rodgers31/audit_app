@@ -4,6 +4,7 @@ import InfoTip from '@/components/InfoTip';
 import InfoSheet from '@/components/ui/InfoSheet';
 import { SkeletonCard } from '@/components/ui/Skeleton';
 import { useLang } from '@/lib/i18n/LangProvider';
+import { evidenceUrl } from '@/lib/evidence/qualification';
 import { useNationalBudgetSummary } from '@/lib/react-query/useBudget';
 import { fmtKES } from '@/lib/utils';
 import Link from 'next/link';
@@ -83,6 +84,7 @@ export default function BudgetSnapshotCard() {
   const sourceLabel = scopedToController
     ? t('foundation.source').replace('{publisher}', t('home.budget.controller'))
     : t('foundation.sources');
+  const reportUrl = evidenceUrl(budget.execution_source?.url);
   const number = new Intl.NumberFormat(lang === 'sw' ? 'sw-KE' : 'en-KE', { maximumFractionDigits: 20 });
   const executionValue = executionRate == null ? t('home.budget.execution_unavailable') : `${number.format(executionRate)}%`;
 
@@ -190,7 +192,9 @@ export default function BudgetSnapshotCard() {
               : t('home.budget.source_period_unknown')}</p>
             {budget.scope_detail && <p>{budget.scope_detail}</p>}
             {executionRate != null && <p>{t('home.budget.execution_basis')}</p>}
-            <p>{t('home.budget.source_edition_unknown')}</p>
+            {reportUrl
+              ? <a href={reportUrl} className='audit-control underline'>{t('evidence.open_source')}</a>
+              : <p>{t('home.budget.source_edition_unknown')}</p>}
             <Link href='/sources' className='audit-control underline'>{t('home.budget.view_sources')}</Link>
           </InfoSheet>
         </div>

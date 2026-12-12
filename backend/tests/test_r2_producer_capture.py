@@ -53,6 +53,9 @@ def test_producer_passes_critical_lint_gate():
 
 @pytest.fixture
 def harness(producer, monkeypatch, tmp_path):
+    from seeding import cob_cbirr, pdf_evidence
+    from seeding.domains.counties_budget import fetcher
+
     settings = SeedingSettings(_env_file=None, parse_cache_enabled=False,
                                cache_path=tmp_path / "cache", storage_path=tmp_path / "storage")
     boundary = Boundary(tmp_path / "objects")
@@ -120,6 +123,33 @@ def harness(producer, monkeypatch, tmp_path):
         return list(result) if state.cached else result
 
     monkeypatch.setattr(parse_cache, "parse_with_cache", observed_parse)
+
+    # The CLI admits only its frozen app revision, where the fetch boundary
+    # converted a single parse. CI imports the diagnostic from a shallow
+    # checkout and calls its orchestration directly with synthetic inputs.
+    # Model that frozen boundary here, leaving the current fetcher free to
+    # require its separately verified execution-cell reread.
+    def frozen_county_conversion(client, url, settings):
+        downloaded = cob_cbirr.download_cbirr(client, url, settings)
+        parser = pdf_parsers.CoBQuarterlyReportParser(downloaded.path)
+        parsed = parse_cache.parse_with_cache(
+            downloaded.path,
+            cache_dir=settings.cache_path / "pdfs",
+            kind="cob_county_birr",
+            parse_fn=parser.parse,
+            enabled=settings.parse_cache_enabled,
+            key_extra=fetcher._pdf_stack_versions(),
+        )
+        if not parsed:
+            return None
+        receipt = pdf_evidence.receipt_for_pdf(
+            client, settings, downloaded.path, url, "cob-county-budget-v1"
+        )
+        return fetcher.convert_county_pdf_records(
+            parsed, url, downloaded.sha256, receipt=pdf_evidence.bind_parse_receipt(receipt, parsed)
+        ) or None
+
+    monkeypatch.setattr(fetcher, "_download_and_parse_county_pdf", frozen_county_conversion)
 
     def observe_comparison(packet):
         # Known distinct data must pass through all four real capture fields.

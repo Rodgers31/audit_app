@@ -16,9 +16,8 @@ domains.
 
 WHAT THESE TESTS PIN
 --------------------
-1. Two fetches of an unchanged document parse it ONCE.
-   *Seen to fail against the pre-fix fetcher: ``extract_all_tables`` is
-   called twice.*
+1. Two fetches of an unchanged document walk the whole report once.
+   The exact consolidated execution pages are checked fresh on both fetches.
 2. A document whose bytes change is re-parsed. A cache that cannot notice a
    new report is worse than no cache, because the site would go on publishing
    last quarter's figures under this quarter's headline.
@@ -44,7 +43,8 @@ import pytest
 from seeding.config import SeedingSettings
 from seeding.domains.counties_budget import fetcher as cb_fetcher
 from seeding.parse_cache import content_digest, parse_with_cache, parser_digest
-from seeding.pdf_parsers import CoBQuarterlyReportParser, ExtractedTable
+from seeding.pdf_parsers import CoBQuarterlyReportParser, ExtractedTable, KENYAN_COUNTIES
+from test_cbirr_report_period import NINE_MONTH_COVER, _execution_rows, _fake_pdf
 
 #: The real document, for scale. Not fetched here — the tests run against a
 #: stand-in file, because what is being tested is the CACHE KEY, not pdfplumber.
@@ -80,19 +80,19 @@ def fake_pdf(settings) -> Path:
     return path
 
 
-def _tables():
-    return [
-        ExtractedTable(
-            page_number=55,
-            table_index=0,
-            headers=["County", "Allocated", "Absorbed", "Rate"],
-            rows=[
-                ["Nairobi", "KES 44,621", "KES 30,102", "67.5%"],
-                ["Mombasa", "KES 5,000", "KES 4,500", "90%"],
-            ],
-            bbox=(0, 0, 100, 100),
-        )
-    ]
+@pytest.fixture()
+def table_walk():
+    headers = ["County", "Budget Estimates (KES Million) Total", "Expenditure (KES Million) Total",
+               "Budget Estimates (KES Million) Rec", "Expenditure (KES Million) Rec"]
+    amounts = (10, 5, 8, 4)
+    rows = [[county, *map(str, amounts)] for county in KENYAN_COUNTIES]
+    rows.append(["Total", *(str(amount * len(KENYAN_COUNTIES)) for amount in amounts)])
+    table = ExtractedTable(55, 0, headers, rows, (0, 0, 100, 100))
+    with patch("seeding.pdf_parsers.extract_all_tables", return_value=[table]) as walk, patch(
+        "seeding.pdf_parsers.extract_text_from_pdf",
+        return_value="County Budget Allocation, Expenditure, and Absorption Rate",
+    ), patch("seeding.pdf_parsers.pdfplumber.open", _fake_pdf(NINE_MONTH_COVER)):
+        yield walk
 
 
 class TestTheFetcherDoesNotReparseAnUnchangedDocument:
@@ -109,65 +109,43 @@ class TestTheFetcherDoesNotReparseAnUnchangedDocument:
                     settings=settings,
                 )
 
-    def test_two_runs_over_the_same_pdf_parse_it_once(self, settings, fake_pdf):
-        """RED before the fix: extract_all_tables is called twice.
+    def test_two_runs_over_the_same_pdf_parse_it_once(self, settings, fake_pdf, table_walk):
+        first = self._fetch(settings, fake_pdf)
+        second = self._fetch(settings, fake_pdf)
 
-        ``extract_all_tables`` is the expensive step — the ~700-page,
-        1,048-table pdfplumber walk that the run logs time at ~250s — so
-        counting its calls counts the thing the nightly is paying for.
-        """
-        with patch(
-            "seeding.pdf_parsers.extract_all_tables", side_effect=lambda p: _tables()
-        ) as walk:
-            first = self._fetch(settings, fake_pdf)
-            second = self._fetch(settings, fake_pdf)
-
-        assert walk.call_count == 1, (
-            "the unchanged county BIRR PDF was walked "
-            f"{walk.call_count} times; at the ~250s/walk the nightly logs "
-            "that is the 19% of the budget this change exists to remove"
-        )
+        assert [call.kwargs.get("pages") for call in table_walk.call_args_list] == [None, [55], [55]]
         assert [dict(r, source_evidence=[]) for r in first] == [
             dict(r, source_evidence=[]) for r in second
         ], "the cached second run must preserve quantities, identities and periods"
-        # Acquisition times and fresh/cache parser authority are separate from
-        # normalized financial values; a cache hit cannot recreate that proof.
+        # Fresh execution extraction is separate from cached ancillary cells.
+        # Neither can create a publisher HTTP receipt from a local-only file.
         from services.response_receipts import receipt_is_sealed
 
-        assert all(
-            not receipt_is_sealed(e["_response_receipt"])
-            for r in second
-            for e in r.get("source_evidence", [])
-        )
-        assert first, "the fixture tables should yield records at all"
+        execution = [e for r in second if r.get("cob_execution_cohort") for e in r["source_evidence"]]
+        ancillary = [e for r in second if not r.get("cob_execution_cohort") for e in r["source_evidence"]]
+        assert len(execution) == len(ancillary) == 2 * len(KENYAN_COUNTIES)
+        assert all(receipt_is_sealed(e["_response_receipt"]) for e in execution)
+        assert all(not receipt_is_sealed(e["_response_receipt"]) for e in ancillary)
+        assert all(not e["checks"]["transport"] for e in execution + ancillary)
 
-    def test_a_changed_document_is_parsed_again(self, settings, fake_pdf):
+    def test_a_changed_document_is_parsed_again(self, settings, fake_pdf, table_walk):
         """COB republishing must reach the site, cache or no cache."""
-        with patch(
-            "seeding.pdf_parsers.extract_all_tables", side_effect=lambda p: _tables()
-        ) as walk:
-            self._fetch(settings, fake_pdf)
-            before = content_digest(fake_pdf)
-            fake_pdf.write_bytes(
-                b"%PDF-1.7\n" + b"county birr vintage B\n" * 64 + b"%%EOF\n"
-            )
-            after = content_digest(fake_pdf)
-            self._fetch(settings, fake_pdf)
+        self._fetch(settings, fake_pdf)
+        before = content_digest(fake_pdf)
+        fake_pdf.write_bytes(
+            b"%PDF-1.7\n" + b"county birr vintage B\n" * 64 + b"%%EOF\n"
+        )
+        after = content_digest(fake_pdf)
+        self._fetch(settings, fake_pdf)
 
         assert before != after, "the digest must move when the document does"
-        assert walk.call_count == 2, (
-            "a republished report was served from the cached parse of the "
-            "previous one — the site would publish last quarter's figures"
-        )
+        assert [call.kwargs.get("pages") for call in table_walk.call_args_list] == [None, [55], None, [55]]
 
-    def test_the_cache_is_disabled_by_settings(self, settings, fake_pdf):
+    def test_the_cache_is_disabled_by_settings(self, settings, fake_pdf, table_walk):
         settings.parse_cache_enabled = False
-        with patch(
-            "seeding.pdf_parsers.extract_all_tables", side_effect=lambda p: _tables()
-        ) as walk:
-            self._fetch(settings, fake_pdf)
-            self._fetch(settings, fake_pdf)
-        assert walk.call_count == 2
+        self._fetch(settings, fake_pdf)
+        self._fetch(settings, fake_pdf)
+        assert [call.kwargs.get("pages") for call in table_walk.call_args_list] == [None, [55], None, [55]]
 
 
 class TestTheKeyTracksTheParserToo:
@@ -294,8 +272,8 @@ class TestTheKeyTracksTheParserToo:
         assert real is None, "parse_with_cache is imported inside the function"
 
         def spy(*args, **kwargs):
-            seen.update(kwargs)
-            return [{"county": "Nairobi", "fiscal_year": "2023/24"}]
+            seen[kwargs["kind"]] = kwargs
+            return _execution_rows("1", "1")
 
         with patch("seeding.parse_cache.parse_with_cache", spy):
             with patch(
@@ -306,7 +284,9 @@ class TestTheKeyTracksTheParserToo:
                     pdf_url="https://cob.go.ke/download/x/?wpdmdl=1",
                     settings=settings,
                 )
-        key_extra = seen.get("key_extra", "")
+        assert set(seen) == {"cob_county_birr", "cob_county_execution_cells"}
+        assert seen["cob_county_execution_cells"]["enabled"] is False
+        key_extra = seen["cob_county_birr"]["key_extra"]
         for package in ("pdfplumber", "pdfminer.six"):
             assert f"{package}={version(package)}" in key_extra, (
                 f"the fetcher left {package} out of the cache key: {seen}"

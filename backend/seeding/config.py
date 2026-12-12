@@ -51,6 +51,18 @@ class SeedingSettings(BaseSettings):
             raise ValueError("OpenData opt-in requires true or false")
         return value
 
+    knbs_survey_report_evidence_enabled: bool = Field(
+        default=False,
+        description="Retain the reviewed KNBS Economic Survey PDF and launch notice for neutral drafts.",
+    )
+
+    @field_validator("knbs_survey_report_evidence_enabled", mode="before")
+    @classmethod
+    def explicit_knbs_survey_report_opt_in(cls, value):
+        if type(value) is not bool and (type(value) is not str or value not in ("true", "false")):
+            raise ValueError("KNBS survey report opt-in requires true or false")
+        return value
+
     cob_verified_qualification_enabled: bool = Field(
         default=False,
         description="Operator qualification of newly inserted CoB PDF rows only; never clears existing holds.",

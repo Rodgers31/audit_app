@@ -1,6 +1,7 @@
 """A source-backed county figure survives stale editions and fixture fallback."""
 
 import pytest
+from sqlalchemy import update
 
 from models import BudgetLine, Entity, EntityType, FiscalPeriod, SourceDocument
 from seeding.config import SeedingSettings
@@ -96,6 +97,25 @@ def test_same_period_official_correction_still_updates(
     db_session.flush()
     assert revised.errors == []
     assert db_session.query(BudgetLine).one().actual_spent == 1001
+
+
+def test_preloaded_legacy_line_cannot_replace_newly_accepted_cohort(db_session, seed_country, tmp_path):
+    db_session.add(Entity(country_id=seed_country.id, type=EntityType.COUNTY,
+                          slug="nairobi-county", canonical_name="Nairobi County"))
+    db_session.flush()
+    candidate = {**_row(), "category": "Total", "subcategory": None}
+    assert _write(db_session, tmp_path, candidate).errors == []
+    line = db_session.query(BudgetLine).one()
+    accepted = {**line.provenance[-1], "cob_execution_cohort": True}
+    db_session.execute(update(BudgetLine).where(BudgetLine.id == line.id)
+        .values(provenance=[accepted]).execution_options(synchronize_session=False))
+    assert "cob_execution_cohort" not in line.provenance[-1]
+
+    stale = _write(db_session, tmp_path, {**candidate, "actual_amount": 1200})
+
+    assert stale.errors == ["County execution replacement requires a complete CoB cohort"]
+    assert line.actual_spent == 1000
+    assert line.provenance == [accepted]
 
 
 def test_fixture_new_category_cannot_downgrade_same_url_official_document(

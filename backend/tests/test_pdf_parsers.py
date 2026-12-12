@@ -8,6 +8,7 @@ import pytest
 
 from seeding.pdf_parsers import (
     CoBQuarterlyReportParser,
+    CountyTableIncomplete,
     ExtractedTable,
     OAGAuditReportParser,
     PDFCorruptedError,
@@ -133,24 +134,19 @@ class TestFindTableByHeader:
 class TestCoBQuarterlyReportParser:
     """Test CoB quarterly report parser."""
 
+    @pytest.mark.parametrize("prefix", ["", "KES "])
     @patch("seeding.pdf_parsers.extract_all_tables")
-    def test_parse_budget_execution_report(self, mock_extract):
-        """Test parsing a CoB quarterly report."""
-        # Mock extracted tables
+    def test_parse_budget_execution_report(self, mock_extract, prefix):
+        """Legacy column names still require bare numeric execution cells."""
         mock_extract.return_value = [
             ExtractedTable(
                 page_number=1,
                 table_index=0,
-                headers=["County", "Allocated", "Absorbed", "Rate"],
+                headers=["County", "Allocated (KES Million)", "Absorbed (KES Million)", "Rate"],
                 rows=[
-                    ["Nairobi", "KES 10,000,000", "KES 8,000,000", "80%"],
-                    ["Mombasa", "KES 5,000,000", "KES 4,500,000", "90%"],
-                    [
-                        "Total",
-                        "KES 15,000,000",
-                        "KES 12,500,000",
-                        "83.3%",
-                    ],  # Should skip
+                    ["Nairobi", f"{prefix}10.00", f"{prefix}8.00", "80%"],
+                    ["Mombasa", f"{prefix}5.00", f"{prefix}4.50", "90%"],
+                    ["Total", f"{prefix}15.00", f"{prefix}12.50", "83.3%"],
                 ],
                 bbox=(0, 0, 100, 100),
             )
@@ -163,8 +159,8 @@ class TestCoBQuarterlyReportParser:
 
         # Check first record
         assert records[0]["county"] == "Nairobi"
-        assert records[0]["allocated"] == Decimal("10000000")
-        assert records[0]["absorbed"] == Decimal("8000000")
+        assert records[0]["allocated"] == (None if prefix else Decimal("10.00"))
+        assert records[0]["absorbed"] == (None if prefix else Decimal("8.00"))
         assert records[0]["absorption_rate"] == 80.0
         assert records[0]["currency"] == "KES"
         assert records[0]["quarter"] == "Q2"
@@ -223,7 +219,11 @@ class TestCoBQuarterlyReportParser:
             ExtractedTable(
                 page_number=55, table_index=0,
                 headers=group_headers,
-                rows=[sub_row, *county_rows],
+                rows=[
+                    sub_row,
+                    *county_rows,
+                    ["Total", "235000", "141000", "376000", "117500", "56400", "173900", "50", "40", "46"],
+                ],
                 bbox=(0, 0, 100, 100),
             )
         ]
@@ -247,6 +247,8 @@ class TestCoBQuarterlyReportParser:
         assert sample["allocated"] == Decimal("8000")
         assert sample["absorbed"] == Decimal("3700")
         assert sample["absorption_rate"] == 46.0
+        assert sample["_pdf_cells"]["actual_spent"]["locator"]["page"] == 55
+        assert sample["_pdf_cells"]["actual_spent"]["unit_checked"] is True
 
     @patch("seeding.pdf_parsers.extract_all_tables")
     def test_anchor_matches_hyphenated_county_forms(self, mock_extract):
@@ -288,6 +290,7 @@ class TestCoBQuarterlyReportParser:
                     ["", "Rec", "Dev", "Total", "Rec", "Dev", "Total"],
                     *hyphen_rows,
                     *extra_rows,
+                    ["Total", "47", "94", "141", "47", "47", "94"],
                 ],
                 bbox=(0, 0, 100, 100),
             )
@@ -309,23 +312,31 @@ class TestCoBQuarterlyReportParser:
         # this test was written to protect.
         assert len(counties) == 47
 
+    @pytest.mark.parametrize("publisher_total", [None, ["Total", "47000", "23500"]])
     @patch("seeding.pdf_parsers.extract_all_tables")
-    def test_derives_absorption_rate_when_column_missing(self, mock_extract):
+    def test_derives_absorption_rate_when_column_missing(self, mock_extract, publisher_total):
         """Some BIRR vintages drop the absorption-rate sub-column.
         We should compute it ourselves from absorbed/allocated rather
         than leak a None into downstream consumers (the
         /budget/overview probe expects this field)."""
         from seeding.pdf_parsers import KENYAN_COUNTIES
 
-        # Headers cover Total only — no rate column.
+        # Headers cover Total only. The published aggregate is still required.
+        rows = [[c, "1000", "500"] for c in KENYAN_COUNTIES]
+        if publisher_total is not None:
+            rows.append(publisher_total)
         mock_extract.return_value = [
             ExtractedTable(
                 page_number=1, table_index=0,
-                headers=["County", "Budget Estimates Total", "Actual Expenditure Total"],
-                rows=[[c, "1000", "500"] for c in KENYAN_COUNTIES],
+                headers=["County", "Budget Estimates (KES Million) Total", "Actual Expenditure (KES Million) Total"],
+                rows=rows,
                 bbox=(0, 0, 100, 100),
             )
         ]
+        if publisher_total is None:
+            with pytest.raises(CountyTableIncomplete, match="needs one Total per county"):
+                CoBQuarterlyReportParser(Path("no-rate.pdf")).parse()
+            return
         records = CoBQuarterlyReportParser(Path("no-rate.pdf")).parse()
         total = next(r for r in records if r["category"] == "Total")
         assert total["absorption_rate"] == 50.0
@@ -344,8 +355,8 @@ class TestCoBQuarterlyReportParser:
 
         consolidated_total_only = ExtractedTable(
             page_number=1, table_index=0,
-            headers=["County", "Budget Estimates Total", "Actual Expenditure Total"],
-            rows=[[c, "1000", "500"] for c in KENYAN_COUNTIES],
+            headers=["County", "Budget Estimates (KES Million) Total", "Actual Expenditure (KES Million) Total"],
+            rows=[*[[c, "1000", "500"] for c in KENYAN_COUNTIES], ["Total", "47000", "23500"]],
             bbox=(0, 0, 100, 100),
         )
         recurrent_separate = ExtractedTable(
@@ -390,25 +401,27 @@ class TestCoBQuarterlyReportParser:
             ],
             bbox=(0, 0, 100, 100),
         )
-        # Lower-ranked: fewer counties but the actual budget data.
+        # Lower-ranked: the budget data is split over two physical pages.
+        headers = [
+            "County",
+            "Budget Estimates (Kshs.Million)", "", "",
+            "Actual Expenditure (Kshs.Million)", "", "",
+        ]
+        sub_row = ["", "Rec", "Dev", "Total", "Rec", "Dev", "Total"]
+        county_rows = [[c, "1", "2", "3", "1", "1", "2"] for c in KENYAN_COUNTIES]
         budget_lower_anchor = ExtractedTable(
             page_number=55, table_index=0,
-            headers=[
-                "County",
-                "Budget Estimates (Kshs.Million)", "", "",
-                "Actual Expenditure (Kshs.Million)", "", "",
-            ],
-            rows=[
-                ["", "Rec", "Dev", "Total", "Rec", "Dev", "Total"],
-                # Only 35 counties → 35 anchors, less than arrears_high's 47.
-                *[[c, "1", "2", "3", "1", "1", "2"]
-                  # All 47 — see the note in
-                  # test_anchor_matches_hyphenated_county_forms.
-                  for c in KENYAN_COUNTIES],
-            ],
+            headers=headers,
+            rows=[sub_row, *county_rows[:39]],
             bbox=(0, 0, 100, 100),
         )
-        mock_extract.return_value = [arrears_high_anchor, budget_lower_anchor]
+        continuation = ExtractedTable(
+            page_number=56, table_index=0,
+            headers=headers,
+            rows=[sub_row, *county_rows[39:], ["Total", "47", "94", "141", "47", "47", "94"]],
+            bbox=(0, 0, 100, 100),
+        )
+        mock_extract.return_value = [arrears_high_anchor, budget_lower_anchor, continuation]
 
         records = CoBQuarterlyReportParser(Path("validator.pdf")).parse()
 
@@ -417,6 +430,9 @@ class TestCoBQuarterlyReportParser:
         # been alloc=8 (Equitable Share) / abs=23 (Totals).
         assert records[0]["allocated"] == Decimal("3")
         assert records[0]["absorbed"] == Decimal("2")
+        totals = [row for row in records if row["category"] == "Total"]
+        assert len(totals) == 47
+        assert totals[-1]["_pdf_cells"]["actual_spent"]["locator"]["page"] == 56
 
     @patch("seeding.pdf_parsers.extract_all_tables")
     def test_anchor_score_outranks_header_score(self, mock_extract):
@@ -482,6 +498,7 @@ class TestCoBQuarterlyReportParser:
             rows=[
                 ["", "Rec", "Dev", "Total", "Rec", "Dev", "Total"],
                 *[[c, "1", "2", "3", "1", "1", "2"] for c in KENYAN_COUNTIES],
+                ["Total", "47", "94", "141", "47", "47", "94"],
             ],
             bbox=(0, 0, 100, 100),
         )

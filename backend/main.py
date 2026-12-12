@@ -8401,31 +8401,87 @@ async def get_national_budget_summary(fiscal_year: str = None):
             from sqlalchemy import func
 
             with next(get_db()) as db:
+                from services.budget_execution import execution_by_sector, is_guarded_ministerial
+                from seeding.utils import normalize_fiscal_label
+                from provenance import vintage_iso
+
+                try:
+                    selected_fy = normalize_fiscal_label(fiscal_year) if fiscal_year else None
+                except ValueError:
+                    selected_fy = fiscal_year
+                execution = execution_by_sector(db, selected_fy)
+                witnessed = execution.get("headline")
+                if witnessed is not None:
+                    period_label = execution["fiscal_year"]
+                    total = witnessed["allocated"]
+                    return {
+                        "status": "success",
+                        "_meta": _response_meta(
+                            unit="kes", entity_scope="national", fiscal_period=period_label,
+                            scope_detail=witnessed["scope"], covers_through=period_label,
+                            cache_ttl_seconds=1800, data_quality="official",
+                        ),
+                        "data": {
+                            "total": total, "total_spent": witnessed["spent"],
+                            "execution_rate": witnessed["execution_rate"], "allocation_has_observation": True,
+                            "execution_rate_has_spending_observation": witnessed["execution_rate"] is not None,
+                            "total_label": "Ministerial allocation (CoB NG-BIRR)",
+                            "scope_detail": witnessed["scope"], "currency": "KES", "development_budget": None,
+                            "fiscal_year": period_label,
+                            "recurrent_budget": None, "budget_split_absent_reason": "sector_rows_carry_no_economic_classification",
+                            "execution_source": {**(execution["source"] or {}), "locator": witnessed["locator"], "sha256": witnessed["digest"]},
+                            "allocations": sorted([
+                                {"sector": row["sector"], "amount": row["allocated"], "spent": row["spent"],
+                                 "percentage": round(row["allocated"] / total * 100, 1) if total else None,
+                                 "utilization": row["execution_rate"]} for row in execution["rows"]
+                            ], key=lambda row: row["amount"], reverse=True),
+                        },
+                        "data_source": "database",
+                        "last_updated": vintage_iso(db, [witnessed["source_document_id"]]),
+                    }
                 # Base query — scoped to NATIONAL entities only
                 budget_query = (
                     db.query(DBBudgetLine)
                     .join(DBEntity, DBBudgetLine.entity_id == DBEntity.id)
                     .filter(DBEntity.type == EntityType.NATIONAL)
                 )
-                from provenance import vintage_iso
+                period_id = (
+                    db.query(DBFiscalPeriod.id).filter(DBFiscalPeriod.label == selected_fy).scalar()
+                    if fiscal_year else _latest_national_period(db)
+                )
+                budget_query = budget_query.filter(DBBudgetLine.period_id == period_id)
 
-                if fiscal_year:
-                    fp = (
-                        db.query(DBFiscalPeriod)
-                        .filter(DBFiscalPeriod.label.ilike(f"%{fiscal_year}%"))
-                        .first()
-                    )
-                    if fp:
-                        budget_query = budget_query.filter(
-                            DBBudgetLine.period_id == fp.id
-                        )
-                else:
-                    # Default to latest national FY
-                    _nat_pid = _latest_national_period(db)
-                    if _nat_pid:
-                        budget_query = budget_query.filter(
-                            DBBudgetLine.period_id == _nat_pid
-                        )
+                from seeding.domains.national_budget.sector_expenditure import EXCHEQUER_MEASURE
+                from seeding.domains.national_budget.writer import current_measure
+                scoped_rows = budget_query.all()
+                # A failed receipt check also removes the cohort from the
+                # historical compatibility path.
+                period_rows = [row for row in scoped_rows if not is_guarded_ministerial(row)]
+                if len(period_rows) != len(scoped_rows):
+                    budget_query = budget_query.filter(DBBudgetLine.id.in_([row.id for row in period_rows]))
+                release_rows = [row for row in period_rows if current_measure(row) == EXCHEQUER_MEASURE]
+                if release_rows:
+                    # Quarterly columns describe releases against net
+                    # estimates. Never feed them into reported expenditure.
+                    execution_rows = [row for row in period_rows if row not in release_rows]
+                    if execution_rows:
+                        budget_query = budget_query.filter(DBBudgetLine.id.in_([row.id for row in execution_rows]))
+                    else:
+                        period_label = release_rows[0].period.label
+                        released = [row.actual_spent for row in release_rows if row.actual_spent is not None]
+                        scope = "CoB NG-BIRR Exchequer releases against net estimates."
+                        return {
+                            "status": "success",
+                            "_meta": _response_meta(unit="kes", entity_scope="national", fiscal_period=period_label,
+                                                     scope_detail=scope, cache_ttl_seconds=1800),
+                            "data": {
+                                "total": None, "total_spent": None, "execution_rate": None,
+                                "allocation_has_observation": False, "execution_rate_has_spending_observation": False,
+                                "exchequer_issues": float(sum(released)) if released else None,
+                                "scope_detail": scope, "allocations": [], "currency": "KES",
+                            },
+                            "data_source": "database",
+                        }
 
                 allocated_sum, spending_sum = budget_query.with_entities(
                     func.sum(DBBudgetLine.allocated_amount),
@@ -8503,24 +8559,9 @@ async def get_national_budget_summary(fiscal_year: str = None):
                 )
 
                 # Resolve fiscal-period label for the response
-                period_label = None
-                resolved_pid = None
-                if fiscal_year:
-                    resolved_pid = (
-                        db.query(DBFiscalPeriod.id, DBFiscalPeriod.label)
-                        .filter(DBFiscalPeriod.label.ilike(f"%{fiscal_year}%"))
-                        .first()
-                    )
-                    if resolved_pid:
-                        period_label = resolved_pid.label
-                else:
-                    _nat_pid = _latest_national_period(db)
-                    if _nat_pid:
-                        period_label = (
-                            db.query(DBFiscalPeriod.label)
-                            .filter(DBFiscalPeriod.id == _nat_pid)
-                            .scalar()
-                        )
+                period_label = (
+                    db.query(DBFiscalPeriod.label).filter(DBFiscalPeriod.id == period_id).scalar()
+                )
 
                 # Honest scope label — this endpoint sums BudgetLine rows for
                 # EntityType=NATIONAL only (CoB NG-BIRR records). It represents

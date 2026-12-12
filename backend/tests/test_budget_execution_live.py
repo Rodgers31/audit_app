@@ -229,6 +229,35 @@ def _expenditure_line(fy, common, sector, gross, spent, page):
     )
 
 
+def test_national_headline_excludes_an_unverified_annual_candidate(client, db_session, seed_country, seed_source_doc):
+    _, fy2526, common = _seed_national(db_session, seed_country, seed_source_doc)
+    line = _expenditure_line(fy2526, common, "Health", 164.92e9, 157.20e9, "p.425")
+    line.provenance = [{**line.provenance[-1], "execution_cohort": "ministerial_annual"}]
+    db_session.add(line)
+    db_session.commit()
+
+    response = client.get("/api/v1/budget/national", params={"fiscal_year": "FY 2025/26"})
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["allocations"] == []
+    assert data["allocation_has_observation"] is False
+    assert data["execution_rate_has_spending_observation"] is False
+
+
+def test_explicit_national_quarter_discloses_releases_separately(client, db_session, seed_country, seed_source_doc):
+    _, fy2526, common = _seed_national(db_session, seed_country, seed_source_doc)
+    db_session.add(_expenditure_line(fy2526, common, "Health", 164.92e9, 157.20e9, "p.243"))
+    db_session.commit()
+
+    response = client.get("/api/v1/budget/national", params={"fiscal_year": "FY 2025/26 H1"})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["_meta"]["fiscal_period"] == "FY2025/26 H1"
+    assert payload["data"]["total_spent"] is None
+    assert payload["data"]["execution_rate"] is None
+    assert payload["data"]["exchequer_issues"] == 40.90e9
+
+
 def test_enhanced_serves_the_live_expenditure_rows(client, db_session, seed_country, seed_source_doc):
     """RED on the pre-#241 handler: its ``committed_amount IS NOT NULL`` filter
     drops every live row, so this returned []."""
@@ -315,6 +344,64 @@ def test_writer_retires_same_period_proxies_and_keeps_other_periods(db_session, 
     assert stats.superseded == 1
     # The quarterly proxy and the fixture year are other periods: untouched.
     assert db_session.query(BudgetLine).filter(BudgetLine.entity_id == national.id).count() == 3
+
+
+@pytest.mark.parametrize(('job_id', 'dry_run', 'has_authority', 'newer_annex'), [
+    (41, False, True, False), (42, False, False, False), (None, False, True, False),
+    (43, True, True, False), (44, False, True, True),
+])
+def test_annual_replay_preserves_financial_rows_and_carries_current_job_authority(
+    db_session, seed_country, seed_source_doc, monkeypatch, job_id, dry_run, has_authority, newer_annex,
+):
+    from models import BudgetLine
+    from sqlalchemy import update
+    from seeding import native_report_authority
+    from seeding.config import SeedingSettings
+    from seeding.domains.national_budget import writer
+    from seeding.domains.national_budget.parser import parse_national_budget_payload
+    from seeding.domains.national_budget.sector_expenditure import SECTORS
+    from seeding.native_financial_admission import SOURCE_ADMISSION_FLAG
+    from seeding.pdf_evidence import PdfCellEvidence
+    from seeding.types import DomainRunContext
+
+    _, fy, common = _seed_national(db_session, seed_country, seed_source_doc)
+    prior = [_expenditure_line(fy, common, sector, 100, 50, 'p.425') for _, sector in SECTORS]
+    db_session.add_all(prior)
+    db_session.flush()
+    if newer_annex:
+        # Keep the in-memory rows stale after the database gains a better edition.
+        provenance = [{'measure': EXPENDITURE_MEASURE, 'coverage': {'publisher_total': {'locator': 'Annex XI'}}}]
+        db_session.execute(update(BudgetLine).where(BudgetLine.period_id == fy.id)
+            .values(provenance=provenance).execution_options(synchronize_session=False))
+        assert 'publisher_total' not in prior[0].provenance[-1]['coverage']
+    # Isolate the replay after the exact financial cohort has been verified.
+    monkeypatch.setattr(writer, '_verified_annual_cohort', lambda *args, **kwargs: True)
+    monkeypatch.delenv(SOURCE_ADMISSION_FLAG, raising=False)
+    authority = object() if has_authority else None
+    evidence = PdfCellEvidence(checks={'bytes': True})
+    context = DomainRunContext(None, dry_run, job_id)
+    records = parse_national_budget_payload([{
+        'entity_slug': 'national-government', 'fiscal_year': 'FY2025/26',
+        'start_date': '2025-07-01', 'end_date': '2026-06-30', 'category': line.category,
+        'allocated_amount': 100, 'actual_spent': 50, 'source_url': seed_source_doc.url,
+        'provenance_extra': {
+            'measure': EXPENDITURE_MEASURE, 'execution_cohort': 'ministerial_annual',
+            'coverage': {'reconciles': True}, 'source_evidence': [evidence, evidence],
+            '_native_report_authority': authority,
+        },
+    } for line in prior])
+    with patch.object(native_report_authority, 'persist_native_report') as persist:
+        stats = writer.persist_national_budget_records(db_session, records, SeedingSettings(), context)
+    assert all((line.allocated_amount, line.actual_spent, line.page_ref) == (100, 50, 'p.425') for line in prior)
+    if newer_annex:
+        assert stats.errors == ['CoB chapter summary cannot replace the accepted ministerial annex']
+        assert prior[0].provenance == provenance
+    else:
+        assert (stats.processed, stats.created, stats.updated, stats.skipped, stats.errors) == (10, 0, 0, 10, [])
+    if job_id and not dry_run and not newer_annex:
+        persist.assert_called_once_with(db_session, seed_source_doc, authority, context=context, domain='national_budget')
+    else:
+        persist.assert_not_called()
 
 
 # ── The fetcher: annual expenditure is what makes the run LIVE ──────────────
