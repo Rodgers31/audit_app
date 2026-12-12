@@ -128,14 +128,16 @@ def _process_claim(db, claim, send):
     delivery = db.get(CountyFollowEmailDelivery, identity, with_for_update=True)
     if delivery is None or delivery.status != "sending" or delivery.claim != token:
         return "unclaimed"
-    if launch_day() is None:
-        return _finish(db, delivery, "retry", "disabled_before_send")
-    if has_erasure_hold(db, account):
-        # A hold can be committed after claim acquisition. This did not
-        # attempt SMTP and must not burn a delivery attempt.
+    now = db.scalar(select(func.clock_timestamp()))
+    if delivery.available_at <= now:
+        return _finish(db, delivery, "uncertain", "claim_expired")
+    launch = launch_day()
+    if launch is None or has_erasure_hold(db, account):
+        # A pause or hold can take effect after claiming the row. Since
+        # SMTP has not been attempted, restore the unused attempt.
         delivery.status, delivery.claim = "queued", None
         delivery.attempts -= 1
-        delivery.available_at = db.scalar(select(func.clock_timestamp()))
+        delivery.available_at = now
         return "paused"
     publication = db.get(CountyFollowPublication, delivery.publication_id, with_for_update={"read": True})
     preference = db.get(CountyFollowEmailPreference, delivery.preference_id, with_for_update=True)
@@ -145,6 +147,8 @@ def _process_claim(db, claim, send):
             or preference.consented_at != delivery.consented_at
             or not has_current_notice(preference)):
         return _finish(db, delivery, "suppressed", "consent_or_publication_withdrawn")
+    if publication.published_on < launch:
+        return _finish(db, delivery, "suppressed", "publication_precedes_launch")
     county = db.get(Entity, publication.county_id)
     try:
         report = verified_county_report(

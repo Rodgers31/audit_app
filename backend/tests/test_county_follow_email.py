@@ -727,6 +727,66 @@ def test_existing_claim_pauses_without_spending_an_attempt_during_erasure(fixtur
         assert (delivery.status, delivery.attempts, delivery.claim) == ("queued", 0, None)
 
 
+def test_delivery_pause_after_claim_preserves_the_last_attempt(fixture, tmp_path, monkeypatch):
+    factory, client, _, counties = fixture
+    consent_before_publication(factory, client)
+    report = ingest(factory, tmp_path, counties)
+    with factory.begin() as db:
+        assert accept_publication(db, **report) == ("accepted", 1)
+        db.scalar(select(CountyFollowEmailDelivery)).attempts = outbound.MAX_ATTEMPTS - 1
+        db.flush()
+        claim = outbound.claim_next(db)
+        assert claim is not None
+
+    monkeypatch.setenv("COUNTY_FOLLOW_EMAIL_ENABLED", "false")
+    with sink("accept") as (mail, send):
+        with factory.begin() as db:
+            assert outbound._process_claim(db, claim, send) == "paused"
+            row = db.get(CountyFollowEmailDelivery, claim[0])
+            assert (row.status, row.attempts, row.claim) == ("queued", outbound.MAX_ATTEMPTS - 1, None)
+            assert accept_publication(db, **report) == ("disabled", 0)
+        assert outbound.deliver_next(factory, send=send) == "disabled"
+        assert not mail.messages
+        monkeypatch.setenv("COUNTY_FOLLOW_EMAIL_ENABLED", "true")
+        assert outbound.deliver_next(factory, send=send) == "sent"
+        assert outbound.deliver_next(factory, send=send) == "empty"
+        assert len(mail.messages) == 1
+
+
+def test_late_worker_cannot_submit_an_expired_claim(fixture, tmp_path):
+    factory, client, _, counties = fixture
+    consent_before_publication(factory, client)
+    report = ingest(factory, tmp_path, counties)
+    with factory.begin() as db:
+        assert accept_publication(db, **report) == ("accepted", 1)
+        claim = outbound.claim_next(db)
+        assert claim is not None
+    with factory.begin() as db:
+        db.execute(text("UPDATE county_follow_email_deliveries SET available_at=clock_timestamp()"))
+    with sink("accept") as (mail, send):
+        with factory.begin() as db:
+            assert outbound._process_claim(db, claim, send) == "uncertain"
+            row = db.get(CountyFollowEmailDelivery, claim[0])
+            assert (row.status, row.claim, row.last_result) == ("uncertain", None, "claim_expired")
+        assert outbound.deliver_next(factory, send=send) == "empty"
+        assert not mail.messages
+
+
+def test_changed_launch_date_suppresses_prelaunch_queue(fixture, tmp_path, monkeypatch):
+    factory, client, _, counties = fixture
+    consent_before_publication(factory, client)
+    report = ingest(factory, tmp_path, counties)
+    with factory.begin() as db:
+        assert accept_publication(db, **report) == ("accepted", 1)
+    monkeypatch.setenv("COUNTY_FOLLOW_EMAIL_LAUNCH_DATE", "2026-10-21")
+    with factory.begin() as db:
+        assert accept_publication(db, **report) == ("backfill", 0)
+    with sink("accept") as (mail, send):
+        assert outbound.deliver_next(factory, send=send) == "suppressed"
+        assert outbound.deliver_next(factory, send=send) == "empty"
+        assert not mail.messages
+
+
 def test_resume_does_not_erase_when_auth_substitutes_an_identity(fixture):
     factory, client, provider, _ = fixture
     owner = provider['account_id']
