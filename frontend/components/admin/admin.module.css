@@ -1,3 +1,5 @@
+/* Keep the public footer below the viewport while private content loads. */
+.adminViewport { min-block-size: 100vh; min-block-size: 100svh; }
 .page { --admin-canvas: #f5f5ef; --admin-paper: #fbfaf6; --admin-border: #d3dacd; --admin-ink: #203d2c; --admin-muted: #526053; --admin-link: #31583f; --admin-focus: #8a5b18; background: var(--admin-canvas); color: var(--admin-ink); min-height: 70dvh; }
 .heading, .content { max-width: 1400px; margin-inline: auto; padding-inline: clamp(16px, 3vw, 40px); }
 .heading { padding-block: 28px 24px; }
