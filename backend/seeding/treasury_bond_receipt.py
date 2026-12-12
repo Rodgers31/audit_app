@@ -15,6 +15,11 @@ TITLE = "National Treasury Public Debt Bulletin — June 2026"
 PARSER = "treasury-domestic-debt-bulletin-v1"
 SHA256 = "ae7afc3613ccd8557afb2754807c7a7ca73346dc799f39ef6f680f8116eee429"
 PERIOD = "2026-06"
+BOND_REGISTER_LOAN_ID = 381
+CBK_JUNE_DOCUMENT_ID = 2561
+TREASURY_BYTES = 586_796
+TREASURY_PRINTED_BILLIONS = "6021.15"
+TREASURY_AMOUNT_KES = Decimal("6021150000000")
 LOCATOR = {"page": 2, "table": "4. Domestic Debt", "cell": "2026-06 / Treasury Bonds"}
 SIZES = {"2025-12": 3_013_088, PERIOD: 1_457_617}
 CBK_AMOUNTS = {"2025-12": "5578982.4", PERIOD: "6021154.1"}
@@ -97,7 +102,7 @@ def acquire_cbk_aliases(client, directory: Path):
 def acquire_treasury(client, path: Path, *, cbk_amount_million_kes):
     import pdfplumber
 
-    _exact_download(client, path, url=URL, digest=SHA256, size=586_796)
+    _exact_download(client, path, url=URL, digest=SHA256, size=TREASURY_BYTES)
     receipt = receipt_for_pdf(client, None, path, URL, PARSER)
     with pdfplumber.open(path) as pdf:
         if len(pdf.pages) != 4:

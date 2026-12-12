@@ -17,6 +17,7 @@ import os
 import re
 import time
 from dataclasses import dataclass
+from hashlib import sha256
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -246,12 +247,17 @@ def _extract_page_texts(pdf_path: Path) -> List[Dict[str, Any]]:
     report), and the only one the parse cache may skip — the verification in
     ``sector_expenditure`` runs fresh on every night's text."""
     import pdfplumber
+    from .ministerial_annex import ANNEX_TITLE
 
     out: List[Dict[str, Any]] = []
     with pdfplumber.open(pdf_path) as pdf:
         for i, page in enumerate(pdf.pages, start=1):
             try:
-                out.append({"page": i, "text": page.extract_text() or ""})
+                text = page.extract_text() or ""
+                row = {"page": i, "text": text}
+                if ANNEX_TITLE.search(text) and "MDAs Total" in text:
+                    row["tables"] = page.extract_tables()
+                out.append(row)
             finally:
                 # Retain text, not hundreds of pdfminer page layouts. Fresh
                 # financial parsing must fit the existing ingestion budget.
@@ -285,6 +291,7 @@ def _fetch_annual_sector_expenditure(
 
     from ...parse_cache import parse_with_cache
     from ...pdf_download import get_or_download_pdf
+    from ...pdf_evidence import bind_parse_receipt, cell_evidence, receipt_for_pdf, seal_pdf_observations
     from .sector_expenditure import parse_sector_expenditure
 
     cache_dir = Path(settings.cache_path) / "pdfs"
@@ -299,6 +306,11 @@ def _fetch_annual_sector_expenditure(
         # The transfer still shares the overall PDF download deadline.
         connect_timeout_seconds=40.0,
     )
+    native_context = dict(session=session, context=context, domain='national_budget') if session is not None else {}
+    receipt = receipt_for_pdf(client, settings, pdf_path, report.url, "cob-annual-sector-v1", **native_context)
+    # The publisher post can share the connection used for listing or PDF
+    # acquisition. The annual text and annex parse can outlast the connection.
+    authority, authority_reason = _read_annual_report_authority(client, pdf_path, receipt, report.url, cache_dir)
     cache_identity = None
     if os.environ.get("SEED_PARSER_ROOT"):
         # parse_with_cache binds the provisioned worker's runtime itself.
@@ -308,7 +320,7 @@ def _fetch_annual_sector_expenditure(
     page_rows = parse_with_cache(
         pdf_path,
         cache_dir=cache_dir,
-        kind="cob_ng_birr_page_text",
+        kind="cob_ng_birr_page_text_and_annex_v2",
         parse_fn=lambda: _extract_page_texts(pdf_path),
         enabled=cache_identity is not None and not (source_admission_enabled()
             and context is not None and context.dry_run is False and type(context.job_id) is int and context.job_id>0),
@@ -332,64 +344,75 @@ def _fetch_annual_sector_expenditure(
             report.fiscal_year, s.sector, s.accepted, s.split_published,
             s.total.as_dict() if s.total else None, s.checks, s.problems,
         )
-    accepted = result.accepted
-    if not accepted:
-        return [], "no_sector_passed_verification"
+    from .ministerial_annex import parse_ministerial_annex
+    annex = parse_ministerial_annex(page_rows)
+    coverage = result.coverage()
+    if annex is not None:
+        from decimal import Decimal
 
-    records = build_expenditure_records(result, report)
-    from ...pdf_evidence import (
-        receipt_for_pdf,
-        cell_evidence,
-        seal_pdf_observations,
-        bind_parse_receipt,
-    )
+        # Table 3.1 independently rounds MDA recurrent and development to
+        # hundredths of a billion. Their combined rounding bound is 0.01B.
+        billion = Decimal("1000000000")
+        if (result.mda_gross_bn is None or result.mda_expenditure_bn is None
+                or abs(annex.gross / billion - result.mda_gross_bn) > Decimal("0.01")
+                or abs(annex.expenditure / billion - result.mda_expenditure_bn) > Decimal("0.01")):
+            return [], "annual_ministerial_annex_and_table_3_1_disagree"
+    if annex is None and (result.missing or coverage["reconciles"] is not True):
+        return [], "annual_ministerial_cohort_incomplete"
 
-    native_context = dict(session=session, context=context, domain='national_budget') if session is not None else {}
-    receipt = receipt_for_pdf(client, settings, pdf_path, report.url, "cob-annual-sector-v1", **native_context)
-    from ...native_report_authority import capture_pdf_report
-    authority, authority_reason = capture_pdf_report(pdf_path, receipt, domain="national_budget")
-    if authority is None:
-        from ...cob_report_metadata import fetch_publisher_receipt
-        try:
-            authority, authority_reason = capture_pdf_report(pdf_path, receipt,
-                domain="national_budget", publisher_loader=lambda: fetch_publisher_receipt(client, report.url, cache_dir))
-        except Exception as exc:
-            # Financial verification is independent; missing report metadata
-            # remains an explicit neutral-announcement refusal.
-            logger.warning("Native national report publisher metadata unavailable: %s", type(exc).__name__)
-            authority_reason = "native_report_publisher_metadata_unavailable"
-
+    records = build_expenditure_records(result, report, annex=annex)
+    if authority is not None and sha256(pdf_path.read_bytes()).hexdigest() != receipt["digest"]:
+        authority, authority_reason = None, "native_report_artifact_changed"
     receipt = bind_parse_receipt(receipt, page_rows)
     evidence = []
-    for row, sector in zip(records, result.accepted):
+    for row in records:
+        sector = next((item for item in result.accepted if item.sector == row["category"]), None)
         cells = []
-        for measure, raw, column in (("allocated_amount", sector.total.gross, "Revised Gross"),
-                                     ("actual_spent", sector.total.expenditure, "Expenditure")):
-            locator = dict(sector.total_locator, cell=f"Sector Summary / Total / {column}") if sector.total_locator else None
+        for measure, column, index in (("allocated_amount", "Revised Gross Estimates", 0),
+                                       ("actual_spent", "Expenditure", 1)):
+            if annex is not None:
+                raw = annex.amounts[row["category"]][index]
+                locator = annex.locator(row["category"], column)
+                raw_unit, factor, unit_checked = "KES", "1", True
+            else:
+                raw = sector.total.gross if index == 0 else sector.total.expenditure
+                locator = dict(sector.total_locator, cell=f"Sector Summary / Total / {column}") if sector.total_locator else None
+                raw_unit, factor, unit_checked = "KES billion", "1000000000", sector.unit_checked
             cells.append(cell_evidence(receipt=receipt, identity={
                 "measure": measure, "entity_id": None, "geography": "KEN",
                 "period": report.fiscal_year, "unit": "KES", "basis": "actual",
                 "dimensions": {"category": row["category"], "subcategory": row["subcategory"], "line_type": None}},
-                raw_value=raw, value=row[measure], raw_unit="KES billion", factor="1000000000",
-                locator=locator, unit_checked=sector.unit_checked, rounding=0))
+                raw_value=raw, value=row[measure], raw_unit=raw_unit, factor=factor,
+                locator=locator, unit_checked=unit_checked, rounding=0))
         row["provenance_extra"]["_native_report_authority"] = authority
         row["provenance_extra"]["native_report_authority_reason"] = authority_reason
         row["provenance_extra"]["source_evidence"] = cells
+        row["provenance_extra"]["execution_cohort"] = "ministerial_annual"
         evidence.extend(cells)
     seal_pdf_observations(evidence)
-    coverage = result.coverage()
     status = (
-        f"promoted:{len(accepted)}/{coverage['sectors_expected']} sectors "
+        f"promoted:{len(records)}/{coverage['sectors_expected']} sectors "
         f"{report.fiscal_year}"
     )
-    if result.missing:
-        status += f" missing={result.missing}"
-    if coverage["reconciles"] is False:
-        status += " coverage_gap"
     return records, status
 
 
-def build_expenditure_records(result: Any, report: AnnualReport) -> List[Dict[str, Any]]:
+def _read_annual_report_authority(client, path, receipt, url, cache_dir):
+    from ...cob_report_metadata import fetch_publisher_receipt
+    from ...native_report_authority import capture_pdf_report
+
+    try:
+        return capture_pdf_report(
+            path, receipt, domain="national_budget",
+            publisher_loader=lambda: fetch_publisher_receipt(client, url, cache_dir),
+        )
+    except Exception as exc:
+        # Financial verification is independent of the publisher post.
+        logger.warning("Native national report publisher metadata unavailable: %s", type(exc).__name__)
+        return None, "native_report_publisher_metadata_unavailable"
+
+
+def build_expenditure_records(result: Any, report: AnnualReport, *, annex=None) -> List[Dict[str, Any]]:
     """One record per verified sector: its whole-year Total, with the evidence
     it was accepted on carried in the row's provenance."""
     from decimal import Decimal
@@ -397,6 +420,26 @@ def build_expenditure_records(result: Any, report: AnnualReport) -> List[Dict[st
     y1 = report.start_year
     coverage = result.coverage()
     billion = Decimal("1000000000")
+    if annex is not None:
+        coverage.update(
+            sectors_missing=[], sectors_reported=len(annex.amounts), reconciles=True,
+            sector_expenditure_bn=str(annex.expenditure / billion),
+            publisher_total={"allocated_kes": str(annex.gross), "spent_kes": str(annex.expenditure),
+                             "locator": annex.locator("MDAs Total", "Revised Gross Estimates and Expenditure")},
+        )
+        sectors = {item.sector: item for item in result.accepted}
+        return [{
+            "entity_slug": "national-government", "entity": "National Government of Kenya",
+            "fiscal_year": report.fiscal_year, "start_date": f"{y1}-07-01", "end_date": f"{y1 + 1}-06-30",
+            "category": name, "subcategory": TOTAL_SUBCATEGORY, "allocated_amount": str(gross),
+            "actual_spent": str(spent), "source": f"CoB NG-BIRR {report.fiscal_year} (annual)",
+            "source_url": report.url, "data_quality": "official", "page_ref": f"p.{annex.page}",
+            "provenance_extra": {
+                "measure": EXPENDITURE_MEASURE, "allocated_measure": ALLOCATION_MEASURE,
+                "period": "annual", "table": annex.title, "summary_page": annex.page, "coverage": coverage,
+                "sector_summary": sectors[name].total.as_dict() if name in sectors else None,
+            },
+        } for name, (gross, spent) in annex.amounts.items()]
     out: List[Dict[str, Any]] = []
     for s in result.accepted:
         split = None

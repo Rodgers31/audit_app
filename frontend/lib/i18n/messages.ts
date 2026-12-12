@@ -1465,6 +1465,36 @@ export const MESSAGES = {
   'county.budget.pending_load_error': { en: 'Pending bills could not be loaded.', sw: 'Ankara zilizokwama hazikuweza kupakiwa.', plain: 'Unpaid bills could not be loaded.' },
   'county.budget.pending_retry': { en: 'Try again', sw: 'Jaribu tena', plain: 'Try again' },
   'county.budget.pending_date_unavailable': { en: 'No published pending-bills figure is available for this county on {date}. The latest figure has not been substituted.', sw: 'Hakuna kiasi kilichochapishwa cha ankara zilizokwama kwa kaunti hii tarehe {date}. Kiasi cha hivi karibuni hakijatumika badala yake.', plain: 'No published unpaid-bills figure is available for this county on {date}. A newer figure has not been used in its place.' },
+  'county.budget.pending_treasury_title': {
+    en: 'Historical pending bills from Nandi County Treasury',
+    sw: 'Ankara zilizokwama za kipindi kilichopita kutoka Hazina ya Kaunti ya Nandi',
+    plain: 'Past unpaid bills reported by Nandi County Treasury',
+  },
+  'county.budget.pending_treasury_date': {
+    en: 'Outstanding trade payables at {date}',
+    sw: 'Madeni ya biashara ambayo hayajalipwa kufikia {date}',
+    plain: 'Unpaid trade bills on {date}',
+  },
+  'county.budget.pending_treasury_assembly': {
+    en: 'The report states that the County Assembly owed {amount}.',
+    sw: 'Ripoti inasema kuwa Bunge la Kaunti lilikuwa na deni la {amount}.',
+    plain: 'The report says the County Assembly owed {amount}.',
+  },
+  'county.budget.pending_treasury_components': {
+    en: 'The printed breakdown does not add up to the published total.',
+    sw: 'Jumla ya vipengele vilivyochapishwa hailingani na jumla iliyotajwa.',
+    plain: 'The separate amounts in the report do not add up to its total.',
+  },
+  'county.budget.pending_treasury_aging': {
+    en: 'The age breakdown is unavailable because the table repeats the opening balance.',
+    sw: 'Mgawanyo wa muda ambao ankara zimekaa bila kulipwa haupatikani kwa sababu jedwali linarudia salio la mwanzo.',
+    plain: 'The report repeats an earlier balance in the table, so it cannot show how long these bills were unpaid.',
+  },
+  'county.budget.pending_treasury_comparable_unavailable': {
+    en: 'No comparable Controller of Budget figure is available for this date.',
+    sw: 'Hakuna takwimu inayoweza kulinganishwa kutoka kwa Mdhibiti wa Bajeti kwa tarehe hii.',
+    plain: 'There is no figure from the Controller of Budget to compare for this date.',
+  },
   'county.budget.pending_source': { en: 'Source: {publisher}.', sw: 'Chanzo: {publisher}.', plain: 'Source: {publisher}.' },
   'county.budget.pending_publisher_unknown': { en: 'Publisher unavailable', sw: 'Mchapishaji hapatikani', plain: 'Publisher unavailable' },
   'county.budget.pending_original_report': { en: 'Read the original report', sw: 'Soma ripoti asili', plain: 'Read the original report' },

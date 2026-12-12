@@ -1,6 +1,7 @@
 """Scoped #1215 register restoration on owned PostgreSQL."""
 
 from datetime import datetime
+from decimal import Decimal
 from hashlib import sha256
 from types import SimpleNamespace
 
@@ -373,6 +374,74 @@ def test_cbk_public_later_edition_uses_only_verified_current_cell(case, client, 
             assert loan["reporting_date"] is None and proof["status"] == "conflicting"
         assert loan["issue_date"] == loan["maturity_date"] == "" and loan["status"] is None
     assert _snapshot(engine) == before_read
+
+
+@pytest.mark.parametrize("variant", [
+    "verified", "wrong_marker", "missing_bytes", "wrong_page", "competing_cbk", "duplicate_markers",
+    "wrong_loan", "wrong_byte_count", "wrong_treasury_value",
+])
+def test_supplemental_treasury_cell_does_not_become_an_active_cbk_stock_candidate(case, client, monkeypatch, variant):
+    from copy import deepcopy
+
+    from database import get_db
+    from main import app, clear_all_caches
+    from seeding.treasury_bond_receipt import LOCATOR, SHA256, TITLE, TREASURY_BYTES, URL
+    from test_loan_figure_comparison import add_observation
+
+    engine, store = case
+    approved = _preflight(engine, store)
+    with Session(engine) as db, db.begin():
+        command.repair(db, store, approved_plan=approved["plan_sha256"])
+        loan = db.get(Loan, 381)
+        original = deepcopy(loan.provenance)
+        original.insert(0, {"measurement_period": "2025-12"})
+        dataset = "treasury-june-2026-bond-stock-comparison"
+        raw = "6021.16" if variant == "wrong_treasury_value" else "6021.15"
+        evidence = add_observation(db, loan, raw=raw, bureau="treasury", document_id=3000,
+                                   edition_digest=SHA256, verified=variant != "missing_bytes")
+        treasury = db.get(SourceDocument, evidence["receipt"]["source_document_id"])
+        treasury.url, treasury.title, treasury.http_status = URL, TITLE, 200
+        treasury.meta = {"dataset": dataset, "sha256": SHA256}
+        extraction = db.get(Extraction, evidence["receipt"]["extraction_id"])
+        extraction.page_number = 3 if variant == "wrong_page" else LOCATOR["page"]
+        receipt = extraction.extracted_json["response_receipt"]
+        extraction.extracted_json = {"response_receipt": {
+            **receipt, "request": {"method": "GET", "url": URL}, "request_url": URL, "response_url": URL,
+            "byte_size": TREASURY_BYTES + (variant == "wrong_byte_count"),
+        }}
+        supplement = {
+            "dataset_id": "other-dataset" if variant == "wrong_marker" else dataset,
+            "measurement_period": "2026-06", "source_evidence": [evidence],
+        }
+        if variant == "competing_cbk":
+            competing = deepcopy(original[-1])
+            competing["source_evidence"][0]["locator"]["page"] = 58
+            original.insert(-1, competing)
+        loan.provenance = [supplement, *original]
+        if variant == "duplicate_markers":
+            loan.provenance = [deepcopy(supplement), *loan.provenance]
+        if variant == "wrong_loan":
+            loan.id = 990
+
+    def owned_db():
+        with Session(engine) as db:
+            yield db
+
+    monkeypatch.setitem(app.dependency_overrides, get_db, owned_db)
+    clear_all_caches()
+    snapshot = _snapshot(engine)
+    for endpoint in ("/api/v1/debt/loans", "/api/v1/debt/top-loans?limit=100"):
+        response = client.get(endpoint)
+        assert response.status_code == 200
+        row = next(loan for loan in response.json()["loans"] if loan["id"] == (990 if variant == "wrong_loan" else 381))
+        proof = row["qualifications"]["outstanding"]
+        if variant == "verified":
+            assert row["reporting_date"] == "2026-06-30"
+            assert proof["status"] == "verified" and proof["source_document_id"] == command.JUNE_DOCUMENT
+        else:
+            assert row["reporting_date"] is None and proof["status"] == "conflicting"
+        assert Decimal(str(row["outstanding"])) == command.JUNE_ROWS[381][1]
+    assert _snapshot(engine) == snapshot
 
 
 def test_cbk_instrument_sharing_stock_bulletin_keeps_issue_date(case, client, monkeypatch):

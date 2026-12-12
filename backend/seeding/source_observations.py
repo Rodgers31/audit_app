@@ -322,6 +322,11 @@ def read_pending_bills_report_observation(factory, *, record_id, ingestion_id):
     return read_native_report_observation(factory, record_id=record_id, ingestion_id=ingestion_id, domain='pending_bills')
 
 
+def read_knbs_survey_report_observation(factory, *, record_id, ingestion_id):
+    from .native_report_observations import read_native_report_observation
+    return read_native_report_observation(factory, record_id=record_id, ingestion_id=ingestion_id, domain='opendata')
+
+
 def read_native_financial_record_ids(factory, *, ingestion_id, domain):
     from .native_financial_observations import read_native_financial_record_ids as read
     return read(factory, ingestion_id=ingestion_id, domain=domain)
