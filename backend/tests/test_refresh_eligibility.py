@@ -310,7 +310,7 @@ def test_preflight_rejects_stale_and_wrong_typed_report(field,value):
     assert preflight(needs).returncode!=0
 
 
-@pytest.mark.parametrize('domain', ['pending_bills', 'fiscal_summary'])
+@pytest.mark.parametrize('domain', ['pending_bills', 'fiscal_summary', 'economic_indicators', 'national_debt'])
 def test_plan_identity_phase_has_no_database_import_dependency(tmp_path, domain):
     import sys
     doc=yaml.safe_load((ROOT/'.github/workflows/seed.yml').read_text())
@@ -327,19 +327,31 @@ def test_plan_identity_phase_has_no_database_import_dependency(tmp_path, domain)
     fields=_outputs(output.read_text())
     assert fields['source_sha']==SHA and len(fields['plan_sha256'])==64 and fields['dry_run']=='false'
 
-    if domain == 'fiscal_summary':
-        from seeding.fiscal_historical_sources import APDMR_URL, OUTTURN_URL, REVENUE_URL
-        from seeding.domains.fiscal_summary.actuals import BROP_URL
-
+    if domain in ('fiscal_summary', 'economic_indicators', 'national_debt'):
         inventory_step = next(s for s in doc['jobs']['healthcheck']['steps'] if s.get('id') == 'inventory')
         inventory = subprocess.run(['bash', '-eo', 'pipefail', '-c', inventory_step['run']],
             cwd=ROOT, env={**env, 'RUNNER_TEMP': str(tmp_path), 'HC_SOURCE_SHA': fields['source_sha'],
                           'HC_PLAN_SHA': fields['plan_sha256']}, text=True, capture_output=True, timeout=10)
         assert inventory.returncode == 0, inventory.stdout + inventory.stderr
         lines = (tmp_path/'seed-health-inventory').read_text().splitlines()
+    if domain == 'fiscal_summary':
+        from seeding.fiscal_historical_sources import APDMR_URL, OUTTURN_URL, REVENUE_URL
+        from seeding.domains.fiscal_summary.actuals import BROP_URL
+
         urls = [line.split('|')[1] for line in lines]
         assert set((APDMR_URL, BROP_URL, OUTTURN_URL, REVENUE_URL)).issubset(urls)
         assert all(urls.count(url) == 1 for url in (APDMR_URL, BROP_URL, OUTTURN_URL, REVENUE_URL))
+    elif domain == 'economic_indicators':
+        from seeding.cbk_inflation_source import CBK_INFLATION_PAGE
+
+        assert [line for line in lines if line.startswith('economic_indicators CBK inflation|')] == [
+            f'economic_indicators CBK inflation|{CBK_INFLATION_PAGE}|true|cbk_inflation',
+        ]
+    elif domain == 'national_debt':
+        assert [line for line in lines if line.startswith('national_debt Tbill key rates|')] == [
+            'national_debt Tbill key rates|https://centralbank.go.ke/statistics/treasury-bills-results/'
+            '|false|cbk_tbill_auction',
+        ]
 
 
 @pytest.mark.parametrize('exit_code',[0,1,2,17])
