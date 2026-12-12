@@ -145,8 +145,10 @@ def test_registrar_requires_a_fresh_post_repair_plan_and_only_adds_a_comparison(
     from models import DocumentType
     from scripts import register_treasury_bond_receipt as command
     from seeding import treasury_bond_receipt as treasury
+    from seeding.config import SeedingSettings
+    from seeding.http_client import SeedingHttpClient
     from seeding.pdf_evidence import cell_evidence, seal_pdf_observations
-    from services.receipt_store import LocalReceiptStore
+    from services.receipt_store import LocalReceiptStore, receipt_target
     from services.response_receipts import capture_response, copy_receipt
 
     register.id = treasury.BOND_REGISTER_LOAN_ID
@@ -174,9 +176,39 @@ def test_registrar_requires_a_fresh_post_repair_plan_and_only_adds_a_comparison(
         monkeypatch.setattr(module, "TREASURY_BYTES", len(body))
     monkeypatch.setattr(command, "_METADATA", {"dataset": command.DATASET, "sha256": digest})
     calls = []
+    staged = []
+    settings = SeedingSettings(_env_file=None, storage_path=tmp_path / "approved")
+    target = receipt_target(settings)
 
-    def acquired(retain):
-        calls.append(retain)
+    class Destination(LocalReceiptStore):
+        storage_scope = "test_destination"
+
+        def put(self, payload):
+            calls.append(("put", sha256(payload).hexdigest()))
+            return super().put(payload)
+
+        def read(self, key):
+            calls.append(("read", key))
+            return super().read(key)
+
+    destination = Destination(tmp_path / "durable-fixture")
+
+    def open_destination():
+        calls.append(("open", target))
+        return destination
+
+    def acquire_changed_body():
+        altered = body[:-1] + b"!"
+        transport = httpx.MockTransport(lambda _: httpx.Response(
+            200, content=altered, headers={"Content-Type": "application/pdf"},
+        ))
+        with SeedingHttpClient(settings, client=httpx.Client(transport=transport),
+                               receipt_store=LocalReceiptStore(tmp_path / "staging")) as client:
+            return treasury.acquire_treasury(
+                client, tmp_path / "changed.pdf", cbk_amount_million_kes="6021154.1",
+            )[0]
+
+    def acquired():
         response = httpx.Response(200, content=body, request=httpx.Request("GET", treasury.URL),
                                   headers={"Content-Type": "application/pdf"})
         receipt = capture_response(response, LocalReceiptStore(tmp_path), source_kind="pdf")
@@ -186,22 +218,46 @@ def test_registrar_requires_a_fresh_post_repair_plan_and_only_adds_a_comparison(
             raw_unit="KES billion", factor="1000000000", locator=treasury.LOCATOR,
         )
         seal_pdf_observations([item])
+        staged.append(dict(item["_response_receipt"]))
         return item
 
-    plan = command.register(db_session, acquired)
-    assert all(plan["write_set"].values())
+    plan = command.register(db_session, acquired, target=target)
+    assert plan["receipt_target"] == target and all(plan["write_set"].values())
     assert command._row_state(register) == previous
     with pytest.raises(ValueError, match="differs from the approved post-repair plan"):
-        command.register(db_session, acquired, approved_plan="a" * 64)
-    assert calls == [False]
-    applied = command.register(db_session, acquired, approved_plan=plan["plan_sha256"])
+        command.register(db_session, acquired, target={"backend": "r2", "sha256": "b" * 64},
+                         approved_plan=plan["plan_sha256"], durable_store=open_destination)
+    with pytest.raises(ValueError, match="Exact publisher PDF"):
+        command.register(db_session, acquire_changed_body, target=target,
+                         approved_plan=plan["plan_sha256"], durable_store=open_destination)
+    assert not calls and command._row_state(register) == previous
+    applied = command.register(db_session, acquired, target=target,
+                               approved_plan=plan["plan_sha256"], durable_store=open_destination)
     assert applied["comparison"]["status"] == "agreement"
     assert applied["comparison"]["period_basis"] == "selected_reporting_period"
     assert command._row_state(register) == {
         **previous, "provenance": [register.provenance[0], *previous["provenance"]],
     }
-    assert db_session.get(Extraction, applied["treasury_extraction_id"]).page_number == 2
-    repeated = command.register(db_session, acquired, approved_plan=plan["plan_sha256"])
+    extraction = db_session.get(Extraction, applied["treasury_extraction_id"])
+    assert extraction.page_number == 2
+    assert extraction.extracted_json[command.DATASET] == {
+        "receipt_target": target, "approved_plan_sha256": plan["plan_sha256"],
+    }
+    retained = extraction.extracted_json["response_receipt"]
+    assert retained["storage_scope"] == destination.storage_scope
+    assert {key: val for key, val in retained.items() if key not in {"storage_scope", "byte_check"}} == {
+        key: val for key, val in staged[-1].items() if key not in {"storage_scope", "byte_check"}
+    }
+    assert calls == [("open", target), ("put", digest), ("read", digest), ("read", digest)]
+    calls.clear()
+    repeated = command.register(db_session, acquired, target=target,
+                               approved_plan=plan["plan_sha256"], durable_store=open_destination)
     assert not any(repeated["write_set"].values())
     assert repeated["treasury_extraction_id"] == applied["treasury_extraction_id"]
-    assert calls == [False, True, False]
+    assert calls == [("open", target), ("read", digest)]
+    calls.clear()
+    destination._path(digest).unlink()
+    with pytest.raises(ValueError, match="Configured Treasury receipt custody could not be read"):
+        command.register(db_session, acquired, target=target,
+                         approved_plan=plan["plan_sha256"], durable_store=open_destination)
+    assert calls == [("open", target), ("read", digest)]

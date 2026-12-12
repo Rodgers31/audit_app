@@ -23,8 +23,8 @@ from seeding.treasury_bond_receipt import (
 )
 from services.figure_comparison import CBK_TABLE, loan_figure_evidence
 from services.figure_qualification import FigureQualification, ObservationIdentity, _number, evaluate_qualification, qualify_rows
-from services.receipt_store import LocalReceiptStore, configured_receipt_store
-from services.response_receipts import persist_receipt, receipt_is_sealed
+from services.receipt_store import LocalReceiptStore, configured_receipt_store, receipt_target
+from services.response_receipts import persist_receipt, promote_verified_pdf_receipt, receipt_is_sealed
 
 DECEMBER_DOCUMENT_ID = 2430
 DATASET = "treasury-june-2026-bond-stock-comparison"
@@ -158,7 +158,7 @@ def _linked_entries(loan, document):
     ]
 
 
-def _preflight(session, *, apply):
+def _preflight(session, *, apply, target):
     if session.new or session.dirty or session.deleted:
         raise ValueError("Pending changes cannot share the comparison transaction")
     if apply:
@@ -205,7 +205,7 @@ def _preflight(session, *, apply):
         "write_set": dict.fromkeys(
             ("insert_source_document", "insert_extraction", "add_loan_provenance"), document is None,
         ),
-        "comparison": history.comparison.model_dump(),
+        "comparison": history.comparison.model_dump(), "receipt_target": target,
     }
     db_identity = tuple(session.execute(text(
         "SELECT current_database(), current_schema(), inet_server_addr()::text, inet_server_port()"
@@ -241,29 +241,51 @@ def _verify_comparison(history, document):
         raise ValueError("Treasury comparison failed public reader readback")
 
 
-def register(session, acquire_item, *, approved_plan=None):
+def _confirmed_custody(destination, extraction):
+    receipt = extraction.extracted_json["response_receipt"]
+    try:
+        body = destination.read(SHA256)
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise ValueError("Configured Treasury receipt custody could not be read") from exc
+    if (
+        receipt.get("storage_scope") != getattr(destination, "storage_scope", "unspecified")
+        or len(body) != TREASURY_BYTES or sha256(body).hexdigest() != SHA256
+    ):
+        raise ValueError("Configured Treasury receipt custody differs from the approved PDF")
+
+
+def register(session, acquire_item, *, target, approved_plan=None, durable_store=None):
     """Read the post-repair plan, or apply its exact supplemental write set."""
     if approved_plan is not None and not re.fullmatch(r"[0-9a-f]{64}", approved_plan):
         raise ValueError("Apply requires a new approved post-repair plan SHA-256")
     apply = approved_plan is not None
     loan, loan_state, history, primary, cbk_bindings, document, extraction, linked, report = _preflight(
-        session, apply=apply,
+        session, apply=apply, target=target,
     )
     insert = apply and document is None
+    if apply and durable_store is None:
+        raise ValueError("Applying a comparison requires the planned receipt custody destination")
     if insert and approved_plan != report["plan_sha256"]:
         raise ValueError("The comparison starting state differs from the approved post-repair plan")
-    # The caller uses durable custody only after a new write has matched the
-    # approved plan under the register lock. Preview and replay use local custody.
-    receipt, evidence = _prepare_evidence(acquire_item(insert), loan)
+    receipt, evidence = _prepare_evidence(acquire_item(), loan)
 
     if document is not None:
         _verify_extraction(extraction, document, receipt, evidence)
         if linked != [_comparison_entry(evidence)]:
             raise ValueError("Loan links conflicting Treasury comparison evidence")
         _verify_comparison(history, document)
+        binding = extraction.extracted_json.get(DATASET)
+        if not isinstance(binding, dict) or binding.get("receipt_target") != target:
+            raise ValueError("Stored comparison does not bind the planned receipt destination")
+        if apply:
+            if approved_plan not in (binding.get("approved_plan_sha256"), report["plan_sha256"]):
+                raise ValueError("The comparison replay does not match an approved plan")
+            _confirmed_custody(durable_store(), extraction)
         return report
     if not insert:
         return report
+
+    receipt = promote_verified_pdf_receipt(receipt, durable_store())
 
     with session.begin_nested():
         acquired = datetime.fromisoformat(receipt["acquired_at"])
@@ -294,6 +316,9 @@ def register(session, acquire_item, *, approved_plan=None):
             != history.observations
         ):
             raise ValueError("The comparison changed the stored register or earlier CBK proof")
+        extraction.extracted_json = {
+            **extraction.extracted_json, DATASET: {"receipt_target": target, "approved_plan_sha256": approved_plan},
+        }
     return {**report, "treasury_document_id": document.id, "treasury_extraction_id": extraction.id,
             "comparison": current.comparison.model_dump()}
 
@@ -319,9 +344,8 @@ def main(argv=None):
 
         treasury = {}
 
-        def acquire_item(retain):
-            store = (configured_receipt_store(settings) if retain
-                     else LocalReceiptStore(args.receipt_dir or root / "treasury"))
+        def acquire_item():
+            store = LocalReceiptStore(args.receipt_dir or root / "treasury")
             with SeedingHttpClient(settings, receipt_store=store) as client:
                 item, annex_kes = acquire_treasury(
                     client, root / "treasury.pdf", cbk_amount_million_kes=aliases[PERIOD]["amount_million_kes"],
@@ -334,7 +358,11 @@ def main(argv=None):
         with SessionLocal.begin() as session:
             if args.apply is None and session.get_bind().dialect.name == "postgresql":
                 session.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"))
-            report = register(session, acquire_item, approved_plan=args.apply)
+            if (args.apply is not None and settings.receipt_storage_backend == "local"
+                    and session.get_bind().url.host not in {"127.0.0.1", "::1", "localhost"}):
+                raise ValueError("A remote database requires configured durable receipt custody")
+            report = register(session, acquire_item, target=receipt_target(settings), approved_plan=args.apply,
+                              durable_store=lambda: configured_receipt_store(settings))
     print(json.dumps({"mode": "apply" if args.apply else "preview", "treasury": treasury,
                       "cbk_aliases": aliases, **report}, indent=2))
 
