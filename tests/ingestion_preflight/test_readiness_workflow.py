@@ -19,26 +19,49 @@ def workflow():
 
 def test_manual_only_workflow_has_no_input_execution_or_upload():
     value = workflow()
+    purpose_jobs = {
+        "github-writer-target": ("qualify_github_writer", "5"),
+        "legacy-reader-inspection": ("inspect", "5"),
+        "native-runner-observation": ("observe_native_runner", "5"),
+        "native-runner-qualification": ("qualify_native_candidate", "22"),
+        "isolated-parser-qualification": ("qualify_isolated_parser", "18"),
+    }
+    native_commands = {
+        "observe_native_runner": "python3 -B tools/nightly_acceptance_20261105/hosted_runner_observation.py",
+        "qualify_native_candidate": "python3 -B tools/nightly_acceptance_20261105/qualify_native_candidate.py",
+        "qualify_isolated_parser": "python -I -B tools/nightly_acceptance_20261105/hosted_parser.py --qualification",
+    }
     assert set(value["on"]) == {"workflow_dispatch"}
     assert value["permissions"] == {"contents": "read"}
     assert value["concurrency"]["cancel-in-progress"] == "false"
-    assert value["on"]["workflow_dispatch"]["inputs"] == {
-        "purpose": {
-            "description": "Existing writer-target qualification or archived reader-contract inspection",
-            "type": "choice",
-            "default": "github-writer-target",
-            "options": ["github-writer-target", "legacy-reader-inspection"],
-        }
-    }
-    assert set(value["jobs"]) == {"qualify_github_writer", "inspect"}
-    for name, purpose in (
-        ("qualify_github_writer", "github-writer-target"),
-        ("inspect", "legacy-reader-inspection"),
-    ):
+    dispatch = value["on"]["workflow_dispatch"]
+    assert set(dispatch) == {"inputs"}
+    inputs = dispatch["inputs"]
+    assert set(inputs) == {"purpose"}
+    purpose_input = inputs["purpose"]
+    assert set(purpose_input) == {"description", "type", "default", "options"}
+    description = purpose_input["description"]
+    assert isinstance(description, str) and description.strip()
+    assert purpose_input["type"] == "choice"
+    assert purpose_input["default"] == "github-writer-target"
+    assert purpose_input["options"] == list(purpose_jobs)
+    assert set(value["jobs"]) == {name for name, _ in purpose_jobs.values()}
+    for purpose, (name, timeout) in purpose_jobs.items():
         selected = value["jobs"][name]
-        assert selected["if"] == f"inputs.purpose == '{purpose}'"
+        predicate = f"inputs.purpose == '{purpose}'"
+        if name in native_commands:
+            predicate += (
+                " && github.repository == 'Rodgers31/audit_app'"
+                " && github.ref == 'refs/heads/codex/consolidated-execution-20261104'"
+            )
+            assert "secrets." not in json.dumps(selected)
+            assert [step["run"] for step in selected["steps"] if "run" in step] == [
+                native_commands[name]
+            ]
+        assert selected["if"] == predicate
+        assert "permissions" not in selected
         assert selected["runs-on"] == "ubuntu-latest"
-        assert selected["timeout-minutes"] == "5"
+        assert selected["timeout-minutes"] == timeout
         for step in selected["steps"]:
             assert "inputs." not in json.dumps(step)
             action = step.get("uses")

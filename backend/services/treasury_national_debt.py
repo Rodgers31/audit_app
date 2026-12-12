@@ -87,8 +87,8 @@ def observation_from_receipt(receipt):
     return {**row, "source": MONTHLY.source()} if row is not None else None
 
 
-def latest_treasury_observation(db):
-    """Return the reviewed stock only when both expected editions are stored once."""
+def latest_treasury_stock_edition(db):
+    """Return the reviewed stock and its monthly document ID when both editions qualify."""
     rows = (
         db.query(SourceDocument, Extraction)
         .join(Country, SourceDocument.country_id == Country.id)
@@ -112,10 +112,16 @@ def latest_treasury_observation(db):
             or not isinstance(extraction.extracted_json, dict)
         ):
             return None
-        receipts[edition] = extraction.extracted_json.get("response_receipt")
+        receipts[edition] = (document.id, extraction.extracted_json.get("response_receipt"))
 
-    monthly = observation_from_receipt(receipts[MONTHLY])
-    quarterly = read_receipt(receipts[QEBR], QEBR)
+    monthly_document_id, monthly_receipt = receipts[MONTHLY]
+    monthly = observation_from_receipt(monthly_receipt)
+    quarterly = read_receipt(receipts[QEBR][1], QEBR)
     if monthly is None or quarterly is None or monthly["corroboration"] != {**quarterly, "source": QEBR.source()}:
         return None
-    return monthly
+    return monthly, monthly_document_id
+
+
+def latest_treasury_observation(db):
+    edition = latest_treasury_stock_edition(db)
+    return edition[0] if edition is not None else None

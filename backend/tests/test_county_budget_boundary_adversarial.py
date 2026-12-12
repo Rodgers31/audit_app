@@ -10,7 +10,7 @@ from models import BudgetLine, Entity, EntityType, SourceDocument
 from seeding.config import SeedingSettings
 from services.receipt_store import configured_receipt_store
 from seeding.domains.counties_budget import fetcher, parser, writer
-from seeding.pdf_parsers import ExtractedTable, county_revenue_receipts
+from seeding.pdf_parsers import ExtractedTable, KENYAN_COUNTIES, county_revenue_receipts
 from seeding.types import DomainRunContext
 
 
@@ -68,12 +68,26 @@ def test_pdf_conversion_keeps_artifact_page_absence_and_zero(tmp_path):
             "subcategory": "Total", "allocated": None, "absorbed": Decimal(0),
             "amounts_in": "kes", "fiscal_year": "2024/25", "quarter": None,
             "page_ref": "PDF pp. 7"}]
+    totals = [
+        {**raw[0], "county": county, "category": "Total", "subcategory": None,
+         "allocated": Decimal(2), "absorbed": Decimal(1), "page_ref": "PDF pp. 5",
+         "_pdf_cells": {
+             measure: {"raw_value": amount, "raw_unit": "KES", "unit_checked": True,
+                       "locator": {"page": 5, "cell": f"{county} / {measure}"}}
+             for measure, amount in (("allocated_amount", "2"), ("actual_spent", "1"))
+         }}
+        for county in KENYAN_COUNTIES
+    ]
     with patch("seeding.cob_cbirr.download_cbirr", return_value=SimpleNamespace(
         path=pdf, sha256="b" * 64,
-    )), patch("seeding.parse_cache.parse_with_cache", return_value=raw):
+    )), patch("seeding.parse_cache.parse_with_cache", side_effect=[raw + totals, totals]) as parse:
         payload = fetcher._download_and_parse_county_pdf(
             None, "https://cob.go.ke/report.pdf", settings,
         )
+    assert [call.kwargs["kind"] for call in parse.call_args_list] == [
+        "cob_county_birr", "cob_county_execution_cells",
+    ]
+    assert sum(row.get("cob_execution_cohort") is True for row in payload) == len(KENYAN_COUNTIES)
     digest = hashlib.sha256(pdf.read_bytes()).hexdigest()
     assert configured_receipt_store(settings).read(digest) == b"%PDF"
     assert (tmp_path / "response-receipts" / digest[:2] / digest).read_bytes() == b"%PDF"

@@ -58,10 +58,10 @@ export default function RevenueMix({ revenueBySource }: { revenueBySource: RevFy
   const { latest, ranked, releases, pending } = model;
   const locale = lang === 'sw' ? 'sw-KE' : 'en-KE';
   const whole = new Intl.NumberFormat(locale);
+  const billions = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const percent = new Intl.NumberFormat(locale, {
     style: 'percent', signDisplay: 'exceptZero', minimumFractionDigits: 1, maximumFractionDigits: 1,
   });
-  const exact = (amount: number) => `KES ${whole.format(Math.round(amount * 1e9))}`;
   const label = (row: RevSource) => {
     const measure = row.measure?.trim() || row.revenue_type;
     const key = MEASURES[measure as keyof typeof MEASURES];
@@ -70,6 +70,21 @@ export default function RevenueMix({ revenueBySource }: { revenueBySource: RevFy
   const basis = (row: RevSource) => {
     const key = BASIS[row.basis as keyof typeof BASIS];
     return key ? t(key) : t('budget.history.unconfirmed');
+  };
+  const amountPresentation = (row: RevSource & { amount: number }, fiscalYear: string) => {
+    const stated = row.source?.stated_amount_billion_kes;
+    const recorded = row.basis === 'published' && row.source?.period === fiscalYear && revenuePublisher(row) === 'KRA'
+      && typeof stated === 'string' && /^\d+(?:\.\d+)?$/.test(stated) && Number.isFinite(Number(stated))
+      && Number(stated) !== row.amount;
+    return {
+      recorded,
+      value: recorded ? `KES ${billions.format(row.amount)}B` : `KES ${whole.format(Math.round(row.amount * 1e9))}`,
+      basis: recorded ? t('budget.revenue.basis_recorded') : basis(row),
+    };
+  };
+  const amountSummary = (row: RevSource & { amount: number }, fiscalYear: string) => {
+    const display = amountPresentation(row, fiscalYear);
+    return `${display.value} · ${display.basis}`;
   };
   const growthLabel = (row: typeof ranked[number], short = false) => {
     if (!row.growth) return t('budget.revenue.growth_unavailable');
@@ -81,24 +96,30 @@ export default function RevenueMix({ revenueBySource }: { revenueBySource: RevFy
   const yearTakeaway = ranked.length && ranked[0].amount > 0
     ? t('budget.revenue.largest').replace('{head}', () => label(ranked[0])).replace('{amount}', compactRevenue(ranked[0].amount))
     : t(ranked.length ? 'budget.revenue.zero' : 'budget.revenue.empty_heads');
-  const rowData = ranked.map(row => ({
-    id: row.revenue_type,
-    label: label(row),
-    value: `${exact(row.amount)} · ${growthLabel(row)}${row.basis === 'published' ? '' : ` · ${basis(row)}`}`,
-  }));
+  const rowData = ranked.map(row => {
+    const display = amountPresentation(row, latest.fiscal_year);
+    return {
+      id: row.revenue_type,
+      label: label(row),
+      value: `${display.value} · ${growthLabel(row)}${row.basis === 'published' && !display.recorded ? '' : ` · ${display.basis}`}`,
+    };
+  });
   const kra = ranked.length > 0 && ranked.every(row => row.basis === 'published' && revenuePublisher(row) === 'KRA');
   const period = t(kra ? 'budget.revenue.kra_period' : 'budget.revenue.period').replace('{year}', latest.fiscal_year);
   const missing = latest.sources.filter(row => !isTotal(row) && !withheldResidual(row) && !hasAmount(row)).map(label);
-  const sharing = ranked.map(row => ({
-    id: row.revenue_type,
-    figure: row.basis === 'published' && latest.start != null && !row.source_absent_reason &&
-      ranked.filter(candidate => candidate.revenue_type === row.revenue_type).length === 1
-      ? shareQualifiedFigure(row.qualifications?.amount_billion_kes, {
-        measure: 'amount_billion_kes', entity_id: null, geography: 'KEN', period: latest.fiscal_year,
-        unit: 'billion_KES', basis: 'actual', dimensions: { revenue_type: row.revenue_type, category: row.category ?? null },
-      }, { metric: `Kenya · ${label(row)}`, value: exact(row.amount) }, lang)
-      : null,
-  }));
+  const sharing = ranked.map(row => {
+    const display = amountPresentation(row, latest.fiscal_year);
+    return {
+      id: row.revenue_type,
+      figure: row.basis === 'published' && latest.start != null && !row.source_absent_reason &&
+        ranked.filter(candidate => candidate.revenue_type === row.revenue_type).length === 1
+        ? shareQualifiedFigure(row.qualifications?.amount_billion_kes, {
+          measure: 'amount_billion_kes', entity_id: null, geography: 'KEN', period: latest.fiscal_year,
+          unit: 'billion_KES', basis: 'actual', dimensions: { revenue_type: row.revenue_type, category: row.category ?? null },
+        }, { metric: `Kenya · ${label(row)}`, value: display.recorded ? `${display.value} · ${display.basis}` : display.value }, lang)
+        : null,
+    };
+  });
 
   return (
     <section aria-labelledby={headingId} className='min-w-0 space-y-2'>
@@ -144,7 +165,7 @@ export default function RevenueMix({ revenueBySource }: { revenueBySource: RevFy
           })}
         </ol>
         <p className='text-sm text-neutral-muted'>{t('budget.revenue.scope')}</p>
-        <RevenueSourceSheet latest={latest} releases={releases} label={label} basis={basis} exact={exact} />
+        <RevenueSourceSheet latest={latest} releases={releases} label={label} basis={basis} amountSummary={amountSummary} />
       </ChartReadout>
     </section>
   );

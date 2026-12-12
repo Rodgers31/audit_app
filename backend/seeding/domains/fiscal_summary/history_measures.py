@@ -1,7 +1,10 @@
 """Read the exact reviewed CoB original estimates and Treasury paid debt-service table."""
 
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
+from hashlib import file_digest, sha256
+import json
 from pathlib import Path
 import re
 from typing import NamedTuple
@@ -13,6 +16,8 @@ GROSS_BASIS = "cob_gross"
 SERVICE_BASIS = "total_debt_service_interest_and_principal"
 COB = "Office of the Controller of Budget"
 TREASURY = "The National Treasury"
+PAID_SERVICE_PERIODS = ("FY 2023/24", "FY 2024/25", "FY 2025/26")
+_PAID_SERVICE_COLUMNS = ("FY 2022/23", *PAID_SERVICE_PERIODS)
 DEBT_NOTE = "Table 4 note (PDF p.35): domestic principal excludes Treasury bill redemptions."
 
 
@@ -25,12 +30,13 @@ class Edition:
     publisher: str
     page: int
     table: str
+    manifest_sha256: str
 
 
-def _cob(slug, identifier, sha256, size, title, page, table):
+def _cob(slug, identifier, sha256, size, title, page, table, manifest_sha256):
     return Edition(
         f"https://cob.go.ke/download/{slug}/?wpdmdl={identifier}",
-        sha256, size, title, COB, page, table,
+        sha256, size, title, COB, page, table, manifest_sha256,
     )
 
 
@@ -40,24 +46,28 @@ BUDGETS = {
         15802, "91ac629404f4cb3ffbc2482386e1907d198ae4e75dd4235239df7bb409a4ae05", 3531490,
         "National Government Budget Implementation Review Report, FY 2022/23 First Three Months (November 2022)",
         36, "Table 3.1",
+        "70896c81050fddb87a32163258a20058cd1d51e715bfd3dbd5139e6391cd53c6",
     ),
     "FY 2023/24": _cob(
         "national-government-budget-implementation-review-report-first-three-months-fy-2023-24",
         15997, "f602c3682ce1344a0093a7aa157b9353b51bfb589fa75416be7034dd3af09e0f", 6559633,
         "National Government Budget Implementation Review Report, FY 2023/24 First Three Months (November 2023)",
         39, "Table 3.2",
+        "b127138a10acdd3d213fca4922eb0ead0def77bbf354ed434ccb92e404fbce1e",
     ),
     "FY 2024/25": _cob(
         "national-government-budget-implementation-review-report-fy-2024-2025",
         16252, "a99fff8ec4cbd9a024c4d79267a3f9b0f4e69f8d1ef38c61979af0c6e4b29a19", 15791559,
         "National Government Budget Implementation Review Report, FY 2024/25 (August 2025)",
         54, "Table 3.2",
+        "0cd5c631f71be8f676f02b8b09740a74cd809ae0e216dcd2d93efa71322a53c1",
     ),
     "FY 2025/26": _cob(
         "national-government-budget-implementation-review-report-first-three-months-fy-2025-2026",
         16327, "7361a3bc5d3fbabc0abc175dc5a6a898eb1a54b318482b5fa984b7abb2b550e4", 13503733,
         "National Government Budget Implementation Review Report, FY 2025/26 First Three Months (November 2025)",
         49, "Article 223 table",
+        "41ea4adac00dd7ad783bb0e0e5e786115f0f501d87e7bdbd357beb219fdd683b",
     ),
 }
 TREASURY_EDITION = Edition(
@@ -68,8 +78,13 @@ TREASURY_EDITION = Edition(
     publisher=TREASURY,
     page=34,
     table="Table 4",
+    manifest_sha256="4b9920a94f1d0f7878a1fcf727e404c39987dd5609d480e08fac9dc8523e06a3",
 )
 EDITIONS = (*BUDGETS.values(), TREASURY_EDITION)
+CABRI_REVIEWED_COPY = (
+    "https://www.cabri-sbo.org/uploads/bia/"
+    "Kenya_2022_Execution_External_InYearReport_OfficeOfTheControllerOfBudget_EACCOMESAIGAD_English_ac4ddb.pdf"
+)
 _AMOUNT = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
 
 
@@ -172,7 +187,7 @@ def read_paid_debt_service(cover, page, notes):
         raise ValueError("APDMR debt-service period, units or scope changed")
     table = page.split(heading)[1].split("Memorandum items", 1)[0]
     results = []
-    for column, year in enumerate(BUDGETS, 1):
+    for column, year in enumerate(_PAID_SERVICE_COLUMNS, 1):
         amount = _money_row(table, "Total Debt Service", column)
         external = _money_row(table, "External Debt Service", column)
         domestic = _money_row(table, "Domestic Debt", column)
@@ -223,24 +238,58 @@ def _observation(value, edition):
     }
 
 
-def acquire_history(client, directory: Path):
-    """Return exact editions with intact publisher HTTP and parsed observation receipts."""
-    from hashlib import file_digest
+def manifest_digest(observations):
+    return sha256(json.dumps(observations, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def acquisition_matches(edition, receipt):
+    """Verify a factual custody origin independently of the canonical citation."""
+    if not isinstance(receipt, dict) or not isinstance(check := receipt.get("byte_check"), dict):
+        return False
+    origin = receipt.get("request_url")
+    allowed_copy = edition == BUDGETS["FY 2022/23"] and origin == CABRI_REVIEWED_COPY
+    if (
+        (origin != edition.url and not allowed_copy)
+        or receipt.get("request") != {"method": "GET", "url": origin}
+        or receipt.get("response_url") != origin or receipt.get("status") != 200
+        or receipt.get("acquisition_kind") is not None or receipt.get("source_kind") != "pdf"
+        or receipt.get("digest") != edition.sha256 or receipt.get("byte_size") != edition.size
+        or receipt.get("storage_key") != edition.sha256
+        or check.get("status") != "matched" or check.get("sha256") != edition.sha256
+    ):
+        return False
+    if not allowed_copy:
+        return True
+    try:
+        acquired = datetime.fromisoformat(receipt["acquired_at"])
+    except (KeyError, TypeError, ValueError):
+        return False
+    return (
+        acquired.utcoffset() is not None and receipt.get("digest_scope") == "decoded_stream_body"
+        and str(receipt.get("content_type") or "").partition(";")[0].strip().lower() == "application/pdf"
+    )
+
+
+def acquire_history(client, directory: Path, *, reviewed_cabri_copy=False):
+    """Retain the full editions and seal the approved observations."""
 
     for index, edition in enumerate(EDITIONS):
         path = directory / f"{index}.pdf"
-        client.download_to_file(edition.url, path, max_seconds=100, max_bytes=edition.size)
-        receipt = client.download_receipt(edition.url)
+        origin = CABRI_REVIEWED_COPY if reviewed_cabri_copy and edition == BUDGETS["FY 2022/23"] else edition.url
+        client.download_to_file(origin, path, max_seconds=100, max_bytes=edition.size)
+        receipt = client.download_receipt(origin)
         with path.open("rb") as pdf:
             measured = file_digest(pdf, "sha256").hexdigest()
-        if (
-            measured != edition.sha256 or not acquisition_is_intact(receipt)
-            or receipt.get("digest") != edition.sha256 or receipt.get("byte_size") != edition.size
-            or receipt.get("request_url") != edition.url or receipt.get("response_url") != edition.url
-            or receipt.get("status") != 200 or receipt.get("byte_check", {}).get("status") != "matched"
-        ):
+        if (measured != edition.sha256 or not acquisition_is_intact(receipt)
+                or not acquisition_matches(edition, receipt) or receipt.get("request_url") != origin):
             raise ValueError(f"Reviewed source acquisition refused: {edition.title}")
         values = _read_pdf(path, edition)
-        sealed = seal_receipt(copy_receipt(receipt, parser_version=PARSER),
-                              [_observation(value, edition) for value in values])
-        yield edition, sealed
+        if edition == TREASURY_EDITION:
+            # The original also reports FY 2022/23, whose accepted edition remains preliminary.
+            if tuple(value.period for value in values) != _PAID_SERVICE_COLUMNS:
+                raise ValueError("Unexpected APDMR debt-service table periods")
+            values = values[1:]
+        observations = [_observation(value, edition) for value in values]
+        if manifest_digest(observations) != edition.manifest_sha256:
+            raise ValueError(f"Parsed fiscal history observations differ from the reviewed cells: {edition.title}")
+        yield edition, seal_receipt(copy_receipt(receipt, parser_version=PARSER), observations)

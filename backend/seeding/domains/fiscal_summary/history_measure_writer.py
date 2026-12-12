@@ -7,7 +7,13 @@ from services.fiscal_qualification import VERSION, fiscal_year_key, measure_evid
 from services.response_receipts import persist_evidence, receipt_is_sealed
 
 from . import treasury_plan_editions as plans
-from .history_measures import BUDGETS, TREASURY_EDITION, EDITIONS, GROSS_BASIS, PARSER, SERVICE_BASIS
+from .history_measures import (
+    BUDGETS, CABRI_REVIEWED_COPY, EDITIONS, GROSS_BASIS, PARSER, TREASURY_EDITION, acquisition_matches, manifest_digest,
+)
+
+# Previously persisted Table 4 receipts included the FY 2022/23 restatement.
+# Accept that exact manifest only when reusing an existing extraction.
+_LEGACY_TREASURY_MANIFEST = "938882fb1ea83c85ac850bf8cf34b27fed1fe1deb75f743c71e0cc13db46fea0"
 
 
 def _reviewed_inventory(entries):
@@ -15,25 +21,11 @@ def _reviewed_inventory(entries):
     if len(entries) != len(EDITIONS) or set(inventory) != set(EDITIONS):
         raise ValueError("Expected one receipt for each reviewed fiscal history edition")
     for edition, receipt in inventory.items():
-        if (not receipt_is_sealed(receipt) or receipt["source_kind"] != "pdf"
-                or receipt["digest"] != edition.sha256 or receipt["byte_size"] != edition.size
-                or receipt["request_url"] != edition.url or receipt["response_url"] != edition.url
-                or receipt["status"] != 200 or receipt["parser_version"] != PARSER
-                or receipt["byte_check"]["status"] != "matched"):
+        if (not receipt_is_sealed(receipt) or not acquisition_matches(edition, receipt)
+                or receipt.get("parser_version") != PARSER):
             raise ValueError(f"Unqualified fiscal history receipt: {edition.title}")
-        if edition == TREASURY_EDITION:
-            expected = [(year, "debt_service_cost", SERVICE_BASIS, "Actual") for year in BUDGETS]
-        else:
-            year = next(year for year, source in BUDGETS.items() if source == edition)
-            expected = [(year, "appropriated_budget", GROSS_BASIS, "Approved")]
-        observations = receipt["observations"]
-        identities = [
-            (data["period"], data["measure"], data["basis"], data["dimensions"]["vintage"])
-            for data in (observation["identity"] for observation in observations)
-            if data["unit"] == "KES" and data["geography"] == "KEN"
-        ]
-        if identities != expected or len(observations) != len(expected):
-            raise ValueError(f"Unexpected fiscal history measure, units or period: {edition.title}")
+        if manifest_digest(receipt["observations"]) != edition.manifest_sha256:
+            raise ValueError(f"Unexpected fiscal history observations: {edition.title}")
     return inventory
 
 
@@ -48,15 +40,20 @@ def _source_document(session, kenya, edition, receipt):
         raise ValueError(f"Ambiguous fiscal history source edition: {edition.title}")
     if documents:
         doc = documents[0]
-        if doc.status != DocumentStatus.AVAILABLE or doc.http_status != 200:
+        if doc.status != DocumentStatus.AVAILABLE:
             raise ValueError(f"Stored fiscal history source unavailable: {edition.title}")
         return doc
     acquired = datetime.fromisoformat(receipt["acquired_at"])
+    source_meta = {"source_sha256": edition.sha256}
+    reviewed_copy = receipt["request_url"] == CABRI_REVIEWED_COPY
+    if reviewed_copy:
+        source_meta["custody_acquisition_url"] = CABRI_REVIEWED_COPY
     doc = SourceDocument(
         country_id=kenya.id, publisher=edition.publisher, title=edition.title, url=edition.url,
         fetch_date=acquired, last_verified_at=acquired, last_seen_at=acquired,
-        doc_type=DocumentType.REPORT, status=DocumentStatus.AVAILABLE, http_status=200,
-        content_type=receipt["content_type"], meta={"source_sha256": edition.sha256},
+        doc_type=DocumentType.REPORT, status=DocumentStatus.AVAILABLE,
+        http_status=None if reviewed_copy else receipt["status"],
+        content_type=receipt["content_type"], meta=source_meta,
     )
     session.add(doc)
     session.flush()
@@ -80,15 +77,19 @@ def _register_receipt(session, doc, edition, receipt):
         result = persist_evidence(session, doc, [{**observations[0], "_response_receipt": receipt}])
         extraction = session.get(Extraction, result[0]["receipt"]["extraction_id"])
     saved = extraction.extracted_json["response_receipt"] if extraction else {}
+    accepted_manifests = {edition.manifest_sha256}
+    if edition == TREASURY_EDITION:
+        accepted_manifests.add(_LEGACY_TREASURY_MANIFEST)
     if (
         not extraction or extraction.page_number != edition.page
-        or saved.get("byte_check", {}).get("status") != "matched"
-        or any(saved.get(key) != receipt[key] for key in (
-            "digest", "byte_size", "request_url", "response_url", "status",
-            "parser_version", "observations",
-        ))
+        or not acquisition_matches(edition, saved) or saved.get("parser_version") != PARSER
+        or manifest_digest(saved.get("observations")) not in accepted_manifests
     ):
         raise ValueError(f"Stored fiscal history receipt disagrees with reviewed edition: {edition.title}")
+    retained_copy = saved["request_url"] == CABRI_REVIEWED_COPY
+    if (doc.http_status != (None if retained_copy else 200)
+            or doc.meta.get("custody_acquisition_url") != (CABRI_REVIEWED_COPY if retained_copy else None)):
+        raise ValueError(f"Stored fiscal history custody origin disagrees with its document: {edition.title}")
     return extraction
 
 
@@ -119,11 +120,7 @@ def _register_observation(row, edition, observation, document_id, extraction_id)
     vintage = identity["dimensions"]["vintage"]
     candidate = int(observation["value"])
     current, proof, _ = qualify_measure(row, field)
-    if field == "debt_service_cost" and period == "FY 2022/23":
-        # The existing FY 2022/23 publication is a different (preliminary)
-        # edition. Store the restated actual in this extraction only.
-        outcome = "alternate_edition"
-    elif proof and not (
+    if proof and not (
         field == "debt_service_cost" and _has_registered_debt_service_plan(row, current, proof)
     ):
         outcome = ("already_qualified" if current == candidate and proof["vintage"] == vintage

@@ -7,7 +7,6 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 import os
 from pathlib import Path
-import socket
 import subprocess
 import sys
 import time
@@ -35,8 +34,6 @@ from test_cob_publication_producer import acquired
 from tests.ci_postgres_service import service_image
 
 IMAGE = service_image('sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3')
-PORT = 55424
-URL = 'postgresql+psycopg2://b15_cobq:inert-owned-control@127.0.0.1:55424/b15_cobq'
 
 
 @contextmanager
@@ -46,18 +43,19 @@ def owned_postgres():
     name = 'b15-cobq-' + uuid4().hex
     def docker(*args):
         return subprocess.check_output(['docker', *args], text=True, timeout=45).strip()
-    with socket.socket() as probe:
-        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        probe.bind(('127.0.0.1', PORT))
     docker('image', 'inspect', IMAGE)
     created, engine = False, None
     try:
         docker('run', '--pull=never', '-d', '--name', name,
-            '-p', f'127.0.0.1:{PORT}:5432', '--tmpfs', '/var/lib/postgresql/data',
+            '-p', '127.0.0.1::5432', '--tmpfs', '/var/lib/postgresql/data',
             '-e', 'POSTGRES_USER=b15_cobq', '-e', 'POSTGRES_PASSWORD=inert-owned-control',
             '-e', 'POSTGRES_DB=b15_cobq', IMAGE)
         created = True
-        engine = create_engine(URL, connect_args={'connect_timeout': 2})
+        host, _, port = docker('port', name, '5432/tcp').rpartition(':')
+        if host != '127.0.0.1' or not port.isascii() or not port.isdecimal() or not 0 < int(port) <= 65535:
+            raise RuntimeError('Expected one owned loopback PostgreSQL binding')
+        url = f'postgresql+psycopg2://b15_cobq:inert-owned-control@127.0.0.1:{port}/b15_cobq'
+        engine = create_engine(url, connect_args={'connect_timeout': 2})
         deadline = time.monotonic() + 25
         while True:
             try:
@@ -70,7 +68,7 @@ def owned_postgres():
                     raise
                 time.sleep(.1)
         env = {'PATH': os.environ['PATH'], 'PYTHONPATH': str(BACKEND_ROOT),
-            'PYTHON_DOTENV_DISABLED': '1', 'PYTHONDONTWRITEBYTECODE': '1', 'DATABASE_URL': URL}
+            'PYTHON_DOTENV_DISABLED': '1', 'PYTHONDONTWRITEBYTECODE': '1', 'DATABASE_URL': url}
         subprocess.run([sys.executable, '-m', 'alembic', 'upgrade', 'head'], cwd=BACKEND_ROOT,
             env=env, check=True, timeout=90, capture_output=True)
         yield sessionmaker(bind=engine, expire_on_commit=False), engine
@@ -81,9 +79,6 @@ def owned_postgres():
             docker('rm', '-f', name)
             if docker('ps', '-aq', '--filter', 'name=^/' + name + '$'):
                 raise RuntimeError('Owned PostgreSQL cleanup incomplete')
-            with socket.socket() as probe:
-                probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-                probe.bind(('127.0.0.1', PORT))
 
 
 @pytest.fixture(scope='module')

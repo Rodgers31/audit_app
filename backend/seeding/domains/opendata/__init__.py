@@ -157,4 +157,9 @@ def run(session, settings, context):
             f'{scope}_preview' if context.dry_run
             else f'accepted_{scope}_replay' if stats['unchanged'] else f'accepted_{scope}_extraction'
         )
+    if (settings.knbs_survey_report_evidence_enabled is True and not context.dry_run
+            and parsed['artifact_sha256'] == source.SHA256):
+        from . import survey_report
+        result.metadata['knbs_survey_report'] = survey_report.record(session, settings, context)
+        result.finished_at = datetime.now(timezone.utc)
     return result
