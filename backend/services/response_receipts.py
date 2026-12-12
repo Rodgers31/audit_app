@@ -173,6 +173,38 @@ def capture_response(
     return captured
 
 
+
+def retain_sealed_response(receipt, body, store):
+    """Move an exact staged response to configured custody without restamping its acquisition."""
+    if not receipt_is_sealed(receipt) or receipt._bound_source or receipt.get("byte_check", {}).get("status") != "matched":
+        raise ValueError("An unbound, sealed and verified staged receipt is required")
+    digest = hashlib.sha256(body).hexdigest()
+    if len(body) != receipt.get("byte_size") or digest != receipt.get("digest"):
+        raise ValueError("Staged response bytes differ from the sealed acquisition")
+    token = begin_capture()
+    matched = False
+    try:
+        put_and_read = getattr(store, "put_and_read", None)
+        if callable(put_and_read):
+            key, retained = put_and_read(body)
+        else:
+            key = store.put(body)
+            retained = store.read(key)
+        if key != digest or retained != body:
+            raise ValueError("Configured response retention differs from the staged acquisition")
+        value = deepcopy(dict(receipt))
+        value.update(storage_scope=getattr(store, "storage_scope", "unspecified"), storage_key=key,
+                     byte_check={"status": "matched", "sha256": digest, "checked_at": now_iso()})
+        promoted = CapturedReceipt(value, _capability=_CAPABILITY)
+        promoted._store = store
+        promoted._sealed = _fingerprint(dict(promoted))
+        matched = True
+    finally:
+        outcome = finish_capture(token, matched=matched)
+    promoted._retention_outcome = outcome
+    return promoted
+
+
 def capture_local_bytes(body, store, *, url, claimed_receipt=None):
     """Read-back binds local PDF bytes; sidecar JSON never supplies HTTP authority."""
     import httpx
