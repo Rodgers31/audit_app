@@ -11,18 +11,22 @@ def test_operating_budget_covers_actual_serving_engine_capacities():
     import importlib.util
     from pathlib import Path
     import database
-    from request_database import create_audit_reader_engine
+    from request_database import create_audit_reader_engine, create_verification_engine
     tool = Path(__file__).resolve().parents[2] / 'scripts/verification/evaluate_social_operating_budget.py'
     spec = importlib.util.spec_from_file_location('serving_capacity_budget', tool)
     budget = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(budget)
     reader = create_audit_reader_engine('postgresql+psycopg2://inert:inert@127.0.0.1:9/owned', {})
+    verification = create_verification_engine(database.request_engine.url, {})
     try:
         engines = (database.engine, database.request_engine, database.audit_engine, reader)
-        actual = sum(engine.pool.size() + engine.pool._max_overflow for engine in engines)
-        assert actual == 22
+        assert verification.pool.size() == 1
+        assert verification.pool._max_overflow == 0
+        actual = sum(engine.pool.size() + engine.pool._max_overflow for engine in (*engines, verification))
+        assert actual == 23
         assert 5 + 10 + budget.WEB_AUXILIARY_POOL_CEILING >= actual
     finally:
+        verification.dispose()
         reader.dispose()
 
 
