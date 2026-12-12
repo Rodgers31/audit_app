@@ -13,6 +13,17 @@ class ObservedSeries(dict):
         self.evidence = evidence or {}
 
 
+def worldbank_payload(body):
+    payload = json.loads(body, parse_float=Decimal)
+    if not isinstance(payload, list) or len(payload) != 2 or not isinstance(payload[0], dict) or not isinstance(payload[1], list):
+        raise ValueError("Unexpected World Bank response")
+    meta, rows = payload
+    if (any(type(meta.get(key)) is not int for key in ("page", "pages", "total"))
+            or meta["pages"] != 1 or meta["page"] != 1 or meta["total"] != len(rows)):
+        raise ValueError("World Bank response is partial or missing completeness metadata")
+    return meta, rows
+
+
 def worldbank_observations(response, client, *, indicator: str, measure: str,
                            unit: str, factor="1", quantum="0.01", basis="actual",
                            maximum=None, raw_unit=None, allow_negative=False, identity_dimensions=None, period_for_year=None, evidence_quantum=None) -> ObservedSeries:
@@ -24,13 +35,7 @@ def worldbank_observations(response, client, *, indicator: str, measure: str,
     receipt = response_receipt(response, getattr(client, "receipt_store", None))
     if response.status_code != 200 or "json" not in response.headers.get("content-type", "").lower():
         raise ValueError("World Bank response requires complete 200 JSON")
-    payload = json.loads(response.content, parse_float=Decimal)
-    if not isinstance(payload, list) or len(payload) != 2 or not isinstance(payload[0], dict) or not isinstance(payload[1], list):
-        raise ValueError("Unexpected World Bank response")
-    meta, rows = payload
-    if (any(type(meta.get(key)) is not int for key in ("page", "pages", "total"))
-            or meta["pages"] != 1 or meta["page"] != 1 or meta["total"] != len(rows)):
-        raise ValueError("World Bank response is partial or missing completeness metadata")
+    _, rows = worldbank_payload(response.content)
     receipt = copy_receipt(receipt, parser_version="worldbank-observation-v1")
     out = ObservedSeries()
     conversion = Decimal(factor)

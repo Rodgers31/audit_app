@@ -32,6 +32,7 @@ class DebtRecord:
         interest_terms: dict | None = None,
         source_evidence: list | None = None,
         measurement_period: str | None = None,
+        auction_receipt: dict | None = None,
     ):
         self.entity_name = entity_name
         self.entity_type = entity_type
@@ -55,6 +56,7 @@ class DebtRecord:
         self.interest_terms = interest_terms
         self.source_evidence = source_evidence
         self.measurement_period = measurement_period
+        self.auction_receipt = auction_receipt
 
 
 def _declared(value: Any) -> str | None:
@@ -160,6 +162,7 @@ def parse_debt_payload(payload: dict[str, Any]) -> list[DebtRecord]:
                 interest_terms=loan_data.get("interest_terms"),
                 source_evidence=loan_data.get("source_evidence"),
                 measurement_period=loan_data.get("measurement_period"),
+                auction_receipt=loan_data.get("auction_receipt"),
             )
 
             records.append(record)

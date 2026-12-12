@@ -5,13 +5,11 @@ from __future__ import annotations
 import logging
 import math
 import ssl
-import signal
-import threading
 import re
 import os
 import tempfile
 import time
-from contextlib import AbstractContextManager, contextmanager
+from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import Any, Callable, Dict, Optional
 from urllib.parse import urlparse
@@ -29,6 +27,7 @@ from . import tls_chain
 from .config import SeedingSettings
 from .rate_limiter import RateLimiter
 from .storage import SimpleHTTPCache
+from .transport_budget import _wall_clock_budget
 from services.receipt_store import configured_receipt_store, ReceiptStore
 from services.response_receipts import capture_response
 
@@ -79,36 +78,6 @@ def _positive_bound(value, name, *, integer=False):
             or integer and type(value) is not int):
         raise ValueError(f"{name} must be a finite positive {'integer' if integer else 'number'}")
     return value
-
-
-@contextmanager
-def _wall_clock_budget(seconds):
-    """Interrupt DNS, rate-limit waits and body reads without extending CLI alarm.
-
-    The seeder runs synchronously in a main-thread process. Unsupported direct
-    callers refuse rather than silently offer a cooperative-only deadline.
-    """
-    if threading.current_thread() is not threading.main_thread() or not hasattr(signal, "setitimer"):
-        raise ValueError("Bounded acquisition requires a main-thread interval timer")
-    previous_handler = signal.getsignal(signal.SIGALRM)
-    previous_delay, previous_interval = signal.getitimer(signal.ITIMER_REAL)
-    started = time.monotonic()
-    # An earlier domain alarm retains its stronger refusal contract.
-    owns_timer = previous_delay == 0 or previous_delay > seconds
-    def expired(signum, frame):
-        raise httpx.TimeoutException("body acquisition wall-clock deadline exceeded")
-    if owns_timer:
-        signal.signal(signal.SIGALRM, expired)
-        signal.setitimer(signal.ITIMER_REAL, seconds)
-    try:
-        yield
-    finally:
-        if owns_timer:
-            signal.setitimer(signal.ITIMER_REAL, 0)
-            signal.signal(signal.SIGALRM, previous_handler)
-            if previous_delay:
-                signal.setitimer(signal.ITIMER_REAL,
-                    max(0.000001, previous_delay - (time.monotonic() - started)), previous_interval)
 
 
 def _is_retryable(exception: BaseException) -> bool:
