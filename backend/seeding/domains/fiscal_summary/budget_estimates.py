@@ -571,8 +571,16 @@ def extract_budget_estimates(pdf_path, fiscal_year: str) -> BudgetEstimates:
         pages = pdf.pages
         total_pages = len(pages)
 
+        def extract_page_text(index):
+            # pdfplumber keeps each page's layout cached until its close.
+            page = pages[index]
+            try:
+                return page.extract_text() or ""
+            finally:
+                page.close()
+
         for index in range(min(FRONT_PAGES, total_pages)):
-            text = pages[index].extract_text() or ""
+            text = extract_page_text(index)
             if _VOTED_TOTAL_ANCHOR not in text.lower():
                 continue
             _assert_book_is_for(text, fiscal_year, page=index + 1)
@@ -584,7 +592,7 @@ def extract_budget_estimates(pdf_path, fiscal_year: str) -> BudgetEstimates:
 
         start = max(0, total_pages - BACK_PAGES)
         for index in range(total_pages - 1, start - 1, -1):
-            text = pages[index].extract_text() or ""
+            text = extract_page_text(index)
             parsed = parse_cfs_summary_from_text(text)
             if parsed:
                 cfs_by_year = parsed
