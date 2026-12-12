@@ -11991,6 +11991,7 @@ def _debt_sustainability_snapshot(db: Session):
         # seeded datasets, before querying this shared PostgreSQL transaction.
         _imf_headline = _latest_imf_debt_to_gdp(db)
         imf_publication = {}
+        imf_ratio_snapshot = None
         if _imf_headline:
             from services.weo_debt_history import kenya_debt_ratios, release_reference, reviewed_ratio_release
             from models import ImfWeoObservation
@@ -12001,6 +12002,7 @@ def _debt_sustainability_snapshot(db: Session):
                 acquired = None
             if acquired is not None:
                 ratio_rows = db.scalars(kenya_debt_ratios().where(ImfWeoObservation.vintage == acquired)).all()
+                imf_ratio_snapshot = acquired, ratio_rows
                 release = reviewed_ratio_release(ratio_rows, acquired)
                 if release is not None:
                     imf_publication = {
@@ -12010,7 +12012,7 @@ def _debt_sustainability_snapshot(db: Session):
                         "coverage": "central_government",
                     }
         projections, projections_source, projections_absent_reason = (
-            _published_debt_projections(db)
+            _published_debt_projections(db, snapshot=imf_ratio_snapshot)
         )
         if not latest_dt and not latest_fs and _imf_headline is None and not projections:
             return {
@@ -12162,71 +12164,26 @@ async def get_debt_sustainability(snapshot=Depends(_load_debt_sustainability_sna
         raise HTTPException(status_code=500, detail="Internal server error") from None
 
 
-#: The projection series that already exists in this database, seeded nightly
-#: by ``backend.seeding.domains.imf_weo`` and already served by
-#: ``/api/v1/debt/broader``.
-_PROJECTION_INDICATOR = "GGXWDG_NGDP"
 _PROJECTION_SOURCE_LABEL = "IMF World Economic Outlook (GGXWDG_NGDP)"
 
 
-def _published_debt_projections(db: Session) -> tuple:
-    """Kenya's PUBLISHED debt-to-GDP projection, or nothing and a reason.
+def _published_debt_projections(db: Session, *, snapshot=None) -> tuple:
+    """Return Kenya's published WEO forecasts from the headline ratio cohort."""
+    from services.weo_debt_history import reviewed_ratio_release
 
-    Returns ``(projections, source_label, absent_reason)``.
-
-    This was a least-squares fit over the last five ``DebtTimeline`` points,
-    emitted as ``projected_debt_to_gdp``: 70.4 / 70.7 / 71.0 / 71.3 / 71.6 —
-    +0.3 every year, to 2030. Nobody published that. It was a straight line
-    drawn through five historical observations and given a forecast's name
-    (audit 2026-09-06 §P2-12).
-
-    It was also wrong in a checkable way. The IMF's actual projection for
-    Kenya sits in ``imf_weo_observations`` in the same database — 71.6 / 72.4 /
-    73.3 / 73.6 / 74.2 — so the fitted line understated the one published
-    forecast available by 2.6 points of GDP at 2030.
-
-    It is also a basis fix, not only an accuracy one. The fit ran over
-    ``DebtTimeline.gdp_ratio``, so the projection chart did not even start
-    from the figure the page states above it: the headline is IMF
-    GGXWDG_NGDP (69.3 for 2025 — see the debt-to-GDP block in
-    :func:`get_debt_sustainability`), while the line began at DebtTimeline's
-    70.0. These rows continue the headline's own series.
-
-    Read the newest vintage only. IMF publishes twice a year and every
-    snapshot is kept, so mixing vintages would splice two forecasts into one
-    curve. When nothing is seeded the answer is no projection and a reason —
-    an extrapolation is not a fallback for a forecast.
-    """
-    from sqlalchemy import func as _func  # local — main.py imports sqla locally
-
-    from models import ImfWeoObservation
-
-    if not _imf_observations_available(db):
+    if snapshot is None:
+        snapshot = _imf_debt_ratio_snapshot(db)
+    if snapshot is None:
         return [], None, "no_published_projection_seeded"
 
-    latest_vintage = (
-        db.query(_func.max(ImfWeoObservation.vintage))
-        .filter(
-            ImfWeoObservation.country_code == "KEN",
-            ImfWeoObservation.indicator == _PROJECTION_INDICATOR,
-        )
-        .scalar()
-    )
-    if latest_vintage is None:
-        return [], None, "no_published_projection_seeded"
-
-    rows = (
-        db.query(ImfWeoObservation)
-        .filter(
-            ImfWeoObservation.country_code == "KEN",
-            ImfWeoObservation.indicator == _PROJECTION_INDICATOR,
-            ImfWeoObservation.vintage == latest_vintage,
-            ImfWeoObservation.is_projection.is_(True),
-            ImfWeoObservation.value.isnot(None),
-        )
-        .order_by(ImfWeoObservation.year.asc())
-        .all()
-    )
+    vintage, observations = snapshot
+    release = reviewed_ratio_release(observations, vintage)
+    rows = [
+        row
+        for row in observations
+        if row.value is not None
+        and (row.year > release.actual_year if release else row.is_projection is True)
+    ]
     if not rows:
         return [], None, "vintage_carries_no_projection_years"
 
