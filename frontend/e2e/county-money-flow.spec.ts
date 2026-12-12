@@ -65,7 +65,7 @@ test('reads allocation/spent/unspent by touch and keyboard, exposes exact values
   const dialog = page.getByRole('dialog', { name: 'Source and coverage' });
   await expect(dialog.getByRole('link', { name: fixture.source_document_title })).toHaveAttribute('href', fixture.source_document_url);
   await dialog.getByText('Technical details', { exact: true }).tap();
-  await expect(dialog.getByText('Procurement commitments · Withheld. No source verifies unpaid procurement commitments for this county and period.')).toBeVisible();
+  await expect(dialog.getByText('Procurement commitments · Withheld. No verified figure for unpaid procurement commitments matches the expenditure scope and reporting period used here.')).toBeVisible();
   await expect(dialog.getByText(/KES 1\.29B|KES 1,290,000,000/)).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(source).toBeFocused();

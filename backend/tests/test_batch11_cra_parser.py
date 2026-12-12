@@ -90,6 +90,36 @@ def test_real_transport_rejects_bad_response(monkeypatch, status, kind, body):
     assert len(seen) == 1 and str(seen[0].url) == source.URL
 
 
+@pytest.mark.parametrize("elapsed", [source.MAX_SECONDS - 1, source.MAX_SECONDS, source.MAX_SECONDS + 1],
+                         ids=["timely", "at-deadline", "late-end-of-stream"])
+def test_real_transport_requires_complete_pdf_within_deadline(monkeypatch, elapsed):
+    payload = PDF.read_bytes()
+    actual_client = httpx.Client
+    clock = 0
+
+    class PublisherStream(httpx.SyncByteStream):
+        def __iter__(self):
+            nonlocal clock
+            yield payload
+            clock = elapsed
+
+    def response(request):
+        assert request.method == "GET" and str(request.url) == source.URL
+        return httpx.Response(200, headers={"Content-Type": "application/pdf"}, stream=PublisherStream())
+
+    def client(**kwargs):
+        return actual_client(**kwargs, transport=httpx.MockTransport(response))
+
+    monkeypatch.setattr(httpx, "Client", client)
+    monkeypatch.setattr(source.time, "monotonic", lambda: clock)
+    if elapsed > source.MAX_SECONDS:
+        with pytest.raises(source.CraSourceRefused, match="time bound"):
+            source.fetch_publication()
+    else:
+        raw, fetched_at = source.fetch_publication()
+        assert raw == payload and fetched_at.utcoffset() is not None
+
+
 def parse_with_table(monkeypatch, table, text=REAL_TEXT):
     def page(number):
         if number == 0:

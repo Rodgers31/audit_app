@@ -25,12 +25,12 @@ function annualCellUrl(cell: AnnualCell) {
   return url && Number.isInteger(cell.locator.page) ? `${url}#page=${cell.locator.page}` : url;
 }
 
-export default function RevenueSourceSheet({ latest, releases, label, basis, exact }: {
+export default function RevenueSourceSheet({ latest, releases, label, basis, amountSummary }: {
   latest: RevFy;
   releases: RevFy[];
   label: (row: RevSource) => string;
   basis: (row: RevSource) => string;
-  exact: (amount: number) => string;
+  amountSummary: (row: RevSource & { amount: number }, fiscalYear: string) => string;
 }) {
   const { t } = useLang();
   const amounts = latest.sources.filter(hasAmount).filter(row => row.basis !== 'projected');
@@ -74,12 +74,12 @@ export default function RevenueSourceSheet({ latest, releases, label, basis, exa
         </a>)}
         {totals.length > 0 && (
           <div>
-            <h3 className='font-semibold'>{t('budget.revenue.publisher_totals')}</h3>
+            <h3 className='font-semibold'>{t('budget.revenue.collection_totals')}</h3>
             <dl className='space-y-1'>
               {totals.map(row => (
                 <div key={row.revenue_type}>
                   <dt>{label(row)}</dt>
-                  <dd>{exact(row.amount)} · {basis(row)}</dd>
+                  <dd>{amountSummary(row, latest.fiscal_year)}</dd>
                 </div>
               ))}
             </dl>
@@ -112,7 +112,8 @@ export default function RevenueSourceSheet({ latest, releases, label, basis, exa
                 return (
                   <div data-revenue-observation={row.revenue_type} data-basis={row.basis ?? undefined}
                     key={row.revenue_type} className='space-y-1 border-t border-neutral-border py-2'>
-                    <p className='font-semibold'>{label(row)} · {hasAmount(row) ? exact(row.amount) : t('foundation.no_chart_value')} · {basis(row)}</p>
+                    <p className='font-semibold'>{label(row)} · {hasAmount(row) ? amountSummary(row, release.fiscal_year)
+                      : `${t('foundation.no_chart_value')} · ${basis(row)}`}</p>
                     {row.absent_reason && <p>{row.absent_reason}</p>}
                     {row.basis && !withheldResidual(row) && row.basis_note && <p>{row.basis_note}</p>}
                     {figureHref ? <Link className={sourceLinkClass} href={figureHref}>{t('evidence.details')}</Link>

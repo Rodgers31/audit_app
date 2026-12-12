@@ -118,6 +118,7 @@ if (require.main === module) {
   }
   appendFileSync(process.env.GITHUB_OUTPUT, `conclusion=${JSON.stringify(conclusion)}\n`);
   console.log(`Production UI checks: ${checks.size - failed.length - flaky.length} passed, ${failed.length} failed, ${flaky.length} passed on retry.`);
+  if (flaky.length) console.log(`Production UI check IDs passed on retry: ${JSON.stringify(flaky)}`);
   if (failed.length) process.exitCode = 1;
 }
 
