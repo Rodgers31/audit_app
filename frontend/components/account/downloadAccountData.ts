@@ -18,13 +18,15 @@ export async function downloadAccountData(accountId: string, signal: AbortSignal
   if (!response.ok || !response.headers.get('content-type')?.startsWith('application/json')) {
     throw new Error('Account export is unavailable.');
   }
-  const data = await response.json();
+  const body = await response.text();
+  const data = JSON.parse(body);
   if (data?.profile?.id !== accountId || !Array.isArray(data.watchlist) || !Array.isArray(data.alerts)) {
     throw new Error('Account export did not match the current account.');
   }
   signal.throwIfAborted();
 
-  const file = new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' });
+  // Preserve database IDs that JSON.parse cannot represent exactly as numbers.
+  const file = new Blob([body], { type: 'application/json' });
   const url = URL.createObjectURL(file);
   const link = document.createElement('a');
   link.href = url;
