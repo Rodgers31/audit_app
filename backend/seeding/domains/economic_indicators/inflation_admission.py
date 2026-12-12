@@ -1,7 +1,7 @@
 """Bind national monthly inflation writes to their retained publisher cells."""
 
 from calendar import monthrange
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal, ROUND_HALF_UP
 import re
 from types import SimpleNamespace
@@ -12,6 +12,7 @@ from services.figure_qualification import ObservationIdentity, evaluate_qualific
 from services.response_receipts import receipt_is_sealed
 
 from ...cbk_inflation_source import CBK_INFLATION_PAGE, INFLATION_TABLE_ID
+from ...knbs_monthly_inflation import DATASET, PARSER as MONTHLY_KNBS_PARSER, monthly_locator, official_pdf_url
 from ...knbs_november_inflation import (
     KNBS_PUBLISHER, MOM_LOCATOR, MOM_TYPE, NOVEMBER_BYTES, NOVEMBER_SHA256, NOVEMBER_URL,
     PARSER_VERSION as KNBS_PARSER, REFERENCE_MONTH, RELEASE_DATE, YOY_LOCATOR, YOY_TYPE,
@@ -22,7 +23,7 @@ from .cbk_inflation import CBK_INFLATION_URL, INDICATOR_TYPE, MEASURE, PUBLISHER
 MONTHLY_RATE_TYPES = frozenset((INDICATOR_TYPE, MOM_TYPE))
 _CBK_WIDGET_URL = "https://centralbank.go.ke/wp-admin/admin-ajax.php"
 _CBK_PARSERS = frozenset(("cbk-inflation-table-v1", "cbk-inflation-widget-v1"))
-_MONTHLY_PARSERS = _CBK_PARSERS | {KNBS_PARSER}
+_MONTHLY_PARSERS = _CBK_PARSERS | {KNBS_PARSER, MONTHLY_KNBS_PARSER}
 _KNBS_CELLS = {YOY_TYPE: (YOY_LOCATOR, MEASURE), MOM_TYPE: (MOM_LOCATOR, "one-month CPI inflation")}
 _MONTHLY_SOURCE_URLS = (CBK_INFLATION_URL, CBK_INFLATION_PAGE, NOVEMBER_URL)
 
@@ -128,6 +129,8 @@ def monthly_rate_candidate(record):
 
 def monthly_evidence_on_wrong_series(record):
     """Keep monthly rate cells out of the annual WDI rate and index paths."""
+    if record.metadata.get("knbs_monthly_edition") == DATASET:
+        return True
     if (record.source_url in _MONTHLY_SOURCE_URLS
             or (record.indicator_type == "inflation_rate" and record.metadata.get("frequency") == "monthly")):
         return True
@@ -147,16 +150,36 @@ def monthly_evidence_on_wrong_series(record):
     return False
 
 
-def cbk_repeats_reviewed_knbs_rate(record, prior_value, proof, identity):
-    """The enrolled KNBS November cell reports one decimal, while CBK reports two."""
+def _verified_knbs_monthly_rate(proof, identity):
+    if (
+        identity.measure != YOY_TYPE or proof.get("status") != "verified"
+        or proof.get("source_kind") != "pdf" or proof.get("publisher") != KNBS_PUBLISHER
+        or proof.get("identity") != identity.model_dump(mode="json")
+    ):
+        return False
+    if proof.get("source_url") == NOVEMBER_URL:
+        return proof.get("digest") == NOVEMBER_SHA256 and proof.get("locator") == YOY_LOCATOR
+    try:
+        month = date.fromisoformat(f"{identity.period}-01")
+    except ValueError:
+        return False
+    following = date(month.year + (month.month == 12), month.month % 12 + 1, 1)
     return (
-        record.metadata.get("publisher") == PUBLISHER and identity.measure == YOY_TYPE
-        and proof.get("status") == "verified" and proof.get("source_kind") == "pdf"
-        and proof.get("identity") == identity.model_dump(mode="json")
-        and proof.get("publisher") == KNBS_PUBLISHER and proof.get("source_url") == NOVEMBER_URL
-        and proof.get("digest") == NOVEMBER_SHA256 and proof.get("locator") == YOY_LOCATOR
+        identity.period > REFERENCE_MONTH
+        and official_pdf_url(proof.get("source_url"), month, following)
+        and re.fullmatch(r"[0-9a-f]{64}", proof.get("digest") or "") is not None
+        and proof.get("locator") == monthly_locator(YOY_TYPE, month)
+    )
+
+
+def cbk_repeats_reviewed_knbs_rate(record, prior_value, proof, identity):
+    """A proven KNBS report states one decimal while the CBK table states two."""
+    return (
+        record.metadata.get("publisher") == PUBLISHER
+        and _verified_knbs_monthly_rate(proof, identity)
         and record.value.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP) == prior_value
     )
+
 
 def accepted_monthly_authority(proof, identity):
     """Recognize comparable existing observations from the enrolled issuers."""
@@ -164,6 +187,8 @@ def accepted_monthly_authority(proof, identity):
         return False
     if (proof.get("publisher") == KNBS_PUBLISHER and proof.get("source_url") == NOVEMBER_URL
             and proof.get("digest") == NOVEMBER_SHA256):
+        return True
+    if _verified_knbs_monthly_rate(proof, identity):
         return True
     return (identity.measure == INDICATOR_TYPE and proof.get("publisher") == PUBLISHER
             and proof.get("source_url") in (CBK_INFLATION_URL, CBK_INFLATION_PAGE))

@@ -10,21 +10,26 @@ import logging
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from decimal import Decimal
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 from models import Country, DocumentType, EconomicIndicator, Entity, Extraction, SourceDocument
 from sqlalchemy import and_, inspect, select
 from sqlalchemy.orm import Session, load_only
 from services.figure_qualification import evaluate_qualification, qualify_rows
+from services.receipt_store import LocalReceiptStore, configured_receipt_store
 from services.response_receipts import persist_evidence
 
 from ...config import SeedingSettings
+from ...knbs_monthly_inflation import MEASURES, KnbsMonthlyRefused, KnbsMonthlyRelease
 from ...types import DomainRunContext
 from .inflation_admission import (
     MONTHLY_RATE_TYPES, MonthlyRateRefused, accepted_monthly_authority, cbk_repeats_reviewed_knbs_rate, lock_monthly_rates,
     monthly_evidence_on_wrong_series,
     monthly_rate_candidate,
 )
+from .knbs_monthly_admission import persist_knbs_monthly_release
 from .parser import EconomicIndicatorRecord
 from .wdi_inflation_admission import WDI_CPI_SERIES, AnnualWdiRefused, annual_wdi_candidate
 
@@ -285,11 +290,35 @@ def persist_economic_records(
     records: Iterable[EconomicIndicatorRecord],
     settings: SeedingSettings,
     context: DomainRunContext,
+    *,
+    knbs_release: KnbsMonthlyRelease | None = None,
 ) -> PersistenceStats:
     stats = PersistenceStats()
     sources_by_url: dict[str, SourceDocument] = {}
     monthly_inventory = None
     annual_inventory = None
+
+    if knbs_release is not None:
+        stats.processed += len(MEASURES)
+        try:
+            if context.dry_run:
+                with TemporaryDirectory(prefix="knbs-monthly-dry-run-") as directory:
+                    stats.created += persist_knbs_monthly_release(
+                        session, knbs_release, LocalReceiptStore(Path(directory)), dry_run=True,
+                    )
+            else:
+                if settings.receipt_storage_backend == "local" and session.get_bind().url.host not in {
+                    "127.0.0.1", "::1", "localhost",
+                }:
+                    raise KnbsMonthlyRefused("A remote database requires configured durable KNBS receipt custody")
+                stats.created += persist_knbs_monthly_release(
+                    session, knbs_release, configured_receipt_store(settings),
+                )
+        except KnbsMonthlyRefused as exc:
+            msg = f"Refused KNBS monthly CPI: {exc}"
+            logger.error(msg)
+            stats.errors.append(msg)
+            stats.skipped += len(MEASURES)
 
     for record in records:
         stats.processed += 1
