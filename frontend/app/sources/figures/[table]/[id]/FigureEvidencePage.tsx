@@ -11,6 +11,7 @@ import { figureReceipt, type VerificationResponse } from './figureReceipt';
 import { figureReceiptCopy } from './messages';
 import { figureTable, getFigureVerification } from './verification';
 import styles from './FigureEvidencePage.module.css';
+import LoanFigureHistory from './LoanFigureHistory';
 
 export default function FigureEvidencePage({ table, id, initialReport }: {
   table: string;
@@ -31,6 +32,7 @@ export default function FigureEvidencePage({ table, id, initialReport }: {
   const report = valid && !query.isError ? query.data : undefined;
   const receipt = tableName && report ? figureReceipt(tableName, report, lang) : undefined;
   const title = receipt?.title ?? copy.title;
+  const loanEvidence = tableName === 'loans' ? report?.loan_evidence : undefined;
 
   return (
     <div className={styles.entityLayout}>
@@ -48,8 +50,8 @@ export default function FigureEvidencePage({ table, id, initialReport }: {
             </div>
           ) : receipt && report ? (
             <>
-              {!receipt.hasValue && <p className='text-neutral-muted'>{t('evidence.page.not_published')}</p>}
-              <dl aria-label={copy.receipt} className={`${styles.receipt} divide-y divide-neutral-border border-y border-neutral-border`}>
+              {!receipt.hasValue && !loanEvidence && <p className='text-neutral-muted'>{t('evidence.page.not_published')}</p>}
+              {(!loanEvidence || receipt.hasValue) && <dl aria-label={copy.receipt} className={`${styles.receipt} divide-y divide-neutral-border border-y border-neutral-border`}>
                 <div className={`${styles.row} items-center py-2`}>
                   <dt className='text-neutral-muted'>{copy.publishedIn}</dt>
                   <dd className='font-semibold'>
@@ -69,8 +71,8 @@ export default function FigureEvidencePage({ table, id, initialReport }: {
                   <dt className='text-neutral-muted'>{copy.sourceRetrieved}</dt>
                   <dd className='font-semibold'>{receipt.retrieved}</dd>
                 </div>
-              </dl>
-              {receipt.comparisonUnavailable ? (
+              </dl>}
+              {loanEvidence ? <LoanFigureHistory report={loanEvidence} lang={lang} /> : receipt.comparisonUnavailable ? (
                 <section aria-labelledby='figure-comparison-unavailable' className='audit-panel space-y-1 p-3'>
                   <h2 id='figure-comparison-unavailable' className='font-semibold'>{copy.comparisonUnavailable}</h2>
                   {receipt.recordedDates.length > 0 && (

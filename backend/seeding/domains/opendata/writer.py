@@ -17,17 +17,24 @@ from datetime import datetime, timedelta
 from enum import Enum
 from hashlib import md5, sha256
 import json
+import re
+from urllib.parse import urlsplit
 from uuid import UUID
 
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from models import Country, DocumentStatus, DocumentType, Extraction, IngestionJob, IngestionStatus, SeedingDomainClaim, SourceDocument
-from .parser import EXTRACTOR, parse_publication
-from .source import OpenDataSourceRefused, URL, REPORT_URL, CONTENT_TYPE
+from .parser import parse_compatible_publication, parse_publication
+from .source import OpenDataSourceRefused, URL, REPORT_URL, CONTENT_TYPE, PUBLISHER
 from seeding.exclusion import DomainExecution, entry_digest
 
 TOLERANCE = timedelta(seconds=5)
+
+
+class EditionRevisionRefused(OpenDataSourceRefused):
+    """A changed document at its existing URL needs a publisher revision link."""
+
 TITLE = "KNBS Economic Survey 2026: County Governments’ Revenue (Table 5.13)"
 NATIVE_META = frozenset({"since", "seeding_claim_id"})
 DISPATCH_META = NATIVE_META | {"dispatch_command_id", "dispatch_claim_token"}
@@ -63,12 +70,12 @@ def storage_record(session, values):
     return record
 
 
-def require_readback(session, document_id, expected_document, extraction_id, expected_extraction):
+def require_readback(session, document_id, expected_document, extraction_id, expected_extraction, url=URL):
     # Fire deferred triggers before success while any refusal can roll back.
     session.execute(text("SET CONSTRAINTS ALL IMMEDIATE"))
     # Read complete identity sets through Core, bypassing ORM cached instances.
     # An unexpected sibling is not hidden by selecting only returned primary IDs.
-    documents = session.execute(select(SourceDocument.__table__).where(SourceDocument.url == URL)).mappings().all()
+    documents = session.execute(select(SourceDocument.__table__).where(SourceDocument.url == url)).mappings().all()
     extractions = session.execute(select(Extraction.__table__).where(
         Extraction.source_document_id == document_id)).mappings().all()
     for table, rows, identity, expected in (
@@ -148,13 +155,40 @@ def require_ownership(session, context, lock=True):
     return start, now
 
 
-def persist(session, context, payload, parsed, fetched_at):
+def compatible_arguments(receipt, payload):
+    """Bind parser and writer inputs to a checked candidate receipt."""
+    from .discovery import RECEIPT_VERSION, REPORT_PATH, official_url, prior_pages
+    if (type(receipt) is not dict or receipt.get('version') != RECEIPT_VERSION
+            or receipt.get('status') != 'compatible_contract_eligible' or type(payload) is not bytes):
+        raise OpenDataSourceRefused('KNBS compatible edition was not accepted by discovery')
+    report_url = official_url(receipt.get('report_url'), 'report')
+    url = official_url(receipt.get('workbook_url'), 'workbook')
+    year = int(re.fullmatch(REPORT_PATH, urlsplit(report_url).path)[1])
+    upload_year = int(urlsplit(url).path.split('/')[3])
+    pages = prior_pages(receipt.get('pages'))
+    if (report_url not in pages or pages[report_url]['links'] != [url]
+            or not 2027 <= year <= 2099 or upload_year not in (year, year + 1)
+            or receipt.get('report_year_label') != str(year)
+            or receipt.get('artifact_sha256') != sha256(payload).hexdigest()
+            or receipt.get('artifact_bytes') != len(payload)):
+        raise OpenDataSourceRefused('KNBS compatible edition and source receipt differ')
+    return year, report_url, url
+
+
+def persist(session, context, payload, parsed, fetched_at, *, edition=None):
     start, now = require_ownership(session, context)
     if (type(fetched_at) is not datetime or fetched_at.utcoffset() is None
             or not start - TOLERANCE <= fetched_at <= now + TOLERANCE):
         raise OpenDataSourceRefused("OpenData fetch time must be an aware time inside the owned run")
     # Direct callers must bind the observations to the actual workbook too.
-    expected = parse_publication(payload)
+    title, report_url, url = TITLE, REPORT_URL, URL
+    if edition is None:
+        expected = parse_publication(payload)
+    else:
+        year, report_url, url = compatible_arguments(edition, payload)
+        expected = parse_compatible_publication(payload, year)
+        title = f"KNBS Economic Survey {year}: County Governments’ Revenue (Table 5.13)"
+    extractor = expected["extractor"]
     validated = canonical(expected)
     if type(parsed) is not dict or canonical(parsed) != validated:
         raise OpenDataSourceRefused("OpenData parsed observations differ from publication bytes")
@@ -172,20 +206,45 @@ def persist(session, context, payload, parsed, fetched_at):
         raise OpenDataSourceRefused("OpenData requires an existing Kenya country row; run bootstrap separately")
     # Find all same-source candidates before validating their associations.
     documents = session.scalars(select(SourceDocument).where(
-        SourceDocument.url == URL).execution_options(populate_existing=True)).all()
+        SourceDocument.url == url).execution_options(populate_existing=True)).all()
     if len(documents) > 1:
         raise OpenDataSourceRefused("OpenData existing source document identity is ambiguous")
     document = documents[0] if documents else None
     checksum = md5(payload, usedforsecurity=False).hexdigest()
+    if edition is not None:
+        same_content = session.scalars(select(SourceDocument).where(
+            SourceDocument.meta["report_url"].astext == report_url,
+            SourceDocument.meta["artifact_sha256"].astext == parsed["artifact_sha256"],
+        ).execution_options(populate_existing=True).limit(2)).all()
+        if len(same_content) > 1:
+            raise OpenDataSourceRefused("KNBS edition content identity is ambiguous")
+        if document is not None and document.md5 != checksum:
+            raise EditionRevisionRefused('edition_revised_bytes_require_distinct_source_url')
+        if same_content:
+            canonical_document = same_content[0]
+            if document is not None and document.id != canonical_document.id:
+                raise OpenDataSourceRefused("KNBS edition URL and content identity differ")
+            if document is None:
+                # A publisher alias observes the same bytes. The first verified
+                # URL remains durable and the alternate URL lives in the job.
+                document = canonical_document
+                from .discovery import official_url
+                url = official_url(document.url, 'workbook')
+                siblings = session.scalars(select(SourceDocument.id).where(
+                    SourceDocument.url == url).limit(2)).all()
+                if siblings != [document.id]:
+                    raise OpenDataSourceRefused("KNBS canonical edition URL binding is ambiguous")
     metadata = {"dataset": parsed["dataset"], "sheet": parsed["sheet"], "range": parsed["range"],
                 "artifact_sha256": parsed["artifact_sha256"], "artifact_bytes": len(payload),
-                "publication_stage": "mixed_as_published", "report_url": REPORT_URL,
-                "report_publication_month": "2026-04", "workbook_publication_date": None,
+                "publication_stage": "mixed_as_published", "report_url": report_url,
+                "report_publication_month": parsed["report_publication_month"], "workbook_publication_date": None,
                 "verification_status": "source_extracted_not_publication_qualified"}
+    if edition is not None:
+        metadata["report_year"] = year
     if document is not None and (
-        document.country_id != country.id or document.publisher != "Kenya National Bureau of Statistics"
-        or document.url != URL or document.file_path is not None
-        or document.title != TITLE or document.md5 != checksum or document.doc_type != DocumentType.REPORT
+        document.country_id != country.id or document.publisher != PUBLISHER
+        or document.url != url or document.file_path is not None
+        or document.title != title or document.md5 != checksum or document.doc_type != DocumentType.REPORT
         or document.status != DocumentStatus.AVAILABLE or document.content_type != CONTENT_TYPE
         or type(document.http_status) is not int or document.http_status != 200
         or type(document.meta) is not dict or canonical(document.meta) != canonical(metadata)
@@ -193,8 +252,8 @@ def persist(session, context, payload, parsed, fetched_at):
         raise OpenDataSourceRefused("OpenData existing source document provenance differs; investigate before retry")
     # Intent is explicit before INSERT; required values/defaults are not learned
     # from RETURNING or ORM state after a database trigger has run.
-    document_values = dict(country_id=country.id, publisher="Kenya National Bureau of Statistics",
-        title=TITLE, url=URL, file_path=None, fetch_date=fetched_at, md5=checksum,
+    document_values = dict(country_id=country.id, publisher=PUBLISHER,
+        title=title, url=url, file_path=None, fetch_date=fetched_at, md5=checksum,
         doc_type=DocumentType.REPORT, status=DocumentStatus.AVAILABLE, content_type=CONTENT_TYPE,
         http_status=200, last_verified_at=fetched_at, last_seen_at=fetched_at, created_at=fetched_at)
     if document is None:
@@ -213,15 +272,15 @@ def persist(session, context, payload, parsed, fetched_at):
     existing = session.scalars(select(Extraction).where(
         Extraction.source_document_id == document.id).execution_options(populate_existing=True)).all()
     extraction_values = dict(source_document_id=document.id, page_number=None,
-                             extracted_json=parsed, extractor=EXTRACTOR, confidence=None, created_at=fetched_at)
+                             extracted_json=parsed, extractor=extractor, confidence=None, created_at=fetched_at)
     if existing:
         stored = existing[0]
-        if (len(existing) != 1 or stored.extractor != EXTRACTOR
+        if (len(existing) != 1 or stored.extractor != extractor
                 or type(stored.extracted_json) is not dict or canonical(stored.extracted_json) != canonical(parsed)
                 or stored.page_number is not None or stored.confidence is not None):
             raise OpenDataSourceRefused("OpenData existing source-bound extraction differs; investigate before retry")
         expected_extraction = canonical(storage_record(session, {**extraction_values, "created_at": stored.created_at}))
-        require_readback(session, document.id, expected_document, stored.id, expected_extraction)
+        require_readback(session, document.id, expected_document, stored.id, expected_extraction, url)
         return result(0, 1)
     if context.dry_run:
         return result(0, 0)
@@ -231,5 +290,5 @@ def persist(session, context, payload, parsed, fetched_at):
     extraction = Extraction(**extraction_values)
     session.add(extraction)
     session.flush()
-    require_readback(session, document.id, expected_document, extraction.id, expected_extraction)
+    require_readback(session, document.id, expected_document, extraction.id, expected_extraction, url)
     return result(1, 0)
