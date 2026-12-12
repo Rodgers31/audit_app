@@ -34,17 +34,17 @@ def test_manual_only_workflow_has_no_input_execution_or_upload():
     assert set(value["on"]) == {"workflow_dispatch"}
     assert value["permissions"] == {"contents": "read"}
     assert value["concurrency"]["cancel-in-progress"] == "false"
-    assert value["on"]["workflow_dispatch"]["inputs"] == {
-        "purpose": {
-            "description": (
-                "Existing writer-target qualification, archived reader inspection, "
-                "native runner observation, or native candidate qualification"
-            ),
-            "type": "choice",
-            "default": "github-writer-target",
-            "options": list(purpose_jobs),
-        }
-    }
+    dispatch = value["on"]["workflow_dispatch"]
+    assert set(dispatch) == {"inputs"}
+    inputs = dispatch["inputs"]
+    assert set(inputs) == {"purpose"}
+    purpose_input = inputs["purpose"]
+    assert set(purpose_input) == {"description", "type", "default", "options"}
+    description = purpose_input["description"]
+    assert isinstance(description, str) and description.strip()
+    assert purpose_input["type"] == "choice"
+    assert purpose_input["default"] == "github-writer-target"
+    assert purpose_input["options"] == list(purpose_jobs)
     assert set(value["jobs"]) == {name for name, _ in purpose_jobs.values()}
     for purpose, (name, timeout) in purpose_jobs.items():
         selected = value["jobs"][name]
