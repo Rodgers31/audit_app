@@ -12,12 +12,15 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
+from decimal import Decimal
 from typing import Any
+
+import httpx
 
 from ...config import SeedingSettings
 from ...http_client import SeedingHttpClient
+from ...knbs_monthly_inflation import KnbsMonthlyRefused, KnbsMonthlyRelease, fetch_latest_report
 from ...observations import worldbank_observations
-from decimal import Decimal
 from ...utils import load_json_resource
 from . import cbk_inflation
 
@@ -201,6 +204,7 @@ class EconomicPayload:
     records: list[dict[str, Any]]
     coverage: dict[str, set[str]] = field(default_factory=dict)
     errors: list[str] = field(default_factory=list)
+    knbs_monthly: KnbsMonthlyRelease | None = None
 
 
 def _coverage(live: list[dict[str, Any]]) -> dict[str, set[str]]:
@@ -308,9 +312,9 @@ def fetch_economic_payload(
     1. World Bank API (GDP, growth, annual-average inflation, unemployment,
        CPI index, govt revenue/expenditure) — annual, about a year behind.
     2. CBK inflation-rates table — monthly 12-month CPI inflation (KNBS).
-    3. Fixture as a supplement for anything neither source delivered.
-    4. Merge: live takes precedence; fixture fills gaps it does not
-       contradict.
+    3. Exact KNBS publisher CPI reports through a separate guarded input.
+    4. Merge: live takes precedence for the existing series and fixtures
+       can never substitute for a KNBS report.
     """
     wb_indicators: list[dict[str, Any]] = []
 
@@ -327,6 +331,16 @@ def fetch_economic_payload(
 
     cbk_records, cbk_status, errors = _fetch_cbk(client)
     live_indicators = wb_indicators + cbk_records
+    knbs_monthly = None
+    try:
+        knbs_monthly = fetch_latest_report(client)
+        knbs_status = f"KNBS direct CPI {knbs_monthly.month:%Y-%m} checked" if knbs_monthly else "KNBS direct CPI: no new edition"
+    except KnbsMonthlyRefused as exc:
+        knbs_status = f"KNBS direct CPI withheld: {exc}"
+        logger.warning("%s", knbs_status)
+    except (httpx.HTTPError, OSError, ValueError) as exc:
+        knbs_status = f"KNBS direct CPI unavailable ({type(exc).__name__})"
+        logger.warning("%s", knbs_status)
 
     try:
         fixture_data = load_json_resource(
@@ -362,11 +376,11 @@ def fetch_economic_payload(
         if wb_indicators
         else "World Bank: nothing"
     )
-    detail = f"{wb_status}; {cbk_status}"
+    detail = f"{wb_status}; {cbk_status}; {knbs_status}"
 
     if wb_indicators:
         mark_live("economic_indicators", detail=detail)
-    elif cbk_records:
+    elif cbk_records or knbs_monthly is not None:
         # GDP, growth and unemployment — most of what this domain publishes —
         # came from nowhere live this run; only monthly inflation did.
         mark_partial(
@@ -390,14 +404,14 @@ def fetch_economic_payload(
                 if not settings.enrich_with_worldbank
                 else "worldbank_returned_nothing"
             ),
-            detail=f"serving {len(fixture_data)} fixture indicator(s); {cbk_status}",
+            detail=f"serving {len(fixture_data)} fixture indicator(s); {cbk_status}; {knbs_status}",
         )
         return EconomicPayload(records=fixture_data, errors=errors)
     else:
         mark_fixture(
             "economic_indicators",
             reason="no_source_available",
-            detail="neither the World Bank API, CBK nor the fixture yielded data",
+            detail=f"neither the World Bank API, CBK, KNBS nor the fixture yielded data; {knbs_status}",
         )
         raise ValueError(
             "No economic indicators available from either live API or fixture"
@@ -407,4 +421,5 @@ def fetch_economic_payload(
         records=_merge_indicators(fixture_data, live_indicators),
         coverage=_coverage(live_indicators),
         errors=errors,
+        knbs_monthly=knbs_monthly,
     )

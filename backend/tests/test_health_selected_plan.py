@@ -95,6 +95,46 @@ def test_selected_cbk_inventory_uses_only_the_requested_widget_probes(domains):
     assert 'https://centralbank.go.ke/wp-admin/admin-ajax.php' not in urls
 
 
+
+def test_knbs_monthly_catalogue_outage_is_an_optional_transport_warning(tmp_path):
+    from shlex import quote
+    import sys
+
+    from seeding.config import SeedingSettings
+    from seeding.knbs_monthly_inflation import CATALOGUE_URL
+    from seeding.source_plan import SourcePlan, health_source_lines
+
+    workflow = yaml.safe_load((ROOT/'.github/workflows/seed.yml').read_text())
+    script = next(step['run'] for step in workflow['jobs']['healthcheck']['steps'] if step.get('id') == 'check')
+    settings = SeedingSettings(enrich_with_worldbank=True)
+    inventory = health_source_lines(SourcePlan(('economic_indicators',), False, False), settings)
+    label = 'economic_indicators KNBS monthly CPI catalogue'
+    assert CATALOGUE_URL == 'https://www.knbs.or.ke/reports_category/cpi-and-inflation-rates/'
+    assert inventory.splitlines().count(f'{label}|{CATALOGUE_URL}|false') == 1
+    assert CATALOGUE_URL not in health_source_lines(SourcePlan(('learning_hub',), False, False), settings)
+
+    curl = tmp_path/'curl'
+    curl.write_text('#!/bin/sh\nfor url do :; done\n'
+                    f'case "$url" in {quote(CATALOGUE_URL)}) printf 503;; *) printf 200;; esac\n')
+    curl.chmod(0o700)
+    python = tmp_path/'python3'
+    python.write_text('#!/bin/sh\ncase "$1:$2:$3" in\n'
+                      '  -B:-m:seeding.cbk_inflation_source) printf "200 0\n";;\n'
+                      f'  *) exec {quote(sys.executable)} "$@";;\nesac\n')
+    python.chmod(0o700)
+    output = tmp_path/'output'
+    result = subprocess.run(
+        ['bash','-eo','pipefail','-c',script], cwd=ROOT, capture_output=True, text=True, timeout=10,
+        env={'PATH': f'{tmp_path}:{os.environ["PATH"]}', 'GITHUB_OUTPUT': str(output),
+             'GITHUB_STEP_SUMMARY': str(tmp_path/'summary'), 'HC_RETRY_DELAY': '0',
+             **_inventory_env(tmp_path, inventory)},
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    fields = output.read_text()
+    assert f'WARNING|{label}|503' in fields
+    assert 'has_failures=false' in fields and 'critical_reachable=true' in fields
+
+
 def test_debt_inventory_probes_the_reviewed_archives_only_with_bulletin_discovery():
     from seeding.config import SeedingSettings
     from seeding.domains.debt_timeline.fetcher import _CBK_ARCHIVES
