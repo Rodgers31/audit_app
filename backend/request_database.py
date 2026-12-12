@@ -118,8 +118,11 @@ def _create_engine(url, connect_args, *, pool_size, pool_timeout, statement_ms, 
             return
         # One settings RPC per transaction, and again only after an explicit
         # settings change or when the final remaining deadline needs tightening.
-        cursor.execute(_LIMITS_SQL, (True, True, wanted_statement, wanted_lock))
-        actual_statement, actual_lock = (int(value) for value in cursor.fetchone()[2:])
+        # A named cursor can execute only one statement. Install the limits
+        # through an ordinary cursor in the same transaction.
+        with cursor.connection.cursor() as limits_cursor:
+            limits_cursor.execute(_LIMITS_SQL, (True, True, wanted_statement, wanted_lock))
+            actual_statement, actual_lock = (int(value) for value in limits_cursor.fetchone()[2:])
         setattr(connection, _STATE, (transaction, actual_statement, actual_lock))
     return engine
 
