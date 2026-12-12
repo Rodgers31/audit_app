@@ -9,6 +9,7 @@
 
 import PageShell from '@/components/layout/PageShell';
 import WhyThisMatters from '@/components/WhyThisMatters';
+import CountyProgrammeExamples from '@/components/why-this-matters/CountyProgrammeExamples';
 import { whyMoneyMatters } from '@/components/why-this-matters/messages';
 import { useLang } from '@/lib/i18n/LangProvider';
 
@@ -20,7 +21,7 @@ export default function WhyItMattersPage() {
       subtitle={whyMoneyMatters.intro[lang]}
       back={{ href: '/learn', label: t('shell.learn') }}>
       {/* The reported county service series is tracked in #1017. */}
-      <WhyThisMatters />
+      <WhyThisMatters countyExamples={<CountyProgrammeExamples />} />
     </PageShell>
   );
 }
