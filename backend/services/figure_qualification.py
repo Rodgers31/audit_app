@@ -8,6 +8,7 @@ remain usable with a qualified citation; their quantities are never rewritten.
 from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP, ROUND_HALF_EVEN
+from types import SimpleNamespace
 from typing import Any, Literal
 from urllib.parse import urlsplit
 
@@ -779,8 +780,11 @@ def _repeated_cbk_stock_observation(row, identity, value, active, candidates, do
                     or receipt.get("request_url") != expected_url
                     or receipt.get("response_url") != expected_url):
                 return None
+            # Legacy catalogue links may contain literal spaces. Use the
+            # encoded URL after the exact binding above has been checked.
+            citation = SimpleNamespace(id=source.id, publisher=source.publisher, url=expected_url)
             proof = evaluate_qualification(
-                identity, value, source=source, evidence=candidate, receipt=receipt, origin=origin,
+                identity, value, source=citation, evidence=candidate, receipt=receipt, origin=origin,
             )
             # An identical reference is one observation with its original
             # qualification level. Distinct acquisitions must each verify.
@@ -1066,8 +1070,15 @@ def qualify_rows(db, table, rows, *, refresh_identity_map=False):
             if (
                 table == "loans"
                 and measure == "outstanding"
-                and refusal == "multiple_observation_evidence"
                 and not malformed
+                and (
+                    refusal == "multiple_observation_evidence"
+                    or (
+                        q.reason == "receipt_request_identity_missing"
+                        and isinstance(getattr(doc, "url", None), str)
+                        and " " in doc.url
+                    )
+                )
             ):
                 q = _repeated_cbk_stock_observation(
                     row, identity, value, doc, matching, docs, receipts, origin,
