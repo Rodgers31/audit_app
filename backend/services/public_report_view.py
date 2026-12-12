@@ -11,9 +11,9 @@ from urllib.parse import urlencode
 from sqlalchemy import select
 
 PREFIX = 'backend.' if __package__.startswith('backend.') else ''
-DOMAINS = {'national_budget', 'revenue_by_source', 'audits', 'pending_bills', 'counties_budget'}
+DOMAINS = {'national_budget', 'revenue_by_source', 'audits', 'pending_bills', 'counties_budget', 'opendata'}
 LABELS = {'national_budget': 'National budget', 'revenue_by_source': 'Revenue',
-          'audits': 'Audit', 'pending_bills': 'Pending bills', 'counties_budget': 'County budget'}
+          'audits': 'Audit', 'pending_bills': 'Pending bills', 'counties_budget': 'County budget', 'opendata': 'Economic Survey'}
 
 
 def _contracts():
@@ -129,8 +129,13 @@ def public_report_view(db, *, domain, document_id, view, snapshot, entity=None, 
         display_value=quantity(f), unit=f.unit, scale=f.scale, classification=f.classification,
         comparison_basis=f.comparison_basis, locator=f.locator) for f in observation.facts]
     sources = [dict(url=item.document_url, publisher=item.publisher, locator=item.locator) for item in items]
+    if domain == 'opendata':
+        launch = import_module(PREFIX + 'seeding.domains.opendata.survey_report')
+        sources.append(dict(url=launch.LAUNCH, publisher=launch.LAUNCH_PUBLISHER,
+                            locator='Official launch of Economic Survey 2026'))
+    title = source_doc.title if domain == 'opendata' else LABELS[domain] + (' report' if observation.report else ' figures')
     return dict(schema_version=1, domain=domain, view=view, snapshot=snapshot,
-        title=LABELS[domain] + (' report' if observation.report else ' figures'), entity=first.entity,
+        title=title, entity=first.entity,
         period=first.period, period_start=getattr(scope, 'period_start', None), period_end=getattr(scope, 'period_end', None),
         publisher=first.publisher, published_on=first.published_on,
         catalogued_on=getattr(observation.report, 'catalogued_on', None),

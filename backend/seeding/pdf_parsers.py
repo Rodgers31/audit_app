@@ -506,6 +506,7 @@ def _check_county_coverage(
     source: str,
     allocated_col: Optional[int] = None,
     category: str = "Total",
+    expenditure_col: Optional[int] = None,
 ) -> None:
     """Refuse a consolidated county table that is not whole.
 
@@ -526,6 +527,19 @@ def _check_county_coverage(
             f"consolidated table in {source}: {', '.join(missing)}"
         )
     logger.info("CBIRR check: all %d counties read", len(KENYAN_COUNTIES))
+    if expenditure_col is not None:
+        if len(totals) != len(KENYAN_COUNTIES) or printed_total is None:
+            raise CountyTableIncomplete(f"County expenditure cohort needs one Total per county in {source}")
+        # Current consolidated tables print KES millions to hundredths. Each
+        # county and the publisher's aggregate can be rounded independently.
+        for key, column in (("allocated", allocated_col), ("absorbed", expenditure_col)):
+            published = _execution_cell(printed_total[column]) if column is not None and column < len(printed_total) else None
+            numbers = [row.get(key) for row in totals]
+            if published is None or any(value is None for value in numbers):
+                raise CountyTableIncomplete(f"County {key} cells are incomplete in {source}")
+            if abs(sum(numbers) - published) > Decimal(".005") * (len(totals) + 1):
+                raise CountyTableIncomplete(f"County {key} does not reconcile to the published Total in {source}")
+        return
 
     if printed_total is None:
         logger.warning(
@@ -860,6 +874,11 @@ _KES_CELL_RE = re.compile(
 _KES_GROUPED_CELL_RE = re.compile(
     r"(?:-?\d{1,3}(?:,\d{3})+(?:\.\d+)?|\(\d{1,3}(?:,\d{3})+(?:\.\d+)?\))"
 )
+
+
+def _execution_cell(value: Optional[str]) -> Optional[Decimal]:
+    """Cash execution cells require a numeric token; a dash is unavailable."""
+    return _kes_cell(value) if value and any(char.isdigit() for char in value) else None
 
 
 def _kes_cell(cell: Optional[str]) -> Optional[Decimal]:
@@ -1766,6 +1785,7 @@ class CoBQuarterlyReportParser:
         )
 
         records: List[Dict[str, Any]] = []
+        total_expenditure_col = None
 
         # ── Extract Total / Recurrent / Development from the same
         # consolidated table by picking different sub-columns ──────
@@ -1862,6 +1882,8 @@ class CoBQuarterlyReportParser:
                     },
                 )
                 continue
+            if category == "Total":
+                total_expenditure_col = absorbed_col
             records.extend(
                 self._rows_from_columns(
                     budget_table,
@@ -1906,8 +1928,11 @@ class CoBQuarterlyReportParser:
         )
 
         if anchored:
+            if total_expenditure_col is None:
+                raise CountyTableIncomplete("County consolidated report lacks a Total Expenditure column")
             _check_county_coverage(
-                records, printed_total, str(self.pdf_path), total_allocated_col
+                records, printed_total, str(self.pdf_path), total_allocated_col,
+                expenditure_col=total_expenditure_col,
             )
 
         # What each county RAISES ITSELF, which is a different figure from its
@@ -1933,6 +1958,36 @@ class CoBQuarterlyReportParser:
         )
 
         return records
+
+    @isolated("pdf_path", method=True)
+    def execution_totals_on_pages(self, pages: List[int]) -> List[Dict[str, Any]]:
+        """Fresh extraction of the consolidated execution cells alone."""
+        if not pages or len(pages) > 3 or pages != list(range(pages[0], pages[-1] + 1)):
+            raise CountyTableIncomplete("Expected up to three consecutive consolidated execution pages")
+        page_text = extract_text_from_pdf(self.pdf_path, pages)
+        if not re.search(r"County Budget Allocation,\s*Expenditure,\s*and Absorption Rate", page_text, re.I):
+            raise CountyTableIncomplete("County execution caption is absent from the selected pages")
+        self.tables = []
+        # The execution reread's locators must come from the selected tables.
+        self._row_sources = None
+        for original in extract_all_tables(self.pdf_path, pages=pages):
+            table = flatten_grouped_headers(original)
+            if (find_column_index(table.headers, [["budget", "estimates", "total"]]) is not None
+                    and find_column_index(table.headers, [["expenditure", "total"]]) is not None):
+                self.tables.append(original)
+        if not self.tables:
+            raise CountyTableIncomplete("County execution allocation and expenditure columns are absent")
+        table = stitch_table_continuation(
+            flatten_grouped_headers(self.tables[0]), self.tables, list(KENYAN_COUNTIES),
+        )
+        allocated = find_column_index(table.headers, [["budget", "estimates", "total"]])
+        expenditure = find_column_index(table.headers, [["expenditure", "total"]])
+        rate = find_column_index(table.headers, [["absorption", "total"]])
+        rows = self._rows_from_columns(table, category="Total", allocated_col=allocated,
+                                       absorbed_col=expenditure, rate_col=rate)
+        _check_county_coverage(rows, _printed_total_row(table, self.tables), str(self.pdf_path),
+                               allocated, expenditure_col=expenditure)
+        return rows
 
     @staticmethod
     def _cash_total_cells(tables, target, actual):
@@ -2177,8 +2232,8 @@ class CoBQuarterlyReportParser:
                 if len(row) <= max(allocated_col, absorbed_col):
                     continue
 
-                allocated, currency = parse_currency(row[allocated_col])
-                absorbed, _ = parse_currency(row[absorbed_col])
+                allocated = _execution_cell(row[allocated_col])
+                absorbed = _execution_cell(row[absorbed_col])
                 absorption_rate: Optional[float] = None
                 if rate_col is not None and len(row) > rate_col:
                     absorption_rate = parse_percentage(row[rate_col])
@@ -2203,7 +2258,7 @@ class CoBQuarterlyReportParser:
                         "allocated": allocated,
                         "absorbed": absorbed,
                         "absorption_rate": absorption_rate,
-                        "currency": currency,
+                        "currency": "KES",
                         "quarter": self._extract_quarter(),
                         "fiscal_year": self._extract_fiscal_year(),
                         "_pdf_cells": self._source_cells(row, {"allocated_amount": allocated_col, "actual_spent": absorbed_col}),
