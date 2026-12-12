@@ -5,21 +5,24 @@ import re
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 
+PRIMARY_PORT = 55492
+FALLBACK_PORT = 62092
 TARGETS = {
-    55492: ("batch9_bootstrap", "batch9-inert-local", "batch9-bootstrap-", "batch9-bootstrap-1183-db"),
-    55590: ("batch9_review_590", "batch9-review-590-inert", "batch9-review-590-", "batch9-review-590-db"),
+    PRIMARY_PORT: ("batch9_bootstrap", "batch9-inert-local", r"batch9-bootstrap-[a-z0-9-]*"),
+    FALLBACK_PORT: ("batch9_bootstrap", "batch9-inert-local", r"batch9-bootstrap-auto-[0-9a-f]{16}"),
+    55590: ("batch9_review_590", "batch9-review-590-inert", r"batch9-review-590-[a-z0-9-]*"),
 }
 
 
 def owned_url(raw, *, allow_schema=False):
     try:
         url = make_url(raw)
-        user, password, prefix, _ = TARGETS[url.port]
+        user, password, database_pattern = TARGETS[url.port]
         valid = (url.drivername in {"postgresql", "postgresql+psycopg2"}
                  and url.host == "127.0.0.1" and url.username == user
                  and url.password == password and url.database is not None
-                 and url.database.startswith(prefix)
-                 and re.fullmatch(r"[a-z0-9-]{1,63}", url.database))
+                 and len(url.database) <= 63
+                 and re.fullmatch(database_pattern, url.database))
         if not valid:
             raise ValueError()
         if url.query:

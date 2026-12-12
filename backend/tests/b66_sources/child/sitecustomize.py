@@ -23,6 +23,7 @@ if os.environ.get('B66_SOURCE_CHILD') == 'true':
         from database import SessionLocal
         from seeding.domains.opendata import discovery as d, source
         from models import Extraction
+        from b66_sources.compatible_workbook import compatible_workbook
         original_discover = d.discover
         payload = (Path(__file__).resolve().parents[2] / 'fixtures/opendata/Chapter-5-Public-Finance.xlsx').read_bytes()
         def mode():
@@ -42,16 +43,32 @@ if os.environ.get('B66_SOURCE_CHILD') == 'true':
                     db.execute(text("INSERT INTO batch11_markers(stage,claim_id,command_id) VALUES ('discovery',:claim,:command)"), {'claim':owners[0].id,'command':owners[0].command_id})
                 if state == 'before': barrier()
             if state == 'failure': return httpx.Response(503)
+            report_url, workbook_url = source.REPORT_URL, source.URL
+            workbook = payload + (b'unknown-reissue' if state == 'candidate' else b'')
+            if state in ('edition', 'edition_alias', 'edition_mutated', 'edition_revised', 'edition_units'):
+                report_url = report_url.replace('2026', '2027')
+                workbook_url = workbook_url.replace('/2026/', '/2027/')
+                if state == 'edition_alias':
+                    workbook_url = workbook_url.replace('.xlsx', '-alias.xlsx')
+                if state == 'edition_revised':
+                    workbook_url = workbook_url.replace('.xlsx', '-revision.xlsx')
+                workbook = compatible_workbook(payload, revised=state in ('edition_mutated', 'edition_revised'),
+                                               mutation='units' if state == 'edition_units' else None)
             if str(request.url) == d.INDEX:
-                body = f'<a href="{source.REPORT_URL}">Survey</a>'.encode(); kind = 'text/html'
-            elif str(request.url) == source.REPORT_URL:
-                body = f'<a href="{source.URL}">Chapter5</a>'.encode(); kind = 'text/html'
-            elif str(request.url) == source.URL:
-                body = payload + (b'unknown-reissue' if state == 'candidate' else b''); kind = source.CONTENT_TYPE
+                body = f'<a href="{report_url}">Survey</a>'.encode(); kind = 'text/html'
+            elif str(request.url) == report_url:
+                body = f'<a href="{workbook_url}">Chapter5</a>'.encode(); kind = 'text/html'
+            elif str(request.url) == workbook_url:
+                body = workbook; kind = source.CONTENT_TYPE
             else: raise RuntimeError('Unexpected fixture source URL')
             return httpx.Response(200, headers={'content-type':kind,'etag':'"owned-v1"'}, stream=httpx.ByteStream(body))
         def discover(settings,previous=None,**kwargs):
-            return original_discover(settings,previous,transport=httpx.MockTransport(respond))
+            discovered = original_discover(settings,previous,transport=httpx.MockTransport(respond),**kwargs)
+            if mode() == 'observe_post':
+                with SessionLocal.begin() as db:
+                    db.execute(text("INSERT INTO batch11_markers(stage) VALUES (:checked_at)"),
+                        {'checked_at': discovered[0]['checked_at']})
+            return discovered
         d.discover = discover
         @event.listens_for(Session, 'before_flush')
         def write(session, ctx, instances):
