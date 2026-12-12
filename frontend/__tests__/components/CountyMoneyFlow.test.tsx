@@ -114,6 +114,7 @@ it('preserves each stage source and audit coverage details in the source sheet',
   const source = within(dialog);
   expect(source.getByText('Synthetic allocation account')).toBeVisible();
   expect(source.getByRole('link', { name: 'Open source document' })).toHaveAttribute('href', data.stages[0].source_doc);
+  expect(source.getByText('Procurement commitments · Withheld. No verified figure for unpaid procurement commitments matches the expenditure scope and reporting period used here.')).toBeVisible();
   expect(source.getByText(/1 of 3 cited findings/)).toHaveTextContent('1 missing and 1 invalid amounts');
   expect(source.getByText('incomplete amount coverage')).toBeVisible();
   expect(source.getByText('2 findings are withheld from the amount calculation.')).toBeVisible();

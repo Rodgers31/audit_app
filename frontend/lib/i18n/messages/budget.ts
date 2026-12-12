@@ -181,6 +181,7 @@ export const budgetMessages = {
   'budget.revenue.desc_excise': { en: "fuel, alcohol, tobacco and airtime", sw: "mafuta, pombe, tumbaku na muda wa maongezi", plain: "fuel, alcohol, tobacco and airtime" },
   'budget.revenue.desc_corporation': { en: "tax on company profits", sw: "kodi kwa faida za kampuni", plain: "tax on company profits" },
   'budget.revenue.basis_published': { en: "Publisher-stated", sw: "Iliyotajwa na mchapishaji", plain: "As reported by the publisher" },
+  'budget.revenue.basis_recorded': { en: 'Recorded amount', sw: 'Kiasi kilichorekodiwa', plain: 'Recorded amount' },
   'budget.revenue.basis_derived': { en: "Derived amount", sw: "Kiasi kilichokokotolewa", plain: "Calculated amount" },
   'budget.revenue.basis_residual': { en: "Residual · balancing amount", sw: "Salio · kiasi cha kusawazisha", plain: "Calculated difference" },
   'budget.revenue.basis_projected': { en: "Projected amount", sw: "Kiasi kilichokadiriwa", plain: "Forecast amount" },
@@ -191,7 +192,7 @@ export const budgetMessages = {
     sw: "Jumla za forodha zinajumuisha tozo za mashirika. Mapato Mengine ya Kodi na asilimia hazipatikani kwa sababu makusanyo yaliyochapishwa yanatumia misingi tofauti.",
     plain: "Customs includes money collected for other agencies. The figures use different definitions, so Other Tax Revenue and tax shares are unavailable.",
   },
-  'budget.revenue.publisher_totals': { en: "Totals stated by the publisher", sw: "Jumla zilizotajwa na mchapishaji", plain: "Totals from the publisher" },
+  'budget.revenue.collection_totals': { en: 'Collection totals', sw: 'Jumla za makusanyo', plain: 'Collection totals' },
   'budget.revenue.history_note': {
     en: "Exact amounts and source details by fiscal year. Rows marked derived use calculations from reported information.",
     sw: "Kiasi kamili na maelezo ya chanzo kwa kila mwaka wa fedha. Safu zenye lebo ya kiasi kilichokokotolewa zinatumia taarifa zilizoripotiwa.",

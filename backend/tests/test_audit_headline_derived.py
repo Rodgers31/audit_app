@@ -449,3 +449,53 @@ def test_unaccounted_title_matcher(title, expected):
     from services.audit_derived import is_unaccounted_title
 
     assert is_unaccounted_title(title) is expected
+
+
+def test_headline_reads_only_used_finding_and_source_fields(db_session, national_report):
+    from services.audit_derived import derive_federal_headline
+    from tests.test_audit_query_payload import DIAGNOSTIC, selected_payload
+
+    doc = national_report["doc"]
+    doc_id = doc.id
+    doc.meta = {"retained_diagnostic": DIAGNOSTIC}
+    for extraction in db_session.query(Extraction).filter_by(source_document_id=doc_id):
+        extraction.extracted_json = {**extraction.extracted_json, "retained_diagnostic": DIAGNOSTIC}
+    for audit in db_session.query(Audit).filter_by(source_document_id=doc_id):
+        audit.management_response = DIAGNOSTIC
+    db_session.commit()
+    db_session.expunge_all()
+    with selected_payload(db_session, ("from audits", "from source_documents", "from extractions")) as reads:
+        headline = derive_federal_headline(
+            db_session, source_document_id=doc_id,
+            entity_types=(EntityType.MINISTRY, EntityType.NATIONAL, EntityType.COMMISSION),
+        )
+    assert headline["source_document"] == {"id": doc_id, "title": "NG-2024-2025.pdf", "url": REPORT_URL}
+    assert headline["entities_with_findings"] == 6 and headline["excluded_table_rows"] == 2
+    assert headline["recurring_prior_year"]["source_url"] == REPORT_URL + "#page=24"
+    assert len(reads) == 3
+    assert sum(read["bytes"] for read in reads) < 10_000, reads
+    assert all("audits_management_response" not in read["columns"] for read in reads)
+    assert all("extractions_extracted_json" not in read["columns"] for read in reads)
+
+
+def test_headline_uses_legacy_serialized_labels_and_rejects_malformed_values(db_session, national_report):
+    import json
+    from services.audit_derived import derive_federal_headline
+
+    doc_id = national_report["doc"].id
+    types = (EntityType.MINISTRY, EntityType.NATIONAL, EntityType.COMMISSION)
+    python_shape = derive_federal_headline(db_session, source_document_id=doc_id, entity_types=types)
+    report = db_session.query(Extraction).filter_by(source_document_id=doc_id).all()
+    for extraction in report:
+        extraction.extracted_json = json.dumps(extraction.extracted_json)
+    db_session.commit()
+    assert derive_federal_headline(db_session, source_document_id=doc_id, entity_types=types) == python_shape
+    for extraction in report:
+        extraction.extracted_json = "malformed legacy JSON"
+    db_session.commit()
+    malformed = derive_federal_headline(db_session, source_document_id=doc_id, entity_types=types)
+    assert malformed["source_document"] == python_shape["source_document"]
+    assert malformed["entities_with_findings"] == python_shape["entities_with_findings"]
+    assert malformed["entities_opinion_read"] == 0
+    assert malformed["modified_opinions"] == []
+    assert malformed["emphasis_of_matter"] is None and malformed["recurring_prior_year"] is None

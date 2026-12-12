@@ -108,4 +108,49 @@ COUNTY_SCOPE_REVIEWS = {
             _annual_scope('kiambu_credit_facilities_reporting', 280),
         ),
     ),
+    'nairobi-county': CountyBorrowingScopeReview(
+        date(2026, 12, 6),
+        {
+            'en': (
+                'The County Treasury lists KCB loan balances for 30 June 2024 and 30 June 2025. '
+                'The reviewed pages lack a signed loan agreement reference, an exact issue date, '
+                'and a breakdown of outstanding principal, interest and charges. The Assembly '
+                'committee records that schedules for inherited government-guaranteed loans were '
+                'unavailable to the audit.'
+            ),
+            'sw': (
+                'Hazina ya Kaunti inaorodhesha salio la mkopo wa KCB tarehe 30 Juni 2024 na 30 Juni 2025. '
+                'Kurasa zilizokaguliwa hazitoi rejeleo la mkataba uliosainiwa, tarehe kamili ya kutolewa '
+                'kwa mkopo, wala mchanganuo wa salio la mtaji, riba na ada. Kamati ya Bunge la Kaunti '
+                'inaripoti kuwa majedwali ya mikopo iliyorithiwa na kudhaminiwa na serikali '
+                'hayakupatikana kwa ukaguzi.'
+            ),
+            'plain': (
+                'The county lists what it owed on a KCB loan on 30 June 2024 and 30 June 2025. '
+                'The pages do not give the signed loan reference, the exact start date, or what was '
+                'owed before interest and fees. The Assembly committee says the audit did not have '
+                'the schedules for inherited loans backed by the government.'
+            ),
+        },
+        (
+            ScopeSource(
+                'Nairobi City County Treasury',
+                'Medium Term Debt Management Strategy Paper for FY 2026/27 to FY 2028/29',
+                'nairobi_kcb_commercial_stock_and_refinancing',
+                'https://nairobiassembly.go.ke/ncca/wp-content/uploads/paperlaid/2026/'
+                'THE-MEDIUM-TERM-DEBT-MANAGEMENT-STRATEGY-PAPER-FOR-FY-20262027-TO-FY-20282029.pdf#page=15',
+                (15, 25), '0ebee5b6db7e8a85ea8cb684d108cd4da318e0dc2a04a0bc67df2268b8fc8a44', None,
+            ),
+            ScopeSource(
+                'Nairobi City County Assembly',
+                'Public Accounts Committee report on the Nairobi City County Executive financial statements, FY 2024/25',
+                'nairobi_inherited_loan_schedules_audit_review',
+                'https://nairobiassembly.go.ke/ncca/wp-content/uploads/paperlaid/2026/'
+                'THE-REPORT-OF-THE-SELECT-COMMITTEE-ON-PUBLIC-ACCOUNTS-ON-THE-CONSIDERATION-OF-THE-REPORT-'
+                'OF-THE-AUDITOR-GENERAL-ON-THE-FINANCIAL-STATEMENTS-OF-THE-NAIROBI-CITY-COUNTY-EXECUTIVE-'
+                'FOR-THE-YEAR-ENDED-30TH-JUNE-2025.pdf#page=61',
+                (61, 62), 'a08ac016bc7c6f88e0d86b86571acca0e28d7ce356fcbdf32b480b6f274390ed', '2025-06-30',
+            ),
+        ),
+    ),
 }
