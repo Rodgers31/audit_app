@@ -132,3 +132,76 @@ def test_migrated_cbk_history_retains_only_the_exact_edition_identity(client, db
         ("2025-12", 2430, december_digest, Decimal(100_000)),
         ("2026-06", 2561, june_digest, Decimal(100_000)),
     ]
+
+
+def test_registrar_requires_a_fresh_post_repair_plan_and_only_adds_a_comparison(
+    db_session, register, tmp_path, monkeypatch,
+):
+    from datetime import datetime
+    from hashlib import sha256
+
+    import httpx
+
+    from models import DocumentType
+    from scripts import register_treasury_bond_receipt as command
+    from seeding import treasury_bond_receipt as treasury
+    from seeding.pdf_evidence import cell_evidence, seal_pdf_observations
+    from services.receipt_store import LocalReceiptStore
+    from services.response_receipts import capture_response, copy_receipt
+
+    register.id = treasury.BOND_REGISTER_LOAN_ID
+    register.principal = register.outstanding = command.EXPECTED_BALANCE
+    register.issue_date = datetime(2025, 7, 1)
+    for period, document_id in (("2025-12", command.DECEMBER_DOCUMENT_ID), (treasury.PERIOD, treasury.CBK_JUNE_DOCUMENT_ID)):
+        digest, _, url = CBK_BOND_EDITIONS[period]
+        item = _register_link(db_session, register, document_id, url, digest, period=period, raw=treasury.CBK_AMOUNTS[period])
+        document = db_session.get(SourceDocument, document_id)
+        document.doc_type = DocumentType.LOAN
+        document.http_status = 200
+        extraction = db_session.get(Extraction, item["receipt"]["extraction_id"])
+        extraction.page_number = 57
+        receipt = extraction.extracted_json["response_receipt"]
+        extraction.extracted_json = {"response_receipt": {
+            **receipt, "request": {"method": "GET", "url": url}, "byte_size": treasury.SIZES[period],
+        }}
+    register.source_document_id = treasury.CBK_JUNE_DOCUMENT_ID
+    db_session.commit()
+    previous = command._row_state(register)
+    body = b"%PDF-1.7\nsynthetic local transport"
+    digest = sha256(body).hexdigest()
+    for module in (command, treasury):
+        monkeypatch.setattr(module, "SHA256", digest)
+        monkeypatch.setattr(module, "TREASURY_BYTES", len(body))
+    monkeypatch.setattr(command, "_METADATA", {"dataset": command.DATASET, "sha256": digest})
+    calls = []
+
+    def acquired(retain):
+        calls.append(retain)
+        response = httpx.Response(200, content=body, request=httpx.Request("GET", treasury.URL),
+                                  headers={"Content-Type": "application/pdf"})
+        receipt = capture_response(response, LocalReceiptStore(tmp_path), source_kind="pdf")
+        item = cell_evidence(
+            receipt=copy_receipt(receipt, parser_version=treasury.PARSER), identity=treasury.observation_identity(),
+            raw_value=Decimal(treasury.TREASURY_PRINTED_BILLIONS), value=treasury.TREASURY_AMOUNT_KES,
+            raw_unit="KES billion", factor="1000000000", locator=treasury.LOCATOR,
+        )
+        seal_pdf_observations([item])
+        return item
+
+    plan = command.register(db_session, acquired)
+    assert all(plan["write_set"].values())
+    assert command._row_state(register) == previous
+    with pytest.raises(ValueError, match="differs from the approved post-repair plan"):
+        command.register(db_session, acquired, approved_plan="a" * 64)
+    assert calls == [False]
+    applied = command.register(db_session, acquired, approved_plan=plan["plan_sha256"])
+    assert applied["comparison"]["status"] == "agreement"
+    assert applied["comparison"]["period_basis"] == "selected_reporting_period"
+    assert command._row_state(register) == {
+        **previous, "provenance": [register.provenance[0], *previous["provenance"]],
+    }
+    assert db_session.get(Extraction, applied["treasury_extraction_id"]).page_number == 2
+    repeated = command.register(db_session, acquired, approved_plan=plan["plan_sha256"])
+    assert not any(repeated["write_set"].values())
+    assert repeated["treasury_extraction_id"] == applied["treasury_extraction_id"]
+    assert calls == [False, True, False]

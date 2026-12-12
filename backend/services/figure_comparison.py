@@ -148,7 +148,17 @@ def verified_treasury_bond_supplement(loan, identity, active, documents, extract
     """Identify the reviewed supplemental cell without changing its public history."""
     if loan.lender != LENDER or active is None or not isinstance(loan.provenance, list):
         return None
-    from seeding.treasury_bond_receipt import LOCATOR, PARSER, PERIOD, SHA256, TITLE, URL, observation_identity
+    from seeding.treasury_bond_receipt import (
+        BOND_REGISTER_LOAN_ID, CBK_AMOUNTS, CBK_JUNE_DOCUMENT_ID, LOCATOR, PARSER, PERIOD, SHA256, TITLE,
+        TREASURY_AMOUNT_KES, TREASURY_BYTES, TREASURY_PRINTED_BILLIONS, URL, observation_identity,
+    )
+
+    if (
+        loan.id != BOND_REGISTER_LOAN_ID or active.id != CBK_JUNE_DOCUMENT_ID
+        or active.publisher != "Central Bank of Kenya"
+        or loan.principal != loan.outstanding or loan.outstanding != Decimal(CBK_AMOUNTS[PERIOD]) * SCALES["million_KES"]
+    ):
+        return None
 
     dataset = "treasury-june-2026-bond-stock-comparison"
     marked = [entry for entry in loan.provenance if isinstance(entry, dict) and entry.get("dataset_id") == dataset]
@@ -163,6 +173,7 @@ def verified_treasury_bond_supplement(loan, identity, active, documents, extract
     if (
         expected.model_dump() != observation_identity(loan.entity_id)
         or evidence.get("locator") != LOCATOR or not isinstance(ref, dict)
+        or evidence.get("raw_value") != TREASURY_PRINTED_BILLIONS or _number(evidence.get("value")) != TREASURY_AMOUNT_KES
         or ref.get("digest") != SHA256 or type(ref.get("source_document_id")) is not int
         or type(ref.get("extraction_id")) is not int
     ):
@@ -184,6 +195,7 @@ def verified_treasury_bond_supplement(loan, identity, active, documents, extract
     if (
         not isinstance(receipt, dict) or receipt.get("digest") != SHA256
         or receipt.get("status") != 200 or receipt.get("parser_version") != PARSER
+        or receipt.get("byte_size") != TREASURY_BYTES or receipt.get("storage_key") != SHA256
         or receipt.get("request") != {"method": "GET", "url": URL}
         or _published_precision(document, receipt, evidence, PERIOD) is None
     ):
