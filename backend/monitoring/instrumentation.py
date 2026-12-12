@@ -11,12 +11,14 @@ from zoneinfo import ZoneInfo
 from typing import Callable
 
 import sentry_sdk
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from prometheus_client import Counter, Gauge, Histogram
 from prometheus_fastapi_instrumentator import Instrumentator
 from sentry_sdk.integrations.fastapi import FastApiIntegration
 from sentry_sdk.integrations.logging import ignore_logger
 from sentry_sdk.integrations.sqlalchemy import SqlalchemyIntegration
+
+from request_database import is_database_admission_failure
 
 logger = logging.getLogger(__name__)
 
@@ -67,6 +69,21 @@ _FALLBACK_ROUTES = {
     'debt_mix_read': '/api/v1/dashboards/national/debt-mix',
     'fiscal_outturns_read': '/api/v1/dashboards/national/fiscal-outturns',
 }
+ECONOMIC_INDICATOR_FAILURE_LOGGER = 'auditgava.economic_indicator_failure'
+_ECONOMIC_INDICATOR_FAILURES = {
+    500: 'economic_indicators_query_failed',
+    503: 'economic_indicators_database_unavailable',
+}
+
+
+class EconomicIndicatorReadError(HTTPException):
+    """Identify the two handled database failures at the economic reader."""
+
+    def __init__(self, *, unavailable: bool):
+        super().__init__(
+            status_code=503 if unavailable else 500,
+            detail='Database unavailable' if unavailable else 'Database query failed',
+        )
 
 
 class _UnsafeTelemetry(ValueError):
@@ -265,6 +282,7 @@ def setup_sentry(app: FastAPI, dsn: str = None):
     # The access middleware logs exceptions and then rethrows them for FastAPI
     # to capture. Preserve the local log while reporting the exception once.
     ignore_logger("auditgava.http_completion")
+    ignore_logger(ECONOMIC_INDICATOR_FAILURE_LOGGER)
     sentry_sdk.init(
         dsn=dsn,
         integrations=[
@@ -305,6 +323,18 @@ def before_send_filter(event, hint, *, environment=None, release=None):
     try:
         # The SDK adds attachments from the hint after running this hook.
         _mapping(hint).pop('attachments', None)
+        exc_info = hint.get('exc_info')
+        economic_status = economic_failure_code = None
+        if (type(exc_info) is tuple and len(exc_info) == 3
+                and type(exc_info[1]) is EconomicIndicatorReadError):
+            economic_status = exc_info[1].status_code
+            if type(economic_status) is not int or economic_status not in _ECONOMIC_INDICATOR_FAILURES:
+                raise _UnsafeTelemetry()
+            if is_database_admission_failure(exc_info[1]):
+                economic_status = 503
+                economic_failure_code = 'economic_indicators_request_capacity_unavailable'
+            else:
+                economic_failure_code = _ECONOMIC_INDICATOR_FAILURES[economic_status]
         _bounded_payload(event)
         event = _mapping(event)
         result = {'event_id': _identity(event.get('event_id'), 32), 'platform': 'python',
@@ -357,6 +387,13 @@ def before_send_filter(event, hint, *, environment=None, release=None):
                 if 'stacktrace' in value:
                     safe['stacktrace'] = _stacktrace(value['stacktrace'])
                 result['exception']['values'].append(safe)
+            if economic_failure_code is not None and result['exception']['values']:
+                result.setdefault('tags', {}).update({
+                    'failure_code': economic_failure_code, 'http.status_code': str(economic_status),
+                })
+                result['fingerprint'] = ['{{ default }}', economic_failure_code]
+                result['transaction'] = '/api/v1/economic/indicators'
+                result['exception']['values'][-1]['type'] = 'HTTPException'
         if 'stacktrace' in event:
             result['stacktrace'] = _stacktrace(event['stacktrace'])
         if 'threads' in event:

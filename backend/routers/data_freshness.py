@@ -572,6 +572,21 @@ def get_data_freshness(db: Session = Depends(get_db)):
             # Derived coverage (stays truthful as the DB grows).
             covers_through = _covers_through(db, cfg)
             edition = _latest_accepted_edition(db, cfg, covers_through)
+            # The Treasury headline is registered separately from the yearly timeline.
+            # Its closing date establishes coverage. Publication requires its own date.
+            if cfg["source"] == "Treasury" and covers_through is None:
+                from services.treasury_national_debt import latest_treasury_stock_edition
+
+                treasury = latest_treasury_stock_edition(db)
+                if treasury is not None:
+                    stock, document_id = treasury
+                    covers_through = stock["as_of"]
+                    edition = AcceptedEdition(
+                        source_document_id=document_id,
+                        title=stock["source"]["title"],
+                        url=stock["source"]["url"],
+                        coverage_period=covers_through,
+                    )
 
         results.append(
             SourceFreshness(
