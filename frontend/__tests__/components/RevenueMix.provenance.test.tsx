@@ -102,12 +102,61 @@ it('retains the accepted year and links both issuer figures for a disputed new e
   expect(pending.getByRole('link', { name: /598\.803 billion/ })).toHaveAttribute('href', `${pdf}#page=13`);
 });
 
+it('distinguishes recorded PAYE precision from the two actual FY 2025/26 source amounts', () => {
+  const official = 'https://www.kra.go.ke/annual-revenue-performance-fy-2025-2026';
+  const dashboard = 'https://krarevenue2526testingdashboard.bolt.host/assets/index-n9eGcpF_.js';
+  const pdf = 'https://www.kra.go.ke/images/publications/FY25-26_Annual-Revenue-Performance_.pdf';
+  render(<RevenueMix revenueBySource={[{ ...latest, sources: [
+    {
+      ...heads[0], amount: 598.81,
+      source: { url: official, period: latest.fiscal_year, stated_amount_billion_kes: '598.807' },
+      annual_publication: {
+        status: 'disputed',
+        dashboard: { url: dashboard, sha256: 'a'.repeat(64), locator: { cell: 'PAYE' }, amount_billion_kes: '598.807' },
+        report: { url: pdf, sha256: 'b'.repeat(64), locator: { cell: 'PAYE', page: 13 }, amount_billion_kes: '598.803' },
+      },
+    },
+    ...heads.slice(1),
+    {
+      revenue_type: 'Total Agency Revenue', amount: 276.14, category: 'total', basis: 'published',
+      source: { url: official, period: latest.fiscal_year, stated_amount_billion_kes: '276.139' },
+      annual_publication: {
+        status: 'disputed',
+        dashboard: { url: dashboard, sha256: 'a'.repeat(64), locator: { cell: 'agency.collected' }, amount_billion_kes: '276.139' },
+        report: { url: pdf, sha256: 'b'.repeat(64), locator: { cell: 'Agency Revenue, current year collected', page: 11 }, amount_billion_kes: '276.135' },
+      },
+    },
+    {
+      revenue_type: 'Total Exchequer Revenue', amount: 2568, category: 'total', basis: 'published',
+      source: { url: official, period: latest.fiscal_year, stated_amount_billion_kes: '2568' },
+    },
+  ] }]} />);
+  expect(rows()[1]).toHaveTextContent('PAYE');
+  expect(screen.getByRole('button', { name: /^PAYE.*KES 599B/ })).toHaveAccessibleDescription(/KES 598\.81B.*Recorded amount/);
+  const paye = publishedObservation('PAYE');
+  expect(paye.getByText('PAYE · KES 598.81B · Recorded amount')).toBeVisible();
+  expect(paye.getByText('Stated KES 598.807B')).toBeVisible();
+  expect(paye.getByRole('link', { name: 'KRA dashboard · KES 598.807 billion' })).toHaveAttribute('href', dashboard);
+  expect(paye.getByRole('link', { name: 'KRA annual report · KES 598.803 billion' })).toHaveAttribute('href', `${pdf}#page=13`);
+  expect(paye.queryByText(/598,810,000,000|Publisher-stated/)).not.toBeInTheDocument();
+  const summary = within(revenueDetails());
+  expect(summary.getByRole('heading', { name: 'Collection totals' })).toBeVisible();
+  expect(summary.getByText('KES 276.14B · Recorded amount')).toBeVisible();
+  expect(summary.getByText('KES 2,568,000,000,000 · Publisher-stated')).toBeVisible();
+  const agency = publishedObservation('Total Agency Revenue');
+  expect(agency.getByText('Stated KES 276.139B')).toBeVisible();
+  expect(agency.getByRole('link', { name: 'KRA dashboard · KES 276.139 billion' })).toHaveAttribute('href', dashboard);
+  expect(agency.getByRole('link', { name: 'KRA annual report · KES 276.135 billion' })).toHaveAttribute('href', `${pdf}#page=11`);
+});
+
 it('shows both matched historical receipts with the issuer’s original precision', () => {
   const pressUrl = 'https://www.kra.go.ke/news-center/press-release/2122-kra-records-11-1-growth-in-revenue-collection';
   const printUrl = 'https://www.kra.go.ke/images/publications/ANNUAL-REVENUE-PERFORMANCE-FY-2023-2024.-080724.pdf';
   render(<RevenueMix revenueBySource={[{
     fiscal_year: 'FY 2023/24', sources: [{
-      ...heads[0], amount: 543.19, source: { url: printUrl, version: 'annual_pdf' },
+      ...heads[0], amount: 543.19, source: {
+        url: printUrl, version: 'annual_pdf', period: 'FY 2023/24', stated_amount_billion_kes: '543.186',
+      },
       annual_publication: {
         status: 'matched',
         press: { url: pressUrl, sha256: 'a'.repeat(64), locator: { cell: 'PAYE', publication_date: '2024-07-08' }, amount_billion_kes: '543.186' },
@@ -117,7 +166,20 @@ it('shows both matched historical receipts with the issuer’s original precisio
   }]} />);
   revenueDetails();
   const paye = publishedObservation('PAYE', 'FY 2023/24');
+  expect(paye.getByText('PAYE · KES 543.19B · Recorded amount')).toBeVisible();
+  expect(paye.getByText('Stated KES 543.186B')).toBeVisible();
   expect(paye.getByRole('link', { name: 'KRA press release (2024-07-08) · KES 543.186 billion' })).toHaveAttribute('href', pressUrl);
   expect(paye.getByRole('link', { name: 'KRA annual infographic · KES 543.186 billion' })).toHaveAttribute('href', `${printUrl}#page=1`);
   expect(paye.queryByText(/KRA dashboard/)).not.toBeInTheDocument();
+});
+
+it.each([
+  ['an exact matching KRA token', 'https://www.kra.go.ke/performance', '598.810'],
+  ['a non-KRA source', 'https://www.treasury.go.ke/report.pdf', '598.807'],
+])('preserves the previous presentation for %s', (_case, url, stated) => {
+  render(<RevenueMix revenueBySource={[{ ...latest, sources: [{
+    ...heads[0], amount: 598.81,
+    source: { url, period: latest.fiscal_year, stated_amount_billion_kes: stated },
+  }] }]} />);
+  expect(publishedObservation('PAYE').getByText('PAYE · KES 598,810,000,000 · Publisher-stated')).toBeVisible();
 });

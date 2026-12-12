@@ -1,6 +1,32 @@
 'use strict';
 
+const { setTimeout: pause } = require('node:timers/promises');
+
 const schedules = new Set(['0 2 * * 1-6', '0 3 * * 0']);
+const readbackDelaysMs = [1000, 2000, 4000];
+
+async function readDispatchedWriter(github, owner, repo, runId) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const { data } = await github.rest.actions.getWorkflowRun({
+        owner, repo, run_id: runId, request: { signal: AbortSignal.timeout(5000) },
+      });
+      return data;
+    } catch (error) {
+      // The dispatch API can identify the created run before the run is readable.
+      if (error?.status !== 404 || error.response?.status !== 404 ||
+          error.response.data?.message !== 'Not Found') throw error;
+      const delay = readbackDelaysMs[attempt];
+      if (delay === undefined) {
+        throw new Error(
+          'GitHub did not expose writer run ' + runId + ' for verification. Check Actions before dispatching again.',
+          { cause: error }
+        );
+      }
+      await pause(delay);
+    }
+  }
+}
 
 // Read the immutable writer revision before sending an input older releases
 // would reject. The compact declaration is the versioned dispatch contract.
@@ -60,8 +86,8 @@ module.exports = async function dispatchApprovedNightly(github, context, approve
     throw new Error('GitHub did not return a writer run ID. Check Actions before dispatching again.');
   }
 
-  const { data: run } = await github.rest.actions.getWorkflowRun({ owner, repo, run_id: runId });
-  if (run.id !== runId || run.head_sha !== approved || run.event !== 'workflow_dispatch') {
+  const run = await readDispatchedWriter(github, owner, repo, runId);
+  if (run?.id !== runId || run.head_sha !== approved || run.event !== 'workflow_dispatch') {
     throw new Error('GitHub did not confirm the exact approved writer revision for run ' + runId);
   }
   return runId;
