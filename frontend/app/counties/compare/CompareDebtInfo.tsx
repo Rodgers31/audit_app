@@ -1,6 +1,7 @@
 'use client';
 
 import InfoSheet from '@/components/ui/InfoSheet';
+import { CountyBorrowingScope } from '@/components/county/CountyBorrowingNote';
 import { borrowingCoverageKey, borrowingSources } from '@/lib/countyBorrowingCoverage';
 import { formatAsAt, pendingBillsAbsenceLine, pendingBillsAsAtLine, pendingBillsNoteLines } from '@/lib/counties/pendingBillsNotes';
 import { evidenceUrl } from '@/lib/evidence/qualification';
@@ -45,6 +46,7 @@ export default function CompareDebtInfo({ counties }: { counties: CountySummary[
                 {t('county.borrowing.checked_source')} {index + 1} (PDF {item.pdf_pages.join(', ')})
               </a>
             ))}
+            <CountyBorrowingScope coverage={county.debt_source_coverage} />
             <p>
               <strong>{t('compare.row.pending_bills')}</strong>{' '}
               {pending === null ? messages.missing[lang] : fmtKES(pending)}
