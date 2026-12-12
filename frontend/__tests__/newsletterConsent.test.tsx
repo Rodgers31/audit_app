@@ -99,6 +99,19 @@ it('does not use the legacy endpoint when the active notice is unavailable', asy
   expect(apiClient.post).not.toHaveBeenCalled();
 });
 
+it('reloads a stale notice and keeps the address for a fresh, explicit submission', async () => {
+  const replacement = { ...notice, version: 'test-v2', wording: 'New notice for review.', sha256: 'b'.repeat(64) };
+  consentFetch
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ active: true, notice }) })
+    .mockResolvedValueOnce({ ok: false, status: 409 })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ active: true, notice: replacement }) });
+  await subscribe();
+  expect(await screen.findByText(replacement.wording)).toBeVisible();
+  expect(screen.getByRole('textbox')).toHaveValue('reader@example.test');
+  expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  expect(consentFetch.mock.calls.filter(([, options]) => options.method === 'POST')).toHaveLength(1);
+});
+
 it('preserves the existing signup call shape and links both policies', async () => {
   const register = jest.fn().mockResolvedValue({ status: 'signed_in' });
   jest.mocked(useAuth).mockReturnValue({ register } as unknown as ReturnType<typeof useAuth>);
