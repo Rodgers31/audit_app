@@ -21,10 +21,12 @@ function sessionFor(id: string) {
 }
 
 function responseFor(id: string) {
+  const body = JSON.stringify({ profile: { id }, watchlist: [], alerts: [] });
   return {
     ok: true,
     headers: new Headers({ 'content-type': 'application/json' }),
-    json: async () => ({ profile: { id }, watchlist: [], alerts: [] }),
+    json: async () => JSON.parse(body),
+    text: async () => body,
   };
 }
 
@@ -61,6 +63,22 @@ test('downloads JSON only for the current account and releases its temporary URL
   expect(document.querySelector('a[download]')).toBeNull();
   jest.runOnlyPendingTimers();
   expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:local-account-fixture');
+});
+
+test('keeps the server’s exact 64-bit watchlist and alert identifiers in the download', async () => {
+  const body = `{"profile":{"id":"${accountId}"},"watchlist":[{"id":9007199254740993}],"alerts":[{"id":9223372036854775807}]}`;
+  request.mockResolvedValue({
+    ...responseFor(accountId),
+    json: async () => JSON.parse(body),
+    text: async () => body,
+  });
+  jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+  const BrowserBlob = globalThis.Blob;
+  const blob = jest.spyOn(globalThis, 'Blob').mockImplementation((parts, options) => new BrowserBlob(parts, options));
+
+  await downloadAccountData(accountId, new AbortController().signal);
+
+  expect(blob).toHaveBeenCalledWith([body], { type: 'application/json' });
 });
 
 test('refuses a changed local session before sending a request', async () => {
