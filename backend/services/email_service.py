@@ -11,7 +11,7 @@ import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.utils import formatdate
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from config.settings import SigningKeyUnavailable, settings
 
@@ -43,7 +43,9 @@ def verify_unsubscribe_token(email: str, token: str) -> bool:
 def build_unsubscribe_url(email: str) -> str:
     """Full URL to the frontend unsubscribe page with signed token."""
     token = generate_unsubscribe_token(email)
-    base = settings.FRONTEND_URL.rstrip("/")
+    base = newsletter_link_origin() if settings.NEWSLETTER_CONFIRMATION_ENABLED else settings.FRONTEND_URL.rstrip("/")
+    if base is None:
+        raise ValueError("Newsletter link origin is unavailable")
     return f"{base}/newsletter/unsubscribe?email={quote(email)}&token={token}"
 
 
@@ -170,6 +172,8 @@ def _smtp_configured() -> bool:
 def unsubscribe_email_ready() -> bool:
     if not _smtp_configured():
         return False
+    if settings.NEWSLETTER_CONFIRMATION_ENABLED and newsletter_link_origin() is None:
+        return False
     try:
         _hmac_key()
     except SigningKeyUnavailable:
@@ -202,16 +206,49 @@ def send_transactional_email(email: str, subject: str, body: str) -> bool:
     return True
 
 
-def send_newsletter_confirmation(email: str, token: str) -> bool:
+def newsletter_link_origin() -> str | None:
+    configured = settings.FRONTEND_URL.removesuffix("/")
+    if configured in {"https://www.auditgava.com", "https://auditgava.com"}:
+        return "https://www.auditgava.com"
+    if settings.ENVIRONMENT in {"development", "test"}:
+        try:
+            local = urlsplit(configured)
+            if (local.scheme == "http" and local.hostname in {"localhost", "127.0.0.1"}
+                    and configured == f"http://{local.hostname}:{local.port}" and local.port):
+                return configured
+        except ValueError:
+            pass
+    return None
+
+
+_NEWSLETTER_CONFIRMATION_EMAILS = {
+    "en": (
+        "Confirm your AuditGava newsletter subscription",
+        "Open the link below to confirm your email for the AuditGava digest.",
+        "The link expires after 24 hours. If you did not request it, you can ignore this email.",
+    ),
+    "sw": (
+        "Thibitisha usajili wako wa jarida la AuditGava",
+        "Fungua kiungo hapa chini kuthibitisha anwani yako ya barua pepe kwa jarida la AuditGava.",
+        "Kiungo hiki kitaisha baada ya saa 24. Ikiwa hukuomba kiungo hiki, unaweza kupuuza barua pepe hii.",
+    ),
+    "plain": (
+        "Confirm your email for AuditGava updates",
+        "Open this link to join the AuditGava email list.",
+        "Use the link within 24 hours. If you didn’t ask to join, you can ignore this email.",
+    ),
+}
+
+
+def send_newsletter_confirmation(email: str, token: str, language: str = "en") -> bool:
     # The fragment stays out of HTTP access logs and GETs by email scanners
     # cannot confirm the subscription.
-    base = settings.FRONTEND_URL.rstrip("/")
+    base = newsletter_link_origin()
+    if base is None or language not in _NEWSLETTER_CONFIRMATION_EMAILS:
+        return False
     link = f"{base}/newsletter/confirm#confirm={quote(token, safe='')}"
-    return send_transactional_email(
-        email, "Confirm your AuditGava newsletter subscription",
-        f"Open the link below to confirm your email for the AuditGava digest.\n\n{link}\n\n"
-        "The link expires after 24 hours. If you did not request it, you can ignore this email.",
-    )
+    subject, intro, expiry = _NEWSLETTER_CONFIRMATION_EMAILS[language]
+    return send_transactional_email(email, subject, f"{intro}\n\n{link}\n\n{expiry}")
 
 
 def send_unsubscribe_link_email(email: str) -> bool:
@@ -245,7 +282,7 @@ def send_welcome_email(email: str) -> bool:
     The caller should NOT block the user flow on failure — this is best-effort.
     """
     if not _smtp_configured():
-        logger.info("SMTP not configured — skipping welcome email for %s", email)
+        logger.info("SMTP not configured for newsletter welcomes")
         return False
 
     unsubscribe_url = build_unsubscribe_url(email)
@@ -267,8 +304,8 @@ def send_welcome_email(email: str) -> bool:
 
     try:
         _send_message(msg)
-        logger.info("Welcome email sent to %s", email)
+        logger.info("Newsletter welcome accepted by SMTP")
         return True
-    except Exception as exc:
-        logger.error("Failed to send welcome email to %s: %s", email, exc)
+    except Exception:
+        logger.warning("Newsletter welcome acceptance was not confirmed")
         return False
