@@ -8,7 +8,7 @@ import pytest
 from test_cache_generation_status import isolated, SECRET
 
 CONTEXT = {'source_sha': 'a' * 40, 'plan_sha256': 'b' * 64,
-           'run_id': '1234', 'run_attempt': '1', 'schema_head': 'a939e1206001'}
+           'run_id': '1234', 'run_attempt': '1', 'schema_head': 'f1077e000002'}
 
 
 def request(client, path, **changes):
@@ -45,7 +45,7 @@ def test_wrong_serving_source_refuses_before_invalidation(isolated, monkeypatch)
     assert response.status_code == 409 and calls == []
 
 
-@pytest.mark.parametrize("head", ["b953a11e0001", "bad0bad0bad0"])
+@pytest.mark.parametrize("head", ["b953a11e0001", "a939e1206001", "f1077e000001", "bad0bad0bad0"])
 def test_wrong_schema_head_refuses_before_invalidation(isolated, monkeypatch, head):
     from routers import cache_invalidation as router
     calls = []
