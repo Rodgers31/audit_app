@@ -2,6 +2,7 @@
 
 from calendar import monthrange
 from datetime import datetime, timezone
+from decimal import Decimal, ROUND_HALF_UP
 import re
 from types import SimpleNamespace
 
@@ -145,6 +146,17 @@ def monthly_evidence_on_wrong_series(record):
             return True
     return False
 
+
+def cbk_repeats_reviewed_knbs_rate(record, prior_value, proof, identity):
+    """The enrolled KNBS November cell reports one decimal, while CBK reports two."""
+    return (
+        record.metadata.get("publisher") == PUBLISHER and identity.measure == YOY_TYPE
+        and proof.get("status") == "verified" and proof.get("source_kind") == "pdf"
+        and proof.get("identity") == identity.model_dump(mode="json")
+        and proof.get("publisher") == KNBS_PUBLISHER and proof.get("source_url") == NOVEMBER_URL
+        and proof.get("digest") == NOVEMBER_SHA256 and proof.get("locator") == YOY_LOCATOR
+        and record.value.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP) == prior_value
+    )
 
 def accepted_monthly_authority(proof, identity):
     """Recognize comparable existing observations from the enrolled issuers."""

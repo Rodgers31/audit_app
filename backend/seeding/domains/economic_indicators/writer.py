@@ -21,7 +21,8 @@ from services.response_receipts import persist_evidence
 from ...config import SeedingSettings
 from ...types import DomainRunContext
 from .inflation_admission import (
-    MONTHLY_RATE_TYPES, MonthlyRateRefused, accepted_monthly_authority, lock_monthly_rates, monthly_evidence_on_wrong_series,
+    MONTHLY_RATE_TYPES, MonthlyRateRefused, accepted_monthly_authority, cbk_repeats_reviewed_knbs_rate, lock_monthly_rates,
+    monthly_evidence_on_wrong_series,
     monthly_rate_candidate,
 )
 from .parser import EconomicIndicatorRecord
@@ -238,7 +239,11 @@ def _persist_guarded_wdi(session, settings, record, inventory):
 def _persist_guarded_month(session, settings, record, candidate, existing, proof):
     identity, period_end = candidate
     if existing is not None:
-        if existing.value != record.value or existing.unit != "percent":
+        if existing.unit != "percent":
+            raise MonthlyRateRefused("observed rate conflicts with the stored month")
+        if existing.value != record.value:
+            if cbk_repeats_reviewed_knbs_rate(record, existing.value, proof, identity):
+                return existing, "unchanged", proof
             raise MonthlyRateRefused("observed rate conflicts with the stored month")
         if proof.get("status") == "verified":
             if not accepted_monthly_authority(proof, identity):
