@@ -1,6 +1,7 @@
 """Read the exact reviewed CoB original estimates and Treasury paid debt-service table."""
 
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 from hashlib import file_digest, sha256
 import json
@@ -80,6 +81,10 @@ TREASURY_EDITION = Edition(
     manifest_sha256="4b9920a94f1d0f7878a1fcf727e404c39987dd5609d480e08fac9dc8523e06a3",
 )
 EDITIONS = (*BUDGETS.values(), TREASURY_EDITION)
+CABRI_REVIEWED_COPY = (
+    "https://www.cabri-sbo.org/uploads/bia/"
+    "Kenya_2022_Execution_External_InYearReport_OfficeOfTheControllerOfBudget_EACCOMESAIGAD_English_ac4ddb.pdf"
+)
 _AMOUNT = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
 
 
@@ -237,21 +242,46 @@ def manifest_digest(observations):
     return sha256(json.dumps(observations, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def acquire_history(client, directory: Path):
+def acquisition_matches(edition, receipt):
+    """Verify a factual custody origin independently of the canonical citation."""
+    if not isinstance(receipt, dict) or not isinstance(check := receipt.get("byte_check"), dict):
+        return False
+    origin = receipt.get("request_url")
+    allowed_copy = edition == BUDGETS["FY 2022/23"] and origin == CABRI_REVIEWED_COPY
+    if (
+        (origin != edition.url and not allowed_copy)
+        or receipt.get("request") != {"method": "GET", "url": origin}
+        or receipt.get("response_url") != origin or receipt.get("status") != 200
+        or receipt.get("acquisition_kind") is not None or receipt.get("source_kind") != "pdf"
+        or receipt.get("digest") != edition.sha256 or receipt.get("byte_size") != edition.size
+        or receipt.get("storage_key") != edition.sha256
+        or check.get("status") != "matched" or check.get("sha256") != edition.sha256
+    ):
+        return False
+    if not allowed_copy:
+        return True
+    try:
+        acquired = datetime.fromisoformat(receipt["acquired_at"])
+    except (KeyError, TypeError, ValueError):
+        return False
+    return (
+        acquired.utcoffset() is not None and receipt.get("digest_scope") == "decoded_stream_body"
+        and str(receipt.get("content_type") or "").partition(";")[0].strip().lower() == "application/pdf"
+    )
+
+
+def acquire_history(client, directory: Path, *, reviewed_cabri_copy=False):
     """Retain the full editions and seal the approved observations."""
 
     for index, edition in enumerate(EDITIONS):
         path = directory / f"{index}.pdf"
-        client.download_to_file(edition.url, path, max_seconds=100, max_bytes=edition.size)
-        receipt = client.download_receipt(edition.url)
+        origin = CABRI_REVIEWED_COPY if reviewed_cabri_copy and edition == BUDGETS["FY 2022/23"] else edition.url
+        client.download_to_file(origin, path, max_seconds=100, max_bytes=edition.size)
+        receipt = client.download_receipt(origin)
         with path.open("rb") as pdf:
             measured = file_digest(pdf, "sha256").hexdigest()
-        if (
-            measured != edition.sha256 or not acquisition_is_intact(receipt)
-            or receipt.get("digest") != edition.sha256 or receipt.get("byte_size") != edition.size
-            or receipt.get("request_url") != edition.url or receipt.get("response_url") != edition.url
-            or receipt.get("status") != 200 or receipt.get("byte_check", {}).get("status") != "matched"
-        ):
+        if (measured != edition.sha256 or not acquisition_is_intact(receipt)
+                or not acquisition_matches(edition, receipt) or receipt.get("request_url") != origin):
             raise ValueError(f"Reviewed source acquisition refused: {edition.title}")
         values = _read_pdf(path, edition)
         if edition == TREASURY_EDITION:

@@ -7,7 +7,9 @@ from services.fiscal_qualification import VERSION, fiscal_year_key, measure_evid
 from services.response_receipts import persist_evidence, receipt_is_sealed
 
 from . import treasury_plan_editions as plans
-from .history_measures import BUDGETS, EDITIONS, GROSS_BASIS, PARSER, TREASURY_EDITION, manifest_digest
+from .history_measures import (
+    BUDGETS, CABRI_REVIEWED_COPY, EDITIONS, GROSS_BASIS, PARSER, TREASURY_EDITION, acquisition_matches, manifest_digest,
+)
 
 # Previously persisted Table 4 receipts included the FY 2022/23 restatement.
 # Accept that exact manifest only when reusing an existing extraction.
@@ -19,11 +21,8 @@ def _reviewed_inventory(entries):
     if len(entries) != len(EDITIONS) or set(inventory) != set(EDITIONS):
         raise ValueError("Expected one receipt for each reviewed fiscal history edition")
     for edition, receipt in inventory.items():
-        if (not receipt_is_sealed(receipt) or receipt["source_kind"] != "pdf"
-                or receipt["digest"] != edition.sha256 or receipt["byte_size"] != edition.size
-                or receipt["request_url"] != edition.url or receipt["response_url"] != edition.url
-                or receipt["status"] != 200 or receipt["parser_version"] != PARSER
-                or receipt["byte_check"]["status"] != "matched"):
+        if (not receipt_is_sealed(receipt) or not acquisition_matches(edition, receipt)
+                or receipt.get("parser_version") != PARSER):
             raise ValueError(f"Unqualified fiscal history receipt: {edition.title}")
         if manifest_digest(receipt["observations"]) != edition.manifest_sha256:
             raise ValueError(f"Unexpected fiscal history observations: {edition.title}")
@@ -41,15 +40,20 @@ def _source_document(session, kenya, edition, receipt):
         raise ValueError(f"Ambiguous fiscal history source edition: {edition.title}")
     if documents:
         doc = documents[0]
-        if doc.status != DocumentStatus.AVAILABLE or doc.http_status != 200:
+        if doc.status != DocumentStatus.AVAILABLE:
             raise ValueError(f"Stored fiscal history source unavailable: {edition.title}")
         return doc
     acquired = datetime.fromisoformat(receipt["acquired_at"])
+    source_meta = {"source_sha256": edition.sha256}
+    reviewed_copy = receipt["request_url"] == CABRI_REVIEWED_COPY
+    if reviewed_copy:
+        source_meta["custody_acquisition_url"] = CABRI_REVIEWED_COPY
     doc = SourceDocument(
         country_id=kenya.id, publisher=edition.publisher, title=edition.title, url=edition.url,
         fetch_date=acquired, last_verified_at=acquired, last_seen_at=acquired,
-        doc_type=DocumentType.REPORT, status=DocumentStatus.AVAILABLE, http_status=200,
-        content_type=receipt["content_type"], meta={"source_sha256": edition.sha256},
+        doc_type=DocumentType.REPORT, status=DocumentStatus.AVAILABLE,
+        http_status=None if reviewed_copy else receipt["status"],
+        content_type=receipt["content_type"], meta=source_meta,
     )
     session.add(doc)
     session.flush()
@@ -78,15 +82,14 @@ def _register_receipt(session, doc, edition, receipt):
         accepted_manifests.add(_LEGACY_TREASURY_MANIFEST)
     if (
         not extraction or extraction.page_number != edition.page
-        or saved.get("byte_check", {}).get("status") != "matched"
-        or any(saved.get(key) != receipt[key] for key in (
-            "digest", "byte_size", "request_url", "response_url", "status",
-            "parser_version", "source_kind", "storage_key",
-        ))
-        or saved.get("byte_check", {}).get("sha256") != edition.sha256
+        or not acquisition_matches(edition, saved) or saved.get("parser_version") != PARSER
         or manifest_digest(saved.get("observations")) not in accepted_manifests
     ):
         raise ValueError(f"Stored fiscal history receipt disagrees with reviewed edition: {edition.title}")
+    retained_copy = saved["request_url"] == CABRI_REVIEWED_COPY
+    if (doc.http_status != (None if retained_copy else 200)
+            or doc.meta.get("custody_acquisition_url") != (CABRI_REVIEWED_COPY if retained_copy else None)):
+        raise ValueError(f"Stored fiscal history custody origin disagrees with its document: {edition.title}")
     return extraction
 
 
