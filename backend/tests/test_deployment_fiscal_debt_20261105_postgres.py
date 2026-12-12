@@ -47,7 +47,7 @@ def public_client_setup(monkeypatch):
     import main
     main.clear_all_caches()
     monkeypatch.setattr(main, '_latest_imf_debt_to_gdp', lambda _: None)
-    monkeypatch.setattr(main, '_published_debt_projections', lambda _: ([], None, 'not_published'))
+    monkeypatch.setattr(main, '_published_debt_projections', lambda _, **_options: ([], None, 'not_published'))
     monkeypatch.setattr(main, '_get_regional_peers', lambda **_: [])
 
 
