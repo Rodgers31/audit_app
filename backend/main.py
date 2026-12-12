@@ -18,7 +18,7 @@ from collections import defaultdict
 from decimal import Decimal
 from email.mime.text import MIMEText
 from email.utils import formatdate
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Literal, Optional, Tuple
 
 import httpx
 import uvicorn
@@ -1588,6 +1588,18 @@ class EntityDetailResponse(BaseModel):
     recent_budget_lines: List[Dict[str, Any]]
     audit_findings: List[Dict[str, Any]]
     source_documents: List[Dict[str, Any]]
+
+
+class EntityIdentity(BaseModel):
+    id: int
+    canonical_name: str
+    type: str
+    country: str | None
+
+
+class EntityIdentityResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    entity: EntityIdentity
 
 
 class DocumentResponse(BaseModel):
@@ -12694,13 +12706,31 @@ async def get_entities(
                             headers={"Cache-Control": "no-store", "Retry-After": "1"}) from e
 
 
-@app.get("/api/v1/entities/{entity_id}", response_model=EntityDetailResponse)
-async def get_entity(entity_id: int, db: Session = Depends(get_db)):
+@app.get("/api/v1/entities/{entity_id}", response_model=EntityDetailResponse | EntityIdentityResponse)
+async def get_entity(
+    entity_id: int,
+    db: Session = Depends(get_db),
+    view: Literal["identity"] | None = Query(None, description="Select the canonical public identity only"),
+):
     """Get detailed entity profile with time series and documents."""
     if not DATABASE_AVAILABLE or not db:
         raise HTTPException(status_code=503, detail="Database not available")
     try:
         from sqlalchemy import func
+
+        if view == "identity":
+            identity = (
+                db.query(DBEntity.id, DBEntity.canonical_name, DBEntity.type, DBCountry.name.label("country"))
+                .outerjoin(DBCountry, DBCountry.id == DBEntity.country_id)
+                .filter(DBEntity.id == entity_id)
+                .one_or_none()
+            )
+            if identity is None:
+                raise HTTPException(status_code=404, detail="Entity not found")
+            return EntityIdentityResponse(entity=EntityIdentity(
+                id=identity.id, canonical_name=identity.canonical_name,
+                type=identity.type.value, country=identity.country,
+            ))
 
         entity = db.query(DBEntity).filter(DBEntity.id == entity_id).first()
         if not entity:
