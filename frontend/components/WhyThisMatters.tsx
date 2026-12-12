@@ -7,6 +7,7 @@ import { useLang } from '@/lib/i18n/LangProvider';
 import { fmtKES } from '@/lib/utils';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { whyMoneyMatters as copy } from './why-this-matters/messages';
 
 const services = ['health', 'education', 'roads'] as const;
@@ -38,8 +39,9 @@ function sourceLink(observation?: CountyServiceObservation) {
   return evidenceUrl(observation.source.url);
 }
 
-export default function WhyThisMatters({ observations = {} }: {
+export default function WhyThisMatters({ observations = {}, countyExamples }: {
   observations?: Partial<Record<Service, CountyServiceObservation>>;
+  countyExamples?: ReactNode;
 }) {
   const { lang } = useLang();
   const correctionsAvailable = useCorrectionsAvailable();
@@ -79,6 +81,7 @@ export default function WhyThisMatters({ observations = {} }: {
           );
         })}
       </div>
+      {countyExamples}
       <Link href='/transparency#county-spending-heading' className='audit-control inline-flex'>{copy.spending[lang]}</Link>
       <section aria-labelledby='why-action-title' className='min-w-0'>
         <h2 id='why-action-title' className='font-display text-audit-heading font-semibold'>{copy.actions[lang]}</h2>
