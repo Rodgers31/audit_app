@@ -1,11 +1,15 @@
 """Controls for publisher scope, coverage and immutable Treasury receipts."""
 
 from copy import deepcopy
+from datetime import datetime, timezone
 
 import pytest
 
+from models import DebtTimeline, DocumentType, Extraction, SourceDocument
 from seeding.treasury_national_debt import TreasuryEditionRefused, parse_monthly, parse_quarterly
-from services.treasury_national_debt import AS_OF, MONTHLY, PARSER, SCOPE, exact_acquisition, read_receipt
+from services.treasury_national_debt import (
+    AS_OF, EXTRACTOR, MONTHLY, PARSER, PUBLISHER, QEBR, SCOPE, exact_acquisition, read_receipt,
+)
 
 
 @pytest.fixture
@@ -110,3 +114,60 @@ def test_exact_acquisition_withholds_changed_origin_older_or_incomplete_receipt(
     wrong_request = deepcopy(receipt)
     wrong_request["request"]["method"] = "HEAD"
     assert not exact_acquisition(wrong_request, MONTHLY)
+
+
+@pytest.mark.parametrize("condition", ["reviewed-pair", "missing-quarterly", "changed-corroboration", "existing-timeline"])
+def test_freshness_reports_accepted_treasury_stock_without_a_publication_day(
+    client, db_session, seed_country, monthly_text, quarterly_text, condition,
+):
+    monthly = parse_monthly(*monthly_text)
+    quarterly = parse_quarterly(*quarterly_text, monthly)
+    monthly = {**monthly, "review_status": quarterly["review_status"],
+               "corroboration": {**quarterly, "source": QEBR.source()}}
+    documents = {}
+    checked = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    for edition, observation in ((MONTHLY, monthly), (QEBR, quarterly)):
+        doc = SourceDocument(country_id=seed_country.id, publisher=PUBLISHER, title=edition.title,
+            url=edition.url, doc_type=DocumentType.REPORT, http_status=200, md5="a" * 32,
+            fetch_date=checked, last_verified_at=checked, meta=edition.metadata)
+        db_session.add(doc)
+        db_session.flush()
+        documents[edition] = doc
+        if edition == QEBR and condition == "missing-quarterly":
+            continue
+        receipt = {
+            "source_kind": "pdf", "status": 200, "byte_size": edition.size, "digest": edition.digest,
+            "request_url": edition.url, "response_url": edition.url, "parser_version": PARSER,
+            "request": {"method": "GET", "url": edition.url}, "storage_key": edition.digest,
+            "byte_check": {"status": "matched", "sha256": edition.digest}, "observations": [observation],
+        }
+        assert read_receipt(receipt, edition) == observation
+        if edition == QEBR and condition == "changed-corroboration":
+            receipt["observations"] = [{**observation, "as_of": "2026-09-29"}]
+        db_session.add(Extraction(source_document_id=doc.id, page_number=edition.page,
+            extractor=EXTRACTOR, extracted_json={"response_receipt": receipt}))
+    if condition == "existing-timeline":
+        db_session.add(DebtTimeline(year=2026, external=100, domestic=100, total=200,
+            source_document_id=documents[QEBR].id, publishable=True))
+    db_session.commit()
+
+    response = client.get("/api/v1/data/freshness")
+    assert response.status_code == 200
+    data = next(row for row in response.json()["sources"] if row["source"] == "Treasury")
+    assert data["last_checked"] == "2026-12-01"
+    assert data["last_updated"] is None and data["status"] == "unknown"
+    headline = client.get("/api/v1/debt/headline")
+    assert headline.status_code == 200
+    if condition in {"missing-quarterly", "changed-corroboration"}:
+        assert data["covers_through"] is None and data["latest_accepted_edition"] is None
+        assert headline.json() == {"status": "no_data", "observation": None}
+    else:
+        covered, selected = ("2026", QEBR) if condition == "existing-timeline" else (AS_OF, MONTHLY)
+        assert data["covers_through"] == covered
+        assert data["latest_accepted_edition"] == {
+            "source_document_id": documents[selected].id,
+            "title": selected.title,
+            "url": selected.url,
+            "coverage_period": covered,
+        }
+        assert headline.json() == {"status": "success", "observation": {**monthly, "source": MONTHLY.source()}}

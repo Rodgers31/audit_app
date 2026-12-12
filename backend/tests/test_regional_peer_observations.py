@@ -156,7 +156,7 @@ def test_invalid_provider_numbers_are_absent_and_do_not_poison_http(
         main, "_latest_imf_debt_to_gdp", lambda db: (0, 2025, "synthetic")
     )
     monkeypatch.setattr(
-        main, "_published_debt_projections", lambda db: ([], None, "synthetic")
+        main, "_published_debt_projections", lambda db, **_options: ([], None, "synthetic")
     )
     response = client.get("/api/v1/debt/sustainability")
     assert response.status_code == 200, response.text
@@ -267,7 +267,7 @@ def test_unrepresentable_provider_integer_withholds_only_that_cell(monkeypatch, 
         main, "_latest_imf_debt_to_gdp", lambda db: (0, 2025, "synthetic")
     )
     monkeypatch.setattr(
-        main, "_published_debt_projections", lambda db: ([], None, "synthetic")
+        main, "_published_debt_projections", lambda db, **_options: ([], None, "synthetic")
     )
     response = client.get("/api/v1/debt/sustainability")
     assert response.status_code == 200, response.text
@@ -316,7 +316,7 @@ def test_complete_http_cells_all_carry_their_measure_year_and_source(
         main, "_latest_imf_debt_to_gdp", lambda db: (0, 2025, "synthetic")
     )
     monkeypatch.setattr(
-        main, "_published_debt_projections", lambda db: ([], None, "synthetic")
+        main, "_published_debt_projections", lambda db, **_options: ([], None, "synthetic")
     )
     providers(
         monkeypatch,
