@@ -23,7 +23,11 @@ export const COUNTY_MONEY_MESSAGES = {
   zero_verdict: { en: "The reported allocation and spending are zero in {year}.", sw: "Mgao na matumizi yaliyoripotiwa ni sifuri katika {year}.", plain: "The report shows zero allocated and spent in {year}." },
   unavailable_verdict: { en: "The allocation and spending comparison is unavailable for {year}.", sw: "Ulinganisho wa mgao na matumizi haupatikani kwa {year}.", plain: "We cannot compare the allocation and spending for {year}." },
   signed: { en: "Signed amounts are shown as reported in the table. A spending share cannot be established.", sw: "Kiasi chenye ishara kinaonyeshwa kama kilivyoripotiwa katika jedwali. Asilimia ya matumizi haiwezi kuthibitishwa.", plain: "The table shows the reported positive and negative amounts. A share spent is unavailable." },
-  commitment_note: { en: "No source verifies unpaid procurement commitments for this county and period.", sw: "Hakuna chanzo kinachothibitisha ahadi za manunuzi ambazo bado hazijalipwa katika kaunti hii kwa kipindi hiki.", plain: "No source verifies how much the county had committed to contracts and still owed in this period." },
+  commitment_note: {
+    en: "No verified figure for unpaid procurement commitments matches the expenditure scope and reporting period used here.",
+    sw: "Hakuna kiasi kilichothibitishwa cha ahadi za manunuzi ambazo bado hazijalipwa kinacholingana na wigo na kipindi cha matumizi yaliyoripotiwa hapa.",
+    plain: "No verified amount for unpaid contract commitments matches the spending covered here for this period.",
+  },
   unspent_note: { en: "Unspent is the allocation minus reported expenditure.", sw: "Kiasi ambacho hakijatumika ni mgao ukiondoa matumizi yaliyoripotiwa.", plain: "To get the unspent amount, subtract reported spending from the amount allocated." },
   no_findings: { en: "No audit findings are recorded for {year} in this dataset.", sw: "Hakuna matokeo ya ukaguzi yaliyorekodiwa kwa {year} katika data hizi.", plain: "This dataset has no recorded audit findings for {year}." },
   aggregate: { en: "The county Audit tab lists {count} findings across its recorded periods.", sw: "Kichupo cha Ukaguzi wa kaunti kinaorodhesha matokeo {count} kwa vipindi vyake vilivyorekodiwa.", plain: "The county’s Audit tab lists {count} findings across the periods recorded there." },
