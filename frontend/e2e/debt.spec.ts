@@ -423,6 +423,7 @@ const registerRow = (id: number, lender: string, lender_type: string, outstandin
 const longLender = 'Multilateral (Eastern and Southern African Trade and Development Bank)';
 const loanRows = [
   registerRow(201, 'Domestic Treasury Bonds', 'domestic_bonds', 600e9, {
+    reporting_date: '2026-06-30',
     interest_rate_pct: 13.46,
     interest_rate_basis: 'coupon_weighted_average',
     interest_rate_label: 'Published reference covers 57% of the bond stock.',
@@ -466,6 +467,7 @@ test('loan register searches matching groups over the full collection and retain
   const cards = register.getByRole('list', { name: 'The full loan register' }).getByRole('listitem');
   await expect(register.getByRole('status')).toHaveText('Showing 10 of 12 matching lines');
   await expect(cards).toHaveCount(10);
+  await expect(cards.first().locator('time:visible')).toHaveText('30 June 2026');
   const name = cards.nth(1).getByText(longLender, { exact: true });
   expect(await name.evaluate(element => element.getBoundingClientRect().height > parseFloat(getComputedStyle(element).lineHeight) * 1.5)).toBe(true);
   await expect(register.getByRole('table')).toHaveCount(0);
@@ -512,6 +514,8 @@ test('loan register sorts the table and keeps published reference rates, absence
   const table = register.getByRole('table');
   const rows = table.getByRole('row').filter({ has: page.getByRole('cell') });
   await expect(rows.first()).toContainText('Domestic Treasury Bonds');
+  await expect(rows.first().locator('time:visible')).toHaveAttribute('datetime', '2026-06-30');
+  await expect(rows.first().getByRole('cell', { name: 'Date unavailable' })).toBeVisible();
   await expect(table.getByRole('columnheader', { name: 'Outstanding' })).toHaveAttribute('aria-sort', 'descending');
 
   const sort = register.getByRole('combobox', { name: 'Sort by' });
@@ -529,6 +533,8 @@ test('loan register sorts the table and keeps published reference rates, absence
   const source = rows.first().getByRole('button', { name: /Synthetic Central Bank.*Domestic Treasury Bonds/ });
   await source.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Where this figure comes from' });
+  await expect(dialog.getByText('Reporting date', { exact: true })).toBeVisible();
+  await expect(dialog.locator('time')).toHaveText('30 June 2026');
   await expect(dialog.getByText('Published reference covers 57% of the bond stock.')).toBeVisible();
   await expect(dialog.getByText('Rate source date 2026-10-15.')).toBeVisible();
   await expect(dialog.getByText('Estimated from the outstanding balance and published rate.')).toBeVisible();

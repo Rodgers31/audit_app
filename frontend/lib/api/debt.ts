@@ -182,6 +182,8 @@ export interface NationalLoan {
   outstanding: string;
   issue_date: string;
   maturity_date: string;
+  /** CBK aggregate month-end, or null when the date cannot be verified. */
+  reporting_date?: string | null;
   /** null when the row has no maturity date — NOT "matured". */
   status: 'active' | 'matured' | null;
   outstanding_numeric: number;
@@ -191,7 +193,7 @@ export interface NationalLoan {
   interest_rate_pct: number | null;
   interest_rate_basis: 'coupon_weighted_average' | 'auction_yield' | null;
   interest_rate_label: string | null;
-  interest_rate_source: FigureSource | null;
+  interest_rate_source: (FigureSource & { issue_date?: string }) | null;
   interest_rate_absent_reason: string | null;
   annual_service_cost: number | null;
   /** `published`: a publisher's own interest-paid figure. `modelled`: balance × a published rate. */
