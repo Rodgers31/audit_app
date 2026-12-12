@@ -29,7 +29,7 @@ class SeedingSettings(BaseSettings):
 
     knbs_release_discovery_enabled: bool = Field(
         default=False,
-        description="Bounded official KNBS discovery; unreviewed editions remain quarantined in native job receipts.",
+        description="Bounded official KNBS release discovery and extraction of compatible editions. Default off.",
     )
 
     @field_validator("knbs_release_discovery_enabled", mode="before")
@@ -37,6 +37,30 @@ class SeedingSettings(BaseSettings):
     def explicit_knbs_discovery_opt_in(cls, value):
         if type(value) is not bool and (type(value) is not str or value not in ("true", "false")):
             raise ValueError("KNBS discovery opt-in requires true or false")
+        return value
+
+    knbs_gcp_context_enabled: bool = Field(
+        default=False,
+        description="Include the separately reviewed KNBS GCP 2025 edition in an owned OpenData run.",
+    )
+
+    @field_validator("knbs_gcp_context_enabled", mode="before")
+    @classmethod
+    def explicit_knbs_gcp_opt_in(cls, value):
+        if type(value) is not bool and (type(value) is not str or value not in ("true", "false")):
+            raise ValueError("KNBS GCP context opt-in requires true or false")
+        return value
+
+    knbs_poverty_context_enabled: bool = Field(
+        default=False,
+        description="Include the separately reviewed KNBS Poverty Report 2022 in an owned OpenData run.",
+    )
+
+    @field_validator("knbs_poverty_context_enabled", mode="before")
+    @classmethod
+    def explicit_knbs_poverty_opt_in(cls, value):
+        if type(value) is not bool and (type(value) is not str or value not in ("true", "false")):
+            raise ValueError("KNBS poverty context opt-in requires true or false")
         return value
 
     opendata_ingestion_enabled: bool = Field(

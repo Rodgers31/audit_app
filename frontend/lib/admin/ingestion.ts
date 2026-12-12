@@ -8,8 +8,51 @@ export interface IngestionJob {
   items_processed: number; items_created: number; items_updated: number;
   errors: string[]; error_count: number; metadata: Record<string, unknown>;
   diagnostics_redacted: boolean; created_at: string | null;
+  knbsCheck?: KnbsCheck;
 }
 export interface IngestionJobList { jobs: IngestionJob[]; total: number; page: number; page_size: number; has_more: boolean }
+export const KNBS_REVIEW_REASONS = {
+  same_url_changed_bytes: 'The published file changed at the same URL.',
+  unreviewed_identity: 'The report or workbook identity requires review.',
+  workbook_period: 'The workbook URL and report period differ.',
+  unsupported_contract: 'The workbook did not meet the supported extraction contract.',
+};
+export const KNBS_CHECK_STATUSES = {
+  accepted: 'Source extraction accepted',
+  preview: 'Dry-run preview',
+  quarantined: 'Edition quarantined for review',
+  not_checked: 'Source check did not start',
+  failed: 'Source check failed',
+  ingestion_failed: 'Source checked · ingestion failed',
+};
+export type KnbsCheck = {
+  status: keyof typeof KNBS_CHECK_STATUSES;
+  checkedAt: string | null;
+  lastAccepted: { reportYear: number; extractionId: number } | null;
+  reviewReason: keyof typeof KNBS_REVIEW_REASONS | null;
+};
+function parseKnbsCheck(raw: unknown): KnbsCheck | null {
+  try {
+    const data = record(raw);
+    const status = text(data.status) as KnbsCheck['status'];
+    if (!Object.hasOwn(KNBS_CHECK_STATUSES, status)) return null;
+    const checkedAt = data.checked_at === null ? null : date(data.checked_at);
+    if (status === 'not_checked' ? checkedAt !== null : checkedAt === null || !/(?:Z|[+-]\d{2}:\d{2})$/.test(checkedAt)) return null;
+    const edition = data.last_accepted === null ? null : record(data.last_accepted);
+    const lastAccepted = edition === null ? null : {
+      reportYear: integer(edition.report_year, 2026, 2099),
+      extractionId: integer(edition.extraction_id, 1, 2147483647),
+    };
+    if (status === 'accepted' && lastAccepted === null) return null;
+    const reviewReason = data.review_reason === null ? null :
+      text(data.review_reason) as KnbsCheck['reviewReason'];
+    if (status === 'quarantined' ? reviewReason === null || !Object.hasOwn(KNBS_REVIEW_REASONS, reviewReason)
+      : reviewReason !== null) return null;
+    return { status, checkedAt, lastAccepted, reviewReason };
+  } catch {
+    return null;
+  }
+}
 export function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Unsupported operations response');
   return value as Record<string, unknown>;
@@ -143,12 +186,21 @@ export function parseIngestionJob(raw: unknown): IngestionJob {
   if ('post_commit_generation' in meta) metadata.post_commit_generation = parseGenerationOutcome(meta.post_commit_generation);
   if ('post_commit_report_generation' in meta) metadata.post_commit_report_generation = parseGenerationOutcome(meta.post_commit_report_generation);
   if ('receipt_retention' in meta) metadata.receipt_retention = parseReceiptRetention(meta.receipt_retention);
-  return { id: integer(v.id,1,2147483647), domain, status, dry_run:boolean(v.dry_run),
+  const dryRun = boolean(v.dry_run);
+  const parsedCheck = domain === 'opendata' ? parseKnbsCheck(meta.knbs_check) : null;
+  const knbsCheck = parsedCheck && (
+    (parsedCheck.status === 'failed' || parsedCheck.status === 'not_checked' || parsedCheck.status === 'ingestion_failed') && status === 'failed' ||
+    parsedCheck.status === 'quarantined' && status === 'completed_with_errors' ||
+    parsedCheck.status === 'preview' && status === 'completed' && dryRun ||
+    parsedCheck.status === 'accepted' && status === 'completed' && !dryRun
+  ) ? parsedCheck : null;
+  return { id: integer(v.id,1,2147483647), domain, status, dry_run:dryRun,
     started_at:jobTimestamp(v.started_at), finished_at:jobTimestamp(v.finished_at),
     duration_seconds:duration as number | null, items_processed:integer(v.items_processed),
     items_created:integer(v.items_created), items_updated:integer(v.items_updated),
     errors:errorCount ? ['Diagnostic withheld; inspect the dedicated runner logs.'] : [],
-    error_count:errorCount, diagnostics_redacted:true, metadata, created_at:jobTimestamp(v.created_at) };
+    error_count:errorCount, diagnostics_redacted:true, metadata, created_at:jobTimestamp(v.created_at),
+    ...(knbsCheck && {knbsCheck}) };
 }
 export function parseIngestionList(raw: unknown, expected: { page:number; page_size:number }): IngestionJobList {
   const v = record(raw);
