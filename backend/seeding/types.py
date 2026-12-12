@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 if TYPE_CHECKING:
+    from .domains.opendata.discovery import KnbsDiscoveryProgress
     from .exclusion import DomainExecution
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
@@ -27,6 +28,7 @@ class DomainRunContext:
     # observations. A database reader cannot recreate the entry nonce.
     ownership: Optional["DomainExecution"] = None
     audits_reconciliation_review: Optional[str] = None
+    knbs_discovery: Optional["KnbsDiscoveryProgress"] = None
 
 
 class DomainRunResult(BaseModel):
