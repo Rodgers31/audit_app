@@ -159,14 +159,15 @@ export default function CompareLedger({ counties }: { counties: CountySummary[] 
     },
   ];
   const census = (county: CountySummary) => countyCensusEvidence(county.population_source, county.population_year);
+  const censusSource = (county: CountySummary) => {
+    const evidence = census(county);
+    return evidence ? { label: `${t('county.overview.kpi.census')} ${evidence.year} · KNBS`, url: evidence.url } : null;
+  };
   const more: Measure[] = [
     { id: 'population', name: t('compare.row.population'), amount: (county) => reported(county.population), display: number,
-      source: (county) => {
-        const evidence = census(county);
-        return evidence ? { label: `${t('county.overview.kpi.census')} ${evidence.year} · KNBS`, url: evidence.url } : null;
-      } },
+      source: censusSource },
     { id: 'per-capita', name: t('compare.row.per_capita'), hint: t('compare.row.per_capita_sub'), display: formatPerPerson,
-      showPeriod: true, basis: budgetComparisonBasis,
+      showPeriod: true, basis: budgetComparisonBasis, source: censusSource,
       amount: (county) => {
         const budget = budgetAmount(county);
         return budget !== null && county.financial_summary?.currency === 'KES' && county.population && county.population > 0
