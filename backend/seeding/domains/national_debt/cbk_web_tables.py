@@ -59,9 +59,10 @@ import html as _html
 import logging
 import re
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
+from ...cbk_tbill_auction import fetch_cbk_auction_rate
 from ...config import SeedingSettings
 from ...http_client import SeedingHttpClient
 
@@ -558,13 +559,15 @@ def parse_key_rate(page_html: str, label: str, url: str = KEY_RATES_URL) -> KeyR
 
 
 def fetch_tbill_91d_yield(client: SeedingHttpClient) -> Dict[str, Any]:
-    """CBK's published 91-day Treasury-bill yield, with its provenance."""
-    rate = parse_key_rate(_get_html(client, KEY_RATES_URL), TBILL_91_LABEL)
+    """CBK's 91-day accepted-bid auction rate, with its exact result PDF."""
+    auction = fetch_cbk_auction_rate(receipt_store=getattr(client, "receipt_store", None))
+    issue_date = auction.edition.issue_date
     return {
-        "rate": rate,
-        "source_url": KEY_RATES_URL,
-        "source_title": "CBK — Key Rates (91-Day T-Bill)",
-        "retrieved_at": datetime.utcnow().date().isoformat(),
+        "rate": KeyRate(TBILL_91_LABEL, float(auction.accepted_bid_rate), issue_date.strftime("%d/%m/%Y"), issue_date),
+        "source_url": auction.edition.url,
+        "source_title": "CBK — Treasury Bills Auction Results",
+        "retrieved_at": datetime.now(timezone.utc).date().isoformat(),
+        "auction": auction,
     }
 
 
