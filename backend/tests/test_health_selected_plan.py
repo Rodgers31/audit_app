@@ -58,7 +58,6 @@ async function run(script,plan,inventory){process.env.HEALTH_PLAN=plan.repeat(64
 
 
 @pytest.mark.parametrize('domain,path', [
-    ('economic_indicators','https://www.centralbank.go.ke/inflation-rates/'),
     ('revenue_by_source','https://www.kra.go.ke/news-center/press-release'),
     ('population','https://api.worldbank.org/v2/country/KEN/indicator/SP.POP.TOTL'),
     ('national_gdp','https://api.worldbank.org/v2/country/KEN/indicator/NY.GDP.MKTP.CN'),
@@ -67,6 +66,33 @@ def test_selected_component_inventory_includes_actual_fetcher_endpoint(domain,pa
     from seeding.source_plan import SourcePlan,health_source_lines
     urls = [line.split('|')[1] for line in health_source_lines(SourcePlan((domain,),False,False)).splitlines()]
     assert any(url.split('?')[0] == path for url in urls),urls
+
+
+@pytest.mark.parametrize('domains', [
+    ('economic_indicators',),
+    ('debt_timeline',),
+    ('debt_timeline', 'economic_indicators'),
+])
+def test_selected_cbk_inventory_uses_only_the_requested_widget_probes(domains):
+    from seeding.config import SeedingSettings
+    from seeding.source_plan import SourcePlan, health_source_lines
+
+    expected = {
+        'economic_indicators': 'economic_indicators CBK inflation|'
+                               'https://centralbank.go.ke/statistics/inflation-rates/|true|cbk_inflation',
+        'debt_timeline': 'debt_timeline bulletins|'
+                         'https://centralbank.go.ke/publications/releases/statistical-bulletin/|true|cbk_bulletins',
+    }
+    inventory = health_source_lines(SourcePlan(domains, False, False), SeedingSettings(
+        cbk_statistical_bulletin_url=None,
+        cbk_statistical_bulletin_page_url='https://www.centralbank.go.ke/releases/statistical-bulletin/',
+    )).splitlines()
+    widgets = [line for line in inventory if line.endswith(('|cbk_inflation', '|cbk_bulletins'))]
+    assert widgets == [expected[domain] for domain in domains]
+    urls = [line.split('|')[1] for line in inventory]
+    assert 'https://www.centralbank.go.ke/inflation-rates/' not in urls
+    assert 'https://www.centralbank.go.ke/releases/statistical-bulletin/' not in urls
+    assert 'https://centralbank.go.ke/wp-admin/admin-ajax.php' not in urls
 
 
 def test_debt_inventory_probes_the_reviewed_archives_only_with_bulletin_discovery():
@@ -78,6 +104,9 @@ def test_debt_inventory_probes_the_reviewed_archives_only_with_bulletin_discover
     discovered = health_source_lines(plan, SeedingSettings(cbk_statistical_bulletin_url=None))
     override = health_source_lines(plan, SeedingSettings(
         cbk_statistical_bulletin_url='https://www.centralbank.go.ke/configured.pdf'))
+    assert ('debt_timeline configured bulletin|https://www.centralbank.go.ke/configured.pdf|true'
+            in override.splitlines())
+    assert '|cbk_bulletins' not in override and '|cbk_inflation' not in override
     for url in _CBK_ARCHIVES:
         assert discovered.count(f'|{url}|') == 1
         assert url not in override
@@ -298,26 +327,81 @@ def test_source_literal_rebinding_cannot_certify_stale_urls(tmp_path,monkeypatch
     with pytest.raises(ValueError):source_plan.source_literals('extractors/cog_governors.py')
 
 
+_WDI_BASE = 'https://api.worldbank.org/v2/country/KEN/indicator'
+_WDI_FIELDS = {
+    'total_population': 'SP.POP.TOTL',
+    'male_population': 'SP.POP.TOTL.MA.IN',
+    'female_population': 'SP.POP.TOTL.FE.IN',
+}
+
+
+def _wdi_contract_file(tmp_path, monkeypatch, *, base=_WDI_BASE, fields=repr(_WDI_FIELDS), extra=''):
+    from seeding import source_plan
+    contract = tmp_path/'population_sources.py'
+    contract.write_text(f'WDI_BASE = {base!r}\nWDI_POPULATION_FIELDS = {fields}\n{extra}\n')
+    monkeypatch.setattr(source_plan, '_SOURCE_ROOT', tmp_path)
+    return contract
+
+
 @pytest.mark.parametrize('mutation', [
-    '_WB_POPULATION_INDICATORS.clear()',
-    "_WB_POPULATION_INDICATORS.update({'SP.POP.NEW':'new'})",
-    "_WB_POPULATION_INDICATORS['SP.POP.NEW']='new'",
+    'WDI_POPULATION_FIELDS.clear()',
+    "WDI_POPULATION_FIELDS.update({'incorrect': 'SP.POP.NEW'})",
+    "WDI_POPULATION_FIELDS['incorrect'] = 'SP.POP.NEW'",
 ])
-def test_source_literal_table_mutation_is_not_a_static_contract(tmp_path,monkeypatch,mutation):
+def test_source_literal_table_mutation_is_not_a_static_contract(tmp_path, monkeypatch, mutation):
     from seeding import source_plan
-    root=tmp_path/'source';path=root/'domains/population/fetcher.py';path.parent.mkdir(parents=True)
-    path.write_text("_WB_BASE='https://example.invalid'\n_WB_POPULATION_INDICATORS={'SP.POP.TOTL':'total_population'}\n_WB_SUPPLEMENTARY={'SP.POP.GROW':'growth'}\n"+mutation+'\n')
-    monkeypatch.setattr(source_plan,'_SOURCE_ROOT',root)
-    with pytest.raises(ValueError):source_plan.source_literals('domains/population/fetcher.py')
+    _wdi_contract_file(tmp_path, monkeypatch, extra=mutation)
+    with pytest.raises(ValueError, match='mutation|mutator'):
+        source_plan.source_literals('population_sources.py')
 
 
-@pytest.mark.parametrize('table', ['{}', "{'SP.POP.TOTL':True}", "{'SP.POP.TOTL':1}", "{'SP.POP.TOTL':None}"])
-def test_empty_or_wrong_nested_source_tables_are_not_coverage(tmp_path,monkeypatch,table):
+@pytest.mark.parametrize('table', [
+    '{}', "{'total_population': True}", "{'total_population': 1}", "{'total_population': None}",
+    repr({**_WDI_FIELDS, 'male_population': 'SP.POP.TOTL.FE.IN'}),
+    repr({'male_population': 'SP.POP.TOTL.MA.IN', **_WDI_FIELDS}),
+    repr(_WDI_FIELDS)[:-1] + ", 'total_population': 'SP.POP.TOTL'}",
+])
+def test_empty_or_wrong_nested_source_tables_are_not_coverage(tmp_path, monkeypatch, table):
     from seeding import source_plan
-    root=tmp_path/'source';path=root/'domains/population/fetcher.py';path.parent.mkdir(parents=True)
-    path.write_text("_WB_BASE='https://example.invalid'\n_WB_POPULATION_INDICATORS="+table+"\n_WB_SUPPLEMENTARY={'SP.POP.GROW':'growth'}\n")
-    monkeypatch.setattr(source_plan,'_SOURCE_ROOT',root)
-    with pytest.raises(ValueError):source_plan.source_literals('domains/population/fetcher.py')
+    _wdi_contract_file(tmp_path, monkeypatch, fields=table)
+    with pytest.raises(ValueError, match='table|cohort|Duplicate'):
+        source_plan.source_literals('population_sources.py')
+
+
+@pytest.mark.parametrize('url', [
+    'https://not-worldbank.invalid/v2/country/KEN/indicator',
+    'https://api.worldbank.org/v2/country/UGA/indicator',
+    'http://api.worldbank.org/v2/country/KEN/indicator',
+    'https://api.worldbank.org/v2/country/KEN/indicator?unexpected=1',
+])
+def test_wdi_population_contract_refuses_wrong_country_or_origin(tmp_path, monkeypatch, url):
+    from seeding import source_plan
+    _wdi_contract_file(tmp_path, monkeypatch, base=url)
+    with pytest.raises(ValueError, match='Wrong Kenya WDI source URL'):
+        source_plan.source_literals('population_sources.py')
+
+
+def test_population_health_plan_probes_native_wdi_cohort_and_preserves_census_gate():
+    from seeding.config import SeedingSettings
+    from seeding.domains.population.census_counties import CENSUS_VOLUME_I_URL
+    from seeding.domains.population.wdi import TOTAL_INDICATOR, WDI_BASE, WDI_INDICATORS
+    from seeding.source_plan import SourcePlan, health_source_lines
+
+    expected = [
+        ['population '+code, f'{WDI_BASE}/{code}?format=json&per_page=1',
+         'true' if code == TOTAL_INDICATOR else 'false']
+        for code in _WDI_FIELDS.values()
+    ]
+    assert WDI_INDICATORS == {code: field for field, code in _WDI_FIELDS.items()}
+    enabled = SeedingSettings(_env_file=None, enrich_with_worldbank=True)
+    disabled = SeedingSettings(_env_file=None, enrich_with_worldbank=False)
+    def plan(settings, dry):
+        return [row.split('|') for row in health_source_lines(SourcePlan(('population',), False, dry), settings).splitlines()]
+
+    census = ['population county census edition', CENSUS_VOLUME_I_URL, 'true']
+    assert plan(enabled, False) == [*expected, census]
+    assert plan(enabled, True) == expected
+    assert plan(disabled, False) == [['population national World Bank source disabled', 'missing', 'true'], census]
 
 
 def test_health_uses_only_the_selected_component_inventory(tmp_path):
@@ -339,6 +423,7 @@ def test_health_uses_only_the_selected_component_inventory(tmp_path):
 
 
 def test_scheduled_health_probes_configured_url_without_publishing_it(tmp_path):
+    from shlex import quote
     import sys
 
     workflow = yaml.safe_load((ROOT/'.github/workflows/seed.yml').read_text())
@@ -394,10 +479,27 @@ def test_scheduled_health_probes_configured_url_without_publishing_it(tmp_path):
     curl.write_text('#!/bin/sh\nfor url do :; done\nprintf "%s\\n" "$url" >> "$HEALTH_TEST_CALLS"\n'
                     'case "$url" in *private-source.invalid*) printf 404;; *) printf 200;; esac\n')
     curl.chmod(0o700)
+    # Keep all CBK Python probes independent of the publisher in this test.
+    python = tmp_path/'python3'
+    python.write_text(
+        '#!/bin/sh\n'
+        'case "$1:$2:$3" in\n'
+        '  -B:-m:seeding.cbk_catalogue|-B:-m:seeding.cbk_inflation_source|-B:-m:seeding.cbk_tbill_auction)\n'
+        '    printf "%s\\n" "$4" >> "$HEALTH_TEST_CALLS"\n'
+        '    printf "200 0\\n";;\n'
+        f'  *) exec {quote(sys.executable)} "$@";;\n'
+        'esac\n'
+    )
+    python.chmod(0o700)
     check = next(s for s in health_job['steps'] if s.get('id') == 'check')
     result = run(check, SEED_AUDITS_DATASET_URL='')
     assert result.returncode == 0, result.stderr
-    assert private_url in calls.read_text().splitlines()
+    assert {
+        private_url,
+        'https://centralbank.go.ke/publications/releases/statistical-bulletin/',
+        'https://centralbank.go.ke/statistics/inflation-rates/',
+        'https://centralbank.go.ke/statistics/treasury-bills-results/',
+    } <= set(calls.read_text().splitlines())
     public = result.stdout + result.stderr + output.read_text() + summary.read_text()
     assert 'CRITICAL|audits configured dataset|404' in public
     assert 'private-source.invalid' not in public and 'fixture-secret-17' not in public
