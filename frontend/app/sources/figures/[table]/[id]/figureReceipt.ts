@@ -2,6 +2,7 @@ import { evidenceUrl, qualificationMessageKey, type FigureQualification, type Qu
 import type { Lang } from '@/lib/i18n/messages';
 import { preparePublicFigure, type PublicFigureShareInput } from '@/lib/sharing/figureShare';
 import { figureLabels, figureReceiptCopy } from './messages';
+import { selectedLoanObservation, type LoanFigureReport } from './LoanFigureHistory';
 
 export interface VerificationResponse {
   value: string | null;
@@ -12,6 +13,7 @@ export interface VerificationResponse {
   publisher?: string | null;
   fetch_date?: string | null;
   provenance_chain?: unknown;
+  loan_evidence?: LoanFigureReport | null;
 }
 
 // The provenance endpoint publishes one top-level value. Use the measure that
@@ -86,18 +88,21 @@ export function figureReceipt(table: QualificationTable, response: VerificationR
   const primary = primaryQualification(table, response.qualifications ?? {});
   const lender = table === 'loans' ? text(primary?.identity.dimensions?.lender) : undefined;
   const label = lender ?? figureLabels[table][lang];
-  const value = text(response.value);
+  const loanEvidence = table === 'loans' ? response.loan_evidence : undefined;
+  const selection = selectedLoanObservation(loanEvidence, lang);
+  const value = loanEvidence ? selection?.amount : text(response.value);
   // The loan response appends the lender name to its balance. Keep the API
   // amount verbatim while putting the same name first in the reader's title.
   const lenderSuffix = lender ? ` (${lender})` : undefined;
   const amount = lenderSuffix && value?.endsWith(lenderSuffix) ? value.slice(0, -lenderSuffix.length) : value;
 
-  const responseUrl = evidenceUrl(response.source_url);
-  const measureUrl = evidenceUrl(primary?.source_url);
+  const usePublishedReceipt = !loanEvidence || !!selection;
+  const responseUrl = usePublishedReceipt ? evidenceUrl(response.source_url) : undefined;
+  const measureUrl = usePublishedReceipt ? evidenceUrl(primary?.source_url) : undefined;
   const useResponseSource = !measureUrl || (!!responseUrl && documentUrl(responseUrl) === documentUrl(measureUrl));
-  const responseName = text(response.source_document) ?? text(response.publisher);
+  const responseName = usePublishedReceipt ? text(response.source_document) ?? text(response.publisher) : undefined;
   const sourceName = (useResponseSource ? responseName : undefined) ??
-    (measureUrl || !responseUrl ? text(primary?.publisher) : undefined);
+    (usePublishedReceipt && (measureUrl || !responseUrl) ? text(primary?.publisher) : undefined);
   let sourceUrl = measureUrl ?? responseUrl;
   const locator = measureUrl ? primary?.locator : undefined;
   const tableName = typeof locator?.table === 'number' && Number.isSafeInteger(locator.table) && locator.table > 0
@@ -115,8 +120,8 @@ export function figureReceipt(table: QualificationTable, response: VerificationR
     tableName && (/^\d+$/.test(tableName) ? copy.table.replace('{number}', tableName) : tableName),
     page && copy.page.replace('{number}', String(page)),
   ].filter(Boolean).join(' · ');
-  const retrieved = useResponseSource && text(response.fetch_date)?.match(/^(\d{4}-\d{2}-\d{2})(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?)?$/)?.[1];
-  const period = observationPeriod(text(primary?.identity.period), lang);
+  const retrieved = usePublishedReceipt && useResponseSource && text(response.fetch_date)?.match(/^(\d{4}-\d{2}-\d{2})(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?)?$/)?.[1];
+  const period = usePublishedReceipt ? observationPeriod(text(primary?.identity.period), lang) : copy.noPeriod;
   const datesConflict = period === copy.conflictingDates || primary?.reason === 'conflicting_reporting_dates';
   const comparisonUnavailable = datesConflict
     ? copy.dateComparisonUnavailable
