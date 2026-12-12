@@ -173,6 +173,44 @@ def capture_response(
     return captured
 
 
+def promote_sealed_receipt(receipt, store: ReceiptStore):
+    """Move only verified parser evidence from temporary to selected custody."""
+    if (
+        not receipt_is_sealed(receipt) or receipt._bound_source or receipt._store is None
+        or receipt.get("byte_check", {}).get("status") != "matched"
+        or receipt.get("storage_key") != receipt.get("digest")
+    ):
+        raise ValueError("Custody promotion requires retained bytes and an unbound captured parser manifest")
+    body = receipt._store.read(receipt["storage_key"])
+    if len(body) != receipt["byte_size"] or hashlib.sha256(body).hexdigest() != receipt["digest"]:
+        raise ValueError("Original acquisition does not match retained bytes")
+    token = begin_capture()
+    matched = False
+    try:
+        put_and_read = getattr(store, "put_and_read", None)
+        if callable(put_and_read):
+            key, retained = put_and_read(body)
+        else:
+            key = store.put(body)
+            retained = store.read(key)
+        matched = key == receipt["digest"] and retained == body
+        if not matched:
+            raise ValueError("Promoted receipt does not match the original acquisition")
+    finally:
+        outcome = finish_capture(token, matched=matched)
+    payload = deepcopy(dict(receipt))
+    payload.update(
+        storage_key=key,
+        storage_scope=getattr(store, "storage_scope", "unspecified"),
+        byte_check={"status": "matched", "sha256": key, "checked_at": now_iso()},
+    )
+    promoted = CapturedReceipt(payload, _capability=_CAPABILITY)
+    promoted._store = store
+    promoted._retention_outcome = outcome
+    promoted._sealed = _fingerprint(dict(promoted))
+    return promoted
+
+
 def capture_local_bytes(body, store, *, url, claimed_receipt=None):
     """Read-back binds local PDF bytes; sidecar JSON never supplies HTTP authority."""
     import httpx
