@@ -34,6 +34,7 @@ _SOURCE_ROOT = Path(__file__).resolve().parent
 _SOURCE_LITERALS = {
     'extractors/cog_governors.py': {'SOURCE_URL':str, 'DEPUTIES_SOURCE_URL':str},
     'domains/economic_indicators/fetcher.py': {'_WB_BASE':str, '_WB_INDICATORS':dict},
+    'knbs_monthly_inflation.py': {'CATALOGUE_URL':str},
     'population_sources.py': {'WDI_BASE':str, 'WDI_POPULATION_FIELDS':dict},
     'domains/population/census_counties.py': {'CENSUS_VOLUME_I_URL':str},
     'domains/national_gdp/fetcher.py': {'_WB_GDP_URL':str, '_WB_POVERTY_URL':str, '_POVERTY_INDICATORS':dict},
@@ -353,6 +354,10 @@ def health_source_lines(plan, settings=None):
         'economic_indicators': [('CBK inflation',CBK_INFLATION_PAGE,'cbk_inflation')],
         'population': [], 'national_gdp': [], 'revenue_by_source': [],
     }
+    if 'economic_indicators' in plan.domains:
+        mapping['economic_indicators'].append(
+            ('KNBS monthly CPI catalogue',literals('knbs_monthly_inflation.py')['CATALOGUE_URL'],False),
+        )
     live = settings.live_pdf_fetch_enabled
     cob = settings.counties_budget_cob_wp_api_url
     county_urls = literals('domains/counties_budget/fetcher.py')['_COB_COUNTY_BIRR_URLS']

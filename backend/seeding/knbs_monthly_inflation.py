@@ -24,7 +24,7 @@ from services.response_receipts import receipt_is_sealed
 
 PUBLISHER_TZ = ZoneInfo("Africa/Nairobi")
 ROOT = "https://www.knbs.or.ke"
-CATALOGUE_URL = ROOT + "/reports_category/cpi-and-inflation-rates/"
+CATALOGUE_URL = "https://www.knbs.or.ke/reports_category/cpi-and-inflation-rates/"
 PARSER = "knbs-cpi-monthly-v1"
 DATASET = "knbs-monthly-cpi"
 MAX_HTML_BYTES = 512 * 1024
