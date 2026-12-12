@@ -153,23 +153,25 @@ def create_audit_engine(url, connect_args):
         lock_ms=AUDIT_LOCK_MS, use_deadline=False)
 
 
+def is_database_admission_failure(error):
+    """Recognize the same bounded timeout chain for HTTP responses and telemetry."""
+    pending, seen = [error], set()
+    while pending and len(seen) < 16:
+        value = pending.pop()
+        if id(value) in seen:
+            continue
+        seen.add(id(value))
+        if isinstance(value, TimeoutError):
+            return True
+        pending.extend(item for item in (value.__cause__, value.__context__) if item is not None)
+    return False
+
+
 def install_database_exception_handlers(app):
     """Expose exhausted DB admission as retryable, including legacy wrappers."""
     from fastapi.exception_handlers import http_exception_handler
     from starlette.exceptions import HTTPException
     from starlette.responses import JSONResponse
-
-    def admission_failure(error):
-        pending, seen = [error], set()
-        while pending and len(seen) < 16:
-            value = pending.pop()
-            if id(value) in seen:
-                continue
-            seen.add(id(value))
-            if isinstance(value, TimeoutError):
-                return True
-            pending.extend(item for item in (value.__cause__, value.__context__) if item is not None)
-        return False
 
     def unavailable():
         return JSONResponse({'detail': 'Database request capacity unavailable'}, status_code=503,
@@ -179,7 +181,7 @@ def install_database_exception_handlers(app):
         return unavailable()
 
     async def http_handler(request, error):
-        if error.status_code >= 500 and admission_failure(error):
+        if error.status_code >= 500 and is_database_admission_failure(error):
             return unavailable()
         return await http_exception_handler(request, error)
 

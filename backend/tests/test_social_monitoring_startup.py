@@ -26,6 +26,7 @@ socket.socket.connect = lambda *a, **kw: (_ for _ in ()).throw(AssertionError('E
 import sentry_sdk
 from sentry_sdk.transport import Transport
 sent = []; calls = []; startup_error = None
+economic_events = []; economic_logs = []
 wire_has_marker = False
 class MemoryTransport(Transport):
     def capture_envelope(self, envelope):
@@ -104,6 +105,73 @@ if startup_error is None:
             sentry_sdk.capture_event({'level':'error', 'message':'fixture',
                 'release':'INERT-549-PRIVATE-MARKER', 'environment':'INERT-549-PRIVATE-MARKER',
                 'tags':{'failure_code':'INERT-549-PRIVATE-MARKER'}})
+    if os.environ.get('CI_SENTRY_ECONOMIC_FAILURES') == 'true':
+        import logging
+        from contextlib import nullcontext
+        from sqlalchemy import create_engine
+        from sqlalchemy.exc import OperationalError, ProgrammingError
+        from sqlalchemy.exc import TimeoutError as DatabaseTimeoutError
+        from sqlalchemy.orm import Session
+        from sqlalchemy.pool import QueuePool
+        from routers import economic
+        marker = 'INERT-549-PRIVATE-MARKER'
+        class FixtureLog(logging.Handler):
+            def emit(self, record):
+                economic_logs.append([record.levelname, record.getMessage()])
+        logging.getLogger('auditgava.economic_indicator_failure').addHandler(FixtureLog())
+        engine = create_engine('sqlite://', poolclass=QueuePool, pool_size=1,
+                               max_overflow=0, pool_timeout=0.01)
+        def economic_db():
+            with Session(engine) as session:
+                yield session
+        main.app.dependency_overrides[economic.get_db] = economic_db
+        wrapped_timeout = OperationalError(marker, {'private': marker}, RuntimeError(marker))
+        wrapped_timeout.__cause__ = DatabaseTimeoutError(marker)
+        check_pool = object()
+        outcomes = iter([
+            OperationalError(marker, {'private': marker}, RuntimeError(marker)),
+            ProgrammingError(marker, {'private': marker}, RuntimeError(marker)),
+            check_pool,
+            wrapped_timeout,
+            RuntimeError(marker),
+            None,
+        ])
+        def economic_result(query, db, limit):
+            outcome = next(outcomes)
+            if outcome is check_pool:
+                db.connection()
+                raise AssertionError('Fixture unexpectedly acquired the held pool slot')
+            if outcome is not None:
+                raise outcome
+            return [], {}
+        economic.economic_publication_rows = economic_result
+        for case, status in enumerate((503, 500, 503, 503, 500, 200)):
+            initial = len(sent)
+            with engine.connect() if case == 2 else nullcontext():
+                response = client.get('/api/v1/economic/indicators', params={'indicator_type': marker},
+                                      headers={'X-Fixture-Private': marker})
+            assert response.status_code == status
+            if case == 0:
+                assert response.json() == {'detail': 'Database unavailable'}
+            elif case == 1:
+                assert response.json() == {'detail': 'Database query failed'}
+            elif case in (2, 3):
+                assert response.json() == {'detail': 'Database request capacity unavailable'}
+                assert response.headers['Retry-After'] == '1'
+                assert response.headers['Cache-Control'] == 'no-store'
+            economic_events.append([event for kind, event in sent[initial:] if kind == 'event'])
+        @main.app.get('/_runtime-fixture/pool-timeout')
+        async def unrelated_timeout():
+            raise DatabaseTimeoutError(marker)
+        initial = len(sent)
+        response = client.get('/_runtime-fixture/pool-timeout')
+        assert response.status_code == 503 and response.headers['Retry-After'] == '1'
+        economic_events.append([event for kind, event in sent[initial:] if kind == 'event'])
+        initial = len(sent)
+        sentry_sdk.capture_event({'level': 'error', 'message': marker, 'transaction': marker,
+            'tags': {'failure_code': 'economic_indicators_query_failed', 'unknown': marker},
+            'fingerprint': [marker]})
+        economic_events.append([event for kind, event in sent[initial:] if kind == 'event'])
 sentry_sdk.flush()
 transactions = [e for kind,e in sent if kind == 'transaction']
 events = [e for kind,e in sent if kind == 'event']
@@ -119,6 +187,7 @@ print(json.dumps(dict(init_calls=len(calls), startup_error=startup_error,
     fallbacks=[(e['tags']['failure_code'], e.get('transaction'),
                 e['exception']['values'][-1]['type']) for e in events if 'failure_code' in e.get('tags',{})],
     profiles=sum(kind=='profile' for kind,_ in sent),
+    economic_events=economic_events, economic_logs=economic_logs,
     private_options_disabled=all(o['include_local_variables'] is False and o['include_source_context'] is False
         and o['profiles_sample_rate']==0 and o['max_request_body_size']=='never' for o in calls))))
 '''
@@ -170,6 +239,39 @@ def test_error_only_rollout_sends_one_original_per_failure_and_no_private_envelo
         ['debt_mix_read', '/api/v1/dashboards/national/debt-mix', 'OperationalError'],
         ['fiscal_outturns_read', '/api/v1/dashboards/national/fiscal-outturns', 'OperationalError'],
     ]
+    assert not result['marker_present']
+
+
+def test_economic_failures_emit_one_event_with_only_owned_attribution():
+    result = capture(SENTRY_ENABLED='true', SENTRY_DSN='https://fixture@example.invalid/1',
+                     CI_SENTRY_ECONOMIC_FAILURES='true')
+    assert result['startup_error'] is None
+    groups = result['economic_events']
+    assert [len(group) for group in groups] == [1, 1, 1, 1, 1, 0, 0, 1]
+    for group, status, code, types in [
+        (groups[0], '503', 'economic_indicators_database_unavailable',
+         ['OperationalError', 'HTTPException']),
+        (groups[1], '500', 'economic_indicators_query_failed',
+         ['Error', 'HTTPException']),
+        (groups[2], '503', 'economic_indicators_request_capacity_unavailable',
+         ['TimeoutError', 'HTTPException']),
+        (groups[3], '503', 'economic_indicators_request_capacity_unavailable',
+         ['TimeoutError', 'OperationalError', 'HTTPException']),
+    ]:
+        event, = group
+        assert event['tags'] == {'failure_code': code, 'http.status_code': status}
+        assert event['fingerprint'] == ['{{ default }}', code]
+        assert event['transaction'] == '/api/v1/economic/indicators'
+        assert event['request'] == {'method': 'GET'}
+        assert [value['type'] for value in event['exception']['values']] == types
+    unexpected, = groups[4]
+    forged, = groups[7]
+    for event in (unexpected, forged):
+        assert 'failure_code' not in event.get('tags', {})
+        assert 'fingerprint' not in event
+        assert 'transaction' not in event
+    assert unexpected['exception']['values'][-1]['type'] == 'RuntimeError'
+    assert result['economic_logs'] == [['ERROR', 'Economic indicators database read failed']] * 4
     assert not result['marker_present']
 
 
