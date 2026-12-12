@@ -425,24 +425,38 @@ def _tbill_yield_terms(loan: Dict[str, Any], tbill: Dict[str, Any]) -> Dict[str,
     from .interest_terms import published_rate_terms
 
     rate = tbill["rate"]
+    source = {
+        "publisher": "Central Bank of Kenya",
+        "title": tbill["source_title"],
+        "url": tbill["source_url"],
+        "as_of": None,
+        "publisher_date": rate.cbk_date.isoformat() if rate.cbk_date else None,
+        "publisher_date_text": rate.cbk_date_text,
+        "date_basis": "publisher_date_meaning_unconfirmed",
+        "retrieved_at": tbill["retrieved_at"],
+    }
+    benchmark = (
+        f"CBK's 91-day T-bill yield (publisher date: {rate.cbk_date_text or 'not stated'}; "
+        "date meaning unconfirmed)."
+    )
+    if auction := tbill.get("auction"):
+        source.update(
+            publisher_date=auction.signed_date.isoformat(),
+            publisher_date_text=auction.signed_date.strftime("%B %d, %Y"),
+            date_basis="auction_results_signed_date", issue_date=auction.edition.issue_date.isoformat(),
+            signed_date=auction.signed_date.isoformat(), issue_number=f"{auction.edition.issue_number}/091",
+            accepted_bid_rate_pct=str(auction.accepted_bid_rate), market_weighted_rate_pct=str(auction.market_weighted_rate),
+            document_sha256=auction.document_sha256, page=1,
+        )
+        benchmark = (
+            f"CBK's 91-day accepted-bid auction yield (issue date: {rate.cbk_date_text}; "
+            f"results signed {auction.signed_date:%d/%m/%Y})."
+        )
     return published_rate_terms(
         rate_pct=rate.rate_pct,
         basis="auction_yield",
-        label=(
-            f"CBK's 91-day T-bill yield (publisher date: {rate.cbk_date_text or 'not stated'}; "
-            "date meaning unconfirmed). The stock also "
-            "holds 182- and 364-day bills sold at other auctions and rates."
-        ),
-        source={
-            "publisher": "Central Bank of Kenya",
-            "title": tbill["source_title"],
-            "url": tbill["source_url"],
-            "as_of": None,
-            "publisher_date": rate.cbk_date.isoformat() if rate.cbk_date else None,
-            "publisher_date_text": rate.cbk_date_text,
-            "date_basis": "publisher_date_meaning_unconfirmed",
-            "retrieved_at": tbill["retrieved_at"],
-        },
+        label=f"{benchmark} The stock also holds 182- and 364-day bills sold at other auctions and rates.",
+        source=source,
         outstanding_kes=_row_amount_kes(loan),
         cost_label=(
             "Modelled: balance × the 91-day yield. Not a published interest "
@@ -476,6 +490,8 @@ def _declare_interest_terms(
                 terms = _bond_coupon_terms(loan, bond_register)
         if terms is None and category == "domestic_bills" and tbill:
             terms = _tbill_yield_terms(loan, tbill)
+            if auction := tbill.get("auction"):
+                loan["auction_receipt"] = auction.receipt
         if terms is None or validate_terms(terms):
             if terms is not None:
                 logger.warning(

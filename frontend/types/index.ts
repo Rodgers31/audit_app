@@ -1,5 +1,6 @@
 import type { BorrowingCoverage } from '@/lib/countyBorrowingCoverage';
 import type { CountyFinancialSummary } from '@/lib/api/types';
+import type { PopulationEvidence } from '@/lib/populationEvidence';
 export interface AuditIssue {
   id: string;
   type: 'financial' | 'compliance' | 'performance' | 'governance';
@@ -200,7 +201,8 @@ export interface CountyComprehensive {
      *  fall back to bootstrap's un-sourced copy in entity.meta, and to 0 when
      *  even that was absent. */
     population: number | null;
-    population_year?: number;
+    population_year?: number | null;
+    population_source?: PopulationEvidence | null;
     male_population?: number;
     female_population?: number;
     urban_population?: number;

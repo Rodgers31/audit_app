@@ -14,7 +14,10 @@ import sys
 from datetime import date
 from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode, quote_plus
 
+from .cbk_catalogue import CBK_CATALOGUE_URL, cbk_catalogue_uses_widget, cbk_document_url
 from .registries import _BUILTIN_DOMAIN_PACKAGES
+from .cbk_inflation_source import CBK_INFLATION_PAGE
+from .cbk_tbill_auction import CBK_TBILL_RESULTS
 
 LEGACY_DOMAINS = tuple(sorted(p.rsplit('.', 1)[1] for p in _BUILTIN_DOMAIN_PACKAGES))
 DAILY = '0 2 * * 1-6'
@@ -31,8 +34,7 @@ _SOURCE_ROOT = Path(__file__).resolve().parent
 _SOURCE_LITERALS = {
     'extractors/cog_governors.py': {'SOURCE_URL':str, 'DEPUTIES_SOURCE_URL':str},
     'domains/economic_indicators/fetcher.py': {'_WB_BASE':str, '_WB_INDICATORS':dict},
-    'domains/economic_indicators/cbk_inflation.py': {'CBK_INFLATION_URL':str},
-    'domains/population/fetcher.py': {'_WB_BASE':str, '_WB_POPULATION_INDICATORS':dict, '_WB_SUPPLEMENTARY':dict},
+    'population_sources.py': {'WDI_BASE':str, 'WDI_POPULATION_FIELDS':dict},
     'domains/population/census_counties.py': {'CENSUS_VOLUME_I_URL':str},
     'domains/national_gdp/fetcher.py': {'_WB_GDP_URL':str, '_WB_POVERTY_URL':str, '_POVERTY_INDICATORS':dict},
     'domains/debt_timeline/fetcher.py': {'_WB_GDP_URL':str, '_CBK_ARCHIVES':dict},
@@ -50,7 +52,7 @@ _SOURCE_LITERALS = {
     'domains/national_debt/wb_ids.py': {'_WB_BASE':str, 'WB_IDS_CREDITORS':list},
     'domains/national_debt/wb_ids_creditors.py': {'_IDS_BASE':str, 'SERIES':dict, 'TOTAL_SERIES':str, 'EXTERNAL_TOTAL_SERIES':str},
     'domains/national_debt/fx.py': {'_WB_BASE':str, 'FX_SERIES':str},
-    'domains/national_debt/cbk_web_tables.py': {'BONDS_URL':str, 'KEY_RATES_URL':str},
+    'domains/national_debt/cbk_web_tables.py': {'BONDS_URL':str},
     'domains/cra/source.py': {'URL':str},
     'domains/opendata/source.py': {'URL':str, 'REPORT_URL':str},
     'domains/opendata/discovery.py': {'INDEX':str},
@@ -63,10 +65,17 @@ def _literal_table_schema(name, value):
     """The inventory cannot certify an empty or wrong-entry source family."""
     if type(value) is str:
         if not value or len(value)>2048: raise ValueError('Empty/oversized source constant')
+        if name == 'WDI_BASE' and value != 'https://api.worldbank.org/v2/country/KEN/indicator':
+            raise ValueError('Wrong Kenya WDI source URL')
     elif type(value) is dict:
         if not 1<=len(value)<=64 or any(type(k) is not str or not k for k in value):
             raise ValueError('Empty/malformed source table')
-        if name in ('_WB_POPULATION_INDICATORS','_WB_SUPPLEMENTARY','_POVERTY_INDICATORS'):
+        if name == 'WDI_POPULATION_FIELDS':
+            if tuple(value.items()) != (('total_population', 'SP.POP.TOTL'),
+                                        ('male_population', 'SP.POP.TOTL.MA.IN'),
+                                        ('female_population', 'SP.POP.TOTL.FE.IN')):
+                raise ValueError('Wrong Kenya WDI population indicator cohort')
+        elif name == '_POVERTY_INDICATORS':
             if any(type(v) is not str or not v for v in value.values()):
                 raise ValueError('Wrong source indicator entry')
         elif name=='SERIES':
@@ -74,7 +83,7 @@ def _literal_table_schema(name, value):
                 raise ValueError('Wrong IDS source entry')
         elif name=='_CBK_ARCHIVES':
             for url, entry in value.items():
-                if (not url.startswith('https://www.centralbank.go.ke/uploads/statistical_bulletin/')
+                if (not cbk_document_url(url)
                         or type(entry) is not tuple or len(entry)!=3
                         or type(entry[0]) is not str or not re.fullmatch(r'[a-f0-9]{64}', entry[0])
                         or any(type(year) is not int for year in entry[1:])
@@ -176,6 +185,8 @@ def source_literals(module):
                         raise ValueError('Health source constant is not literal') from exc
                     if type(value) is not expected[target.id]:
                         raise ValueError('Wrong health source literal type')
+                    if target.id == 'WDI_POPULATION_FIELDS' and len(node.value.keys) != len(value):
+                        raise ValueError('Duplicate Kenya WDI population field')
                     _literal_table_schema(target.id,value)
                     # Explicitly reject nonfinite values anywhere in a table.
                     try:
@@ -315,6 +326,12 @@ def health_source_lines(plan, settings=None):
     from .config import SeedingSettings
     validate_plan(plan)
     settings = SeedingSettings() if settings is None else settings
+    if settings.cbk_statistical_bulletin_url:
+        cbk_bulletins = ('configured bulletin', settings.cbk_statistical_bulletin_url)
+    elif cbk_catalogue_uses_widget(settings.cbk_statistical_bulletin_page_url):
+        cbk_bulletins = ('bulletins', CBK_CATALOGUE_URL, 'cbk_bulletins')
+    else:
+        cbk_bulletins = ('bulletins', settings.cbk_statistical_bulletin_page_url)
     contracts = {}
     def literals(module):
         if module not in contracts:
@@ -333,7 +350,7 @@ def health_source_lines(plan, settings=None):
     mapping = {
         'county_officials': [('governors',cog['SOURCE_URL']),('deputies',cog['DEPUTIES_SOURCE_URL'])],
         'learning_hub': [('curated learning reference','reference')],
-        'economic_indicators': [('CBK inflation',literals('domains/economic_indicators/cbk_inflation.py')['CBK_INFLATION_URL'])],
+        'economic_indicators': [('CBK inflation',CBK_INFLATION_PAGE,'cbk_inflation')],
         'population': [], 'national_gdp': [], 'revenue_by_source': [],
     }
     live = settings.live_pdf_fetch_enabled
@@ -363,9 +380,7 @@ def health_source_lines(plan, settings=None):
                 ('budget books',settings.treasury_budget_books_page_url),
                 ('revenue and framework editions',settings.treasury_budget_summary_page_url,'treasury_editions')],
             'pending_bills': [('Treasury actuals',settings.treasury_brop_page_url)]+county_listings,
-            'national_debt': [('public debt',settings.cbk_public_debt_page_url),
-                ('configured bulletin',settings.cbk_statistical_bulletin_url) if settings.cbk_statistical_bulletin_url
-                else ('bulletins',settings.cbk_statistical_bulletin_page_url)],
+            'national_debt': [('public debt',settings.cbk_public_debt_page_url), cbk_bulletins],
         })
         if national_reports != settings.cob_birr_page_url:
             mapping['national_budget'].append(('national reports catalogue',national_reports,False))
@@ -385,8 +400,7 @@ def health_source_lines(plan, settings=None):
             mapping[domain] = [('live PDF sources disabled','missing')]
     # The timeline's native bulletin overlay is independent of the global PDF
     # switch. A configured edition replaces discovery in the real resolver.
-    mapping['debt_timeline'] = ([('configured bulletin',settings.cbk_statistical_bulletin_url)]
-        if settings.cbk_statistical_bulletin_url else [('bulletins',settings.cbk_statistical_bulletin_page_url)])
+    mapping['debt_timeline'] = [cbk_bulletins]
     if not settings.cbk_statistical_bulletin_url:
         archives = literals('domains/debt_timeline/fetcher.py')['_CBK_ARCHIVES']
         mapping['debt_timeline'] += [(f'CBK historical balances {start}-{end}',url)
@@ -395,8 +409,10 @@ def health_source_lines(plan, settings=None):
         mapping['counties_budget'] = [('live source preference disabled','missing')]
     if settings.enrich_with_worldbank:
         mapping['economic_indicators'] += indicators('domains/economic_indicators/fetcher.py','_WB_INDICATORS')
-        mapping['population'] += indicators('domains/population/fetcher.py','_WB_POPULATION_INDICATORS')
-        mapping['population'] += indicators('domains/population/fetcher.py','_WB_SUPPLEMENTARY',True)
+        population = literals('population_sources.py')
+        for field, code in population['WDI_POPULATION_FIELDS'].items():
+            probe = (code, small_api(population['WDI_BASE'] + '/' + code))
+            mapping['population'].append(probe if field == 'total_population' else (*probe, False))
         mapping['national_gdp'].append(('GDP',literals('domains/national_gdp/fetcher.py')['_WB_GDP_URL']))
         mapping['debt_timeline'].append(('GDP',literals('domains/debt_timeline/fetcher.py')['_WB_GDP_URL']))
         mapping['revenue_by_source'] += indicators('domains/revenue_by_source/fetcher.py','_WB_REVENUE_INDICATORS',True)
@@ -437,7 +453,8 @@ def health_source_lines(plan, settings=None):
         fx = literals('domains/national_debt/fx.py')
         mapping['national_debt'].append(('USD KES FX',small_api(fx['_WB_BASE']+'/'+fx['FX_SERIES'])))
         tables = literals('domains/national_debt/cbk_web_tables.py')
-        mapping['national_debt'] += [('bond register',tables['BONDS_URL'],False),('Tbill key rates',tables['KEY_RATES_URL'],False)]
+        mapping['national_debt'] += [('bond register',tables['BONDS_URL'],False),
+                                     ('Tbill key rates',CBK_TBILL_RESULTS,'cbk_tbill_auction',False)]
     if 'imf_weo' in plan.domains:
         imf = literals('domains/imf_weo/fetcher.py')
         mapping['imf_weo'] = [(code,imf['_BASE_URL']+'/'+code+'/'+';'.join(imf['COUNTRIES'])) for code in imf['INDICATORS']]
@@ -483,7 +500,7 @@ def health_source_lines(plan, settings=None):
         if type(configured) is str and configured.startswith(('http:','https:')):
             specs.append(('configured dataset',configured))
         for component,url,*options in specs:
-            critical = url != 'reference' and options != [False]
+            critical = url != 'reference' and False not in options
             discovery = options[0] if options and type(options[0]) is str else ''
             label = domain+' '+component
             if (not re.fullmatch(r'[a-zA-Z0-9_ .:/-]{1,160}',label) or type(url) is not str or len(url)>2048

@@ -4,6 +4,7 @@ import FigureEvidence from '@/components/evidence/FigureEvidence';
 import StatCard from '@/components/ui/StatCard';
 import { evidenceUrl, qualificationMessageKey, type FigureQualification, type Qualifications } from '@/lib/evidence/qualification';
 import { useLang } from '@/lib/i18n/LangProvider';
+import { nationalPopulationEvidence, type PopulationEvidence } from '@/lib/populationEvidence';
 import { shareQualifiedFigure } from '@/lib/sharing/shareQualifiedFigure';
 import { ArrowUpRight } from 'lucide-react';
 import { useId } from 'react';
@@ -24,6 +25,23 @@ interface EconomicContext {
   // Older deployments can supply this without a compatible fiscal-year denominator.
   budget_to_gdp_pct?: number | null;
   revenue_to_gdp_pct?: number | null;
+  fiscal_year?: string | null;
+  per_capita_budget_kes?: number | null;
+  per_capita_population?: number | null;
+  per_capita_population_source?: PopulationEvidence | null;
+  per_capita_population_absent_reason?: string | null;
+}
+
+const perPersonCopy = {
+  en: { label: 'Budget per person', unavailable: 'No verified population estimate for the fiscal year end' },
+  sw: { label: 'Bajeti kwa kila mtu', unavailable: 'Hakuna makadirio yaliyothibitishwa ya idadi ya watu kwa mwisho wa mwaka wa fedha' },
+  plain: { label: 'Budget per person', unavailable: 'No verified population estimate for the end of the budget year' },
+};
+
+function fiscalClosingYear(period?: string | null): number | null {
+  const match = period && /^FY\s*(\d{4})\/(\d{2}|\d{4})$/i.exec(period);
+  const closingYear = match ? Number(match[1]) + 1 : 0;
+  return match && String(closingYear).endsWith(match[2]) ? closingYear : null;
 }
 
 const CBK_INFLATION = 'https://www.centralbank.go.ke/inflation-rates/';
@@ -77,6 +95,9 @@ export default function EconomicContextStrip({ ctx }: { ctx: EconomicContext | n
   if (!ctx) return null;
 
   const locale = lang === 'sw' ? 'sw-KE' : 'en-KE';
+  const population = nationalPopulationEvidence(ctx.per_capita_population_source, fiscalClosingYear(ctx.fiscal_year));
+  const perPerson = population && finite(ctx.per_capita_budget_kes) && finite(ctx.per_capita_population) && ctx.per_capita_population > 0
+    ? ctx.per_capita_budget_kes : null;
   const pct = (value: number) =>
     `${value.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 2 })}%`;
   const gdpYear = observationDate(ctx.gdp_as_of)?.toISOString().slice(0, 4) ?? '';
@@ -155,6 +176,16 @@ export default function EconomicContextStrip({ ctx }: { ctx: EconomicContext | n
           </>}
         />
       </div>
+      {ctx.fiscal_year && (perPerson != null || ctx.per_capita_population_absent_reason) && (
+        <p className='text-sm text-neutral-muted'>
+          {perPersonCopy[lang].label} · {ctx.fiscal_year} · {' '}
+          {perPerson == null || population == null ? perPersonCopy[lang].unavailable : (
+            <><strong className='text-neutral-text'>KES {perPerson.toLocaleString(locale)}</strong> · {' '}
+              <a href={population.url} className='underline underline-offset-4'>{population.publisher} · {population.year}</a>
+            </>
+          )}
+        </p>
+      )}
     </section>
   );
 }

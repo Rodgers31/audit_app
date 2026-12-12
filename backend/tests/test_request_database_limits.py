@@ -1,6 +1,7 @@
 """Request pool/transaction policy; no database socket needed for these controls."""
 from types import SimpleNamespace
 from time import monotonic
+from unittest.mock import MagicMock, Mock
 
 import pytest
 from sqlalchemy.exc import TimeoutError
@@ -51,32 +52,36 @@ def invoke_policy(engine, sql, cursor):
         callback(connection, cursor, sql, (), SimpleNamespace(), False)
 
 
-def test_derived_request_connections_clamp_local_work_and_keep_reader_preamble():
-    from request_database import create_request_engine
+def test_derived_request_connections_clamp_local_work_and_keep_reader_preamble(monkeypatch):
+    import request_database as policy
     from middleware.request_resources import request_deadline
-    engine = create_request_engine('postgresql+psycopg2://fixture:fixture@127.0.0.1:1/fixture', {})
-    calls = []
-    cursor = SimpleNamespace(execute=lambda *args:calls.append(args),
-        fetchone=lambda: (None, None, *calls[-1][1][2:]))
+
+    monkeypatch.setattr(policy, 'monotonic', lambda: 100.0)
+    engine = policy.create_request_engine('postgresql+psycopg2://fixture:fixture@127.0.0.1:1/fixture', {})
+    limits_cursor = MagicMock()
+    limits_cursor.__enter__.return_value = limits_cursor
+    limits_cursor.fetchone.return_value = (None, None, 125, 125)
+    dbapi = Mock()
+    dbapi.cursor.return_value = limits_cursor
+    cursor = Mock(connection=dbapi)
     try:
         invoke_policy(engine, 'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY', cursor)
-        assert calls == [], 'The committed reader preamble must precede all queries'
-        token = request_deadline.set(monotonic() + .1)
+        dbapi.cursor.assert_not_called()
+        token = request_deadline.set(100.125)
         try:
             invoke_policy(engine, 'SELECT 1', cursor)
         finally:
             request_deadline.reset(token)
-        assert len(calls) == 1
-        assert calls[0][1][:2] == (True, True)
-        assert 1 <= int(calls[0][1][2]) <= 100
-        assert 1 <= int(calls[0][1][3]) <= 100
-        token = request_deadline.set(monotonic() - 1)
+        limits_cursor.execute.assert_called_once_with(policy._LIMITS_SQL, (True, True, 125, 125))
+        limits_cursor.__exit__.assert_called_once_with(None, None, None)
+        token = request_deadline.set(99.0)
         try:
             with pytest.raises(TimeoutError, match='Request database time budget exceeded'):
                 invoke_policy(engine, 'SELECT 1', cursor)
         finally:
             request_deadline.reset(token)
-        assert len(calls) == 1, 'Expired work reached the database cursor'
+        dbapi.cursor.assert_called_once_with()
+        cursor.execute.assert_not_called()
     finally:
         engine.dispose()
 

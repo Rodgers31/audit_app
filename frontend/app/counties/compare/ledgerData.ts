@@ -3,6 +3,7 @@ import { formatAsAt } from '@/lib/counties/pendingBillsNotes';
 import { evidenceUrl, type QualificationRows } from '@/lib/evidence/qualification';
 import { fmtKES } from '@/lib/utils';
 import type { BudgetSource, CountyComprehensive, CountyGcpHistory, CountyPovertyContext } from '@/types';
+import type { PopulationEvidence } from '@/lib/populationEvidence';
 
 type AuditFindingCoverage = {
   critical_count: number | null;
@@ -19,6 +20,8 @@ export interface CountySummary {
   knbs_poverty?: CountyPovertyContext | null;
   figure_qualifications?: { budget_lines?: QualificationRows };
   population?: number | null;
+  population_year?: number | null;
+  population_source?: PopulationEvidence | null;
   total_budget?: number | null;
   total_spent?: number | null;
   budget_utilization?: number | null;
@@ -96,8 +99,10 @@ export function budgetMoney(value: number, county: CountySummary): string {
 
 export function budgetPeriod(county: CountySummary) {
   const period = county.financial_summary?.fiscal_period;
-  const start = period?.start_date;
-  const end = period?.end_date;
+  if (!period) return null;
+  const midnight = /T00:00:00(?:\.0+)?(?:Z|\+00:00)?$/;
+  const start = period.start_date?.replace(midnight, '');
+  const end = period.end_date?.replace(midnight, '');
   if (!start || !end || !formatAsAt(start, 'en') || !formatAsAt(end, 'en') || start > end) return null;
   return { from: start, to: end, label: typeof period.label === 'string' ? period.label : '' };
 }

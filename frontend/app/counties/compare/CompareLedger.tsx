@@ -8,6 +8,8 @@ import { evidenceUrl } from '@/lib/evidence/qualification';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { COUNTY_COMPARE_MESSAGES as messages } from '@/lib/i18n/messages/countyCompare';
 import { fmtKES } from '@/lib/utils';
+import { countyCensusEvidence } from '@/lib/populationEvidence';
+import { formatPerPerson } from '../CountyPerPerson';
 import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import type { KeyboardEvent, ReactNode } from 'react';
@@ -33,6 +35,7 @@ type Measure = {
   showPeriod?: boolean;
   showRanks?: boolean;
   coverage?: (county: CountySummary) => string[];
+  source?: (county: CountySummary) => { label: string; url: string } | null;
 };
 
 const number = (value: number) => value.toLocaleString('en-KE');
@@ -99,6 +102,7 @@ function LedgerTable({ counties, measures, title, header, linkNames }: {
                   {values.map(({ amount, display }, index) => {
                     const county = counties[index];
                     const rank = measure.showRanks === false ? null : ranks[index];
+                    const source = amount === null ? null : measure.source?.(county);
                     return (
                       <td key={county.id} className='relative border-b border-neutral-border px-2 py-2 text-right align-middle tabular-nums [overflow-wrap:anywhere]'>
                         {amount === null ? (
@@ -112,6 +116,7 @@ function LedgerTable({ counties, measures, title, header, linkNames }: {
                         {amount !== null && measure.showPeriod && budgetPeriod(county)?.label && (
                           <span className='block text-xs text-neutral-muted'>{budgetPeriod(county)?.label}</span>
                         )}
+                        {source && <a href={source.url} className='inline-flex min-h-11 items-center text-xs text-neutral-muted underline underline-offset-4'>{source.label}</a>}
                         {measure.coverage?.(county).map(note => (
                           <span key={note} className='mt-0.5 block text-xs text-neutral-muted'>{note}</span>
                         ))}
@@ -157,12 +162,20 @@ export default function CompareLedger({ counties }: { counties: CountySummary[] 
       },
     },
   ];
+  const census = (county: CountySummary) => countyCensusEvidence(county.population_source, county.population_year);
   const more: Measure[] = [
-    { id: 'population', name: t('compare.row.population'), amount: (county) => reported(county.population), display: number },
-    { id: 'per-capita', name: t('compare.row.per_capita'), hint: t('compare.row.per_capita_sub'), display: budgetMoney,
+    { id: 'population', name: t('compare.row.population'), amount: (county) => reported(county.population), display: number,
+      source: (county) => {
+        const evidence = census(county);
+        return evidence ? { label: `${t('county.overview.kpi.census')} ${evidence.year} · KNBS`, url: evidence.url } : null;
+      } },
+    { id: 'per-capita', name: t('compare.row.per_capita'), hint: t('compare.row.per_capita_sub'), display: formatPerPerson,
+      showPeriod: true, basis: budgetComparisonBasis,
       amount: (county) => {
         const budget = budgetAmount(county);
-        return budget !== null && county.population && county.population > 0 ? budget / county.population : null;
+        return budget !== null && county.financial_summary?.currency === 'KES' && county.population && county.population > 0
+          && census(county) && budgetComparisonBasis(county)
+          ? budget / county.population : null;
       } },
     { id: 'actual', name: t('compare.row.spent'), amount: spentAmount, display: budgetMoney, basis: budgetComparisonBasis },
     { id: 'dev', name: t('compare.row.dev_share'), hint: t('compare.row.dev_share_sub'), display: percent,

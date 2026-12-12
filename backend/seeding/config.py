@@ -370,29 +370,12 @@ class SeedingSettings(BaseSettings):
         default=None,
         description=(
             "Direct URL to the latest CBK Statistical Bulletin PDF. "
-            "When set, the national_debt domain extracts Table 4.1.4 "
-            "('Composition of Government Gross Domestic Debt by "
-            "Instrument') and overlays per-instrument domestic debt "
-            "values onto the fixture. When unset (the default) or the "
-            "URL 404s, domestic debt stays on fixture values. "
-            "Example: https://www.centralbank.go.ke/uploads/cbk_"
-            "statistical_bulletins/<hash>/sbull_jun25.pdf — the path "
-            "changes each release, so this is opt-in via env var. "
-            "Auto-discovery from the CBK statistics page is a planned "
-            "follow-up."
+            "Overrides catalogue discovery for the national_debt and debt_timeline domains."
         ),
     )
     cbk_statistical_bulletin_page_url: str = Field(
-        default="https://www.centralbank.go.ke/releases/statistical-bulletin/",
-        description=(
-            "CBK Statistical Bulletin listing page. Scraped each run to "
-            "discover the CURRENT bulletin PDF, because the direct path "
-            "carries a per-release upload hash "
-            "(/uploads/statistical_bulletin/<hash>_December 2025.pdf) that "
-            "cannot be predicted. Discovery replaces the hardcoded "
-            "cbk_statistical_bulletin_url, which was never set — so the "
-            "domestic-debt-by-instrument overlay had simply never run."
-        ),
+        default="https://centralbank.go.ke/publications/releases/statistical-bulletin/",
+        description="CBK catalogue used to discover the current bulletin when no PDF is configured.",
     )
     treasury_brop_page_url: str = Field(
         default="https://www.treasury.go.ke/budget-review-and-outlook-paper/",
