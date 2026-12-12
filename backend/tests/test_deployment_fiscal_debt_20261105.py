@@ -101,7 +101,7 @@ def test_legacy_ratio_is_withheld_at_every_actual_public_consumer(db, monkeypatc
         assert body['timeline'][0]['gdp_ratio'] is None
     else:
         monkeypatch.setattr(main, '_latest_imf_debt_to_gdp', lambda _: None)
-        monkeypatch.setattr(main, '_published_debt_projections', lambda _: ([], None, 'not_published'))
+        monkeypatch.setattr(main, '_published_debt_projections', lambda _, **_options: ([], None, 'not_published'))
         body, _ = main._debt_sustainability_snapshot(db)
         assert body['debt_to_gdp'] is None
         assert body['debt_to_gdp_absent_reason']

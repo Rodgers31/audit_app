@@ -84,6 +84,35 @@ def test_unknown_identical_acquisition_cannot_borrow_reviewed_release(client, db
     )
 
 
+def test_sustainability_projects_only_after_cutoff_from_the_headline_release(
+    client, db_session, register, monkeypatch,
+):
+    monkeypatch.setattr(main, '_get_regional_peers', lambda **_: [])
+    add_reviewed_snapshot(db_session)
+    db_session.execute(update(ImfWeoObservation).where(ImfWeoObservation.year == 2025)
+                       .values(is_projection=True))
+    db_session.execute(update(ImfWeoObservation).where(ImfWeoObservation.year == 2026)
+                       .values(is_projection=False))
+    db_session.add(ImfWeoObservation(
+        country_code='KEN', indicator='GGXWDG_NGDP', year=2026, value=Decimal('88.0'),
+        is_projection=True, vintage=datetime.fromisoformat('2026-12-01T12:00:00+00:00'),
+        source='imf_datamapper',
+    ))
+    db_session.commit()
+
+    main.clear_all_caches()
+    response = client.get('/api/v1/debt/sustainability')
+    assert response.status_code == 200
+    body = response.json()
+    assert body['debt_to_gdp']['value'] == 71.3
+    assert body['debt_to_gdp']['release']['published_at'] == '2026-10-13T02:00:00Z'
+    assert body['debt_to_gdp']['latest_actual_year'] == 2025
+    assert [
+        (point['year'], point['projected_debt_to_gdp'])
+        for point in body['projections']
+    ] == [(2026, 72.9), (2027, 73.8), (2028, 74.4), (2029, 74.4), (2030, 74.3), (2031, 74.0)]
+
+
 @pytest.mark.parametrize('field', [
     {'value': Decimal('38.5001')},
     {'source': 'imf_weo_workbook'},
