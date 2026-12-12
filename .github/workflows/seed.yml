@@ -356,7 +356,8 @@ jobs:
           BROWSER_UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 
           # $1 = User-Agent, $2 = URL, $3 = seconds allowed. ONE attempt,
-          # following redirects. Prints "<3-digit code> <curl exit status>".
+          # following redirects unless the source requires a direct response.
+          # Prints "<3-digit code> <curl exit status>".
           # No curl --retry: curl retries a --max-time timeout, which is how
           # one probe outlived the job. Retries are made by retry_source,
           # which charges each one against the deadline.
@@ -374,7 +375,7 @@ jobs:
           # and then stalls the body ALSO exits 28 — with code 200 — so the
           # code alone would call a timeout healthy. Exit 28 forces "000".
           probe_once() {
-            local code rc=0
+            local code rc=0 media write_format='%{http_code}'
             if [ "${discovery:-none}" = cbk_bulletins ]; then
               (
                 cd "${GITHUB_WORKSPACE:-.}/backend" &&
@@ -404,10 +405,27 @@ jobs:
                 range_args=(--range 0-65535)
                 ;;
             esac
-            code=$(curl -q --globoff -s -o "$HC_BODY_FILE" -w "%{http_code}" \
+            local redirect_args=(-L)
+            if [ "${discovery:-none}" = cbk_archive_pdf ]; then
+              redirect_args=()
+              write_format='%{http_code} %{content_type}'
+            fi
+            code=$(curl -q --globoff -s -o "$HC_BODY_FILE" -w "$write_format" \
               --max-filesize 8388608 "${range_args[@]}" --proto =https,http --proto-redir =https \
-              -L --max-time "$3" \
+              "${redirect_args[@]}" --max-time "$3" \
               -A "$1" "$2" 2>/dev/null) || rc=$?
+            if [ "$rc" = 0 ] && [ "${discovery:-none}" = cbk_archive_pdf ]; then
+              media=${code#* }
+              code=${code%% *}
+              if [[ "$code" =~ ^2 ]]; then
+                media=$(printf '%s' "${media%%;*}" | LC_ALL=C tr '[:upper:]' '[:lower:]')
+                # The native writer still checks the whole edition and SHA-256.
+                if ! [[ "$code" =~ ^(200|206)$ && "$media" =~ ^[[:space:]]*application/pdf[[:space:]]*$ ]] ||
+                   [ "$(head -c 5 "$HC_BODY_FILE")" != '%PDF-' ]; then
+                  code=422
+                fi
+              fi
+            fi
             [[ "$code" =~ ^[0-9]{3}$ ]] || code="000"
             if [ "$rc" != "0" ]; then code="000"; fi
             printf '%s %s' "$code" "$rc"
@@ -426,7 +444,7 @@ jobs:
             IFS='|' read -r label url critical discovery extra <<< "${SOURCES[$1]}"
             if ! [[ "$label" =~ $label_pattern ]] || [ "${#label}" -gt 512 ] || [ -n "$extra" ] ||
                ! [[ "$critical" =~ ^(true|false)$ ]] ||
-               ! [[ "${discovery:-none}" =~ ^(none|treasury_editions|cbk_bulletins|cbk_inflation|cbk_tbill_auction)$ ]] ||
+               ! [[ "${discovery:-none}" =~ ^(none|treasury_editions|cbk_bulletins|cbk_archive_pdf|cbk_inflation|cbk_tbill_auction)$ ]] ||
                ! { [[ "$url" =~ ^https?://[^[:space:]\|]+$ ]] ||
                    { [ "$url" = missing ] && [ "$critical" = true ]; } ||
                    { [ "$url" = reference ] && [ "$critical" = false ] &&

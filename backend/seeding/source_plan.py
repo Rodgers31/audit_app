@@ -403,7 +403,7 @@ def health_source_lines(plan, settings=None):
     mapping['debt_timeline'] = [cbk_bulletins]
     if not settings.cbk_statistical_bulletin_url:
         archives = literals('domains/debt_timeline/fetcher.py')['_CBK_ARCHIVES']
-        mapping['debt_timeline'] += [(f'CBK historical balances {start}-{end}',url)
+        mapping['debt_timeline'] += [(f'CBK historical balances {start}-{end}',url,'cbk_archive_pdf')
                                     for url, (_,start,end) in archives.items()]
     if not settings.counties_budget_prefer_live_source:
         mapping['counties_budget'] = [('live source preference disabled','missing')]

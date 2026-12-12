@@ -106,10 +106,13 @@ def test_debt_inventory_probes_the_reviewed_archives_only_with_bulletin_discover
         cbk_statistical_bulletin_url='https://www.centralbank.go.ke/configured.pdf'))
     assert ('debt_timeline configured bulletin|https://www.centralbank.go.ke/configured.pdf|true'
             in override.splitlines())
-    assert '|cbk_bulletins' not in override and '|cbk_inflation' not in override
-    for url in _CBK_ARCHIVES:
-        assert discovered.count(f'|{url}|') == 1
-        assert url not in override
+    assert not any(mode in override for mode in ('|cbk_bulletins', '|cbk_archive_pdf', '|cbk_inflation'))
+    archives = [line for line in discovered.splitlines() if line.endswith('|cbk_archive_pdf')]
+    assert archives == [
+        f'debt_timeline CBK historical balances {start}-{end}|{url}|true|cbk_archive_pdf'
+        for url, (_, start, end) in _CBK_ARCHIVES.items()
+    ]
+    assert all(url not in override for url in _CBK_ARCHIVES)
 
 
 def test_unused_optional_brop_fallback_does_not_block_planning():

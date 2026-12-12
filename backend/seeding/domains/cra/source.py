@@ -26,4 +26,6 @@ def fetch_publication():
                 if time.monotonic() - started > MAX_SECONDS or len(payload) + len(chunk) > MAX_BYTES:
                     raise CraSourceRefused("CRA response exceeded its time or byte bound")
                 payload.extend(chunk)
+    if time.monotonic() - started > MAX_SECONDS:
+        raise CraSourceRefused("CRA response exceeded its time bound")
     return bytes(payload), datetime.now(timezone.utc)

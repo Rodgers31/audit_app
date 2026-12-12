@@ -26,6 +26,7 @@ export async function searchPublicMinistries(query: string, signal?: AbortSignal
 }
 
 export async function getPublicMinistry(id: number, signal?: AbortSignal): Promise<PublicMinistry | null> {
-  const { data } = await apiGet<{ entity?: unknown }>(apiClient, `/entities/${id}`, signal);
+  const url = buildUrlWithParams(`/entities/${id}`, { view: 'identity' });
+  const { data } = await apiGet<{ entity?: unknown }>(apiClient, url, signal);
   return isPublicMinistry(data?.entity) && data.entity.id === id ? data.entity : null;
 }
