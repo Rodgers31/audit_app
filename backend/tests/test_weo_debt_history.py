@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import update
 
 import main
-from models import DebtCategory, Entity, EntityType, ImfWeoObservation, Loan
+from models import DebtCategory, Entity, EntityType, FiscalSummary, ImfWeoObservation, Loan
 
 CURRENT_ACQUISITION = '2026-11-23T02:21:39.918793+00:00'
 OCTOBER_EXPORT = Path(__file__).parent / 'fixtures/imf/accepted-2026-10-27.json'
@@ -71,6 +71,38 @@ def test_current_snapshot_matches_publisher_cutoff_and_national_ratio(client, db
     assert history['points'][0] == {'year': 1998, 'value': 38.5}
     assert history['points'][-1] == {'year': 2025, 'value': 71.3}
     assert len(history['points']) == 28
+
+
+@pytest.mark.parametrize('reviewed', [True, False])
+def test_ratio_labels_describe_only_the_kenya_coverage_that_was_verified(
+    client, db_session, register, monkeypatch, reviewed,
+):
+    monkeypatch.setattr(main, '_get_regional_peers', lambda **_: [])
+    acquisition = CURRENT_ACQUISITION if reviewed else '2026-12-01T12:00:00+00:00'
+    add_reviewed_snapshot(db_session, acquisition)
+    db_session.add(FiscalSummary(fiscal_year='2025/26', page_ref='PDF p. 12'))
+    db_session.commit()
+    main.clear_all_caches()
+
+    overview = national(client)
+    sustainability = client.get('/api/v1/debt/sustainability').json()
+    anchor = client.get('/api/v1/fiscal/summary').json()['debt_anchor']
+    actual = sustainability['debt_to_gdp']
+    assert overview['debt_to_gdp_ratio'] == actual['value'] == anchor['debt_to_gdp_pct'] == 71.3
+    assert overview['debt_to_gdp_year'] == actual['year'] == anchor['debt_to_gdp_year'] == 2025
+    assert sustainability['projections'][0]['projected_debt_to_gdp'] == 72.9
+    assert sustainability['projections'][0]['year'] == 2026
+    basis = 'Kenya Central Government Gross Debt' if reviewed else 'General Government Gross Debt'
+    assert all(basis in text for text in [
+        overview['debt_to_gdp_basis'], actual['basis'], anchor['debt_to_gdp_basis'],
+    ])
+    if reviewed:
+        history = overview['debt_to_gdp_history']
+        assert history['coverage'] == actual['coverage'] == 'central_government'
+        assert history['release'] == actual['release']
+    else:
+        assert overview['debt_to_gdp_history'] is None
+        assert 'coverage' not in actual
 
 
 def test_unknown_identical_acquisition_cannot_borrow_reviewed_release(client, db_session, register):
