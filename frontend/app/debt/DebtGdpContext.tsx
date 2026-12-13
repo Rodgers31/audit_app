@@ -38,6 +38,9 @@ export default function DebtGdpContext({ data }: { data: unknown }) {
     ? qualifiedDebtGdpHistory(snapshot?.debt_to_gdp_history, ratio, snapshot?.debt_to_gdp_year, vintage)
     : null;
 
+  const basis = history ? 'debt.gdp.reviewed_imf_basis'
+    : imf ? 'debt.gdp.imf_basis' : 'debt.gdp.cbk_basis';
+
   return (
     <section id='debt-to-gdp' aria-labelledby='debt-to-gdp-title' className='min-w-0 space-y-2 border-t border-neutral-border pt-4'>
       <div className='flex flex-wrap items-center gap-1'>
@@ -49,7 +52,7 @@ export default function DebtGdpContext({ data }: { data: unknown }) {
       ) : (
         <>
           <p className='audit-figure text-4xl text-neutral-text'>{ratio.toFixed(1)}%</p>
-          <p className='text-sm text-neutral-muted'>{t(imf ? 'debt.gdp.imf_basis' : 'debt.gdp.cbk_basis')}</p>
+          <p className='text-sm text-neutral-muted'>{t(basis)}</p>
           <p className='text-sm text-neutral-muted'>
             {t('debt.gdp.year').replace('{year}', String(snapshot?.debt_to_gdp_year))}
             {' · '}
