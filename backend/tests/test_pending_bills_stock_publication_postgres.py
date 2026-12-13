@@ -13,9 +13,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from models import Country, Entity, EntityType, Extraction, IngestionJob, IngestionStatus, Loan, SourceDocument
+from models import Country, DocumentStatus, Entity, EntityType, Extraction, IngestionJob, IngestionStatus, Loan, SourceDocument
 from seeding import freshness
-from seeding.cob_cbirr import LISTING_URL
+from seeding.cob_cbirr import LISTING_URL, download_cbirr
 from seeding.config import SeedingSettings
 from seeding.domains import pending_bills
 from seeding.http_client import SeedingHttpClient
@@ -165,6 +165,105 @@ def test_native_pending_bills_uses_source_receipts_on_warm_caches(native_payable
     assert live.errors == [] and live.items_created == 0 and live.items_updated == 48
     assert live.metadata["refresh_completion"]["complete"]
     assert _stable_rows(snapshot()) == _stable_rows(accepted)
+
+
+def test_native_county_stock_recovers_a_shared_pdf_without_original_receipt(
+    pg_engine, tmp_path, monkeypatch,
+):
+    artifact_dir = os.environ.get("PENDING_BILLS_848_ARTIFACT_DIR")
+    if not artifact_dir:
+        pytest.skip("Set PENDING_BILLS_848_ARTIFACT_DIR to the retained publisher edition")
+    body = (Path(artifact_dir) / "16482.pdf").read_bytes()
+    assert len(body) == 53_561_130 and sha256(body).hexdigest() == COB_2026_DIGEST
+    settings = _native_settings(tmp_path, parse_cache_enabled=True)
+    pdf_requests = []
+    delivery_status = 200
+
+    def publisher(request):
+        if str(request.url) == LISTING_URL:
+            return httpx.Response(200, content=f'<a href="{COB_2026}">Annual report</a>')
+        if str(request.url) == COB_2026_POST:
+            return httpx.Response(404)
+        assert str(request.url) == COB_2026
+        headers = {"content-type": "application/pdf", "content-length": str(len(body))}
+        if request.method == "HEAD":
+            return httpx.Response(200, headers=headers)
+        assert request.method == "GET" and request.headers.get("Range") is None
+        pdf_requests.append(delivery_status)
+        return (
+            httpx.Response(200, headers=headers, content=body)
+            if delivery_status == 200 else httpx.Response(delivery_status)
+        )
+
+    def client(settings):
+        return SeedingHttpClient(
+            settings, client=httpx.Client(transport=httpx.MockTransport(publisher)),
+            receipt_store=LocalReceiptStore(settings.cache_path / "receipts"),
+        )
+
+    monkeypatch.setattr(pending_bills, "create_http_client", client)
+    monkeypatch.setattr("seeding.cob_cbirr._FINGERPRINTS", {})
+    for flag in ("SEED_NATIVE_FINANCIAL_SOURCE_ADMISSION_ENABLED", "SEED_PENDING_BILLS_AGING_ENABLED",
+                 "SEED_PENDING_BILLS_ASSEMBLY_AGING_ENABLED"):
+        monkeypatch.setenv(flag, "false")
+
+    with Session(pg_engine) as db, db.begin():
+        populate_counties(db, db.scalar(select(Country.id)))
+
+    def run_counties():
+        freshness.reset("pending_bills")
+        errors = []
+        with Session(pg_engine) as db, db.begin():
+            job = IngestionJob(domain="pending_bills", status=IngestionStatus.RUNNING, dry_run=False)
+            db.add(job)
+            db.flush()
+            result = pending_bills._seed_counties(
+                db, settings, DomainRunContext(None, False, job.id), errors,
+            )
+        return result, errors
+
+    def snapshot():
+        with Session(pg_engine) as db:
+            return [
+                list(db.execute(select(model.__table__).order_by(model.id)).mappings())
+                for model in (Loan, SourceDocument, Extraction)
+            ]
+
+    # A peer domain primes the file cache. Closing the peer client leaves its
+    # serialized sidecar but no original acquisition for pending-bills.
+    with client(settings) as peer:
+        shared = download_cbirr(peer, COB_2026, settings)
+    assert shared.sha256 == COB_2026_DIGEST and pdf_requests == [200]
+
+    result, errors = run_counties()
+    assert errors == []
+    assert result == (46, 46, 0) and pdf_requests == [200, 200]
+    with Session(pg_engine) as db:
+        loans = db.scalars(select(Loan).order_by(Loan.id)).all()
+        assert len(loans) == len({loan.entity_id for loan in loans}) == 46
+        assert all(loan.provenance["as_at"] == "2026-06-30" for loan in loans)
+        assert all(loan.source_document.url == COB_2026 for loan in loans)
+        assert all(loan.provenance["source_evidence"][0]["receipt"]["digest"] == COB_2026_DIGEST for loan in loans)
+        accepted = [(loan.id, loan.entity_id, loan.outstanding, loan.source_document_id) for loan in loans]
+
+    result, errors = run_counties()
+    assert errors == []
+    assert result == (46, 0, 46) and pdf_requests == [200, 200]
+    with Session(pg_engine) as db, db.begin():
+        rows = db.execute(select(Loan.id, Loan.entity_id, Loan.outstanding, Loan.source_document_id)
+                          .order_by(Loan.id)).all()
+        assert rows == accepted
+        db.get(SourceDocument, accepted[0][3]).status = DocumentStatus.FAILED
+
+    # Retained admission refuses an unavailable original. A failed fresh GET
+    # must leave both the prior stock and the shared cached PDF untouched.
+    before_refusal = snapshot()
+    delivery_status = 503
+    result, errors = run_counties()
+    assert result == (0, 0, 0) and len(errors) == 1 and "503" in errors[0]
+    assert pdf_requests == [200, 200, 503]
+    assert snapshot() == before_refusal
+    assert sha256(shared.path.read_bytes()).hexdigest() == COB_2026_DIGEST
 
 
 def _routes(monkeypatch, pg_engine):
