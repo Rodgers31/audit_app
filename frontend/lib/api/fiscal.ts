@@ -26,9 +26,22 @@ export interface FiscalTaxObservation {
 
 export type TreasuryPlanEdition = {
   source: { title: string; url: string };
+  unit?: 'KES' | null;
+  document_date?: string | null;
+  document_date_precision?: 'month' | 'day' | null;
 } & (
-  | { stage: 'original_approved' | 'supplementary_i'; gross_budget_kes: number; locator: { voted: number; cfs: number } }
-  | { stage: 'framework_budget'; cells_kes: { expenditure: number }; locator: { page: number } }
+  | {
+    stage: 'original_approved' | 'supplementary_i';
+    basis?: 'cob_gross' | null;
+    gross_budget_kes: number;
+    planned_debt_service_kes?: number | null;
+    locator: { voted: number; cfs: number };
+  }
+  | {
+    stage: 'framework_budget';
+    cells_kes: { expenditure: number };
+    locator: { page: number };
+  }
 );
 
 export interface FiscalYearData {

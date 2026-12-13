@@ -10,6 +10,21 @@ const LABELS: Record<string, string> = {
   debt_service_per_shilling: 'Debt service per KES 100 of ordinary revenue',
 };
 
+function formatPlanDate(plan: TreasuryPlanEdition, locale: string): string | null {
+  const { document_date: date, document_date_precision: precision } = plan;
+  if (typeof date !== 'string' || (precision !== 'month' && precision !== 'day')) return null;
+
+  const iso = precision === 'month' ? `${date}-01` : date;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const parsed = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== iso) return null;
+
+  return new Intl.DateTimeFormat(locale, {
+    month: 'long', year: 'numeric', timeZone: 'UTC',
+    day: precision === 'day' ? 'numeric' : undefined,
+  }).format(parsed);
+}
+
 export default function FiscalMeasureDisclosure({ qualifications, absentReasons, taxObservation, plans }: {
   qualifications?: Record<string, FiscalMeasureQualification>;
   absentReasons?: Record<string, string>;
@@ -53,6 +68,9 @@ export default function FiscalMeasureDisclosure({ qualifications, absentReasons,
             const framework = plan.stage === 'framework_budget';
             const amount = framework ? plan.cells_kes.expenditure : plan.gross_budget_kes;
             const page = framework ? plan.locator.page : plan.locator.voted;
+            const documentDate = formatPlanDate(plan, lang === 'sw' ? 'sw-KE' : 'en-GB');
+            const plannedDebtService = !framework && plan.basis === 'cob_gross' && plan.unit === 'KES'
+              ? plan.planned_debt_service_kes : null;
             return <li key={plan.stage}>
               <span className='font-medium'>{t(`budget.plans.${plan.stage}`)} · KES {number.format(amount)}</span>{' '}
               <a href={`${plan.source.url}#page=${page}`} className='underline' target='_blank' rel='noopener noreferrer'>
@@ -61,6 +79,10 @@ export default function FiscalMeasureDisclosure({ qualifications, absentReasons,
               {!framework && <>{' · '}<a href={`${plan.source.url}#page=${plan.locator.cfs}`} className='underline' target='_blank' rel='noopener noreferrer'>
                 {t('budget.plans.cfs').replace('{page}', String(plan.locator.cfs))}
               </a></>}
+              {documentDate && <p>{t('budget.plans.document_date').replace('{date}', documentDate)}</p>}
+              {typeof plannedDebtService === 'number' && Number.isSafeInteger(plannedDebtService) && plannedDebtService > 0 && (
+                <p>{t('budget.plans.planned_debt_service').replace('{amount}', number.format(plannedDebtService))}</p>
+              )}
             </li>;
           })}
         </ul>
