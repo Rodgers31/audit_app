@@ -854,3 +854,72 @@ def test_reviewed_knbs_volume_preserves_county_population_and_its_receipt(
         assert demographics["population"] == 4_397_073
         assert demographics["population_year"] == 2019
         assert demographics["population_source"]["url"] == CENSUS_POPULATION_URL
+
+
+def test_exact_wdi_confirms_the_bare_latest_national_slot_without_creating_a_duplicate(
+    population_db, population_client, retained_wdi,
+):
+    from sqlalchemy import select
+    from seeding.domains.population.writer import persist_population_records
+    from seeding.staleness import national_population_sanity
+    from seeding.types import DomainRunContext
+
+    ctx = DomainRunContext(None, False)
+    provisional = row(population_db, year=2025, total_population=57_532_493, meta={})
+    county = row(population_db, year=2019, entity_id=1, total_population=4_397_073, meta={"census_year": 2019})
+
+    def county_fields():
+        return population_db.execute(select(PopulationData.__table__).where(PopulationData.id == county.id)).one()
+
+    earlier_county = county_fields()
+    assert national_population_sanity(population_db, as_of_year=2026)[0]
+    invalidate_cache("economic:population_latest*")
+    assert population_client.get("/api/v1/economic/population/latest").json()["source"] is None
+
+    result = persist_population_records(population_db, retained_wdi(2024) + retained_wdi(2025), ctx)
+    assert (result.created, result.updated, result.revisions) == (1, 1, 0)
+    population_db.commit()
+    assert national_population_sanity(population_db, as_of_year=2026)[0]
+    assert county_fields() == earlier_county
+    invalidate_cache("economic:population_latest*")
+    verified = population_client.get("/api/v1/economic/population/latest").json()
+    assert (verified["population"], verified["year"], verified["source"]) == (57_532_493, 2025, "World Bank")
+    [published] = population_client.get("/api/v1/economic/population?year=2025&national_only=true").json()
+    assert published["id"] == provisional.id
+    assert published["source_evidence"] == verified["source_evidence"]
+    assert provisional.meta["world_bank_population_v1"]["change"] == "source_confirmation"
+    previous_extraction = provisional.extraction_id
+    count = population_db.query(Extraction).count()
+
+    replay = persist_population_records(population_db, retained_wdi(2024) + retained_wdi(2025), ctx)
+    assert (replay.created, replay.updated, replay.skipped) == (0, 0, 2)
+    assert provisional.extraction_id == previous_extraction
+    assert population_db.query(Extraction).count() == count
+    assert county_fields() == earlier_county
+
+
+@pytest.mark.parametrize("collision", ["lower-value", "higher-value", "ambiguous", "known-other-row"])
+def test_latest_bare_wdi_collision_refuses_before_any_batch_changes(population_db, retained_wdi, collision):
+    from sqlalchemy import select
+    from seeding.domains.population.writer import persist_population_records
+    from seeding.types import DomainRunContext
+
+    provisional_value = {"lower-value": 57_432_493, "higher-value": 57_632_493}.get(collision, 57_532_493)
+    row(population_db, year=2025, total_population=provisional_value, meta={})
+    if collision == "ambiguous":
+        row(population_db, year=2025, total_population=57_532_493, meta={})
+    elif collision == "known-other-row":
+        source, extraction = document(population_db)
+        row(population_db, year=2025, total_population=57_532_493, meta={"census_year": 2025},
+            source_document_id=source.id, extraction_id=extraction.id)
+
+    def snapshot():
+        return tuple(population_db.execute(select(model.__table__).order_by(model.id)).all()
+                     for model in (PopulationData, SourceDocument, Extraction))
+
+    before = snapshot()
+    result = persist_population_records(
+        population_db, retained_wdi(2024) + retained_wdi(2025), DomainRunContext(None, False),
+    )
+    assert result.errors and result.created == result.updated == 0
+    assert snapshot() == before

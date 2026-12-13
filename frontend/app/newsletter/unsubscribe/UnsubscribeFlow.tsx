@@ -78,6 +78,8 @@ function RequestForm({ link, unusable }: { link: SignedLink | null; unusable: bo
         headers: { 'Content-Type': 'application/json' },
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
+        redirect: 'error',
+        cache: 'no-store',
         signal: controller.signal,
         body: JSON.stringify(confirming ? link : { email: address.trim() }),
       });

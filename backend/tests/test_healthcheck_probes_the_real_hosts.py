@@ -68,6 +68,13 @@ def _config_default_urls() -> dict:
     return out
 
 
+def _fetched_hosts() -> set[str]:
+    from seeding.knbs_monthly_inflation import CATALOGUE_URL
+
+    urls = [*_config_default_urls(), CATALOGUE_URL]
+    return {urlparse(url).netloc for url in urls} | set(PROBED_WITHOUT_A_CONFIG_DEFAULT)
+
+
 class TestEveryFetchedHostIsProbed:
     def test_no_configured_host_goes_unprobed(self):
         """RED before the fix: www.treasury.go.ke was fetched by four settings
@@ -95,16 +102,10 @@ class TestEveryFetchedHostIsProbed:
         """The other direction, which is what let ``newsite.`` sit here for
         months: a probe against an unused host is green regardless of whether
         ingestion works, and reads as reassurance."""
-        fetched = {urlparse(u).netloc for u in _config_default_urls()}
-        stray = {
-            host
-            for host in (urlparse(u).netloc for u in _probed_urls())
-            if host not in fetched and host not in PROBED_WITHOUT_A_CONFIG_DEFAULT
-        }
+        stray = {urlparse(url).netloc for url in _probed_urls()} - _fetched_hosts()
         assert not stray, (
-            "these hosts are probed but nothing in seeding/config.py fetches "
-            "them — drop them, or record why they are probed in "
-            f"PROBED_WITHOUT_A_CONFIG_DEFAULT: {sorted(stray)}"
+            "these hosts are probed but no known nightly reader fetches them: "
+            f"{sorted(stray)}"
         )
 
 
@@ -146,8 +147,7 @@ class TestTheRemediationGuidanceIsNotWrong:
         # Hosts reached by config default OR hardcoded in a fetcher — the
         # guidance may legitimately name either. Only a host the pipeline
         # touches nowhere is a stray.
-        fetched = {urlparse(u).netloc for u in _config_default_urls()}
-        fetched |= set(PROBED_WITHOUT_A_CONFIG_DEFAULT)
+        fetched = _fetched_hosts()
         targets = self._migration_targets()
         assert targets, "parsed no migration targets — the table shape moved"
         # A bare-domain form of a host the pipeline does fetch is fine

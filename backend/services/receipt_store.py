@@ -6,6 +6,7 @@ local implementation, not a claim about storage surviving a deployment.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import tempfile
@@ -17,6 +18,18 @@ class ReceiptStore(Protocol):
     def put(self, body: bytes) -> str: ...
     def read(self, digest: str) -> bytes: ...
 
+
+def receipt_target(settings) -> dict[str, str]:
+    """Fingerprint the configured receipt destination without opening its store."""
+    backend = settings.receipt_storage_backend
+    if backend == "r2":
+        destination = (settings.receipt_r2_account_id, settings.receipt_r2_bucket, settings.receipt_r2_jurisdiction)
+    elif backend == "supabase":
+        destination = (settings.receipt_supabase_url, settings.receipt_supabase_bucket)
+    else:
+        destination = (str(Path(settings.storage_path).resolve()),)
+    encoded = json.dumps(destination, sort_keys=True, separators=(",", ":")).encode()
+    return {"backend": backend, "sha256": hashlib.sha256(encoded).hexdigest()}
 
 def configured_receipt_store(settings) -> ReceiptStore:
     """One binding for HTTP and PDF paths; selected durable storage never falls back."""

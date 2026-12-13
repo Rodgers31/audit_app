@@ -254,7 +254,7 @@ class SeedingHttpClient(AbstractContextManager["SeedingHttpClient"]):
             return self._bounded_get_body(url, max_seconds=max_seconds, **kwargs)
 
     def _bounded_get_body(self, url, *, max_seconds, max_bytes, allowed_hosts,
-                     raise_for_status=True, **kwargs):
+                     raise_for_status=True, receipt_store=None, allow_redirects=True, **kwargs):
         """Acquire a small official body under cumulative retry/deadline caps.
 
         Partial bodies are discarded. Only the completed response is captured;
@@ -300,6 +300,8 @@ class SeedingHttpClient(AbstractContextManager["SeedingHttpClient"]):
                             timeout=min(remaining, supplied_timeout), **kwargs
                         ) as response:
                             if response.status_code in (301, 302, 303, 307, 308):
+                                if not allow_redirects:
+                                    raise ValueError("Official redirect refused")
                                 redirected = response.url.join(response.headers["location"])
                                 check_origin(redirected)
                                 if ((redirected.scheme, redirected.host, redirected.port)
@@ -336,7 +338,8 @@ class SeedingHttpClient(AbstractContextManager["SeedingHttpClient"]):
                                 content=b"".join(chunks), request=response.request)
                             complete.extensions["seeding_cache"] = False
                             complete.extensions["response_receipt"] = capture_response(
-                                complete, getattr(self, "receipt_store", None), source_kind="web")
+                                complete, getattr(self, "receipt_store", None) if receipt_store is None else receipt_store,
+                                source_kind="web")
                             return complete
                 raise ValueError("Official redirect limit exceeded")
             except Exception as exc:

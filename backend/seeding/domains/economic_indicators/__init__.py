@@ -41,7 +41,10 @@ def run(
             )
 
     records = parser.parse_economic_payload(payload.records)
-    stats = writer.persist_economic_records(session, records, settings, context)
+    if payload.knbs_monthly is not None:
+        stats = writer.persist_economic_records(session, records, settings, context, knbs_release=payload.knbs_monthly)
+    else:
+        stats = writer.persist_economic_records(session, records, settings, context)
     errors.extend(payload.errors)
     errors.extend(stats.errors)
     session.flush()

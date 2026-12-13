@@ -2,7 +2,7 @@
 
 import { subscribeNewsletter } from '@/lib/api/auth';
 import {
-  browserConsentFixture, loadNewsletterOffer, requestNewsletterConfirmation, submitConsentDraft,
+  browserConsentFixture, loadNewsletterOffer, NewsletterNoticeChangedError, requestNewsletterConfirmation, submitConsentDraft,
   type NewsletterOffer,
 } from '@/lib/auth/consent';
 import { useLang } from '@/lib/i18n/LangProvider';
@@ -37,7 +37,7 @@ export default function NewsletterBanner() {
   const [offerRetry, setOfferRetry] = useState(0);
   const message = useRef<HTMLParagraphElement>(null);
   useEffect(() => { if (result) message.current?.focus(); }, [result]);
-  const [error, setError] = useState<'failed' | 'signedLink' | null>(null);
+  const [error, setError] = useState<'failed' | 'signedLink' | 'newsletterNoticeChanged' | null>(null);
   const current = offerRead?.lang === lang ? offerRead : null;
   const reviewed = current?.offer?.active ? current.offer.notice : null;
   const canSubmit = fixture || current?.offer?.active === false || reviewed;
@@ -74,6 +74,12 @@ export default function NewsletterBanner() {
       setEmail('');
     } catch (reason) {
       const response = (reason as { response?: { status?: number } } | null)?.response;
+      if (!fixture && (reason instanceof NewsletterNoticeChangedError || response?.status === 409)) {
+        setOfferRead(null);
+        setOfferRetry(retry => retry + 1);
+        setError('newsletterNoticeChanged');
+        return;
+      }
       setError(!fixture && response?.status === 403 ? 'signedLink' : 'failed');
     } finally {
       inFlight.current = false;

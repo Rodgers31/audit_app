@@ -26,7 +26,7 @@ from seeding.types import DomainRunContext
 from services.figure_qualification import qualify_rows
 from services.receipt_store import LocalReceiptStore
 from tests.acceptance_owned_pg import owned_schema
-from tests.test_monthly_inflation_admission import _widget_record
+from tests.test_monthly_inflation_admission import WIDGET, _widget_record
 
 
 @pytest.fixture
@@ -265,3 +265,26 @@ def test_operator_rolls_back_on_late_custody_loss(operator, monkeypatch):
     assert invoke("--apply", preview["preview_sha256"], status=1)["status"] in ("refused", "failed")
     assert len(november_reads) >= 2
     assert _snapshot(engine) == before
+
+
+
+def test_cbk_november_rounding_replay_preserves_verified_direct_knbs(review, monkeypatch):
+    engine, settings, store, acquire = review
+    assert _register(review, acquire())["created"] == 3
+    accepted = _snapshot(engine)
+    table = json.loads(WIDGET)
+    table["data"].insert(0, ["2026", "November", "5.93", "7.63"])
+    table["recordsTotal"] = table["recordsFiltered"] = len(table["data"])
+    cbk = _widget_record(monkeypatch, store, body=json.dumps(table).encode(), period="2026-11")
+    assert cbk.value == Decimal("7.63")
+    with Session(engine) as session, session.begin():
+        stats = persist_economic_records(session, [cbk], settings, DomainRunContext(None, False))
+        assert stats.errors == [] and stats.created == stats.updated == 0
+    assert _snapshot(engine) == accepted
+
+    table["data"][0][3] = "7.65"
+    conflict = _widget_record(monkeypatch, store, body=json.dumps(table).encode(), period="2026-11")
+    with Session(engine) as session, session.begin():
+        stats = persist_economic_records(session, [conflict], settings, DomainRunContext(None, False))
+        assert stats.errors and "conflicts with the stored month" in stats.errors[0]
+    assert _snapshot(engine) == accepted
