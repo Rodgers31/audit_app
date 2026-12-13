@@ -85,10 +85,59 @@ CABRI_REVIEWED_COPY = (
     "https://www.cabri-sbo.org/uploads/bia/"
     "Kenya_2022_Execution_External_InYearReport_OfficeOfTheControllerOfBudget_EACCOMESAIGAD_English_ac4ddb.pdf"
 )
-RETAINED_15997 = BUDGETS["FY 2023/24"]
-RETAINED_15997_PARSER = "fiscal-history-measures-v1/retained-cob-15997"
-_15997_ACQUISITION_SHA256 = "561950e949613fcf6306ab22f33a982b77eafb65897ecfb6857569c0c8534f21"
-_15997_RETAINED_MANIFEST = "eeb1193e69b2e867ec780e6c3860dd4d73f638c234f92a75a0dfb8221ba24e4e"
+
+
+@dataclass(frozen=True)
+class ReviewedCoBCopy:
+    number: str
+    edition: Edition
+    acquisition_sha256: str
+    started_at: str
+    completed_at: str
+    retained_manifest: str
+    companion_pages: tuple[int, ...] = ()
+
+    @property
+    def parser_version(self):
+        return f"{PARSER}/retained-cob-{self.number}"
+
+    def historical_acquisition(self):
+        return {
+            "receipt_sha256": self.acquisition_sha256,
+            "url": self.edition.url,
+            "status": 200,
+            "media": "application/pdf",
+            "started_at": self.started_at,
+            "completed_at": self.completed_at,
+            "sha256": self.edition.sha256,
+            "byte_size": self.edition.size,
+        }
+
+
+_COB_2026_12_12_ACQUISITION = "bab5c3be96edc76cb7a027d86543b3d9443167d3e7e32a709db38175154b0048"
+REVIEWED_COB_COPIES = (
+    ReviewedCoBCopy(
+        "15997", BUDGETS["FY 2023/24"],
+        "561950e949613fcf6306ab22f33a982b77eafb65897ecfb6857569c0c8534f21",
+        "2026-12-12T18:15:05.399452+00:00", "2026-12-12T18:15:48.938915+00:00",
+        "eeb1193e69b2e867ec780e6c3860dd4d73f638c234f92a75a0dfb8221ba24e4e",
+    ),
+    ReviewedCoBCopy(
+        "16252", BUDGETS["FY 2024/25"], _COB_2026_12_12_ACQUISITION,
+        "2026-12-12T18:10:30.597960+00:00", "2026-12-12T18:11:05.130471+00:00",
+        "ec8a2e5291ace10ffd50c09e7e1d6bed0e1ee2e3e8ab7b083ed1c6c563f840d5",
+    ),
+    ReviewedCoBCopy(
+        "16327", BUDGETS["FY 2025/26"], _COB_2026_12_12_ACQUISITION,
+        "2026-12-12T18:11:05.130527+00:00", "2026-12-12T18:11:26.639433+00:00",
+        "13904d01c550d1ee96bed8250812c5d84b5fafcd305f1a64e59dc4b2e4cc5f8d",
+        companion_pages=(52,),
+    ),
+)
+_COB_COPY_BY_EDITION = {copy.edition: copy for copy in REVIEWED_COB_COPIES}
+REVIEWED_HISTORY_PARSERS = (PARSER, *(copy.parser_version for copy in REVIEWED_COB_COPIES))
+RETAINED_15997 = REVIEWED_COB_COPIES[0].edition
+RETAINED_15997_PARSER = REVIEWED_COB_COPIES[0].parser_version
 
 
 _AMOUNT = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
@@ -249,43 +298,55 @@ def manifest_digest(observations):
 
 
 def reviewed_15997_acquisition():
-    """The observed HTTPS acquisition, separate from any later custody read."""
-    return {
-        "receipt_sha256": _15997_ACQUISITION_SHA256,
-        "url": RETAINED_15997.url,
-        "status": 200,
-        "media": "application/pdf",
-        "started_at": "2026-12-12T18:15:05.399452+00:00",
-        "completed_at": "2026-12-12T18:15:48.938915+00:00",
-        "sha256": RETAINED_15997.sha256,
-        "byte_size": RETAINED_15997.size,
-    }
+    return _COB_COPY_BY_EDITION[RETAINED_15997].historical_acquisition()
 
 
-def is_retained_15997(edition, receipt):
-    return (edition == RETAINED_15997 and isinstance(receipt, dict)
-            and receipt.get("acquisition_kind") == "local_cached_bytes")
+def retained_cob_copy(edition, receipt):
+    if isinstance(receipt, dict) and receipt.get("acquisition_kind") == "local_cached_bytes":
+        return _COB_COPY_BY_EDITION.get(edition)
+    return None
 
 
 def reviewed_manifest(edition, receipt):
-    return _15997_RETAINED_MANIFEST if is_retained_15997(edition, receipt) else edition.manifest_sha256
+    copy = retained_cob_copy(edition, receipt)
+    return copy.retained_manifest if copy else edition.manifest_sha256
 
 
-def capture_reviewed_15997(pdf_path, acquisition_path, staged_pdf, store):
+def _reviewed_transport_matches(copy, acquisition):
+    if len(acquisition) > 8192 or sha256(acquisition).hexdigest() != copy.acquisition_sha256:
+        return False
+    edition = copy.edition
+    rows = [row for row in json.loads(acquisition) if row.get("id") == copy.number]
+    expected = {
+        "url": edition.url, "title": edition.title,
+        "request_started_utc": copy.started_at, "request_ended_utc": copy.completed_at,
+        "status": 200, "media": "application/pdf", "exact_response_url": True, "outcome": "exact_match",
+        "expected_bytes": edition.size, "observed_bytes": edition.size,
+        "expected_sha256": edition.sha256, "observed_sha256": edition.sha256,
+        "physical_page": edition.page, "table": edition.table, "companion_pages": list(copy.companion_pages),
+        "manifest": edition.manifest_sha256, "custody": f"{copy.number}.pdf",
+    }
+    return len(rows) == 1 and all(rows[0].get(key) == value for key, value in expected.items())
+
+
+def capture_reviewed_cob_copy(edition, pdf_path, acquisition_path, staged_pdf, store):
+    copy = _COB_COPY_BY_EDITION.get(edition)
+    if copy is None:
+        raise ValueError("CoB edition is not enrolled for retained custody")
     if not pdf_path.is_file() or not acquisition_path.is_file():
-        raise ValueError("Both reviewed CoB 15997 custody files are required")
+        raise ValueError(f"Both reviewed CoB {copy.number} custody files are required")
     with acquisition_path.open("rb") as stream:
         acquisition = stream.read(8193)
-    if len(acquisition) > 8192 or sha256(acquisition).hexdigest() != _15997_ACQUISITION_SHA256:
-        raise ValueError("CoB 15997 historical acquisition record does not match the reviewed receipt")
+    if not _reviewed_transport_matches(copy, acquisition):
+        raise ValueError(f"CoB {copy.number} historical acquisition record does not match the reviewed receipt")
     with pdf_path.open("rb") as stream:
-        body = stream.read(RETAINED_15997.size + 1)
-    if (len(body) != RETAINED_15997.size or not body.startswith(b"%PDF-")
-            or sha256(body).hexdigest() != RETAINED_15997.sha256):
-        raise ValueError("CoB 15997 retained bytes do not match the reviewed original")
+        body = stream.read(edition.size + 1)
+    if (len(body) != edition.size or not body.startswith(b"%PDF-")
+            or sha256(body).hexdigest() != edition.sha256):
+        raise ValueError(f"CoB {copy.number} retained bytes do not match the reviewed original")
     staged_pdf.write_bytes(body)
     return copy_receipt(
-        capture_local_bytes(body, store, url=RETAINED_15997.url), parser_version=RETAINED_15997_PARSER,
+        capture_local_bytes(body, store, url=edition.url), parser_version=copy.parser_version,
     )
 
 
@@ -304,9 +365,9 @@ def acquisition_matches(edition, receipt):
         or check.get("status") != "matched" or check.get("sha256") != edition.sha256
     ):
         return False
-    if is_retained_15997(edition, receipt):
+    if copy := retained_cob_copy(edition, receipt):
         return (
-            receipt.get("parser_version") == RETAINED_15997_PARSER
+            receipt.get("parser_version") == copy.parser_version
             and all(receipt.get(field) is None for field in ("status", "acquired_at", "content_type"))
             and receipt.get("digest_scope") == "response.content"
         )
@@ -324,14 +385,14 @@ def acquisition_matches(edition, receipt):
     )
 
 
-def acquire_history(client, directory: Path, *, reviewed_cabri_copy=False, retained_15997=None):
+def acquire_history(client, directory: Path, *, reviewed_cabri_copy=False, retained_cob=None):
     """Retain the full editions and seal the approved observations."""
 
     for index, edition in enumerate(EDITIONS):
         path = directory / f"{index}.pdf"
         origin = CABRI_REVIEWED_COPY if reviewed_cabri_copy and edition == BUDGETS["FY 2022/23"] else edition.url
-        if edition == RETAINED_15997 and retained_15997 is not None:
-            path, receipt = retained_15997
+        if retained_cob is not None and edition in retained_cob:
+            path, receipt = retained_cob[edition]
         else:
             client.download_to_file(origin, path, max_seconds=100, max_bytes=edition.size)
             receipt = client.download_receipt(origin)
@@ -349,10 +410,10 @@ def acquire_history(client, directory: Path, *, reviewed_cabri_copy=False, retai
         observations = [_observation(value, edition) for value in values]
         if manifest_digest(observations) != edition.manifest_sha256:
             raise ValueError(f"Parsed fiscal history observations differ from the reviewed cells: {edition.title}")
-        if is_retained_15997(edition, receipt):
+        if copy := retained_cob_copy(edition, receipt):
             observations[0]["checks"]["transport"] = False
-            if manifest_digest(observations) != reviewed_manifest(edition, receipt):
-                raise ValueError("Retained CoB 15997 observations differ from the reviewed manifest")
+            if manifest_digest(observations) != copy.retained_manifest:
+                raise ValueError(f"Retained CoB {copy.number} observations differ from the reviewed manifest")
             yield edition, seal_receipt(receipt, observations)
         else:
             yield edition, seal_receipt(copy_receipt(receipt, parser_version=PARSER), observations)
