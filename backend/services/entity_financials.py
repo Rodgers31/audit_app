@@ -300,6 +300,7 @@ def publish_county_budget(payload, summary, *, comprehensive=False):
         payload["budget"]["per_capita_budget"] = (
             round(allocation / payload["demographics"]["population"], 2)
             if allocation is not None and payload["demographics"].get("population")
+            and payload["demographics"].get("population_source")
             else None
         )
         payload["financial_summary"]["budget_execution_rate"] = rate

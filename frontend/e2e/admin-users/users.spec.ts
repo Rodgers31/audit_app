@@ -61,13 +61,20 @@ test('roles, reset accepted acknowledgment and inert delete confirmation', async
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Delete…' }).click();
   await confirm.fill('user0@example.invalid');
+  const deletion = page.waitForResponse(response =>
+    response.url() === `http://127.0.0.1:8151/api/v1/admin/users/${target}` &&
+    response.request().method() === 'DELETE'
+  );
   await page.getByRole('button', { name: 'Delete permanently' }).click();
+  const deleted = await deletion;
+  expect(deleted.status()).toBe(200);
+  expect(await deleted.json()).toEqual({ ok: true, audit_recorded: true });
   await expect(page).toHaveURL(/\/admin\/users$/);
   const audit = await request.get('http://127.0.0.1:8151/fixture/audit');
-  expect((await audit.json()).map((row: { action: string }) => row.action)).toEqual([
-    'users.update_roles',
-    'users.send_reset',
-    'users.delete',
+  expect(await audit.json()).toEqual([
+    { action: 'users.update_roles', target_id: target },
+    { action: 'users.send_reset', target_id: target },
+    { action: 'users.delete', target_id: target },
   ]);
 });
 test('self protection, keyboard controls and mobile layout', async ({ page }) => {

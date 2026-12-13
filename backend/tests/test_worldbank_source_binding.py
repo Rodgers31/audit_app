@@ -67,6 +67,10 @@ def test_actual_worldbank_fetch_parse_write_read_all_indicators(tmp_path):
         code = request.url.path.rsplit("/", 1)[-1]
         payload = copy.deepcopy(template)
         payload[1][0]["indicator"]["id"] = code
+        labels = {"FP.CPI.TOTL.ZG": "Inflation, consumer prices (annual %)",
+                  "FP.CPI.TOTL": "Consumer price index (2010 = 100)"}
+        if code in labels:
+            payload[1][0]["indicator"]["value"] = labels[code]
         payload[1][0]["value"] = values[code]
         requests.append(str(request.url))
         return httpx.Response(200, json=payload)

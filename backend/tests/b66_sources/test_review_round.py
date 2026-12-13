@@ -142,22 +142,33 @@ def test_calendar_is_truthful_about_optional_knbs_observation(monkeypatch):
     monkeypatch.setattr(etl_admin.SmartScheduler,'_is_day_of_week',lambda *a:True)
     report=asyncio.run(etl_admin.get_source_schedule('opendata'))
     assert report['evidence']=='calendar_plan'
-    assert 'calendar plan' in report['reason'].lower()
-    assert 'pinned' in report['reason'].lower() and 'quarantin' in report['reason'].lower()
-    assert 'Continuous dataset updates via API' not in json.dumps(report)
+    reason = report['reason'].lower()
+    assert 'calendar plan only' in reason
+    assert 'pinned knbs 2026 table 5.13' in reason
+    assert 'later compatible editions require separately enabled discovery' in reason
+    assert 'incompatible candidates are quarantined' in reason
+    assert 'extracted table 5.13 figures remain unqualified for public use' in reason
+    assert 'continuous dataset updates' not in reason and 'published successfully' not in reason
     health=asyncio.run(etl_admin.get_etl_health())
     assert health['worker_status']==health['data_freshness']=='unverified'
     assert health['manual_trigger']['available'] is False
 
 
-def test_capability_copy_distinguishes_discovery_from_semantic_admission(opendata_pg):
+@pytest.mark.parametrize('discovery', ['false', 'true'])
+def test_capability_copy_distinguishes_discovery_from_semantic_admission(opendata_pg, monkeypatch, discovery):
     from admin_etl_dispatch_worker import register_worker
-    client,factory,_,_=opendata_pg
+    client,factory,engine,_=opendata_pg
+    monkeypatch.setenv('SEED_KNBS_RELEASE_DISCOVERY_ENABLED', discovery)
     register_worker(factory)
     report=client.get('/api/v1/admin/etl/dispatch',headers=AUTH).json()
     text=report['sources']['opendata']['reason'].lower()
     assert report['evidence']=='worker_dispatch' and report['sources']['opendata']['available'] is True
-    assert 'pinned' in text and 'discovery' in text and 'quarantin' in text and 'unqualified' in text
+    assert 'extracts the pinned knbs 2026 table 5.13 workbook' in text
+    assert 'later compatible editions require separately enabled discovery' in text
+    assert 'incompatible candidates are quarantined' in text
+    assert 'extracted table 5.13 figures remain unqualified for public use' in text
+    assert not query(engine, 'SELECT 1 FROM extractions')
+    assert not query(engine, 'SELECT 1 FROM budget_lines')
 
 
 @pytest.mark.parametrize('hostile', ['opendata; touch marker', '$(touch marker)', '`touch marker`', 'population\n--all'])

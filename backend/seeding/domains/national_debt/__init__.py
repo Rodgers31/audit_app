@@ -39,6 +39,7 @@ def run(
     errors: list[str] = []
 
     with create_http_client(settings) as client:
+        auction_store = getattr(client, "receipt_store", None)
         try:
             payload = fetcher.fetch_debt_payload(client, settings)
         except fetcher.DebtRegisterIncomplete as exc:
@@ -87,11 +88,13 @@ def run(
         if settings.live_pdf_fetch_enabled and len(records) != len(payload.get("loans", ())):
             raise writer.DomesticAdmissionError("The live debt payload lost a row during parsing")
         write = writer.write_verified_debt_records if settings.live_pdf_fetch_enabled else writer.write_fixture_debt_records
+        options = {"auction_store": auction_store} if settings.live_pdf_fetch_enabled else {}
         created, updated = write(
             session,
             records,
             dataset_id="national-debt",
             job_id=context.job_id,
+            **options,
         )
     except writer.DomesticAdmissionError as exc:
         freshness.mark_refused("national_debt", reason="cbk_domestic_not_admitted", detail=str(exc))

@@ -36,11 +36,11 @@ _WB_GDP_URL = (
 # Reviewed December balances from Table 4.1.3. Later editions overlap the
 # older bulletins, so each historical year has a single preferred edition.
 _CBK_ARCHIVES = {
-    "https://www.centralbank.go.ke/uploads/statistical_bulletin/42832087_December%202022%20.pdf": (
+    "https://centralbank.go.ke/wp-content/uploads/documents/42832087_December-2022-.pdf": (
         "d2dfe3d6d43f8773b4eaa0bb2871fea6c0b7215cae25c54297be8ac7a0582080", 2018, 2022),
-    "https://www.centralbank.go.ke/uploads/statistical_bulletin/2067904522_Statistical%20Bulletin%20Dec1%202018.pdf": (
+    "https://centralbank.go.ke/wp-content/uploads/documents/2067904522_Statistical-Bulletin-Dec1-2018.pdf": (
         "338708d1ba1ef0f959b0cf96017b8b707a5c97663a7cffb28ffcb2f97fe18a18", 2014, 2017),
-    "https://www.centralbank.go.ke/uploads/statistical_bulletin/1380322640_December%202014.pdf": (
+    "https://centralbank.go.ke/wp-content/uploads/documents/1380322640_December-2014.pdf": (
         "8342affcd7f78be7cbdc94431c8ca75ba5cb3e5b1d9272266c5de84cf7d69d55", 2013, 2013),
 }
 

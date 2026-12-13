@@ -28,6 +28,7 @@ DOMAINS = {
     'revenue_by_source': ('kra', ('kra.go.ke', 'www.kra.go.ke'), 'Kenya Revenue Authority', '/budget'),
     'audits': ('oag', ('oagkenya.go.ke', 'www.oagkenya.go.ke'), 'Office of the Auditor-General', '/audits'),
     'pending_bills': ('cob', ('cob.go.ke', 'www.cob.go.ke'), 'Office of the Controller of Budget (OCOB)', '/debt'),
+    'opendata': ('knbs', ('www.knbs.or.ke',), 'Kenya National Bureau of Statistics', '/budget'),
 }
 
 
@@ -54,6 +55,15 @@ def validate_publication_contract(value):
     if (value['domain'] == 'revenue_by_source' and value.get('catalogue_authority') is None
             and value.get('publication_contract') != KRA_PUBLICATION_CONTRACT):
         raise ValueError('Reviewed visible KRA publication contract required')
+
+
+def validate_publication(value, receipt, *, started=None, finished=None):
+    if value['domain'] == 'opendata':
+        from .domains.opendata.survey_report import validate_stored_launch
+        validate_stored_launch(value, receipt, started=started, finished=finished)
+    else:
+        from .cob_report_metadata import validate_stored_post
+        validate_stored_post(value, receipt, started=started, finished=finished)
 
 
 _TOKEN = object()
@@ -113,12 +123,15 @@ def official_url(url, domain):
         return False
 
 
-def retained_body(receipt, domain, content_type):
+def retained_body(receipt, domain, content_type, *, exact_url=None):
+    def allowed(url):
+        return url == exact_url if exact_url is not None else official_url(url, domain)
+
     if (not acquisition_is_intact(receipt) or receipt.get('parser_result_origin')
             or type(receipt.get('status')) is not int or receipt['status'] != 200
             or receipt.get('request', {}).get('method') != 'GET'
-            or not official_url(receipt.get('request_url'), domain)
-            or not official_url(receipt.get('response_url'), domain)
+            or not allowed(receipt.get('request_url'))
+            or not allowed(receipt.get('response_url'))
             or str(receipt.get('content_type', '')).split(';')[0].strip().lower() != content_type
             or receipt.get('byte_check', {}).get('status') != 'matched'
             or receipt.get('byte_check', {}).get('sha256') != receipt.get('digest')
@@ -160,12 +173,10 @@ def _capture(receipt, *, domain, entity, scope_key, period, start, end, publishe
         value['publication_contract'] = KRA_PUBLICATION_CONTRACT
     retained_publisher = None
     if publication is not None:
-        retained_publisher = copy_receipt(publisher_receipt, parser_version='cob-publisher-post-v1')
+        retained_publisher = copy_receipt(publisher_receipt, parser_version=publication['kind'])
         seal_receipt(retained_publisher, [publication])
         value['publication_authority'] = {**publication, 'receipt':dict(retained_publisher)}
-    if publication is not None:
-        from .cob_report_metadata import validate_stored_post
-        validate_stored_post(value, receipt)
+        validate_publication(value, receipt)
     if catalogue is not None:
         contract = catalogue_contract(domain)
         retained_publisher = copy_receipt(publisher_receipt, parser_version=contract.VERSION)
@@ -580,7 +591,11 @@ def persist_native_report(session, source, authority, *, context, domain):
     if authority.publisher_receipt is not None:
         metadata_type = ('application/rss+xml' if domain == 'audits'
                          and 'catalogue_authority' in authority.value else 'text/html')
-        retained_body(authority.publisher_receipt, domain, metadata_type)
+        if domain == 'opendata':
+            from .domains.opendata.survey_report import LAUNCH
+            retained_body(authority.publisher_receipt, domain, metadata_type, exact_url=LAUNCH)
+        else:
+            retained_body(authority.publisher_receipt, domain, metadata_type)
         context_value = metadata[0]
         if (not receipt_is_sealed(authority.publisher_receipt) or type(context_value) is not dict
                 or digest(context_value['receipt']) != digest(dict(authority.publisher_receipt))):
@@ -601,6 +616,11 @@ def persist_native_report(session, source, authority, *, context, domain):
         .with_for_update().execution_options(populate_existing=True)).scalar_one_or_none()
     if job is None or job.domain != domain or job.dry_run is not False or job.status != IngestionStatus.RUNNING:
         raise ValueError('Exact running native ingestion job required')
+    if domain == 'opendata':
+        from datetime import timezone
+        from .retained_report_receipts import aware
+        validate_publication(authority.value, authority.receipt,
+                             started=aware(job.started_at), finished=datetime.now(timezone.utc))
     if 'retained_pdf_validation' in authority.receipt:
         from .retained_report_receipts import aware, validate_retained_pdf
         from .cob_report_metadata import validate_stored_post

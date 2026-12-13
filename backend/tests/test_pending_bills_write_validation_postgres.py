@@ -324,7 +324,11 @@ def test_invalid_half_retains_valid_independent_half_and_partial_ledger(
             domain.fetcher, "fetch_pending_bills_payload", side_effect=fetch_national
         ), patch.object(
             domain.fetcher, "fetch_county_payables_payload", return_value=county
+        ), patch.object(
+            domain.writer, "require_stock_acquisition", return_value=("2026-06-30", "a" * 64)
         ):
+            # This test isolates the orchestration ledger from acquisition.
+            # The native stock tests exercise the actual retained PDF evidence.
             cli.run_seed_command(args, settings)
         with Session(pg_engine) as db:
             job = db.query(IngestionJob).one()

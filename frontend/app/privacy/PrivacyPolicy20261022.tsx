@@ -9,7 +9,7 @@ const summary = [
   'You can request a copy of your personal data.',
 ];
 
-const sections = (archived: boolean): readonly PolicySection[] => [
+const sections = (includesSentryDisclosure: boolean): readonly PolicySection[] => [
   {
     id: 'overview',
     label: 'Overview',
@@ -149,7 +149,7 @@ const sections = (archived: boolean): readonly PolicySection[] => [
         </p>
         <p>
           We use hosting, database, and private media-storage providers to operate the platform.
-          {!archived && <>
+          {includesSentryDisclosure && <>
             {' '}We use Sentry to receive technical error reports, such as the app version and the code
             location of a failure. We configure those reports to exclude account details, credentials,
             and request bodies.
@@ -274,16 +274,17 @@ const sections = (archived: boolean): readonly PolicySection[] => [
   },
 ];
 
-export default function PrivacyPolicy20261022({ archived = false }: { archived?: boolean }) {
+export default function PrivacyPolicy20261022({ edition }: { edition?: 'original' | 'sentry-disclosure' }) {
   return (
     <PublishedPolicy
       title='Privacy Policy'
       subtitle='How we handle your data — plainly and honestly'
       updated={{ iso: '2026-10-22', label: 'October 22, 2026' }}
-      archive={{ href: '/privacy/2026-10-22', dateLabel: '22 October 2026', currentHref: '/privacy' }}
-      archived={archived}
+      archive={{ href: '/privacy/2026-10-22', dateLabel: '22 October 2026', currentHref: '/privacy',
+        note: edition === 'sentry-disclosure' ? 'This copy includes the Sentry disclosure added after 22 October 2026.' : undefined }}
+      archived={edition !== undefined}
       summary={summary}
-      sections={sections(archived)}
+      sections={sections(edition !== 'original')}
       related={{ href: '/terms', label: 'Terms of Use' }}
     />
   );

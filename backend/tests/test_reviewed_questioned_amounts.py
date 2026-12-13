@@ -10,7 +10,8 @@ from sqlalchemy import update
 from models import Audit, DocumentType, Extraction, Severity
 from services.audit_derived import derive_unaccounted_cases
 from services.reviewed_questioned_amounts import (
-    _published_evidence, _qualified_quote, attach_reviewed_questioned_amounts, review_events,
+    _published_evidence, _qualified_quote, _sitting_allowance_subtotal,
+    attach_reviewed_questioned_amounts, review_events,
 )
 
 TITLE = "Unaccounted synthetic expenditure"
@@ -25,12 +26,29 @@ NOW = datetime(2026, 11, 15, 18, 2, tzinfo=timezone.utc)
     ("reviewed", ACCOUNT_LINE, Decimal("2635125855"), False),
     ("reviewed", f"{ACCOUNT_LINE} {QUESTIONED}", Decimal("2635125855"), False),
     ("reviewed", QUESTIONED, Decimal("2635125855"), False),
+    ("withheld", f"{ACCOUNT_LINE} {QUESTIONED}", None, True),
+    ("withheld", QUESTIONED, Decimal("25000.25"), False),
+    ("withheld", "Words absent from the edition.", None, False),
     ("not_stated", QUESTIONED, None, False),
     ("not_stated", "The supply records were not provided.", None, True),
 ])
 def test_literal_quote_is_required(decision, quote, amount, expected):
     text = f"{TEXT} The supply records were not provided."
     assert _qualified_quote(decision, quote, amount, text) == expected
+
+
+def test_subtotal_requires_both_distinct_approved_report_locators():
+    wajir = ((38, 39), 3433, Decimal("17772841.00"))
+    kakamega = ((176, 176), 3749, Decimal("22792000.00"))
+    assert _sitting_allowance_subtotal([wajir, kakamega], 36) == {
+        "currency": "KES", "total": "40564841.00", "reviewed_count": 2, "finding_count": 36,
+        "subtotal_basis": "county_assembly_sitting_allowances_fy2020_21",
+        "subtotal_finding_ids": [3433, 3749],
+    }
+    for partial in ([], [wajir], [wajir, wajir], [wajir, ((176, 177), 3749, kakamega[2])]):
+        summary = _sitting_allowance_subtotal(partial, 36)
+        assert summary["total"] is None
+        assert summary["subtotal_finding_ids"] == []
 
 
 @pytest.fixture()
@@ -69,11 +87,18 @@ def test_old_schema_leaves_legacy_projection_untouched(db_session, published_cas
     assert cases == before
 
 
-def test_reviewed_projection_tracks_exact_evidence_and_withdrawal(db_session, published_case):
+@pytest.fixture()
+def private_ledger(db_session):
     conn = db_session.connection()
     if review_events.schema not in {row[1] for row in conn.exec_driver_sql("PRAGMA database_list")}:
         conn.exec_driver_sql("ATTACH DATABASE ':memory:' AS auditgava_private")
     review_events.create(conn)
+    yield conn
+    review_events.drop(conn)
+
+
+def test_reviewed_projection_tracks_exact_evidence_and_withdrawal(db_session, published_case, private_ledger):
+    conn = private_ledger
     cases = derive_unaccounted_cases(db_session)["cases"]
     finding_id = published_case.id
     item = _published_evidence(db_session, cases)[finding_id]
@@ -86,7 +111,10 @@ def test_reviewed_projection_tracks_exact_evidence_and_withdrawal(db_session, pu
     }
     db_session.execute(review_events.insert().values(**event))
     page = attach_reviewed_questioned_amounts(db_session, cases)
-    assert page == {"currency": "KES", "total": "25000.25", "reviewed_count": 1, "finding_count": 1}
+    assert page == {
+        "currency": "KES", "total": None, "reviewed_count": 0, "finding_count": 1,
+        "subtotal_basis": None, "subtotal_finding_ids": [],
+    }
     assert cases[0]["amount_questioned"] == "25000.25"
     assert cases[0]["amount_questioned_source_quote"] == QUESTIONED
     assert cases[0]["amount_questioned_source_page"] == 2
@@ -102,7 +130,8 @@ def test_reviewed_projection_tracks_exact_evidence_and_withdrawal(db_session, pu
     # Old ledgers and reviews remain readable without a continuation column.
     conn.exec_driver_sql("ALTER TABLE auditgava_private.audit_questioned_amount_reviews DROP COLUMN quote_pdf_page")
     legacy_cases = derive_unaccounted_cases(db_session)["cases"]
-    assert attach_reviewed_questioned_amounts(db_session, legacy_cases)["total"] == "25000.25"
+    assert attach_reviewed_questioned_amounts(db_session, legacy_cases)["total"] is None
+    assert legacy_cases[0]["amount_questioned"] == "25000.25"
     assert legacy_cases[0]["amount_questioned_source_page"] is None
 
     withdrawn = {**event, "id": 2, "decision": "withdrawn", "amount_kes": None, "source_quote": None}
@@ -112,7 +141,26 @@ def test_reviewed_projection_tracks_exact_evidence_and_withdrawal(db_session, pu
     assert attach_reviewed_questioned_amounts(db_session, cases)["reviewed_count"] == 0
     assert cases[0]["amount_questioned_status"] == "withheld"
     assert cases[0]["amount_questioned_source_quote"] is None
-    review_events.drop(conn)
+
+
+def test_cited_withheld_quote_contributes_no_amount(db_session, published_case, private_ledger):
+    cases = derive_unaccounted_cases(db_session)["cases"]
+    finding_id = published_case.id
+    item = _published_evidence(db_session, cases)[finding_id]
+    quote = f"{ACCOUNT_LINE} {QUESTIONED}"
+    db_session.execute(review_events.insert().values(
+        id=1, finding_id=finding_id, finding_identity=item.identity, document_sha256="b" * 64,
+        reviewed_by=uuid4(), decision="withheld", amount_kes=None, source_quote=quote,
+        quote_pdf_page=2, recorded_at=NOW,
+    ))
+    assert attach_reviewed_questioned_amounts(db_session, cases) == {
+        "currency": "KES", "total": None, "reviewed_count": 0, "finding_count": 1,
+        "subtotal_basis": None, "subtotal_finding_ids": [],
+    }
+    assert cases[0]["amount_questioned_status"] == "withheld"
+    assert cases[0]["amount_questioned"] is None
+    assert cases[0]["amount_questioned_source_quote"] == quote
+    assert cases[0]["amount_questioned_source_page"] == 2
 
 
 def test_exact_quote_can_be_on_the_next_page_of_the_same_finding(tmp_path):

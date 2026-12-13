@@ -260,6 +260,7 @@ def test_fixture_supplement_cannot_reintroduce_bad_cpi(monkeypatch):
     monkeypatch.setattr(
         fetcher, "load_json_resource", lambda **kw: [copy.deepcopy(legacy)]
     )
+    monkeypatch.setattr(fetcher, "fetch_latest_report", lambda client: None)
     payload = fetcher.fetch_economic_payload(None, SeedingSettings())
     assert all(r["indicator_type"].lower() != "cpi" for r in payload.records)
     assert payload.records[0]["unit"] == "index_2010_100"

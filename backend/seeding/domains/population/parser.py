@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import math
 from typing import Any, Dict, Iterable, List, Optional
 
@@ -17,6 +17,7 @@ class PopulationRecord:
     male_population: Optional[int] = None
     female_population: Optional[int] = None
     meta: Dict[str, Any] = None
+    evidence: Dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if self.meta is None:

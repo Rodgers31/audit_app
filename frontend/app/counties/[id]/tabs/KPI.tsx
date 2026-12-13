@@ -1,4 +1,5 @@
 import styles from '../../CountyExperience.module.css';
+import type { ReactNode } from 'react';
 /**
  * KPI pill — tiny label+value+sub block shared across overview/budget/projects tabs.
  */
@@ -10,7 +11,7 @@ export default function KPI({
 }: {
   label: string;
   value: string;
-  sub?: string;
+  sub?: ReactNode;
   accent?: string;
 }) {
   return (

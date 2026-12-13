@@ -7,11 +7,14 @@ from pathlib import Path
 from unittest.mock import AsyncMock
 
 import bootstrap
+import httpx
 import pytest
-from models import DocumentType, EconomicIndicator, Entity, EntityType, SourceDocument
+from models import DocumentType, EconomicIndicator, Entity, EntityType, Extraction, SourceDocument
 from seeding.config import SeedingSettings
+from seeding.domains.economic_indicators import fetcher
 from seeding.domains.economic_indicators.parser import parse_economic_payload
 from seeding.domains.economic_indicators.writer import persist_economic_records
+from seeding.http_client import SeedingHttpClient
 from seeding.types import DomainRunContext
 from services import live_data_fetcher
 from services.auto_seeder import AutoSeeder
@@ -118,26 +121,25 @@ def test_bootstrap_does_not_fill_absent_cpi_with_literal(db_session, seed_source
 
 
 def test_dedicated_wb_index_writer_keeps_value_measure_and_source_together(
-    db_session, seed_country, seed_source_doc
+    db_session, seed_country, seed_source_doc, tmp_path, monkeypatch
 ):
-    record = parse_economic_payload(
-        [
-            {
-                "indicator_type": "cpi_index",
-                "date": "2025-12-31",
-                "value": "155",
-                "unit": "index_2010_100",
-                "source_url": "https://example.org/synthetic-wb-index-release",
-                "source": "Synthetic independent release",
-                "publisher": "Synthetic publisher",
-                "measure": "index (2010=100)",
-            }
-        ]
-    )
+    code = "FP.CPI.TOTL"
+    url = "https://api.worldbank.org/v2/country/KEN/indicator/FP.CPI.TOTL"
+    measure = "consumer price index, 2010 = 100"
+    body = (Path(__file__).parent / "fixtures/economic/wdi-cpi-kenya-2025-2026-11-11.json").read_bytes()
+    settings = SeedingSettings(storage_path=tmp_path, http_cache_enabled=False)
+    monkeypatch.setattr(fetcher, "_WB_INDICATORS", {code: fetcher._WB_INDICATORS[code]})
+
+    def deliver(request):
+        assert request.method == "GET" and str(request.url).partition("?")[0] == url
+        return httpx.Response(200, content=body, headers={"content-type": "application/json"})
+
+    with SeedingHttpClient(settings, client=httpx.Client(transport=httpx.MockTransport(deliver))) as http:
+        records = parse_economic_payload(fetcher._fetch_wb_indicators(http))
     stats = persist_economic_records(
         db_session,
-        record,
-        SeedingSettings(),
+        records,
+        settings,
         DomainRunContext(since=None, dry_run=False),
     )
     db_session.flush()
@@ -145,15 +147,15 @@ def test_dedicated_wb_index_writer_keeps_value_measure_and_source_together(
     row = db_session.query(EconomicIndicator).one()
     assert row.indicator_type == "cpi_index"
     source = row.source_document
-    assert (row.value, row.unit, row.meta["measure"]) == (
-        Decimal("155"),
-        "index_2010_100",
-        "index (2010=100)",
+    assert (row.indicator_date, row.value, row.unit, row.meta["measure"]) == (
+        datetime(2025, 12, 31), Decimal("267.8"), "index_2010_100", measure,
     )
-    assert (source.url, source.publisher) == (
-        "https://example.org/synthetic-wb-index-release",
-        "Synthetic publisher",
-    )
+    assert (source.url, source.publisher) == (url, "World Bank")
+    evidence, = row.meta["source_evidence"]
+    extraction = db_session.get(Extraction, evidence["receipt"]["extraction_id"])
+    assert extraction.source_document_id == source.id
+    assert extraction.extracted_json["response_receipt"]["digest"] == evidence["receipt"]["digest"]
+    assert evidence["locator"]["date"] == "2025" and evidence["locator"]["indicator"] == code
 
     bootstrap._seed_economic_indicators(
         db_session, source_document_id=seed_source_doc.id
@@ -161,11 +163,12 @@ def test_dedicated_wb_index_writer_keeps_value_measure_and_source_together(
     db_session.flush()
     assert db_session.query(EconomicIndicator).count() == 1
     assert (row.value, row.unit, row.source_document_id, row.meta["measure"]) == (
-        Decimal("155"),
+        Decimal("267.8"),
         "index_2010_100",
         source.id,
-        "index (2010=100)",
+        measure,
     )
+    assert row.meta["source_evidence"] == [evidence]
 
 
 @pytest.mark.asyncio

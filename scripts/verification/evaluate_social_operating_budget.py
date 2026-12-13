@@ -18,12 +18,10 @@ MAX_BYTES = 262_144
 TOTAL_DAILY_TARGET = 120_000_000
 SOCIAL_MONTHLY_TARGET = 200_000_000
 FRESHNESS = timedelta(hours=48)
-# Additional pools in each serving process, beyond database.engine's 5+10:
-# request_database request=5, audit writer=1, restricted audit reader=1.
-# Reserve the optional reader too: a missing declaration cannot remove capacity
-# needed when an already-supported admin read opens it. This is a conservative
-# same-limit planning ceiling, not measured occupancy or backend concurrency.
-WEB_AUXILIARY_POOL_CEILING = 7
+# Per serving process beyond database.engine's 5+10: HTTP requests (5),
+# audit writer (1), restricted audit reader (1), and one saved-grant child (1).
+# Includes optional paths for a conservative same-limit client ceiling.
+WEB_AUXILIARY_POOL_CEILING = 8
 IDENTITY_KEYS = {'organization_id', 'project_id', 'deployment_sha', 'cycle_start',
                  'cycle_end', 'timezone', 'uncached_allowance_bytes', 'required_reserve_bytes',
                  'database_fingerprint_sha256'}

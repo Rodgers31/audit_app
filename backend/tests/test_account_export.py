@@ -42,10 +42,15 @@ def provider(client, db_session, monkeypatch):
 
     def respond(request):
         state.requests.append(request)
-        assert request.method == "GET"
         assert request.url.host == "account-export.test"
         path, query = request.url.path, request.url.params
         assert request.headers["apikey"] == "inert-test-provider-key"
+        if path == "/rest/v1/rpc/auditgava_read_terms_receipt":
+            assert request.method == "POST"
+            assert request.headers["Authorization"] == "Bearer inert-test-provider-key"
+            # Code-first deployment, before the private provider migration.
+            return httpx.Response(404, json={"code": "PGRST202"})
+        assert request.method == "GET"
         if path == "/auth/v1/user":
             bearer = request.headers["Authorization"].removeprefix("Bearer ")
             owner = jwt.decode(bearer, SIGNING_KEY, algorithms=["HS256"], audience="authenticated")["sub"]

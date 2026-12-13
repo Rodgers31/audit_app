@@ -4,10 +4,12 @@ from copy import deepcopy
 
 import httpx
 from models import PopulationData
+from .population_test_fixture import wdi_response
 from seeding.config import SeedingSettings
 from seeding.domains import population
 from seeding.domains.population import census_counties
 from seeding.types import DomainRunContext
+from services.receipt_store import LocalReceiptStore
 
 WB_SOURCE = "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=KE"
 
@@ -15,6 +17,7 @@ WB_SOURCE = "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=KE"
 def run_domain(
     db_session,
     monkeypatch,
+    tmp_path,
     *,
     enabled=True,
     fail=False,
@@ -29,14 +32,15 @@ def run_domain(
     requested = []
 
     class Client:
+        receipt_store = LocalReceiptStore(tmp_path / "population-receipts")
+
         def get(self, url, **kwargs):
             requested.append(url)
             if fail:
                 raise httpx.ConnectError("publisher unavailable")
             code = url.rsplit("/", 1)[-1]
-            return httpx.Response(
-                200, json=[{}, [{"date": "2019", "value": values.get(code)}]]
-            )
+            request = httpx.Request("GET", url, params=kwargs["params"])
+            return wdi_response(request, {"2019": values.get(code)})
 
     @contextmanager
     def factory(settings):
@@ -60,8 +64,8 @@ def run_domain(
     return result, requested
 
 
-def test_world_bank_refresh_replaces_mixed_bootstrap_record(
-    db_session, seed_country, seed_source_doc, monkeypatch
+def test_world_bank_refresh_preserves_the_separate_national_census_record(
+    db_session, seed_country, seed_source_doc, monkeypatch, tmp_path,
 ):
     row = PopulationData(
         year=2019,
@@ -73,26 +77,19 @@ def test_world_bank_refresh_replaces_mixed_bootstrap_record(
     )
     db_session.add(row)
     db_session.commit()
-    result, requests = run_domain(db_session, monkeypatch)
+    result, requests = run_domain(db_session, monkeypatch, tmp_path)
     db_session.refresh(row)
-    assert result.items_updated == 1
-    assert len(requests) == 7
-    assert row.total_population == 51202827
-    assert row.male_population + row.female_population == row.total_population
-    assert row.meta == {
-        "source": "World Bank Development Indicators (2019)",
-        "source_url": WB_SOURCE,
-        "dataset_id": "SP.POP.TOTL",
-    }
-    assert (
-        row.source_document_id is None
-        and row.page_ref is None
-        and row.source_page is None
-    )
+    assert result.items_created == 1 and result.items_updated == 0
+    assert len(requests) == 3
+    assert row.total_population == 47_564_296 and row.source_document_id == seed_source_doc.id
+    revised = db_session.query(PopulationData).filter(PopulationData.id != row.id).one()
+    assert revised.total_population == revised.male_population + revised.female_population == 51_202_827
+    assert revised.meta["source_url"] == WB_SOURCE and revised.extraction_id is not None
+    assert revised.source_page is None and revised.page_ref is None
 
 
 def test_world_bank_disabled_preserves_existing_observation(
-    db_session, seed_country, monkeypatch
+    db_session, seed_country, monkeypatch, tmp_path,
 ):
     row = PopulationData(
         year=2019, total_population=47564296, meta={"source": "existing"}
@@ -100,45 +97,45 @@ def test_world_bank_disabled_preserves_existing_observation(
     db_session.add(row)
     db_session.commit()
     before = deepcopy(row.meta)
-    result, requests = run_domain(db_session, monkeypatch, enabled=False)
+    result, requests = run_domain(db_session, monkeypatch, tmp_path, enabled=False)
     db_session.refresh(row)
     assert requests == []
     assert result.items_created == result.items_updated == 0
     assert row.total_population == 47564296 and row.meta == before
 
 
-def test_world_bank_unavailable_never_falls_back(db_session, seed_country, monkeypatch):
-    result, requests = run_domain(db_session, monkeypatch, fail=True)
+def test_world_bank_unavailable_never_falls_back(db_session, seed_country, monkeypatch, tmp_path):
+    result, requests = run_domain(db_session, monkeypatch, tmp_path, fail=True)
     assert requests  # The publisher was actually attempted.
     assert result.items_created == result.items_updated == 0
     assert db_session.query(PopulationData).count() == 0
 
 
 def test_sex_series_without_total_cannot_create_population(
-    db_session, seed_country, monkeypatch
+    db_session, seed_country, monkeypatch, tmp_path,
 ):
     result, _ = run_domain(
-        db_session, monkeypatch, values={"SP.POP.TOTL.MA.IN": 25485390}
+        db_session, monkeypatch, tmp_path, values={"SP.POP.TOTL.MA.IN": 25485390}
     )
     assert result.items_created == 0
     assert db_session.query(PopulationData).count() == 0
 
 
 def test_refused_national_series_is_not_reported_live(
-    db_session, seed_country, monkeypatch
+    db_session, seed_country, monkeypatch, tmp_path,
 ):
     from seeding import freshness
 
     result, _ = run_domain(
-        db_session, monkeypatch, values={"SP.POP.TOTL": 82}, census_processed=47
+        db_session, monkeypatch, tmp_path, values={"SP.POP.TOTL": 82}, census_processed=47
     )
     assert result.errors
     assert freshness.get("population")["mode"] == freshness.PARTIAL
 
 
-def test_both_accepted_sources_are_reported_live(db_session, seed_country, monkeypatch):
+def test_both_accepted_sources_are_reported_live(db_session, seed_country, monkeypatch, tmp_path):
     from seeding import freshness
 
-    result, _ = run_domain(db_session, monkeypatch, census_processed=47)
+    result, _ = run_domain(db_session, monkeypatch, tmp_path, census_processed=47)
     assert not result.errors
     assert freshness.get("population")["mode"] == freshness.LIVE

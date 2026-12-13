@@ -8,7 +8,7 @@ year behind. On 2026-09-26 /budget showed that series' 2025 value (4.1%)
 captioned "KNBS Consumer Price Index", while KNBS's own headline for August
 2026 — 12-month inflation — was 6.59% (issue #232).
 
-CBK republishes the KNBS monthly figures as one HTML table,
+CBK republishes the KNBS monthly figures as one table,
 ``Year | Month | Annual Average Inflation | 12-Month Inflation``, back to
 January 2005, footnoted "Source: Kenya National Bureau of Statistics". The
 12-month rate is the headline measure; it is written under its own key,
@@ -35,6 +35,7 @@ too — every published row is a checked row.
 from __future__ import annotations
 
 import calendar
+import hashlib
 import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
@@ -46,6 +47,13 @@ from services.response_receipts import (
     copy_receipt,
     seal_receipt,
     acquisition_is_intact,
+)
+
+from ...cbk_inflation_source import (
+    CBK_INFLATION_PAGE,
+    INFLATION_TABLE_ID,
+    fetch_inflation_response,
+    inflation_source_rows,
 )
 
 CBK_INFLATION_URL = "https://www.centralbank.go.ke/inflation-rates/"
@@ -155,6 +163,15 @@ def parse_cbk_inflation(
     the row never has to guess where it came from.
     """
     rows = _read_table(html)
+    input_bound = isinstance(source_bytes, bytes) and acquisition_is_intact(response_receipt)
+    if input_bound:
+        try:
+            input_bound = (hashlib.sha256(source_bytes).hexdigest() == response_receipt.get("digest")
+                           and source_bytes.decode(source_encoding) == html)
+        except (LookupError, UnicodeError):
+            input_bound = False
+    if not input_bound:
+        response_receipt = None
     source_cells = {}
     if response_receipt is not None:
         for table_index, table in enumerate(BeautifulSoup(html, "html.parser").find_all("table")):
@@ -177,6 +194,10 @@ def parse_cbk_inflation(
                 source_cells[key] = (raw, {"table": f"table[{table_index}]", "row": row_index,
                     "cell": vi, "column": _COL_12M, "edition": response_receipt.get("digest"), "date": f"{int(year):04d}-{month:02d}"})
             break
+    return _checked_rows(rows, CBK_INFLATION_URL, source_cells, response_receipt, "cbk-inflation-table-v1")
+
+
+def _checked_rows(rows, source_url, source_cells, acquisition, parser_version) -> CbkInflationResult:
     by_month: Dict[int, Tuple[int, int, float, float]] = {}
     for r in rows:
         by_month[_month_index(r[0], r[1])] = r
@@ -213,7 +234,7 @@ def parse_cbk_inflation(
                 "date": f"{year:04d}-{month:02d}-{last_day:02d}",
                 "value": twelve,
                 "unit": "percent",
-                "source_url": CBK_INFLATION_URL,
+                "source_url": source_url,
                 "source": (
                     f"Central Bank of Kenya, Inflation Rates table "
                     f"({calendar.month_name[month]} {year}); compiled by KNBS"
@@ -228,20 +249,8 @@ def parse_cbk_inflation(
                 "data_quality": "official",
             }
         )
-    import hashlib
-
-    input_bound = isinstance(source_bytes, bytes) and hashlib.sha256(
-        source_bytes
-    ).hexdigest() == (response_receipt or {}).get("digest")
-    if input_bound:
-        try:
-            input_bound = source_bytes.decode(source_encoding) == html
-        except (LookupError, UnicodeError):
-            input_bound = False
-    if input_bound and acquisition_is_intact(response_receipt):
-        receipt = copy_receipt(
-            response_receipt, source_kind="web", parser_version="cbk-inflation-table-v1"
-        )
+    if acquisition is not None:
+        receipt = copy_receipt(acquisition, source_kind="web", parser_version=parser_version)
         manifest = []
         for record in result.records:
             period = record["reference_month"]
@@ -265,19 +274,20 @@ def parse_cbk_inflation(
 
 
 def fetch_cbk_inflation(client) -> CbkInflationResult:
-    """GET the CBK page and parse it. Raises on HTTP or structural failure."""
-    resp = client.get(CBK_INFLATION_URL, raise_for_status=True)
-    if resp.status_code != 200 or "html" not in resp.headers.get("content-type", "").lower():
-        raise CbkTableNotFound("CBK table requires a complete HTTP200 HTML response")
-    receipt = response_receipt(
-        resp, getattr(client, "receipt_store", None), source_kind="web"
-    )
-    return parse_cbk_inflation(
-        resp.text,
-        receipt,
-        source_bytes=resp.content,
-        source_encoding=resp.encoding or "utf-8",
-    )
+    """Fetch the complete publisher widget and retain its actual JSON bytes."""
+    response = fetch_inflation_response()
+    raw_rows = inflation_source_rows(response.content)
+    receipt = response_receipt(response, getattr(client, "receipt_store", None), source_kind="web")
+    rows = []
+    source_cells = {}
+    for index, (year, month, annual, twelve) in enumerate(raw_rows):
+        rows.append((year, month, float(annual), float(twelve)))
+        source_cells[year, month] = (twelve, {
+            "table": f"CBK statistics table {INFLATION_TABLE_ID}", "row": index, "cell": 3,
+            "json_pointer": f"/data/{index}/3", "column": _COL_12M,
+            "edition": receipt["digest"], "date": f"{year:04d}-{month:02d}",
+        })
+    return _checked_rows(rows, CBK_INFLATION_PAGE, source_cells, receipt, "cbk-inflation-widget-v1")
 
 
 __all__ = [

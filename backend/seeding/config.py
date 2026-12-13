@@ -29,7 +29,7 @@ class SeedingSettings(BaseSettings):
 
     knbs_release_discovery_enabled: bool = Field(
         default=False,
-        description="Bounded official KNBS discovery; unreviewed editions remain quarantined in native job receipts.",
+        description="Bounded official KNBS release discovery and extraction of compatible editions. Default off.",
     )
 
     @field_validator("knbs_release_discovery_enabled", mode="before")
@@ -37,6 +37,30 @@ class SeedingSettings(BaseSettings):
     def explicit_knbs_discovery_opt_in(cls, value):
         if type(value) is not bool and (type(value) is not str or value not in ("true", "false")):
             raise ValueError("KNBS discovery opt-in requires true or false")
+        return value
+
+    knbs_gcp_context_enabled: bool = Field(
+        default=False,
+        description="Include the separately reviewed KNBS GCP 2025 edition in an owned OpenData run.",
+    )
+
+    @field_validator("knbs_gcp_context_enabled", mode="before")
+    @classmethod
+    def explicit_knbs_gcp_opt_in(cls, value):
+        if type(value) is not bool and (type(value) is not str or value not in ("true", "false")):
+            raise ValueError("KNBS GCP context opt-in requires true or false")
+        return value
+
+    knbs_poverty_context_enabled: bool = Field(
+        default=False,
+        description="Include the separately reviewed KNBS Poverty Report 2022 in an owned OpenData run.",
+    )
+
+    @field_validator("knbs_poverty_context_enabled", mode="before")
+    @classmethod
+    def explicit_knbs_poverty_opt_in(cls, value):
+        if type(value) is not bool and (type(value) is not str or value not in ("true", "false")):
+            raise ValueError("KNBS poverty context opt-in requires true or false")
         return value
 
     opendata_ingestion_enabled: bool = Field(
@@ -49,6 +73,18 @@ class SeedingSettings(BaseSettings):
     def explicit_opendata_opt_in(cls, value):
         if type(value) is not bool and (type(value) is not str or value not in ("true", "false")):
             raise ValueError("OpenData opt-in requires true or false")
+        return value
+
+    knbs_survey_report_evidence_enabled: bool = Field(
+        default=False,
+        description="Retain the reviewed KNBS Economic Survey PDF and launch notice for neutral drafts.",
+    )
+
+    @field_validator("knbs_survey_report_evidence_enabled", mode="before")
+    @classmethod
+    def explicit_knbs_survey_report_opt_in(cls, value):
+        if type(value) is not bool and (type(value) is not str or value not in ("true", "false")):
+            raise ValueError("KNBS survey report opt-in requires true or false")
         return value
 
     cob_verified_qualification_enabled: bool = Field(
@@ -346,29 +382,12 @@ class SeedingSettings(BaseSettings):
         default=None,
         description=(
             "Direct URL to the latest CBK Statistical Bulletin PDF. "
-            "When set, the national_debt domain extracts Table 4.1.4 "
-            "('Composition of Government Gross Domestic Debt by "
-            "Instrument') and overlays per-instrument domestic debt "
-            "values onto the fixture. When unset (the default) or the "
-            "URL 404s, domestic debt stays on fixture values. "
-            "Example: https://www.centralbank.go.ke/uploads/cbk_"
-            "statistical_bulletins/<hash>/sbull_jun25.pdf — the path "
-            "changes each release, so this is opt-in via env var. "
-            "Auto-discovery from the CBK statistics page is a planned "
-            "follow-up."
+            "Overrides catalogue discovery for the national_debt and debt_timeline domains."
         ),
     )
     cbk_statistical_bulletin_page_url: str = Field(
-        default="https://www.centralbank.go.ke/releases/statistical-bulletin/",
-        description=(
-            "CBK Statistical Bulletin listing page. Scraped each run to "
-            "discover the CURRENT bulletin PDF, because the direct path "
-            "carries a per-release upload hash "
-            "(/uploads/statistical_bulletin/<hash>_December 2025.pdf) that "
-            "cannot be predicted. Discovery replaces the hardcoded "
-            "cbk_statistical_bulletin_url, which was never set — so the "
-            "domestic-debt-by-instrument overlay had simply never run."
-        ),
+        default="https://centralbank.go.ke/publications/releases/statistical-bulletin/",
+        description="CBK catalogue used to discover the current bulletin when no PDF is configured.",
     )
     treasury_brop_page_url: str = Field(
         default="https://www.treasury.go.ke/budget-review-and-outlook-paper/",

@@ -18,7 +18,7 @@ from collections import defaultdict
 from decimal import Decimal
 from email.mime.text import MIMEText
 from email.utils import formatdate
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Literal, Optional, Tuple
 
 import httpx
 import uvicorn
@@ -69,7 +69,7 @@ from services.trust_guards import (
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 from services.entity_publication import public_entity_metadata
 from sqlalchemy import or_, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -1590,6 +1590,18 @@ class EntityDetailResponse(BaseModel):
     source_documents: List[Dict[str, Any]]
 
 
+class EntityIdentity(BaseModel):
+    id: int
+    canonical_name: str
+    type: str
+    country: str | None
+
+
+class EntityIdentityResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    entity: EntityIdentity
+
+
 class DocumentResponse(BaseModel):
     id: int
     title: str
@@ -2014,6 +2026,10 @@ try:
     logger.info("User features router registered (newsletter endpoints)")
 except Exception as e:
     logger.warning(f"Could not register user features router: {e}")
+
+from routers.county_follow import router as county_follow_router
+
+app.include_router(county_follow_router)
 
 from routers.corrections import register_corrections_routes
 
@@ -3204,7 +3220,7 @@ def county_database_required(function):
 @app.get("/api/v1/counties")
 @county_database_required
 @cached(key_prefix="counties:all", ttl=3600)  # Cache for 1 hour
-async def get_counties(fiscal_year: Optional[str] = None):
+async def get_counties(fiscal_year: Optional[str] = None, include_gcp: bool = False, include_poverty: bool = False):
     """Get all counties from database with full financial breakdown.
 
     Args:
@@ -3264,28 +3280,11 @@ async def get_counties(fiscal_year: Optional[str] = None):
 
             borrowing_coverage = county_borrowing_coverage(db, entity_ids)
 
-            # 1. Population: latest per entity
+            # 1. Population: the separate county census observation.
             from sqlalchemy import func as _fn
+            from services.population import census_population_source, county_census_rows
 
-            _pop_sub = (
-                db.query(
-                    DBPopulationData.entity_id,
-                    _fn.max(DBPopulationData.year).label("max_year"),
-                )
-                .filter(DBPopulationData.entity_id.in_(entity_ids))
-                .group_by(DBPopulationData.entity_id)
-                .subquery()
-            )
-            pop_rows = (
-                db.query(DBPopulationData)
-                .join(
-                    _pop_sub,
-                    (DBPopulationData.entity_id == _pop_sub.c.entity_id)
-                    & (DBPopulationData.year == _pop_sub.c.max_year),
-                )
-                .all()
-            )
-            pop_map = {p.entity_id: p for p in pop_rows}
+            pop_map = county_census_rows(db, entity_ids)
 
             # 2. Budget lines (all at once, optionally filtered by period)
             bl_query = db.query(DBBudgetLine).filter(
@@ -3397,6 +3396,15 @@ async def get_counties(fiscal_year: Optional[str] = None):
                 financial_summary,
                 publish_county_budget,
             )
+
+            gcp_contexts = {}
+            if include_gcp:
+                from services.knbs_gcp import county_gcp_contexts
+                gcp_contexts = county_gcp_contexts(db, entities, latest_only=True)
+            poverty_contexts = {}
+            if include_poverty:
+                from services.knbs_poverty import county_poverty_contexts
+                poverty_contexts = county_poverty_contexts(db, entities)
 
             # ── BUILD RESULTS from pre-loaded data ──
             results = []
@@ -3571,6 +3579,8 @@ async def get_counties(fiscal_year: Optional[str] = None):
                         # and renders as an em dash; a zero sorted first
                         # and divided into per-capita budget.
                         "population": (pop_data.total_population if pop_data else None),
+                        "population_year": pop_data.year if pop_data else None,
+                        "population_source": census_population_source(db, pop_data),
                         "budget_2025": total_allocated,
                         "total_budget": total_allocated,
                         "total_spent": total_spent,
@@ -3604,6 +3614,8 @@ async def get_counties(fiscal_year: Optional[str] = None):
                         "debt": total_debt,
                         **debt_summary,
                         "gdp": float(gdp_data.gdp_value) if gdp_data else None,
+                        **({"gcp_history": gcp_contexts.get(e.id)} if include_gcp else {}),
+                        **({"knbs_poverty": poverty_contexts.get(e.id)} if include_poverty else {}),
                         "financial_health_score": health_score,
                         "financial_health": _health,
                         "audit_rating": audit_rating,
@@ -3770,12 +3782,9 @@ async def get_county_details(county_id: str, fiscal_year: Optional[str] = None):
                     # start-date picked spend-less projection periods).
                     period_ids = _latest_county_actuals_period_ids(db)
 
-                pop_data = (
-                    db.query(DBPopulationData)
-                    .filter(DBPopulationData.entity_id == e.id)
-                    .order_by(DBPopulationData.year.desc())
-                    .first()
-                )
+                from services.population import census_population_source, county_census_rows
+
+                pop_data = county_census_rows(db, [e.id]).get(e.id)
 
                 bl_query = db.query(DBBudgetLine).filter(
                     DBBudgetLine.entity_id == e.id
@@ -4003,6 +4012,8 @@ async def get_county_details(county_id: str, fiscal_year: Optional[str] = None):
                     # Absent stays absent — same rule as the list
                     # endpoint above and the comprehensive one below.
                     "population": (pop_data.total_population if pop_data else None),
+                    "population_year": pop_data.year if pop_data else None,
+                    "population_source": census_population_source(db, pop_data),
                     "budget_2025": total_allocated,
                     "total_budget": total_allocated,
                     "total_spent": total_spent,
@@ -4123,14 +4134,17 @@ async def get_county_comprehensive(
             metrics = _resolve_fy_metrics(meta)
 
             # --- Population ---
-            pop = (
-                db.query(DBPopulationData)
-                .filter(DBPopulationData.entity_id == entity.id)
-                .order_by(DBPopulationData.year.desc())
-                .first()
-            )
+            from services.population import census_population_source, county_census_rows
+
+            pop = county_census_rows(db, [entity.id]).get(entity.id)
+            population_source = census_population_source(db, pop)
 
             from services.figure_qualification import qualify_rows
+
+            from services.knbs_gcp import county_gcp_context
+            from services.knbs_poverty import county_poverty_contexts
+            gcp_history = county_gcp_context(db, entity)
+            knbs_poverty = county_poverty_contexts(db, [entity]).get(entity.id)
 
             # Exact county facts for this profile; metadata or a national
             # observation cannot stand in for the row being displayed.
@@ -4686,12 +4700,12 @@ async def get_county_comprehensive(
             # it is the answer to a question nobody asked.
             per_capita_budget = (
                 round(total_allocated / population, 2)
-                if population
+                if population and population_source
                 else None
             )
             per_capita_debt = (
                 round(total_debt / population, 2)
-                if total_debt is not None and population
+                if total_debt is not None and population and population_source
                 else None
             )
 
@@ -4721,6 +4735,7 @@ async def get_county_comprehensive(
                 "demographics": {
                     "population": population,
                     "population_year": pop.year if pop else None,
+                    "population_source": population_source,
                     "male_population": pop.male_population if pop else None,
                     "female_population": pop.female_population if pop else None,
                     "urban_population": pop.urban_population if pop else None,
@@ -4766,6 +4781,8 @@ async def get_county_comprehensive(
                 # they are what gets served.
                 "economic_profile": {
                     "latest_gcp": gcp_profile,
+                    "gcp_history": gcp_history,
+                    "knbs_poverty": knbs_poverty,
                     "latest_poverty": poverty_profile,
                     "economic_base": None,
                     "major_issues": _county_major_issues(audits, _finding_titles),
@@ -4932,7 +4949,7 @@ async def get_county_comprehensive(
                     # Treasury publication" for every county while the pending
                     # bills beside it were a publication's own figures.
                     "debt": county_debt_provenance_label(loans, total_debt),
-                    "population": "Kenya National Bureau of Statistics (KNBS) Census 2019",
+                    "population": population_source["title"] if population_source else None,
                 },
             }
 
@@ -7140,6 +7157,19 @@ def _sector_bucket(raw: str) -> str:
     return "Other"
 
 
+@app.get("/api/v1/sectors/county-programmes")
+def get_county_service_programmes(db: Session = Depends(get_db)):
+    """Selected named development programmes with matching reported actuals."""
+    from services.county_service_programmes import public_county_service_programmes
+
+    if db is None:
+        raise HTTPException(status_code=503, detail="County service reports unavailable")
+    try:
+        return public_county_service_programmes(db)
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=503, detail="County service reports unavailable") from exc
+
+
 @app.get("/api/v1/sectors/spending")
 @cached(key_prefix="sectors:spending", ttl=600)
 async def get_sector_spending():
@@ -8414,31 +8444,87 @@ async def get_national_budget_summary(fiscal_year: str = None):
             from sqlalchemy import func
 
             with next(get_db()) as db:
+                from services.budget_execution import execution_by_sector, is_guarded_ministerial
+                from seeding.utils import normalize_fiscal_label
+                from provenance import vintage_iso
+
+                try:
+                    selected_fy = normalize_fiscal_label(fiscal_year) if fiscal_year else None
+                except ValueError:
+                    selected_fy = fiscal_year
+                execution = execution_by_sector(db, selected_fy)
+                witnessed = execution.get("headline")
+                if witnessed is not None:
+                    period_label = execution["fiscal_year"]
+                    total = witnessed["allocated"]
+                    return {
+                        "status": "success",
+                        "_meta": _response_meta(
+                            unit="kes", entity_scope="national", fiscal_period=period_label,
+                            scope_detail=witnessed["scope"], covers_through=period_label,
+                            cache_ttl_seconds=1800, data_quality="official",
+                        ),
+                        "data": {
+                            "total": total, "total_spent": witnessed["spent"],
+                            "execution_rate": witnessed["execution_rate"], "allocation_has_observation": True,
+                            "execution_rate_has_spending_observation": witnessed["execution_rate"] is not None,
+                            "total_label": "Ministerial allocation (CoB NG-BIRR)",
+                            "scope_detail": witnessed["scope"], "currency": "KES", "development_budget": None,
+                            "fiscal_year": period_label,
+                            "recurrent_budget": None, "budget_split_absent_reason": "sector_rows_carry_no_economic_classification",
+                            "execution_source": {**(execution["source"] or {}), "locator": witnessed["locator"], "sha256": witnessed["digest"]},
+                            "allocations": sorted([
+                                {"sector": row["sector"], "amount": row["allocated"], "spent": row["spent"],
+                                 "percentage": round(row["allocated"] / total * 100, 1) if total else None,
+                                 "utilization": row["execution_rate"]} for row in execution["rows"]
+                            ], key=lambda row: row["amount"], reverse=True),
+                        },
+                        "data_source": "database",
+                        "last_updated": vintage_iso(db, [witnessed["source_document_id"]]),
+                    }
                 # Base query — scoped to NATIONAL entities only
                 budget_query = (
                     db.query(DBBudgetLine)
                     .join(DBEntity, DBBudgetLine.entity_id == DBEntity.id)
                     .filter(DBEntity.type == EntityType.NATIONAL)
                 )
-                from provenance import vintage_iso
+                period_id = (
+                    db.query(DBFiscalPeriod.id).filter(DBFiscalPeriod.label == selected_fy).scalar()
+                    if fiscal_year else _latest_national_period(db)
+                )
+                budget_query = budget_query.filter(DBBudgetLine.period_id == period_id)
 
-                if fiscal_year:
-                    fp = (
-                        db.query(DBFiscalPeriod)
-                        .filter(DBFiscalPeriod.label.ilike(f"%{fiscal_year}%"))
-                        .first()
-                    )
-                    if fp:
-                        budget_query = budget_query.filter(
-                            DBBudgetLine.period_id == fp.id
-                        )
-                else:
-                    # Default to latest national FY
-                    _nat_pid = _latest_national_period(db)
-                    if _nat_pid:
-                        budget_query = budget_query.filter(
-                            DBBudgetLine.period_id == _nat_pid
-                        )
+                from seeding.domains.national_budget.sector_expenditure import EXCHEQUER_MEASURE
+                from seeding.domains.national_budget.writer import current_measure
+                scoped_rows = budget_query.all()
+                # A failed receipt check also removes the cohort from the
+                # historical compatibility path.
+                period_rows = [row for row in scoped_rows if not is_guarded_ministerial(row)]
+                if len(period_rows) != len(scoped_rows):
+                    budget_query = budget_query.filter(DBBudgetLine.id.in_([row.id for row in period_rows]))
+                release_rows = [row for row in period_rows if current_measure(row) == EXCHEQUER_MEASURE]
+                if release_rows:
+                    # Quarterly columns describe releases against net
+                    # estimates. Never feed them into reported expenditure.
+                    execution_rows = [row for row in period_rows if row not in release_rows]
+                    if execution_rows:
+                        budget_query = budget_query.filter(DBBudgetLine.id.in_([row.id for row in execution_rows]))
+                    else:
+                        period_label = release_rows[0].period.label
+                        released = [row.actual_spent for row in release_rows if row.actual_spent is not None]
+                        scope = "CoB NG-BIRR Exchequer releases against net estimates."
+                        return {
+                            "status": "success",
+                            "_meta": _response_meta(unit="kes", entity_scope="national", fiscal_period=period_label,
+                                                     scope_detail=scope, cache_ttl_seconds=1800),
+                            "data": {
+                                "total": None, "total_spent": None, "execution_rate": None,
+                                "allocation_has_observation": False, "execution_rate_has_spending_observation": False,
+                                "exchequer_issues": float(sum(released)) if released else None,
+                                "scope_detail": scope, "allocations": [], "currency": "KES",
+                            },
+                            "data_source": "database",
+                        }
 
                 allocated_sum, spending_sum = budget_query.with_entities(
                     func.sum(DBBudgetLine.allocated_amount),
@@ -8516,24 +8602,9 @@ async def get_national_budget_summary(fiscal_year: str = None):
                 )
 
                 # Resolve fiscal-period label for the response
-                period_label = None
-                resolved_pid = None
-                if fiscal_year:
-                    resolved_pid = (
-                        db.query(DBFiscalPeriod.id, DBFiscalPeriod.label)
-                        .filter(DBFiscalPeriod.label.ilike(f"%{fiscal_year}%"))
-                        .first()
-                    )
-                    if resolved_pid:
-                        period_label = resolved_pid.label
-                else:
-                    _nat_pid = _latest_national_period(db)
-                    if _nat_pid:
-                        period_label = (
-                            db.query(DBFiscalPeriod.label)
-                            .filter(DBFiscalPeriod.id == _nat_pid)
-                            .scalar()
-                        )
+                period_label = (
+                    db.query(DBFiscalPeriod.label).filter(DBFiscalPeriod.id == period_id).scalar()
+                )
 
                 # Honest scope label — this endpoint sums BudgetLine rows for
                 # EntityType=NATIONAL only (CoB NG-BIRR records). It represents
@@ -9273,15 +9344,20 @@ async def get_budget_enhanced(db: Session = Depends(get_db)):
         # 47 counties across every seeded year plus the national rows — which
         # reported 907,025,674 and dragged per_capita_budget_kes down to
         # KES 6,048 (credibility audit F29).
-        from services.population import latest_national_population
+        from services.population import annual_budget_population, national_population_row, wdi_population_source
 
-        total_pop, total_pop_year = latest_national_population(db)
+        latest_population = national_population_row(db)
+        total_pop = latest_population.total_population if latest_population else None
+        total_pop_year = latest_population.year if latest_population else None
 
         # Get latest fiscal summary for budget context — the newest row that
         # cites a page, not simply the newest row.
         from services.publication_gate import latest_publishable_fiscal_summary
 
         latest_fiscal = latest_publishable_fiscal_summary(db)
+        fiscal_population, fiscal_population_source = annual_budget_population(
+            db, latest_fiscal.fiscal_year if latest_fiscal else None,
+        )
 
         # fiscal_summaries stores raw KES (stage1 3a migration).
         budget_raw_kes = (
@@ -9324,6 +9400,7 @@ async def get_budget_enhanced(db: Session = Depends(get_db)):
             # Say which year the population describes, so a per-capita figure
             # can be checked rather than assumed current.
             "total_population_year": total_pop_year,
+            "total_population_source": wdi_population_source(db, latest_population),
             # And say why it is missing when it is. `latest_national_population`
             # no longer substitutes a county sum for the national series
             # (issue #190), so absence here is absence of the series itself —
@@ -9338,14 +9415,19 @@ async def get_budget_enhanced(db: Session = Depends(get_db)):
             "revenue_to_gdp_pct": None,
             "fiscal_to_gdp_absent_reason": "compatible_fiscal_year_gdp_denominator_required",
             "per_capita_budget_kes": (
-                round(budget_raw_kes / total_pop)
-                if budget_raw_kes and total_pop
+                round(budget_raw_kes / fiscal_population)
+                if budget_raw_kes is not None and fiscal_population
                 else None
             ),
             "per_capita_revenue_kes": (
-                round(revenue_raw_kes / total_pop)
-                if revenue_raw_kes and total_pop
+                round(revenue_raw_kes / fiscal_population)
+                if revenue_raw_kes is not None and fiscal_population
                 else None
+            ),
+            "per_capita_population": fiscal_population,
+            "per_capita_population_source": fiscal_population_source,
+            "per_capita_population_absent_reason": (
+                None if fiscal_population else "no_receipt_backed_population_estimate_for_fiscal_year_end"
             ),
             "fiscal_year": latest_fiscal.fiscal_year if latest_fiscal else None,
             "fiscal_measure_qualifications": _fiscal_row_to_dict(latest_fiscal)["measure_qualifications"] if latest_fiscal else {},
@@ -9989,6 +10071,19 @@ def _loan_status(loan) -> Optional[str]:
     return "active" if loan.maturity_date > now else "matured"
 
 
+def _loan_date_fields(loan, qualifications, cbk_aggregate_ids) -> Dict[str, Any]:
+    from services.loan_register_dates import loan_reporting_date
+
+    if loan.id in cbk_aggregate_ids:
+        reported = loan_reporting_date(loan, qualifications.get("outstanding", {}))
+        return {"reporting_date": reported, "issue_date": "", "maturity_date": "", "status": None}
+    return {
+        "issue_date": loan.issue_date.date().isoformat() if loan.issue_date else "",
+        "maturity_date": loan.maturity_date.date().isoformat() if loan.maturity_date else "",
+        "status": _loan_status(loan),
+    }
+
+
 def _published_annual_debt_service(db) -> Dict[str, Any]:
     """The current fiscal year's published debt service, as /fiscal/summary has it.
 
@@ -10048,6 +10143,7 @@ async def get_top_loans(limit: int = Query(10, ge=1, le=100), db: Session = Depe
     """
     from models import DebtCategory
     from services.figure_qualification import qualify_rows
+    from services.loan_register_dates import cbk_aggregate_loan_ids
 
     try:
         # Get national entity
@@ -10092,6 +10188,7 @@ async def get_top_loans(limit: int = Query(10, ge=1, le=100), db: Session = Depe
 
         top = loans
         qualifications = qualify_rows(db, "loans", top)
+        aggregate_ids = cbk_aggregate_loan_ids(db, top)
         result_loans = []
         for loan in top:
             outstanding = float(loan.outstanding or 0)
@@ -10109,16 +10206,8 @@ async def get_top_loans(limit: int = Query(10, ge=1, le=100), db: Session = Depe
                     "outstanding": str(outstanding),
                     "outstanding_numeric": outstanding,
                     "principal_numeric": principal,
-                    "issue_date": (
-                        loan.issue_date.strftime("%Y-%m-%d") if loan.issue_date else ""
-                    ),
-                    "maturity_date": (
-                        loan.maturity_date.strftime("%Y-%m-%d")
-                        if loan.maturity_date
-                        else ""
-                    ),
                     "currency": loan.currency,
-                    "status": _loan_status(loan),
+                    **_loan_date_fields(loan, qualifications[loan.id], aggregate_ids),
                     **_loan_interest_fields(loan),
                 }
             )
@@ -10158,6 +10247,7 @@ async def get_national_loans(db: Session = Depends(get_db)):
     """
     from models import DebtCategory
     from services.figure_qualification import qualify_rows
+    from services.loan_register_dates import cbk_aggregate_loan_ids
     from sqlalchemy.orm import load_only
 
     try:
@@ -10224,6 +10314,7 @@ async def get_national_loans(db: Session = Depends(get_db)):
             }
 
         qualifications = qualify_rows(db, "loans", loans)
+        aggregate_ids = cbk_aggregate_loan_ids(db, loans)
         national_loans = []
         total_outstanding = 0.0
 
@@ -10245,16 +10336,8 @@ async def get_national_loans(db: Session = Depends(get_db)):
                     "outstanding": str(outstanding),
                     "outstanding_numeric": outstanding,
                     "principal_numeric": principal,
-                    "issue_date": (
-                        loan.issue_date.strftime("%Y-%m-%d") if loan.issue_date else ""
-                    ),
-                    "maturity_date": (
-                        loan.maturity_date.strftime("%Y-%m-%d")
-                        if loan.maturity_date
-                        else ""
-                    ),
                     "currency": loan.currency,
-                    "status": _loan_status(loan),
+                    **_loan_date_fields(loan, qualifications[loan.id], aggregate_ids),
                     **_loan_interest_fields(loan),
                 }
             )
@@ -11685,6 +11768,8 @@ async def get_pending_bills_by_county(county_id: str, db: Session = Depends(get_
         # figure for.
         reporting_date = as_at.isoformat() if as_at else county_pending_reporting_date(db)
         selection = select_county_pending_bills(pending_loans, as_at=reporting_date)
+        from services.nandi_pending_bills_history import county_treasury_observation
+        county_treasury = county_treasury_observation(db, entity, as_at)
         pending_observations = pending_loans
         pending_loans = selection["rows"]
         total = selection["amount"]
@@ -11721,6 +11806,7 @@ async def get_pending_bills_by_county(county_id: str, db: Session = Depends(get_
                 pending_observations, total, reporting_date=reporting_date
             ),
             "selection": {k: v for k, v in selection.items() if k != "rows"},
+            **({"county_treasury_observation": county_treasury} if county_treasury is not None else {}),
             "breakdown_by_type": by_type,
             "breakdown_by_type_absent_reason": (
                 "loans_table_carries_no_bill_type"
@@ -11992,6 +12078,7 @@ def _debt_sustainability_snapshot(db: Session):
         # seeded datasets, before querying this shared PostgreSQL transaction.
         _imf_headline = _latest_imf_debt_to_gdp(db)
         imf_publication = {}
+        imf_ratio_snapshot = None
         if _imf_headline:
             from services.weo_debt_history import kenya_debt_ratios, release_reference, reviewed_ratio_release
             from models import ImfWeoObservation
@@ -12002,6 +12089,7 @@ def _debt_sustainability_snapshot(db: Session):
                 acquired = None
             if acquired is not None:
                 ratio_rows = db.scalars(kenya_debt_ratios().where(ImfWeoObservation.vintage == acquired)).all()
+                imf_ratio_snapshot = acquired, ratio_rows
                 release = reviewed_ratio_release(ratio_rows, acquired)
                 if release is not None:
                     imf_publication = {
@@ -12011,7 +12099,7 @@ def _debt_sustainability_snapshot(db: Session):
                         "coverage": "central_government",
                     }
         projections, projections_source, projections_absent_reason = (
-            _published_debt_projections(db)
+            _published_debt_projections(db, snapshot=imf_ratio_snapshot)
         )
         if not latest_dt and not latest_fs and _imf_headline is None and not projections:
             return {
@@ -12163,71 +12251,26 @@ async def get_debt_sustainability(snapshot=Depends(_load_debt_sustainability_sna
         raise HTTPException(status_code=500, detail="Internal server error") from None
 
 
-#: The projection series that already exists in this database, seeded nightly
-#: by ``backend.seeding.domains.imf_weo`` and already served by
-#: ``/api/v1/debt/broader``.
-_PROJECTION_INDICATOR = "GGXWDG_NGDP"
 _PROJECTION_SOURCE_LABEL = "IMF World Economic Outlook (GGXWDG_NGDP)"
 
 
-def _published_debt_projections(db: Session) -> tuple:
-    """Kenya's PUBLISHED debt-to-GDP projection, or nothing and a reason.
+def _published_debt_projections(db: Session, *, snapshot=None) -> tuple:
+    """Return Kenya's published WEO forecasts from the headline ratio cohort."""
+    from services.weo_debt_history import reviewed_ratio_release
 
-    Returns ``(projections, source_label, absent_reason)``.
-
-    This was a least-squares fit over the last five ``DebtTimeline`` points,
-    emitted as ``projected_debt_to_gdp``: 70.4 / 70.7 / 71.0 / 71.3 / 71.6 —
-    +0.3 every year, to 2030. Nobody published that. It was a straight line
-    drawn through five historical observations and given a forecast's name
-    (audit 2026-09-06 §P2-12).
-
-    It was also wrong in a checkable way. The IMF's actual projection for
-    Kenya sits in ``imf_weo_observations`` in the same database — 71.6 / 72.4 /
-    73.3 / 73.6 / 74.2 — so the fitted line understated the one published
-    forecast available by 2.6 points of GDP at 2030.
-
-    It is also a basis fix, not only an accuracy one. The fit ran over
-    ``DebtTimeline.gdp_ratio``, so the projection chart did not even start
-    from the figure the page states above it: the headline is IMF
-    GGXWDG_NGDP (69.3 for 2025 — see the debt-to-GDP block in
-    :func:`get_debt_sustainability`), while the line began at DebtTimeline's
-    70.0. These rows continue the headline's own series.
-
-    Read the newest vintage only. IMF publishes twice a year and every
-    snapshot is kept, so mixing vintages would splice two forecasts into one
-    curve. When nothing is seeded the answer is no projection and a reason —
-    an extrapolation is not a fallback for a forecast.
-    """
-    from sqlalchemy import func as _func  # local — main.py imports sqla locally
-
-    from models import ImfWeoObservation
-
-    if not _imf_observations_available(db):
+    if snapshot is None:
+        snapshot = _imf_debt_ratio_snapshot(db)
+    if snapshot is None:
         return [], None, "no_published_projection_seeded"
 
-    latest_vintage = (
-        db.query(_func.max(ImfWeoObservation.vintage))
-        .filter(
-            ImfWeoObservation.country_code == "KEN",
-            ImfWeoObservation.indicator == _PROJECTION_INDICATOR,
-        )
-        .scalar()
-    )
-    if latest_vintage is None:
-        return [], None, "no_published_projection_seeded"
-
-    rows = (
-        db.query(ImfWeoObservation)
-        .filter(
-            ImfWeoObservation.country_code == "KEN",
-            ImfWeoObservation.indicator == _PROJECTION_INDICATOR,
-            ImfWeoObservation.vintage == latest_vintage,
-            ImfWeoObservation.is_projection.is_(True),
-            ImfWeoObservation.value.isnot(None),
-        )
-        .order_by(ImfWeoObservation.year.asc())
-        .all()
-    )
+    vintage, observations = snapshot
+    release = reviewed_ratio_release(observations, vintage)
+    rows = [
+        row
+        for row in observations
+        if row.value is not None
+        and (row.year > release.actual_year if release else row.is_projection is True)
+    ]
     if not rows:
         return [], None, "vintage_carries_no_projection_years"
 
@@ -12695,13 +12738,31 @@ async def get_entities(
                             headers={"Cache-Control": "no-store", "Retry-After": "1"}) from e
 
 
-@app.get("/api/v1/entities/{entity_id}", response_model=EntityDetailResponse)
-async def get_entity(entity_id: int, db: Session = Depends(get_db)):
+@app.get("/api/v1/entities/{entity_id}", response_model=EntityDetailResponse | EntityIdentityResponse)
+async def get_entity(
+    entity_id: int,
+    db: Session = Depends(get_db),
+    view: Literal["identity"] | None = Query(None, description="Select the canonical public identity only"),
+):
     """Get detailed entity profile with time series and documents."""
     if not DATABASE_AVAILABLE or not db:
         raise HTTPException(status_code=503, detail="Database not available")
     try:
         from sqlalchemy import func
+
+        if view == "identity":
+            identity = (
+                db.query(DBEntity.id, DBEntity.canonical_name, DBEntity.type, DBCountry.name.label("country"))
+                .outerjoin(DBCountry, DBCountry.id == DBEntity.country_id)
+                .filter(DBEntity.id == entity_id)
+                .one_or_none()
+            )
+            if identity is None:
+                raise HTTPException(status_code=404, detail="Entity not found")
+            return EntityIdentityResponse(entity=EntityIdentity(
+                id=identity.id, canonical_name=identity.canonical_name,
+                type=identity.type.value, country=identity.country,
+            ))
 
         entity = db.query(DBEntity).filter(DBEntity.id == entity_id).first()
         if not entity:
@@ -12838,7 +12899,7 @@ async def get_entity(entity_id: int, db: Session = Depends(get_db)):
 async def get_budget_lines(
     entity_id: int,
     period_id: int,
-    skip: int = Query(0, ge=0),
+    skip: int = Query(0, ge=0, le=MAX_ENTITY_OFFSET),
     limit: int = Query(100, ge=1, le=1000),
     db: Session = Depends(get_db),
 ):
@@ -12853,7 +12914,32 @@ async def get_budget_lines(
 
         total = query.count()
         budget_lines = (
-            query.order_by(DBBudgetLine.category).offset(skip).limit(limit).all()
+            query.options(
+                load_only(
+                    DBBudgetLine.id,
+                    DBBudgetLine.entity_id,
+                    DBBudgetLine.period_id,
+                    DBBudgetLine.category,
+                    DBBudgetLine.subcategory,
+                    DBBudgetLine.allocated_amount,
+                    DBBudgetLine.actual_spent,
+                    DBBudgetLine.committed_amount,
+                    DBBudgetLine.currency,
+                    DBBudgetLine.source_document_id,
+                    DBBudgetLine.line_type,
+                    DBBudgetLine.provenance,
+                    DBBudgetLine.created_at,
+                    DBBudgetLine.basis,
+                    raiseload=True,
+                ),
+                joinedload(DBBudgetLine.period).load_only(
+                    DBFiscalPeriod.label, raiseload=True
+                ),
+            )
+            .order_by(DBBudgetLine.category, DBBudgetLine.id)
+            .offset(skip)
+            .limit(limit)
+            .all()
         )
 
         from services.financial_publication import monetary_fields
@@ -12933,23 +13019,49 @@ async def get_document(document_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
+class PublicSearchFilters(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    country: str | None = Field(default=None, strict=True, pattern=r"^[A-Z]{2,3}$")
+    entity_id: int | None = Field(default=None, strict=True, ge=1, le=2_147_483_647)
+
+    @field_validator("country", "entity_id")
+    @classmethod
+    def require_filter_value(cls, value):
+        if value is None:
+            raise ValueError("Search filters must have a value")
+        return value
+
+
 @app.get("/api/v1/search")
 async def search(
-    q: str = Query(..., min_length=1, description="Search query"),
-    filters: Optional[str] = Query(None, description="JSON filters"),
-    skip: int = Query(0, ge=0, description="Skip records"),
-    limit: int = Query(50, ge=1, le=200, description="Limit results"),
+    q: str = Query(..., min_length=1, max_length=256, description="Search query"),
+    filters: Optional[str] = Query(
+        None, max_length=512, description="JSON object with optional country or entity_id filters"
+    ),
+    skip: int = Query(
+        0, ge=0, le=MAX_ENTITY_OFFSET, description="Skip this many matches in each result group"
+    ),
+    limit: int = Query(50, ge=1, le=200, description="Matches per result group, capped at 10"),
     db: Session = Depends(get_db),
 ):
-    """Full-text search across budget lines, audits, and documents."""
+    """Search entities, budget lines and documents in ascending ID order per group.
+
+    The country code filters entities and entity_id filters budget lines.
+    Total counts the matches returned on this page.
+    """
+    search_filters = PublicSearchFilters()
+    if filters:
+        try:
+            search_filters = PublicSearchFilters.model_validate_json(filters)
+        except ValidationError:
+            raise HTTPException(status_code=422, detail="Invalid search filters.") from None
+
     if not DATABASE_AVAILABLE or not db:
         # Database-backed search isn't available; respond gracefully
         raise HTTPException(status_code=503, detail="Database not available")
 
-    import json
-
-    from sqlalchemy import and_, or_
-
+    page_size = min(limit, 10)
     results = {
         "entities": [],
         "budget_lines": [],
@@ -12957,27 +13069,17 @@ async def search(
         "documents": [],
     }
 
-    # Parse filters if provided
-    filter_dict = {}
-    if filters:
-        try:
-            filter_dict = json.loads(filters)
-        except json.JSONDecodeError:
-            pass
-
     # Search entities
     entity_query = db.query(DBEntity).filter(DBEntity.canonical_name.ilike(f"%{q}%"))
 
-    if "country" in filter_dict:
+    if search_filters.country is not None:
         entity_query = entity_query.join(DBCountry).filter(
-            DBCountry.iso_code == filter_dict["country"]
+            DBCountry.iso_code == search_filters.country
         )
 
-    entities = entity_query.limit(10).all()
-    results["entities"] = []
+    entities = entity_query.order_by(DBEntity.id).offset(skip).limit(page_size).all()
     for e in entities:
         entity_type_value = e.type.value if hasattr(e.type, "value") else e.type
-        fy_metrics = _resolve_fy_metrics(e.meta or {})
         code_value = (
             official_county_code(e.canonical_name)
             if e.type == EntityType.COUNTY
@@ -13005,13 +13107,12 @@ async def search(
         )
     )
 
-    if "entity_id" in filter_dict:
+    if search_filters.entity_id is not None:
         budget_query = budget_query.filter(
-            DBBudgetLine.entity_id == filter_dict["entity_id"]
+            DBBudgetLine.entity_id == search_filters.entity_id
         )
 
-    budget_lines = budget_query.limit(10).all()
-    results["budget_lines"] = []
+    budget_lines = budget_query.order_by(DBBudgetLine.id).offset(skip).limit(page_size).all()
     for bl in budget_lines:
         results["budget_lines"].append(
             {
@@ -13037,8 +13138,7 @@ async def search(
         )
     )
 
-    documents = doc_query.limit(10).all()
-    results["documents"] = []
+    documents = doc_query.order_by(DBSourceDocument.id).offset(skip).limit(page_size).all()
     for doc in documents:
         results["documents"].append(
             {
@@ -13064,7 +13164,7 @@ async def search(
         "total": total_results,
         "skip": skip,
         "limit": limit,
-        "filters": filter_dict,
+        "filters": search_filters.model_dump(exclude_unset=True),
     }
 
 

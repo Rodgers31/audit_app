@@ -244,8 +244,8 @@ def fetch_pending_bills_payload(
                 as_at = date.fromisoformat(payload["summary"]["as_at_date"])
                 behind = brop_edition_behind(as_at, discovery, _today())
                 if behind:
-                    # Written all the same — it is the newest paper this run
-                    # could read, and a final — but not reported as current.
+                    # It may supply historical evidence. The stock writer
+                    # rejects it if a later published cohort already exists.
                     logger.error("BROP edition behind the publisher: %s", "; ".join(behind))
                     mark_partial(
                         "pending_bills",
@@ -330,7 +330,9 @@ def _fetch_from_treasury_brop(
         if brop_url.startswith("file://"):
             content = Path(brop_url[len("file://"):]).read_bytes()
         else:
-            response = client.get(brop_url, raise_for_status=True)
+            # Stock admission needs the original HTTP acquisition. The
+            # lightweight response cache retains bytes but no acquisition proof.
+            response = client.get(brop_url, raise_for_status=True, cache=False)
             content = response.content
 
         with tempfile.NamedTemporaryFile(
@@ -358,6 +360,9 @@ def _fetch_from_treasury_brop(
             cell = result.national.raw_cells.get(key, {})
             locator = {"page": cell["page"], "text_span": cell["text_span"],
                        "cell": key} if cell.get("page") else None
+            if locator:
+                row["page"] = locator["page"]
+                row["table"] = f"Paragraph {result.national.paragraph}" if result.national.paragraph else "Pending bills"
             row["source_evidence"] = [cell_evidence(receipt=receipt, identity={
                 "measure": "outstanding", "entity_id": None, "geography": "KEN",
                 "period": row["as_at"], "unit": "KES", "basis": "actual",
@@ -593,8 +598,8 @@ def county_payables_payload(
 
     One record per county the report states a figure for. A county it does
     not (Nandi at 30 June 2026) or whose row the parser withheld gets none,
-    and the writer then stops publishing any older figure for it: absence,
-    never last year's number.
+    so the default reader can show the absence at this reporting date.
+    Earlier dated observations keep their own evidence.
     """
     records: List[Dict[str, Any]] = []
     fiscal_year = entries[0]["fiscal_year"] if entries else None
@@ -721,12 +726,10 @@ def fetch_county_payables_payload(
     pdf_url = links[0]
     aging_enabled = os.environ.get("SEED_PENDING_BILLS_AGING_ENABLED") == "true"
     assembly_enabled = os.environ.get("SEED_PENDING_BILLS_ASSEMBLY_AGING_ENABLED") == "true"
-    # Existing cohorts need newly qualified stock cells even when neither
-    # acquisition flag is selected. Cached normalized JSON grants no authority.
-    adopted_aging = _has_aging_pointer(session, pdf_url)
-    from ...native_financial_admission import source_admission_enabled
-    financial_enabled = (source_admission_enabled()
-        and context is not None and context.dry_run is False and type(context.job_id) is int and context.job_id>0)
+    # Both the native writer and its dry run require fresh cell evidence,
+    # independent of the optional financial review workflow. Retained PDF
+    # bytes may still be used when the original acquisition checks out.
+    fresh_stock = context is not None or aging_enabled or assembly_enabled or _has_aging_pointer(session, pdf_url)
     logger.info("county payables: reading %s", pdf_url)
     try:
         pdf_path = download_cbirr(client, pdf_url, settings).path
@@ -736,7 +739,7 @@ def fetch_county_payables_payload(
             cache_dir=Path(settings.cache_path) / "pdfs",
             kind="cob_cbirr_year_end_payables",
             parse_fn=parser.parse,
-            enabled=settings.parse_cache_enabled and not (aging_enabled or assembly_enabled or adopted_aging or financial_enabled),
+            enabled=settings.parse_cache_enabled and not fresh_stock,
             key_extra=_pdf_stack_versions(),
         )
     except Exception as exc:

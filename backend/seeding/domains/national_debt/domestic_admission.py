@@ -120,25 +120,24 @@ def _observations(rows, *, head_only):
                         yield row, evidence, ref
 
 
-def stored_domestic_batch(session, *, head_only=False):
-    rows = session.execute(select(Loan.lender, Loan.entity_id, Loan.outstanding, Loan.principal, Loan.currency,
-                                  Loan.provenance, Loan.source_document_id)
-        .join(Entity, Loan.entity_id == Entity.id).join(Country, Entity.country_id == Country.id)
-        .where(Country.iso_code == "KEN", Entity.type == EntityType.NATIONAL,
-               Entity.canonical_name == "National Government", Loan.lender.in_(_COLUMNS))).all()
+def qualified_stored_observations(session, rows, *, head_only=False):
+    """Yield verified CBK row associations without combining acquisition history."""
     observations = list(_observations(rows, head_only=head_only))
     ids = {ref["extraction_id"] for _, _, ref in observations}
     if not ids:
-        return {}
-    sources = {extraction.id: (extraction, doc) for extraction, doc in session.execute(select(Extraction, SourceDocument)
+        return
+    # Admission uses the committed receipt and publisher columns, even when the
+    # caller already holds those objects or has pending edits in this session.
+    sources = {row.extraction_id: row for row in session.execute(
+        select(Extraction.id.label("extraction_id"), Extraction.extracted_json,
+               SourceDocument.id, SourceDocument.publisher, SourceDocument.url)
         .join(SourceDocument, Extraction.source_document_id == SourceDocument.id)
         .where(Extraction.id.in_(ids), Extraction.extractor == "pdf-receipt-v1"))}
-    candidates = {}
     for row, evidence, ref in observations:
         if ref["extraction_id"] not in sources:
             continue
-        extraction, source = sources[ref["extraction_id"]]
-        receipt = extraction.extracted_json.get("response_receipt") if isinstance(extraction.extracted_json, dict) else None
+        source = sources[ref["extraction_id"]]
+        receipt = source.extracted_json.get("response_receipt") if isinstance(source.extracted_json, dict) else None
         if (not isinstance(receipt, dict) or receipt.get("parser_version") != _PARSER or source.publisher != _PUBLISHER
                 or ref.get("source_document_id") != source.id or not _official_pdf(source.url)
                 or receipt.get("request_url") != source.url.replace(" ", "%20")
@@ -156,7 +155,18 @@ def stored_domestic_batch(session, *, head_only=False):
         citation = SimpleNamespace(id=source.id, publisher=source.publisher, url=receipt["request_url"])
         if evaluate_qualification(identity, value, source=citation, evidence=evidence, receipt=receipt).status != "verified":
             continue
-        observation = DomesticObservation(period, receipt["digest"], value)
+        yield row, evidence, receipt, DomesticObservation(period, receipt["digest"], value)
+
+
+def stored_domestic_batch(session, *, head_only=False):
+    rows = session.execute(select(Loan.lender, Loan.entity_id, Loan.outstanding, Loan.principal, Loan.currency,
+                                  Loan.provenance, Loan.source_document_id)
+        .join(Entity, Loan.entity_id == Entity.id).join(Country, Entity.country_id == Country.id)
+        .where(Country.iso_code == "KEN", Entity.type == EntityType.NATIONAL,
+               Entity.canonical_name == "National Government", Loan.lender.in_(_COLUMNS))).all()
+    candidates = {}
+    for row, _, _, observation in qualified_stored_observations(session, rows, head_only=head_only):
+        period = observation.period
         latest, editions = candidates.get(row.lender, (period, set()))
         if period > latest:
             latest, editions = period, set()

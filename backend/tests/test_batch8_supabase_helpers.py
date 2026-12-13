@@ -226,7 +226,11 @@ def test_hostile_error_bodies_are_discarded_without_partial_secret_truncation(me
     with pytest.raises(supabase_admin.SupabaseAdminError) as raised:
         getattr(supabase_admin, operation)(*args)
     assert raised.value.args == ("Supabase admin API returned 503",)
-    assert vars(raised.value) == {"status_code": 503, "body": None}
+    assert vars(raised.value) == {
+        "status_code": 503,
+        "body": None,
+        "user_not_found": False,
+    }
 
 
 def test_exception_constructor_never_renders_or_retains_legacy_body():

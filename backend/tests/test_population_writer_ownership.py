@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 import httpx
 import pytest
+from .population_test_fixture import wdi_response
 from models import (
     DocumentType,
     Entity,
@@ -24,6 +25,7 @@ from seeding.extractors.knbs_census_population import (
     CountyPopulation,
 )
 from seeding.types import DomainRunContext
+from services.population import WDI_POPULATION_KEY, WDI_POPULATION_URL
 from sqlalchemy import select
 
 
@@ -293,9 +295,7 @@ def test_worldbank_transport_cannot_coerce_bad_observation_into_sourced_value(
             return httpx.Response(200, json={"records": []}, request=request)
         indicator = request.url.path.rsplit("/", 1)[-1]
         value = total if indicator == "SP.POP.TOTL" else None
-        return httpx.Response(
-            200, json=[{}, [{"date": year, "value": value}]], request=request
-        )
+        return wdi_response(request, {year: value})
 
     _network(monkeypatch, response)
     _refuse_census(monkeypatch)
@@ -310,32 +310,17 @@ def test_worldbank_transport_cannot_coerce_bad_observation_into_sourced_value(
 
 
 def test_valid_observation_preserves_reported_zero_sex_count(
-    db_session, population_seed
+    db_session, population_seed, monkeypatch, tmp_path,
 ):
-    row = population_seed(national=True)
-    records = parse_population_payload(
-        [
-            {
-                "level": "national",
-                "entity": "Kenya",
-                "year": 2019,
-                "total_population": 52_000_000,
-                "male_population": 0,
-                "female_population": 52_000_000,
-                "dataset_id": "SP.POP.TOTL",
-                "source": "World Bank Development Indicators (2019)",
-                "source_url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=KE",
-            }
-        ]
+    population_seed(national=True)
+    values = {"SP.POP.TOTL": 52_000_000, "SP.POP.TOTL.MA.IN": 0, "SP.POP.TOTL.FE.IN": 52_000_000}
+    _network(monkeypatch, lambda request: wdi_response(request, {"2019": values[request.url.path.rsplit("/", 1)[-1]]}))
+    _refuse_census(monkeypatch)
+    result = run(
+        db_session, _settings(tmp_path, worldbank=True), DomainRunContext(None, False)
     )
-
-    stats = persist_population_records(
-        db_session, records, DomainRunContext(None, False)
-    )
-    db_session.flush()
-    db_session.expire(row)
-
-    assert stats.updated == 1
+    row = db_session.query(PopulationData).filter(PopulationData.total_population == 52_000_000).one()
+    assert result.items_created == 1
     assert row.total_population == 52_000_000
     assert row.male_population == 0
     assert row.female_population == 52_000_000
@@ -346,6 +331,8 @@ def test_worldbank_update_replaces_stale_observation_and_evidence(
     db_session, population_seed, monkeypatch, tmp_path, include_sexes
 ):
     row = population_seed(national=True)
+    row.source_document_id = row.source_page = row.extraction_id = row.page_ref = row.source_hash = None
+    row.meta = {"source": "World Bank Development Indicators (2019)", "dataset_id": "SP.POP.TOTL", "source_url": WDI_POPULATION_URL}
     row.confidence = 0.25
     values = {"SP.POP.TOTL": 52_000_000}
     if include_sexes:
@@ -356,11 +343,7 @@ def test_worldbank_update_replaces_stale_observation_and_evidence(
     def response(request):
         if request.url.host == "api.worldbank.org":
             indicator = request.url.path.rsplit("/", 1)[-1]
-            return httpx.Response(
-                200,
-                json=[{}, [{"date": "2019", "value": values.get(indicator)}]],
-                request=request,
-            )
+            return wdi_response(request, {"2019": values.get(indicator)})
         return httpx.Response(200, json={"records": []}, request=request)
 
     _network(monkeypatch, response)
@@ -382,11 +365,11 @@ def test_worldbank_update_replaces_stale_observation_and_evidence(
     )
     assert "table" not in row.meta
     assert "intersex_population" not in row.meta
-    assert row.source_document_id is None
+    assert row.source_document_id is not None
     assert row.source_page is None
-    assert row.extraction_id is None
+    assert row.extraction_id is not None
     assert row.page_ref is None
-    assert row.source_hash is None
+    assert row.source_hash == row.meta[WDI_POPULATION_KEY]["fields"]["total_population"]["digest"]
     assert float(row.confidence) == 1.0
     assert row.publishable is False
 
@@ -431,7 +414,7 @@ def test_census_writer_quarantines_unrecognized_source_and_entity_codes(
     )
     db_session.flush()
 
-    assert stats.quarantine_reason == "county_entities_unresolved"
+    assert stats.quarantine_reason == "census_edition_unreviewed"
     assert stats.processed == stats.created == stats.updated == 0
     assert db_session.query(PopulationData).count() == 0
 
@@ -526,6 +509,7 @@ def test_census_writer_updates_counties_and_replaces_source_links(
     )
     monkeypatch.setattr(census_counties, "fetch_document", lambda *a, **k: doc)
     monkeypatch.setattr(census_counties, "read_census_counties", lambda _: result)
+    monkeypatch.setattr(census_counties, "CENSUS_VOLUME_I_SHA256", hashlib.sha256(pdf_path.read_bytes()).hexdigest())
 
     stats = census_counties.load_census_population(
         db_session, None, _settings(tmp_path), country_id=seed_country.id
@@ -551,3 +535,8 @@ def test_census_writer_updates_counties_and_replaces_source_links(
     assert all(row.publishable is False for row in rows)
     assert old_row.total_population == counties[0].total
     assert "source" not in old_row.meta
+    repeat = census_counties.load_census_population(
+        db_session, None, _settings(tmp_path), country_id=seed_country.id
+    )
+    assert (repeat.created, repeat.updated, repeat.skipped) == (0, 0, 47)
+    assert db_session.query(Extraction).filter_by(source_document_id=doc.id).count() == 1

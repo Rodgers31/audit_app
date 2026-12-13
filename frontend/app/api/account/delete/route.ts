@@ -2,13 +2,13 @@
  * DELETE /api/account/delete
  *
  * Permanently deletes the authenticated user's account.
- * Uses the Supabase service-role key (server-side only) to call
- * auth.admin.deleteUser(), which cascades to remove
- * the profiles row, watchlist entries, and alerts via FK constraints.
+ * The coordinator also erases county email records once deployed. Dormant
+ * installs use a server-side Auth hard delete and the existing Auth cascades.
  */
 import { createClient as createAuthenticatedClient } from '@/lib/supabase/server';
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
+import { getApiBase } from '@/lib/api/base';
 
 export async function DELETE(request: Request) {
   const supabaseUser = await createAuthenticatedClient();
@@ -25,6 +25,28 @@ export async function DELETE(request: Request) {
   // A changed session must not delete the account that replaced it.
   if (request.headers.get('x-auditgava-account-id') !== user.id) {
     return NextResponse.json({ error: 'Account confirmation no longer matches' }, { status: 409 });
+  }
+
+  // This rollout switch applies to account erasure, even when county SMTP
+  // is paused. An unconfirmed coordinator result never falls through to Auth.
+  if (process.env.COUNTY_FOLLOW_ACCOUNT_ERASURE_ENABLED === 'true') {
+    try {
+      const { data: { session }, error } = await supabaseUser.auth.getSession();
+      if (error || !session || session.user.id !== user.id) {
+        return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+      }
+      const result = await fetch(getApiBase() + '/api/v1/user/county-follow/account', {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${session.access_token}`, 'X-AuditGava-Account-Id': user.id },
+        cache: 'no-store',
+        redirect: 'error',
+        signal: AbortSignal.timeout(25_000),
+      });
+      if (result.ok && (await result.json()).ok === true) return NextResponse.json({ ok: true });
+    } catch {
+      // The coordinator may have accepted Auth deletion before losing its reply.
+    }
+    return NextResponse.json({ error: 'Account erasure has not finished' }, { status: 503 });
   }
 
   const admin = createClient(

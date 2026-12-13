@@ -847,7 +847,17 @@ def pending_bills_row_as_at(loan: Any) -> Optional[str]:
     """
     from datetime import date
 
-    for entry in _pending_bills_entries(loan):
+    entries = _pending_bills_entries(loan)
+    provenance = getattr(loan, "provenance", None)
+    if isinstance(provenance, list):
+        national = [entry for entry in entries if entry.get("publication") == NATIONAL_PENDING_BILLS_PUBLICATION]
+        if national:
+            # The national reader uses the first declaration for the amount's
+            # other provenance. An inactive receipt cannot supply its date.
+            if len(national) != 1 or provenance[0] is not national[0]:
+                return None
+            entries = national
+    for entry in entries:
         value = entry.get("as_at")
         if isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
             try:
@@ -1383,9 +1393,9 @@ def cpi_extraction_digest(payload) -> str:
 def economic_publication_failure(row, db) -> Optional[str]:
     """Retire the unsupported inflation alias; require a reviewed CPI chain.
 
-    Other economic measures retain their existing publication policy; this
-    does not certify annual World Bank or monthly inflation source acceptance.
-    The reader checks stored evidence, not remote PDF availability or bytes.
+    An explicitly marked direct KNBS report must bind its typed rates and CPI
+    to the exact shared persisted acquisition. Other series retain their policy.
+    The reader checks retained evidence metadata, with no source requests.
     """
     from models import Country, Extraction
     from decimal import InvalidOperation
@@ -1401,6 +1411,24 @@ def economic_publication_failure(row, db) -> Optional[str]:
     # Keep the stored history, but never publish this retired alias (#474).
     if row.indicator_type.lower() == "inflation_rate_cpi":
         return "retired unsupported inflation alias"
+    from seeding.knbs_monthly_inflation import DATASET, KNBS_PUBLISHER, MEASURES
+
+    meta = row.meta if isinstance(row.meta, dict) else {}
+    if row.indicator_type in MEASURES and (
+        meta.get("knbs_monthly_edition") == DATASET or meta.get("publisher") == KNBS_PUBLISHER
+    ):
+        source = db.get(SourceDocument, row.source_document_id) if row.source_document_id else None
+        source_meta = getattr(source, "meta", None)
+        if meta.get("knbs_monthly_edition") == DATASET or (
+            isinstance(source_meta, dict) and source_meta.get("dataset") == DATASET
+        ):
+            from services.knbs_monthly_cpi import monthly_publication_failure
+
+            country = db.get(Country, source.country_id) if source is not None else None
+            if country is None or country.iso_code != "KEN":
+                return "KNBS monthly CPI missing Kenya publisher binding"
+            extraction = db.get(Extraction, row.extraction_id) if row.extraction_id else None
+            return monthly_publication_failure(row, source, extraction, value)
     if row.indicator_type.lower() != "cpi":
         return None
     if row.publishable is not True:
@@ -1459,6 +1487,12 @@ def economic_publication_failure(row, db) -> Optional[str]:
     ):
         return "CPI document hash conflict"
     extraction = db.get(Extraction, row.extraction_id) if row.extraction_id else None
+    from seeding.knbs_november_inflation import NOVEMBER_URL
+
+    if source.url == NOVEMBER_URL:
+        from services.knbs_november_cpi import november_cpi_publication_failure
+
+        return november_cpi_publication_failure(row, source, extraction, value)
     if (
         extraction is None
         or extraction.source_document_id != source.id

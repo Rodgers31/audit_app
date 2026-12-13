@@ -5,7 +5,9 @@ import copy
 import os
 from datetime import datetime
 from decimal import Decimal
+from pathlib import Path
 
+import httpx
 import pytest
 from sqlalchemy import create_engine, inspect
 from sqlalchemy.engine import make_url
@@ -16,6 +18,7 @@ from models import (
     Country,
     DocumentType,
     EconomicIndicator,
+    Extraction,
     IngestionJob,
     IngestionStatus,
     SourceDocument,
@@ -24,6 +27,12 @@ from seeding import cli, freshness
 from seeding.config import SeedingSettings
 from seeding.domains import economic_indicators as domain
 from seeding.domains.economic_indicators.fetcher import EconomicPayload
+from seeding.http_client import SeedingHttpClient
+
+
+WDI_URL = "https://api.worldbank.org/v2/country/KEN/indicator/FP.CPI.TOTL.ZG"
+WDI_BYTES = Path(__file__).parent / "fixtures/economic/wdi-inflation-kenya-2015-2025-edition-2026-11-11.json"
+WDI_YEARS = range(2015, 2026)
 
 
 @pytest.fixture
@@ -41,14 +50,16 @@ def lineage_database():
         url = make_url(raw)
         assert url.host == "127.0.0.1" and url.database == "round16_session9"
         assert url.port == 5479 and url.username == "round16_session9"
-    engine = create_engine(raw)
+    # In sqlite3's legacy mode, a released savepoint may commit before any
+    # outer write starts a transaction. Match PostgreSQL transaction nesting.
+    engine = create_engine(raw, connect_args={"autocommit": False} if scratch else {})
     Base.metadata.create_all(engine)
     factory = sessionmaker(bind=engine)
     with factory() as db:
         db.add(
             Country(
-                name="Synthetic Kenya",
-                iso_code="KE",
+                name="Kenya",
+                iso_code="KEN",
                 currency="KES",
                 timezone="Africa/Nairobi",
                 default_locale="en",
@@ -117,52 +128,47 @@ def _seed(factory, *, sourced=False, bootstrap=False):
         return row.id, _image(row), _image(source)
 
 
-def _run(monkeypatch, factory, *, dry=False, expected_exit=0):
+def _run(monkeypatch, factory, tmp_path, *, dry=False, expected_exit=0):
     monkeypatch.setattr(cli, "SessionLocal", factory)
-    monkeypatch.setattr(domain, "create_http_client", lambda settings: _Client())
+    code = "FP.CPI.TOTL.ZG"
+    body = WDI_BYTES.read_bytes()
+    monkeypatch.setattr(domain.fetcher, "_WB_INDICATORS", {code: domain.fetcher._WB_INDICATORS[code]})
 
-    def payload(*args):
-        freshness.mark_live("economic_indicators", detail="synthetic WB response")
+    def deliver(request):
+        assert request.method == "GET" and str(request.url) == f"{WDI_URL}?format=json&per_page=20&date=2015%3A2026"
+        return httpx.Response(200, content=body, headers={"content-type": "application/json"})
+
+    def client(settings):
+        return SeedingHttpClient(settings, client=httpx.Client(transport=httpx.MockTransport(deliver)))
+
+    def payload(http, _settings):
+        records = domain.fetcher._fetch_wb_indicators(http)
+        assert {record["date"] for record in records} == {f"{year}-12-31" for year in WDI_YEARS}
+        freshness.mark_live("economic_indicators", detail="retained annual WDI response")
         return EconomicPayload(
-            records=[
-                {
-                    "indicator_type": "inflation_rate",
-                    "date": "2024-12-31",
-                    "value": 4.5,
-                    "unit": "percent",
-                    "publisher": "World Bank",
-                    "measure": "CPI inflation, annual average",
-                    "source_url": "https://example.invalid/synthetic-wb-series",
-                }
-            ],
-            coverage={"inflation_rate": {"2023-12-31", "2024-12-31", "2025-12-31"}},
+            records=records,
+            coverage=domain.fetcher._coverage(records),
         )
 
+    monkeypatch.setattr(domain, "create_http_client", client)
     monkeypatch.setattr(domain.fetcher, "fetch_economic_payload", payload)
     args = argparse.Namespace(
         domain=["economic_indicators"], all=False, since=None, dry_run=dry
     )
     settings = SeedingSettings(
-        _env_file=None, total_timeout_seconds=0, http_cache_enabled=False
+        _env_file=None, total_timeout_seconds=0, http_cache_enabled=False,
+        storage_path=tmp_path / "custody", cache_path=tmp_path / "cache",
     )
     assert cli.run_seed_command(args, settings) == expected_exit
 
 
-class _Client:
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *args):
-        return False
-
-
 @pytest.mark.parametrize("bootstrap", [False, True])
 def test_cli_preserves_source_backed_alternative_at_non_calendar_date(
-    lineage_database, monkeypatch, bootstrap
+    lineage_database, monkeypatch, tmp_path, bootstrap
 ):
     factory = lineage_database
     row_id, before, source_before = _seed(factory, sourced=True, bootstrap=bootstrap)
-    _run(monkeypatch, factory)
+    _run(monkeypatch, factory, tmp_path)
     # A new session proves that commit/restart retains every original field.
     with factory() as db:
         row = db.get(EconomicIndicator, row_id)
@@ -176,15 +182,22 @@ def test_cli_preserves_source_backed_alternative_at_non_calendar_date(
         assert any(
             "source review" in error and str(row_id) in error for error in job.errors
         )
-        assert db.query(EconomicIndicator).count() == 2  # WB progress also committed
+        assert db.query(EconomicIndicator).count() == 1 + len(WDI_YEARS)
+        assert job.items_created == len(WDI_YEARS)
+        annual = db.query(EconomicIndicator).filter_by(indicator_date=datetime(2024, 12, 31)).one()
+        assert annual.value == Decimal("4.5") and annual.source_document.url == WDI_URL
+        evidence, = annual.meta["source_evidence"]
+        receipt = db.get(Extraction, evidence["receipt"]["extraction_id"])
+        assert receipt.source_document_id == annual.source_document_id
+        assert evidence["locator"]["date"] == "2024" and evidence["raw_value"] == "4.48978854243447"
 
 
 def test_cli_retirement_retains_full_before_image_in_same_committed_job(
-    lineage_database, monkeypatch
+    lineage_database, monkeypatch, tmp_path
 ):
     factory = lineage_database
     row_id, before, _ = _seed(factory, bootstrap=True)
-    _run(monkeypatch, factory)
+    _run(monkeypatch, factory, tmp_path)
     with factory() as db:
         assert db.get(EconomicIndicator, row_id) is None
         job = db.query(IngestionJob).one()
@@ -192,14 +205,15 @@ def test_cli_retirement_retains_full_before_image_in_same_committed_job(
         assert receipt["before_image"] == before
         assert receipt["id"] == row_id and receipt["stored_value"] == "4.60"
         assert job.errors == [] and not job.dry_run
+        assert job.items_created == db.query(EconomicIndicator).count() == len(WDI_YEARS)
 
 
 def test_dry_run_rolls_back_retirement_but_keeps_explicit_dry_receipt(
-    lineage_database, monkeypatch
+    lineage_database, monkeypatch, tmp_path
 ):
     factory = lineage_database
     row_id, before, _ = _seed(factory, bootstrap=True)
-    _run(monkeypatch, factory, dry=True)
+    _run(monkeypatch, factory, tmp_path, dry=True)
     with factory() as db:
         assert _image(db.get(EconomicIndicator, row_id)) == before
         job = db.query(IngestionJob).one()
@@ -222,7 +236,7 @@ def test_dry_run_rolls_back_retirement_but_keeps_explicit_dry_receipt(
     ],
 )
 def test_bootstrap_flag_cannot_authorize_retiring_source_document_evidence(
-    lineage_database, monkeypatch, metadata
+    lineage_database, monkeypatch, tmp_path, metadata
 ):
     factory = lineage_database
     row_id, _, _ = _seed(factory, sourced=True)
@@ -232,7 +246,7 @@ def test_bootstrap_flag_cannot_authorize_retiring_source_document_evidence(
         row.source_page = row.page_ref = row.source_hash = None
         db.commit()
         before = _image(row)
-    _run(monkeypatch, factory)
+    _run(monkeypatch, factory, tmp_path)
     with factory() as db:
         row = db.get(EconomicIndicator, row_id)
         assert row is not None
@@ -255,7 +269,7 @@ def test_bootstrap_flag_cannot_authorize_retiring_source_document_evidence(
     ],
 )
 def test_unknown_or_malformed_metadata_is_preserved_until_source_review(
-    lineage_database, monkeypatch, metadata
+    lineage_database, monkeypatch, tmp_path, metadata
 ):
     factory = lineage_database
     row_id, _, _ = _seed(factory)
@@ -264,7 +278,7 @@ def test_unknown_or_malformed_metadata_is_preserved_until_source_review(
         row.meta = metadata
         db.commit()
         before = _image(row)
-    _run(monkeypatch, factory)
+    _run(monkeypatch, factory, tmp_path)
     with factory() as db:
         row = db.get(EconomicIndicator, row_id)
         assert row is not None
@@ -275,7 +289,7 @@ def test_unknown_or_malformed_metadata_is_preserved_until_source_review(
 
 @pytest.mark.parametrize("failure", ["after_deletion", "final_commit"])
 def test_failed_transaction_restores_row_and_does_not_commit_retirement_receipt(
-    lineage_database, monkeypatch, failure
+    lineage_database, monkeypatch, tmp_path, failure
 ):
     factory = lineage_database
     row_id, before, _ = _seed(factory, bootstrap=True)
@@ -300,7 +314,7 @@ def test_failed_transaction_restores_row_and_does_not_commit_retirement_receipt(
 
         cli_factory = sessionmaker(bind=factory.kw["bind"], class_=FailFinalCommit)
 
-    _run(monkeypatch, cli_factory, expected_exit=1)
+    _run(monkeypatch, cli_factory, tmp_path, expected_exit=1)
     with factory() as db:
         assert _image(db.get(EconomicIndicator, row_id)) == before
         assert db.query(EconomicIndicator).count() == 1
