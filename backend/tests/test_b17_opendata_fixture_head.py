@@ -1,17 +1,33 @@
 """A new mapping head must retain the audit ancestor and unique-head guard."""
 from types import SimpleNamespace
+from pathlib import Path
+import re
 import pytest
+import yaml
 from tests.admin_audit_epoch import ephemeral_database as fixture
 
 
 def test_actual_current_graph_is_one_audit_descendant():
-    assert fixture.head() == 'b953a11e0001'
+    assert fixture.head() == 'a939e1206001'
     config = fixture.Config(str(fixture.BACKEND / 'alembic.ini'))
     config.set_main_option('script_location', str(fixture.BACKEND / 'alembic'))
     graph = fixture.ScriptDirectory.from_config(config)
     lineage = [r.revision for r in graph.walk_revisions(base='base', head=fixture.head())]
-    assert lineage[:5] == ['b953a11e0001', 'a756b20a0001', 'e621b17a0001', 'a706b17a0001', 'a705b15a0001']
+    assert lineage[:6] == ['a939e1206001', 'b953a11e0001', 'a756b20a0001', 'e621b17a0001', 'a706b17a0001', 'a705b15a0001']
     assert 'a611b12a0001' in lineage
+
+
+def test_nightly_catalog_gate_never_advances_the_schema():
+    root = Path(__file__).resolve().parents[2]
+    workflow = yaml.safe_load((root / ".github/workflows/seed.yml").read_text())
+    for name in ("migrate", "bootstrap", "seed", "validate", "revalidate"):
+        run = "\n".join(step.get("run", "") for step in workflow["jobs"][name]["steps"])
+        assert not re.search(r"\balembic\s+(?:upgrade|downgrade|stamp)\b", run)
+    migration = workflow["jobs"]["migrate"]
+    steps = {step["name"]: step["run"] for step in migration["steps"] if "run" in step}
+    require = steps["Qualify the stored target and require the accepted schema head"]
+    assert "github_database_qualify.py --seed" in require
+    assert f"test \"$(alembic heads)\" = '{fixture.head()} (head)'" in require
 
 
 @pytest.mark.parametrize('heads,lineage,allowed', [

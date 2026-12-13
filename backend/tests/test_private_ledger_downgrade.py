@@ -1,0 +1,75 @@
+"""PostgreSQL receipt ledgers must survive a stale downgrade snapshot."""
+
+from contextlib import nullcontext
+from types import SimpleNamespace
+
+from alembic import command
+from alembic.config import Config
+import pytest
+from sqlalchemy import text
+
+from test_b17_opendata_migration import BACKEND, migrated, opendata_url  # noqa: F401
+
+
+@pytest.mark.parametrize(
+    "parent_revision,revision,table,insert_row,retained_error",
+    [
+        pytest.param(
+            "b953a11e0001",
+            "a939e1206001",
+            "auditgava_private.audit_questioned_amount_reviews",
+            """INSERT INTO auditgava_private.audit_questioned_amount_reviews
+                (finding_id, finding_identity, document_sha256, decision, source_quote, reviewed_by)
+                VALUES (1, repeat('a', 64), repeat('b', 64), 'withheld',
+                        'Inert review quotation', '00000000-0000-0000-0000-000000000001')
+                RETURNING *""",
+            "Questioned-amount history exists",
+            id="audit-review",
+        ),
+    ],
+)
+def test_downgrade_preserves_receipts_committed_after_its_snapshot(
+    migrated, monkeypatch, parent_revision, revision, table, insert_row, retained_error,
+):
+    engine, migrate = migrated
+    assert migrate("upgrade", revision).returncode == 0
+
+    # A normal new transaction can roll back the empty ledger.
+    empty = migrate("downgrade", parent_revision)
+    assert empty.returncode == 0, empty.stderr
+    with engine.connect() as db:
+        assert db.scalar(text("SELECT version_num FROM alembic_version")) == parent_revision
+        assert db.scalar(text("SELECT to_regclass(:table)"), {"table": table}) is None
+    assert migrate("upgrade", revision).returncode == 0
+
+    config = Config(str(BACKEND / "alembic.ini"))
+    config.set_main_option("script_location", str(BACKEND / "alembic"))
+    refusal = None
+    with engine.connect().execution_options(isolation_level="REPEATABLE READ") as stale, stale.begin():
+        assert stale.scalar(text(f"SELECT count(*) FROM {table}")) == 0
+        with engine.begin() as peer:
+            saved = peer.execute(text(insert_row)).one()
+        assert stale.scalar(text(f"SELECT count(*) FROM {table}")) == 0
+
+        # Run the application's Alembic environment on the actual stale connection.
+        with monkeypatch.context() as patch:
+            connectable = SimpleNamespace(connect=lambda: nullcontext(stale))
+            patch.setattr("sqlalchemy.engine_from_config", lambda *args, **kwargs: connectable)
+            try:
+                command.downgrade(config, parent_revision)
+            except RuntimeError as error:
+                refusal = str(error)
+
+    with engine.connect() as db:
+        assert db.scalar(text("SELECT version_num FROM alembic_version")) == revision, (
+            "Downgrade advanced past a ledger with a newly committed receipt"
+        )
+        assert db.execute(text(f"SELECT * FROM {table}")).all() == [saved]
+    assert refusal is not None and "requires READ COMMITTED" in refusal
+
+    # A normal new transaction sees the receipt and refuses to drop the ledger.
+    populated = migrate("downgrade", parent_revision)
+    assert populated.returncode != 0 and retained_error in populated.stderr
+    with engine.connect() as db:
+        assert db.scalar(text("SELECT version_num FROM alembic_version")) == revision
+        assert db.execute(text(f"SELECT * FROM {table}")).all() == [saved]

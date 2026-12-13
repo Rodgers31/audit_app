@@ -3,11 +3,12 @@ import hashlib
 import hmac
 import json
 import time
+import pytest
 
 from test_cache_generation_status import isolated, SECRET
 
 CONTEXT = {'source_sha': 'a' * 40, 'plan_sha256': 'b' * 64,
-           'run_id': '1234', 'run_attempt': '1', 'schema_head': 'b953a11e0001'}
+           'run_id': '1234', 'run_attempt': '1', 'schema_head': 'a939e1206001'}
 
 
 def request(client, path, **changes):
@@ -42,6 +43,16 @@ def test_wrong_serving_source_refuses_before_invalidation(isolated, monkeypatch)
     monkeypatch.setattr(router, 'invalidate_all', lambda: calls.append(True) or {})
     response, _ = request(isolated, '/api/v1/system/cache/invalidate')
     assert response.status_code == 409 and calls == []
+
+
+@pytest.mark.parametrize("head", ["b953a11e0001", "bad0bad0bad0"])
+def test_wrong_schema_head_refuses_before_invalidation(isolated, monkeypatch, head):
+    from routers import cache_invalidation as router
+    calls = []
+    monkeypatch.setenv("RENDER_GIT_COMMIT", CONTEXT["source_sha"])
+    monkeypatch.setattr(router, "invalidate_all", lambda: calls.append(True) or {})
+    response, _ = request(isolated, "/api/v1/system/cache/invalidate", context={**CONTEXT, "schema_head": head})
+    assert response.status_code == 400 and calls == []
 
 
 def test_unknown_refresh_protocol_refuses_before_invalidation(isolated, monkeypatch):
