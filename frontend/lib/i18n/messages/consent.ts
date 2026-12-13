@@ -17,6 +17,7 @@ export const consent = {
   pending: { en: 'Check the test inbox to confirm your subscription.', sw: 'Angalia kisanduku cha majaribio ili kuthibitisha usajili wako.', plain: 'Open the link in the test inbox to join.' },
   confirmation_requested: { en: 'If this address can subscribe, check your inbox to confirm.', sw: 'Ikiwa anwani hii inaweza kusajiliwa, angalia kikasha chako ili kuthibitisha.', plain: 'If this email can join, check your inbox for a confirmation link.' },
   noticeUnavailable: { en: 'The newsletter notice is unavailable in this language.', sw: 'Arifa ya jarida haipatikani katika lugha hii.', plain: 'The newsletter notice is unavailable in this language.' },
+  newsletterNoticeChanged: { en: 'The newsletter notice changed. Review it before subscribing.', sw: 'Arifa ya jarida imebadilika. Isome kabla ya kujiandikisha.', plain: 'The newsletter notice changed. Read it before you join.' },
   tryAgain: { en: 'Try again', sw: 'Jaribu tena', plain: 'Try again' },
   failed: { en: 'We could not complete your request. Please try again.', sw: 'Hatukuweza kukamilisha ombi lako. Tafadhali jaribu tena.', plain: 'Your request did not go through. Try again.' },
   signedLink: { en: 'Use the signed link in your newsletter email to rejoin.', sw: 'Tumia kiungo salama kilicho kwenye jarida ulilotumiwa kujiandikisha tena.', plain: 'Use the link in your newsletter email to join again.' },

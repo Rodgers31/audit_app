@@ -142,20 +142,30 @@ async def list_ingestion_jobs(
     # Get total count
     total = query.with_entities(func.count(IngestionJob.id)).scalar()
 
+    # The draft picker needs the live-source flag. Project only that vetted
+    # scalar, leaving raw diagnostics and other runner metadata in storage.
+    live_source = case(
+        (IngestionJob.meta["source_mode"].as_string() == "live", "live"),
+        else_=None,
+    ).label("live_source")
     # Apply pagination and ordering
     jobs = (
         query.with_entities(
             IngestionJob.id, IngestionJob.domain, IngestionJob.status, IngestionJob.dry_run,
             IngestionJob.started_at, IngestionJob.finished_at, IngestionJob.items_processed,
             IngestionJob.items_created, IngestionJob.items_updated, IngestionJob.created_at,
-            error_count_expression(db),
+            error_count_expression(db), live_source,
         ).order_by(desc(IngestionJob.started_at), desc(IngestionJob.id))
         .offset((page - 1) * page_size)
         .limit(page_size)
         .all()
     )
 
-    job_responses = [IngestionJobResponse(**job_projection(job, error_count=job.error_count)) for job in jobs]
+    job_responses = [
+        IngestionJobResponse(**job_projection(job, error_count=job.error_count,
+                                              metadata={"source_mode": job.live_source}))
+        for job in jobs
+    ]
 
     return IngestionJobListResponse(
         jobs=job_responses,

@@ -7,7 +7,7 @@ if __package__.startswith('backend.'):
     from backend.models import Extraction, SourceDocument, IngestionJob, IngestionStatus, DocumentStatus, Country
 else:
     from models import Extraction, SourceDocument, IngestionJob, IngestionStatus, DocumentStatus, Country
-from .native_report_authority import VERSION, KEY, DOMAINS, digest, official_url, lock_native_domain, source_identity, validate_catalogue, validate_publication_contract
+from .native_report_authority import VERSION, KEY, DOMAINS, digest, official_url, lock_native_domain, source_identity, validate_catalogue, validate_publication, validate_publication_contract
 from .source_observations import SourceObservationUnavailable, _positive_id, _aware, _read_limits
 
 
@@ -23,6 +23,9 @@ def _job(db, ingestion_id, domain, *, scope_key=None):
             candidate.meta['source_mode'].astext.in_(['live', 'partial'])]
         if domain == 'audits':
             conditions.append(candidate.meta['native_report_series'].has_key(scope_key))
+        if domain == 'opendata':
+            # A workbook-only job does not observe or supersede the survey PDF.
+            conditions.append(candidate.meta.has_key('knbs_survey_report'))
         newer = select(candidate.id).where(*conditions).exists()
     row = db.execute(select(IngestionJob,
         func.timezone(func.current_setting('TimeZone'), IngestionJob.started_at),
@@ -39,8 +42,7 @@ def _job(db, ingestion_id, domain, *, scope_key=None):
             or job.meta.get('source_mode') != 'live' or started is None or finished is None
             or not started <= finished <= now):
         raise SourceObservationUnavailable('Exact record ingestion lineage unavailable')
-    # National/KRA have one report series. Rolling audit jobs cover different
-    # institutions; only a newer qualified observation of this auditee supersedes.
+    # Audit institutions and the KNBS survey have their own observation scopes.
     if newer:
         raise SourceObservationUnavailable('Current report authority unavailable')
     return job, started, finished
@@ -49,6 +51,13 @@ def _job(db, ingestion_id, domain, *, scope_key=None):
 def _ids(job, domain):
     records = job.meta.get('native_report_records')
     ids = records.get(domain) if type(records) is dict else None
+    if domain == 'opendata':
+        survey = job.meta.get('knbs_survey_report')
+        if survey is None and ids is None:
+            return ()
+        if (type(survey) is not dict or survey.get('status') != 'verified'
+                or type(survey.get('record_id')) is not int or ids != [survey['record_id']]):
+            raise SourceObservationUnavailable('Exact KNBS survey report lineage unavailable')
     if (type(ids) is not list or len(ids) > 1000 or any(type(v) is not int or not 0 < v <= 2147483647 for v in ids)
             or len(set(ids)) != len(ids)):
         raise SourceObservationUnavailable('Exact record ingestion lineage unavailable')
@@ -123,10 +132,14 @@ def current_native_report(db, record_id, ingestion_id, *, domain, lock=False):
             raise SourceObservationUnavailable('Current report authority unavailable')
         _job(db, ingestion_id, domain, scope_key=value.get('scope_key'))
     try:
-        from .cob_report_metadata import validate_stored_post
         validate_publication_contract(value)
+        if domain == 'opendata':
+            from .domains.opendata.survey_report import TITLE
+            if (source.title != TITLE or source.md5 != value['document_md5']
+                    or source.content_type != 'application/pdf' or source.http_status != 200):
+                raise ValueError('Exact KNBS survey document identity required')
         if not (domain == 'audits' and value.get('evidence_kind') == 'publisher_catalogue'):
-            validate_stored_post(value, receipt, started=started, finished=finished)
+            validate_publication(value, receipt, started=started, finished=finished)
         validate_catalogue(value, receipt, started=started, finished=finished)
         catalogue = value.get('evidence_kind') == 'publisher_catalogue'
         published = date.fromisoformat(value['catalogued_on'] if catalogue else value['published_on'])
@@ -163,7 +176,8 @@ def current_native_report(db, record_id, ingestion_id, *, domain, lock=False):
     return dict(schema_version=1, source_type=DOMAINS[domain][0],
         source_key=f'{DOMAINS[domain][0]}:native:{domain}:{source.country_id}:{value["scope_key"]}',
         evidence_version=job.id, ingestion_id=str(job.id), category='dataset_availability',
-        title=f'{source.publisher} report availability', committed=True, fixture=False,
+        title=source.title if domain == 'opendata' else f'{source.publisher} report availability',
+        committed=True, fixture=False,
         quarantined=False, publishable=True, correction_pending=False, facts=[], report=report)
 
 

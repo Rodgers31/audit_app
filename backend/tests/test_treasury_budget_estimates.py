@@ -19,12 +19,15 @@ https://www.treasury.go.ke/sites/default/files/Budget%20Books/Budget%20books%202
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 from decimal import Decimal
+from types import SimpleNamespace
 
 import pytest
 from seeding.domains.fiscal_summary.budget_estimates import (
     BudgetEstimatesError,
     build_estimates,
+    extract_budget_estimates,
     extract_voted_gross_from_text,
     numbers_in_line,
     parse_cfs_summary_from_text,
@@ -83,6 +86,38 @@ VOTED_FY2026_27 = (
     Decimal("844435444450"),
     Decimal("2922706913184"),
 )
+
+
+def test_large_budget_book_fits_a_single_page_layout_budget(monkeypatch, tmp_path):
+    import pdfplumber
+
+    active_layouts = set()
+
+    class Page:
+        def __init__(self, text):
+            self.text = text
+
+        def extract_text(self):
+            assert not active_layouts, "A previous page layout still occupies the parser's working memory"
+            active_layouts.add(self)
+            return self.text
+
+        def close(self):
+            active_layouts.discard(self)
+
+    pages = [Page("Vote 2151 Part F: Summary") for _ in range(36)]
+    pages[10] = Page(VOTED_PAGE)
+    pages[31] = Page(CFS_PAGE)
+    monkeypatch.setattr(pdfplumber, "open", lambda _: nullcontext(SimpleNamespace(pages=pages)))
+    monkeypatch.delenv("SEED_PARSER_ROOT", raising=False)
+    monkeypatch.delenv("AUDIT_GITHUB_DATABASE_TLS", raising=False)
+
+    result = extract_budget_estimates(tmp_path / "approved-budget.pdf", "FY 2026/27")
+
+    assert not active_layouts
+    assert result.gross_budget_kes == Decimal("5485680832856")
+    assert result.debt_service_kes == Decimal("2315884392206")
+    assert result.page_refs == {"voted_total": 11, "cfs_summary": 32}
 
 
 # ── Splitting figures that pdfplumber broke ──────────────────────────

@@ -103,7 +103,7 @@ class ReportEvidence(StrictModel):
 
 
 class NativeReportEvidence(ReportEvidence):
-    native_domain: Literal['national_budget', 'revenue_by_source', 'audits', 'pending_bills']
+    native_domain: Literal['national_budget', 'revenue_by_source', 'audits', 'pending_bills', 'opendata']
     scope_key: Key
 
     @model_validator(mode='after')
@@ -211,8 +211,9 @@ class SourceObservation(StrictModel):
             raise ValueError('Financial and neutral report observations are distinct')
         if self.report is not None:
             if isinstance(self.report, NativeReportEvidence):
-                sources = {'national_budget':'cob', 'revenue_by_source':'kra', 'audits':'oag','pending_bills':'cob'}
-                source = sources[self.report.native_domain]
+                from importlib import import_module
+                module = import_module('backend.seeding.native_report_authority' if __package__.startswith('backend.') else 'seeding.native_report_authority')
+                source = module.DOMAINS[self.report.native_domain][0]
                 expected = f'{source}:native:{self.report.native_domain}:{self.report.entity_id}:{self.report.scope_key}'
             else:
                 source, expected = 'cob', f'cob:county:{self.report.entity_id}:reports'
