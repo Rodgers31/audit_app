@@ -49,13 +49,16 @@ def upgrade():
     op.execute(f"REVOKE ALL ON {SCHEMA}.{TABLE} FROM PUBLIC")
     # Restrict the receipt table without changing grants or other tables in
     # the shared private schema. Hosted roles can inherit default grants.
+    table_operations = "SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER"
+    if int(db.scalar(sa.text("SHOW server_version_num"))) >= 170000:
+        table_operations += ",MAINTAIN"
     for role in ("anon", "authenticated", "service_role"):
         if db.scalar(sa.text("SELECT EXISTS(SELECT 1 FROM pg_roles WHERE rolname = :role)"), {"role": role}):
             op.execute(f"REVOKE ALL ON {SCHEMA}.{TABLE} FROM {role}")
             if db.scalar(sa.text("""
-                SELECT has_table_privilege(:role, :table, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+                SELECT has_table_privilege(:role, :table, :table_operations)
                     OR has_any_column_privilege(:role, :table, 'SELECT,INSERT,UPDATE,REFERENCES')
-            """), {"role": role, "table": f"{SCHEMA}.{TABLE}"}):
+            """), {"role": role, "table": f"{SCHEMA}.{TABLE}", "table_operations": table_operations}):
                 raise RuntimeError("Newsletter receipt privileges are inherited by an API role")
 
 
