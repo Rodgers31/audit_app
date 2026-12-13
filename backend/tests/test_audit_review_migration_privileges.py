@@ -17,7 +17,8 @@ def test_inherited_maintain_refuses_audit_ledger_upgrade(migrated, monkeypatch):
     parent = migrate("upgrade", "b953a11e0001")
     assert parent.returncode == 0, parent.stderr
 
-    config = Config(str(BACKEND / "alembic.ini"))
+    # Keep Alembic's CLI logging configuration out of the pytest process.
+    config = Config()
     config.set_main_option("script_location", str(BACKEND / "alembic"))
     with engine.connect() as db:
         if db.dialect.server_version_info < (17,):
