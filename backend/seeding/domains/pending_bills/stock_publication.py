@@ -11,6 +11,17 @@ from ...utils import normalize_fiscal_label
 _COUNTS = {"state_corporation", "mda"}
 
 
+def stock_acquisition_day(receipt):
+    """Read an observed acquisition date without guessing missing metadata."""
+    acquired_at = receipt.get("acquired_at")
+    if type(acquired_at) is str:
+        try:
+            return datetime.fromisoformat(acquired_at).date()
+        except ValueError:
+            pass
+    return None
+
+
 def require_stock_acquisition(records, source_url, publisher, county_table, *, county):
     """Require a coherent dated cohort independently of the amounts' size."""
     days = {record.as_at for record in records}
@@ -46,12 +57,13 @@ def require_stock_acquisition(records, source_url, publisher, county_table, *, c
         receipt = evidence[0].get("_response_receipt")
         if not receipt_is_sealed(receipt):
             raise ValueError("Pending bills require an intact PDF manifest")
+        acquired_on = stock_acquisition_day(receipt)
         request = urlsplit(receipt["request_url"])
         response = urlsplit(receipt["response_url"])
         if (receipt["request_url"] != source_url or receipt["parser_version"] != parser
                 or request.scheme != "https" or response.scheme != "https"
                 or request.hostname not in hosts or response.hostname not in hosts
-                or day > datetime.fromisoformat(receipt["acquired_at"]).date()
+                or acquired_on is None or day > acquired_on
                 or len(receipt["observations"]) != len(records)
                 or not all(evidence[0]["checks"].values())):
             raise ValueError("Pending bills require matched official PDF stock evidence")

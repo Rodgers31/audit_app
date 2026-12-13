@@ -5,6 +5,7 @@ import pytest
 from seeding import cob_cbirr, pdf_download
 from seeding.domains.pending_bills import fetcher
 from seeding.http_client import PdfDownloadError
+from seeding.types import DomainRunContext
 from tests.test_cbirr_download import settings, EDITION_URL
 from tests.test_pdf_resume import WHOLE, _FakeClient, _FakeStream, _client_wrapper
 
@@ -80,3 +81,31 @@ def test_pending_bills_reissue_uses_new_bytes(settings, monkeypatch):
     fetcher.fetch_county_payables_payload(client, settings)
     assert downloader.ranges == [None]
     assert seen == [replacement]
+
+
+@pytest.mark.parametrize("warm,status", [(True, 200), (True, 206), (False, 206)])
+def test_native_stock_gets_at_most_one_body_from_current_publisher(
+    settings, monkeypatch, warm, status,
+):
+    headers = {"Content-Type": "application/pdf"}
+    if warm:
+        old = _FakeClient(lambda rng: _FakeStream(WHOLE, headers=headers))
+        peer, _ = prepare(monkeypatch, settings, old)
+        cob_cbirr.download_cbirr(peer, EDITION_URL, settings)
+
+    transport = _FakeClient(lambda rng: _FakeStream(WHOLE, status=status, headers=headers))
+    client, parsed = prepare(monkeypatch, settings, transport)
+    monkeypatch.setattr(
+        fetcher, "county_payables_payload",
+        lambda *args, receipt: {"acquired_at": receipt.get("acquired_at")},
+    )
+    context = DomainRunContext(None, False, 1)
+    if status == 200:
+        result = fetcher.fetch_county_payables_payload(client, settings, context=context)
+        assert result["acquired_at"] == client.download_receipt(EDITION_URL)["acquired_at"]
+        assert parsed == [WHOLE]
+    else:
+        with pytest.raises(fetcher.CountyPayablesUnavailable, match="dated official PDF acquisition"):
+            fetcher.fetch_county_payables_payload(client, settings, context=context)
+        assert parsed == []
+    assert transport.ranges == [None]
