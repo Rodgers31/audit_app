@@ -68,13 +68,28 @@ def test_report_parse_cache_matches_each_writer_contract(monkeypatch, tmp_path, 
         run = lambda: _fetch_annual_sector_expenditure(client, settings,
             AnnualReport('https://cob.go.ke/owned.pdf', 'FY 2025/26', 2025), context=context)
     else:
+        import httpx
         import seeding.cob_cbirr as download
         import seeding.pdf_parsers as parsers
         import seeding.domains.pending_bills.fetcher as pending
-        monkeypatch.setattr(download, 'download_cbirr', lambda *a, **kw: SimpleNamespace(path=tmp_path/'owned.pdf'))
+        from services.receipt_store import LocalReceiptStore
+        from services.response_receipts import capture_response
+
+        url = 'https://cob.go.ke/owned.pdf'
+        body = b'%PDF-1.7\n%%EOF\n'
+        pdf = tmp_path / 'owned.pdf'
+        pdf.write_bytes(body)
+        store = LocalReceiptStore(tmp_path / 'receipts')
+        receipt = capture_response(
+            httpx.Response(200, content=body, headers={'content-type': 'application/pdf'},
+                           request=httpx.Request('GET', url)),
+            store, source_kind='pdf',
+        )
+        monkeypatch.setattr(download, 'download_cbirr', lambda *a, **kw: SimpleNamespace(path=pdf))
         monkeypatch.setattr(parsers, 'CbirrYearEndPayablesParser', lambda *a: SimpleNamespace(parse=lambda: []))
-        monkeypatch.setattr(pending, 'year_end_cbirr_links', lambda *a: ['https://cob.go.ke/owned.pdf'])
-        client = SimpleNamespace(get=lambda *a, **kw: SimpleNamespace(text='Owned listing transport'))
+        monkeypatch.setattr(pending, 'year_end_cbirr_links', lambda *a: [url])
+        client = SimpleNamespace(get=lambda *a, **kw: SimpleNamespace(text='Owned listing transport'),
+                                 receipt_store=store, download_receipt=lambda _: receipt)
         run = lambda: pending.fetch_county_payables_payload(client, settings, context=context)
     if domain == 'pending_bills':
         with pytest.raises(pending.CountyPayablesUnavailable) as failure:

@@ -741,16 +741,17 @@ def fetch_county_payables_payload(
     logger.info("county payables: reading %s", pdf_url)
     try:
         pdf_path = download_cbirr(client, pdf_url, settings).path
-        receipt = receipt_for_pdf(client, settings, pdf_path, pdf_url, parser_version, **native_context)
-        if context is not None and stock_acquisition_day(receipt) is None:
-            # Retry only a shared cache hit. A new download without an
-            # original receipt has already used this attempt.
-            if cached_at is not None and cached_pdf_meta(cache_dir, pdf_url).get("created_at") == cached_at:
-                fresh_settings = settings.model_copy(update={"pdf_cache_ttl_seconds": 0})
-                pdf_path = download_cbirr(client, pdf_url, fresh_settings).path
-                receipt = receipt_for_pdf(client, settings, pdf_path, pdf_url, parser_version, **native_context)
+        if context is not None:
+            receipt = receipt_for_pdf(client, settings, pdf_path, pdf_url, parser_version, **native_context)
             if stock_acquisition_day(receipt) is None:
-                raise ValueError("County pending bills require a dated official PDF acquisition")
+                # Retry only a shared cache hit. A new download without an
+                # original receipt has already used this attempt.
+                if cached_at is not None and cached_pdf_meta(cache_dir, pdf_url).get("created_at") == cached_at:
+                    fresh_settings = settings.model_copy(update={"pdf_cache_ttl_seconds": 0})
+                    pdf_path = download_cbirr(client, pdf_url, fresh_settings).path
+                    receipt = receipt_for_pdf(client, settings, pdf_path, pdf_url, parser_version, **native_context)
+                if stock_acquisition_day(receipt) is None:
+                    raise ValueError("County pending bills require a dated official PDF acquisition")
         parser = CbirrYearEndPayablesParser(pdf_path)
         entries = parse_with_cache(
             pdf_path,
@@ -764,6 +765,8 @@ def fetch_county_payables_payload(
         raise CountyPayablesUnavailable(f"{pdf_url}: {type(exc).__name__}: {exc}") from exc
 
     check_county_payables_entries(entries, pdf_url)
+    if context is None:
+        receipt = receipt_for_pdf(client, settings, pdf_path, pdf_url, parser_version, **native_context)
     from ...native_report_authority import capture_pdf_report
     authority, authority_reason = capture_pdf_report(pdf_path, receipt, domain="pending_bills")
     if authority is None:
