@@ -100,7 +100,7 @@ test('Home and Debt refresh dated stock after signed revalidation without retain
   async function revalidatePages(paths = ['/', '/debt']) {
     const body = JSON.stringify({
       protocol: 'nightly-refresh-v2', ts: Math.floor(Date.now() / 1000), nonce: 'a'.repeat(32),
-      context: { source_sha: 'a'.repeat(40), plan_sha256: 'b'.repeat(64), run_id: '1', run_attempt: '1', schema_head: 'f1077e000002' },
+      context: { source_sha: 'a'.repeat(40), plan_sha256: 'b'.repeat(64), run_id: '1', run_attempt: '1', schema_head: 'a62e12020001' },
       paths, backend_adoption_sha256: 'c'.repeat(64),
     });
     const sign = (value: string) => createHmac('sha256', 'browser-test-only-secret').update(value).digest('hex');

@@ -20,7 +20,7 @@ from .freshness import is_curated_reference
 from .source_plan import environment_plan, validate_plan
 from .refresh_completion import REQUIRED_DOMAINS, accepted_records, fiscal_components_complete, audit_inventory_complete, required_refresh_failures
 
-SCHEMA_HEAD = 'f1077e000002'
+SCHEMA_HEAD = 'a62e12020001'
 MAX_JOBS = 18
 PRIOR_STEPS = frozenset(('checkout', 'python', 'ocr', 'setup_python', 'dependencies', 'writer_tls',
     'database', 'pdf_cache_period', 'restore_pdfs', 'county_archive', 'native_boundary', 'cli',

@@ -49,7 +49,7 @@ def test_native_writers_depend_on_the_qualified_schema_job():
     assert 'alembic upgrade' not in commands
     assert 'alembic stamp' not in commands
     assert 'github_database_qualify.py --seed' in commands
-    assert "test \"$(alembic heads)\" = 'f1077e000002 (head)'" in commands
+    assert "test \"$(alembic heads)\" = 'a62e12020001 (head)'" in commands
     assert SEED['concurrency'] == {'group':'seed-production-database','cancel-in-progress':'false'}
     assert set(jobs['validate']['needs']) == {'migrate','seed','bootstrap'}
     assert "needs.migrate.result == 'success'" in jobs['validate']['if']
