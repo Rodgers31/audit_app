@@ -1,87 +1,86 @@
 'use client';
 
-/**
- * Follow the Money — narrative-first redesign.
- *
- * The page now mirrors the Budget and Debt pages:
- *   1. A small intro strip
- *   2. FiscalYearPicker drives the entire page
- *   3. MoneyFlowHero — the centrepiece waterfall (Allocated → Released →
- *      Spent → Flagged) with explicit gap callouts between stages
- *   4. KPI cards — allocated / unspent / flagged / national efficiency
- *   5. County comparison table (sortable, searchable)
- *   6. "What can you do" action cards
- *   7. Source reconciliation panel so every figure is traceable to an
- *      official CoB / OAG / CRA document for the chosen fiscal year
- */
+import ConstitutionLinks from '@/components/learn/constitution/ConstitutionLinks';
 
-import MoneyFlowHero from '@/components/transparency/MoneyFlowHero';
+import MoneyFlowHero, { nationalSpendingSummary } from '@/components/transparency/MoneyFlowHero';
 import MoneyFlowSourceReconciliation from '@/components/transparency/MoneyFlowSourceReconciliation';
-import FiscalYearPicker from '@/components/budget/FiscalYearPicker';
+import MoneyFlowPeriodPicker from '@/components/transparency/MoneyFlowPeriodPicker';
+import MoneyFlowOverview from '@/components/transparency/MoneyFlowOverview';
+import CountySpendingList from '@/components/transparency/CountySpendingList';
+import {
+  countyDistributionPoints,
+  isProjectedMoneyFlow,
+  nationalDistributionGuide,
+} from '@/components/transparency/moneyFlowPresentation';
+import type {
+  CountyFlowRow,
+  CountySortKey as SortKey,
+} from '@/components/transparency/moneyFlowPresentation';
 import PageShell from '@/components/layout/PageShell';
-import ResponsiveTable from '@/components/ui/ResponsiveTable';
-import { useAvailableFiscalYears } from '@/lib/react-query';
+import { useLang } from '@/lib/i18n/LangProvider';
+import {
+  countySpendingMessages, nationalSpendingMessages, TRANSPARENCY_SECTION_MESSAGES,
+} from '@/lib/i18n/messages/transparency';
+import { useCountyFiscalYears } from '@/lib/react-query';
+import { SSR_HYDRATED_STALE_TIME_MS } from '@/lib/react-query/isr';
 import { useAllCountiesMoneyFlow, useNationalMoneyFlow } from '@/lib/react-query/useMoneyFlow';
-import { generateFiscalYears } from '@/lib/utils';
+import { transparencyYearOptions } from '@/lib/utils';
 import { MoneyFlowData } from '@/types';
-import { motion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowRight,
-  ArrowUpDown,
   CalendarClock,
   Clock,
   ExternalLink,
   GraduationCap,
-  Loader2,
-  Search,
   Users,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 /* ═══════════ Helpers ═══════════ */
 
-function fmtKES(n: number | null | undefined): string {
-  if (n == null || n === 0) return 'KES 0';
-  const abs = Math.abs(n);
-  if (abs >= 1e12) return `KES ${(n / 1e12).toFixed(2)}T`;
-  if (abs >= 1e9) return `KES ${(n / 1e9).toFixed(2)}B`;
-  if (abs >= 1e6) return `KES ${(n / 1e6).toFixed(1)}M`;
-  if (abs >= 1e3) return `KES ${(n / 1e3).toFixed(0)}K`;
-  return `KES ${n.toLocaleString()}`;
+// `fundingImpact()` used to sit here, turning a questioned amount into
+// "≈ N schools / classrooms / boreholes / health posts" at KES 10M / 3M /
+// 500K / 2M each. No source or vintage could be found for any of the four,
+// so it was removed rather than cited (#231). Restore only with a published
+// unit cost, its source and its year shown beside the conversion.
+
+/**
+ * The calendar year the in-progress Kenyan fiscal year began in (FY runs
+ * 1 Jul – 30 Jun). On 2026-09-06 that is 2026, i.e. FY2026/27.
+ *
+ * This asks which year we are IN, which the calendar can answer. Both callers
+ * below ask exactly that. Anything choosing a year to FETCH asks a question
+ * about the data instead, and wants `transparencyYearOptions` /
+ * `resolveExplorerYear` / `moneyFlowDefaultYear`, which resolve it from
+ * GET /api/v1/counties/fiscal-years.
+ *
+ * Deliberately local and unexported. `getCurrentFiscalYear`,
+ * `getLatestReportedFiscalYear` and `generateFiscalYears` were all removed
+ * from `@/lib/utils`, because a shared, exported, clock-derived fiscal-year
+ * helper is what put four pages on a year the database held no reported
+ * figures for. Kept here it answers one page's calendar question and cannot
+ * be reached for as a data one; it returns the start YEAR rather than a label
+ * so both callers can use it without parsing one back apart.
+ */
+function currentFiscalStartYear(): number {
+  const now = new Date();
+  return now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
 }
 
-function fundingImpact(amount: number): string {
-  if (amount >= 5e9) return `${Math.floor(amount / 10e6)} schools`;
-  if (amount >= 1e9) return `${Math.floor(amount / 3e6)} classrooms`;
-  if (amount >= 100e6) return `${Math.floor(amount / 500e3)} boreholes`;
-  if (amount >= 10e6) return `${Math.floor(amount / 2e6)} health posts`;
-  return '';
-}
-
-/** Strip an optional "FY" or "FY " prefix so year strings from all
- * sources normalise to the same "YYYY/YY" canonical form. The audits
- * API returns "FY2025/26" but `generateFiscalYears()` (and the rest of
- * the app) uses bare "2025/26" — mixing them left `selectedYear` and
- * the picker buttons never comparing equal, so no button highlighted
- * on page load. */
-function normalizeFY(y: string): string {
-  return (y || '').replace(/^FY\s*/i, '').trim();
-}
-
-/** Convert a raw "YYYY/YY" string into the shape FiscalYearPicker wants. */
+/** Convert a raw "YYYY/YY" string into the shape FiscalYearPicker wants.
+ *
+ * `is_current` drives a pulsing "still running" dot. That is a question about
+ * the calendar, not about the data, so it stays on the clock — unlike the
+ * DEFAULT year, which is now whatever the API reports it actually holds. */
 function toPickerOptions(years: string[]): { fiscal_year: string; is_current?: boolean }[] {
   if (!years || years.length === 0) return [];
-  const now = new Date();
-  const startYr = now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
+  const startYr = currentFiscalStartYear();
   const currentLabel = `${startYr}/${String(startYr + 1).slice(-2)}`;
   return years.map((y) => ({ fiscal_year: y, is_current: y === currentLabel }));
 }
 
-const DEFAULT_FISCAL_YEARS = generateFiscalYears();
-
-type SortKey = 'efficiency' | 'flagged' | 'gap' | 'name' | 'allocated';
 type SortDir = 'asc' | 'desc';
 
 /** Strip an optional "FY " prefix so we always operate on "YYYY/YY". */
@@ -116,49 +115,22 @@ function projectedFYMilestones(label: string) {
   };
 }
 
-/* ═══════════ Animation Wrapper ═══════════ */
-
-function Section({
-  children,
-  delay = 0,
-  className = '',
-}: {
-  children: React.ReactNode;
-  delay?: number;
-  className?: string;
-}) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.4, delay }}
-      className={className}>
-      {children}
-    </motion.div>
-  );
-}
-
-/* ═══════════ County Row Type ═══════════ */
-
-interface CountyFlowRow {
-  county_id: string;
-  county_name: string;
-  efficiency_score: number | null;
-  flagged_amount: number | null;
-  total_gap: number;
-  allocated: number | null;
-  spent: number | null;
-}
-
 /* ═══════════ Projected-FY banner ═══════════ */
 
-function MilestoneChip({ icon, label, sub }: { icon: React.ReactNode; label: string; sub: string }) {
+function MilestoneChip({
+  icon,
+  label,
+  sub,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  sub: string;
+}) {
   return (
     <div className='rounded-xl bg-white/70 dark:bg-surface-elevated border border-amber-200/50 px-3 py-2 flex items-start gap-2'>
       <div className='flex-shrink-0 mt-0.5 text-amber-700'>{icon}</div>
       <div className='min-w-0'>
-        <p className='text-[10px] font-semibold text-amber-900/60 uppercase tracking-wider'>
+        <p className='text-xs font-semibold text-amber-900/60 uppercase tracking-wider'>
           {label}
         </p>
         <p className='text-xs text-amber-900 font-medium mt-0.5 truncate'>{sub}</p>
@@ -171,23 +143,20 @@ function ProjectedFYBanner({ yearLabel }: { yearLabel: string }) {
   const milestones = projectedFYMilestones(yearLabel);
   const clean = stripFY(yearLabel);
   return (
-    <div className='rounded-2xl border border-amber-200/60 bg-gradient-to-br from-amber-50/70 to-white p-5 sm:p-6'>
+    <div className='rounded border border-neutral-border bg-surface-elevated p-5 sm:p-6'>
       <div className='flex items-start gap-4'>
-        <div className='flex-shrink-0 w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center'>
-          <Clock className='w-5 h-5 text-amber-700' />
-        </div>
+        <Clock size={20} className='mt-0.5 shrink-0 text-signal-caution' aria-hidden='true' />
         <div className='flex-1 min-w-0 space-y-3'>
           <div>
-            <h3 className='font-display text-base sm:text-lg text-amber-900'>
+            <h3 className='font-display text-base sm:text-lg text-neutral-text'>
               FY {clean} is still executing
             </h3>
-            <p className='text-sm text-amber-900/80 leading-relaxed mt-1'>
-              Counties have been <strong>allocated</strong> their share of the Equitable
-              Revenue, but spending and auditing happen over the full year. Execution
-              figures appear here once the <strong>Controller of Budget</strong> publishes
-              each quarterly County Budget Implementation Review Report (CBIRR). The{' '}
-              <strong>Auditor General</strong> follows with findings roughly 18 months
-              after year-end.
+            <p className='text-sm text-neutral-muted leading-relaxed mt-1'>
+              Counties have been <strong>allocated</strong> their share of the Equitable Revenue,
+              but spending and auditing happen over the full year. Execution figures appear here
+              once the <strong>Controller of Budget</strong> publishes each quarterly County Budget
+              Implementation Review Report (CBIRR). The <strong>Auditor General</strong> follows
+              with findings roughly 18 months after year-end.
             </p>
           </div>
           {milestones && (
@@ -215,131 +184,147 @@ function ProjectedFYBanner({ yearLabel }: { yearLabel: string }) {
   );
 }
 
-/* ═══════════ Mini Efficiency Bar ═══════════ */
-
-function EfficiencyBar({ score }: { score: number }) {
-  const color = score >= 70 ? 'bg-emerald-500' : score >= 50 ? 'bg-amber-500' : 'bg-red-500';
-  const textColor =
-    score >= 70 ? 'text-emerald-700' : score >= 50 ? 'text-amber-700' : 'text-red-700';
-  return (
-    <div className='flex items-center gap-2 min-w-[120px]'>
-      <div className='flex-1 h-2 bg-gray-100 dark:bg-surface-elevated rounded-full overflow-hidden'>
-        <motion.div
-          initial={{ width: 0 }}
-          whileInView={{ width: `${Math.min(score, 100)}%` }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6, ease: 'easeOut' }}
-          className={`h-full rounded-full ${color}`}
-        />
-      </div>
-      <span className={`text-xs font-bold tabular-nums w-10 text-right ${textColor}`}>
-        {score.toFixed(0)}%
-      </span>
-    </div>
-  );
-}
-
 /* ═══════════ Page ═══════════ */
 
 export default function TransparencyPage() {
-  const { data: fiscalYearsRaw } = useAvailableFiscalYears();
-  // Normalize every source to bare "YYYY/YY" so the API-returned
-  // "FY2025/26" doesn't diverge from the local `generateFiscalYears()`
-  // fallback — otherwise `selectedYear` (set from the fallback on
-  // first render) never matches any button once the API resolves, and
-  // no pill is highlighted.
-  const years = useMemo(() => {
-    const raw = fiscalYearsRaw && fiscalYearsRaw.length > 0 ? fiscalYearsRaw : DEFAULT_FISCAL_YEARS;
-    return raw.map(normalizeFY);
-  }, [fiscalYearsRaw]);
+  // Years and default both come from /counties/fiscal-years — the periods
+  // county budget data actually exists for — not /audits/fiscal-years, which
+  // is every FiscalPeriod row. Four of the eight pills this page used to offer
+  // (FY2025/26 9M, FY2025/26 H1, FY2021/22, FY2020/21) carry no county budget
+  // rows, so clicking them emptied the page. Labels arrive bare ("2024/25") so
+  // `selectedYear` and the picker buttons compare equal (F37).
+  const { data: fiscalYearsMeta } = useCountyFiscalYears({
+    staleTime: SSR_HYDRATED_STALE_TIME_MS,
+  });
+  const { years, default: defaultYear } = useMemo(
+    () => transparencyYearOptions(fiscalYearsMeta),
+    [fiscalYearsMeta]
+  );
   const pickerYears = useMemo(() => toPickerOptions(years), [years]);
 
-  const defaultYear = pickerYears.find((y) => y.is_current)?.fiscal_year ?? years[0];
-  const [selectedYear, setSelectedYear] = useState(defaultYear);
+  // Land on a year the picker actually offers.
+  //
+  // The default used to be the wall-clock "current FY" — 2026/27 in September
+  // 2026, a year in no list at all — so the page fired two money-flow requests
+  // for a year with nothing behind it before correcting to years[0], the CRA
+  // projection. It now waits for the API's own answer and asks once.
+  //
+  // Resolved DURING RENDER rather than in an effect. The invariant is the same
+  // one the effect enforced — never sit on a year absent from the picker, which
+  // covers both "nothing chosen yet" and a year dropped from the list
+  // (credibility audit F37) — but an effect cannot run on the server, and it
+  // does not run until after the client has mounted. So the first render always
+  // asked for `''`, both money-flow queries were `enabled: false`, and the year
+  // the server had just prefetched for was unreachable: the page rendered its
+  // skeletons, hydrated, and only then went looking for data. Deriving it makes
+  // the server's own render ask for the prefetched year (#221 finding #6).
+  const [pickedYear, setPickedYear] = useState<string>('');
+  const selectedYear = pickedYear && years.includes(pickedYear) ? pickedYear : (defaultYear ?? '');
   const [sortKey, setSortKey] = useState<SortKey>('efficiency');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const { data: nationalFlow, isLoading: nationalLoading } = useNationalMoneyFlow(selectedYear);
-  const { data: allCountyFlows, isLoading: allCountyFlowsLoading } =
-    useAllCountiesMoneyFlow(selectedYear);
+  const { lang, t } = useLang();
+  const {
+    data: nationalFlow,
+    isLoading: nationalLoading,
+    isError: nationalError,
+    refetch: retryNational,
+  } = useNationalMoneyFlow(selectedYear);
+  const {
+    data: allCountyFlows,
+    isLoading: allCountyFlowsLoading,
+    isError: countyFlowsError,
+  } = useAllCountiesMoneyFlow(selectedYear);
 
   /* ── Derived national insights ── */
+  //
+  // Nothing here falls back to 0. The Flagged stage in particular: the
+  // waterfall correctly said "OAG audit report not yet published for this
+  // year — data unavailable", and the KPI beside it turned the same null into
+  // "KES 0 — No flagged findings", exonerating 47 county governments on the
+  // strength of a report nobody has read (credibility audit F22).
+  const {
+    samePeriod: nationalPeriodFlow,
+    share: nationalSpendingShare,
+    allocated: nationalAllocated,
+    spent: nationalSpent,
+  } = nationalSpendingSummary(nationalFlow, selectedYear);
   const insights = useMemo(() => {
-    if (!nationalFlow?.stages) return null;
-    const allocated = nationalFlow.stages.find((s) => s.stage === 'Allocated')?.amount ?? 0;
-    const spent = nationalFlow.stages.find((s) => s.stage === 'Spent')?.amount ?? 0;
-    const flagged = nationalFlow.stages.find((s) => s.stage === 'Flagged')?.amount ?? 0;
-    const gap = (allocated ?? 0) - (spent ?? 0);
-    const unspentPct = allocated > 0 ? (gap / allocated) * 100 : 0;
+    if (!nationalPeriodFlow?.stages) return null;
+    const questioned = nationalPeriodFlow.stages.find((stage) => stage.stage === 'Flagged');
+    const recordedAmount = questioned?.amount;
+    const flagged =
+      recordedAmount != null && Number.isFinite(recordedAmount) && !questioned?.data_unavailable
+        ? recordedAmount
+        : null;
+    const gap = nationalAllocated != null && nationalSpent != null ? nationalAllocated - nationalSpent : null;
+    const unspentPct =
+      gap != null && nationalAllocated != null && nationalAllocated > 0
+        ? (gap / nationalAllocated) * 100
+        : null;
     return {
-      allocated: allocated ?? 0,
-      spent: spent ?? 0,
-      flagged: flagged ?? 0,
+      allocated: nationalAllocated,
+      spent: nationalSpent,
+      flagged,
+      audit_amount_coverage: nationalPeriodFlow.audit_amount_coverage,
       gap,
       unspentPct,
-      efficiency: nationalFlow.efficiency_score,
+      efficiency: nationalPeriodFlow.efficiency_score ?? null,
     };
-  }, [nationalFlow]);
+  }, [nationalAllocated, nationalPeriodFlow, nationalSpent]);
 
   /* ── County rows ── */
   const countyRows: CountyFlowRow[] = useMemo(() => {
     if (!allCountyFlows || allCountyFlows.length === 0) return [];
-    return allCountyFlows
-      .map((flowData: MoneyFlowData) => {
-        const flaggedStage = flowData.stages?.find((s) => s.stage === 'Flagged');
-        const allocatedStage = flowData.stages?.find((s) => s.stage === 'Allocated');
-        const spentStage = flowData.stages?.find((s) => s.stage === 'Spent');
-        const totalGap = (flowData.stages || []).reduce(
-          (sum, s) => sum + (s.gap_from_prev && s.gap_from_prev > 0 ? s.gap_from_prev : 0),
-          0
-        );
-        return {
-          county_id: String(flowData.county_id),
-          county_name: (flowData.county_name || '').replace(' County', ''),
-          efficiency_score: flowData.efficiency_score ?? null,
-          flagged_amount: flaggedStage?.amount || null,
-          total_gap: totalGap,
-          allocated: allocatedStage?.amount || null,
-          spent: spentStage?.amount || null,
-        };
-      })
-      .filter((row) => {
-        if (!searchQuery) return true;
-        return row.county_name.toLowerCase().includes(searchQuery.toLowerCase());
-      });
-  }, [allCountyFlows, searchQuery]);
+    return allCountyFlows.map((flowData: MoneyFlowData) => {
+      const flaggedStage = flowData.stages?.find((s) => s.stage === 'Flagged');
+      const allocatedStage = flowData.stages?.find((s) => s.stage === 'Allocated');
+      const spentStage = flowData.stages?.find((s) => s.stage === 'Spent');
+      const totalGap = (flowData.stages || []).reduce(
+        (sum, s) => sum + (s.gap_from_prev && s.gap_from_prev > 0 ? s.gap_from_prev : 0),
+        0
+      );
+      return {
+        county_id: String(flowData.county_id),
+        county_name: (flowData.county_name || '').replace(' County', ''),
+        efficiency_score: flowData.efficiency_score ?? null,
+        flagged_amount: flaggedStage?.amount ?? null,
+        audit_amount_coverage: flowData.audit_amount_coverage,
+        total_gap: totalGap,
+        allocated: allocatedStage?.amount ?? null,
+        spent: spentStage?.amount ?? null,
+      };
+    });
+  }, [allCountyFlows]);
 
-  /**
-   * "Projected FY" = allocations are known but no execution data has been
-   * published yet. We detect this from the data rather than the calendar so
-   * that any mid-year CoB release flips the page into full-data mode
-   * automatically. Guarded by a year check so a genuinely missing dataset
-   * for a closed FY shows the normal empty-state.
-   */
-  const isProjectedFY = useMemo(() => {
-    if (countyRows.length === 0) return false;
-    const noSpendData = countyRows.every((r) => r.spent == null || r.spent === 0);
-    if (!noSpendData) return false;
-    const startYr = fiscalStartYear(selectedYear);
-    if (startYr == null) return false;
-    const now = new Date();
-    const currentStartYr = now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
-    return startYr >= currentStartYr;
-  }, [countyRows, selectedYear]);
+  const isProjectedFY = isProjectedMoneyFlow(nationalPeriodFlow);
+  const distribution = useMemo(
+    () => isProjectedFY ? [] : countyDistributionPoints(allCountyFlows ?? [], selectedYear),
+    [allCountyFlows, isProjectedFY, selectedYear]
+  );
+  const isProjectedCountyList =
+    isProjectedFY &&
+    countyRows.every(
+      (row) => row.spent == null && row.flagged_amount == null && row.efficiency_score == null
+    );
+
+  const auditUnavailable =
+    countyRows.length > 0 && countyRows.every((row) => row.flagged_amount == null);
+  // The control and comparator use the same key for the current reporting period.
+  const effectiveSortKey: SortKey = isProjectedCountyList
+    ? sortKey === 'name'
+      ? 'name'
+      : 'allocated'
+    : sortKey === 'allocated' || (sortKey === 'flagged' && auditUnavailable)
+      ? 'efficiency'
+      : sortKey;
 
   const sortedRows = useMemo(() => {
     const sorted = [...countyRows];
-    // In projected mode the efficiency/flagged/gap keys have no data to
-    // compare — fall back to sorting by allocation so the table still shows
-    // something coherent.
-    const effectiveKey: SortKey =
-      isProjectedFY && (sortKey === 'efficiency' || sortKey === 'flagged' || sortKey === 'gap')
-        ? 'allocated'
-        : sortKey;
     sorted.sort((a, b) => {
       let cmp = 0;
-      switch (effectiveKey) {
+      switch (effectiveSortKey) {
         case 'name':
           cmp = a.county_name.localeCompare(b.county_name);
           break;
@@ -347,484 +332,168 @@ export default function TransparencyPage() {
           cmp = (a.efficiency_score ?? 999) - (b.efficiency_score ?? 999);
           break;
         case 'flagged':
+          // eslint-disable-next-line local/no-zero-fallback-on-published-figure -- sort comparator
           cmp = (b.flagged_amount ?? 0) - (a.flagged_amount ?? 0);
           break;
         case 'gap':
           cmp = b.total_gap - a.total_gap;
           break;
         case 'allocated':
+          // eslint-disable-next-line local/no-zero-fallback-on-published-figure -- sort comparator
           cmp = (b.allocated ?? 0) - (a.allocated ?? 0);
           break;
       }
       return sortDir === 'asc' ? cmp : -cmp;
     });
-    return sorted;
-  }, [countyRows, sortKey, sortDir, isProjectedFY]);
+    const search = searchQuery.trim().toLowerCase();
+    return sorted
+      .map((row, index) => ({ ...row, rank: index + 1 }))
+      .filter((row) => row.county_name.toLowerCase().includes(search));
+  }, [countyRows, searchQuery, effectiveSortKey, sortDir]);
 
-  const toggleSort = useCallback(
-    (key: SortKey) => {
-      if (sortKey === key) {
-        setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-      } else {
-        setSortKey(key);
-        setSortDir(key === 'name' ? 'asc' : 'asc');
-      }
-    },
-    [sortKey]
+  const countiesWithData = countyRows.filter((row) => row.allocated != null).length;
+
+  const auditAbsenceExplained =
+    auditUnavailable &&
+    sortedRows.length > 0 &&
+    !isProjectedCountyList &&
+    !allCountyFlowsLoading &&
+    !countyFlowsError;
+  const nationalOverview = insights && (
+    <MoneyFlowOverview
+      insights={insights}
+      fiscalYear={stripFY(selectedYear)}
+      projected={isProjectedFY}
+      auditOnly={nationalSpendingShare != null}
+      auditAbsenceExplained={auditAbsenceExplained}
+    />
   );
 
-  const countiesWithData = countyRows.filter((r) => r.allocated != null).length;
-
-  const SortHeader = ({ label, field }: { label: string; field: SortKey }) => (
-    <th
-      className='py-3 pr-3 font-semibold text-gov-dark/60 dark:text-white/60 text-xs uppercase tracking-wider cursor-pointer select-none group'
-      onClick={() => toggleSort(field)}>
-      <span className='inline-flex items-center gap-1'>
-        {label}
-        <ArrowUpDown
-          size={11}
-          className={`transition-colors ${
-            sortKey === field ? 'text-gov-forest dark:text-emerald-100' : 'text-gray-300 dark:text-neutral-muted/60 group-hover:text-gray-400 dark:text-neutral-muted/80'
-          }`}
-        />
-      </span>
-    </th>
-  );
+  const sectionCopy = TRANSPARENCY_SECTION_MESSAGES;
+  const showNationalFlow = pickerYears.length > 0 || !!selectedYear || nationalLoading || nationalError;
+  const sections = [
+    { id: 'transparency-flow', label: sectionCopy.flow[lang], hint: sectionCopy.flowHint[lang], visible: showNationalFlow },
+    { id: 'county-spending-heading', label: countySpendingMessages.title[lang], hint: sectionCopy.countiesHint[lang], visible: true },
+    { id: 'transparency-sources', label: t('shell.footer_sources'), hint: sectionCopy.sourcesHint[lang], visible: true },
+    { id: 'transparency-actions', label: sectionCopy.actions[lang], hint: sectionCopy.actionsHint[lang], visible: true },
+  ].filter(({ visible }) => visible);
 
   return (
-    <PageShell
-      title='Follow the Money'
-      subtitle='Trace every shilling from the Treasury to citizens — and see what the Auditor-General has questioned.'>
-      {/* ═══ 1. Narrative intro ═══ */}
-      <Section>
-        <div className='max-w-3xl'>
-          <p className='text-base text-gov-dark/70 dark:text-white/70 leading-relaxed'>
-            Every year, the Treasury allocates trillions of shillings to Kenya&apos;s 47
-            counties. But how much actually reaches citizens? The waterfall below traces
-            the journey — from <strong>allocation</strong> by the Commission on Revenue
-            Allocation, to <strong>release</strong> by the Exchequer, to what counties
-            actually <strong>spent</strong>, to the portion the Auditor General
-            <strong> questioned</strong> as irregular or unsupported.
-          </p>
+    <PageShell title='Follow the Money' subtitle={nationalSpendingMessages.subtitle[lang]} sections={sections}>
+      <ConstitutionLinks articles={[203, 217, 218, 219]} />
+      {showNationalFlow && (
+        <div id='transparency-flow' className='min-w-0 space-y-6'>
+          <MoneyFlowPeriodPicker
+            years={pickerYears}
+            selected={selectedYear}
+            onSelect={setPickedYear}
+          />
+
+          {nationalLoading ? (
+            <p role='status' className='py-5 text-neutral-muted'>
+              {nationalSpendingMessages.loading[lang]}
+            </p>
+          ) : nationalError && !nationalFlow ? (
+            <div className='py-5'>
+              <p role='status'>{nationalSpendingMessages.error[lang]}</p>
+              <button
+                type='button'
+                className='min-h-11 text-sm font-semibold text-neutral-text underline underline-offset-4'
+                onClick={() => void retryNational()}>
+                {nationalSpendingMessages.retry[lang]}
+              </button>
+            </div>
+          ) : (
+            <MoneyFlowHero
+              data={nationalFlow}
+              selectedYear={selectedYear}
+              auditCoverageInSource={
+                nationalSpendingShare != null && auditAbsenceExplained && insights?.flagged == null
+              }
+            />
+          )}
+
+          {/* The verified verdict already covers allocation, the gap and spending share. */}
+          {nationalSpendingShare == null && nationalOverview}
+
+          {/* ═══ 4b. Projected-FY explainer (shown when no execution data yet) ═══ */}
+          {isProjectedFY && fiscalStartYear(selectedYear) === currentFiscalStartYear() && (
+            <ProjectedFYBanner yearLabel={selectedYear} />
+          )}
         </div>
-      </Section>
-
-      {/* ═══ 2. Fiscal year picker drives the page ═══ */}
-      <Section delay={0.05}>
-        <FiscalYearPicker
-          years={pickerYears}
-          selected={selectedYear}
-          onSelect={setSelectedYear}
-        />
-      </Section>
-
-      {/* ═══ 3. The waterfall hero ═══ */}
-      <Section delay={0.08}>
-        {nationalLoading ? (
-          <div className='rounded-2xl bg-white dark:bg-surface-base border border-neutral-border/40 shadow-surface p-16 flex items-center justify-center'>
-            <Loader2 className='w-6 h-6 animate-spin text-gov-sage' />
-            <span className='ml-3 text-gov-dark/60 dark:text-white/60 font-medium'>
-              Loading money-flow waterfall…
-            </span>
-          </div>
-        ) : (
-          <MoneyFlowHero data={nationalFlow} />
-        )}
-      </Section>
-
-      {/* ═══ 4. KPI cards ═══ */}
-      {insights && insights.allocated > 0 && (
-        <Section delay={0.12}>
-          <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4'>
-            <InsightCard
-              label='Total allocated'
-              value={fmtKES(insights.allocated)}
-              sublabel={`47 counties · FY ${stripFY(selectedYear)}`}
-              accent='blue'
-            />
-            <InsightCard
-              label={isProjectedFY ? 'Spent so far' : 'Gap to spend'}
-              value={isProjectedFY ? 'Pending' : fmtKES(insights.gap)}
-              sublabel={
-                isProjectedFY
-                  ? 'Execution figures publish as the CoB releases quarterly CBIRRs'
-                  : `${insights.unspentPct.toFixed(1)}% of allocation unspent at report time`
-              }
-              accent={isProjectedFY ? 'gray' : 'amber'}
-            />
-            <InsightCard
-              label='Questioned by Auditor General'
-              value={isProjectedFY ? 'Not yet audited' : fmtKES(insights.flagged)}
-              sublabel={
-                isProjectedFY
-                  ? 'OAG audits close ~18 months after year-end'
-                  : insights.flagged > 0
-                    ? `≈ ${fundingImpact(insights.flagged) || 'irregular expenditure'}`
-                    : 'No flagged findings'
-              }
-              accent={isProjectedFY ? 'gray' : 'red'}
-            />
-            <InsightCard
-              label='National efficiency'
-              value={
-                isProjectedFY
-                  ? '—'
-                  : insights.efficiency != null
-                    ? `${insights.efficiency.toFixed(1)}%`
-                    : '—'
-              }
-              sublabel={
-                isProjectedFY
-                  ? 'Calculated once CoB + OAG publish'
-                  : insights.efficiency != null
-                    ? insights.efficiency >= 70
-                      ? 'Good — above target'
-                      : insights.efficiency >= 50
-                        ? 'Fair — needs improvement'
-                        : 'Poor — significant waste'
-                    : 'Execution data pending'
-              }
-              accent={
-                isProjectedFY
-                  ? 'gray'
-                  : insights.efficiency != null
-                    ? insights.efficiency >= 70
-                      ? 'green'
-                      : insights.efficiency >= 50
-                        ? 'amber'
-                        : 'red'
-                    : 'gray'
-              }
-            />
-          </div>
-        </Section>
-      )}
-
-      {/* ═══ 4b. Projected-FY explainer (shown when no execution data yet) ═══ */}
-      {isProjectedFY && (
-        <Section delay={0.14}>
-          <ProjectedFYBanner yearLabel={selectedYear} />
-        </Section>
       )}
 
       {/* ═══ 5. County comparison ═══ */}
-      <Section delay={0.15}>
-        <div className='space-y-4'>
-          <div className='flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3'>
-            <div>
-              <h2 className='font-display text-xl text-gov-dark dark:text-white'>County-by-county breakdown</h2>
-              <p className='text-sm text-gov-dark/50 dark:text-white/50'>
-                {countiesWithData > 0
-                  ? isProjectedFY
-                    ? `${countiesWithData} of 47 counties have published allocations for FY ${stripFY(
-                        selectedYear,
-                      )} — execution figures pending`
-                    : `${countiesWithData} of 47 counties have CoB + OAG data for FY ${stripFY(
-                        selectedYear,
-                      )}`
-                  : 'Loading county data…'}
-              </p>
-            </div>
-            <div className='relative'>
-              <Search
-                size={14}
-                className='absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-neutral-muted/80'
-              />
-              <input
-                type='text'
-                placeholder='Search county…'
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className='pl-8 pr-3 py-2 text-sm rounded-xl border border-gray-200 dark:border-neutral-border bg-white/80 dark:bg-surface-elevated focus:outline-none focus:ring-2 focus:ring-gov-sage/30 focus:border-gov-sage w-60'
-              />
-            </div>
-          </div>
+      <CountySpendingList
+        key={selectedYear}
+        rows={sortedRows}
+        fiscalYear={stripFY(selectedYear)}
+        countiesWithData={countiesWithData}
+        distribution={distribution}
+        distributionNational={nationalDistributionGuide(nationalFlow, selectedYear)}
+        nationalEfficiency={insights?.efficiency ?? null}
+        nationalAllocated={insights?.allocated ?? null}
+        projected={isProjectedCountyList}
+        loading={allCountyFlowsLoading}
+        error={countyFlowsError}
+        auditUnavailable={auditUnavailable}
+        search={searchQuery}
+        onSearch={setSearchQuery}
+        sortKey={effectiveSortKey}
+        reversed={sortDir === 'desc'}
+        onSort={(key) => {
+          setSortKey(key);
+          setSortDir('asc');
+        }}
+        onReverse={() => setSortDir((direction) => (direction === 'asc' ? 'desc' : 'asc'))}
+      />
 
-          <div className='flex flex-wrap gap-2'>
-            {(isProjectedFY
-              ? [
-                  { key: 'allocated' as SortKey, label: 'Largest allocation' },
-                  { key: 'name' as SortKey, label: 'A–Z' },
-                ]
-              : [
-                  { key: 'efficiency' as SortKey, label: 'Least efficient' },
-                  { key: 'flagged' as SortKey, label: 'Most flagged' },
-                  { key: 'gap' as SortKey, label: 'Highest gap' },
-                  { key: 'name' as SortKey, label: 'A–Z' },
-                ]
-            ).map((btn) => (
-              <button
-                key={btn.key}
-                onClick={() => toggleSort(btn.key)}
-                className={`text-xs px-3 py-1.5 rounded-full transition-all ${
-                  sortKey === btn.key
-                    ? 'bg-gov-forest text-white shadow-sm'
-                    : 'bg-white/60 dark:bg-surface-elevated text-gov-dark/60 dark:text-white/60 hover:bg-white dark:bg-surface-base border border-gray-200/60 dark:border-neutral-border/60'
-                }`}>
-                {btn.label}
-              </button>
-            ))}
-          </div>
-
-          {allCountyFlowsLoading ? (
-            <div className='flex items-center justify-center py-20'>
-              <Loader2 className='w-6 h-6 animate-spin text-gov-sage' />
-              <span className='ml-3 text-gov-dark/60 dark:text-white/60 font-medium'>Loading county data…</span>
-            </div>
-          ) : isProjectedFY ? (
-            <ResponsiveTable>
-              <div className='rounded-xl border border-gray-200/60 dark:border-neutral-border/60 bg-white/60 dark:bg-surface-elevated'>
-                <table className='w-full text-sm'>
-                  <thead>
-                    <tr className='border-b border-gray-200 dark:border-neutral-border bg-gray-50/50 dark:bg-surface-elevated/70 text-left'>
-                      <th className='py-3 pl-4 pr-3 font-semibold text-gov-dark/60 dark:text-white/60 text-xs uppercase tracking-wider w-8'>
-                        #
-                      </th>
-                      <SortHeader label='County' field='name' />
-                      <SortHeader label='Allocated' field='allocated' />
-                      <th className='py-3 pr-3 font-semibold text-gov-dark/60 dark:text-white/60 text-xs uppercase tracking-wider'>
-                        Share of national pot
-                      </th>
-                      <th className='py-3 pr-4 font-semibold text-gov-dark/60 dark:text-white/60 text-xs uppercase tracking-wider'>
-                        Status
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(() => {
-                      const nationalAllocated =
-                        countyRows.reduce((s, r) => s + (r.allocated ?? 0), 0) || 0;
-                      return sortedRows.map((row, i) => {
-                        const share =
-                          nationalAllocated > 0 && row.allocated != null
-                            ? (row.allocated / nationalAllocated) * 100
-                            : null;
-                        return (
-                          <tr
-                            key={row.county_id}
-                            className={`border-b border-gray-100 dark:border-neutral-border hover:bg-gov-forest/[0.04] transition-colors ${
-                              i % 2 === 0 ? 'bg-white/40 dark:bg-surface-elevated' : 'bg-gray-50/30 dark:bg-surface-elevated/70'
-                            }`}>
-                            <td className='py-3 pl-4 pr-3 text-gov-dark/30 dark:text-white/30 font-mono text-xs'>
-                              {i + 1}
-                            </td>
-                            <td className='py-3 pr-3'>
-                              <Link
-                                href={`/counties/${row.county_id}?tab=money&from=transparency`}
-                                className='text-gov-forest dark:text-emerald-100 font-medium hover:underline decoration-gov-sage/30 underline-offset-2'>
-                                {row.county_name}
-                              </Link>
-                            </td>
-                            <td className='py-3 pr-3 font-mono text-xs text-gov-dark/80 dark:text-white/80'>
-                              {row.allocated != null ? fmtKES(row.allocated) : '—'}
-                            </td>
-                            <td className='py-3 pr-3'>
-                              {share != null ? (
-                                <div className='flex items-center gap-2 min-w-[140px]'>
-                                  <div className='flex-1 h-1.5 bg-gray-100 dark:bg-surface-elevated rounded-full overflow-hidden'>
-                                    <motion.div
-                                      initial={{ width: 0 }}
-                                      whileInView={{ width: `${Math.min(share * 4, 100)}%` }}
-                                      viewport={{ once: true }}
-                                      transition={{ duration: 0.6, ease: 'easeOut' }}
-                                      className='h-full rounded-full bg-gov-sage/70'
-                                    />
-                                  </div>
-                                  <span className='text-xs font-mono text-gov-dark/50 dark:text-white/50 w-10 text-right'>
-                                    {share.toFixed(1)}%
-                                  </span>
-                                </div>
-                              ) : (
-                                <span className='text-gray-300 dark:text-neutral-muted/60 text-xs'>—</span>
-                              )}
-                            </td>
-                            <td className='py-3 pr-4'>
-                              <span className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200/60 text-[11px] font-medium text-amber-800'>
-                                <Clock size={11} />
-                                Execution pending
-                              </span>
-                            </td>
-                          </tr>
-                        );
-                      });
-                    })()}
-                  </tbody>
-                </table>
-              </div>
-            </ResponsiveTable>
-          ) : (
-            <ResponsiveTable>
-              <div className='rounded-xl border border-gray-200/60 dark:border-neutral-border/60 bg-white/60 dark:bg-surface-elevated'>
-                <table className='w-full text-sm'>
-                  <thead>
-                    <tr className='border-b border-gray-200 dark:border-neutral-border bg-gray-50/50 dark:bg-surface-elevated/70 text-left'>
-                      <th className='py-3 pl-4 pr-3 font-semibold text-gov-dark/60 dark:text-white/60 text-xs uppercase tracking-wider w-8'>
-                        #
-                      </th>
-                      <SortHeader label='County' field='name' />
-                      <th className='py-3 pr-3 font-semibold text-gov-dark/60 dark:text-white/60 text-xs uppercase tracking-wider text-right'>
-                        Allocated
-                      </th>
-                      <th className='py-3 pr-3 font-semibold text-gov-dark/60 dark:text-white/60 text-xs uppercase tracking-wider text-right'>
-                        Spent
-                      </th>
-                      <SortHeader label='Efficiency' field='efficiency' />
-                      <SortHeader label='Flagged' field='flagged' />
-                      <SortHeader label='Gap' field='gap' />
-                      <th className='py-3 pr-4 font-semibold text-gov-dark/60 dark:text-white/60 text-xs uppercase tracking-wider hidden lg:table-cell'>
-                        Impact
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sortedRows.map((row, i) => {
-                      const impact = row.flagged_amount ? fundingImpact(row.flagged_amount) : '';
-                      return (
-                        <tr
-                          key={row.county_id}
-                          className={`border-b border-gray-100 dark:border-neutral-border hover:bg-gov-forest/[0.04] transition-colors ${
-                            i % 2 === 0 ? 'bg-white/40 dark:bg-surface-elevated' : 'bg-gray-50/30 dark:bg-surface-elevated/70'
-                          }`}>
-                          <td className='py-3 pl-4 pr-3 text-gov-dark/30 dark:text-white/30 font-mono text-xs'>
-                            {i + 1}
-                          </td>
-                          <td className='py-3 pr-3'>
-                            <Link
-                              href={`/counties/${row.county_id}?tab=money&from=transparency`}
-                              className='text-gov-forest dark:text-emerald-100 font-medium hover:underline decoration-gov-sage/30 underline-offset-2'>
-                              {row.county_name}
-                            </Link>
-                          </td>
-                          <td className='py-3 pr-3 text-right font-mono text-xs text-gov-dark/70 dark:text-white/70'>
-                            {row.allocated != null ? fmtKES(row.allocated) : '—'}
-                          </td>
-                          <td className='py-3 pr-3 text-right font-mono text-xs text-gov-dark/70 dark:text-white/70'>
-                            {row.spent != null ? fmtKES(row.spent) : '—'}
-                          </td>
-                          <td className='py-3 pr-3'>
-                            {row.efficiency_score != null ? (
-                              <EfficiencyBar score={row.efficiency_score} />
-                            ) : (
-                              <span className='text-gray-300 dark:text-neutral-muted/60 text-xs'>—</span>
-                            )}
-                          </td>
-                          <td className='py-3 pr-3 text-right'>
-                            {row.flagged_amount != null && row.flagged_amount > 0 ? (
-                              <span className='font-mono text-xs text-red-600 font-medium'>
-                                {fmtKES(row.flagged_amount)}
-                              </span>
-                            ) : (
-                              <span className='text-gray-300 dark:text-neutral-muted/60 text-xs'>—</span>
-                            )}
-                          </td>
-                          <td className='py-3 pr-3 text-right'>
-                            {row.total_gap > 0 ? (
-                              <span className='font-mono text-xs text-amber-600'>
-                                {fmtKES(row.total_gap)}
-                              </span>
-                            ) : (
-                              <span className='text-gray-300 dark:text-neutral-muted/60 text-xs'>—</span>
-                            )}
-                          </td>
-                          <td className='py-3 pr-4 hidden lg:table-cell'>
-                            {impact && (
-                              <span className='text-[11px] text-gov-dark/40 dark:text-white/40 italic'>
-                                ≈ {impact}
-                              </span>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </ResponsiveTable>
-          )}
-
-          {!allCountyFlowsLoading && sortedRows.length === 0 && (
-            <div className='text-center py-12 text-gov-dark/40 dark:text-white/40'>
-              {searchQuery
-                ? 'No counties match your search.'
-                : 'No data available for this fiscal year.'}
-            </div>
-          )}
-        </div>
-      </Section>
+      {nationalSpendingShare != null && nationalOverview}
 
       {/* ═══ 6. Source reconciliation ═══ */}
-      <Section delay={0.18}>
-        <MoneyFlowSourceReconciliation fiscalYear={selectedYear} />
-      </Section>
+      <div id='transparency-sources' className='min-w-0'>
+        <MoneyFlowSourceReconciliation fiscalYear={selectedYear} data={nationalPeriodFlow} />
+      </div>
 
       {/* ═══ 7. What can you do? ═══ */}
-      <Section delay={0.22}>
-        <div className='rounded-2xl bg-gradient-to-br from-gov-forest/5 to-gov-sage/5 border border-gov-forest/10 p-6 sm:p-8'>
-          <h2 className='font-display text-xl text-gov-dark dark:text-white mb-2'>What can you do?</h2>
-          <p className='text-sm text-gov-dark/60 dark:text-white/60 mb-5 max-w-2xl'>
-            Public-money transparency isn&apos;t just data — it&apos;s accountability.
-            Here&apos;s how to turn these numbers into action.
-          </p>
-          <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
-            <ActionCard
-              icon={<Users size={20} />}
-              title='Explore your county'
-              description='See how your county spends public money — budget, audit findings, and accountability grade.'
-              href='/counties'
-              linkText='County Explorer'
-            />
-            <ActionCard
-              icon={<AlertTriangle size={20} />}
-              title='Read the audit reports'
-              description='The Office of the Auditor General publishes a full report for every county each year.'
-              href='https://www.oagkenya.go.ke'
-              linkText='OAG website'
-              external
-            />
-            <ActionCard
-              icon={<GraduationCap size={20} />}
-              title='Learn how it works'
-              description='Understand how public finance works in Kenya — budgets, audits, and devolution.'
-              href='/learn'
-              linkText='Learning Hub'
-            />
-          </div>
+      <section aria-labelledby='transparency-actions' className='rounded bg-surface-elevated border border-neutral-border p-6 sm:p-8'>
+        <h2 id='transparency-actions' className='font-display text-xl text-gov-dark dark:text-white mb-2'>
+          What can you do?
+        </h2>
+        <p className='text-sm text-gov-dark/60 dark:text-white/60 mb-5 max-w-2xl'>
+          Public-money transparency isn&apos;t just data — it&apos;s accountability. Here&apos;s
+          how to turn these numbers into action.
+        </p>
+        <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
+          <ActionCard
+            icon={<Users size={20} />}
+            title='Explore your county'
+            description='See how your county spends public money — budget, audit findings, and accountability grade.'
+            href='/counties'
+            linkText='County Explorer'
+          />
+          <ActionCard
+            icon={<AlertTriangle size={20} />}
+            title='Read the audit reports'
+            description='The Office of the Auditor General publishes a full report for every county each year.'
+            href='https://www.oagkenya.go.ke'
+            linkText='OAG website'
+            external
+          />
+          <ActionCard
+            icon={<GraduationCap size={20} />}
+            title='Learn how it works'
+            description='Understand how public finance works in Kenya — budgets, audits, and devolution.'
+            href='/learn'
+            linkText='Learning Hub'
+          />
         </div>
-      </Section>
+      </section>
     </PageShell>
   );
 }
 
 /* ═══════════ Sub-Components ═══════════ */
-
-function InsightCard({
-  label,
-  value,
-  sublabel,
-  accent,
-}: {
-  label: string;
-  value: string;
-  sublabel: string;
-  accent: 'blue' | 'amber' | 'red' | 'green' | 'gray';
-}) {
-  const styles = {
-    blue: 'bg-blue-50/80 border-blue-200/50 text-blue-900',
-    amber: 'bg-amber-50/80 border-amber-200/50 text-amber-900',
-    red: 'bg-red-50/80 border-red-200/50 text-red-900',
-    green: 'bg-emerald-50/80 border-emerald-200/50 text-emerald-900',
-    gray: 'bg-gray-50/80 dark:bg-surface-elevated/70 border-gray-200/50 dark:border-neutral-border/50 text-gray-700 dark:text-neutral-muted',
-  };
-  return (
-    <div className={`rounded-xl border p-4 transition-shadow hover:shadow-md ${styles[accent]}`}>
-      <div className='text-[11px] font-semibold uppercase tracking-wider opacity-60 mb-1'>
-        {label}
-      </div>
-      <div className='font-display text-2xl font-bold tracking-tight tabular-nums'>{value}</div>
-      <div className='text-xs mt-1 opacity-50'>{sublabel}</div>
-    </div>
-  );
-}
 
 function ActionCard({
   icon,
@@ -849,10 +518,10 @@ function ActionCard({
         {icon}
       </div>
       <h3 className='font-semibold text-gov-dark dark:text-white text-sm'>{title}</h3>
-      <p className='text-xs text-gov-dark/50 dark:text-white/50 leading-relaxed'>{description}</p>
+      <p className='text-xs leading-relaxed text-neutral-muted'>{description}</p>
       <Comp
         href={href}
-        className='inline-flex items-center gap-1 text-xs font-medium text-gov-sage hover:text-gov-forest dark:text-emerald-100 transition-colors'
+        className='inline-flex min-h-11 items-center gap-1 text-sm font-medium text-gov-sage transition-colors hover:text-gov-forest dark:text-emerald-100'
         {...extraProps}>
         {linkText}
         {external ? <ExternalLink size={11} /> : <ArrowRight size={11} />}

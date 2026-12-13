@@ -10,6 +10,7 @@
  */
 
 import type { CivicFigureKey } from '@/lib/api/civic';
+import { MESSAGES, type TranslationKey } from '@/lib/i18n/messages';
 import {
   AlertTriangle,
   BookOpen,
@@ -47,23 +48,27 @@ export interface RelatedArticleLink {
  *   `{period}` → the fiscal year or data year it refers to, e.g. "FY2025/26"
  *
  * If the figure was never seeded or the API is unavailable, `fallback` is
- * shown instead — which MUST be an honest, dated historical fact, never a
- * fabricated current number (DESIGN §1: last-known-good, dated).
+ * shown instead. Any historical figure in a fallback must be dated.
  */
-export interface LiveExample {
-  figure: CivicFigureKey;
+export type LiveExample = {
+  figure: Exclude<CivicFigureKey, 'equitable_share' | 'enacted_equitable_share'>;
   template: string;
   fallback: string;
-}
+} | {
+  figure: 'equitable_share';
+};
 
 /** A glossary example is either static prose or a live, self-updating figure. */
 export type GlossaryExample = string | LiveExample;
+
+type GlossarySource = { href: string; label: string };
 
 export interface GlossaryTerm {
   id: string;
   term: string;
   /** Optional shorthand (e.g. "GDP", "CoB"). */
   abbreviation?: string;
+  aliases?: string[];
   category: GlossaryCategoryId;
   icon: LucideIcon;
   shortDef: string;
@@ -71,6 +76,10 @@ export interface GlossaryTerm {
   examples: GlossaryExample[];
   /** Point readers to the constitutional article that anchors this term. */
   relatedArticle?: RelatedArticleLink;
+  articleContext?: boolean;
+  relatedTerms?: string[];
+  seenOn?: Array<{ href: string; label: 'glossaryDebt' | 'glossaryCounties' | 'glossaryMoneyFlow' | 'audits' | 'budget' }>;
+  definitionSource?: GlossarySource | GlossarySource[];
 }
 
 export interface GlossaryCategoryMeta {
@@ -225,7 +234,7 @@ export const glossaryTerms: GlossaryTerm[] = [
     icon: TrendingUp,
     shortDef: 'Money the state has borrowed and must pay back with interest.',
     longDef:
-      'National (or public) debt is the running total of money government owes — to domestic lenders (holders of T-bills and bonds) and foreign lenders (World Bank, IMF, China Exim, Eurobond investors). Parliament sets the ceiling and the Auditor-General confirms the figure.',
+      'Public debt covers obligations from national government loans and securities, including guarantees. The Constitution charges it to the Consolidated Fund unless Parliament provides for another public fund.',
     examples: [
       {
         figure: 'public_debt',
@@ -246,13 +255,13 @@ export const glossaryTerms: GlossaryTerm[] = [
     term: 'Government Audit',
     category: 'accountability',
     icon: ScrollText,
-    shortDef: 'An independent check that public money was spent lawfully.',
+    shortDef: 'An independent check of whether public money was used lawfully and effectively.',
     longDef:
-      'An audit is a formal review of how a public entity raised and used its money. The Auditor-General audits every national and county entity every year and reports to Parliament — so MPs (and you) can see whether funds were spent as authorised.',
+      'An audit examines how a public entity raised and used its money. The Auditor-General audits national and county accounts each year and sends reports to Parliament or the relevant county assembly.',
     examples: [
-      'The Auditor-General verifies that education funds actually built schools.',
+      'The Auditor-General can check whether funds allocated for schools paid for the work.',
       'Each county receives its own audit opinion — unqualified, qualified, adverse, or disclaimer.',
-      'Reports are tabled in Parliament and published on the OAG website.',
+      'When a county assembly receives an audit report, it must debate the findings and take appropriate action within three months.',
     ],
     relatedArticle: {
       chapter: 12,
@@ -285,12 +294,12 @@ export const glossaryTerms: GlossaryTerm[] = [
     term: 'Consolidated Fund',
     category: 'finance',
     icon: Landmark,
-    shortDef: 'The single national bank account every shilling of revenue flows into.',
+    shortDef: 'The main fund for national government receipts, subject to exceptions set by law.',
     longDef:
-      'All money raised or received by national government — taxes, loans, grants — must first enter the Consolidated Fund at the Central Bank. Payments leave only with parliamentary authority and the Controller of Budget\u2019s signature.',
+      'Money raised or received by or for the national government normally goes into this fund. An Act of Parliament can set aside certain receipts for another public fund created for a specific purpose, or let the state body that received the money keep it to cover its own expenses. Withdrawals need legal authority and approval from the Controller of Budget.',
     examples: [
-      'PAYE deducted this month lands in the Consolidated Fund tomorrow.',
-      'Debt-service payments and judges\u2019 salaries are permanent charges on the Fund.',
+      'An Appropriation Act can authorise a withdrawal to fund a ministry’s services.',
+      'Public debt is charged to the Fund, though an Act of Parliament can charge it to another public fund.',
       'County equitable shares are transferred out of the Fund to County Revenue Funds.',
     ],
     relatedArticle: {
@@ -304,19 +313,22 @@ export const glossaryTerms: GlossaryTerm[] = [
     term: 'Equitable Share',
     category: 'devolution',
     icon: Scale,
-    shortDef: 'The slice of national revenue that is automatically sent to counties.',
+    shortDef: 'The counties’ share of revenue raised nationally.',
     longDef:
-      'The Constitution guarantees counties at least 15% of the most recently audited national revenue. The exact split between counties is decided by a formula from the Commission on Revenue Allocation and enacted through the annual Division of Revenue Act.',
+      'Counties are entitled to at least 15% of revenue collected by the national government, calculated from the latest audited revenue accounts approved by the National Assembly. Each year the Division of Revenue Bill proposes the total for all counties. The County Allocation of Revenue Bill proposes how to divide that total among individual counties.',
     examples: [
+      { figure: 'equitable_share' },
+      'The Controller of Budget reports how much each county received.',
+    ],
+    definitionSource: [
       {
-        figure: 'equitable_share',
-        template:
-          'For {period}, counties were allocated about KES {value} as their equitable share.',
-        fallback:
-          'For FY2024/25, counties were allocated around KES 400B as their equitable share.',
+        href: 'https://klrc.go.ke/index.php/constitution-of-kenya/146-chapter-twelve-public-finance/147-part-1-principles-and-framework-of-public-finance/372-203-equitable-share-and-other-financial-laws',
+        label: 'Constitution of Kenya, Article 203(2)–(3) · Minimum share and audited revenue',
       },
-      'The formula weights population, poverty, health, land area, and fiscal effort.',
-      'Equitable-share transfers must reach a county within five days of release.',
+      {
+        href: 'https://klrc.go.ke/index.php/constitution-of-kenya/146-chapter-twelve-public-finance/150-part-4-revenue-allocation/387-218-annual-division-and-allocation-of-revenue-bills',
+        label: 'Constitution of Kenya, Article 218(1) · Division and allocation of revenue bills',
+      },
     ],
     relatedArticle: {
       chapter: 12,
@@ -364,7 +376,188 @@ export const glossaryTerms: GlossaryTerm[] = [
       label: 'Article 227 — Procurement of public goods and services',
     },
   },
+  {
+    id: 'pending-bills',
+    term: 'Pending bills',
+    aliases: ['Unpaid bills', 'Trade payables', 'Supplier arrears'],
+    category: 'spending',
+    icon: ScrollText,
+    shortDef: 'Money reported as unpaid to suppliers and contractors at a given date.',
+    longDef: 'Pending bills are reported separately from borrowing. Some claims may still need verification or be disputed. Compare bills for the same institution and reporting date. A missing balance does not establish that all bills were paid.',
+    examples: [
+      'A contractor submits an invoice after repairing a county road. If the county records the invoice as unpaid at year-end, it can appear in its pending bills for that date.',
+    ],
+    relatedTerms: ['expenditure', 'debt'],
+    seenOn: [{ href: '/debt', label: 'glossaryDebt' }],
+    definitionSource: {
+      href: 'https://bomet.go.ke/wp-content/uploads/2026/03/CGBIRR.pdf',
+      label: 'Controller of Budget · County Budget Implementation Review Report FY 2024/25',
+    },
+  },
+  {
+    id: 'budget-execution',
+    term: 'Absorption rate',
+    aliases: ['Budget execution rate', 'Budget utilization', 'Budget utilisation', 'Share of the budget spent'],
+    category: 'spending',
+    icon: Calculator,
+    shortDef: 'The share of an approved budget actually spent in the reporting period.',
+    longDef: 'Divide reported spending by the approved budget for the same institution and reporting period. A low rate can reflect delays, funding shortfalls or incomplete reporting. The rate alone cannot establish why spending was low.',
+    examples: ['If a county reports spending KES 7 billion against an approved budget of KES 10 billion, its absorption rate is 70%.'],
+    relatedTerms: ['budget', 'expenditure'],
+    seenOn: [
+      { href: '/transparency#county-spending-heading', label: 'glossaryMoneyFlow' },
+      { href: '/counties', label: 'glossaryCounties' },
+    ],
+    definitionSource: {
+      href: 'https://bomet.go.ke/wp-content/uploads/2026/03/CGBIRR.pdf',
+      label: 'Controller of Budget · County Budget Implementation Review Report FY 2024/25',
+    },
+  },
+  {
+    id: 'audit-qualified',
+    term: 'Qualified opinion',
+    aliases: ['Qualified audit opinion', 'Basis for qualified opinion'],
+    category: 'accountability',
+    icon: Scale,
+    shortDef: 'An audit opinion that identifies significant problems with specific parts of the financial statements.',
+    longDef: 'A qualified opinion concerns the financial statements for the period audited. The auditor identifies material issues, such as errors, omissions or missing evidence, that affect specific parts of the statements. The audit report explains the issues under the basis for the opinion.',
+    examples: ['An auditor may qualify an opinion when an important balance cannot be verified from the available records and the possible effect is limited to specific items.'],
+    relatedTerms: ['audit', 'procurement'],
+    relatedArticle: { chapter: 12, article: 229, label: 'Article 229 — Auditor-General' },
+    articleContext: true,
+    seenOn: [{ href: '/audits', label: 'audits' }],
+    definitionSource: {
+      href: 'https://libraryir.parliament.go.ke/server/api/core/bitstreams/86995048-f127-46ed-b34c-1fb783cb85fa/content',
+      label: 'Office of the Auditor-General · County Assemblies 2024/25, volume 2, section 1.5(b)',
+    },
+  },
+  {
+    id: 'appropriations-in-aid',
+    term: 'Appropriations in aid',
+    abbreviation: 'A-i-A',
+    aliases: ['AIA', 'Gross and net estimates'],
+    category: 'planning',
+    icon: Calculator,
+    shortDef: 'Receipts budgeted to help finance spending for a particular vote.',
+    longDef: 'Treasury budget estimates show gross expenditure, the portion financed through appropriations in aid, and the net amount after subtracting that portion.',
+    examples: [],
+    relatedTerms: ['budget', 'revenue'],
+    seenOn: [{ href: '/budget', label: 'budget' }],
+    definitionSource: {
+      href: 'https://www.treasury.go.ke/sites/default/files/Budget%20Books/Recurrent-Vol.-1.pdf#page=8',
+      label: 'National Treasury · Summary of Recurrent Expenditure',
+    },
+  },
+  {
+    id: 'consolidated-fund-services',
+    term: 'Consolidated Fund Services',
+    abbreviation: 'CFS',
+    category: 'planning',
+    icon: Landmark,
+    shortDef: 'Obligations charged to the Consolidated Fund under the Constitution or law.',
+    longDef: 'Treasury shows Consolidated Fund Services separately from ministry votes. Public debt is one of the items in that schedule.',
+    examples: [],
+    relatedTerms: ['consolidated-fund', 'debt-service'],
+    relatedArticle: { chapter: 12, article: 214, label: 'Article 214 — Public debt' },
+    seenOn: [{ href: '/budget', label: 'budget' }],
+    definitionSource: {
+      href: 'https://www.treasury.go.ke/sites/default/files/Budget%20Books/Recurrent-Vol.-1.pdf#page=8',
+      label: 'National Treasury · Summary of Recurrent Expenditure',
+    },
+  },
+  {
+    id: 'eurobond',
+    term: 'Eurobond',
+    aliases: ['International sovereign bond'],
+    category: 'finance',
+    icon: TrendingUp,
+    shortDef: 'A government bond sold to international investors.',
+    longDef: 'Treasury raises part of the national government’s borrowing through international sovereign bonds. The terms of each issue set the currency and repayment schedule.',
+    examples: [],
+    relatedTerms: ['debt', 'external-debt'],
+    seenOn: [{ href: '/debt', label: 'glossaryDebt' }],
+    definitionSource: {
+      href: 'https://www.treasury.go.ke/directorate-public-debt-management',
+      label: 'National Treasury · Directorate of Public Debt Management',
+    },
+  },
+  {
+    id: 'debt-service',
+    term: 'Debt service',
+    category: 'finance',
+    icon: Calculator,
+    shortDef: 'Payments due on existing borrowing, including interest and principal repayments.',
+    longDef: 'Debt service is measured over a period. Different tables may show interest alone, or separate principal and interest. Check the source before comparing the amounts.',
+    examples: [],
+    relatedTerms: ['debt', 'consolidated-fund-services'],
+    relatedArticle: { chapter: 12, article: 214, label: 'Article 214 — Public debt' },
+    seenOn: [{ href: '/debt', label: 'glossaryDebt' }],
+    definitionSource: {
+      href: 'https://www.treasury.go.ke/wp-content/uploads/2024/11/Annual-Public-Debt-Management-Report-.pdf#page=50',
+      label: 'National Treasury · Annual Public Debt Management Report',
+    },
+  },
 ];
+
+
+/** Terms used by the data pages' glossary controls. The same translated
+ * catalogue supplies their definitions and the visible glossary entries. */
+export const glossaryTranslations: Record<string, { title: TranslationKey; body: TranslationKey }> = {
+  'debt-to-gdp': { title: 'glossary.debt_to_gdp.title', body: 'glossary.debt_to_gdp.body' },
+  'external-debt': { title: 'glossary.external_debt.title', body: 'glossary.external_debt.body' },
+  'domestic-debt': { title: 'glossary.domestic_debt.title', body: 'glossary.domestic_debt.body' },
+  'pending-bills': { title: 'glossary.pending_bills.title', body: 'glossary.pending_bills.body' },
+  'budget-execution': { title: 'glossary.budget_execution.title', body: 'glossary.budget_execution.body' },
+  'audit-clean': { title: 'glossary.audit_clean.title', body: 'glossary.audit_clean.body' },
+  'outstanding': { title: 'glossary.outstanding.title', body: 'glossary.outstanding.body' },
+  'multilateral': { title: 'glossary.multilateral.title', body: 'glossary.multilateral.body' },
+  'bilateral': { title: 'glossary.bilateral.title', body: 'glossary.bilateral.body' },
+  'commercial': { title: 'glossary.commercial.title', body: 'glossary.commercial.body' },
+  'development-spending': { title: 'glossary.development_spending.title', body: 'glossary.development_spending.body' },
+  'recurrent-spending': { title: 'glossary.recurrent_spending.title', body: 'glossary.recurrent_spending.body' },
+
+  'financial-health': {
+    title: 'county.healthmodal.title',
+    body: 'glossary.financial_health.body',
+  },
+};
+
+const tipCategories = new Map<string, GlossaryCategoryId>([
+  ['debt-to-gdp', 'economy'], ['financial-health', 'devolution'],
+  ['audit-clean', 'accountability'], ['budget-execution', 'spending'],
+  ['pending-bills', 'spending'], ['development-spending', 'spending'],
+  ['recurrent-spending', 'spending'],
+]);
+const tipLocations = {
+  debt: { href: '/debt', label: 'glossaryDebt' },
+  counties: { href: '/counties', label: 'glossaryCounties' },
+  flow: { href: '/transparency', label: 'glossaryMoneyFlow' },
+  audits: { href: '/audits', label: 'audits' },
+} as const;
+const locationsByTerm: Record<string, GlossaryTerm['seenOn']> = {
+  'financial-health': [tipLocations.counties],
+  'audit-clean': [tipLocations.counties, tipLocations.audits],
+  'budget-execution': [tipLocations.counties, tipLocations.flow],
+  'pending-bills': [tipLocations.counties, tipLocations.debt],
+  'development-spending': [tipLocations.flow],
+  'recurrent-spending': [tipLocations.flow],
+};
+const glossaryIds = new Set(glossaryTerms.map(term => term.id));
+for (const [id, keys] of Object.entries(glossaryTranslations)) {
+  if (glossaryIds.has(id)) continue;
+  const definition = MESSAGES[keys.body].en;
+  glossaryTerms.push({
+    id,
+    term: MESSAGES[keys.title].en,
+    category: tipCategories.get(id) ?? 'finance',
+    icon: BookOpen,
+    shortDef: definition,
+    longDef: definition,
+    examples: [],
+    seenOn: locationsByTerm[id] ?? [tipLocations.debt],
+  });
+}
+export const glossaryById = new Map(glossaryTerms.map(term => [term.id, term]));
 
 /** Counts per category id, computed once. */
 export function getCategoryCounts(): Record<GlossaryCategoryId | 'all', number> {
@@ -376,42 +569,33 @@ export function getCategoryCounts(): Record<GlossaryCategoryId | 'all', number> 
   return counts;
 }
 
-/** Searchable/plain text for an example (the dated fallback for live ones). */
+/** Searchable text available without a civic-figures response. */
 export function exampleText(ex: GlossaryExample): string {
-  return typeof ex === 'string' ? ex : ex.fallback;
+  if (typeof ex === 'string') return ex;
+  return ex.figure === 'equitable_share' ? '' : ex.fallback;
 }
 
-/** Case-insensitive search across term, abbreviation, short, and long definitions. */
+function normalizeGlossarySearch(value: string): string {
+  return value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+/** Search term names, aliases, abbreviations, definitions, and examples. */
 export function filterTerms(
   terms: GlossaryTerm[],
   search: string,
   category: GlossaryCategoryId | 'all'
 ): GlossaryTerm[] {
-  const q = search.trim().toLowerCase();
+  const query = normalizeGlossarySearch(search);
   return terms.filter((t) => {
     if (category !== 'all' && t.category !== category) return false;
-    if (!q) return true;
-    const haystack = [
+    if (!query) return true;
+    return [
       t.term,
       t.abbreviation ?? '',
+      ...(t.aliases ?? []),
       t.shortDef,
       t.longDef,
-      t.examples.map(exampleText).join(' '),
-    ]
-      .join(' ')
-      .toLowerCase();
-    return haystack.includes(q);
+      ...t.examples.map(exampleText),
+    ].some((text) => normalizeGlossarySearch(text).includes(query));
   });
-}
-
-/** Bucket filtered terms back into their categories for grouped rendering. */
-export function groupByCategory(
-  terms: GlossaryTerm[]
-): { category: GlossaryCategoryMeta; terms: GlossaryTerm[] }[] {
-  return GLOSSARY_CATEGORIES.filter((c) => c.id !== 'all')
-    .map((category) => ({
-      category,
-      terms: terms.filter((t) => t.category === category.id),
-    }))
-    .filter((g) => g.terms.length > 0);
 }

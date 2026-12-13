@@ -1,82 +1,126 @@
 'use client';
 
-/**
- * MoneyFlowTab — wraps the FollowTheMoney visualization for a specific
- * county + fiscal year. The FollowTheMoney component itself is already
- * a standalone chunk (it pulls in d3/sankey), and by putting it inside
- * a dynamic-imported tab we avoid shipping either until the user clicks
- * "Follow the money".
- */
+import styles from '../../CountyExperience.module.css';
+
+/** Fiscal selection and recovery for the lazily loaded county Money report. */
 import FollowTheMoney, { YearSelector } from '@/components/FollowTheMoney';
 import { useLang } from '@/lib/i18n/LangProvider';
-import { useAvailableFiscalYears } from '@/lib/react-query';
+import { COUNTY_MONEY_MESSAGES } from '@/lib/i18n/messages/countyDetail';
+import { useCountyFiscalYears } from '@/lib/react-query';
 import { useCountyMoneyFlow } from '@/lib/react-query/useMoneyFlow';
-import { generateFiscalYears, getLatestReportedFiscalYear } from '@/lib/utils';
+import { moneyFlowDefaultYear } from '@/lib/utils';
 import { CountyComprehensive } from '@/types';
-import { useEffect, useState } from 'react';
+import { AlertTriangle, Loader2 } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 
-const DEFAULT_FISCAL_YEARS = generateFiscalYears();
+export default function MoneyFlowTab({ data: countyData, onOpenAudit }: {
+  data: CountyComprehensive;
+  onOpenAudit?: () => void;
+}) {
+  const { t, lang } = useLang();
 
-/** Resolve the best default year from the available list. Backend
- * sometimes prefixes years with "FY" and sometimes not — we match
- * either form. Falls back to the first list item, or to the util
- * helper if the list is completely empty. */
-function pickDefaultYear(years: string[]): string {
-  const latestReported = getLatestReportedFiscalYear();
-  return (
-    years.find((y) => y === latestReported || y === `FY${latestReported}`) ||
-    years[1] /* first completed FY in a desc-sorted list */ ||
-    years[0] ||
-    latestReported
+  // The year list used to come from /audits/fiscal-years — EVERY fiscal
+  // period, including ones with no county budget data — and the default was
+  // picked from it with getLatestReportedFiscalYear(), a label derived from
+  // `new Date()`. In September 2026 that landed on FY2025/26, the CRA
+  // equitable-share projection.
+  //
+  // It also chose independently of the page it sits on, so this tab could show
+  // FY2025/26 while Budget & Debt two clicks away showed FY2024/25, for the
+  // same county, with nothing saying they differed. The page's own resolved
+  // year now leads; the reader's selection still wins over it.
+  const fiscalYears = useCountyFiscalYears();
+  const fiscalYearsMeta = fiscalYears.data;
+  const years = fiscalYearsMeta?.years.map((y) => y.label) ?? [];
+  const [pickedYear, setPickedYear] = useState<string | undefined>(undefined);
+  const selectedYear = moneyFlowDefaultYear(
+    pickedYear,
+    countyData.budget.fiscal_year ?? undefined,
+    fiscalYearsMeta
   );
-}
 
-export default function MoneyFlowTab({ data: countyData }: { data: CountyComprehensive }) {
-  const { t } = useLang();
-  const { data: fiscalYears } = useAvailableFiscalYears();
-  const years = fiscalYears && fiscalYears.length > 0 ? fiscalYears : DEFAULT_FISCAL_YEARS;
+  // '' keeps the query disabled (useCountyMoneyFlow gates on !!year) until the
+  // year list says which period to ask for — one fetch, for the right year.
+  const hasPeriod = !!selectedYear && years.includes(selectedYear);
+  const moneyFlow = useCountyMoneyFlow(countyData.id, selectedYear ?? '', {
+    enabled: fiscalYears.isSuccess && hasPeriod && !!countyData.id,
+  });
 
-  // Default to the latest *reported* FY, not the in-progress one —
-  // money-flow aggregates need actuals, which aren't published until
-  // well after year-end. Previously this defaulted to `FY2025/26` in
-  // April 2026 and the tab showed "No money flow data for this period".
-  const [selectedYear, setSelectedYear] = useState(() => pickDefaultYear(years));
-
-  // `useAvailableFiscalYears` often resolves AFTER the first render, so
-  // the initial `selectedYear` was picked from the fallback list — which
-  // can use a different format (`2024/25` vs `FY2024/25`). Reconcile
-  // once the real list arrives so the visible `<select>` highlights the
-  // right option and the query key matches a cached backend response.
-  useEffect(() => {
-    if (!fiscalYears || fiscalYears.length === 0) return;
-    if (fiscalYears.includes(selectedYear)) return;
-    setSelectedYear(pickDefaultYear(fiscalYears));
-    // Only reconcile on list change — user selections stand.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fiscalYears]);
-
-  const { data, isLoading } = useCountyMoneyFlow(countyData.id, selectedYear);
+  // Query pending includes the disabled state: it is not a successful empty read.
+  // Keep discovery and transport failures separate from a report with no stages.
+  let content: ReactNode;
+  if (fiscalYears.isError) {
+    content = (
+      <ReadError
+        message={t('county.money.years_error')}
+        retrying={fiscalYears.isFetching}
+        onRetry={() => { void fiscalYears.refetch({ cancelRefetch: false }); }}
+      />
+    );
+  } else if (fiscalYears.isPending) {
+    content = (
+      <div role='status' className='flex items-center justify-center py-16'>
+        <Loader2 aria-hidden='true' className='w-6 h-6 shrink-0 animate-spin text-gov-sage' />
+        <span className='ml-3 text-sm text-gray-600 dark:text-neutral-muted'>{t('county.money.loading_years')}</span>
+      </div>
+    );
+  } else if (!hasPeriod) {
+    content = (
+      <p role='status' className='py-12 text-center text-sm text-gray-600 dark:text-neutral-muted'>
+        {t('county.money.years_unavailable')}
+      </p>
+    );
+  } else if (moneyFlow.isError) {
+    content = (
+      <ReadError
+        message={t('county.money.read_error')}
+        retrying={moneyFlow.isFetching}
+        onRetry={() => { void moneyFlow.refetch({ cancelRefetch: false }); }}
+      />
+    );
+  } else {
+    content = <FollowTheMoney key={`${countyData.id}:${selectedYear}`} data={moneyFlow.data}
+      isLoading={moneyFlow.isPending} findingsCount={countyData.audit?.findings_count} onOpenAudit={onOpenAudit} />;
+  }
 
   return (
-    <div className='space-y-5'>
+    <div className={`${styles.moneyReport} w-full min-w-0 max-w-2xl`}>
       {/* Section header — no nested card, just typography */}
       <div className='flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-1'>
         <div>
-          <div className='flex items-center gap-2 mb-1'>
-            <div className='h-6 w-1 rounded-full bg-gov-forest' />
+          <div className='mb-1'>
             <h3 className='text-base font-semibold text-gray-900 dark:text-neutral-text'>
-              {t('county.money.header_prefix')} · {countyData.name}
+              {COUNTY_MONEY_MESSAGES.header[lang]}
             </h3>
           </div>
-          <p className='text-xs text-gray-500 dark:text-neutral-muted/80 ml-3'>
-            {t('county.money.subtitle')} · {selectedYear}
-          </p>
         </div>
-        <YearSelector value={selectedYear} onChange={setSelectedYear} years={years} />
+        {/* No selector until the API says which years exist — an empty
+            dropdown is a control claiming choices it does not have. */}
+        {hasPeriod && selectedYear && (
+          <YearSelector value={selectedYear} onChange={setPickedYear} years={years} />
+        )}
       </div>
 
-      {/* The visualization itself renders its own cards — no wrapper */}
-      <FollowTheMoney data={data} isLoading={isLoading} />
+      {/* Report content stays inside the same width as the reporting-period control. */}
+      {content}
+    </div>
+  );
+}
+
+function ReadError({ message, retrying, onRetry }: {
+  message: string;
+  retrying: boolean;
+  onRetry: () => void;
+}) {
+  const { t } = useLang();
+  return (
+    <div role='alert' aria-busy={retrying} className='py-12 text-center text-gray-700 dark:text-neutral-text'>
+      <AlertTriangle aria-hidden='true' size={28} className='mx-auto mb-2 text-signal-caution' />
+      <p className='text-sm'>{message}</p>
+      <button type='button' onClick={onRetry} disabled={retrying}
+        className='mt-3 min-h-11 rounded-lg border border-gray-300 dark:border-white/20 px-4 py-2 text-sm font-medium hover:bg-gray-50 dark:hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-forest disabled:opacity-60'>
+        {t('county.money.retry')}
+      </button>
     </div>
   );
 }

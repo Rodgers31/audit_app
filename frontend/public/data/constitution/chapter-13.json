@@ -10,7 +10,9 @@
         "(1) The values and principles of public service include— (a) high standards of professional ethics; (b) efficient, effective and economic use of resources; (c) responsive, prompt, effective, impartial and equitable provision of services; (d) involvement of the people in the process of policy making; (e) accountability for administrative acts; (f) transparency and provision to the public of timely, accurate information; (g) subject to paragraphs (h) and (i), fair competition and merit as the basis of appointments and promotions; (h) representation of Kenya’s diverse communities; and (i) affording adequate and equal opportunities for appointment, training and advancement, at all levels of the public service, of— (i) men and women; (ii) the members of all ethnic groups; and (iii) persons with disabilities.",
         "(2) The values and principles of public service apply to public service in— (a) all State organs in both levels of government; and (b) all State corporations.",
         "(3) Parliament shall enact legislation to give full effect to this Article."
-      ]
+      ],
+      "summary": "Public service must meet high ethical standards, use resources efficiently, effectively and economically, and provide prompt, responsive, impartial, effective and equitable services. It must involve the public in policy, account for its actions and provide timely, accurate information. Appointments and promotions are based on fair competition and merit, subject to the duties to represent Kenya's communities and give women and men, members of all ethnic groups and people with disabilities adequate and equal opportunities for appointment, training and advancement at all levels. These principles apply to State organs at both levels of government and to all State corporations.",
+      "summarySourcePage": 138
     },
     {
       "number": 233,
@@ -22,7 +24,9 @@
         "(4) Clause (3)(c) and (d) cease to apply to a person after two general elections for Parliament have been held since the person ceased to be such a candidate or office holder.",
         "(5) There shall be a secretary to the Commission.",
         "(6) The secretary— (a) is the chief executive of the Commission; and (b) shall be appointed by the Commission for a term of five years, and is eligible for re-appointment once."
-      ]
+      ],
+      "summary": "The Public Service Commission has a chair, a vice chair and seven other members appointed by the President with National Assembly approval. Current State officeholders are ineligible. A five-year restriction applies to people who have held or stood for a seat in Parliament, a county assembly or a political party governing body. Separate restrictions based on parliamentary or county assembly candidacies or offices in organisations that support such candidates lapse after two parliamentary general elections have taken place since the person stopped being a candidate or officeholder. The commission appoints a secretary as chief executive for five years, with one possible reappointment.",
+      "summarySourcePage": 138
     },
     {
       "number": 234,
@@ -33,7 +37,9 @@
         "(3) Clauses (1) and (2) shall not apply to any of the following offices in the public service— (a) State offices; (b) an office of high commissioner, ambassador or other diplomatic or consular representative of the Republic; (c) an office or position subject to— (i) the Parliamentary Service Commission; (ii) the Judicial Service Commission; (iii) the Teachers Service Commission; (iv) the National Police Service Commission; or (d) an office in the service of a county government, except as contemplated in clause (2)(i).",
         "(4) The Commission shall not appoint a person under clause (2) to hold or act in any office on the personal staff of the President or a retired President, except with the consent of the President or retired President.",
         "(5) The Commission may delegate, in writing, with or without conditions, any of its functions and powers under this Article to any one or more of its members, or to any officer, body or authority in the public service."
-      ]
+      ],
+      "summary": "The Public Service Commission can create and abolish public service offices, appoint and confirm staff, and discipline or remove them within constitutional and legal limits. It promotes public service values, monitors administration, develops staff and reports to Parliament and the President on compliance with those values. The article excludes State offices, diplomatic and consular offices and positions under specified commissions. Counties manage their own staff, and the Public Service Commission hears and decides county public service appeals. Appointments to the personal staff of the President or a retired President need that person's consent. The commission can delegate its powers in writing to one or more commissioners or to an officer, body or authority in the public service.",
+      "summarySourcePage": 139
     },
     {
       "number": 235,
@@ -41,14 +47,18 @@
       "paragraphs": [
         "(1) A county government is responsible, within a framework of uniform norms and standards prescribed by an Act of Parliament, for— (a) establishing and abolishing offices in its public service; (b) appointing persons to hold or act in those offices, and confirming appointments; and (c) exercising disciplinary control over and removing persons holding or acting in those offices.",
         "(2) Clause (1) shall not apply to any office or position subject to the Teachers Service Commission."
-      ]
+      ],
+      "summary": "County governments create and abolish their public service offices, appoint and confirm staff, and discipline or remove them within uniform standards set by an Act of Parliament. Positions under the Teachers Service Commission are excluded.",
+      "summarySourcePage": 141
     },
     {
       "number": 236,
       "title": "Protection of public officers",
       "paragraphs": [
         "A public officer shall not be— (a) victimised or discriminated against for having performed the functions of office in accordance with this Constitution or any other law; or (b) dismissed, removed from office, demoted in rank or otherwise subjected to disciplinary action without due process of law."
-      ]
+      ],
+      "summary": "Public officers are protected from victimisation or discrimination for performing their duties in accordance with the Constitution or other law. They cannot be dismissed, removed, demoted or otherwise disciplined without due process of law.",
+      "summarySourcePage": 141
     },
     {
       "number": 237,
@@ -57,7 +67,9 @@
         "(1) There is established the Teachers Service Commission.",
         "(2) The functions of the Commission are— (a) to register trained teachers; (b) to recruit and employ registered teachers; (c) to assign teachers employed by the Commission for service in any public school or institution; (d) to promote and transfer teachers; (e) to exercise disciplinary control over teachers; and (f) to terminate the employment of teachers.",
         "(3) The Commission shall— (a) review the standards of education and training of persons entering the teaching service; (b) review the demand for and the supply of teachers; and (c) advise the national government on matters relating to the teaching profession."
-      ]
+      ],
+      "summary": "The Teachers Service Commission registers trained teachers, recruits and employs registered teachers, and assigns teachers it employs to public schools or institutions. It promotes, transfers and disciplines teachers and can end their employment. It also reviews training standards and teacher supply and demand, and advises the national government on the profession.",
+      "summarySourcePage": 141
     }
   ]
 }

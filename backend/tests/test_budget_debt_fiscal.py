@@ -18,10 +18,11 @@ Covers:
 """
 
 from datetime import datetime
+from decimal import Decimal
 
 import pytest
+from fiscal_evidence import isolated_fiscal_debt_peer_worker
 from models import (
-    BillType,
     BudgetLine,
     DebtCategory,
     DebtTimeline,
@@ -30,7 +31,6 @@ from models import (
     FiscalPeriod,
     FiscalSummary,
     Loan,
-    PendingBill,
 )
 
 
@@ -92,6 +92,8 @@ def seed_budget_data(db_session, seed_country, seed_source_doc):
         development_spending=700_000_000_000,
         recurrent_spending=2_100_000_000_000,
         county_allocation=400_000_000_000,
+        # Tier B (#137): a published fiscal row cites a page.
+        page_ref="s.3.2, report p.16 (PDF p.37)",
     )
     db_session.add(fs)
 
@@ -311,8 +313,14 @@ class TestPendingBills:
 
 
 @pytest.fixture()
-def seed_pending_bills(db_session, seed_country, seed_source_doc):
-    """Seed pending bills data for a county entity."""
+def seed_pending_bills(db_session, seed_country):
+    """Write one synthetic county stock through the real publication writer.
+
+    Pending bills are ``Loan`` rows in the ``PENDING_BILLS`` category — the
+    shape ``seeding/domains/pending_bills/writer.py`` writes. This fixture used
+    to seed a ``pending_bills`` table that no production code ever wrote
+    (issue #137 P6), so these tests exercised a branch production never ran.
+    """
     county = Entity(
         id=40,
         country_id=seed_country.id,
@@ -323,34 +331,26 @@ def seed_pending_bills(db_session, seed_country, seed_source_doc):
     db_session.add(county)
     db_session.flush()
 
-    bills = [
-        PendingBill(
-            entity_id=county.id,
-            bill_type=BillType.SUPPLIER_ARREARS,
-            amount=500_000_000,
-            fiscal_year="2024/25",
-            aging_days=45,
-            source_document_id=seed_source_doc.id,
-        ),
-        PendingBill(
-            entity_id=county.id,
-            bill_type=BillType.SALARY,
-            amount=200_000_000,
-            fiscal_year="2024/25",
-            aging_days=10,
-            source_document_id=seed_source_doc.id,
-        ),
-        PendingBill(
-            entity_id=county.id,
-            bill_type=BillType.PENSION,
-            amount=100_000_000,
-            fiscal_year="2023/24",
-            aging_days=200,
-            source_document_id=seed_source_doc.id,
-        ),
-    ]
-    for b in bills:
-        db_session.add(b)
+    from seeding.domains.pending_bills.parser import PendingBillRecord
+    from seeding.domains.pending_bills.writer import write_pending_bills
+
+    # The current writer accepts one county balance per reporting date. The
+    # former three invented type components were competing same-date stocks,
+    # correctly withheld rather than added. No source states a type split here.
+    result = write_pending_bills(
+        db_session,
+        [PendingBillRecord("Nairobi", "county", "county", "FY2025/26",
+                           Decimal("800000000"), as_at="2026-06-30")],
+        publication="cob_cbirr_year_end",
+        source_url="https://example.invalid/synthetic-cob-county-stock.pdf",
+        source_title="Synthetic CoB-shaped county stock",
+        publisher="Synthetic Controller of Budget",
+    )
+    assert result == (1, 0)
+    stored = db_session.query(Loan).one()
+    assert stored.source_document.url == "https://example.invalid/synthetic-cob-county-stock.pdf"
+    assert stored.provenance["publication"] == "cob_cbirr_year_end"
+    assert stored.provenance["as_at"] == "2026-06-30"
 
     db_session.commit()
     return county
@@ -393,7 +393,15 @@ def seed_debt_sustainability(db_session, seed_country, seed_source_doc):
         total_revenue=2_800_000_000_000,
         tax_revenue=2_200_000_000_000,
         debt_service_cost=1_000_000_000_000,
+        meta={
+            "debt_service_source": {"url": "https://treasury.go.ke/debt.pdf", "page": "p.1"},
+            "revenue_source": {"url": "https://treasury.go.ke/revenue.pdf", "page": "p.2"},
+        },
+        # Tier B (#137): a published fiscal row cites a page.
+        page_ref="s.3.2, report p.16 (PDF p.37)",
     )
+    from fiscal_evidence import qualify_synthetic_row
+    qualify_synthetic_row(fs)
     db_session.add(fs)
     db_session.commit()
     return entity
@@ -408,21 +416,76 @@ class TestPendingBillsSummary:
     def test_with_data_returns_summary(self, client, seed_pending_bills):
         data = client.get("/api/v1/pending-bills/summary").json()
         assert data["status"] == "success"
-        assert data["total_pending_amount"] == 800_000_000  # 500M + 200M + 100M
-        assert "supplier_arrears" in data["breakdown_by_type"]
-        assert "salary" in data["breakdown_by_type"]
-        assert data["breakdown_by_type"]["supplier_arrears"] == 500_000_000
+        assert data["data_source"] == "loans_table_fallback"
+        # Only the county half is published here, so there is no total: a
+        # grand total needs the national BROP lines stated on the same day
+        # (see _published_pending_bills). The county figure is in top_counties.
+        assert data["total_pending_amount"] is None
+        assert data["county_as_at"] == "2026-06-30"
+        assert data["top_counties_by_amount"][0]["amount"] == 800_000_000
+        assert data["breakdown_by_type"] == {"unclassified": 800_000_000}
+        assert data["breakdown_by_type_absent_reason"] == "loans_table_carries_no_bill_type"
 
-    def test_aging_buckets(self, client, seed_pending_bills):
+    def test_aging_is_absent_with_a_reason(self, client, seed_pending_bills):
+        """``loans`` carries no bill age, so no age distribution is stated."""
         data = client.get("/api/v1/pending-bills/summary").json()
-        buckets = data["aging_buckets"]
-        assert buckets["0-30d"] == 200_000_000  # salary (10 days)
-        assert buckets["31-90d"] == 500_000_000  # supplier (45 days)
-        assert buckets["180d+"] == 100_000_000  # pension (200 days)
+        assert data["aging_buckets"] is None
+        assert data["aging_buckets_absent_reason"] == "loans_table_carries_no_aging_data"
 
-    def test_trend_has_entries(self, client, seed_pending_bills):
+    def test_note_does_not_send_readers_to_a_table_nothing_writes(
+        self, client, seed_pending_bills
+    ):
         data = client.get("/api/v1/pending-bills/summary").json()
-        assert len(data["trend"]) >= 1
+        assert "Seed pending_bills table" not in (data.get("note") or "")
+
+    def test_incomplete_publication_has_no_national_trend(self, client, seed_pending_bills):
+        data = client.get("/api/v1/pending-bills/summary").json()
+        assert data["trend"] == []
+        assert data["trend_absent_reason"] == "incomplete_national_publication"
+        assert data["reported_county_sum"] == 800_000_000
+
+    def test_complete_publication_trend_has_entries(self, client, db_session, seed_country):
+        """A real writer batch supplies both national parts and 47 counties.
+
+        These synthetic amounts test the API contract, not source figures.
+        """
+        from decimal import Decimal
+        from seeding.domains.pending_bills.parser import PendingBillRecord
+        from seeding.domains.pending_bills.writer import write_pending_bills
+        from seeding.pdf_parsers import KENYAN_COUNTIES
+
+        db_session.add(Entity(country_id=seed_country.id, type=EntityType.NATIONAL,
+                              canonical_name="National Government", slug="national-government"))
+        db_session.add_all([
+            Entity(country_id=seed_country.id, type=EntityType.COUNTY,
+                   canonical_name=f"{name} County", slug=f"test-{name.lower()}")
+            for name in KENYAN_COUNTIES
+        ])
+        db_session.flush()
+        national = [
+            PendingBillRecord(f"National Government — {category}", "national", category,
+                              "FY 2025/26", Decimal(amount), as_at="2026-06-30")
+            for category, amount in [("mda", 100_000_000), ("state_corporation", 200_000_000)]
+        ]
+        counties = [
+            PendingBillRecord(f"{name} County", "county", "county", "FY2025/26",
+                              Decimal(800_000_000 if name == "Nairobi" else 0), as_at="2026-06-30")
+            for name in KENYAN_COUNTIES
+        ]
+        for records, publication, source in [
+            (national, "treasury_brop", "https://treasury.go.ke/test-brop.pdf"),
+            (counties, "cob_cbirr_year_end", "https://cob.go.ke/test-cbirr.pdf"),
+        ]:
+            write_pending_bills(db_session, records, publication=publication,
+                                source_url=source, source_title=f"Synthetic {publication}")
+        db_session.commit()
+
+        data = client.get("/api/v1/pending-bills/summary").json()
+        assert [(p["year"], p["total_amount"]) for p in data["trend"]] == [
+            ("FY2025/26", 1_100_000_000)
+        ]
+        assert data["total_pending_amount"] == 1_100_000_000
+        assert data["trend_absent_reason"] is None
 
     def test_top_counties(self, client, seed_pending_bills):
         data = client.get("/api/v1/pending-bills/summary").json()
@@ -443,6 +506,7 @@ class TestPendingBillsByCounty:
     def test_county_by_slug(self, client, seed_pending_bills):
         data = client.get("/api/v1/pending-bills/counties/nairobi").json()
         assert data["status"] == "success"
+        assert data["data_source"] == "loans_table_fallback"
         assert data["county"] == "Nairobi"
         assert data["total_pending"] == 800_000_000
 
@@ -451,18 +515,96 @@ class TestPendingBillsByCounty:
         assert data["status"] == "success"
         assert data["total_pending"] == 800_000_000
 
-    def test_county_breakdown_by_type(self, client, seed_pending_bills):
+    @pytest.mark.parametrize("lender,amount,bill_type", [
+        ("Pending Bills — Suppliers (Nairobi County)", 500_000_000, "unclassified"),
+        ("Pending Bills — Salary Arrears (Nairobi County)", 200_000_000, "salary"),
+        ("Pending Bills — Pension Arrears (Nairobi County)", 100_000_000, "pension"),
+    ])
+    def test_county_breakdown_by_type(self, client, db_session, seed_pending_bills,
+                                     lender, amount, bill_type):
+        # Each control is one selected stock; type keywords do not justify
+        # adding competing observations of the same county/date.
+        loan = db_session.query(Loan).one()
+        loan.lender = lender
+        loan.principal = loan.outstanding = amount
+        db_session.commit()
         data = client.get("/api/v1/pending-bills/counties/nairobi").json()
-        assert "supplier_arrears" in data["breakdown_by_type"]
-        assert data["breakdown_by_type"]["supplier_arrears"] == 500_000_000
+        summary = client.get("/api/v1/pending-bills/summary").json()
+        assert data["total_pending"] == summary["reported_county_sum"] == amount
+        assert data["breakdown_by_type"] == summary["breakdown_by_type"] == {bill_type: amount}
+        reason = "loans_table_carries_no_bill_type" if bill_type == "unclassified" else None
+        assert data["breakdown_by_type_absent_reason"] == summary["breakdown_by_type_absent_reason"] == reason
 
-    def test_county_aging_buckets(self, client, seed_pending_bills):
+    def test_county_aging_is_absent_with_a_reason(self, client, seed_pending_bills):
         data = client.get("/api/v1/pending-bills/counties/nairobi").json()
-        assert data["aging_buckets"]["31-90d"] == 500_000_000
+        assert data["aging_buckets"] is None
+        assert data["aging_buckets_absent_reason"] == "loans_table_carries_no_aging_data"
 
-    def test_county_bills_detail(self, client, seed_pending_bills):
+    def test_county_has_no_bill_level_detail(self, client, seed_pending_bills):
+        """``loans`` rows are aggregates, not bills; none is presented as one."""
         data = client.get("/api/v1/pending-bills/counties/nairobi").json()
-        assert len(data["bills"]) == 3
+        assert data["bills"] == []
+
+    def test_competing_same_date_stocks_remain_withheld(self, client, db_session, seed_pending_bills):
+        from services.publication_gate import pending_bills_row_is_published, select_county_pending_bills
+
+        current = db_session.query(Loan).one()
+        provenance = dict(current.provenance)
+        document_id = current.source_document_id
+        db_session.delete(current)
+        db_session.flush()
+        for day, (lender, amount) in enumerate([
+            ("Suppliers", 500_000_000), ("Salary Arrears", 200_000_000),
+            ("Pension Arrears", 100_000_000),
+        ], start=1):
+            db_session.add(Loan(entity_id=seed_pending_bills.id,
+                                lender=f"Pending Bills — {lender} (Nairobi County)",
+                                debt_category=DebtCategory.PENDING_BILLS,
+                                principal=amount, outstanding=amount, currency="KES",
+                                issue_date=datetime(2026, 6, day),
+                                source_document_id=document_id, provenance=dict(provenance)))
+        db_session.commit()
+        rows = db_session.query(Loan).all()
+        assert all(pending_bills_row_is_published(row) for row in rows)
+        selection = select_county_pending_bills(rows)
+        assert selection["amount"] is None
+        assert selection["absent_reason"] == "conflicting_same_date_pending_sources"
+        data = client.get("/api/v1/pending-bills/counties/nairobi").json()
+        summary = client.get("/api/v1/pending-bills/summary").json()
+        assert data["status"] == summary["status"] == "no_data"
+        assert data["total_pending"] is summary["total_pending_amount"] is None
+        assert data["selection"]["absent_reason"] == "conflicting_same_date_pending_sources"
+        assert summary["top_counties_by_amount"] == []
+
+    @pytest.mark.parametrize("declaration", ["undeclared", "wrong_publication", "undated"])
+    def test_unpublished_stock_does_not_supply_an_amount(self, client, db_session, seed_pending_bills, declaration):
+        loan = db_session.query(Loan).one()
+        provenance = dict(loan.provenance)
+        if declaration == "undeclared":
+            provenance.pop("publication")
+        elif declaration == "wrong_publication":
+            provenance["publication"] = "treasury_brop"
+        else:
+            provenance.pop("as_at")
+        loan.provenance = provenance
+        db_session.commit()
+        data = client.get("/api/v1/pending-bills/counties/nairobi").json()
+        summary = client.get("/api/v1/pending-bills/summary").json()
+        assert data["status"] == summary["status"] == "no_data"
+        assert data["total_pending"] is summary["total_pending_amount"] is None
+        assert data["breakdown_by_type"] == summary["breakdown_by_type"] == {}
+
+    def test_selected_reported_zero_stays_zero(self, client, db_session, seed_pending_bills):
+        loan = db_session.query(Loan).one()
+        loan.principal = loan.outstanding = 0
+        db_session.commit()
+        data = client.get("/api/v1/pending-bills/counties/nairobi").json()
+        summary = client.get("/api/v1/pending-bills/summary").json()
+        assert data["status"] == summary["status"] == "success"
+        assert data["total_pending"] == summary["reported_county_sum"] == 0
+        assert data["selection"]["absent_reason"] is None
+        assert summary["total_pending_amount"] is None
+        assert summary["total_absent_reason"] == "incomplete_national_publication"
 
 
 # ── Debt Sustainability ───────────────────────────────────────────────
@@ -474,12 +616,9 @@ class TestDebtSustainability:
     def test_with_data_debt_to_gdp(self, client, seed_debt_sustainability):
         data = client.get("/api/v1/debt/sustainability").json()
         assert data["status"] == "success"
-        d2g = data["debt_to_gdp"]
-        assert d2g is not None
-        assert d2g["value"] == 61.4
-        assert d2g["year"] == 2024
-        assert d2g["threshold_imf"] == 55.0
-        assert d2g["status"] == "above"
+        # A retained numeric ratio without operand receipts is withheld.
+        assert data["debt_to_gdp"] is None
+        assert data["debt_to_gdp_absent_reason"]
 
     def test_debt_service_to_revenue(self, client, seed_debt_sustainability):
         data = client.get("/api/v1/debt/sustainability").json()
@@ -487,29 +626,58 @@ class TestDebtSustainability:
         assert ds2r is not None
         # 1T / 2.8T * 100 = 35.7%
         assert ds2r["value"] == 35.7
-        assert ds2r["status"] == "above"
+        assert "status" not in ds2r
 
     def test_external_debt_share(self, client, seed_debt_sustainability):
         data = client.get("/api/v1/debt/sustainability").json()
-        ext = data["external_debt_share"]
-        assert ext is not None
-        # 3800B / 8600B * 100 = 44.2%
-        assert ext == 44.2
+        assert data["external_debt_share"] is None
+        assert data["external_debt_share_absent_reason"]
 
     def test_projections(self, client, seed_debt_sustainability):
+        """No published projection seeded → none published.
+
+        This asserted ``len(proj) == 5`` starting at 2025 — the shape of the
+        five-year least-squares extrapolation the endpoint used to fit over
+        this fixture's five DebtTimeline points and emit as
+        ``projected_debt_to_gdp``. It was pinning the defect: the line was
+        nobody's forecast, and against the IMF projection that does exist for
+        Kenya it ran 2.6 points of GDP low by 2030.
+
+        ``projections`` now carries the IMF WEO series or nothing. This fixture
+        seeds no ``imf_weo_observations``, so the answer is nothing, with a
+        reason. The populated case is covered in
+        tests/test_debt_sustainability_one_label_one_measure.py.
+        """
         data = client.get("/api/v1/debt/sustainability").json()
-        proj = data["projections"]
-        assert len(proj) == 5
-        assert proj[0]["year"] == 2025
-        assert "projected_debt_to_gdp" in proj[0]
+        assert data["projections"] == []
+        assert data["projections_absent_reason"] == "no_published_projection_seeded"
+        assert data["projections_source"] is None
 
     def test_regional_peers(self, client, seed_debt_sustainability):
+        """Kenya is not special-cased inside its own comparison.
+
+        This asserted ``kenya_peer["debt_to_gdp"] == 61.4`` — this fixture's
+        ``DebtTimeline.gdp_ratio``, injected over Kenya's cell while the four
+        comparators beside it came from IMF GGXWDG. It was pinning the
+        injection: one country in a five-country table measured on a different
+        basis from the other four, and on a different basis from the site's
+        own declared headline.
+
+        The fixture seeds no ``imf_weo_observations``, so there is no IMF
+        reference year and every country — Kenya included — falls through the
+        same path. The case where IMF rows ARE seeded, and Kenya's cell equals
+        the headline above it by construction, is covered in
+        tests/test_debt_to_gdp_is_one_measure_everywhere.py.
+        """
         data = client.get("/api/v1/debt/sustainability").json()
         peers = data["regional_peers"]
         assert len(peers) == 5
         countries = [p["country"] for p in peers]
         assert "Kenya" in countries
         assert "Tanzania" in countries
-        # Kenya's value should come from DB
+
         kenya_peer = next(p for p in peers if p["country"] == "Kenya")
-        assert kenya_peer["debt_to_gdp"] == 61.4
+        assert kenya_peer["debt_to_gdp"] != 61.4, "still injecting DebtTimeline"
+        # Nothing here is at the reference year, and every row says so.
+        assert data["regional_peers_basis"]["debt_to_gdp"]["reference_year"] is None
+        assert all(p["debt_to_gdp_year"] is None for p in peers)

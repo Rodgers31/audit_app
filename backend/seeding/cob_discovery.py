@@ -54,6 +54,7 @@ def discover_latest_cob_pdf_url(
     base_url: str,
     *,
     keywords: Iterable[str],
+    require_keyword_match: bool = False,
 ) -> Optional[str]:
     """Return the most recent COB PDF URL on a publications page.
 
@@ -100,17 +101,18 @@ def discover_latest_cob_pdf_url(
         ]
         # Filtered list preferred; fall back to all WPDM hits if no
         # keyword survived (cheap insurance against slug-text drift).
-        pool = filtered if filtered else wpdm_matches
-        pool.sort(key=lambda t: t[0], reverse=True)
-        chosen = pool[0][1]
-        if not chosen.startswith(("http://", "https://")):
-            chosen = urljoin(base_url, chosen)
-        logger.debug(
-            "COB WPDM discovery picked %s (from %d WPDM anchors, "
-            "%d after keyword filter)",
-            chosen, len(wpdm_matches), len(filtered),
-        )
-        return chosen
+        pool = filtered if filtered or require_keyword_match else wpdm_matches
+        if pool:
+            pool.sort(key=lambda t: t[0], reverse=True)
+            chosen = pool[0][1]
+            if not chosen.startswith(("http://", "https://")):
+                chosen = urljoin(base_url, chosen)
+            logger.debug(
+                "COB WPDM discovery picked %s (from %d WPDM anchors, "
+                "%d after keyword filter)",
+                chosen, len(wpdm_matches), len(filtered),
+            )
+            return chosen
 
     # ── Strategy 2: legacy direct .pdf hrefs ──────────────────────
     all_pdfs = _PDF_RE.findall(html)
@@ -120,7 +122,7 @@ def discover_latest_cob_pdf_url(
         url for url in all_pdfs
         if any(kw in url.lower() for kw in keywords_lower)
     ]
-    candidates = filtered_pdfs if filtered_pdfs else all_pdfs
+    candidates = filtered_pdfs if filtered_pdfs or require_keyword_match else all_pdfs
     if not candidates:
         return None
     chosen = candidates[0]

@@ -1,7 +1,12 @@
 'use client';
 
+import { browserConsentFixture, submitConsentDraft } from '@/lib/auth/consent';
+import { createSignupIntent, SignupNoticeChangedError, useSignupOffer } from '@/lib/auth/signupConsent';
+import { useLang } from '@/lib/i18n/LangProvider';
+import { ACCOUNT_MESSAGES as accountCopy } from '@/lib/i18n/messages/account';
+import { consent } from '@/lib/i18n/messages/consent';
 import { useAuth } from '@/lib/auth/AuthProvider';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   AlertCircle,
   ArrowLeft,
@@ -11,10 +16,9 @@ import {
   EyeOff,
   Loader2,
   Mail,
-  User,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 
 type Mode = 'login' | 'register' | 'forgot';
 
@@ -25,11 +29,14 @@ interface AuthModalProps {
 }
 
 export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: AuthModalProps) {
-  const { login, register, resetPassword } = useAuth();
+  const { login, resetPassword } = useAuth();
+  const { t } = useLang();
+  const reduceMotion = useReducedMotion();
+  const sheetTransition = { duration: reduceMotion ? 0 : 0.22 };
   const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
+  const dialog = useRef<HTMLDialogElement>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -42,7 +49,6 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
       setMode(initialMode);
       setEmail('');
       setPassword('');
-      setDisplayName('');
       setError('');
       setShowPassword(false);
       setResetSent(false);
@@ -50,14 +56,25 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
     }
   }, [isOpen, initialMode]);
 
-  // Close on ESC
   useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+    const panel = dialog.current;
+    if (!isOpen || !panel) return;
+    const opener = document.activeElement;
+    panel.showModal();
+    return () => {
+      panel.close();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
-    if (isOpen) window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, onClose]);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (isOpen) dialog.current?.querySelector<HTMLElement>('#auth-heading')?.focus();
+  }, [isOpen, mode]);
+
+  const closeDialog = useCallback(() => {
+    dialog.current?.close();
+    onClose();
+  }, [onClose]);
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
@@ -69,12 +86,9 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
         if (mode === 'forgot') {
           await resetPassword(email);
           setResetSent(true);
-        } else if (mode === 'login') {
-          await login(email, password);
-          onClose();
         } else {
-          await register(email, password, displayName || undefined);
-          onClose();
+          await login(email, password);
+          closeDialog();
         }
       } catch (err: any) {
         const raw = err?.message || err?.code || '';
@@ -89,17 +103,12 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
             "The email or password you entered is incorrect. If you don't have an account yet, create one below."
           );
           setErrorHint('login-failed');
-        } else if (combined.includes('user already registered')) {
-          setError('An account with this email already exists. Try signing in instead.');
-          setErrorHint('generic');
         } else {
           const msg =
             raw ||
             (mode === 'login'
               ? 'Something went wrong. Please try again.'
-              : mode === 'forgot'
-                ? 'Could not send reset email. Please try again.'
-                : 'Registration failed. Try again.');
+              : 'Could not send reset email. Please try again.');
           setError(typeof msg === 'string' ? msg : JSON.stringify(msg));
           setErrorHint('generic');
         }
@@ -107,65 +116,47 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
         setIsSubmitting(false);
       }
     },
-    [mode, email, password, displayName, login, register, resetPassword, onClose]
+    [mode, email, password, login, resetPassword, closeDialog]
   );
 
+  if (!isOpen) return null;
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <>
-          {/* Backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className='fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm'
-            onClick={onClose}
-          />
-
-          {/* Panel */}
-          <motion.div
-            initial={{ opacity: 0, x: 60 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 60 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-            className='fixed right-0 top-0 bottom-0 z-[101] w-full max-w-md overflow-y-auto'>
-            <div className='min-h-full bg-gradient-to-b from-gov-dark via-gov-forest to-gov-dark p-8 flex flex-col'>
+    <motion.dialog ref={dialog} aria-labelledby='auth-heading' onCancel={event => { event.preventDefault(); closeDialog(); }}
+      onClick={event => { if (event.target === dialog.current) closeDialog(); }}
+      initial={reduceMotion ? false : { opacity: 0, x: 60 }}
+      animate={{ opacity: 1, x: 0 }} transition={sheetTransition}
+      className='fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-dvh w-full max-w-md overflow-y-auto border-0 p-0 backdrop:bg-black/50'>
+      {mode === 'register' ? (
+        <SignupForm onClose={closeDialog} signIn={() => { setMode('login'); setError(''); }} />
+      ) : (
+            <div className='min-h-full bg-gov-dark p-8 flex flex-col'>
               {/* Close */}
               <button
-                onClick={onClose}
-                className='self-end p-2 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition-colors'>
-                <X className='w-5 h-5' />
+                type='button' onClick={closeDialog} aria-label={t('foundation.close')}
+                className='inline-flex min-h-11 min-w-11 items-center justify-center self-end rounded border border-white/25 text-white transition-colors hover:bg-white/10'>
+                <X className='w-5 h-5' aria-hidden='true' />
               </button>
 
               {/* Header */}
               <div className='mt-8 mb-10'>
-                <div className='w-14 h-14 rounded-2xl bg-gov-sage/30 flex items-center justify-center mb-6 border border-gov-sage/40'>
-                  <span className='text-2xl' suppressHydrationWarning>
-                    🇰🇪
-                  </span>
-                </div>
-                <h2 className='text-2xl font-bold text-white'>
+                <h2 id='auth-heading' tabIndex={-1} className='text-2xl font-bold text-white'>
                   {mode === 'login'
                     ? 'Welcome back'
-                    : mode === 'register'
-                      ? 'Create your account'
-                      : 'Reset your password'}
+                    : 'Reset your password'}
                 </h2>
                 <p className='text-white/60 mt-2 text-sm'>
                   {mode === 'login'
                     ? 'Sign in to access your watchlist, alerts, and saved data.'
-                    : mode === 'register'
-                      ? 'Track counties, get data alerts, and export reports.'
-                      : "Enter your email and we'll send you a secure link to reset your password."}
+                    : "Enter your email and we'll send you a secure link to reset your password."}
                 </p>
               </div>
 
               {/* ── Forgot-password success state ── */}
               {mode === 'forgot' && resetSent ? (
                 <motion.div
-                  initial={{ opacity: 0, y: 12 }}
+                  initial={reduceMotion ? false : { opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
+                  transition={sheetTransition}
                   className='flex-1 flex flex-col'>
                   <div className='bg-gov-sage/15 border border-gov-sage/30 rounded-2xl p-6 text-center'>
                     <CheckCircle2 className='w-12 h-12 mx-auto text-gov-sage mb-4' />
@@ -195,31 +186,6 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
               ) : (
                 /* ── Form ── */
                 <form onSubmit={handleSubmit} className='flex-1 flex flex-col space-y-5'>
-                  {/* Display name (register only) */}
-                  <AnimatePresence mode='popLayout'>
-                    {mode === 'register' && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.2 }}>
-                        <label className='block text-xs font-semibold uppercase tracking-wider text-white/50 mb-1.5'>
-                          Display Name
-                        </label>
-                        <div className='relative'>
-                          <User className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40' />
-                          <input
-                            type='text'
-                            value={displayName}
-                            onChange={(e) => setDisplayName(e.target.value)}
-                            placeholder='e.g. Wanjiku'
-                            className='w-full pl-10 pr-4 py-3 rounded-xl bg-white/10 border border-white/15 text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-gov-sage/60 focus:border-transparent transition-all'
-                          />
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-
                   {/* Email */}
                   <div>
                     <label className='block text-xs font-semibold uppercase tracking-wider text-white/50 mb-1.5'>
@@ -233,7 +199,7 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder='your@email.com'
-                        className='w-full pl-10 pr-4 py-3 rounded-xl bg-white/10 border border-white/15 text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-gov-sage/60 focus:border-transparent transition-all'
+                        className='w-full pl-10 pr-4 py-3 rounded-xl bg-white/10 border border-white/15 text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-gov-sage/60 focus:border-transparent transition-[border-color,box-shadow]'
                         autoComplete='email'
                       />
                     </div>
@@ -243,10 +209,10 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
                   <AnimatePresence mode='popLayout'>
                     {mode !== 'forgot' && (
                       <motion.div
-                        initial={{ height: 0, opacity: 0 }}
+                        initial={reduceMotion ? false : { height: 0, opacity: 0 }}
                         animate={{ height: 'auto', opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.2 }}>
+                        transition={{ duration: reduceMotion ? 0 : 0.2 }}>
                         <label className='block text-xs font-semibold uppercase tracking-wider text-white/50 mb-1.5'>
                           Password
                         </label>
@@ -257,12 +223,8 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
                             minLength={8}
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
-                            placeholder={
-                              mode === 'register'
-                                ? 'Min 8 characters'
-                                : '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022'
-                            }
-                            className='w-full pl-4 pr-12 py-3 rounded-xl bg-white/10 border border-white/15 text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-gov-sage/60 focus:border-transparent transition-all'
+                            placeholder='••••••••'
+                            className='w-full pl-4 pr-12 py-3 rounded-xl bg-white/10 border border-white/15 text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-gov-sage/60 focus:border-transparent transition-[border-color,box-shadow]'
                             autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                           />
                           <button
@@ -299,9 +261,10 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
                   <AnimatePresence>
                     {error && (
                       <motion.div
-                        initial={{ opacity: 0, y: -8 }}
+                        initial={reduceMotion ? false : { opacity: 0, y: -8 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -8 }}
+                        transition={sheetTransition}
                         className='rounded-xl bg-gov-copper/20 border border-gov-copper/30 overflow-hidden'>
                         <div className='flex items-start gap-2 p-3 text-gov-copper text-sm'>
                           <AlertCircle className='w-4 h-4 mt-0.5 flex-shrink-0' />
@@ -345,16 +308,14 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
                   <button
                     type='submit'
                     disabled={isSubmitting}
-                    className='flex items-center justify-center gap-2 w-full py-3.5 rounded-xl bg-gov-sage text-white font-semibold hover:bg-gov-sage/90 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-gov-sage/60 focus:ring-offset-2 focus:ring-offset-gov-dark transition-all disabled:opacity-60 disabled:cursor-not-allowed shadow-lg'>
+                    className='flex items-center justify-center gap-2 w-full py-3.5 rounded-xl bg-gov-sage text-white font-semibold hover:bg-gov-sage/90 motion-safe:active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-gov-sage/60 focus:ring-offset-2 focus:ring-offset-gov-dark transition-[background-color,box-shadow,opacity,transform] disabled:opacity-60 disabled:cursor-not-allowed shadow-lg'>
                     {isSubmitting ? (
                       <Loader2 className='w-5 h-5 animate-spin' />
                     ) : (
                       <>
                         {mode === 'login'
                           ? 'Sign In'
-                          : mode === 'register'
-                            ? 'Create Account'
-                            : 'Send Reset Link'}
+                          : 'Send Reset Link'}
                         <ArrowRight className='w-4 h-4' />
                       </>
                     )}
@@ -375,15 +336,15 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
                       </button>
                     ) : (
                       <p className='text-white/50 text-sm'>
-                        {mode === 'login' ? "Don't have an account?" : 'Already have an account?'}{' '}
+                        Don&apos;t have an account?{' '}
                         <button
                           type='button'
                           onClick={() => {
-                            setMode(mode === 'login' ? 'register' : 'login');
+                            setMode('register');
                             setError('');
                           }}
                           className='text-gov-sage hover:text-gov-gold underline underline-offset-2 font-medium transition-colors'>
-                          {mode === 'login' ? 'Sign up' : 'Sign in'}
+                          Sign up
                         </button>
                       </p>
                     )}
@@ -398,9 +359,126 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }: Au
                 </p>
               </div>
             </div>
-          </motion.div>
-        </>
       )}
-    </AnimatePresence>
+    </motion.dialog>
+  );
+}
+
+function SignupForm({ onClose, signIn }: { onClose: () => void; signIn: () => void }) {
+  const { register } = useAuth();
+  const { lang } = useLang();
+  const fixture = browserConsentFixture();
+  const { offer, retry } = useSignupOffer(lang, !fixture);
+  const [agreement, setAgreement] = useState<string | null>(null);
+  const notice = typeof offer !== 'string' && offer.active ? offer.notice : null;
+  const agreementKey = fixture ? lang : notice?.sha256;
+  const agreed = agreementKey !== undefined && agreement === agreementKey;
+  const unavailable = !fixture && (offer === 'failed' || (typeof offer !== 'string' && offer.active && !notice));
+  const canSubmit = fixture ? agreed : typeof offer !== 'string' && (!offer.active || (!!notice && agreed));
+  const [visible, setVisible] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [received, setReceived] = useState<'draft_received' | 'confirmation_pending' | null>(null);
+  const [error, setError] = useState<'rateLimited' | 'existingAccount' | 'failed' | null>(null);
+  const receipt = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (received) receipt.current?.focus(); }, [received]);
+  const alive = useRef(false);
+  const inFlight = useRef(false);
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (inFlight.current || !canSubmit) return;
+    const fields = new FormData(event.currentTarget);
+    const email = String(fields.get('email') ?? '');
+    inFlight.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      if (fixture) {
+        const result = await submitConsentDraft('signup', email, lang, agreed);
+        if (alive.current) setReceived(result);
+      } else {
+        const password = String(fields.get('password'));
+        const name = String(fields.get('name') || '') || undefined;
+        const intent = notice ? await createSignupIntent(email, notice, agreed) : null;
+        if (!alive.current) return;
+        const result = intent ? await register(email, password, name, intent) : await register(email, password, name);
+        if (!alive.current) return;
+        if (result.status === 'confirmation_pending') setReceived(result.status);
+        else onClose();
+      }
+    } catch (reason) {
+      if (alive.current) {
+        if (reason instanceof SignupNoticeChangedError) {
+          setAgreement(null);
+          retry();
+          return;
+        }
+        const failure = reason as { message?: string; code?: string } | null;
+        const reasonText = String(failure?.message ?? '') + ' ' + String(failure?.code ?? '');
+        setError(/rate[ _]limit/i.test(reasonText) ? 'rateLimited' :
+          /user already registered/i.test(reasonText) ? 'existingAccount' : 'failed');
+      }
+    } finally {
+      inFlight.current = false;
+      if (alive.current) setBusy(false);
+    }
+  }
+
+  const field = 'mt-1 block min-h-11 w-full rounded border border-neutral-muted bg-surface-base px-3 text-base text-neutral-text';
+  const legalLink = 'inline-flex min-h-11 min-w-11 items-center underline underline-offset-2';
+  const terms = <a href={notice?.terms_path ?? '/terms'} target='_blank' rel='noreferrer' className={legalLink}>{notice?.terms_label ?? consent.terms[lang]}</a>;
+  const privacy = <a href={notice?.privacy_path ?? '/privacy'} target='_blank' rel='noreferrer' className={legalLink}>{notice?.privacy_label ?? consent.privacy[lang]}</a>;
+  return (
+    <section className='min-h-full bg-surface-base p-5 text-neutral-text sm:p-8'>
+      <div className='flex items-center justify-between gap-3 border-b border-neutral-border pb-3'>
+        <h2 id='auth-heading' tabIndex={-1} className='font-display text-3xl font-semibold'>{consent.signup[lang]}</h2>
+        <button type='button' className='audit-control min-w-11' onClick={onClose} aria-label={consent.close[lang]}><X size={18} aria-hidden='true' /></button>
+      </div>
+      {!received && <form onSubmit={submit} className='space-y-4 pt-4 text-sm'>
+        {fixture && <p className='text-neutral-muted'>{consent.signupDraft[lang]}</p>}
+        <label className='block font-medium'>{consent.email[lang]}
+          <input name='email' type='email' required autoComplete='email' pattern={fixture ? '[^@ ]+@example\\.test' : undefined} className={field} />
+        </label>
+        <label className='block font-medium'>{consent.name[lang]}<input name='name' autoComplete='nickname' className={field} /></label>
+        <div>
+          <label htmlFor='signup-password' className='font-medium'>{consent.password[lang]}</label>
+          <div className='relative'>
+            <input id='signup-password' name='password' type={visible ? 'text' : 'password'} required minLength={8} autoComplete='new-password'
+              aria-describedby='signup-password-hint' className={field + ' pr-12'} />
+            <button type='button' className='absolute inset-y-0 right-0 grid w-11 place-items-center' onClick={() => setVisible(!visible)}
+              aria-label={(visible ? consent.hide : consent.show)[lang]}>
+              {visible ? <EyeOff size={18} aria-hidden='true' /> : <Eye size={18} aria-hidden='true' />}
+            </button>
+          </div>
+          <p id='signup-password-hint' className='mt-1 text-neutral-muted'>{consent.passwordHint[lang]}</p>
+        </div>
+        {fixture || notice ? <div className='flex items-start'>
+          <label htmlFor='signup-agreement' className='flex h-11 w-11 shrink-0 items-center justify-center'>
+            <input id='signup-agreement' type='checkbox' required aria-labelledby='signup-wording'
+              checked={agreed} onChange={event => setAgreement(event.target.checked ? agreementKey ?? null : null)} className='h-5 w-5 accent-gov-forest' />
+          </label>
+          <p id='signup-wording' className='pt-2'>
+            <label htmlFor='signup-agreement'>{notice?.wording ?? consent.agreement[lang]} </label>
+            {terms} {consent.and[lang]} {privacy}.
+          </p>
+        </div> : <p className='text-neutral-muted'>{consent.signupNotice[lang]} {terms} · {privacy}</p>}
+        {unavailable && <p role='alert' className='text-signal-alarm'>
+          {consent.failed[lang]} <button type='button' onClick={retry} className='min-h-11 underline'>{consent.tryAgain[lang]}</button>
+        </p>}
+        {error && <p role='alert' className='text-signal-alarm'>{consent[error][lang]}</p>}
+        <button type='submit' disabled={busy || !canSubmit}
+          className='min-h-11 w-full rounded bg-gov-forest px-4 font-semibold text-white disabled:opacity-60'>
+          {(busy ? consent.sending : consent.signup)[lang]}
+        </button>
+      </form>}
+      {received && <p ref={receipt} tabIndex={-1} role='status' className='mt-4'>
+        {received === 'confirmation_pending' ? accountCopy.signupPending[lang] : consent.draftReceived[lang]}
+      </p>}
+      <button type='button' onClick={signIn} className='min-h-11 text-sm underline underline-offset-2'>{consent.signIn[lang]}</button>
+    </section>
   );
 }

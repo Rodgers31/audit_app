@@ -1,12 +1,13 @@
 /**
  * prose.tsx — turn a Constitution paragraph into clickable JSX.
  *
- * Two transforms compose in a single pass so they don't fight each
+ * The transforms compose without wrapping links inside other links
  * other and produce double-wrapped markup:
  *   1. Cross-references — "Article 152", "Articles 154", "Chapter 12" —
  *      become buttons that invoke the caller's navigate handler.
  *   2. Search highlight — a case-insensitive literal match for `query`
  *      gets wrapped in <mark>.
+ *   3. An exact glossary phrase gets a disclosure in passage text.
  *
  * Unknown article/chapter numbers (e.g. a typo in the JSON) are left
  * as plain text, so we never ship a dead link.
@@ -14,6 +15,7 @@
 import type React from 'react';
 
 import { CONSTITUTION_META, findChapterForArticle } from '@/data/constitution';
+import { GlossaryInProse, glossaryMatches } from './GlossaryInProse';
 
 /**
  * Primary match — anchors the chain on an explicit keyword:
@@ -78,27 +80,40 @@ export type ReferenceTarget =
 
 interface RenderProseOptions {
   query?: string;
+  queryTerms?: string[];
   onRefClick?: (target: ReferenceTarget) => void;
+  glossarySeen?: Set<string>;
 }
 
 /** Single entry point — returns JSX ready to splat into a <p>. */
 export function renderProse(
   text: string,
-  { query, onRefClick }: RenderProseOptions = {},
+  { query, queryTerms, onRefClick, glossarySeen }: RenderProseOptions = {},
 ): React.ReactNode {
   const refs = findReferences(text);
   const out: React.ReactNode[] = [];
   let cursor = 0;
   let key = 0;
 
+  function appendText(segment: string) {
+    let offset = 0;
+    const matches = glossarySeen ? glossaryMatches(segment, glossarySeen) : [];
+    for (const match of matches) {
+      out.push(<span key={`t-${key++}`}>{highlightSearch(segment.slice(offset, match.start), query, queryTerms)}</span>);
+      out.push(<GlossaryInProse key={`g-${key++}`} termId={match.id}>
+        {highlightSearch(match.text, query, queryTerms)}
+      </GlossaryInProse>);
+      offset = match.start + match.text.length;
+    }
+    if (offset < segment.length) {
+      out.push(<span key={`t-${key++}`}>{highlightSearch(segment.slice(offset), query, queryTerms)}</span>);
+    }
+  }
+
   for (const ref of refs) {
     // Plain text before this reference — still needs search-highlight.
     if (ref.start > cursor) {
-      out.push(
-        <span key={`t-${key++}`}>
-          {highlightSearch(text.slice(cursor, ref.start), query)}
-        </span>,
-      );
+      appendText(text.slice(cursor, ref.start));
     }
     const label = text.slice(ref.start, ref.end);
     if (ref.target && onRefClick) {
@@ -108,24 +123,20 @@ export function renderProse(
           type='button'
           onClick={() => onRefClick(ref.target!)}
           className='inline rounded px-0.5 font-semibold text-gov-forest dark:text-emerald-100 decoration-gov-forest/40 decoration-dotted underline-offset-2 hover:bg-gov-forest/5 hover:underline focus:outline-none focus:ring-2 focus:ring-gov-forest/30'>
-          {highlightSearch(label, query)}
+          {highlightSearch(label, query, queryTerms)}
         </button>,
       );
     } else {
       // Unknown article/chapter number — render as plain text so we
       // never ship a button that goes nowhere.
       out.push(
-        <span key={`u-${key++}`}>{highlightSearch(label, query)}</span>,
+        <span key={`u-${key++}`}>{highlightSearch(label, query, queryTerms)}</span>,
       );
     }
     cursor = ref.end;
   }
   if (cursor < text.length) {
-    out.push(
-      <span key={`tail-${key++}`}>
-        {highlightSearch(text.slice(cursor), query)}
-      </span>,
-    );
+    appendText(text.slice(cursor));
   }
   return <>{out}</>;
 }
@@ -198,32 +209,22 @@ function buildTarget(
     : null;
 }
 
-/** Cheap case-insensitive token highlight — mirror of the old helper
- * inside ArticleViewer. Kept here so prose rendering is a single pass. */
-function highlightSearch(text: string, query?: string): React.ReactNode {
-  if (!query || query.length < 2) return text;
-  const q = query.trim();
-  if (!q) return text;
-  const lower = text.toLowerCase();
-  const needle = q.toLowerCase();
-  const out: React.ReactNode[] = [];
-  let i = 0;
-  let n = 0;
-  while (i < text.length) {
-    const j = lower.indexOf(needle, i);
-    if (j === -1) {
-      out.push(text.slice(i));
-      break;
-    }
-    if (j > i) out.push(text.slice(i, j));
-    out.push(
+/** Prefer the full phrase, then show literal keyword matches when provided. */
+export function highlightSearch(text: string, query?: string, queryTerms?: string[]): React.ReactNode {
+  const q = query?.trim();
+  if (!q || q.length < 2) return text;
+  const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = text.toLowerCase().includes(q.toLowerCase())
+    ? escape(q)
+    : queryTerms?.length ? `\\b(?:${queryTerms.map(escape).join('|')})\\b` : '';
+  if (!pattern) return text;
+  return <>{text.split(new RegExp(`(${pattern})`, 'gi')).map((part, index) =>
+    index % 2 === 0 ? part : (
       <mark
-        key={`h-${n++}`}
+        key={index}
         className='rounded bg-gov-gold/30 px-0.5 text-gov-dark dark:text-white'>
-        {text.slice(j, j + q.length)}
-      </mark>,
-    );
-    i = j + q.length;
-  }
-  return <>{out}</>;
+        {part}
+      </mark>
+    )
+  )}</>;
 }

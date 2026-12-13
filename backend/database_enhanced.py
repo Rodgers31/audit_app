@@ -9,6 +9,13 @@ from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import QueuePool
 
+if __package__:
+    from .db_url import with_explicit_driver
+    from .github_database_tls import connection_args as github_connection_args
+else:
+    from db_url import with_explicit_driver
+    from github_database_tls import connection_args as github_connection_args
+
 load_dotenv()
 
 
@@ -34,7 +41,7 @@ def _build_db_url_from_env() -> str:
 
 
 # Database configuration with connection pooling
-DATABASE_URL = _build_db_url_from_env()
+DATABASE_URL = with_explicit_driver(_build_db_url_from_env())
 
 # Enhanced engine configuration for production
 engine = create_engine(
@@ -48,6 +55,7 @@ engine = create_engine(
     connect_args={
         "connect_timeout": 10,
         "options": "-c timezone=utc",
+        **github_connection_args(),
     },
 )
 

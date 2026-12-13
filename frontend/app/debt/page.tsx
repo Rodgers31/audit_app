@@ -1,25 +1,33 @@
 /**
  * National Debt — Server Component with SSR data prefetching.
  *
- * Pre-fetches all 7 debt-related API calls in parallel on the server,
- * then passes the dehydrated cache to the client component via
- * HydrationBoundary. Result: zero loading spinners on first paint.
+ * Pre-fetches the queries `DebtPageClient` reads and renders a snapshot
+ * at request time. A build-time backend timeout must not publish a
+ * loading-only document for the hourly revalidation window.
  *
- * Mirrors the homepage SSR pattern. On subsequent client-side navigations
- * React Query serves from its in-memory cache (staleTime 10min–1hr).
+ * Only what the client reads: every key here is serialised into the HTML.
+ * `['debt','debt-sustainability']` used to be prefetched too, after its only
+ * reader went in #148, so it rode in every /debt document unread.
+ * `__tests__/debtSsrPrefetch.test.tsx` fails if a prefetched key has no
+ * mounted reader.
  */
 import {
-  getDebtSustainability,
   getDebtTimeline,
   getNationalDebtOverview,
   getNationalLoans,
   getPendingBills,
   getPendingBillsSummary,
+  type DebtHeadlineResponse,
 } from '@/lib/api/debt';
 import { getFiscalSummary } from '@/lib/api/fiscal';
 import { getQueryClient } from '@/lib/react-query/getQueryClient';
-import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
+import { ISR_REVALIDATE_SECONDS } from '@/lib/react-query/isr';
+import { prefetchWithTimeout } from '@/lib/react-query/prefetchWithTimeout';
+import { debtHeadlineQuery } from '@/lib/react-query/useDebt';
+import { dehydrate, HydrationBoundary, type DehydratedState } from '@tanstack/react-query';
 import { Metadata } from 'next';
+import { unstable_cache } from 'next/cache';
+import { connection } from 'next/server';
 import NationalDebtPage from './DebtPageClient';
 
 export const metadata: Metadata = {
@@ -29,50 +37,83 @@ export const metadata: Metadata = {
 };
 
 const SSR_TIMEOUT_MS = 5000;
+const headlineQuery = debtHeadlineQuery();
+const emptySnapshot: DehydratedState = { mutations: [], queries: [] };
 
-export default async function DebtPage() {
+class MissingDebtHeadline extends Error {
+  declare readonly snapshot: DehydratedState;
+
+  constructor(snapshot: DehydratedState) {
+    super('No national debt headline was available for server rendering');
+    Object.defineProperty(this, 'snapshot', { value: snapshot });
+  }
+}
+
+const getDebtSnapshot = unstable_cache(async () => {
   const queryClient = getQueryClient();
 
+  await prefetchWithTimeout(
+    queryClient,
+    Promise.allSettled([
+      queryClient.prefetchQuery(headlineQuery),
+      queryClient.prefetchQuery({
+        queryKey: ['debt', 'national'],
+        queryFn: ({ signal }) => getNationalDebtOverview(signal),
+      }),
+      queryClient.prefetchQuery({
+        queryKey: ['debt', 'national-loans'],
+        queryFn: ({ signal }) => getNationalLoans(signal),
+      }),
+      queryClient.prefetchQuery({
+        queryKey: ['debt', 'national-timeline'],
+        queryFn: ({ signal }) => getDebtTimeline(signal),
+      }),
+      queryClient.prefetchQuery({
+        queryKey: ['fiscal', 'summary'],
+        queryFn: ({ signal }) => getFiscalSummary(signal),
+      }),
+      queryClient.prefetchQuery({
+        queryKey: ['debt', 'pending-bills'],
+        queryFn: ({ signal }) => getPendingBills(signal),
+      }),
+      queryClient.prefetchQuery({
+        queryKey: ['debt', 'pending-bills-summary'],
+        queryFn: ({ signal }) => getPendingBillsSummary(signal),
+      }),
+    ]),
+    SSR_TIMEOUT_MS
+  );
+
+  const snapshot = dehydrate(queryClient);
+  const headline = queryClient.getQueryData<DebtHeadlineResponse>(headlineQuery.queryKey);
+  if (headline?.status !== 'success') {
+    // Keep useful fallback data on the first visit while allowing fresher
+    // client observations to survive navigation from another page.
+    snapshot.queries = snapshot.queries.map(query => ({
+      ...query,
+      state: { ...query.state, dataUpdatedAt: 0 },
+    }));
+    throw new MissingDebtHeadline(snapshot);
+  }
+  return snapshot;
+}, ['debt-page-snapshot', process.env.VERCEL_GIT_COMMIT_SHA ?? 'local'], {
+  revalidate: ISR_REVALIDATE_SECONDS,
+});
+
+export default async function DebtPage() {
+  // Cache successful public data within this release. A failed request can
+  // recover on the next visit without first expiring a prerendered page.
+  await connection();
+  let snapshot = emptySnapshot;
   try {
-    await Promise.race([
-      Promise.allSettled([
-        queryClient.prefetchQuery({
-          queryKey: ['debt', 'national'],
-          queryFn: () => getNationalDebtOverview(),
-        }),
-        queryClient.prefetchQuery({
-          queryKey: ['debt', 'national-loans'],
-          queryFn: () => getNationalLoans(),
-        }),
-        queryClient.prefetchQuery({
-          queryKey: ['debt', 'national-timeline'],
-          queryFn: () => getDebtTimeline(),
-        }),
-        queryClient.prefetchQuery({
-          queryKey: ['fiscal', 'summary'],
-          queryFn: () => getFiscalSummary(),
-        }),
-        queryClient.prefetchQuery({
-          queryKey: ['debt', 'pending-bills'],
-          queryFn: () => getPendingBills(),
-        }),
-        queryClient.prefetchQuery({
-          queryKey: ['debt', 'pending-bills-summary'],
-          queryFn: () => getPendingBillsSummary(),
-        }),
-        queryClient.prefetchQuery({
-          queryKey: ['debt', 'debt-sustainability'],
-          queryFn: () => getDebtSustainability(),
-        }),
-      ]),
-      new Promise((resolve) => setTimeout(resolve, SSR_TIMEOUT_MS)),
-    ]);
-  } catch {
-    // Timeout or SSR error — client React Query will handle it
+    snapshot = await getDebtSnapshot();
+  } catch (error) {
+    // Render the successful prefetches without caching the failed headline.
+    if (error instanceof MissingDebtHeadline) snapshot = error.snapshot;
   }
 
   return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
+    <HydrationBoundary state={snapshot}>
       <NationalDebtPage />
     </HydrationBoundary>
   );

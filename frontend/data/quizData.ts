@@ -13,6 +13,9 @@ export interface QuizQuestion {
   correctIndex: number;
   explanation: string;
   difficulty: 'easy' | 'medium' | 'hard';
+  language?: 'en' | 'sw';
+  context?: string;
+  sourceUrl?: string;
 }
 
 export interface QuizCategory {
@@ -56,16 +59,16 @@ export const quizCategories: QuizCategory[] = [
       {
         id: 'const-3',
         question:
-          'What percentage of votes was required to pass the 2010 Constitution in the referendum?',
+          'What share of votes must support an amendment that goes to a referendum under Article 255?',
         options: [
-          '50% + 1',
+          'A simple majority',
           'Two-thirds majority',
           '75% majority',
-          'Simple majority in 5 of 8 provinces',
+          'A majority in every county',
         ],
         correctIndex: 0,
         explanation:
-          'A simple majority (50% + 1) was required. The Constitution was approved by 67% of voters.',
+          'Article 255(2) requires a simple majority of citizens voting. It also requires turnout of at least 20% of registered voters in each of at least half the counties.',
         difficulty: 'medium',
       },
       {
@@ -74,7 +77,7 @@ export const quizCategories: QuizCategory[] = [
         options: ['Chapter 2', 'Chapter 4', 'Chapter 6', 'Chapter 10'],
         correctIndex: 1,
         explanation:
-          'Chapter 4 is the Bill of Rights (Articles 19-59), one of the most progressive in Africa, covering civil, political, economic, social, and cultural rights.',
+          'Chapter 4 is the Bill of Rights. It runs from Article 19 through Article 59 and covers civil, political, economic, social and cultural rights.',
         difficulty: 'hard',
       },
       {
@@ -94,6 +97,59 @@ export const quizCategories: QuizCategory[] = [
         explanation:
           'Article 1(1): "All sovereign power belongs to the people of Kenya and shall be exercised only in accordance with this Constitution."',
         difficulty: 'easy',
+      },
+      {
+        id: 'const-7',
+        question: 'Who has a duty to uphold Kenya’s Constitution?',
+        options: ['Only elected representatives', 'Everyone', 'Only judges', 'Only State officers'],
+        correctIndex: 1,
+        explanation:
+          'Article 3 gives everyone a duty to uphold and defend the Constitution.',
+        difficulty: 'easy',
+      },
+      {
+        id: 'const-8',
+        question: 'Which languages does the Constitution name as Kenya’s official languages?',
+        options: [
+          'Kiswahili and English',
+          'English and Kenyan Sign Language',
+          'Kiswahili and Kenyan Sign Language',
+          'Kiswahili only',
+        ],
+        correctIndex: 0,
+        explanation:
+          'Article 7 names Kiswahili and English as official languages. It also names Kiswahili as the national language.',
+        difficulty: 'easy',
+      },
+      {
+        id: 'const-9',
+        question:
+          'A Kenyan citizen by birth becomes a citizen of another country. What happens to their Kenyan citizenship?',
+        options: [
+          'It is suspended until they return to Kenya',
+          'It must be renewed by registration',
+          'It ends when the other citizenship starts',
+          'They retain it',
+        ],
+        correctIndex: 3,
+        explanation:
+          'Article 16 protects citizenship by birth when a person acquires another country’s citizenship.',
+        difficulty: 'medium',
+      },
+      {
+        id: 'const-10',
+        question:
+          'After the electoral commission verifies a proposal to amend the Constitution by popular initiative, where must it send the draft Bill for consideration?',
+        options: [
+          'The President’s office',
+          'The National Assembly only',
+          'Every county assembly',
+          'The Supreme Court',
+        ],
+        correctIndex: 2,
+        explanation:
+          'Once the Independent Electoral and Boundaries Commission is satisfied that the initiative meets Article 257, it sends the Bill to each county assembly.',
+        difficulty: 'hard',
       },
     ],
   },
@@ -124,7 +180,7 @@ export const quizCategories: QuizCategory[] = [
       },
       {
         id: 'gov-2',
-        question: 'How many members does the National Assembly have?',
+        question: 'Including the Speaker, how many members does the Constitution provide for in the National Assembly?',
         options: ['290', '349', '350', '416'],
         correctIndex: 2,
         explanation:
@@ -133,7 +189,7 @@ export const quizCategories: QuizCategory[] = [
       },
       {
         id: 'gov-3',
-        question: 'How many members does the Senate have?',
+        question: 'Including the Speaker, how many members does the Constitution provide for in the Senate?',
         options: ['47', '67', '68', '97'],
         correctIndex: 2,
         explanation:
@@ -166,11 +222,58 @@ export const quizCategories: QuizCategory[] = [
       {
         id: 'gov-6',
         question:
-          'Which body has the power to remove the President from office through impeachment?',
+          'Which house votes on the charges at the final stage of presidential impeachment?',
         options: ['Supreme Court', 'Senate', 'National Assembly', 'Both Houses of Parliament'],
+        correctIndex: 1,
+        explanation:
+          'The National Assembly initiates the process. Under Article 145, the President ceases to hold office if at least two-thirds of all senators vote to uphold any charge.',
+        difficulty: 'hard',
+      },
+      {
+        id: 'gov-7',
+        question: 'Where is a petition challenging the election of the President-elect filed?',
+        options: ['The High Court', 'The Court of Appeal', 'The Supreme Court', 'The National Assembly'],
+        correctIndex: 2,
+        explanation:
+          'Article 140 gives the Supreme Court responsibility for hearing and deciding a challenge to the election of the President-elect.',
+        difficulty: 'medium',
+      },
+      {
+        id: 'gov-8',
+        question: 'Who is the Government’s principal legal adviser?',
+        options: [
+          'The Attorney-General',
+          'The Director of Public Prosecutions',
+          'The Chief Justice',
+          'The Cabinet Secretary for Interior',
+        ],
+        correctIndex: 0,
+        explanation:
+          'Article 156 assigns this advisory role to the Attorney-General.',
+        difficulty: 'easy',
+      },
+      {
+        id: 'gov-9',
+        question:
+          'Which house determines how the counties’ share of national revenue is allocated among counties?',
+        options: ['The National Assembly', 'The Senate', 'Each county assembly', 'The Cabinet'],
+        correctIndex: 1,
+        explanation:
+          'Article 96 assigns the allocation among counties to the Senate under the process set out in Article 217.',
+        difficulty: 'medium',
+      },
+      {
+        id: 'gov-10',
+        question: 'Before the President appoints a Principal Secretary, whose approval is required?',
+        options: [
+          'The Senate’s',
+          'The Cabinet’s',
+          'The Public Service Commission’s',
+          'The National Assembly’s',
+        ],
         correctIndex: 3,
         explanation:
-          'Article 145: Impeachment is initiated by the National Assembly (by at least a third), then tried by the Senate which needs a two-thirds vote to remove.',
+          'Under Article 155, the President nominates from candidates recommended by the Public Service Commission. The National Assembly must approve the appointment.',
         difficulty: 'hard',
       },
     ],
@@ -192,7 +295,7 @@ export const quizCategories: QuizCategory[] = [
         options: ['44', '47', '50', '54'],
         correctIndex: 1,
         explanation:
-          'Kenya has 47 counties established under the Fourth Schedule of the Constitution. Each has its own elected governor and county assembly.',
+          'Kenya has 47 counties. Article 6(1) refers to the First Schedule, which lists all 47 by name.',
         difficulty: 'easy',
       },
       {
@@ -202,7 +305,7 @@ export const quizCategories: QuizCategory[] = [
         options: ['10%', '15%', '20%', '25%'],
         correctIndex: 1,
         explanation:
-          'Article 203(2) states that county governments collectively receive not less than 15% of all revenue collected by the national government.',
+          'Article 203 sets the minimum equitable share for counties at 15%. The calculation uses the most recent audited revenue accounts that the National Assembly has approved.',
         difficulty: 'medium',
       },
       {
@@ -231,7 +334,7 @@ export const quizCategories: QuizCategory[] = [
       },
       {
         id: 'dev-5',
-        question: 'What fund was established to provide extra resources to marginalized counties?',
+        question: 'Which fund helps provide basic services in marginalised areas?',
         options: [
           'County Emergency Fund',
           'Equalisation Fund',
@@ -240,7 +343,7 @@ export const quizCategories: QuizCategory[] = [
         ],
         correctIndex: 1,
         explanation:
-          'Article 204 establishes the Equalisation Fund (0.5% of revenue) for basic services in marginalized areas identified by the CRA.',
+          'Article 204 sets aside 0.5% of national revenue for the Equalisation Fund. It helps bring basic services in marginalised areas closer to the level in the rest of the country.',
         difficulty: 'hard',
       },
       {
@@ -249,8 +352,65 @@ export const quizCategories: QuizCategory[] = [
         options: ['County Commissioner', 'Governor', 'Senator', 'Speaker of the county assembly'],
         correctIndex: 1,
         explanation:
-          'Article 179: The county executive committee consists of the county governor, deputy governor, and members appointed by the governor.',
+          'Article 179 makes the governor the county’s chief executive. The governor and deputy governor serve on the county executive committee.',
         difficulty: 'easy',
+      },
+      {
+        id: 'dev-7',
+        question: 'Which two parts make up a county government?',
+        options: [
+          'The county assembly and the Senate',
+          'The county executive and the National Assembly',
+          'The county assembly and the county executive',
+          'The county executive and the county commissioner’s office',
+        ],
+        correctIndex: 2,
+        explanation:
+          'Article 176 gives every county government an assembly and an executive.',
+        difficulty: 'easy',
+      },
+      {
+        id: 'dev-8',
+        question: 'Who elects a ward’s representative to the county assembly?',
+        options: [
+          'Registered voters in that ward',
+          'The sitting county assembly',
+          'The county executive committee',
+          'Members of Parliament in the county',
+        ],
+        correctIndex: 0,
+        explanation:
+          'Under Article 177, each ward elects one representative through its registered voters.',
+        difficulty: 'easy',
+      },
+      {
+        id: 'dev-9',
+        question:
+          'If a function is transferred by agreement between national and county governments, who keeps constitutional responsibility for it?',
+        options: [
+          'The government that receives the function',
+          'Both governments automatically share it',
+          'The government named for that function in the Fourth Schedule',
+          'The Commission on Revenue Allocation',
+        ],
+        correctIndex: 2,
+        explanation:
+          'Article 187 leaves constitutional responsibility with the level of government assigned the function by the Fourth Schedule.',
+        difficulty: 'hard',
+      },
+      {
+        id: 'dev-10',
+        question: 'What can two county governments set up together to carry out shared work?',
+        options: [
+          'A new constituency',
+          'A joint committee or authority',
+          'A new house of Parliament',
+          'A national State department',
+        ],
+        correctIndex: 1,
+        explanation:
+          'Article 189 allows governments to set up joint committees and authorities to cooperate in carrying out their functions.',
+        difficulty: 'medium',
       },
     ],
   },
@@ -305,21 +465,21 @@ export const quizCategories: QuizCategory[] = [
         ],
         correctIndex: 1,
         explanation:
-          "VAT (Value Added Tax) is an indirect consumption tax charged at 16% on most goods and services in Kenya. It's paid by the final consumer.",
+          'VAT is an indirect tax on taxable goods and services. The person who consumes them generally bears the tax.',
         difficulty: 'easy',
       },
       {
         id: 'fin-4',
-        question: "Approximately what percentage of Kenya's GDP is the national debt?",
-        options: ['About 30%', 'About 50%', 'About 70%', 'About 90%'],
+        question: 'What does the debt-to-GDP ratio compare?',
+        options: ['Tax revenue and imports', 'Interest and exports', 'Public debt and the size of the economy', 'Spending and population'],
         correctIndex: 2,
         explanation:
-          "Kenya's debt-to-GDP ratio has been around 65-70%, exceeding the East African Community convergence criterion of 50%.",
+          'The ratio shows debt as a percentage of gross domestic product. The IMF publishes a Kenya series using its general government gross debt measure.',
         difficulty: 'medium',
       },
       {
         id: 'fin-5',
-        question: 'Which office audits government spending and reports to Parliament?',
+        question: 'Which office audits national and county government accounts?',
         options: [
           'Kenya Anti-Corruption Commission',
           'Office of the Auditor General',
@@ -328,7 +488,7 @@ export const quizCategories: QuizCategory[] = [
         ],
         correctIndex: 1,
         explanation:
-          'Article 229: The Auditor General audits all accounts of national and county governments and reports to Parliament within 6 months.',
+          'Article 229(4) gives the Auditor-General six months from the end of each financial year to audit and report. Under Article 229(7), the report goes to Parliament or the relevant county assembly.',
         difficulty: 'medium',
       },
       {
@@ -336,14 +496,61 @@ export const quizCategories: QuizCategory[] = [
         question: 'What is the Consolidated Fund?',
         options: [
           'A private investment fund',
-          'The main government revenue account into which all taxes are paid',
+          'The main fund for money the national government raises or receives',
           'A county emergency fund',
           'The pension fund for civil servants',
         ],
         correctIndex: 1,
         explanation:
-          'Article 206: The Consolidated Fund receives all money raised or received by the national government (except where an Act of Parliament provides otherwise).',
+          'Article 206 directs national government receipts into the Consolidated Fund, with exceptions for money that an Act earmarks for another fund or allows an agency to retain for its expenses.',
         difficulty: 'hard',
+      },
+      {
+        id: 'fin-7',
+        question: 'Which of these does the Constitution expressly allow a county to impose?',
+        options: ['Income tax', 'Value-added tax', 'Customs duties', 'Property rates'],
+        correctIndex: 3,
+        explanation:
+          'Article 209 lets counties impose property rates. Income tax, VAT and customs duties are national taxes.',
+        difficulty: 'medium',
+      },
+      {
+        id: 'fin-8',
+        question: 'What must provide the authority to waive a tax or licensing fee?',
+        options: ['Legislation', 'An audit recommendation', 'A budget estimate', 'A public petition'],
+        correctIndex: 0,
+        explanation:
+          'Article 210 requires a legal basis in legislation to impose, waive or vary either a tax or a licensing fee.',
+        difficulty: 'easy',
+      },
+      {
+        id: 'fin-9',
+        question: 'What does a county government need before it can borrow?',
+        options: [
+          'Approval from the Senate and a guarantee from its county assembly',
+          'Approval from the county assembly and a guarantee from the national government',
+          'Approval from the Auditor-General and a guarantee from its governor',
+          'Approval from the National Assembly only',
+        ],
+        correctIndex: 1,
+        explanation:
+          'Article 212 requires both a national government guarantee and approval from the borrowing county’s assembly.',
+        difficulty: 'hard',
+      },
+      {
+        id: 'fin-10',
+        question:
+          'Who submits the national government’s revenue and spending estimates to the National Assembly?',
+        options: [
+          'The Controller of Budget',
+          'The Auditor-General',
+          'The Cabinet Secretary responsible for finance',
+          'The Chairperson of the Commission on Revenue Allocation',
+        ],
+        correctIndex: 2,
+        explanation:
+          'Article 221 requires the Cabinet Secretary responsible for finance to submit the national government’s estimates for the next financial year.',
+        difficulty: 'medium',
       },
     ],
   },
@@ -374,7 +581,7 @@ export const quizCategories: QuizCategory[] = [
         options: ['16', '18', '21', '25'],
         correctIndex: 1,
         explanation:
-          'Article 83(1): A citizen who has attained the age of 18 years is entitled to be registered as a voter.',
+          'The minimum age is 18. Article 83 sets the voter registration conditions, and Article 260 defines an adult as someone who has reached 18.',
         difficulty: 'easy',
       },
       {
@@ -389,7 +596,7 @@ export const quizCategories: QuizCategory[] = [
         ],
         correctIndex: 2,
         explanation:
-          'Article 27(8) establishes the two-thirds gender rule, requiring both genders to be represented at all levels of elective and appointive bodies.',
+          'Article 27(8) requires the State to take measures so that no more than two-thirds of members of elective or appointive bodies are of the same gender.',
         difficulty: 'medium',
       },
       {
@@ -430,6 +637,64 @@ export const quizCategories: QuizCategory[] = [
           'Article 43 (Economic and Social Rights) guarantees the right to health, housing, food, clean water, social security, and education.',
         difficulty: 'medium',
       },
+      {
+        id: 'rights-7',
+        question: 'How does Article 37 describe an assembly protected by the Bill of Rights?',
+        options: [
+          'Organised by a registered political party',
+          'Held only on private property',
+          'Limited to members of recognised associations',
+          'Peaceful and unarmed',
+        ],
+        correctIndex: 3,
+        explanation:
+          'Article 37 protects peaceful, unarmed assembly, demonstrations, picketing and petitions to public authorities.',
+        difficulty: 'easy',
+      },
+      {
+        id: 'rights-8',
+        question:
+          'An administrative decision is likely to affect someone’s rights adversely. What are they entitled to receive?',
+        options: [
+          'Written reasons for the decision',
+          'An automatic review by Parliament',
+          'A suspension of the decision',
+          'Compensation before the decision takes effect',
+        ],
+        correctIndex: 0,
+        explanation:
+          'Article 47 gives the person a right to written reasons when administrative action has harmed, or is likely to harm, a right or fundamental freedom.',
+        difficulty: 'medium',
+      },
+      {
+        id: 'rights-9',
+        question: 'Which of these does Article 31 specifically protect from intrusion?',
+        options: [
+          'A parliamentary debate',
+          'A published budget',
+          'A person’s private communications',
+          'A public court hearing',
+        ],
+        correctIndex: 2,
+        explanation:
+          'Article 31 specifically includes communications within the right to privacy.',
+        difficulty: 'easy',
+      },
+      {
+        id: 'rights-10',
+        question:
+          'If someone cannot act in their own name, who can bring a Bill of Rights claim on their behalf?',
+        options: [
+          'Only a Member of Parliament',
+          'Only the Attorney-General',
+          'Only the head of the agency involved',
+          'Another person acting on their behalf',
+        ],
+        correctIndex: 3,
+        explanation:
+          'Article 22 lets someone bring a Bill of Rights claim for a person who cannot act in their own name.',
+        difficulty: 'hard',
+      },
     ],
   },
 
@@ -454,7 +719,7 @@ export const quizCategories: QuizCategory[] = [
         ],
         correctIndex: 1,
         explanation:
-          'Chapter 6 sets ethical standards for state officers: no conflict of interest, full financial disclosure, no bank accounts outside Kenya, and servant leadership.',
+          'Chapter 6 sets standards for State officers. Article 73 describes public office as a public trust and sets out the principles of leadership and integrity.',
         difficulty: 'medium',
       },
       {
@@ -474,11 +739,11 @@ export const quizCategories: QuizCategory[] = [
       {
         id: 'acc-3',
         question:
-          'Citizens can recall their Member of Parliament if they are dissatisfied. What percentage of registered voters must petition for recall?',
-        options: ['10%', '20%', '30%', '50%'],
+          'Under Article 104, what sets the grounds and procedure for recalling a Member of Parliament?',
+        options: ['A party manifesto', 'A Cabinet decision', 'Legislation enacted by Parliament', 'A county assembly motion'],
         correctIndex: 2,
         explanation:
-          'Article 104: A member of Parliament may be removed by petition of 30% of registered voters in the constituency.',
+          'Article 104 gives the electorate a right to recall its member of Parliament. It requires Parliament to enact legislation setting the grounds and procedure.',
         difficulty: 'hard',
       },
       {
@@ -492,12 +757,12 @@ export const quizCategories: QuizCategory[] = [
         ],
         correctIndex: 1,
         explanation:
-          'Article 59(4): The Ombudsman investigates complaints about government services, abuse of power, and maladministration at both levels of government.',
+          'Section 8 of the Commission on Administrative Justice Act gives the Ombudsman powers to investigate complaints about public administration, including abuse of power and unfair treatment.',
         difficulty: 'medium',
       },
       {
         id: 'acc-5',
-        question: 'Which type of audit opinion means the government books are clean and accurate?',
+        question: 'Which audit opinion says the financial statements meet the reporting framework in all material respects?',
         options: [
           'Qualified opinion',
           'Unqualified (clean) opinion',
@@ -506,12 +771,12 @@ export const quizCategories: QuizCategory[] = [
         ],
         correctIndex: 1,
         explanation:
-          'An unqualified opinion means the financial statements present a true and fair view. Unfortunately, many Kenyan public entities receive qualified or adverse opinions.',
+          'An unmodified, or unqualified, opinion describes the financial statements. Under ISSAI 200 it means the audit evidence supports compliance with the applicable reporting framework in all material respects.',
         difficulty: 'medium',
       },
       {
         id: 'acc-6',
-        question: 'Public participation is a constitutional requirement for which processes?',
+        question: 'Where do Kenya’s Constitution and laws require public participation?',
         options: [
           'Only budget-making',
           'Only law-making',
@@ -520,8 +785,67 @@ export const quizCategories: QuizCategory[] = [
         ],
         correctIndex: 2,
         explanation:
-          'Articles 10, 118, 196, and 201 require public participation in legislative processes, budget-making, and county planning as a core national value.',
+          'The Constitution provides for public participation in Parliament, county assemblies and public finance. Section 115 of the County Governments Act applies it to county planning.',
         difficulty: 'medium',
+      },
+      {
+        id: 'acc-7',
+        question: 'What must the Auditor-General’s report say about the use of public money?',
+        options: [
+          'Whether every item cost less than the year before',
+          'Whether the money was used lawfully and effectively',
+          'Whether the budget rose faster than inflation',
+          'Whether each supplier charged a fixed price',
+        ],
+        correctIndex: 1,
+        explanation:
+          'Article 229 requires the audit report to assess whether public money was used lawfully and effectively.',
+        difficulty: 'medium',
+      },
+      {
+        id: 'acc-8',
+        question:
+          'A public officer approves unlawful spending that causes a loss and then leaves office. Who is liable for the loss under the Constitution?',
+        options: [
+          'The officer who approved the spending',
+          'The officer’s successor',
+          'The auditors who reported the loss',
+          'The Controller of Budget in every case',
+        ],
+        correctIndex: 0,
+        explanation:
+          'Article 226 holds an officer liable for the loss caused by their unlawful approval, even after they leave office.',
+        difficulty: 'hard',
+      },
+      {
+        id: 'acc-9',
+        question:
+          'Which principles must guide public procurement when an entity contracts for goods or services?',
+        options: [
+          'Speed, supplier loyalty and informal negotiation',
+          'Lowest price, local ownership and confidentiality',
+          'Technical quality, confidentiality and direct negotiation',
+          'Fair competition, transparency and cost-effectiveness',
+        ],
+        correctIndex: 3,
+        explanation:
+          'Article 227 requires public procurement to be fair, equitable, transparent, competitive and cost-effective.',
+        difficulty: 'medium',
+      },
+      {
+        id: 'acc-10',
+        question:
+          'A State officer receives a gift on an official occasion. Who is the gift for, unless an Act of Parliament provides an exemption?',
+        options: [
+          'The officer’s political party',
+          'The officer personally',
+          'The Republic of Kenya',
+          'The organising committee',
+        ],
+        correctIndex: 2,
+        explanation:
+          'Article 76 treats gifts to a State officer on a public or official occasion as gifts to the Republic. The officer must deliver them to the State unless an Act provides an exemption.',
+        difficulty: 'hard',
       },
     ],
   },
@@ -536,9 +860,9 @@ export function getAllQuestions(): QuizQuestion[] {
   return quizCategories.flatMap((c) => c.questions);
 }
 
-export function getRandomQuestions(count: number): QuizQuestion[] {
-  const all = getAllQuestions();
-  const shuffled = [...all].sort(() => Math.random() - 0.5);
+export function getRandomQuestions(count: number, difficulty?: QuizQuestion['difficulty']): QuizQuestion[] {
+  const all = getAllQuestions().filter(question => !difficulty || question.difficulty === difficulty);
+  const shuffled = all.sort(() => Math.random() - 0.5);
   return shuffled.slice(0, count);
 }
 

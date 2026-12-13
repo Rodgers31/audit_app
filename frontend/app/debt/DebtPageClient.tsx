@@ -1,76 +1,74 @@
 'use client';
 
+import ConstitutionLinks from '@/components/learn/constitution/ConstitutionLinks';
+import DebtGdpContext from './DebtGdpContext';
+import DebtStockHistory from './DebtStockHistory';
+import DebtRevenueComparison from './DebtRevenueComparison';
+import PendingBillsAgingPanel from './PendingBillsAgingPanel';
+import LoanRegister from './LoanRegister';
+import DebtHeadlineEvidence from '@/components/debt/DebtHeadlineEvidence';
+import FigureEvidence from '@/components/evidence/FigureEvidence';
+import { readDsaRating, dsaIsAlarm, dsaSourceLabel, dsaVintageLabel, dsaHref, dsaCitation } from '@/lib/debt/dsaRating';
+
+import { toRawKES } from '@/lib/utils';
 import DataFreshnessBadge from '@/components/DataFreshnessBadge';
-import DataIntegrityBanner from '@/components/DataIntegrityBanner';
 import InfoTip from '@/components/InfoTip';
-import { PageSkeleton } from '@/components/ui/Skeleton';
 import PageShell from '@/components/layout/PageShell';
-import PDFExportButton from '@/components/PDFExportButton';
-import BroaderDebtCard from '@/components/debt/BroaderDebtCard';
-import DebtSourceReconciliation from '@/components/debt/DebtSourceReconciliation';
-import LenderTreemap from '@/components/debt/LenderTreemap';
+import InfoSheet from '@/components/ui/InfoSheet';
+import StatCard from '@/components/ui/StatCard';
+import PagePdfActions from '@/components/layout/PagePdfActions';
+import { useLang } from '@/lib/i18n/LangProvider';
+import RankedLenders from '@/components/debt/RankedLenders';
 import MaturityLadder from '@/components/debt/MaturityLadder';
-import PeerStrip from '@/components/debt/PeerStrip';
+import DebtCostOverTime from './DebtCostOverTime';
 import {
-  useDebtSustainability,
+  useDebtHeadline,
   useDebtTimeline,
   useNationalDebtOverview,
   useNationalLoans,
   usePendingBills,
   usePendingBillsSummary,
 } from '@/lib/react-query/useDebt';
+import { buildDebtServiceSeries } from '@/lib/debt/debtServiceSeries';
+import { useQuery } from '@tanstack/react-query';
+import { registerDateLabel, registerEvidence } from '@/lib/debt/registerScope';
+import { nationalPopulationEvidence, type PopulationEvidence } from '@/lib/populationEvidence';
 import { useFiscalSummary } from '@/lib/react-query/useFiscal';
 import { apiClient } from '@/lib/api/axios';
+import type { DebtHeadlineObservation, PendingBillsSource } from '@/lib/api/debt';
 import {
   computeRevenueAllocation,
+  fiscalSourceLine,
   formatHeadlineKes,
+  ratioWorking,
 } from '@/lib/debt/revenueAllocation';
-import { motion, useMotionValue, useTransform, animate } from 'framer-motion';
+import FiscalMeasureDisclosure from '@/components/budget/FiscalMeasureDisclosure';
 import {
-  AlertTriangle,
-  ArrowDown,
-  ArrowUp,
-  BadgeDollarSign,
-  Building2,
+  ArrowUpRight,
   ChevronDown,
-  ChevronUp,
   CircleDollarSign,
   FileWarning,
-  Flame,
   Gauge,
-  Scale,
   ShieldAlert,
-  TrendingUp,
   Users,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
 import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ComposedChart,
-  Line,
-  LineChart,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+  toLenderCategories,
+  lenderCategoryTotal,
+} from '@/lib/debt/lenderBreakdown';
+import { formatAsAt } from '@/lib/counties/pendingBillsNotes';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 /* ═══════════════════════════════════════════════════════
    Helpers
    ═══════════════════════════════════════════════════════ */
 
-function fmtT(val: number | null | undefined): string {
+function fmtT(val: number | null | undefined, locale?: string): string {
   if (val == null || Number.isNaN(val)) return '—';
   if (val >= 1_000_000_000_000) return `${(val / 1_000_000_000_000).toFixed(2)}T`;
   if (val >= 1_000_000_000) return `${(val / 1_000_000_000).toFixed(1)}B`;
   if (val >= 1_000_000) return `${(val / 1_000_000).toFixed(1)}M`;
-  return val.toLocaleString();
+  return val.toLocaleString(locale);
 }
 
 function fmtKES(val: number | null | undefined): string {
@@ -78,155 +76,121 @@ function fmtKES(val: number | null | undefined): string {
   return `KES ${fmtT(val)}`;
 }
 
-function pct(val: number | null | undefined): string {
-  if (val == null || Number.isNaN(val)) return '—';
-  return `${val.toFixed(1)}%`;
+function sourceText(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
 }
 
-/* ═══════════════════════════════════════════════════════
-   Animated number — counts up on mount, tabular-nums
-   ═══════════════════════════════════════════════════════ */
-
-function AnimatedCurrency({
-  value,
-  duration = 1.6,
-  className = '',
-}: {
-  value: number;
-  duration?: number;
-  className?: string;
-}) {
-  const mv = useMotionValue(value * 0.6);
-  const display = useTransform(mv, (v) => {
-    if (v >= 1_000_000_000_000) return `KES ${(v / 1_000_000_000_000).toFixed(2)}T`;
-    if (v >= 1_000_000_000) return `KES ${(v / 1_000_000_000).toFixed(1)}B`;
-    return `KES ${Math.round(v).toLocaleString()}`;
-  });
-
-  useEffect(() => {
-    const controls = animate(mv, value, { duration, ease: [0.22, 1, 0.36, 1] });
-    return () => controls.stop();
-  }, [value, duration, mv]);
-
-  return <motion.span className={`tabular-nums ${className}`}>{display}</motion.span>;
+function sourceHref(value: string | null | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+  } catch {
+    return null;
+  }
 }
 
-/* ═══════════════════════════════════════════════════════
-   Small inline atoms
-   ═══════════════════════════════════════════════════════ */
+function pendingAmount(value: number | null | undefined): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+}
 
-function RingGauge({
-  value,
-  max = 100,
-  size = 120,
-  strokeWidth = 10,
-  color = '#C94A4A',
-  track = 'rgba(31,58,42,0.10)',
-  threshold,
-  thresholdLabel = 'IMF',
-  label,
-  subLabel,
-}: {
-  value: number;
-  max?: number;
-  size?: number;
-  strokeWidth?: number;
-  color?: string;
-  track?: string;
-  threshold?: number;
-  thresholdLabel?: string;
-  label: string;
-  subLabel?: string;
-}) {
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const clamped = Math.max(0, Math.min(value, max));
-  const offset = circumference - (clamped / max) * circumference;
-  const thresholdAngle = threshold != null ? (threshold / max) * 360 : null;
+function sameNames(left: string[], right: string[]): boolean {
+  return left.length === right.length && left.every((name) => right.includes(name));
+}
 
+const PENDING_BILLS_INITIAL_COUNT = 10;
+
+function PendingBillsSourceLine({ date, source }: { date: string | null; source?: PendingBillsSource }) {
+  const { lang, t } = useLang();
+  const formattedDate = formatAsAt(date, lang);
+  const href = sourceHref(source?.url);
   return (
-    <div className='flex flex-col items-center'>
-      <div className='relative inline-flex items-center justify-center' style={{ width: size, height: size }}>
-        <svg width={size} height={size} className='-rotate-90'>
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={radius}
-            fill='none'
-            stroke={track}
-            strokeWidth={strokeWidth}
-          />
-          <motion.circle
-            cx={size / 2}
-            cy={size / 2}
-            r={radius}
-            fill='none'
-            stroke={color}
-            strokeWidth={strokeWidth}
-            strokeLinecap='round'
-            strokeDasharray={circumference}
-            initial={{ strokeDashoffset: circumference }}
-            animate={{ strokeDashoffset: offset }}
-            transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
-          />
-          {thresholdAngle != null && (
-            <line
-              x1={size / 2}
-              y1={strokeWidth / 2}
-              x2={size / 2}
-              y2={strokeWidth + 8}
-              stroke='#1B3A2A'
-              strokeWidth={2}
-              strokeLinecap='round'
-              transform={`rotate(${thresholdAngle - 90}, ${size / 2}, ${size / 2})`}
-            />
-          )}
-        </svg>
-        <div className='absolute inset-0 flex flex-col items-center justify-center'>
-          <span className='text-2xl font-bold text-gov-dark dark:text-white tabular-nums'>{value.toFixed(1)}%</span>
-          {threshold != null && (
-            <span className='text-[10px] text-neutral-muted'>{thresholdLabel} {threshold}%</span>
-          )}
-        </div>
-      </div>
-      <div className='text-xs font-semibold text-gov-dark dark:text-white text-center mt-2'>{label}</div>
-      {subLabel && <div className='text-[11px] text-neutral-muted mt-0.5 text-center max-w-[160px]'>{subLabel}</div>}
+    <div className='flex flex-wrap items-baseline gap-x-2 text-sm leading-relaxed text-neutral-muted break-words'>
+      {date && formattedDate
+        ? <time dateTime={date}>{t('debt.pending.as_at').replace('{date}', formattedDate)}</time>
+        : <span>{t('debt.pending.date_unavailable')}</span>}
+      {href ? (
+        <a href={href} target='_blank' rel='noopener noreferrer' className='audit-receipt underline'>
+          {source?.title || t('debt.pending.source_document')}
+        </a>
+      ) : (
+        <span>{source?.title ? `${source.title} · ` : ''}{t('debt.pending.source_unavailable')}</span>
+      )}
     </div>
   );
 }
 
-function Sparkline({
-  data,
-  color = '#C94A4A',
-  height = 40,
-}: {
-  data: number[];
-  color?: string;
-  height?: number;
+interface PopulationBasis {
+  population: number;
+  source: PopulationEvidence;
+  year: number;
+}
+
+interface PopulationSeriesRecord {
+  entity_id: number | null;
+  total_population: number;
+  year: number;
+  source_evidence?: PopulationEvidence | null;
+}
+
+function populationBasis(records: PopulationSeriesRecord[], year: number | null): PopulationBasis | null {
+  if (!Array.isArray(records) || records.length !== 1 || year === null) return null;
+  const [record] = records;
+  if (record?.entity_id !== null || record.year !== year) return null;
+  const { total_population: population, source_evidence } = record;
+  const source = nationalPopulationEvidence(source_evidence, year);
+  if (typeof population !== 'number' || !Number.isSafeInteger(population) || population <= 0 || !source) return null;
+  return { population, source, year: source.year };
+}
+
+function DebtHeadline({ observation, loading, retry }: {
+  observation: DebtHeadlineObservation | null; loading: boolean; retry?: () => void;
 }) {
-  if (data.length < 2) return null;
-  const series = data.map((v, i) => ({ i, v }));
+  const { lang, t } = useLang();
+  const locale = lang === 'sw' ? 'sw-KE' : 'en-KE';
+  const label = t('debt.headline.label');
   return (
-    <div style={{ height }} className='w-full'>
-      <ResponsiveContainer>
-        <AreaChart data={series} margin={{ top: 2, right: 2, left: 2, bottom: 2 }}>
-          <defs>
-            <linearGradient id='spark-grad' x1='0' y1='0' x2='0' y2='1'>
-              <stop offset='0%' stopColor={color} stopOpacity={0.45} />
-              <stop offset='100%' stopColor={color} stopOpacity={0.02} />
-            </linearGradient>
-          </defs>
-          <Area
-            type='monotone'
-            dataKey='v'
-            stroke={color}
-            strokeWidth={2}
-            fill='url(#spark-grad)'
-            dot={false}
-            isAnimationActive
-          />
-        </AreaChart>
-      </ResponsiveContainer>
+    <div>
+      <h2 className='text-audit-label font-semibold text-neutral-muted'>{label}</h2>
+      {loading ? <p role='status' className='mt-1 text-sm'>{t('debt.headline.loading')}</p> : observation == null ? (
+        <p data-testid='national-debt-outstanding' className='mt-1 text-base font-semibold'>
+          {t('debt.headline.amount_unavailable')}
+        </p>
+      ) : (
+        <>
+          <p data-testid='national-debt-outstanding' className='mt-1 flex flex-wrap items-baseline gap-x-1.5'>
+            <span className='font-display text-lg font-semibold text-neutral-muted'>KES</span>{' '}
+            <span className='min-w-0 break-words font-display text-[2.75rem] font-bold leading-none text-signal-hero-alarm md:text-[3.25rem]'>
+              {fmtT(observation.total_debt_kes, locale)}
+            </span>
+          </p>
+          <p className='mt-1 text-sm text-neutral-muted'>
+            <time dateTime={observation.as_of}>{registerDateLabel(observation.as_of, lang)}</time>
+            {observation.review_status === 'provisional' && <> · {t('debt.headline.provisional')}</>}
+          </p>
+          {(observation.domestic_debt_kes != null || observation.external_debt_kes != null) && (
+            <dl className='mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm'>
+              {observation.domestic_debt_kes != null && (
+                <div><dt>{t('home.debt.domestic_label')}</dt><dd className='font-semibold'>{fmtKES(observation.domestic_debt_kes)}</dd></div>
+              )}
+              {observation.external_debt_kes != null && (
+                <div><dt>{t('home.debt.external_label')}</dt><dd className='font-semibold'>{fmtKES(observation.external_debt_kes)}</dd></div>
+              )}
+            </dl>
+          )}
+          <InfoSheet title={label} trigger={props => (
+            <button {...props} type='button' className='audit-receipt mt-2 text-left'
+              aria-label={`${t('foundation.source').replace('{publisher}', () => observation.source.publisher)} · ${label}`}>
+              <span className='min-w-0 break-words'>{t('foundation.source').replace('{publisher}', () => observation.source.publisher)}</span>
+              <ArrowUpRight size={15} aria-hidden='true' className='shrink-0' />
+            </button>
+          )}>
+            <p className='break-words'>KES {observation.total_debt_kes.toLocaleString(locale, { maximumFractionDigits: 20 })}</p>
+            <DebtHeadlineEvidence observation={observation} />
+          </InfoSheet>
+        </>
+      )}
+      {retry && <button type='button' className='audit-control mt-2' onClick={retry}>{t('debt.headline.retry')}</button>}
     </div>
   );
 }
@@ -236,6 +200,7 @@ function Sparkline({
    ═══════════════════════════════════════════════════════ */
 
 export default function NationalDebtPage() {
+  const { lang, t } = useLang();
   const {
     data: overview,
     isLoading: ovLoading,
@@ -243,233 +208,139 @@ export default function NationalDebtPage() {
     refetch: refetchOverview,
   } = useNationalDebtOverview();
 
-  const backendReady = !!overview;
+  const headlineQuery = useDebtHeadline();
+  const observation = headlineQuery.data?.observation ?? null;
+  const populationYear = observation ? Number(observation.as_of.slice(0, 4)) : null;
+  const { data: fetchedPopulation } = useQuery({
+    queryKey: ['debt', 'population-for-year', populationYear],
+    enabled: populationYear !== null,
+    queryFn: async ({ signal }) => {
+      const response = await apiClient.get<PopulationSeriesRecord[]>('/economic/population', {
+        params: { year: populationYear, national_only: true, min_confidence: 0, limit: 2 },
+        signal,
+      });
+      return populationBasis(response.data, populationYear);
+    },
+  });
 
   const {
     data: loansResp,
     isLoading: loansLoading,
     isError: loansError,
+    isFetching: loansFetching,
     refetch: refetchLoans,
-  } = useNationalLoans({ enabled: backendReady });
+  } = useNationalLoans();
   const {
     data: timelineResp,
     isLoading: tlLoading,
     isError: tlError,
     refetch: refetchTimeline,
-  } = useDebtTimeline({ enabled: backendReady });
-  const { data: fiscalResp } = useFiscalSummary({ enabled: backendReady });
-  const { data: pendingBillsData } = usePendingBills({ enabled: backendReady });
-  const { data: rawPendingBillsSummary } = usePendingBillsSummary({ enabled: backendReady });
-  const { data: rawDebtSustainability } = useDebtSustainability({ enabled: backendReady });
+  } = useDebtTimeline();
+  const { data: fiscalResp } = useFiscalSummary();
+  const { data: pendingBillsData, isError: pendingBillsError } = usePendingBills();
+  const {
+    data: rawPendingBillsSummary,
+    isLoading: pendingBillsSummaryLoading,
+    isError: pendingBillsSummaryError,
+  } = usePendingBillsSummary();
 
-  /* ── Normalize pending bills summary (API returns dicts) ── */
   const pendingBillsSummary = useMemo(() => {
     if (!rawPendingBillsSummary) return null;
-    const raw = rawPendingBillsSummary as any;
-    const totalPending = raw.total_pending_amount || 0;
-
-    let breakdownByType = raw.breakdown_by_type;
-    if (breakdownByType && !Array.isArray(breakdownByType)) {
-      breakdownByType = Object.entries(breakdownByType).map(([type, amount]: [string, any]) => ({
-        type,
-        amount: Number(amount) || 0,
-        percentage: totalPending > 0 ? ((Number(amount) || 0) / totalPending) * 100 : 0,
-      }));
-    }
-
-    let agingBuckets = raw.aging_buckets;
-    if (agingBuckets && !Array.isArray(agingBuckets)) {
-      agingBuckets = Object.entries(agingBuckets).map(([bucket, amount]: [string, any]) => ({
-        bucket,
-        amount: Number(amount) || 0,
-        percentage: totalPending > 0 ? ((Number(amount) || 0) / totalPending) * 100 : 0,
-        count: 0,
-      }));
-    }
-
-    const topCounties = (raw.top_counties_by_amount || []).map((c: any) => ({
-      ...c,
-      county_name: c.county_name || c.county || 'Unknown',
-      county_id: c.county_id || c.entity_id || c.id,
-    }));
-
+    const rawRanking = rawPendingBillsSummary.county_ranking_by_amount ?? rawPendingBillsSummary.top_counties_by_amount ?? [];
+    const reportedCount = rawPendingBillsSummary.coverage?.county_count;
+    const countyRanking = Array.isArray(rawRanking) ? rawRanking.flatMap(row => {
+      const amount = pendingAmount(row?.amount);
+      if (amount == null) return [];
+      const county = 'county_name' in row ? row.county_name : row.county;
+      if (!county || county === 'National Government') return [];
+      return [{ county, id: 'county_id' in row ? row.county_id : row.entity_id, amount }];
+    }) : [];
     return {
-      ...raw,
-      breakdown_by_type: breakdownByType || [],
-      aging_buckets: agingBuckets || [],
-      top_counties_by_amount: topCounties,
+      ...rawPendingBillsSummary,
+      countyRanking,
+      rankingHasMissingRows: !Array.isArray(rawRanking) || rawRanking.length !== countyRanking.length ||
+        (typeof reportedCount === 'number' && Number.isSafeInteger(reportedCount) && reportedCount >= 0
+          && countyRanking.length !== reportedCount),
     };
   }, [rawPendingBillsSummary]);
 
-  /* ── Normalize sustainability indicators ──
-     The /debt/sustainability endpoint returns two different sets of
-     figures for Kenya (top-level Treasury-based vs. regional_peers
-     IMF-WEO-based). For a coherent on-page comparison, we override
-     the Kenya peer row with the top-level authoritative values so the
-     EAC panel doesn't contradict the sustainability ring gauges. */
-  const debtSustainability = useMemo(() => {
-    if (!rawDebtSustainability) return null;
-    const raw = rawDebtSustainability as any;
-    const extractNum = (field: any): number | null => {
-      if (field == null) return null;
-      if (typeof field === 'number') return field;
-      if (typeof field === 'object' && field.value != null) return Number(field.value);
-      return null;
-    };
-    const topDebtToGdp = extractNum(raw.debt_to_gdp) ?? 0;
-    const topServiceToRev = extractNum(raw.debt_service_to_revenue) ?? 0;
-    const topExternalShare = extractNum(raw.external_debt_share) ?? 0;
-    return {
-      ...raw,
-      debt_to_gdp: topDebtToGdp,
-      debt_service_to_revenue: topServiceToRev,
-      external_debt_share: topExternalShare,
-      projections: raw.projections || [],
-      regional_peers: (raw.regional_peers || []).map((p: any) => {
-        const isKenya = p.country === 'Kenya';
-        return {
-          ...p,
-          debt_to_gdp: isKenya ? topDebtToGdp : extractNum(p.debt_to_gdp) ?? 0,
-          debt_service_to_revenue: isKenya
-            ? topServiceToRev
-            : extractNum(p.debt_service_to_revenue) ?? 0,
-          external_debt_share: isKenya
-            ? topExternalShare
-            : extractNum(p.external_debt_share) ?? 0,
-        };
-      }),
-    };
-  }, [rawDebtSustainability]);
+  /* The sustainability normaliser was removed with the gauges and the peer
+     strip (F5/F10). It contained the `?? 0` that turned Kenya's null
+     debt-service-to-revenue into a published 0.0%. */
 
-  const [loanSort, setLoanSort] = useState<'outstanding' | 'rate' | 'service'>('outstanding');
-  const [fetchedPopulation, setFetchedPopulation] = useState<number | null>(null);
   const [pbView, setPbView] = useState<'national' | 'counties'>('national');
-  const [showAllLoans, setShowAllLoans] = useState(false);
-
-  useEffect(() => {
-    if (!backendReady) return;
-    apiClient
-      .get('/economic/population/latest')
-      .then((res) => setFetchedPopulation(res.data?.population ?? null))
-      .catch(() => setFetchedPopulation(null));
-  }, [backendReady]);
+  const [showFullPendingRanking, setShowFullPendingRanking] = useState(false);
 
   /* ── Derived data ── */
   const d = useMemo(() => {
-    const api = overview?.data || overview || {};
-    const hasData = Object.keys(api).length > 0;
-    const totalDebt = api.total_outstanding ?? api.total_debt ?? null;
-    const gdp = api.gdp ?? null;
-    const gdpRatio = api.debt_to_gdp_ratio ?? (gdp && totalDebt ? (totalDebt / gdp) * 100 : null);
-    const summary = api.summary || {};
-    const categories = api.categories || {};
-    const population = fetchedPopulation || api.population || null;
-    const perCapita = totalDebt != null && totalDebt > 0 && population ? totalDebt / population : null;
-    const asOf = api.as_of || api.last_updated || null;
-    const source = api.source || 'CBK / Treasury';
-    const reconciliation = api.reconciliation || null;
-    const lastUpdated = overview?.last_updated || api.last_updated || null;
-
-    return {
-      hasData,
-      totalDebt,
-      gdp,
-      gdpRatio,
-      summary,
-      categories,
-      loanCount: api.loan_count ?? null,
-      perCapita,
-      population,
-      externalDebt: summary.external_debt ?? null,
-      domesticDebt: summary.domestic_debt ?? null,
-      externalPct: summary.external_percentage ?? null,
-      domesticPct: summary.domestic_percentage ?? null,
-      asOf,
-      source,
-      reconciliation,
-      lastUpdated,
-    };
-  }, [overview, fetchedPopulation]);
-
-  const loans = useMemo(() => {
-    if (!loansResp?.loans) return [];
-    const arr = [...loansResp.loans];
-    if (loanSort === 'rate') {
-      arr.sort((a, b) => {
-        const rA = parseFloat((a.interest_rate || '0').replace('%', ''));
-        const rB = parseFloat((b.interest_rate || '0').replace('%', ''));
-        return rB - rA;
-      });
-    } else if (loanSort === 'service') {
-      arr.sort((a, b) => (b.annual_service_cost || 0) - (a.annual_service_cost || 0));
-    } else {
-      arr.sort((a, b) => (b.outstanding_numeric || 0) - (a.outstanding_numeric || 0));
-    }
-    return arr;
-  }, [loansResp, loanSort]);
-
-  const timeline = useMemo(() => timelineResp?.timeline || [], [timelineResp]);
+    const api = overview?.data ?? overview;
+    const hasData = !!api && Object.keys(api).length > 0 && (overview?.status == null || overview.status === 'success');
+    const categories = hasData ? api.categories ?? {} : {};
+    const register = hasData ? pendingAmount(api.total_outstanding) : null;
+    const { registerDate, registerMixedDates } = registerEvidence(categories, register, api?.figure_qualifications?.loans);
+    const populationRecord = fetchedPopulation?.year === populationYear
+      ? fetchedPopulation : null;
+    const perCapita = populationRecord && observation ? observation.total_debt_kes / populationRecord.population : null;
+    return { categories, register, registerDate, registerMixedDates, perCapita, populationRecord };
+  }, [overview, observation, fetchedPopulation, populationYear]);
 
   const fiscal = useMemo(() => {
     if (!fiscalResp) return null;
-    const years = fiscalResp.history || [];
-    const current = fiscalResp.current || years[years.length - 1];
+    const normalise = (y: any) =>
+      y && {
+        ...y,
+        appropriated_budget: toRawKES(y.appropriated_budget, y.unit),
+        total_revenue: toRawKES(y.total_revenue, y.unit),
+        // The same figure in billions, so the revenue card can check it IS
+        // the fiscal framework's ordinary revenue (which is in billions).
+        total_revenue_billion:
+          toRawKES(y.total_revenue, y.unit) == null
+            ? null
+            : toRawKES(y.total_revenue, y.unit)! / 1e9,
+        tax_revenue: toRawKES(y.tax_revenue, y.unit),
+        non_tax_revenue: toRawKES(y.non_tax_revenue, y.unit),
+        total_borrowing: toRawKES(y.total_borrowing, y.unit),
+        debt_service_cost: toRawKES(y.debt_service_cost, y.unit),
+        // debt_ceiling / actual_debt are no longer published: the KES 10T
+        // ceiling was repealed in 2023, and actual_debt duplicated
+        // debt_timeline with the superseded pre-correction values (F31).
+        development_spending: toRawKES(y.development_spending, y.unit),
+        recurrent_spending: toRawKES(y.recurrent_spending, y.unit),
+        county_allocation: toRawKES(y.county_allocation, y.unit),
+      };
+    const years = (fiscalResp.history || []).map(normalise);
+    const current = normalise(fiscalResp.current) || years[years.length - 1];
     return { current, years };
   }, [fiscalResp]);
 
-  const yoyGrowth = useMemo(() => {
-    if (timeline.length < 2) return null;
-    const last = timeline[timeline.length - 1];
-    const prev = timeline[timeline.length - 2];
-    const change = ((last.total - prev.total) / prev.total) * 100;
-    return { change, amount: last.total - prev.total, year: last.year };
-  }, [timeline]);
+  const debtServiceSeries = useMemo(() => buildDebtServiceSeries(fiscal?.years ?? []), [fiscal]);
 
   const pb = useMemo(() => {
-    if (!pendingBillsData || pendingBillsData.status === 'no_data') return null;
+    if (!pendingBillsData || pendingBillsData.status !== 'success') return null;
     const s = pendingBillsData.summary;
     return {
       total: s.total_pending,
       national: s.national_total,
       county: s.county_total,
-      count: s.record_count,
+      totalAbsentReason: s.total_absent_reason,
+      reportedCountySum: s.reported_county_sum,
+      coverage: s.coverage,
       bills: pendingBillsData.pending_bills || [],
       source: pendingBillsData.source,
       sourceUrl: pendingBillsData.source_url,
+      sources: pendingBillsData.sources || [],
+      // The day each half is a stock on. Since #238 they can differ by a
+      // year — national from the BROP, counties from the CoB — and then the
+      // API withholds the total, so the page says why.
+      nationalAsAt: s.national_as_at ?? null,
+      countyAsAt: s.county_as_at ?? null,
     };
   }, [pendingBillsData]);
 
-  /* ── Treemap data adapter ── */
-  const lenderCategories = useMemo(() => {
-    return Object.entries(d.categories)
-      .map(([key, val]: [string, any]) => {
-        const outstanding = val.total_outstanding || val.total_principal || 0;
-        const label = key
-          .replace(/_/g, ' ')
-          .replace(/\b\w/g, (c) => c.toUpperCase());
-        return {
-          category: key,
-          label,
-          outstanding,
-          share: val.percentage_of_total || 0,
-          lenders: (val.items || []).map((it: any) => ({
-            lender: it.lender,
-            outstanding: Number(it.outstanding) || 0,
-            rate: it.interest_rate,
-            annual_service_cost: it.annual_service_cost,
-          })),
-        };
-      })
-      .filter((c) => c.outstanding > 0);
-  }, [d.categories]);
+  const lenderCategories = useMemo(() => toLenderCategories(d.categories), [d.categories]);
+  const lenderTotal = useMemo(() => lenderCategoryTotal(lenderCategories), [lenderCategories]);
 
-  /* ── Risk band from debt-to-GDP ── */
-  const riskBand = useMemo(() => {
-    const r = d.gdpRatio ?? 0;
-    if (r >= 60) return { level: 'High', tone: 'text-gov-copper', bg: 'bg-gov-copper/15', pill: 'pill-risk' };
-    if (r >= 40) return { level: 'Moderate', tone: 'text-gov-gold', bg: 'bg-gov-gold/15', pill: 'pill-risk' };
-    return { level: 'Low', tone: 'text-gov-sage', bg: 'bg-gov-sage/15', pill: 'pill-safe' };
-  }, [d.gdpRatio]);
+  const dsa = readDsaRating((overview?.data || overview)?.debt_sustainability);
 
   /* ── Revenue allocation (per KES 100 of revenue — authoritative) ──
      APDMR-style framing: tax + non-tax revenue as denominator, total
@@ -490,407 +361,220 @@ export default function NationalDebtPage() {
   );
 
   /* ── Loading / Error states ── */
-  const isLoading = ovLoading || loansLoading || tlLoading;
-  const isError = ovError || loansError || tlError;
+  const isLoading = ovLoading || tlLoading;
+  const showRevenue = Boolean(taxAllocation || fiscal?.current);
+  const showCost = debtServiceSeries.length > 0;
+  const showPendingFallback = pendingBillsData ? pendingBillsData.status !== 'success' : pendingBillsError;
+  const showPending = Boolean(pb) || showPendingFallback;
+  const sections = useMemo(() => {
+    const register = { id: 'loan-register', label: t('debt.nav.register'), hint: t('debt.nav.register_hint') };
 
-  if (isLoading) {
-    return (
-      <PageShell title="Kenya's National Debt" subtitle='Pulling the latest numbers from CBK, Treasury and COB…'>
-        <PageSkeleton />
-      </PageShell>
-    );
-  }
-
-  if (isError) {
-    return (
-      <PageShell title="Kenya's National Debt" subtitle='Data temporarily unavailable.'>
-        <div className='flex flex-col items-center justify-center py-20 text-center'>
-          <AlertTriangle size={48} className='text-gov-copper mb-4' />
-          <h3 className='text-lg font-semibold text-gov-dark dark:text-white mb-1'>Failed to load debt data</h3>
-          <p className='text-sm text-neutral-muted mb-5 max-w-md'>
-            Upstream sources (CBK, Treasury) may be slow. You can retry without leaving the page.
-          </p>
-          <button
-            onClick={() => {
-              refetchOverview();
-              refetchLoans();
-              refetchTimeline();
-            }}
-            className='btn btn-primary'>
-            Retry fetch
-          </button>
-        </div>
-      </PageShell>
-    );
-  }
+    return [
+      { id: 'debt-lenders', label: t('debt.nav.lenders'), hint: t('debt.nav.lenders_hint') },
+      { id: 'debt-maturity', label: t('debt.maturity.title'), hint: t('debt.nav.maturity_hint') },
+      ...(showRevenue ? [{ id: 'debt-revenue', label: t('debt.nav.revenue'), hint: t('debt.nav.revenue_hint') }] : []),
+      showCost
+        ? { id: 'debt-cost', label: t('debt.nav.cost'), hint: t('debt.nav.cost_hint') }
+        : { id: 'debt-to-gdp', label: t('debt.gdp.title') },
+      ...(showPending ? [{ id: 'pending-bills', label: t('debt.nav.pending'), hint: t('debt.nav.pending_hint') }] : []),
+      register,
+    ];
+  }, [showRevenue, showCost, showPending, t]);
+  const initialFragment = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (initialFragment.current === undefined) initialFragment.current = window.location.hash;
+    const fragment = initialFragment.current;
+    if (isLoading || !fragment || window.location.hash !== fragment) return;
+    const target = document.getElementById(fragment.slice(1));
+    if (!target) return;
+    // Some targets mount only after the overview or a section request settles.
+    // Restore the initial jump once, while leaving in-page navigation native.
+    const frame = window.requestAnimationFrame(() => {
+      if (window.location.hash !== fragment) return;
+      target.scrollIntoView({ block: 'start' });
+      initialFragment.current = '';
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [isLoading, sections]);
+  const retryHeadline = headlineQuery.isError || headlineQuery.data?.status === 'error'
+    ? () => void headlineQuery.refetch() : undefined;
+  // The register has its own published records and retry state. Keep its
+  // fragment target mounted while the overview is busy or unavailable.
+  const registerData = Array.isArray(loansResp?.loans) ? loansResp : undefined;
+  const loanRegister = (
+    <LoanRegister
+      key='loan-register'
+      data={registerData}
+      isLoading={loansLoading}
+      isError={loansError || (!loansLoading && !registerData)}
+      isFetching={loansFetching}
+      retry={() => void refetchLoans({ cancelRefetch: false })}
+    />
+  );
 
   return (
     <PageShell
       title="Kenya's National Debt"
+      sections={sections}
+      actions={<PagePdfActions />}
       subtitle='Every shilling owed, every lender named, every cent of interest — so you can hold power to account.'>
-      {!d.hasData && (
-        <DataIntegrityBanner
-          severity='warning'
-          message='The backend returned no debt-overview record. Sections below may be blank until the seeding pipeline publishes fresh numbers.'
-        />
-      )}
-
       <div className='flex flex-wrap items-center justify-between gap-3'>
         <DataFreshnessBadge sources='CBK/Treasury' variant='inline' />
-        <PDFExportButton />
+        <ConstitutionLinks articles={[214]} />
       </div>
 
-      {/* ═══════════ SECTION 1 — DEBT CLOCK HERO ═══════════ */}
-      <motion.section
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className='relative overflow-hidden rounded-2xl bg-gradient-to-br from-gov-dark via-gov-forest to-gov-dark text-white p-6 sm:p-8'>
-        <div
-          className='absolute inset-0 opacity-20 pointer-events-none'
-          aria-hidden='true'
-          style={{
-            backgroundImage:
-              'radial-gradient(circle at 20% 20%, rgba(217,164,65,0.25), transparent 40%), radial-gradient(circle at 80% 80%, rgba(201,74,74,0.22), transparent 45%)',
-          }}
-        />
-        <div className='relative grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-6 lg:gap-8 items-center'>
-          <div>
-            <div className='flex items-center gap-2 mb-3'>
-              <Flame className='text-gov-gold' size={18} />
-              <span className='text-[11px] uppercase tracking-[0.2em] font-semibold text-gov-gold/90'>
-                Live national debt counter
-              </span>
-            </div>
-            <div className='metric-hero leading-none'>
-              {d.totalDebt != null ? (
-                <AnimatedCurrency value={d.totalDebt} />
-              ) : (
-                <span className='opacity-50'>KES —</span>
-              )}
-            </div>
-            <p className='mt-3 text-white/70 text-sm sm:text-base max-w-xl'>
-              Outstanding public debt — money borrowed by the Kenyan government that must be
-              repaid, with interest, from taxes you pay.
-            </p>
-            {yoyGrowth && (
-              <div className='mt-4 flex flex-wrap items-center gap-2 text-sm'>
-                <span
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-semibold ${
-                    yoyGrowth.change >= 0
-                      ? 'bg-gov-copper/20 text-gov-copper border border-gov-copper/40'
-                      : 'bg-gov-sage/20 text-gov-sage border border-gov-sage/40'
-                  }`}>
-                  {yoyGrowth.change >= 0 ? <ArrowUp size={14} /> : <ArrowDown size={14} />}
-                  {yoyGrowth.change >= 0 ? '+' : ''}
-                  {yoyGrowth.change.toFixed(1)}% YoY
-                </span>
-                <span className='text-white/70'>
-                  Added KES {fmtT(Math.abs(yoyGrowth.amount) * 1_000_000_000)} in {yoyGrowth.year}
-                </span>
-              </div>
-            )}
-            {timeline.length > 1 && (
-              <div className='mt-4'>
-                <p className='text-[10px] uppercase tracking-wider text-white/50 mb-1'>
-                  10-year trajectory
-                </p>
-                <Sparkline data={timeline.map((t) => t.total)} color='#D9A441' height={48} />
-              </div>
+      {/* ═══════════ SECTION 1 — DEBT HEADLINE ═══════════ */}
+      <section className='audit-panel p-4 sm:p-6'>
+        <div className='grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.35fr_1fr] lg:gap-8'>
+          <div className='min-w-0'>
+            <DebtHeadline observation={observation} loading={headlineQuery.isLoading} retry={retryHeadline} />
+            {observation && (
+              <p className='mt-3 text-sm text-neutral-muted sm:text-base max-w-xl'>
+                {observation.scope === 'gross_public_and_publicly_guaranteed_debt'
+                  ? t('debt.headline.scope_ppg') : observation.scope}
+              </p>
             )}
           </div>
 
-          <div className='grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3'>
-            <div className='rounded-xl bg-white/8 backdrop-blur border border-white/15 p-4'>
-              <div className='flex items-center gap-2 text-[10px] uppercase tracking-wider text-white/60 mb-1.5'>
-                <Users size={12} />
-                Per citizen
-              </div>
-              <div className='text-2xl sm:text-3xl font-bold text-white tabular-nums'>
-                {d.perCapita != null ? `KES ${Math.round(d.perCapita).toLocaleString()}` : '—'}
-              </div>
-              <p className='text-[11px] text-white/50 mt-1'>
-                If every Kenyan paid an equal share
-              </p>
-            </div>
-            <div className='rounded-xl bg-white/8 backdrop-blur border border-white/15 p-4'>
-              <div className='flex items-center gap-2 text-[10px] uppercase tracking-wider text-white/60 mb-1.5'>
-                <Scale size={12} />
-                Debt-to-GDP
-                <InfoTip term='debt-to-gdp' size={11} />
-              </div>
-              <div className='flex items-baseline gap-2'>
-                <span className='text-2xl sm:text-3xl font-bold text-white tabular-nums'>
-                  {pct(d.gdpRatio)}
-                </span>
-                <span className='text-[11px] text-white/50'>vs PFM Act 55%</span>
-              </div>
-              {d.gdpRatio != null && (
-                <div className='mt-2 h-1.5 w-full rounded-full bg-white/10 overflow-hidden'>
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: `${Math.min(d.gdpRatio, 100)}%` }}
-                    transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
-                    className='h-full rounded-full'
-                    style={{
-                      background:
-                        d.gdpRatio >= 60
-                          ? 'linear-gradient(90deg,#D9A441,#C94A4A)'
-                          : d.gdpRatio >= 40
-                            ? '#D9A441'
-                            : '#4A7C5C',
-                    }}
-                  />
-                </div>
+          <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3'>
+            <StatCard
+              label={t('debt.headline.per_person')}
+              value={d.perCapita == null ? null : `KES ${Math.round(d.perCapita).toLocaleString(lang === 'sw' ? 'sw-KE' : 'en-KE')}`}
+              missingReason={t('debt.headline.per_person_unavailable')}
+              comparison={d.perCapita == null || !d.populationRecord ? null : (
+                <>{t('debt.headline.per_person_comparison')}
+                  <span className='block'>{d.populationRecord.source.publisher} · {d.populationRecord.year}</span>
+                </>
               )}
-            </div>
-            <div className='rounded-xl bg-white/8 backdrop-blur border border-white/15 p-4'>
-              <div className='flex items-center gap-2 text-[10px] uppercase tracking-wider text-white/60 mb-1.5'>
+              source={d.perCapita != null && d.populationRecord && observation && (
+                <InfoSheet title={t('debt.headline.per_person')} trigger={props => (
+                  <button {...props} type='button' className='audit-receipt text-left'
+                    aria-label={`${t('foundation.sources')} · ${t('debt.headline.per_person')}`}>
+                    <span>{t('foundation.sources')}</span>
+                    <ArrowUpRight size={15} aria-hidden='true' className='shrink-0' />
+                  </button>
+                )}>
+                  <p>{t('debt.headline.label')}: KES {observation.total_debt_kes.toLocaleString(lang === 'sw' ? 'sw-KE' : 'en-KE')}</p>
+                  <DebtHeadlineEvidence observation={observation} />
+                  <p>{t('debt.headline.population')}: {d.populationRecord.population.toLocaleString(lang === 'sw' ? 'sw-KE' : 'en-KE')}
+                    {' · '}{d.populationRecord.year}</p>
+                  <a href={d.populationRecord.source.url} className='inline-flex min-h-11 items-center underline underline-offset-4'>
+                    {d.populationRecord.source.publisher} · {d.populationRecord.source.year}
+                  </a>
+                </InfoSheet>
+              )}
+            />
+            <div className='rounded border border-neutral-border p-4'>
+              <div className='mb-1.5 flex items-center gap-2 text-audit-label font-semibold text-neutral-muted'>
                 <ShieldAlert size={12} />
-                Risk level
+                Overall risk of debt distress
               </div>
               <div className='flex items-center gap-2'>
-                <span className={`text-2xl sm:text-3xl font-bold ${riskBand.tone.replace('text-', 'text-')}`}>
-                  {riskBand.level}
+                <span
+                  className={`text-2xl sm:text-3xl font-bold ${
+                    dsaIsAlarm(dsa) ? 'text-signal-alarm' : 'text-neutral-muted'
+                  }`}>
+                  {dsa ? dsa.overall_risk_of_debt_distress : 'Not assessed'}
                 </span>
               </div>
-              <p className='text-[11px] text-white/50 mt-1'>
-                Based on IMF debt-sustainability thresholds
+              <p className='mt-1 text-sm text-neutral-muted'>
+                {dsa ? <>
+                  <a href={dsaHref(dsa)} title={dsaCitation(dsa)} target='_blank' rel='noopener noreferrer' className='audit-receipt'>{dsaSourceLabel(dsa)}</a>
+                  <span className='block mt-1'>{dsaVintageLabel(dsa)}</span>
+                </> : 'No published assessment received.'}
               </p>
             </div>
           </div>
         </div>
-      </motion.section>
+      </section>
 
-      {/* ═══════════ SECTION 1B — SOURCES & RECONCILIATION ═══════════
-          Two totals exist for Kenya's public debt:
-            • 11.85T — sum of every line item in CBK's Public Debt Bulletin
-              (live-fetched, used as the headline everywhere on this site)
-            • 12.5T — CBK/Treasury's published annual aggregate stock
-          They disagree by ~5% because of consolidation adjustments.
+      <DebtStockHistory timeline={timelineResp?.timeline ?? []} />
 
-          Hidden behind a disclosure because it's a methodology-audit story,
-          not a headline one — most readers don't need the provenance dive.
-          The *real* "how big is Kenya's debt?" question is CBK-vs-IMF (next
-          section), so we lead with that and keep this available for anyone
-          who spotted 11.85 vs 12.5 in the press and wants to square them. */}
-
-      {/* ═══════════ SECTION 1B — BROADER (IMF) MEASURE ═══════════
-          Leads the "what does public debt actually mean?" story: Treasury's
-          narrow Central-Government number vs IMF's General-Government
-          measure (adds counties, SOE guarantees, arrears, pending bills).
-          For Kenya the gap is modest — the component's copy acknowledges
-          that rather than overselling it. */}
-      <BroaderDebtCard
-        cbkTotalKes={d.totalDebt}
-        cbkAsOf={d.lastUpdated}
-      />
-
-      {/* ═══════════ SECTION 1C — AUDIT TRAIL (collapsed by default) ═══════════
-          Compact disclosure: live primary/secondary debt totals from the
-          reconciliation block — click to expand the full Sources &
-          Reconciliation card. Uses native <details> so it works without
-          client state and is keyboard-accessible by default.
-
-          Gate on BOTH primary_value_kes AND secondary_value_kes — pre-fix
-          the headline + comparator were hardcoded "11.85T" / "12.50T"
-          strings, which silently went stale every time the live data
-          moved (CBK overlay, WB IDS overlay, fixture refresh…). The
-          ``percent_diff`` slot was already dynamic so the rest of the
-          line was internally inconsistent: "headline 11.85T … 1.3% gap"
-          was actually a ~6% gap on the live numbers. */}
-      {d.reconciliation &&
-        d.reconciliation.primary_value_kes != null &&
-        d.reconciliation.secondary_value_kes != null && (
-          <details className='group rounded-xl border border-neutral-border/40 bg-white/60 dark:bg-surface-elevated overflow-hidden'>
-            <summary className='flex items-center justify-between gap-3 px-5 py-3.5 cursor-pointer list-none hover:bg-neutral-50/50 transition-colors'>
-              <div className='flex items-center gap-2.5 min-w-0'>
-                <span className='text-[10px] uppercase tracking-widest font-semibold text-neutral-muted shrink-0'>
-                  Audit trail
-                </span>
-                {/* Data vintage note: CBK publishes the Statistical
-                    Bulletin biannually (June + December issues, ~6-month
-                    publication lag). Surfacing the issue date in this
-                    one-liner tells citizens our headline isn't stale per
-                    se — it's the latest CBK has published — which is the
-                    question they actually asked when they saw the number
-                    move. The "June 2025 issue" string is currently
-                    static; it'll need updating when the December 2025
-                    issue ships (typically ~July 2026). TODO: plumb the
-                    measurement_date the cbk_bulletin parser already
-                    captures (in the loan record's ``notes`` field)
-                    through the /debt/national API so this can be
-                    rendered dynamically. */}
-                <span className='text-sm text-gov-dark/85 dark:text-white/85 truncate'>
-                  Our {fmtT(d.reconciliation.primary_value_kes)} figure is the
-                  loan-level sum from CBK&apos;s Statistical Bulletin (June 2025
-                  issue, the most recent published). The CBK/Treasury annual
-                  aggregate reports {fmtT(d.reconciliation.secondary_value_kes)}{' '}
-                  — a {(d.reconciliation.percent_diff ?? 0).toFixed(1)}% gap
-                  typical for line-level vs. roll-up data. Click for details.
-                </span>
-              </div>
-              <ChevronDown
-                size={16}
-                className='text-neutral-muted group-open:rotate-180 transition-transform shrink-0'
-              />
-            </summary>
-            <div className='border-t border-neutral-border/40'>
-              <DebtSourceReconciliation
-                reconciliation={d.reconciliation}
-                lastUpdated={d.lastUpdated}
-              />
-            </div>
-          </details>
-        )}
-
-      {/* ═══════════ SECTION 2 — WHO KENYA OWES ═══════════ */}
-      <motion.section
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: '-80px' }}
-        transition={{ duration: 0.5 }}
-        className='space-y-4'>
-        <div>
-          <h2 className='font-display text-2xl sm:text-3xl text-gov-dark dark:text-white flex items-center gap-2'>
-            <Building2 className='text-gov-forest dark:text-emerald-100' size={24} />
-            Who Kenya owes
-          </h2>
-          <p className='text-sm text-neutral-muted mt-1'>
-            The debt broken down by lender category — foreign creditors (external) vs. local banks
-            and pension funds (domestic). Hover to compare.
-          </p>
+      {d.register != null && (
+        <section className='audit-panel p-4 sm:p-6'>
+          <h2 className='text-base font-semibold'>{t('debt.headline.register_label')}</h2>
+          <p className='mt-1 font-semibold'>{fmtKES(d.register)}</p>
+          <p className='mt-1 text-sm text-neutral-muted'>{t('debt.headline.register_scope')}</p>
+          <p className='text-sm text-neutral-muted'>{d.registerDate
+            ? t('debt.headline.reporting_date').replace('{date}', registerDateLabel(d.registerDate, lang))
+            : t(d.registerMixedDates ? 'debt.headline.register_mixed_dates' : 'debt.headline.date_unavailable')}</p>
+          <a href='#loan-register' className='audit-receipt underline'>{t('debt.nav.register')}</a>
+        </section>
+      )}
+      {(ovError || tlError) && (
+        <div className='audit-panel p-4' role='status'>
+          <p>{t('debt.headline.related_unavailable')}</p>
+          <button type='button' className='audit-control mt-2' onClick={() => {
+            if (ovError) void refetchOverview();
+            if (tlError) void refetchTimeline();
+          }}>{t('debt.headline.retry')}</button>
         </div>
-        <LenderTreemap
-          categories={lenderCategories}
-          totalOutstanding={d.totalDebt || 0}
-        />
-      </motion.section>
-
-      {/* ═══════════ SECTION 3 — MATURITY LADDER ═══════════ */}
-      {loans.length > 0 && (
-        <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-80px' }}
-          transition={{ duration: 0.5 }}>
-          <MaturityLadder loans={loans} />
-        </motion.section>
       )}
 
-      {/* ═══════════ SECTION 4 — REGIONAL PEERS ═══════════ */}
-      {debtSustainability?.regional_peers?.length > 0 && (
-        <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-80px' }}
-          transition={{ duration: 0.5 }}>
-          <PeerStrip peers={debtSustainability.regional_peers} />
-        </motion.section>
-      )}
+      <FigureEvidence label='debt register operands' labelKey='evidence.label.debt_register' rows={(overview?.data ?? overview)?.figure_qualifications?.loans} table='loans' />
+      <FigureEvidence label='GDP observations' labelKey='evidence.label.gdp_observations' rows={(overview?.data ?? overview)?.figure_qualifications?.gdp_data} table='gdp_data' />
+      <FigureEvidence label='debt timeline observations' labelKey='evidence.label.timeline_observations' rows={Object.fromEntries((timelineResp?.timeline ?? []).map(row => [String(row.year), row.qualifications ?? {}]))} />
+      {/* ═══════════ SECTION 2 — WHO KENYA OWES ═══════════ */}
+      <div id='debt-lenders'>
+        <RankedLenders categories={lenderCategories} totalOutstanding={lenderTotal} />
+      </div>
 
-      {/* ═══════════ SECTION 5 — SUSTAINABILITY GAUGES + PROJECTION ═══════════ */}
-      {debtSustainability && (
-        <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-80px' }}
-          transition={{ duration: 0.5 }}
-          className='space-y-4'>
-          <div>
-            <h2 className='font-display text-2xl sm:text-3xl text-gov-dark dark:text-white flex items-center gap-2'>
-              <Gauge className='text-gov-forest dark:text-emerald-100' size={24} />
-              Can Kenya keep paying?
-            </h2>
-            <p className='text-sm text-neutral-muted mt-1'>
-              Three sustainability ratios compared against internationally-agreed thresholds.
-              Crossing them signals fiscal stress.
-            </p>
-          </div>
-          <div className='rounded-xl bg-white/70 dark:bg-surface-elevated border border-white/70 shadow-surface p-5 sm:p-6'>
-            <div className='grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 mb-6'>
-              <RingGauge
-                value={debtSustainability.debt_to_gdp}
-                color={debtSustainability.debt_to_gdp >= 55 ? '#C94A4A' : '#4A7C5C'}
-                threshold={55}
-                thresholdLabel='PFM Act'
-                label='Debt-to-GDP'
-                subLabel='Public debt as % of GDP (nominal). The PFM Act 55% anchor is measured in present-value terms.'
-              />
-              <RingGauge
-                value={debtSustainability.debt_service_to_revenue}
-                color={debtSustainability.debt_service_to_revenue >= 30 ? '#C94A4A' : '#D9A441'}
-                threshold={30}
-                label='Service / Revenue'
-                subLabel='% of tax revenue going to debt repayment'
-              />
-              <RingGauge
-                value={debtSustainability.external_debt_share}
-                color='#8b5cf6'
-                label='External share'
-                subLabel='% of debt held by foreign lenders (FX-exposed)'
-              />
-            </div>
+      {/* ═══════════ SECTION 3 — MATURITY LADDER ═══════════
+          Restored on real instrument data. The withdrawn version drew its
+          walls from 3 of 28 register rows and filed amortising multilateral
+          credits as "revolving" (credibility audit F24). This reads the CBK
+          bond register: individual securities with their own maturity dates
+          and coupons. The component renders its own absent state and its own
+          scope caveat — the bars are ~60% of the domestic bond book and no
+          part of the external one. */}
+      <div id='debt-maturity'>
+        <MaturityLadder />
+      </div>
 
-            {debtSustainability.projections?.length > 0 && (
-              <div>
-                <div className='flex items-center gap-2 mb-2'>
-                  <TrendingUp size={16} className='text-gov-forest dark:text-emerald-100' />
-                  <h3 className='text-sm font-semibold text-gov-dark dark:text-white'>5-year projection</h3>
-                </div>
-                <ResponsiveContainer width='100%' height={220}>
-                  <LineChart data={debtSustainability.projections} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
-                    <CartesianGrid strokeDasharray='3 3' stroke='#E2DDD5' vertical={false} />
-                    <XAxis dataKey='year' tick={{ fill: '#6B7280', fontSize: 11 }} tickLine={false} />
-                    <YAxis
-                      tick={{ fill: '#6B7280', fontSize: 11 }}
-                      tickLine={false}
-                      tickFormatter={(v) => `${v}%`}
-                      width={45}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        background: 'rgba(255,255,255,0.95)',
-                        border: '1px solid rgba(226,221,213,0.4)',
-                        borderRadius: 12,
-                        fontSize: 12,
-                      }}
-                      formatter={(v: any) => `${Number(v).toFixed(1)}%`}
-                    />
-                    <ReferenceLine y={55} stroke='#C94A4A' strokeDasharray='4 4'>
-                      <text x='90%' y={-4} fill='#C94A4A' fontSize={10} fontWeight={600}>
-                        PFM Act 55%
-                      </text>
-                    </ReferenceLine>
-                    <Line
-                      type='monotone'
-                      dataKey='projected_debt_to_gdp'
-                      name='Debt-to-GDP'
-                      stroke='#C94A4A'
-                      strokeWidth={2.5}
-                      dot={{ r: 4, fill: '#C94A4A' }}
-                      activeDot={{ r: 6 }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            )}
-          </div>
-        </motion.section>
-      )}
+      {/* ═══════════ SECTIONS 4 & 5 — PEERS + SUSTAINABILITY (withdrawn) ═══════════
+          Both were withdrawn (credibility audit F5/F10/F26).
+
+          The peer strip and the "Service / Revenue" gauge shared one root
+          cause: the backend fills them from World Bank indicators that measure
+          something else. GC.XPN.INTP.RV.ZS is titled by the World Bank
+          "Interest payments (% of revenue)" — interest only, no principal —
+          and was rendered as "% of tax revenue going to debt repayment"
+          against an IMF 30% DEBT-SERVICE threshold. DT.DOD.DECT.GN.ZS is
+          "External debt stocks (% of GNI)" and was rendered as "% of debt held
+          by foreign lenders", so Rwanda's 94%-of-GNI read as 94%-of-its-debt.
+          Kenya's own service ratio arrives null and was rendered 0.0%, placing
+          Kenya below every peer on the metric where it is worst.
+
+          The debt-to-GDP column mixed five bases in one chart: Ethiopia's 31%
+          is World Bank central-government debt from 2019 (IMF WEO 2025 says
+          43.1, and Ethiopia has been in default since Dec 2023, yet it was
+          labelled "Within sustainable band"); Uganda's is World Bank 2024;
+          Tanzania's and Rwanda's are hardcoded fallback constants in
+          backend/main.py; Kenya's is our own CBK-derived ratio. The panel was
+          titled "EAC peer average" while including Ethiopia, which is not an
+          EAC member, and omitting Burundi, South Sudan, DRC and Somalia, which
+          are.
+
+          The 5-year projection was a straight-line least-squares extrapolation
+          of our own series (+0.3pp/yr), published beside an IMF WEO projection
+          we already ingest and which says something different.
+
+          Restore per-metric, each against the indicator it actually names. */}
 
       {/* ═══════════ SECTION 6 — REVENUE ALLOCATION ═══════════ */}
+      {!taxAllocation && fiscal?.current && (
+        <section id='debt-revenue' className='audit-panel p-5 text-sm text-neutral-muted'>
+          <h2 className='font-semibold text-gov-dark dark:text-white'>Debt service and ordinary revenue · {fiscal.current.fiscal_year}</h2>
+          <p>The debt-service share is withheld until compatible source, period and vintage evidence is confirmed.</p>
+          <FiscalMeasureDisclosure qualifications={fiscal.current.measure_qualifications} absentReasons={fiscal.current.absent_reasons} taxObservation={fiscal.current.tax_split_observation} />
+        </section>
+      )}
       {taxAllocation && (
-        <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-80px' }}
-          transition={{ duration: 0.5 }}
-          className='space-y-4'>
+        <section id='debt-revenue' className='space-y-4'>
           <div>
             <h2 className='font-display text-2xl sm:text-3xl text-gov-dark dark:text-white flex items-center gap-2'>
               <CircleDollarSign className='text-gov-forest dark:text-emerald-100' size={24} />
-              Where every KES 100 of revenue goes
+              {t('debt.revenue.title')}
             </h2>
             <p className='text-sm text-neutral-muted mt-1'>
               Kenya&rsquo;s revenue ({taxAllocation.fiscalYear}) doesn&rsquo;t cover the whole
@@ -900,58 +584,59 @@ export default function NationalDebtPage() {
             </p>
           </div>
 
-          <div className='rounded-2xl bg-white dark:bg-surface-base border border-neutral-border/40 shadow-surface overflow-hidden'>
+          <div className='audit-panel overflow-hidden'>
             {/* Headline row */}
             <div className='grid grid-cols-1 lg:grid-cols-[1.1fr_1.4fr]'>
               {/* Left: dramatic headline */}
-              <div className='relative p-6 sm:p-8 bg-gradient-to-br from-gov-copper/12 via-gov-copper/6 to-white border-b lg:border-b-0 lg:border-r border-neutral-border/40'>
-                <div className='text-[11px] uppercase tracking-[0.2em] font-semibold text-gov-copper mb-2'>
+              <div className='border-b border-neutral-border bg-surface-elevated p-4 sm:p-6 lg:border-b-0 lg:border-r'>
+                <div className='text-sm font-semibold text-neutral-muted mb-2'>
                   Debt service takes about
                 </div>
                 <div className='flex items-baseline gap-2 leading-none'>
                   <span
-                    className='text-[64px] sm:text-[88px] font-extrabold text-gov-copper tabular-nums tracking-tight'
+                    className='audit-figure text-audit-hero text-signal-alarm tabular-nums'
                     data-testid='debt-headline-kes'>
                     {formatHeadlineKes(taxAllocation.debtServicePerRev)}
                   </span>
-                  <span className='text-2xl sm:text-3xl font-bold text-gov-copper/70'>KES</span>
+                  <span className='text-2xl font-semibold text-signal-alarm'>KES</span>
                 </div>
                 <div className='text-sm text-gov-dark dark:text-white font-medium mt-2'>
                   out of every <span className='font-bold'>KES 100</span> collected in
                   tax &amp; non-tax revenue
                 </div>
-                <div className='mt-4 flex items-center gap-2 text-xs text-neutral-muted'>
-                  <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gov-copper/10 text-gov-copper font-semibold'>
-                    <AlertTriangle size={12} />
-                    Above IMF 30% ceiling
-                  </span>
-                </div>
-                <p className='text-[11px] text-neutral-muted mt-3 leading-relaxed max-w-sm'>
-                  Source: National Treasury fiscal summary{' '}
-                  {taxAllocation.fiscalYear}. Uses tax &amp; non-tax
+                {/* An "Above IMF 30% ceiling" pill sat here, unconditionally.
+                    No IMF threshold applies to this ratio: it is TOTAL debt
+                    service (domestic + external, interest + principal) over
+                    revenue, and the IMF-World Bank LIC-DSF debt-service-to-
+                    revenue thresholds (14/18/23% by debt-carrying capacity)
+                    are for EXTERNAL public debt service only. A comparison
+                    that cannot be made honestly is not made (issue #235). */}
+                <p className='text-sm text-neutral-muted mt-3 leading-relaxed max-w-sm'>
+                  {fiscalSourceLine(fiscal?.current)} Uses tax &amp; non-tax
                   revenue; debt figure includes total debt service
                   (interest + principal redemptions).
                 </p>
                 <details className='group mt-3 max-w-sm'>
-                  <summary className='flex items-center gap-1.5 cursor-pointer list-none text-[11px] font-semibold text-gov-forest dark:text-emerald-300 hover:underline'>
+                  <summary className='audit-control w-fit cursor-pointer list-none px-2 underline-offset-2 hover:underline'>
                     <ChevronDown
                       size={12}
                       className='transition-transform group-open:rotate-180'
                     />
                     How this is calculated
                   </summary>
-                  <div className='mt-2 pl-5 text-[11px] text-neutral-muted leading-relaxed space-y-2'>
+                  <div className='mt-2 space-y-2 text-sm leading-relaxed text-neutral-muted'>
+                    {/* `ds` and `rev` are RAW KES here (normalised above).
+                        This divided them by 1,000 and labelled the result
+                        trillions, which would have printed ~2315884392.206T
+                        — unseen only because the card never rendered for
+                        a year without a split (#237). */}
                     <p>
-                      Calculated as {taxAllocation.fiscalYear} total
-                      debt service of about KSh{' '}
-                      {(taxAllocation.ds / 1000).toFixed(3)}T divided by
-                      tax &amp; non-tax revenue of about KSh{' '}
-                      {(taxAllocation.rev / 1000).toFixed(3)}T (
-                      {(taxAllocation.ds / 1000).toFixed(3)} ÷{' '}
-                      {(taxAllocation.rev / 1000).toFixed(3)} × 100 ≈{' '}
-                      {taxAllocation.debtServicePerRev.toFixed(1)}). This
-                      keeps the published ratio aligned with the Treasury
-                      APDMR series while FY2025/26 remains budgeted.
+                      Calculated as {taxAllocation.fiscalYear}{' '}
+                      {ratioWorking(taxAllocation)}, the Treasury APDMR
+                      definition. It counts principal repaid on maturing
+                      loans as well as interest; the bar below counts interest
+                      only, because principal is refinanced rather than
+                      spent.
                     </p>
                     <p>
                       Different official debt-service measures may give
@@ -965,13 +650,13 @@ export default function NationalDebtPage() {
               </div>
 
               {/* Right: coin split visual */}
-              <div className='p-6 sm:p-8'>
-                <div className='text-[11px] uppercase tracking-[0.2em] font-semibold text-neutral-muted mb-4'>
+              <div className='min-w-0 p-4 sm:p-6'>
+                <div className='text-sm font-semibold text-neutral-muted mb-4'>
                   Your 100-shilling coin, split
                 </div>
 
                 {/* 10 coins grid — each coin = 10% */}
-                <div className='flex flex-wrap gap-1.5 mb-4'>
+                <div aria-hidden='true' className='mb-4 flex flex-wrap gap-1.5'>
                   {Array.from({ length: 10 }).map((_, i) => {
                     const filledPct = Math.min(
                       10,
@@ -979,161 +664,111 @@ export default function NationalDebtPage() {
                     );
                     const partial = filledPct / 10;
                     return (
-                      <motion.div
+                      <div
                         key={i}
-                        initial={{ scale: 0, opacity: 0 }}
-                        whileInView={{ scale: 1, opacity: 1 }}
-                        viewport={{ once: true }}
-                        transition={{ delay: i * 0.04, duration: 0.3 }}
-                        className='relative w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-gov-copper/30 bg-gov-cream dark:bg-surface-sunken overflow-hidden flex items-center justify-center shadow-sm'>
-                        {/* Filled portion for debt service */}
-                        <div
-                          className='absolute inset-0 bg-gradient-to-br from-gov-copper to-[#8C2E2E]'
-                          style={{
-                            clipPath: `inset(${100 - partial * 100}% 0 0 0)`,
-                          }}
-                        />
+                        className='relative grid size-9 place-items-center overflow-hidden rounded-full border border-signal-alarm bg-surface-base text-xs font-semibold text-signal-alarm sm:size-10'>
+                        <span>{i * 10 + 10}</span>
                         <span
-                          className={`relative text-[10px] sm:text-xs font-bold ${
-                            partial > 0.5 ? 'text-white' : 'text-gov-copper'
-                          }`}>
+                          className='absolute inset-0 grid place-items-center bg-signal-alarm text-white dark:text-gov-dark'
+                          style={{ clipPath: `inset(${100 - partial * 100}% 0 0 0)` }}>
                           {i * 10 + 10}
                         </span>
-                      </motion.div>
+                      </div>
                     );
                   })}
                 </div>
 
-                <div className='flex items-center gap-2 text-[11px]'>
-                  <span className='inline-block w-3 h-3 rounded-full bg-gov-copper' />
+                <div className='flex items-start gap-2 text-sm'>
+                  <span aria-hidden='true' className='mt-1.5 size-3 shrink-0 rounded-full bg-signal-alarm' />
                   <span className='text-neutral-muted'>
-                    Filled = shillings lost to debt service before anything else is funded
+                    Filled = total debt service per KES 100 of revenue (interest plus
+                    principal repaid; most principal is refinanced, not spent)
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* Breakdown bar */}
-            <div className='px-6 sm:px-8 pb-6 sm:pb-8 pt-4 border-t border-neutral-border/30'>
-              <div className='flex items-center justify-between mb-2 gap-3'>
-                <span className='text-xs font-semibold text-gov-dark dark:text-white'>
-                  Full allocation per KES 100 of revenue
-                </span>
-                <span className='text-[11px] text-neutral-muted text-right'>
-                  Sum exceeds 100 because revenue doesn&rsquo;t
-                  fund the whole budget — the shortfall is borrowed.
-                </span>
-              </div>
-              <div className='flex w-full h-10 rounded-lg overflow-hidden shadow-sm border border-neutral-border/30'>
-                {[
-                  {
-                    key: 'ds',
-                    val: taxAllocation.debtServicePerRev,
-                    color: 'bg-gov-copper',
-                    label: 'Debt service',
-                  },
-                  {
-                    key: 'rec',
-                    val: taxAllocation.recPerRev,
-                    color: 'bg-gov-forest',
-                    label: 'Recurrent',
-                  },
-                  {
-                    key: 'dev',
-                    val: taxAllocation.devPerRev,
-                    color: 'bg-gov-sage',
-                    label: 'Development',
-                  },
-                  {
-                    key: 'counties',
-                    val: taxAllocation.countiesPerRev,
-                    color: 'bg-gov-gold',
-                    label: 'Counties',
-                  },
-                ].map((seg) => {
-                  const sumAllocated =
-                    taxAllocation.debtServicePerRev +
-                    taxAllocation.recPerRev +
-                    taxAllocation.devPerRev +
-                    taxAllocation.countiesPerRev +
-                    taxAllocation.borrowingPerRev;
-                  const w = sumAllocated > 0 ? (seg.val / sumAllocated) * 100 : 0;
-                  return (
-                    <div
-                      key={seg.key}
-                      className={`${seg.color} flex items-center justify-center text-white text-[11px] font-bold`}
-                      style={{ width: `${w}%` }}
-                      title={`${seg.label}: KES ${seg.val.toFixed(1)} per 100 of revenue`}>
-                      {w > 10 ? `${seg.val.toFixed(0)}` : ''}
-                    </div>
-                  );
-                })}
-                {taxAllocation.borrowingPerRev > 0 && (
-                  <div
-                    className='bg-neutral-muted/30 flex items-center justify-center text-gov-dark dark:text-white text-[11px] font-bold border-l-2 border-dashed border-gov-copper/40'
-                    style={{
-                      width: `${
-                        (taxAllocation.borrowingPerRev /
-                          (taxAllocation.debtServicePerRev +
-                            taxAllocation.recPerRev +
-                            taxAllocation.devPerRev +
-                            taxAllocation.countiesPerRev +
-                            taxAllocation.borrowingPerRev)) *
-                        100
-                      }%`,
-                    }}
-                    title={`Borrowing: KES ${taxAllocation.borrowingPerRev.toFixed(1)} per 100 of revenue`}>
-                    {taxAllocation.borrowingPerRev > 10
-                      ? `+${taxAllocation.borrowingPerRev.toFixed(0)}`
-                      : '+'}
-                  </div>
-                )}
-              </div>
-              <div className='grid grid-cols-2 sm:grid-cols-5 gap-x-3 gap-y-1.5 mt-3 text-[11px]'>
-                {[
-                  { color: 'bg-gov-copper', label: 'Debt service', val: taxAllocation.debtServicePerRev },
-                  { color: 'bg-gov-forest', label: 'Recurrent', val: taxAllocation.recPerRev },
-                  { color: 'bg-gov-sage', label: 'Development', val: taxAllocation.devPerRev },
-                  { color: 'bg-gov-gold', label: 'Counties', val: taxAllocation.countiesPerRev },
-                  ...(taxAllocation.borrowingPerRev > 0
-                    ? [
-                        {
-                          color: 'bg-neutral-muted/30',
-                          label: 'Borrowing (shortfall)',
-                          val: taxAllocation.borrowingPerRev,
-                        },
-                      ]
-                    : []),
-                ].map((row) => (
-                  <div key={row.label} className='flex items-center gap-1.5'>
-                    <span className={`w-2.5 h-2.5 rounded-sm ${row.color}`} />
-                    <span className='text-neutral-muted truncate'>{row.label}</span>
-                    <span className='ml-auto font-bold text-gov-dark dark:text-white tabular-nums'>
-                      {row.val.toFixed(0)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
+            {taxAllocation.breakdown == null ? (
+              <p className='border-t border-neutral-border px-4 py-5 text-sm text-neutral-muted sm:px-6'>
+                How {taxAllocation.fiscalYear} spending divides is not published on the
+                same basis as this revenue figure, so the breakdown is withheld rather
+                than drawn from mixed measures.
+              </p>
+            ) : (
+              <DebtRevenueComparison breakdown={taxAllocation.breakdown}
+                edition={fiscal?.current?.fiscal_framework?.source?.edition}
+                page={fiscal?.current?.fiscal_framework?.source?.page} />
+            )}
           </div>
-        </motion.section>
+        </section>
       )}
 
+      {showCost && <DebtCostOverTime points={debtServiceSeries} />}
+
+      <DebtGdpContext data={overview?.data || overview} />
+
       {/* ═══════════ SECTION 7 — PENDING BILLS AGING ═══════════ */}
+      {showPendingFallback && (
+        <section id='pending-bills' className='rounded-2xl bg-white dark:bg-surface-base border border-neutral-border/40 shadow-surface p-5 sm:p-6'>
+          <h2 className='font-display text-2xl sm:text-3xl text-gov-dark dark:text-white flex items-center gap-2'>
+            <FileWarning className='text-gov-forest dark:text-emerald-100' size={24} />
+            Stalled payments
+            <InfoTip term='pending-bills' size={14} />
+          </h2>
+          <p className='mt-3 text-sm text-neutral-muted'>
+            {pendingBillsData?.status === 'no_data'
+              ? 'No pending-bills figure is published here. National, county and combined totals are unavailable.'
+              : 'Pending-bills information is temporarily unavailable. No total can be confirmed.'}
+          </p>
+        </section>
+      )}
       {pb && (() => {
-        const nationalPct = pb.total > 0 ? (pb.national / pb.total) * 100 : 0;
-        const countyPct = pb.total > 0 ? (pb.county / pb.total) * 100 : 0;
-        const buckets = pendingBillsSummary?.aging_buckets || [];
-        const bucketsWithData = buckets.filter((b: any) => (b.amount || 0) > 0);
-        const agingIsDegenerate =
-          bucketsWithData.length === 1 && bucketsWithData[0].bucket?.includes('180');
+        // Only state a combined total when both publications cover their populations
+        // and report at the same date.
+        const nationalSource = pb.sources.find((source) => source.side === 'national');
+        const countySource = pb.sources.find((source) => source.side === 'county');
+        const qualifiedCount = pb.coverage?.qualified_counties.length ?? 0;
+        const rankingCoverage = pendingBillsSummary?.coverage;
+        const rankingCoverageAgrees = !!pb.coverage && !!rankingCoverage &&
+          pb.coverage.county_count === rankingCoverage.county_count &&
+          pb.coverage.county_expected === rankingCoverage.county_expected &&
+          pb.coverage.county_complete === rankingCoverage.county_complete &&
+          sameNames(pb.coverage.missing_counties, rankingCoverage.missing_counties) &&
+          sameNames(pb.coverage.qualified_counties, rankingCoverage.qualified_counties);
+        const reportedCountySum = pendingAmount(pb.reportedCountySum);
+        const sourceSummaryConflict = !!pendingBillsSummary && (
+          pendingBillsSummary.total_pending_amount !== pb.total ||
+          pendingAmount(pendingBillsSummary.reported_county_sum) !== reportedCountySum ||
+          (!!pb.coverage && !!rankingCoverage && !rankingCoverageAgrees)
+        );
+        const national = pb.coverage?.national_complete === false ? null : pendingAmount(pb.national);
+        const county = pb.coverage?.county_complete === false ? null : pendingAmount(pb.county);
+        const publishedTotal = pendingAmount(pb.total);
+        const statedAtOneDate = !!pb.nationalAsAt && pb.nationalAsAt === pb.countyAsAt;
+        const total = !sourceSummaryConflict &&
+          pb.coverage?.national_complete === true && pb.coverage.county_complete === true &&
+          national != null && county != null && statedAtOneDate &&
+          sourceHref(nationalSource?.url) && sourceHref(countySource?.url) &&
+          publishedTotal != null && Math.abs(publishedTotal - national - county) <= 1
+            ? publishedTotal : null;
+        const rankingIsComplete = rankingCoverage?.county_complete === true &&
+          rankingCoverage.qualified_counties.length === 0 && rankingCoverageAgrees &&
+          !sourceSummaryConflict &&
+          !pendingBillsSummary.rankingHasMissingRows;
+        const rankedCounties = pendingBillsSummary?.countyRanking ?? [];
+        const ranking = showFullPendingRanking ? rankedCounties : rankedCounties.slice(0, PENDING_BILLS_INITIAL_COUNT);
+        const maximumRanked = Math.max(1, ...rankedCounties.map(row => row.amount));
+        const nationalCoverage = pb.coverage && t('debt.pending.national_coverage')
+          .replace('{reported}', String(pb.coverage.national_components))
+          .replace('{expected}', String(pb.coverage.national_expected));
+        const countyCoverage = pb.coverage && t('debt.pending.county_coverage')
+          .replace('{reported}', String(pb.coverage.county_count))
+          .replace('{expected}', String(pb.coverage.county_expected));
+        const exactAmount = new Intl.NumberFormat(lang === 'sw' ? 'sw-KE' : 'en-KE', {
+          maximumFractionDigits: 20,
+        });
         return (
-          <motion.section
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-80px' }}
-            transition={{ duration: 0.5 }}
-            className='space-y-4'>
+          <section id='pending-bills' className='space-y-4'>
             <div className='flex flex-wrap items-start justify-between gap-3'>
               <div>
                 <h2 className='font-display text-2xl sm:text-3xl text-gov-dark dark:text-white flex items-center gap-2'>
@@ -1146,441 +781,161 @@ export default function NationalDebtPage() {
                   bills are a signal of cashflow distress.
                 </p>
               </div>
-              <div className='inline-flex rounded-lg bg-white dark:bg-surface-base border border-neutral-border/40 p-1 shadow-sm'>
+              <div className='flex flex-wrap gap-2'>
                 <button
+                  type='button'
                   onClick={() => setPbView('national')}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors ${
-                    pbView === 'national' ? 'bg-gov-dark text-white' : 'text-gov-dark dark:text-white hover:bg-neutral-border/30'
-                  }`}>
+                  aria-pressed={pbView === 'national'}
+                  className='audit-control aria-pressed:border-neutral-text aria-pressed:bg-surface-sunken'>
                   National
                 </button>
                 <button
+                  type='button'
                   onClick={() => setPbView('counties')}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors ${
-                    pbView === 'counties' ? 'bg-gov-dark text-white' : 'text-gov-dark dark:text-white hover:bg-neutral-border/30'
-                  }`}>
+                  aria-pressed={pbView === 'counties'}
+                  className='audit-control aria-pressed:border-neutral-text aria-pressed:bg-surface-sunken'>
                   Counties
                 </button>
               </div>
             </div>
 
-            {/* Unified hero card with total + split + entities */}
-            <div className='rounded-2xl bg-white dark:bg-surface-base border border-neutral-border/40 shadow-surface overflow-hidden'>
-              <div className='grid grid-cols-1 lg:grid-cols-[1.1fr_1.5fr]'>
-                {/* Big total */}
-                <div className='relative p-6 sm:p-8 bg-gradient-to-br from-gov-copper/10 via-gov-copper/4 to-white border-b lg:border-b-0 lg:border-r border-neutral-border/40'>
-                  <div className='text-[11px] uppercase tracking-[0.2em] font-semibold text-gov-copper mb-2'>
-                    Total money owed, unpaid
-                  </div>
-                  <div className='text-4xl sm:text-5xl font-extrabold text-gov-dark dark:text-white tabular-nums tracking-tight leading-none'>
-                    {fmtKES(pb.total)}
-                  </div>
-                  <div className='mt-3 flex items-center gap-2 text-xs text-neutral-muted'>
-                    <Users size={14} />
-                    <span>
-                      Across{' '}
-                      <span className='font-bold text-gov-dark dark:text-white tabular-nums'>
-                        {pb.count.toLocaleString()}
-                      </span>{' '}
-                      ministries, agencies &amp; counties
-                    </span>
-                  </div>
-                </div>
-
-                {/* Split gauge */}
-                <div className='p-6 sm:p-8'>
-                  <div className='text-[11px] uppercase tracking-[0.2em] font-semibold text-neutral-muted mb-3'>
-                    National vs. counties
-                  </div>
-                  <div className='flex w-full h-10 rounded-lg overflow-hidden shadow-sm border border-neutral-border/30 mb-3'>
-                    <div
-                      className='bg-gov-copper flex items-center justify-center text-white text-xs font-bold'
-                      style={{ width: `${nationalPct}%` }}
-                      title={`National: ${fmtKES(pb.national)} (${nationalPct.toFixed(0)}%)`}>
-                      {nationalPct > 15 ? `${nationalPct.toFixed(0)}%` : ''}
-                    </div>
-                    <div
-                      className='bg-gov-gold flex items-center justify-center text-white text-xs font-bold'
-                      style={{ width: `${countyPct}%` }}
-                      title={`Counties: ${fmtKES(pb.county)} (${countyPct.toFixed(0)}%)`}>
-                      {countyPct > 15 ? `${countyPct.toFixed(0)}%` : ''}
-                    </div>
-                  </div>
-                  <div className='grid grid-cols-2 gap-3'>
-                    <div className='flex items-start gap-2.5'>
-                      <span className='w-2.5 h-2.5 rounded-sm bg-gov-copper mt-1.5 flex-shrink-0' />
-                      <div>
-                        <div className='text-[10px] uppercase tracking-wider text-neutral-muted font-semibold'>
-                          National
-                        </div>
-                        <div className='text-xl font-bold text-gov-dark dark:text-white tabular-nums'>
-                          {fmtKES(pb.national)}
-                        </div>
-                      </div>
-                    </div>
-                    <div className='flex items-start gap-2.5'>
-                      <span className='w-2.5 h-2.5 rounded-sm bg-gov-gold mt-1.5 flex-shrink-0' />
-                      <div>
-                        <div className='text-[10px] uppercase tracking-wider text-neutral-muted font-semibold'>
-                          Counties
-                        </div>
-                        <div className='text-xl font-bold text-gov-dark dark:text-white tabular-nums'>
-                          {fmtKES(pb.county)}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+            <div className='grid gap-3 sm:grid-cols-2'>
+              <StatCard
+                label={t('debt.pending.national_government')}
+                value={national == null ? null : fmtKES(national)}
+                comparison={nationalCoverage}
+                source={<PendingBillsSourceLine date={pb.nationalAsAt} source={nationalSource} />}
+              />
+              <StatCard
+                label={t('debt.pending.county_governments')}
+                value={county == null ? null : fmtKES(county)}
+                missingReason={t('debt.pending.county_total_unavailable')}
+                comparison={
+                  county == null && reportedCountySum != null ? (
+                    <>
+                      Reported county sum: <strong className='text-neutral-text'>{fmtKES(reportedCountySum)}</strong>
+                      {countyCoverage && <> · {countyCoverage}</>}.
+                      {qualifiedCount > 0 ? ' Includes qualified reported amounts.' : ' This is a partial sum.'}
+                    </>
+                  ) : countyCoverage
+                }
+                source={<PendingBillsSourceLine date={pb.countyAsAt} source={countySource} />}
+              />
             </div>
-
-            {bucketsWithData.length > 0 && (
-              <div className='rounded-2xl bg-white dark:bg-surface-base border border-neutral-border/40 shadow-surface p-5 sm:p-6'>
-                <div className='flex items-start justify-between gap-3 mb-4'>
-                  <div>
-                    <h3 className='text-sm font-semibold text-gov-dark dark:text-white'>
-                      Aging — how long bills have gone unpaid
-                    </h3>
-                    <p className='text-[11px] text-neutral-muted mt-0.5'>
-                      Bills older than 180 days are referred to the Pending Bills Verification Committee.
-                    </p>
-                  </div>
-                </div>
-                <ResponsiveContainer width='100%' height={220}>
-                  <BarChart
-                    data={buckets}
-                    margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
-                    <defs>
-                      <linearGradient id='agingGrad0' x1='0' y1='0' x2='0' y2='1'>
-                        <stop offset='0%' stopColor='#4A7C5C' stopOpacity={0.95} />
-                        <stop offset='100%' stopColor='#2E5A3E' />
-                      </linearGradient>
-                      <linearGradient id='agingGrad1' x1='0' y1='0' x2='0' y2='1'>
-                        <stop offset='0%' stopColor='#D9A441' stopOpacity={0.95} />
-                        <stop offset='100%' stopColor='#BA8B33' />
-                      </linearGradient>
-                      <linearGradient id='agingGrad2' x1='0' y1='0' x2='0' y2='1'>
-                        <stop offset='0%' stopColor='#E07B45' stopOpacity={0.95} />
-                        <stop offset='100%' stopColor='#B05A2F' />
-                      </linearGradient>
-                      <linearGradient id='agingGrad3' x1='0' y1='0' x2='0' y2='1'>
-                        <stop offset='0%' stopColor='#C94A4A' stopOpacity={0.95} />
-                        <stop offset='100%' stopColor='#8C2E2E' />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray='3 3' stroke='#E2DDD5' vertical={false} />
-                    <XAxis dataKey='bucket' tick={{ fill: '#4B5563', fontSize: 12, fontWeight: 500 }} tickLine={false} axisLine={{ stroke: '#E2DDD5' }} />
-                    <YAxis
-                      tickFormatter={(v) => fmtT(v)}
-                      tick={{ fill: '#4B5563', fontSize: 11 }}
-                      tickLine={false}
-                      axisLine={{ stroke: '#E2DDD5' }}
-                      width={60}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        background: '#ffffff',
-                        border: '1px solid rgba(226,221,213,0.8)',
-                        borderRadius: 12,
-                        fontSize: 12,
-                        boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
-                      }}
-                      formatter={(v: any) => fmtKES(Number(v))}
-                    />
-                    <Bar dataKey='amount' radius={[6, 6, 0, 0]}>
-                      {buckets.map((b: any, i: number) => (
-                        <Cell key={b.bucket} fill={`url(#agingGrad${Math.min(i, 3)})`} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-                {agingIsDegenerate && (
-                  <div className='mt-3 flex items-start gap-2 text-[11px] text-neutral-muted bg-gov-gold/8 border border-gov-gold/25 rounded-lg px-3 py-2'>
-                    <AlertTriangle size={14} className='text-gov-gold flex-shrink-0 mt-0.5' />
-                    <span>
-                      <span className='font-semibold text-gov-dark dark:text-white'>Data quality note:</span> The
-                      backend currently derives aging from the loans table, where all entries are
-                      flagged as 180d+. A richer breakdown will appear once the pending_bills seed
-                      lands.
-                    </span>
-                  </div>
+            {total != null && (
+              <p className='text-sm text-neutral-muted'>
+                {t('debt.pending.combined_total')} · <strong className='text-neutral-text'>{fmtKES(total)}</strong>
+              </p>
+            )}
+            {total == null && (
+              <p className='text-sm leading-relaxed text-neutral-muted'>
+                {sourceSummaryConflict ? (
+                  <>Combined total unavailable here: the two pending-bills source summaries do not agree about an amount or coverage.</>
+                ) : pb.totalAbsentReason === 'incomplete_county_publication' ? (
+                  <>
+                    Combined total not published: county amounts cover{' '}
+                    {pb.coverage ? `${pb.coverage.county_count} of ${pb.coverage.county_expected} counties` : 'an unconfirmed number of counties'}.
+                    {qualifiedCount > 0 && ` ${qualifiedCount} ${qualifiedCount === 1 ? 'county has' : 'counties have'} qualified reported amounts.`}
+                  </>
+                ) : pb.totalAbsentReason === 'incomplete_national_publication' ? (
+                  <>Combined total not published: the national publication does not contain both required Treasury BROP components.
+                    {pb.coverage?.county_complete === false && ' County publication is also incomplete or qualified.'}</>
+                ) : pb.totalAbsentReason === 'national_and_county_stated_at_different_dates' ? (
+                  <>
+                    Combined total not published: the national figure
+                    {pb.nationalAsAt ? ` is at ${formatAsAt(pb.nationalAsAt, 'en')}` : ' has no stated date'} and the county figure
+                    {pb.countyAsAt ? ` at ${formatAsAt(pb.countyAsAt, 'en')}` : ' has no stated date'}.
+                  </>
+                ) : (
+                  <>Combined total not published: complete coverage and a shared reporting date have not been confirmed.</>
                 )}
-              </div>
+              </p>
             )}
 
-            {pbView === 'counties' && pendingBillsSummary?.top_counties_by_amount?.length > 0 && (
-              <div className='rounded-2xl bg-white dark:bg-surface-base border border-neutral-border/40 shadow-surface p-5 sm:p-6'>
-                <h3 className='text-sm font-semibold text-gov-dark dark:text-white mb-4'>
-                  Top counties by stalled payments
+            <PendingBillsAgingPanel observations={pendingBillsSummary?.aging_observations}
+              isLoading={pendingBillsSummaryLoading} isError={pendingBillsSummaryError} />
+
+            {pbView === 'counties' && ranking.length > 0 && (
+              <div className='audit-panel p-4 sm:p-6'>
+                <h3 id='stalled-payment-county-ranking' className='mb-4 text-base font-semibold text-neutral-text'>
+                  {rankingIsComplete ? 'Top counties by stalled payments' : 'Reported counties by stalled payments'}
                 </h3>
-                <div className='space-y-2.5'>
-                  {pendingBillsSummary.top_counties_by_amount
-                    .filter((c: any) => c.county_name !== 'National Government')
-                    .slice(0, 8)
-                    .map((c: any, i: number) => {
-                      const filtered = pendingBillsSummary.top_counties_by_amount.filter(
-                        (x: any) => x.county_name !== 'National Government'
-                      );
-                      const max = filtered[0]?.amount || 1;
-                      const w = (c.amount / max) * 100;
-                      return (
-                        <div key={c.county_id || c.county_name} className='flex items-center gap-3'>
-                          <span className='text-[11px] text-neutral-muted font-bold w-5 text-right tabular-nums'>
-                            {i + 1}
-                          </span>
-                          <span className='text-xs font-medium text-gov-dark dark:text-white w-32 truncate flex-shrink-0'>
-                            {c.county_name}
-                          </span>
-                          <div className='flex-1 h-5 bg-neutral-border/20 rounded-md overflow-hidden'>
-                            <motion.div
-                              initial={{ width: 0 }}
-                              whileInView={{ width: `${w}%` }}
-                              viewport={{ once: true }}
-                              transition={{ duration: 0.8, delay: i * 0.05 }}
-                              className='h-full rounded-md bg-gradient-to-r from-gov-copper/80 to-gov-copper'
-                            />
-                          </div>
-                          <span className='text-xs font-bold text-gov-dark dark:text-white tabular-nums w-20 text-right'>
-                            {fmtT(c.amount)}
-                          </span>
-                        </div>
-                      );
-                    })}
-                </div>
+                {!rankingIsComplete && (
+                  <p className='mb-4 text-sm leading-relaxed text-neutral-muted'>
+                    {!rankingCoverageAgrees
+                      ? 'Ranking includes counties with reported amounts; full coverage is unconfirmed because the source summaries do not agree.'
+                      : sourceSummaryConflict
+                      ? 'Ranking includes counties with reported amounts; the source summaries do not agree about an amount.'
+                      : pendingBillsSummary.rankingHasMissingRows
+                      ? t('debt.pending.incomplete_ranking')
+                      : `Ranking covers ${rankingCoverage.county_count} of ${rankingCoverage.county_expected} counties with reported amounts.`}
+                    {rankingCoverageAgrees && rankingCoverage.qualified_counties.length > 0 &&
+                      ` Ranking includes ${rankingCoverage.qualified_counties.length} ${rankingCoverage.qualified_counties.length === 1 ? 'county' : 'counties'} with qualified reported amounts.`}
+                  </p>
+                )}
+                <ol id='stalled-payment-ranking-compact' role='list' aria-labelledby='stalled-payment-county-ranking' className='divide-y divide-neutral-border'>
+                  {ranking.map((row, i) => (
+                    <li key={row.id || row.county}
+                      className='grid grid-cols-[1.25rem_minmax(0,1.25fr)_minmax(1.5rem,1fr)_auto] items-center gap-2 py-2 text-sm'>
+                      <span aria-hidden='true' className='tabular-nums text-neutral-muted'>{i + 1}</span>
+                      <span className='min-w-0 break-words font-medium text-neutral-text'>{row.county}</span>
+                      <span aria-hidden='true' className='h-3 overflow-hidden rounded-sm bg-surface-sunken'>
+                        <span className='block h-full rounded-sm bg-chart-teal' style={{ width: `${(row.amount / maximumRanked) * 100}%` }} />
+                      </span>
+                      <span className='text-right font-semibold tabular-nums text-neutral-text'>{fmtKES(row.amount)}</span>
+                    </li>
+                  ))}
+                </ol>
+                {rankedCounties.length > PENDING_BILLS_INITIAL_COUNT && (
+                  <button type='button'
+                    aria-expanded={showFullPendingRanking} aria-controls='stalled-payment-ranking-compact stalled-payment-ranking-exact'
+                    onClick={() => setShowFullPendingRanking(show => !show)}
+                    className='audit-control mt-3 underline'>
+                    {showFullPendingRanking ? t('debt.pending.show_top_counties') : t('debt.pending.show_all_counties')
+                      .replace('{count}', String(rankedCounties.length))}
+                  </button>
+                )}
+                <details className='mt-3'>
+                  <summary className='audit-control w-fit cursor-pointer list-none px-2 underline-offset-2 hover:underline'>
+                    <ChevronDown size={14} aria-hidden='true' />
+                    {t('debt.pending.exact_counties')}
+                  </summary>
+                  <table id='stalled-payment-ranking-exact' className='mt-3 w-full table-fixed text-sm'>
+                    <thead className='border-b border-neutral-border'>
+                      <tr>
+                        <th scope='col' className='py-2 pr-2 text-left'>{t('debt.pending.county')}</th>
+                        <th scope='col' className='py-2 text-right'>{t('debt.pending.amount')}</th>
+                      </tr>
+                    </thead>
+                    <tbody className='divide-y divide-neutral-border'>
+                      {ranking.map(row => (
+                        <tr key={row.id || row.county}>
+                          <th scope='row' className='break-words py-2 pr-2 text-left font-medium'>{row.county}</th>
+                          <td className='break-words py-2 text-right tabular-nums'>KES {exactAmount.format(row.amount)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </details>
               </div>
             )}
-          </motion.section>
+          </section>
         );
       })()}
 
-      {/* ═══════════ SECTION 8 — DEBT SERVICE TREND ═══════════ */}
-      {fiscal?.years && fiscal.years.length > 1 && (
-        <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-80px' }}
-          transition={{ duration: 0.5 }}
-          className='space-y-4'>
-          <div>
-            <h2 className='font-display text-2xl sm:text-3xl text-gov-dark dark:text-white flex items-center gap-2'>
-              <TrendingUp className='text-gov-forest dark:text-emerald-100' size={24} />
-              The cost of debt over time
-            </h2>
-            <p className='text-sm text-neutral-muted mt-1'>
-              Annual debt service (interest + principal repayments) and what share of revenue it
-              consumes.
-            </p>
-          </div>
-          <div className='rounded-xl bg-white/70 dark:bg-surface-elevated border border-white/70 shadow-surface p-5'>
-            <ResponsiveContainer width='100%' height={260}>
-              <ComposedChart
-                data={fiscal.years.map((y: any) => ({
-                  year: y.fiscal_year,
-                  service: y.debt_service_cost || 0,
-                  ratio:
-                    y.debt_service_cost && y.total_revenue
-                      ? (y.debt_service_cost / y.total_revenue) * 100
-                      : 0,
-                }))}
-                margin={{ top: 8, right: 40, left: 0, bottom: 8 }}>
-                <defs>
-                  <linearGradient id='serviceFill' x1='0' y1='0' x2='0' y2='1'>
-                    <stop offset='0%' stopColor='#C94A4A' stopOpacity={0.5} />
-                    <stop offset='100%' stopColor='#C94A4A' stopOpacity={0.02} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray='3 3' stroke='#E2DDD5' vertical={false} />
-                <XAxis dataKey='year' tick={{ fill: '#6B7280', fontSize: 11 }} tickLine={false} />
-                <YAxis
-                  yAxisId='left'
-                  tickFormatter={(v) => fmtT(v)}
-                  tick={{ fill: '#6B7280', fontSize: 11 }}
-                  tickLine={false}
-                  width={60}
-                />
-                <YAxis
-                  yAxisId='right'
-                  orientation='right'
-                  tickFormatter={(v) => `${v}%`}
-                  tick={{ fill: '#D9A441', fontSize: 11 }}
-                  tickLine={false}
-                  width={40}
-                />
-                <Tooltip
-                  contentStyle={{
-                    background: 'rgba(255,255,255,0.95)',
-                    border: '1px solid rgba(226,221,213,0.4)',
-                    borderRadius: 12,
-                    fontSize: 12,
-                  }}
-                  formatter={(v: any, name: any) => {
-                    if (name === 'ratio') return [`${Number(v).toFixed(1)}%`, 'Service / Revenue'];
-                    return [fmtKES(Number(v)), 'Debt service'];
-                  }}
-                />
-                <Area
-                  yAxisId='left'
-                  type='monotone'
-                  dataKey='service'
-                  stroke='#C94A4A'
-                  strokeWidth={2.5}
-                  fill='url(#serviceFill)'
-                  name='service'
-                />
-                <Line
-                  yAxisId='right'
-                  type='monotone'
-                  dataKey='ratio'
-                  stroke='#D9A441'
-                  strokeWidth={2}
-                  dot={{ r: 3, fill: '#D9A441' }}
-                  name='ratio'
-                />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </div>
-        </motion.section>
-      )}
-
-      {/* ═══════════ SECTION 9 — FULL LOAN REGISTER ═══════════ */}
-      {loans.length > 0 && (
-        <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-80px' }}
-          transition={{ duration: 0.5 }}
-          className='space-y-4'>
-          <div className='flex flex-wrap items-start justify-between gap-3'>
-            <div>
-              <h2 className='font-display text-2xl sm:text-3xl text-gov-dark dark:text-white flex items-center gap-2'>
-                <BadgeDollarSign className='text-gov-forest dark:text-emerald-100' size={24} />
-                The full loan register
-              </h2>
-              <p className='text-sm text-neutral-muted mt-1'>
-                Every active loan facility, sortable by what matters most to you.
-              </p>
-            </div>
-            <div className='inline-flex rounded-lg bg-white/70 dark:bg-surface-elevated border border-white/70 p-1 text-xs'>
-              {(['outstanding', 'rate', 'service'] as const).map((key) => (
-                <button
-                  key={key}
-                  onClick={() => setLoanSort(key)}
-                  className={`px-3 py-1.5 font-semibold rounded-md transition-colors ${
-                    loanSort === key ? 'bg-gov-dark text-white' : 'text-gov-dark dark:text-white hover:bg-white dark:bg-surface-base'
-                  }`}>
-                  {key === 'outstanding'
-                    ? 'Balance'
-                    : key === 'rate'
-                      ? 'Interest rate'
-                      : 'Service cost'}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className='rounded-xl bg-white/70 dark:bg-surface-elevated border border-white/70 shadow-surface overflow-hidden'>
-            {/* Desktop table */}
-            <table className='w-full hidden md:table'>
-              <thead className='bg-gov-dark/5 border-b border-neutral-border/40'>
-                <tr className='text-[11px] uppercase tracking-wider text-neutral-muted'>
-                  <th className='text-left px-4 py-3 font-semibold'>Lender</th>
-                  <th className='text-left px-4 py-3 font-semibold'>Type</th>
-                  <th className='text-right px-4 py-3 font-semibold'>Outstanding</th>
-                  <th className='text-right px-4 py-3 font-semibold'>Rate</th>
-                  <th className='text-right px-4 py-3 font-semibold'>Annual cost</th>
-                  <th className='text-left px-4 py-3 font-semibold'>Maturity</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(showAllLoans ? loans : loans.slice(0, 10)).map((l, i) => (
-                  <tr
-                    key={`${l.lender}-${i}`}
-                    className='border-b border-neutral-border/20 hover:bg-white/40 dark:bg-surface-elevated transition-colors'>
-                    <td className='px-4 py-3 text-sm font-medium text-gov-dark dark:text-white'>{l.lender}</td>
-                    <td className='px-4 py-3 text-xs text-neutral-muted'>
-                      {l.lender_type?.replace(/_/g, ' ')}
-                    </td>
-                    <td className='px-4 py-3 text-sm font-semibold text-gov-dark dark:text-white text-right tabular-nums'>
-                      {fmtKES(l.outstanding_numeric)}
-                    </td>
-                    <td className='px-4 py-3 text-xs text-gov-copper text-right tabular-nums'>
-                      {l.interest_rate || '—'}
-                    </td>
-                    <td className='px-4 py-3 text-xs text-neutral-muted text-right tabular-nums'>
-                      {fmtKES(l.annual_service_cost)}
-                    </td>
-                    <td className='px-4 py-3 text-xs text-neutral-muted'>
-                      {l.maturity_date || 'Revolving'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-
-            {/* Mobile cards */}
-            <div className='md:hidden divide-y divide-neutral-border/20'>
-              {(showAllLoans ? loans : loans.slice(0, 10)).map((l, i) => (
-                <div key={`${l.lender}-${i}`} className='p-4'>
-                  <div className='text-sm font-semibold text-gov-dark dark:text-white mb-0.5'>{l.lender}</div>
-                  <div className='text-[11px] text-neutral-muted mb-2'>
-                    {l.lender_type?.replace(/_/g, ' ')}
-                  </div>
-                  <div className='grid grid-cols-2 gap-2 text-xs'>
-                    <div>
-                      <span className='text-neutral-muted block text-[10px] uppercase'>Outstanding</span>
-                      <span className='font-semibold text-gov-dark dark:text-white tabular-nums'>
-                        {fmtKES(l.outstanding_numeric)}
-                      </span>
-                    </div>
-                    <div>
-                      <span className='text-neutral-muted block text-[10px] uppercase'>Rate</span>
-                      <span className='font-semibold text-gov-copper tabular-nums'>
-                        {l.interest_rate || '—'}
-                      </span>
-                    </div>
-                    <div>
-                      <span className='text-neutral-muted block text-[10px] uppercase'>Annual cost</span>
-                      <span className='font-semibold text-gov-dark dark:text-white tabular-nums'>
-                        {fmtKES(l.annual_service_cost)}
-                      </span>
-                    </div>
-                    <div>
-                      <span className='text-neutral-muted block text-[10px] uppercase'>Maturity</span>
-                      <span className='text-gov-dark dark:text-white'>{l.maturity_date || 'Revolving'}</span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {loans.length > 10 && (
-              <button
-                onClick={() => setShowAllLoans((v) => !v)}
-                className='w-full py-3 text-xs font-semibold text-gov-forest dark:text-emerald-100 hover:bg-white/40 dark:bg-surface-elevated transition-colors border-t border-neutral-border/20'>
-                {showAllLoans
-                  ? `Show top 10 only`
-                  : `Show all ${loans.length} loans`}{' '}
-                {showAllLoans ? (
-                  <ChevronUp size={14} className='inline' />
-                ) : (
-                  <ChevronDown size={14} className='inline' />
-                )}
-              </button>
-            )}
-          </div>
-        </motion.section>
-      )}
+      {loanRegister}
 
       {/* ═══════════ FOOTER / SOURCES ═══════════ */}
-      <div className='rounded-xl bg-gov-dark/5 border border-gov-dark/10 p-5 text-xs text-neutral-muted'>
+      <div className='rounded-xl bg-gov-dark/5 border border-gov-dark/10 p-5 text-xs text-neutral-text'>
         <p className='font-semibold text-gov-dark dark:text-white mb-1'>Sources</p>
         <ul className='space-y-0.5'>
           <li>• Central Bank of Kenya — Monthly Statistical Bulletin &amp; Public Debt Register</li>
           <li>• National Treasury — Budget Policy Statement, Budget Review &amp; Outlook</li>
           <li>• Office of the Controller of Budget — Budget Implementation Review Reports</li>
           <li>
-            • Peer comparison: IMF World Economic Outlook, World Bank International Debt Statistics
+            • World Bank International Debt Statistics — external debt and interest paid, by creditor
           </li>
+          <li>• IMF World Economic Outlook — debt-to-GDP</li>
         </ul>
       </div>
     </PageShell>

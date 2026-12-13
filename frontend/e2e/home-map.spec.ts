@@ -1,223 +1,235 @@
 import { expect, test } from '@playwright/test';
-import { registerApiMocks } from './utils/mockApi';
+import { waitForAppReady } from './utils/selectors';
+
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await waitForAppReady(page);
+  await page.locator('#home-map').scrollIntoViewIfNeeded();
+  await expect(page.locator('#home-map path.rsm-geography')).toHaveCount(47);
+  await expect(page.locator('#home-map').getByRole('button', { name: 'Baringo', exact: true })).toBeVisible();
+});
 
 test.describe('Interactive Kenya Map', () => {
-  test.beforeEach(async ({ page }) => {
-    await registerApiMocks(page);
-  });
-
   test('map renders with all counties visible', async ({ page }) => {
-    await page.goto('/');
-    await page.waitForTimeout(2000);
-
-    // Check if SVG map exists
-    const svg = page.locator('svg').first();
-    const svgCount = await svg.count();
-
-    if (svgCount > 0) {
-      await expect(svg).toBeVisible();
-
-      // Check for county paths (might use different attributes)
-      const countyPaths = page.locator('path[data-county], svg path[stroke]').first();
-      const pathCount = await countyPaths.count();
-
-      if (pathCount > 0) {
-        await expect(countyPaths).toBeVisible();
-      }
-    }
+    await expect(page.locator('#home-map').getByRole('group')).toBeVisible();
+    await expect(page.locator('#home-map')).toContainText('47 counties');
   });
-
+  test('home keeps the same county preview while the reader is idle', async ({ page }) => {
+    // Exercise standard motion preferences. The old rotation already paused
+    // under reduced motion, so this context must let the old timer fire.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.clock.install();
+    await page.goto('/');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.mouse.move(0, 0);
+    const map = page.locator('#home-map');
+    await expect(map.locator('path.rsm-geography')).toHaveCount(47);
+    await expect(map).toHaveCSS('opacity', '1');
+    const profile = map.getByRole('link', { name: /^Explore / });
+    await expect(profile).toHaveAttribute('href', /^\/counties\//);
+    const initialProfile = await profile.getAttribute('href');
+    await page.clock.runFor(10_000);
+    await expect(profile).toHaveAttribute('href', initialProfile!);
+  });
   test('clicking county on map updates county details', async ({ page }) => {
-    await page.goto('/');
-    await page.waitForTimeout(2000);
-
-    // Check if SVG map exists
-    const svg = page.locator('svg').first();
-    if ((await svg.count()) === 0) {
-      // Skip test if map doesn't exist
-      return;
-    }
-
-    await expect(svg).toBeVisible();
-
-    // Try to find and click a county path
-    const countyPath = page.locator('path[data-county], svg path[stroke]').first();
-
-    if ((await countyPath.count()) > 0) {
-      await countyPath.click();
-      await page.waitForTimeout(1000);
-
-      // Check if county details appear
-      const countyDetails = page.getByTestId('county-details');
-      if ((await countyDetails.count()) > 0) {
-        await expect(countyDetails).toBeVisible({ timeout: 5000 });
-      }
-    }
+    await page.locator('#home-map path.rsm-geography').first().click();
+    const link = page.locator('#home-map').getByRole('link', { name: 'Explore Baringo', exact: true });
+    await expect(link).toHaveAttribute('href', '/counties/baringo');
+    await expect(page.locator('#home-map')).toContainText('KES 10.0B');
   });
-
   test('map tooltip shows county info on hover', async ({ page }) => {
-    await page.goto('/');
-    await page.waitForTimeout(2000);
-
-    // Check if SVG map exists
-    const svg = page.locator('svg').first();
-    if ((await svg.count()) === 0) {
-      return;
-    }
-
-    const countyPath = page.locator('path[stroke]').first();
-
-    if ((await countyPath.count()) > 0) {
-      await countyPath.hover();
-      await page.waitForTimeout(500);
-
-      // Tooltip might not be implemented yet, just verify page doesn't crash
-      const mainContent = page.locator('main');
-      await expect(mainContent).toBeVisible();
-    }
+    await page.locator('#home-map path.rsm-geography').first().hover();
+    await expect(page.locator('#home-map').getByText('County overview', { exact: true })).toBeVisible();
+    await expect(page.locator('#home-map')).toContainText('Utilisation');
+    await expect(page.locator('#home-map')).toContainText('1 found');
   });
-
   test('map visualization mode toggle works', async ({ page }) => {
-    await page.goto('/');
-    await page.waitForTimeout(2000);
-
-    // Check if SVG map exists
-    const svg = page.locator('svg').first();
-    if ((await svg.count()) === 0) {
-      return;
-    }
-
-    // Look for visualization mode toggle button (may not exist)
-    const toggleButton = page.getByRole('button', { name: /focus|overview|mode/i }).first();
-
-    if ((await toggleButton.count()) > 0) {
-      await toggleButton.click();
-      await page.waitForTimeout(500);
-    }
+    const focus = page.locator('#home-map').getByRole('button', { name: 'Focus', exact: true });
+    await focus.click();
+    await expect(focus).toHaveAttribute('aria-pressed', 'true');
+    await expect(focus).toHaveClass(/bg-gov-forest/);
+    const all = page.locator('#home-map').getByRole('button', { name: 'All', exact: true });
+    await all.click();
+    await expect(focus).toHaveAttribute('aria-pressed', 'false');
+    await expect(all).toHaveAttribute('aria-pressed', 'true');
+    await expect(all).toHaveClass(/bg-gov-forest/);
+    await expect(focus).not.toHaveClass(/bg-gov-forest/);
   });
-
   test('selecting county updates URL or state', async ({ page }) => {
-    await page.goto('/');
-    await page.waitForTimeout(2000);
-
-    // Check if SVG map exists
-    const svg = page.locator('svg').first();
-    if ((await svg.count()) === 0) {
-      return;
-    }
-
-    const countyPath = page.locator('path[stroke]').first();
-
-    if ((await countyPath.count()) > 0) {
-      await countyPath.click();
-      await page.waitForTimeout(1000);
-
-      // Check if county details appear
-      const countyDetails = page.getByTestId('county-details');
-      if ((await countyDetails.count()) > 0) {
-        await expect(countyDetails).toBeVisible({ timeout: 5000 });
-      }
-    }
+    await page.locator('#home-map path.rsm-geography').first().click();
+    await page.locator('#home-map').getByRole('link', { name: 'Explore Baringo', exact: true }).click();
+    await expect(page).toHaveURL(/\/counties\/baringo/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Baringo County');
   });
-
-  test('map integrates with county slider', async ({ page }) => {
-    await page.goto('/');
-    await page.waitForTimeout(2000);
-
-    // Wait for page to load
-    const mainContent = page.locator('main');
-    await expect(mainContent).toBeVisible();
-
-    // Check for slider
-    const sliderText = page.getByText('Quick Select County:');
-    if ((await sliderText.count()) === 0) {
-      return;
-    }
-
-    await expect(sliderText).toBeVisible();
-
-    // Wait for slider to stabilize before interaction
-    await page.waitForTimeout(1500);
-
-    // Try to click slider button with retry logic for unstable elements
-    const sliderButton = page.getByRole('button', { name: /Select.*County/i }).first();
-
-    if ((await sliderButton.count()) > 0) {
-      // Use force click to bypass stability checks for animated sliders
-      await sliderButton.click({ force: true, timeout: 10000 });
-      await page.waitForTimeout(1000);
-
-      // Check if details appear
-      const countyDetails = page.getByTestId('county-details');
-      if ((await countyDetails.count()) > 0) {
-        await expect(countyDetails).toBeVisible();
-      }
-    }
-  });
-
+  // The quick slider was removed from the dashboard. Its old conditional test
+  // silently passed without executing a selection. Named quarantine: #291.
+  test.fixme('map integrates with county slider', async () => {});
   test('map county hover highlights corresponding area', async ({ page }) => {
-    await page.goto('/');
-    await page.waitForTimeout(2000);
+    const path = page.locator('#home-map path.rsm-geography').first();
+    await page.mouse.move(0, 0);
+    const before = await path.evaluate(el => getComputedStyle(el).fill);
+    await path.hover();
+    await expect.poll(() => path.evaluate(el => getComputedStyle(el).fill)).not.toBe(before);
+  });
+});
 
-    // Check if SVG map exists
-    const svg = page.locator('svg').first();
-    if ((await svg.count()) === 0) {
-      return;
-    }
+test.describe('Home map on a phone', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 780 } });
 
-    const countyPath = page.locator('path[stroke]').first();
-
-    if ((await countyPath.count()) > 0) {
-      await countyPath.hover();
-      await page.waitForTimeout(300);
-
-      // Just verify page still works after hover
-      await expect(page.locator('main')).toBeVisible();
-    }
+  test('tapping a county updates its preview', async ({ page }) => {
+    const map = page.locator('#home-map');
+    await map.getByRole('button', { name: 'Baringo', exact: true }).tap();
+    await expect(map.getByRole('link', { name: 'Explore Baringo', exact: true })).toHaveAttribute('href', '/counties/baringo');
+    await expect(map.getByRole('region', { name: 'Baringo', exact: true })).toBeVisible();
   });
 });
 
 test.describe('Map Accessibility', () => {
-  test.beforeEach(async ({ page }) => {
-    await registerApiMocks(page);
-  });
-
+  for (const key of ['Enter', 'Space']) {
+    test(`${key} opens the county action without a pointer`, async ({ page }) => {
+      const map = page.locator('#home-map');
+      await map.locator('path.rsm-geography').first().focus();
+      await page.keyboard.press(key);
+      await expect(map.getByRole('link', { name: 'View detailed analysis', exact: true }))
+        .toHaveAttribute('href', '/counties/030?from=home-map');
+    });
+  }
   test('map has proper ARIA labels', async ({ page }) => {
-    await page.goto('/');
-    await page.waitForTimeout(2000);
-
-    const mapContainer = page.locator('svg').first();
-
-    if ((await mapContainer.count()) === 0) {
-      return;
-    }
-
-    await expect(mapContainer).toBeVisible();
-
-    // Basic accessibility check
-    const isAccessible = await mapContainer.evaluate(
-      (el) => el.hasAttribute('aria-label') || el.hasAttribute('role') || true
-    );
-    expect(isAccessible).toBeTruthy();
+    await expect(page.locator('#home-map').getByRole('group')).toHaveAccessibleName(/Kenya|county|counties/i);
+  });
+  test('map is keyboard navigable', async ({ page, browserName }) => {
+    const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+    const map = page.locator('#home-map');
+    const paths = map.locator('path.rsm-geography');
+    await map.getByRole('button', { name: 'Focus', exact: true }).focus();
+    await page.keyboard.press(tab);
+    await expect(paths.first()).toBeFocused();
+    await expect(paths.first()).toHaveRole('button');
+    await expect(paths.first()).toHaveAccessibleName('Baringo');
+    await expect(paths.first()).toHaveCSS('outline-style', 'solid');
+    await expect(map.locator('[role=region][tabindex="-1"]')).toHaveCount(0);
+    await page.keyboard.press('Enter');
+    const baringo = map.getByRole('region', { name: 'Baringo', exact: true });
+    await expect(baringo).toBeFocused();
+    const detail = baringo.getByRole('link', { name: 'View detailed analysis', exact: true });
+    await expect(detail).toHaveAttribute('href', '/counties/030?from=home-map');
+    await page.keyboard.press(tab);
+    const close = baringo.getByRole('button', { name: 'Close Baringo tooltip', exact: true });
+    await expect(close).toBeFocused();
+    await page.keyboard.press(tab);
+    await expect(detail).toBeFocused();
+    await page.keyboard.press(`Shift+${tab}`);
+    await page.keyboard.press('Enter');
+    await expect(paths.first()).toBeFocused();
+    await expect(baringo).toHaveCount(0);
+    await page.keyboard.press(tab);
+    await expect(paths.nth(1)).toBeFocused();
+    await expect(paths.nth(1)).toHaveAccessibleName('Bomet');
+    const scrollBefore = await page.evaluate(() => window.scrollY);
+    await page.keyboard.press('Space');
+    const bomet = map.getByRole('region', { name: 'Bomet', exact: true });
+    await expect(bomet).toBeFocused();
+    await expect(bomet.getByRole('link', { name: 'View detailed analysis', exact: true }))
+      .toHaveAttribute('href', '/counties/036?from=home-map');
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
+    await page.keyboard.press('Escape');
+    await expect(paths.nth(1)).toBeFocused();
+    await expect(bomet).toHaveCount(0);
   });
 
-  test('map is keyboard navigable', async ({ page }) => {
-    await page.goto('/');
-    await page.waitForTimeout(2000);
-
-    const svg = page.locator('svg').first();
-
-    if ((await svg.count()) === 0) {
-      return;
+  test('unmapped and unnamed geography cannot select a county', async ({ page }) => {
+    await page.route('**/kenya-counties.topo.json', async route => {
+      const response = await route.fetch();
+      const topo = await response.json();
+      const geometries = Object.values(topo.objects)[0] as { geometries: Array<{ properties: Record<string, string> }> };
+      geometries.geometries[0].properties = { NAME_1: '' };
+      geometries.geometries[1].properties = { NAME_1: 'Unmapped geography' };
+      await route.fulfill({ response, json: topo });
+    });
+    await page.reload();
+    const paths = page.locator('#home-map path.rsm-geography');
+    await expect(paths).toHaveCount(47);
+    await expect(page.locator('#home-map path[role="button"]')).toHaveCount(45);
+    for (const path of [paths.first(), paths.nth(1)]) {
+      await expect(path).toHaveAttribute('tabindex', '-1');
+      await expect(path).not.toHaveAttribute('role', 'button');
+      await path.click();
+      await expect(page.locator('#home-map [role=region][tabindex="-1"]')).toHaveCount(0);
     }
+  });
 
-    // Try tabbing to interactive elements
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Tab');
+  test('keyboard card persists across pointer leave and switching selection', async ({ page }) => {
+    const map = page.locator('#home-map');
+    const paths = map.locator('path.rsm-geography');
+    await paths.first().focus();
+    await page.keyboard.press('Enter');
+    await paths.nth(1).hover();
+    await page.mouse.move(0, 0);
+    const baringo = map.getByRole('region', { name: 'Baringo', exact: true });
+    await expect(baringo).toBeFocused();
+    // Exceeds both existing hover-dismiss timers; this is a persistence control.
+    await page.waitForTimeout(1400);
+    await expect(baringo).toBeFocused();
+    await paths.nth(1).focus();
+    await page.keyboard.press('Space');
+    const bomet = map.getByRole('region', { name: 'Bomet', exact: true });
+    await expect(bomet).toBeFocused();
+    await bomet.getByRole('button', { name: 'Close Bomet tooltip', exact: true }).click();
+    await expect(paths.nth(1)).toBeFocused();
+    await expect(bomet).toHaveCount(0);
+    await page.mouse.move(0, 0);
+    await paths.first().click();
+    await expect(map.getByRole('region', { name: 'Baringo', exact: true })).toBeVisible();
+    await expect(map.getByRole('link', { name: 'Explore Baringo', exact: true })).toBeVisible();
+  });
 
-    // Check that focus is somewhere on the page
-    const focusedElement = await page.evaluate(() => document.activeElement?.tagName);
-    expect(focusedElement).toBeTruthy();
+  test('pointer selection switches a keyboard-open county card', async ({ page }) => {
+    const map = page.locator('#home-map');
+    const paths = map.locator('path.rsm-geography');
+    await paths.first().focus();
+    await page.keyboard.press('Enter');
+    await expect(map.getByRole('region', { name: 'Baringo', exact: true })).toBeFocused();
+    await paths.nth(1).click();
+    await expect(map.getByRole('link', { name: 'Explore Bomet', exact: true })).toBeVisible();
+    const card = map.getByRole('region', { name: 'Bomet', exact: true });
+    await expect(card).toBeVisible();
+    await expect(card.getByRole('link', { name: 'View detailed analysis', exact: true }))
+      .toHaveAttribute('href', '/counties/036?from=home-map');
+  });
+
+  test('holding Space after county activation does not scroll', async ({ page }) => {
+    const map = page.locator('#home-map');
+    await map.locator('path.rsm-geography').first().focus();
+    await page.keyboard.down('Space');
+    await expect(map.getByRole('region', { name: 'Baringo', exact: true })).toBeFocused();
+    const scrollBefore = await page.evaluate(() => window.scrollY);
+    await page.keyboard.down('Space');
+    await page.keyboard.down('Space');
+    await page.keyboard.up('Space');
+    // Observe past the browser's smooth key-scroll duration, not only keyup.
+    await page.waitForTimeout(400);
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
+  });
+
+  test('keyboard county details stay within mobile bounds', async ({ page }) => {
+    for (const width of [320, 375, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const map = page.locator('#home-map');
+      await map.locator('path.rsm-geography').first().focus();
+      await page.keyboard.press('Enter');
+      const card = map.getByRole('region', { name: 'Baringo', exact: true });
+      await expect(card).toBeFocused();
+      const box = await card.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+      const container = await map.getByRole('group').boundingBox();
+      expect(container).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(container!.x);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(container!.x + container!.width);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await page.keyboard.press('Escape');
+    }
   });
 });

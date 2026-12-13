@@ -1,347 +1,171 @@
 'use client';
 
-/**
- * OverviewTab — the default landing tab for a county.
- *
- * Shows budget-execution hero, debt-position card, audit snapshot,
- * missing-funds banner, profile KPIs, named officials, and stalled-
- * projects summary. Pulled into its own chunk so the other five tabs
- * (which many users never open) don't bloat the initial JS payload.
- */
-import { getCountyOfficials } from '@/lib/data/county-officials';
-import { useLang } from '@/lib/i18n/LangProvider';
-import type { TranslationKey } from '@/lib/i18n/messages';
-import { CountyComprehensive } from '@/types';
-import { AlertTriangle, ExternalLink, HardHat, Scale, TrendingDown, TrendingUp } from 'lucide-react';
-import React from 'react';
-import ModelledDataNote from '@/components/ModelledDataNote';
-import { fmtKES, fmtLabel, fmtPop, pct, SEVERITY_STYLE } from '../shared';
-import KPI from './KPI';
+import CountyBorrowingNote from '@/components/county/CountyBorrowingNote';
+import FigureEvidence from '@/components/evidence/FigureEvidence';
+import styles from '../../CountyExperience.module.css';
 
-/* ═══════════ Circular progress ═══════════ */
-function CircleProgress({
-  value,
-  size = 72,
-  stroke = 5,
-}: {
-  value: number;
-  size?: number;
-  stroke?: number;
-}) {
-  const r = (size - stroke) / 2;
-  const circ = 2 * Math.PI * r;
-  const offset = circ - (Math.min(value, 100) / 100) * circ;
-  const color = value >= 70 ? '#22c55e' : value >= 50 ? '#f59e0b' : '#ef4444';
-  return (
-    <div
-      className='relative inline-flex items-center justify-center'
-      style={{ width: size, height: size }}>
-      <svg width={size} height={size} className='-rotate-90'>
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill='none'
-          stroke='#f3f4f6'
-          strokeWidth={stroke}
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill='none'
-          stroke={color}
-          strokeWidth={stroke}
-          strokeLinecap='round'
-          strokeDasharray={circ}
-          strokeDashoffset={offset}
-          className='transition-all duration-700'
-        />
-      </svg>
-      <span className='absolute text-sm font-bold text-gray-800 dark:text-neutral-text'>{value.toFixed(0)}%</span>
-    </div>
-  );
-}
+import { useLang } from '@/lib/i18n/LangProvider';
+import UnaccountedFindings from '@/components/accountability/UnaccountedFindings';
+import type { TranslationKey } from '@/lib/i18n/messages';
+import { CountyComprehensive, OfficialSource } from '@/types';
+import { ExternalLink } from 'lucide-react';
+import React from 'react';
+import { ABSENT, fmtKES, fmtLabel, fmtPop, pct } from '../shared';
+import OverviewHighlights, { type OverviewDestination } from './OverviewHighlights';
+import { COUNTY_OVERVIEW_MESSAGES } from '@/lib/i18n/messages/countyDetail';
+import KPI from './KPI';
+import CountyProductHistory from './CountyProductHistory';
+import CountyPoverty from './CountyPoverty';
+import { countyCensusEvidence } from '@/lib/populationEvidence';
+import { countyRevenueNotes } from '@/lib/counties/revenueNotes';
 
 /* ═══════════ Officials Card — Who Runs This County ═══════════ */
-function OfficialsCard({
-  countyId,
-  fallbackGovernor,
-}: {
-  countyId: string;
-  fallbackGovernor?: string;
-}) {
+/**
+ * Only names a publisher supplied (#231). Both come from the Council of
+ * Governors, read on every nightly seed; the API withholds a name that has
+ * no source behind it.
+ *
+ * This card used to read party, term, deputy governor, CEC Finance, speaker
+ * and website from a hand-typed `lib/data/county-officials.ts`. For Meru it
+ * put the sitting governor beside his impeached predecessor's party and term,
+ * and listed him again as deputy. Rows with no publisher were removed, not
+ * left as "Not yet published": nothing on the nightly will ever fill them.
+ */
+function OfficialsCard({ data }: { data: CountyComprehensive }) {
   const { t } = useLang();
-  const officials = getCountyOfficials(countyId);
-  const governor = officials.governor?.name || fallbackGovernor || null;
+  const sources = data.officials_source;
   const rows: Array<{
-    role: string;
-    title: string;
+    role: 'governor' | 'deputy_governor';
     name: string | null;
-    tip: string;
-    meta?: string;
   }> = [
-    {
-      role: 'governor',
-      title: t('county.officials.title.governor'),
-      name: governor,
-      tip: t('county.officials.desc.governor'),
-      meta: officials.governor?.party
-        ? `${officials.governor.party}${officials.governor.term_start ? ` · ${t('county.officials.since_word')} ${officials.governor.term_start}` : ''}`
-        : undefined,
-    },
-    {
-      role: 'deputy_governor',
-      title: t('county.officials.title.deputy_governor'),
-      name: officials.deputy_governor?.name || null,
-      tip: t('county.officials.desc.deputy_governor'),
-    },
-    {
-      role: 'cec_finance',
-      title: t('county.officials.title.cec_finance'),
-      name: officials.cec_finance?.name || null,
-      tip: t('county.officials.desc.cec_finance'),
-    },
-    {
-      role: 'assembly_speaker',
-      title: t('county.officials.title.assembly_speaker'),
-      name: officials.assembly_speaker?.name || null,
-      tip: t('county.officials.desc.assembly_speaker'),
-    },
+    { role: 'governor', name: data.governor || null },
+    { role: 'deputy_governor', name: data.deputy_governor || null },
   ];
+  // One link per distinct source page; both roles usually cite the same
+  // publisher but two different pages.
+  const cited = rows
+    .map((r) => ({ role: r.role, src: sources?.[r.role] }))
+    .filter((c): c is { role: typeof c.role; src: OfficialSource } => !!c.src)
+    .filter((c, i, all) => all.findIndex((o) => o.src.source_url === c.src.source_url) === i);
 
   return (
-    <div className='bg-white dark:bg-surface-base rounded-xl border border-gray-100 dark:border-neutral-border p-5'>
-      <div className='flex items-center justify-between mb-3'>
-        <div>
-          <h3 className='text-sm font-semibold text-gray-800 dark:text-neutral-text'>{t('county.officials.card_title')}</h3>
-          <p className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-0.5'>{t('county.officials.card_subtitle')}</p>
-        </div>
-        {officials.website && (
-          <a
-            href={officials.website}
-            target='_blank'
-            rel='noopener noreferrer'
-            className='text-xs text-gov-forest dark:text-emerald-100 hover:underline inline-flex items-center gap-1'>
-            {t('county.officials.official_site')}
-            <ExternalLink size={11} />
-          </a>
-        )}
+    <section className={styles.section} aria-label={t('county.officials.card_title')}>
+      <div className='mb-3'>
+        <h3 className='text-sm font-semibold text-gray-800 dark:text-neutral-text'>
+          {t('county.officials.card_title')}
+        </h3>
+        <p className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
+          {t('county.officials.card_subtitle')}
+        </p>
       </div>
-      <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3'>
+      <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
         {rows.map((r) => (
           <div
             key={r.role}
-            title={r.tip}
-            className='rounded-lg border border-gray-100 dark:border-neutral-border bg-gray-50/60 dark:bg-surface-elevated/70 px-3 py-2.5 hover:border-gov-sage/50 transition-colors'>
-            <div className='text-[10px] uppercase tracking-wider text-gray-500 dark:text-neutral-muted/80 font-semibold'>
-              {r.title}
+            title={t(`county.officials.desc.${r.role}` as TranslationKey)}
+            className={styles.official}>
+            <div className='text-xs uppercase tracking-wider text-gray-500 dark:text-neutral-muted/80 font-semibold'>
+              {t(`county.officials.title.${r.role}` as TranslationKey)}
             </div>
             <div
               className={`text-sm font-semibold mt-0.5 ${r.name ? 'text-gray-900 dark:text-neutral-text' : 'text-gray-400 dark:text-neutral-muted/80 italic'}`}>
-              {r.name || t('county.officials.not_published')}
+              {r.name || t('county.officials.not_listed')}
             </div>
-            {r.meta && <div className='text-[10px] text-gray-500 dark:text-neutral-muted/80 mt-0.5'>{r.meta}</div>}
           </div>
         ))}
       </div>
-      {!officials.governor && (
-        <p className='text-[11px] text-gray-400 dark:text-neutral-muted/80 mt-3 italic'>
-          {t('county.officials.directory_beta')}
+      {cited.length > 0 && (
+        <p className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-3'>
+          {t('county.officials.source')}:{' '}
+          {cited.map(({ role, src: s }, i) => (
+            <React.Fragment key={s.source_url}>
+              {i > 0 && ' · '}
+              <a
+                href={s.source_url}
+                target='_blank'
+                rel='noopener noreferrer'
+                className='text-gov-forest dark:text-emerald-100 hover:underline inline-flex items-center gap-1'>
+                {s.publisher || new URL(s.source_url).hostname} —{' '}
+                {t(`county.officials.title.${role}` as TranslationKey)}
+                <ExternalLink size={10} />
+              </a>
+              {s.fetched_at && (
+                <span>
+                  {' '}
+                  ({t('county.officials.fetched')} {s.fetched_at.slice(0, 10)})
+                </span>
+              )}
+            </React.Fragment>
+          ))}
         </p>
       )}
-    </div>
+    </section>
   );
 }
 
 /* ═══════════ Tab: Overview ═══════════ */
-export default function OverviewTab({ data }: { data: CountyComprehensive }) {
-  const { t } = useLang();
-  const {
-    demographics,
-    economic_profile,
-    budget,
-    debt,
-    audit,
-    stalled_projects,
-    financial_summary,
-    missing_funds,
-    revenue,
-  } = data;
+export default function OverviewTab({ data, onOpenTab }: {
+  data: CountyComprehensive;
+  onOpenTab?: (tab: OverviewDestination) => void;
+}) {
+  const { lang } = useLang();
+  return (
+    <div className='space-y-4'>
+      <OverviewHighlights data={data} onOpenTab={onOpenTab} />
+      <details className='min-w-0 max-w-3xl border-y border-neutral-border'>
+        <summary className='min-h-11 cursor-pointer py-3 text-sm font-semibold text-neutral-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2'>
+          {COUNTY_OVERVIEW_MESSAGES.more[lang]}
+        </summary>
+        <AdditionalCountyDetails data={data} />
+      </details>
+    </div>
+  );
+}
 
-  const sustainLabel: Record<
-    string,
-    { textKey: TranslationKey; color: string; Icon: React.ElementType }
-  > = {
-    sustainable: {
-      textKey: 'county.overview.sustain.sustainable',
-      color: 'text-emerald-700',
-      Icon: TrendingUp,
-    },
-    moderate: {
-      textKey: 'county.overview.sustain.moderate',
-      color: 'text-amber-700',
-      Icon: Scale,
-    },
-    at_risk: {
-      textKey: 'county.overview.sustain.at_risk',
-      color: 'text-red-700',
-      Icon: TrendingDown,
-    },
-  };
-  const sust = sustainLabel[financial_summary.debt_sustainability] ?? sustainLabel.moderate;
+function AdditionalCountyDetails({ data }: { data: CountyComprehensive }) {
+  const { t } = useLang();
+  const { demographics, economic_profile, debt, missing_funds, revenue } = data;
+  const census = countyCensusEvidence(demographics.population_source, demographics.population_year);
 
   return (
-    <div className='space-y-6'>
-      <ModelledDataNote />
-      {/* Hero row: Budget execution as a magazine-style feature */}
-      <div className='grid grid-cols-1 lg:grid-cols-5 gap-5'>
-        {/* Budget execution — large, editorial */}
-        <div className='lg:col-span-3 rounded-2xl bg-gradient-to-br from-white via-white to-gov-sage/5 dark:from-surface-elevated dark:via-surface-base dark:to-surface-elevated border border-gray-100 dark:border-neutral-border p-6 shadow-sm'>
-          <div className='flex items-start gap-6'>
-            <CircleProgress value={budget.utilization_rate} />
-            <div className='min-w-0 flex-1'>
-              <div className='text-[11px] uppercase tracking-widest font-semibold text-gray-400 dark:text-neutral-muted/80 mb-1'>
-                {t('county.overview.budget_execution')}
-              </div>
-              <div className='text-2xl font-bold text-gray-900 dark:text-neutral-text mb-2'>
-                {pct(budget.utilization_rate)}
-                <span className='text-sm font-normal text-gray-500 dark:text-neutral-muted/80 ml-2'>
-                  {t('county.overview.utilized_suffix')}
-                </span>
-              </div>
-              <div className='text-sm text-gray-600 dark:text-neutral-muted leading-relaxed'>
-                <span className='font-semibold tabular-nums'>
-                  {fmtKES(budget.total_spent)}
-                </span>{' '}
-                {t('county.overview.spent_of')}{' '}
-                <span className='font-semibold tabular-nums'>
-                  {fmtKES(budget.total_allocated)}
-                </span>{' '}
-                {t('county.overview.allocated_suffix')}
-              </div>
-              {budget.fiscal_year && (
-                <div className='mt-2 text-[11px] text-gray-400 dark:text-neutral-muted/80'>
-                  {t('county.overview.source_cob')} · {budget.fiscal_year}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Debt sustainability — minimal, gradient tinted */}
-        <div
-          className={`lg:col-span-2 rounded-2xl border p-6 shadow-sm ${
-            financial_summary.debt_sustainability === 'sustainable'
-              ? 'bg-gradient-to-br from-emerald-50/70 to-white border-emerald-100'
-              : financial_summary.debt_sustainability === 'at_risk'
-                ? 'bg-gradient-to-br from-rose-50/70 to-white border-rose-100'
-                : 'bg-gradient-to-br from-amber-50/70 to-white border-amber-100'
-          }`}>
-          <div className='flex items-center gap-2 mb-3'>
-            <sust.Icon size={18} className={sust.color} />
-            <span className={`text-sm font-semibold ${sust.color}`}>{t(sust.textKey)}</span>
-          </div>
-          <div className='text-[11px] uppercase tracking-widest font-semibold text-gray-400 dark:text-neutral-muted/80 mb-2'>
-            {t('county.overview.debt_position')}
-          </div>
-          <div className='space-y-1.5 text-sm'>
-            <div className='flex justify-between'>
-              <span className='text-gray-500 dark:text-neutral-muted/80'>{t('county.overview.debt_total')}</span>
-              <span className='font-semibold text-gray-800 dark:text-neutral-text tabular-nums'>
-                {fmtKES(debt.total_debt)}
-              </span>
-            </div>
-            <div className='flex justify-between'>
-              <span className='text-gray-500 dark:text-neutral-muted/80'>{t('county.overview.debt_to_budget')}</span>
-              <span className='font-semibold text-gray-800 dark:text-neutral-text tabular-nums'>
-                {pct(debt.debt_to_budget_ratio)}
-              </span>
-            </div>
-            <div className='flex justify-between'>
-              <span className='text-gray-500 dark:text-neutral-muted/80'>{t('county.overview.debt_pending')}</span>
-              <span className='font-semibold text-gray-800 dark:text-neutral-text tabular-nums'>
-                {fmtKES(debt.pending_bills)}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Audit snapshot — wide banner */}
-      <div className='relative rounded-2xl bg-white dark:bg-surface-base border border-gray-100 dark:border-neutral-border p-5 overflow-hidden'>
-        <div
-          aria-hidden
-          className={`absolute inset-y-0 left-0 w-1 ${
-            audit.findings_count === 0
-              ? 'bg-emerald-400'
-              : (audit.by_severity.critical || 0) > 0
-                ? 'bg-rose-500'
-                : 'bg-amber-400'
-          }`}
-        />
-        <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-3 pl-2'>
-          <div>
-            <div className='text-[11px] uppercase tracking-widest font-semibold text-gray-400 dark:text-neutral-muted/80 mb-1'>
-              {t('county.overview.audit_snapshot')}
-            </div>
-            <div className='flex items-center gap-4 flex-wrap'>
-              {(['critical', 'warning', 'info'] as const).map((sev) => {
-                const count = audit.by_severity[sev] || 0;
-                const s = SEVERITY_STYLE[sev];
-                return (
-                  <div key={sev} className='flex items-center gap-1.5'>
-                    <div className={`w-2 h-2 rounded-full ${s.dot}`} />
-                    <span className='text-sm text-gray-700 dark:text-neutral-muted'>
-                      <span className='font-semibold tabular-nums'>{count}</span>{' '}
-                      {t(s.lowerKey)}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-          {audit.total_amount_involved > 0 && (
-            <div className='text-right'>
-              <div className='text-xs text-gray-500 dark:text-neutral-muted/80'>
-                {t('county.overview.total_amount_involved')}
-              </div>
-              <div className='text-base font-bold text-rose-700 tabular-nums'>
-                {fmtKES(audit.total_amount_involved)}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
+    <div className='space-y-3 pb-3'>
+      {data.budget.figure_qualifications && <FigureEvidence label='county budget observations'
+        labelKey='evidence.label.county_budget' rows={data.budget.figure_qualifications} table='budget_lines' />}
+      <section className={styles.section}>
+        <h3 className='mb-2 text-base font-semibold'>{t('county.overview.debt_position')}</h3>
+        <CountyBorrowingNote balance={debt.total_debt} absentReason={debt.total_debt_absent_reason}
+          coverage={debt.debt_source_coverage} asAt={debt.debt_as_at} />
+        {debt.total_debt != null && (
+          <dl className='space-y-2 text-sm'>
+            <div><dt>{t('county.overview.debt_total')}</dt><dd className='font-semibold'>{fmtKES(debt.total_debt)}</dd></div>
+            {debt.debt_to_budget_ratio != null && (
+              <div><dt>{t('county.overview.debt_to_budget')}</dt><dd className='font-semibold'>{pct(debt.debt_to_budget_ratio)}</dd></div>
+            )}
+          </dl>
+        )}
+      </section>
       {/* Missing funds banner */}
-      {(missing_funds.total_amount > 0 || missing_funds.cases_count > 0) && (
-        <div className='bg-red-50 border border-red-200 rounded-xl p-4 flex items-center gap-4'>
-          <div className='w-10 h-10 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0'>
-            <AlertTriangle size={20} className='text-red-600' />
-          </div>
-          <div>
-            <div className='text-sm font-semibold text-red-900'>
-              {fmtKES(missing_funds.total_amount)} {t('county.overview.missing_unaccounted')}
-            </div>
-            <div className='text-xs text-red-700'>
-              {missing_funds.cases_count} {t('county.overview.cases_oag')}
-            </div>
-          </div>
-        </div>
-      )}
+      <UnaccountedFindings cases={missing_funds.cases} />
 
+      {economic_profile.gcp_history && <CountyProductHistory history={economic_profile.gcp_history} />}
+      {economic_profile.knbs_poverty && <CountyPoverty context={economic_profile.knbs_poverty} />}
+      {!economic_profile.gcp_history && economic_profile.latest_gcp && <div className={styles.section}><h3 className='font-semibold'>{t('evidence.county.gcp_title')} · {economic_profile.latest_gcp.year}{economic_profile.latest_gcp.quarter ? ` · ${economic_profile.latest_gcp.quarter}` : ''}</h3><p>{economic_profile.latest_gcp.gdp_value == null ? t('evidence.page.not_published') : `${economic_profile.latest_gcp.currency} ${economic_profile.latest_gcp.gdp_value.toLocaleString('en-KE')}`}</p><FigureEvidence label='gross county product' labelKey='evidence.label.gross_county_product' qualifications={economic_profile.latest_gcp.qualifications} table='gdp_data' recordId={economic_profile.latest_gcp.record_id} /></div>}
+      {economic_profile.latest_poverty && <div className={styles.section}><h3 className='font-semibold'>{t('evidence.county.poverty_title')} · {economic_profile.latest_poverty.year}</h3><p>{t('evidence.county.headcount')}: {economic_profile.latest_poverty.poverty_headcount_rate == null ? t('evidence.page.not_published') : `${economic_profile.latest_poverty.poverty_headcount_rate}%`}</p><p>{t('evidence.county.extreme')}: {economic_profile.latest_poverty.extreme_poverty_rate == null ? t('evidence.page.not_published') : `${economic_profile.latest_poverty.extreme_poverty_rate}%`}</p><p>{t('evidence.county.gini')}: {economic_profile.latest_poverty.gini_coefficient ?? t('evidence.page.not_published')}</p><FigureEvidence label='poverty observations' labelKey='evidence.label.poverty_observations' qualifications={economic_profile.latest_poverty.qualifications} table='poverty_indices' recordId={economic_profile.latest_poverty.record_id} /></div>}
       {/* About this county */}
-      <div className='bg-white dark:bg-surface-base rounded-xl border border-gray-100 dark:border-neutral-border p-5'>
-        <h3 className='text-sm font-semibold text-gray-800 dark:text-neutral-text mb-3'>{t('county.profile.title')}</h3>
+      <div className={styles.section}>
+        <h3 className='text-sm font-semibold text-gray-800 dark:text-neutral-text mb-3'>
+          {t('county.profile.title')}
+        </h3>
         <div className='grid grid-cols-2 sm:grid-cols-4 gap-y-4 gap-x-6'>
           <KPI
             label={t('county.profile.population')}
             value={fmtPop(demographics.population)}
             sub={
-              demographics.population_year
-                ? `${t('county.overview.kpi.census')} ${demographics.population_year}`
-                : undefined
+              census
+                ? <a className='underline underline-offset-4' href={census.url}>
+                    {t('county.overview.kpi.census')} {census.year} · KNBS
+                  </a>
+                : demographics.population_year ?? undefined
             }
             accent='text-blue-700'
           />
@@ -352,17 +176,19 @@ export default function OverviewTab({ data }: { data: CountyComprehensive }) {
           />
           <KPI
             label={t('county.profile.economic_base')}
-            value={fmtLabel(economic_profile.economic_base)}
+            value={
+              economic_profile.economic_base ? fmtLabel(economic_profile.economic_base) : ABSENT
+            }
             accent='text-emerald-700'
           />
           <KPI
-            label={t('county.overview.kpi.total_revenue')}
-            value={fmtKES(revenue.total_revenue)}
-            sub={
-              revenue.local_revenue > 0
-                ? `${t('county.overview.kpi.local_prefix')} ${fmtKES(revenue.local_revenue)}`
-                : undefined
+            label={
+              revenue.total_revenue_basis === 'cash_receipts_including_opening_balance'
+                ? t('county.revenue.cash_and_opening_balance')
+                : t('county.overview.kpi.total_revenue')
             }
+            value={fmtKES(revenue.total_revenue)}
+            sub={countyRevenueNotes(revenue, fmtKES, t).join(' · ') || undefined}
             accent='text-green-700'
           />
         </div>
@@ -381,41 +207,18 @@ export default function OverviewTab({ data }: { data: CountyComprehensive }) {
                 </span>
               ))}
             </div>
-            <p className='mt-2 text-[11px] text-gray-400 dark:text-neutral-muted/80 italic'>
-              {t('county.overview.challenges_generic_note')}
+            <p className='mt-2 text-xs text-gray-400 dark:text-neutral-muted/80 italic'>
+              {economic_profile.major_issues_source
+                ? t('county.overview.challenges_oag_note')
+                : t('county.overview.challenges_generic_note')}
             </p>
           </div>
         )}
       </div>
 
       {/* Who Runs This County — named officials */}
-      <OfficialsCard countyId={data.id} fallbackGovernor={data.governor} />
+      <OfficialsCard data={data} />
 
-      {/* Stalled projects summary */}
-      {stalled_projects.count > 0 && (
-        <div className='bg-white dark:bg-surface-base rounded-xl border border-gray-100 dark:border-neutral-border p-5'>
-          <div className='flex items-center gap-2 mb-2'>
-            <HardHat size={16} className='text-red-600' />
-            <h3 className='text-sm font-semibold text-gray-800 dark:text-neutral-text'>
-              {stalled_projects.count}{' '}
-              {stalled_projects.count !== 1
-                ? t('county.overview.stalled_n_plural')
-                : t('county.overview.stalled_n')}
-            </h3>
-          </div>
-          <div className='text-xs text-gray-500 dark:text-neutral-muted/80 mb-1'>
-            {t('county.overview.contracted_total')}: {fmtKES(stalled_projects.total_contracted_value)}{' '}
-            &middot; {t('county.overview.paid')}: {fmtKES(stalled_projects.total_amount_paid)} (
-            {pct(
-              (stalled_projects.total_amount_paid /
-                (stalled_projects.total_contracted_value || 1)) *
-                100
-            )}{' '}
-            {t('county.overview.disbursed')})
-          </div>
-          <p className='text-xs text-gray-400 dark:text-neutral-muted/80'>{t('county.overview.see_projects_tab')}</p>
-        </div>
-      )}
     </div>
   );
 }

@@ -36,14 +36,18 @@ from typing import Any, Dict, List, Optional
 
 from ...config import SeedingSettings
 from ...http_client import SeedingHttpClient
+from ...observations import worldbank_observations
+from .fx import rate_provenance, usd_kes_rate_for_year
 
 logger = logging.getLogger("seeding.national_debt.wb_ids")
 
 # Same approximate USD→KES rate the fiscal_summary fetcher uses
+# Superseded: the rate is now fetched per observation year from the World
+# Bank's PA.NUS.FCRF series (fx.py). The old note read:
 # (130.0). Conservative average for 2018-2025; close enough for
 # headline cards. Centralise in SeedingSettings if/when we need
 # a market-tracking rate.
-_USD_KES_RATE = Decimal("130.0")
+# _USD_KES_RATE removed — see fx.usd_kes_rate_for_year.
 
 _WB_BASE = "https://api.worldbank.org/v2/country/KEN/indicator"
 
@@ -95,6 +99,17 @@ WB_IDS_CREDITORS: List[Dict[str, Optional[str]]] = [
 ]
 
 
+def _rate_for(client, year: Any, cache: Dict[str, Optional[Decimal]]):
+    """USD/KES for ``year``, fetched once per year per run."""
+    key = str(year)
+    if key not in cache:
+        try:
+            cache[key] = usd_kes_rate_for_year(client, int(year))
+        except (TypeError, ValueError):
+            cache[key] = None
+    return cache[key]
+
+
 def fetch_external_debt_from_wb_ids(
     client: SeedingHttpClient, settings: SeedingSettings
 ) -> List[Dict[str, Any]]:
@@ -106,13 +121,24 @@ def fetch_external_debt_from_wb_ids(
     INFO/WARNING and that creditor's fixture entry stays in place.
     """
     out: List[Dict[str, Any]] = []
+    _rate_cache: Dict[str, Optional[Decimal]] = {}
     for creditor in WB_IDS_CREDITORS:
         code = creditor["code"]
         primary = _fetch_latest(client, code)
         if primary is None:
             continue
-        kes_value = Decimal(str(primary["value"])) * _USD_KES_RATE
         latest_year = primary["date"]
+        # Vintage-matched: each creditor's observation is converted at the
+        # rate for ITS year, not one constant for all of them.
+        rate = _rate_for(client, latest_year, _rate_cache)
+        if rate is None:
+            logger.warning(
+                "Skipping %s: no USD/KES rate for %s, so its USD figure "
+                "cannot be converted",
+                code, latest_year,
+            )
+            continue
+        kes_value = Decimal(str(primary["value"])) * rate
         if creditor["combine_with"]:
             secondary = _fetch_latest(
                 client, creditor["combine_with"], at_year=latest_year
@@ -131,10 +157,20 @@ def fetch_external_debt_from_wb_ids(
                     creditor["lender"], creditor["combine_with"],
                 )
                 continue
-            kes_value += Decimal(str(secondary["value"])) * _USD_KES_RATE
+            kes_value += Decimal(str(secondary["value"])) * rate
         out.append(
             {
                 "entity_name": "National Government",
+                "publisher": "World Bank",
+                "source_url": f"{_WB_BASE}/{code}",
+                "source_title": f"World Bank IDS Kenya {code}, {latest_year}",
+                "source_evidence": [{**e,
+                    "identity": {**e["identity"], "unit": "KES", "dimensions": {"lender": creditor["lender"], "debt_category": creditor["debt_category"]}},
+                    "unit": "KES", "value": _format_decimal(kes_value),
+                    "checks": {**e["checks"], "value": False},
+                    "transformation": {"operation": "currency_conversion", "factor": str(rate), "rounding": 0},
+                    "reconciliation": {"status": "not_checked", "reason": "independent_fx_operand_not_checked"},
+                } for e in primary.get("_source_evidence", []) + (secondary.get("_source_evidence", []) if creditor["combine_with"] else [])],
                 "entity_type": "national",
                 "lender": creditor["lender"],
                 "debt_category": creditor["debt_category"],
@@ -160,7 +196,7 @@ def fetch_external_debt_from_wb_ids(
                         else ""
                     )
                     + f" (year {latest_year}); "
-                    f"converted at KES {_USD_KES_RATE}/USD."
+                    f"{rate_provenance(int(latest_year), rate)}."
                 ),
             }
         )
@@ -188,17 +224,17 @@ def _fetch_latest(
     )
     try:
         response = client.get(url, raise_for_status=True)
-        body = response.json()
+        series = worldbank_observations(response, client, indicator=code,
+            measure="outstanding", unit="USD", raw_unit="USD", quantum="0.01")
     except Exception as exc:
         logger.warning("WB IDS request failed for %s: %s", code, exc)
         return None
-    if not isinstance(body, list) or len(body) < 2 or not body[1]:
+    candidates = [year for year in series if at_year is None or str(year) == str(at_year)]
+    if not candidates:
         logger.info("WB IDS returned no data for %s", code)
         return None
-    return next(
-        (entry for entry in body[1] if entry.get("value") is not None),
-        None,
-    )
+    year = max(candidates)
+    return {"date": str(year), "value": series[year], "_source_evidence": series.evidence[year]}
 
 
 def _format_decimal(value: Decimal) -> str:

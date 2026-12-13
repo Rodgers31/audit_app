@@ -1,272 +1,233 @@
 'use client';
 
-import { motion } from 'framer-motion';
-import { AlertTriangle, Calendar, Info } from 'lucide-react';
-import { useMemo } from 'react';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
-import { NationalLoan } from '@/lib/api/debt';
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import ResponsiveTable from '@/components/ui/ResponsiveTable';
+import api from '@/lib/api/axios';
+import { useLang } from '@/lib/i18n/LangProvider';
+import { fmtKES } from '@/lib/utils';
+import { describeMaturities, reportedCount, reportedNumber, type InstrumentsResponse } from './MaturityLadder.data';
+import styles from './MaturityLadder.module.css';
 
-interface MaturityLadderProps {
-  loans: NationalLoan[];
+function readableAmount(amount: number) {
+  return fmtKES(amount).replace(/\.0([BM])$/, '$1');
 }
 
-function parseYear(date: string | null | undefined): number | null {
-  if (!date) return null;
-  const match = /^(\d{4})/.exec(date);
-  if (!match) return null;
-  const yr = parseInt(match[1], 10);
-  if (!Number.isFinite(yr) || yr < 1990 || yr > 2100) return null;
-  return yr;
-}
+function Ladder({ data }: { data: InstrumentsResponse }) {
+  const { lang, t } = useLang();
+  const instructionId = useId();
+  const chart = useRef<HTMLOListElement>(null);
+  const [active, setActive] = useState<number | null>(null);
+  const [selected, setSelected] = useState<number | null>(null);
+  const { date, year, rows, range, windowAmount, windowComplete, peakAmount, peaks, maxBar } =
+    describeMaturities(data);
 
-function categoryTone(type: string): { bar: string; label: string } {
-  const t = type.toLowerCase();
-  if (t.includes('bilateral')) return { bar: '#8b5cf6', label: 'Bilateral' };
-  if (t.includes('multilateral')) return { bar: '#3b82f6', label: 'Multilateral' };
-  if (t.includes('commercial') || t.includes('eurobond'))
-    return { bar: '#C94A4A', label: 'Commercial / Eurobond' };
-  if (t.includes('bond')) return { bar: '#0D7377', label: 'Domestic Bond' };
-  if (t.includes('tbill') || t.includes('bill')) return { bar: '#D9A441', label: 'Treasury Bill' };
-  if (t.includes('cbk') || t.includes('overdraft')) return { bar: '#6366f1', label: 'CBK Advance' };
-  return { bar: '#4A7C5C', label: 'Other' };
-}
+  useEffect(() => {
+    if (selected == null) return;
+    function clearOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !chart.current?.parentElement?.contains(event.target)) {
+        setSelected(null);
+        setActive(null);
+      }
+    }
+    document.addEventListener('pointerdown', clearOutside);
+    return () => document.removeEventListener('pointerdown', clearOutside);
+  }, [selected]);
 
-function fmtT(val: number): string {
-  if (val >= 1_000_000_000_000) return `${(val / 1_000_000_000_000).toFixed(2)}T`;
-  if (val >= 1_000_000_000) return `${(val / 1_000_000_000).toFixed(1)}B`;
-  return val.toLocaleString();
-}
+  if (rows.length === 0) return <p className='text-sm text-neutral-muted'>{t('debt.maturity.empty')}</p>;
 
-function CustomTooltip({ active, payload, label }: any) {
-  if (!active || !payload?.length) return null;
-  const d = payload[0]?.payload;
-  if (!d) return null;
+  const locale = lang === 'sw' ? 'sw-KE' : 'en-KE';
+  const exact = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+  const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' });
+  const asExact = (amount: number | null) => amount == null
+    ? t('debt.maturity.amount_unavailable') : `KES ${exact.format(amount)}`;
+  const rangeLabel = range ? `${range.start}–${range.end}` : null;
+  const peakLabel = new Intl.ListFormat(locale).format(peaks.map(String));
+  const current = rows.find(row => row.year === (active ?? selected));
+  const count = reportedCount(data.instrument_count);
+  const ambiguous = reportedCount(data.withheld_count);
+  const gated = reportedCount(data.withheld_by_gate?.count);
+  const ratio = reportedNumber(data.coverage?.coverage_ratio);
+  const hasCoverage = ratio != null && ratio >= 0;
+  const sourceUrl = data.source?.url;
+  const hasSignedRows = rows.some(row => row.amount != null && row.amount < 0);
+
+  function rowNote(row: (typeof rows)[number]) {
+    if (peaks.includes(row.year)) return t('debt.maturity.peak');
+    if (row.past) return t('debt.maturity.past');
+    if (row.amount != null && row.amount < 0) return t('debt.maturity.signed');
+    if (row.year === year) return t('debt.maturity.snapshot_year');
+    return null;
+  }
+
+  function pointedYear(event: MouseEvent<HTMLButtonElement> | ReactPointerEvent<HTMLButtonElement>) {
+    const items = chart.current?.children;
+    return rows.find((_, index) => {
+      const bounds = items?.[index]?.getBoundingClientRect();
+      return bounds && event.clientY >= bounds.top && event.clientY < bounds.bottom;
+    })?.year ?? null;
+  }
+
+  function selectYear(event: MouseEvent<HTMLButtonElement>) {
+    const target = event.detail === 0 ? (active ?? selected ?? rows[0].year) : pointedYear(event);
+    setActive(null);
+    setSelected(previous => previous === target ? null : target);
+  }
+
+  function moveYear(event: KeyboardEvent<HTMLButtonElement>) {
+    const index = rows.findIndex(row => row.year === (active ?? selected));
+    switch (event.key) {
+      case 'ArrowUp': setActive(rows[Math.max(0, index - 1)].year); break;
+      case 'ArrowDown': setActive(rows[Math.min(rows.length - 1, index + 1)].year); break;
+      case 'Home': setActive(rows[0].year); break;
+      case 'End': setActive(rows[rows.length - 1].year); break;
+      case 'Escape': setActive(null); setSelected(null); break;
+      default: return;
+    }
+    event.preventDefault();
+  }
+
   return (
-    <div className='rounded-xl bg-white/95 backdrop-blur-lg border border-neutral-border/40 shadow-elevated px-4 py-3 text-xs'>
-      <p className='font-display text-sm text-gov-dark dark:text-white mb-1'>{label}</p>
-      <div className='flex justify-between gap-6 mb-1'>
-        <span className='text-neutral-muted'>Due this year</span>
-        <span className='font-bold text-gov-dark dark:text-white tabular-nums'>KES {fmtT(d.total)}</span>
-      </div>
-      {d.loans?.length > 0 && (
-        <div className='pt-2 border-t border-neutral-border/30 space-y-1'>
-          {d.loans.map((l: any) => (
-            <div key={l.lender} className='flex justify-between gap-6'>
-              <span className='text-neutral-muted flex items-center gap-1.5'>
-                <span className='w-2 h-2 rounded-full' style={{ background: l.color }} />
-                {l.lender}
-              </span>
-              <span className='font-semibold text-gov-dark dark:text-white tabular-nums'>
-                {fmtT(l.outstanding)}
-              </span>
-            </div>
-          ))}
+    <>
+      <div className={styles.horizons}>
+        <div className={styles.horizon} data-signal={windowAmount == null ? undefined : 'near'}>
+          <p className={styles.horizonAmount}>{windowAmount == null
+            ? t('debt.maturity.amount_unavailable') : readableAmount(windowAmount)}</p>
+          <p>{rangeLabel == null ? t('debt.maturity.range_unavailable')
+            : t(windowAmount == null ? 'debt.maturity.range_only'
+              : windowComplete ? 'debt.maturity.due_range' : 'debt.maturity.reported_range').replace('{range}', rangeLabel)}</p>
         </div>
+        <div className={styles.horizon} data-signal={peakAmount == null ? undefined : 'peak'}>
+          <p className={styles.horizonAmount}>{peakAmount == null
+            ? t('debt.maturity.amount_unavailable') : readableAmount(peakAmount)}</p>
+          <p>{peakAmount == null ? t('debt.maturity.peak_unavailable') :
+            t(peaks.length > 1 ? 'debt.maturity.tied_peak'
+              : date ? 'debt.maturity.due_peak' : 'debt.maturity.reported_peak').replace('{years}', peakLabel)}</p>
+        </div>
+      </div>
+      {range && !windowComplete && (
+        <p className='text-sm text-neutral-muted'>{t(windowAmount == null ? 'debt.maturity.empty_range' : 'debt.maturity.partial_range')}</p>
       )}
-    </div>
+      <figure className='min-w-0' aria-label={t('debt.maturity.plot')}>
+        <p className={styles.readout} aria-live='polite'>
+          {current ? `${current.year} · ${asExact(current.amount)}${rowNote(current) ? ` · ${rowNote(current)}` : ''}`
+            : t('debt.maturity.readout')}
+        </p>
+        <span id={instructionId} className='sr-only'>{t('debt.maturity.arrow_help')}</span>
+        <div className={styles.chart}>
+          <ol ref={chart} className={styles.ladder} aria-hidden='true'>
+            {rows.map(row => {
+              const note = rowNote(row);
+              const isPeak = peaks.includes(row.year);
+              const inHorizon = range != null && row.year >= range.start && row.year <= range.end;
+              const amount = row.amount == null
+                ? t('debt.maturity.amount_unavailable') : readableAmount(row.amount).replace(/^KES /, '');
+              return (
+                <li key={row.year} className={styles.year} data-signal={isPeak ? 'peak' : inHorizon ? 'near' : undefined}
+                  data-horizon-end={row.year === range?.end ? true : undefined}
+                  data-highlighted={current?.year === row.year}>
+                  <span className={styles.yearLabel}>{row.year}</span>
+                  <span className={styles.plot}>
+                    {row.amount != null && row.amount > 0 && (
+                      <span className={styles.bar} style={{ width: `calc((100% - var(--label-space)) * ${row.amount / maxBar})` }} />
+                    )}
+                    <span className={styles.rowAmount}>{amount}</span>
+                    {note && <span className={styles.rowNote}>{note}</span>}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+          <button type='button' className={styles.chartControl} aria-label={t('debt.maturity.explore')}
+            aria-describedby={instructionId}
+            aria-pressed={selected != null}
+            onFocus={() => setActive(selected ?? rows[0].year)}
+            onBlur={() => setActive(null)}
+            onPointerMove={event => { if (event.pointerType === 'mouse') setActive(pointedYear(event)); }}
+            onPointerLeave={event => { if (event.pointerType === 'mouse') setActive(null); }}
+            onClick={selectYear} onKeyDown={moveYear} />
+        </div>
+      </figure>
+      <p className='text-sm text-neutral-muted'>
+        {count == null ? t('debt.maturity.scope_short') : t(count === 1 ? 'debt.maturity.scope_one' : 'debt.maturity.scope_count')
+          .replace('{count}', exact.format(count))}
+      </p>
+      <details className='text-sm'>
+        <summary className={styles.disclosure}>{t('debt.maturity.included')}</summary>
+        <div className='space-y-2 pb-2 text-neutral-muted'>
+          <p>{t('debt.maturity.scope_full')}</p>
+          <p>{date ? t('debt.maturity.snapshot').replace('{date}', dateFormat.format(date))
+            : t('debt.maturity.date_unavailable')}</p>
+          <p>{hasCoverage
+            ? t('debt.maturity.coverage_ratio').replace('{share}', new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(ratio))
+            : t('debt.maturity.coverage_unavailable')}</p>
+          {ambiguous != null && ambiguous > 0 && <p>{t('debt.maturity.ambiguous').replace('{count}', exact.format(ambiguous))}</p>}
+          {gated != null && gated > 0 && (
+            <p>{t('debt.maturity.gated').replace('{count}', exact.format(gated))}{hasCoverage && <> {t('debt.maturity.coverage_basis')}</>}</p>
+          )}
+          {hasSignedRows && <p>{t('debt.maturity.signed_basis')}</p>}
+          {sourceUrl?.startsWith('https://') && (
+            <a className='audit-control underline' href={sourceUrl} target='_blank' rel='noopener noreferrer'>
+              {t('debt.maturity.source_link')}{data.source?.title && ` · ${data.source.title}`}
+            </a>
+          )}
+        </div>
+      </details>
+      <details className='text-sm'>
+        <summary className={styles.disclosure}>{t('foundation.chart_table')}</summary>
+        <ResponsiveTable>
+          <table className='w-full table-auto text-left'>
+            <caption className='sr-only'>{t('debt.maturity.plot')}</caption>
+            <thead><tr>
+              <th className={styles.cell} scope='col'>{t('debt.maturity.year')}</th>
+              <th className={styles.cell} scope='col'>{t('debt.maturity.face_value')}</th>
+              <th className={styles.cell} scope='col'>{t('debt.maturity.bonds')}</th>
+            </tr></thead>
+            <tbody>{rows.map(row => (
+              <tr key={row.year}>
+                <th className={styles.cell} scope='row'>{row.year}{rowNote(row) && <span className='block font-normal'>{rowNote(row)}</span>}</th>
+                <td className={styles.cell}>{asExact(row.amount)}</td>
+                <td className={styles.cell}>{row.instruments == null ? t('debt.maturity.count_unavailable') : exact.format(row.instruments)}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </ResponsiveTable>
+      </details>
+    </>
   );
 }
 
-export default function MaturityLadder({ loans }: MaturityLadderProps) {
-  const { buckets, revolving, largest, totalDated, currentYear, yearRange } = useMemo(() => {
-    const now = new Date();
-    const cy = now.getFullYear();
-
-    const dated: Array<{ year: number; loan: NationalLoan; tone: ReturnType<typeof categoryTone> }> = [];
-    const revolvingList: Array<{ loan: NationalLoan; tone: ReturnType<typeof categoryTone> }> = [];
-
-    for (const l of loans) {
-      const yr = parseYear(l.maturity_date);
-      const tone = categoryTone(l.lender_type);
-      if (yr && yr >= cy - 1) {
-        dated.push({ year: yr, loan: l, tone });
-      } else {
-        revolvingList.push({ loan: l, tone });
-      }
-    }
-
-    const minYear = dated.length ? Math.min(...dated.map((d) => d.year)) : cy;
-    const maxYear = dated.length ? Math.max(...dated.map((d) => d.year)) : cy + 5;
-    const bucketMap = new Map<number, { year: number; total: number; loans: any[] }>();
-
-    for (let y = Math.min(minYear, cy); y <= maxYear; y += 1) {
-      bucketMap.set(y, { year: y, total: 0, loans: [] });
-    }
-
-    for (const d of dated) {
-      const bucket = bucketMap.get(d.year);
-      if (!bucket) continue;
-      const amt = d.loan.outstanding_numeric || parseFloat(d.loan.outstanding || '0') || 0;
-      bucket.total += amt;
-      bucket.loans.push({
-        lender: d.loan.lender,
-        outstanding: amt,
-        color: d.tone.bar,
-      });
-    }
-
-    const arr = Array.from(bucketMap.values()).sort((a, b) => a.year - b.year);
-    const totalDatedSum = arr.reduce((s, b) => s + b.total, 0);
-    const largestBucket = [...arr].sort((a, b) => b.total - a.total)[0];
-
-    return {
-      buckets: arr,
-      revolving: revolvingList,
-      largest: largestBucket,
-      totalDated: totalDatedSum,
-      currentYear: cy,
-      yearRange: arr.length ? `${arr[0].year}–${arr[arr.length - 1].year}` : '—',
-    };
-  }, [loans]);
-
-  const datedCount = buckets.reduce((s, b) => s + b.loans.length, 0);
-  const hasData = buckets.length > 0 && totalDated > 0;
+export default function MaturityLadder() {
+  const { t } = useLang();
+  const headingId = useId();
+  const { data, isLoading, isError, isFetching, refetch } = useQuery<InstrumentsResponse>({
+    queryKey: ['debt', 'instruments'],
+    queryFn: async ({ signal }) => (await api.get<InstrumentsResponse>('/debt/instruments', { signal })).data,
+    staleTime: 60 * 60 * 1000,
+  });
 
   return (
-    <div className='space-y-4'>
-      <div className='flex flex-wrap items-start justify-between gap-3'>
-        <div>
-          <h3 className='font-display text-xl sm:text-2xl text-gov-dark dark:text-white flex items-center gap-2'>
-            <Calendar className='text-gov-forest dark:text-emerald-100' size={22} />
-            When the bills come due
-          </h3>
-          <p className='text-sm text-neutral-muted mt-1'>
-            Outstanding balance per maturity year — the &ldquo;walls&rdquo; of debt Kenya must refinance
-            or pay off.
-          </p>
-        </div>
-        {largest && largest.total > 0 && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.2 }}
-            className='rounded-lg bg-gov-copper/10 border border-gov-copper/30 px-3 py-2'>
-            <div className='text-[10px] uppercase tracking-wider text-gov-copper font-semibold'>
-              Biggest wall
-            </div>
-            <div className='text-lg font-bold text-gov-dark dark:text-white tabular-nums'>
-              {largest.year} — KES {fmtT(largest.total)}
-            </div>
-          </motion.div>
+    <section aria-labelledby={headingId} className='min-w-0 space-y-3'>
+      <h2 id={headingId} className='font-display text-2xl font-bold sm:text-3xl'>{t('debt.maturity.title')}</h2>
+      {isLoading ? <p role='status' className='text-sm text-neutral-muted'>{t('debt.maturity.loading')}</p>
+        : isError ? (
+          <div className='text-sm text-neutral-muted'>
+            <p role='status'>{t('debt.maturity.failed')}</p>
+            <button type='button' className='audit-control underline' disabled={isFetching} onClick={() => refetch()}>
+              {t('debt.maturity.retry')}
+            </button>
+          </div>
+        ) : data?.status === 'success' ? <Ladder data={data} /> : (
+          <div className='space-y-2 text-sm text-neutral-muted'>
+            <p>{t(data?.reason === 'all_rows_withheld_by_gate' ? 'debt.maturity.all_withheld'
+              : data?.reason === 'no_instrument_register_ingested' ? 'debt.maturity.not_ingested'
+              : data?.reason === 'table_not_migrated' ? 'debt.maturity.awaiting_setup'
+              : 'debt.maturity.unavailable')}</p>
+            {data?.reason === 'all_rows_withheld_by_gate' && reportedCount(data.withheld_by_gate?.count) != null && (
+              <p>{t('debt.maturity.gated').replace('{count}', String(data.withheld_by_gate?.count))}</p>
+            )}
+          </div>
         )}
-      </div>
-
-      {hasData ? (
-        <div className='rounded-xl bg-white/70 dark:bg-surface-elevated border border-white/70 shadow-surface p-4 sm:p-5'>
-          <ResponsiveContainer width='100%' height={320}>
-            <BarChart data={buckets} margin={{ top: 16, right: 12, left: 0, bottom: 8 }}>
-              <defs>
-                <linearGradient id='maturityBarFill' x1='0' y1='0' x2='0' y2='1'>
-                  <stop offset='0%' stopColor='#C94A4A' stopOpacity={0.95} />
-                  <stop offset='100%' stopColor='#8C2E2E' stopOpacity={0.85} />
-                </linearGradient>
-                <linearGradient id='maturityBarFillCurrent' x1='0' y1='0' x2='0' y2='1'>
-                  <stop offset='0%' stopColor='#D9A441' stopOpacity={0.95} />
-                  <stop offset='100%' stopColor='#BA8B33' stopOpacity={0.85} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray='3 3' stroke='#E2DDD5' vertical={false} />
-              <XAxis
-                dataKey='year'
-                tick={{ fill: '#6B7280', fontSize: 12 }}
-                tickLine={false}
-                axisLine={{ stroke: '#E2DDD5' }}
-              />
-              <YAxis
-                tickFormatter={(v) => fmtT(v)}
-                tick={{ fill: '#6B7280', fontSize: 11 }}
-                tickLine={false}
-                axisLine={{ stroke: '#E2DDD5' }}
-                width={70}
-              />
-              <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(201,74,74,0.08)' }} />
-              <ReferenceLine
-                x={currentYear}
-                stroke='#4A7C5C'
-                strokeWidth={2}
-                strokeDasharray='4 4'
-                label={{
-                  value: `Today (${currentYear})`,
-                  position: 'top',
-                  fill: '#4A7C5C',
-                  fontSize: 11,
-                  fontWeight: 600,
-                }}
-              />
-              <Bar dataKey='total' radius={[6, 6, 0, 0]} maxBarSize={64}>
-                {buckets.map((b) => (
-                  <Cell
-                    key={b.year}
-                    fill={
-                      b.year === currentYear
-                        ? 'url(#maturityBarFillCurrent)'
-                        : 'url(#maturityBarFill)'
-                    }
-                  />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-          <p className='text-[11px] text-neutral-muted mt-2'>
-            Showing {datedCount} loans with published maturity dates across {yearRange}. Dashed
-            green line marks today.
-          </p>
-        </div>
-      ) : (
-        <div className='rounded-xl bg-white/60 dark:bg-surface-elevated border border-white/60 p-8 text-center text-sm text-neutral-muted'>
-          No dated maturity profile available yet.
-        </div>
-      )}
-
-      {revolving.length > 0 && (
-        <div className='rounded-xl bg-gradient-to-br from-gov-sand/50 to-gov-cream/30 border border-gov-sage/25 p-4 sm:p-5'>
-          <div className='flex items-start gap-2.5 mb-3'>
-            <Info className='text-gov-forest dark:text-emerald-100 flex-shrink-0 mt-0.5' size={18} />
-            <div>
-              <h4 className='text-sm font-semibold text-gov-dark dark:text-white'>
-                Revolving &amp; pooled instruments
-              </h4>
-              <p className='text-[11px] text-neutral-muted mt-0.5'>
-                Continuously rolled over — no single maturity date. Interest costs recur every
-                year.
-              </p>
-            </div>
-          </div>
-          <div className='grid grid-cols-1 sm:grid-cols-2 gap-2'>
-            {revolving.map(({ loan, tone }) => {
-              const amt = loan.outstanding_numeric || parseFloat(loan.outstanding || '0') || 0;
-              return (
-                <div
-                  key={loan.lender}
-                  className='flex items-center gap-2 rounded-lg bg-white/70 dark:bg-surface-elevated border border-white/60 px-3 py-2'>
-                  <span
-                    className='w-2.5 h-2.5 rounded-full flex-shrink-0'
-                    style={{ backgroundColor: tone.bar }}
-                  />
-                  <div className='flex-1 min-w-0 flex items-baseline justify-between gap-2'>
-                    <span className='text-xs font-medium text-gov-dark dark:text-white truncate'>
-                      {loan.lender}
-                    </span>
-                    <span className='text-xs text-neutral-muted tabular-nums flex-shrink-0'>
-                      KES {fmtT(amt)}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-    </div>
+    </section>
   );
 }
