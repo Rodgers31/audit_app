@@ -1,5 +1,6 @@
 """Qualification of the single reviewed CABRI delivery path and its custody."""
 from copy import deepcopy
+from dataclasses import replace
 from hashlib import sha256
 import json
 import os
@@ -67,11 +68,12 @@ def test_only_the_exact_cabri_url_and_the_one_enrolled_edition_qualify(changed):
     assert not history.acquisition_matches(other, receipt)
 
 
-def test_retained_15997_parser_and_custody_cannot_authorize_any_other_edition():
+@pytest.mark.parametrize("copy", history.REVIEWED_COB_COPIES, ids=lambda copy: copy.number)
+def test_each_retained_cob_parser_and_custody_cannot_authorize_any_other_edition(copy):
     for edition in history.EDITIONS:
         receipt = {
             "acquisition_kind": "local_cached_bytes",
-            "parser_version": history.RETAINED_15997_PARSER,
+            "parser_version": copy.parser_version,
             "request": {"method": "GET", "url": edition.url},
             "request_url": edition.url, "response_url": edition.url,
             "status": None, "acquired_at": None, "content_type": None,
@@ -79,7 +81,7 @@ def test_retained_15997_parser_and_custody_cannot_authorize_any_other_edition():
             "digest": edition.sha256, "byte_size": edition.size, "storage_key": edition.sha256,
             "byte_check": {"status": "matched", "sha256": edition.sha256},
         }
-        assert history.acquisition_matches(edition, receipt) is (edition == history.RETAINED_15997)
+        assert history.acquisition_matches(edition, receipt) is (edition == copy.edition)
         assert not history.acquisition_matches(edition, {**receipt, "parser_version": history.PARSER})
 
 
@@ -113,7 +115,7 @@ def transport(monkeypatch, tmp_path):
               for name, edition in zip(names, history.EDITIONS, strict=True)}
     bodies[CABRI] = bodies[FIRST.url]
     assert all(sha256(bodies[edition.url]).hexdigest() == edition.sha256 for edition in history.EDITIONS)
-    state = {"allow_canonical_first": False, "bad_copy": False, "block_second": False}
+    state = {"allow_canonical_first": False, "bad_copy": False, "block_second": False, "blocked_new": set()}
     seen = []
     target = StoreSpy(tmp_path / "configured")
     settings = SeedingSettings(_env_file=None, max_retries=1)
@@ -125,6 +127,8 @@ def transport(monkeypatch, tmp_path):
             raise httpx.ConnectTimeout("Owned fixture emulates failed official connection", request=request)
         if url == history.BUDGETS["FY 2023/24"].url and state["block_second"]:
             raise httpx.ConnectTimeout("Owned fixture emulates failed CoB 15997 connection", request=request)
+        if url in state["blocked_new"]:
+            raise httpx.ConnectTimeout("Owned fixture emulates CoB canonical outage", request=request)
         body = bodies[url]
         if url == CABRI and state["bad_copy"]:
             body = body[:100] + bytes([body[100] ^ 1]) + body[101:]
@@ -166,12 +170,14 @@ def _snapshot(engine):
                      for model in (FiscalSummary, SourceDocument, Extraction))
 
 
-def _invoke(capsys, *, copy=True, apply=True, retained=None):
+def _invoke(capsys, *, copy=True, apply=True, retained=None, additional=None):
     args = ["--configured-receipt-store"]
     if copy:
         args.append("--reviewed-cabri-copy")
     if retained is not None:
         args.extend(("--reviewed-retained-cob-15997", *(str(path) for path in retained)))
+    for number, files in (additional or {}).items():
+        args.extend((f"--reviewed-retained-cob-{number}", *(str(path) for path in files)))
     if apply:
         args.append("--apply")
     command.main(args)
@@ -440,4 +446,142 @@ def test_retained_15997_rechecks_configured_receipt_before_financial_commit(
     target.fail_on_second_read = history.RETAINED_15997.sha256
     with pytest.raises(ValueError, match="Stored fiscal history receipt disagrees"):
         _invoke(capsys, retained=retained_15997)
+    assert _snapshot(pg) == before
+
+
+@pytest.fixture
+def additional_retained(retained_15997):
+    receipt = os.environ.get("FISCAL_HISTORY_16252_16327_ACQUISITION")
+    if receipt is None:
+        pytest.skip("Set FISCAL_HISTORY_16252_16327_ACQUISITION to the exact reviewed transport record")
+    root = retained_15997[0].parent
+    return {number: (root / f"{number}.pdf", Path(receipt)) for number in ("16252", "16327")}
+
+
+def test_all_three_enrolled_cob_originals_preserve_historical_scope_and_canonical_replay(
+    transport, pg, monkeypatch, capsys, retained_15997, additional_retained,
+):
+    state, seen, target = transport
+    enrolled = {
+        "16252": history.BUDGETS["FY 2024/25"],
+        "16327": history.BUDGETS["FY 2025/26"],
+    }
+    state["blocked_new"] = {edition.url for edition in enrolled.values()}
+    before = _snapshot(pg)
+    with pytest.raises(PdfDownloadIncomplete):
+        _invoke(capsys, apply=False, retained=retained_15997)
+    assert seen == [CABRI, enrolled["16252"].url]
+    seen.clear()
+    preview = _invoke(capsys, apply=False, retained=retained_15997, additional=additional_retained)
+    assert seen == [CABRI, history.TREASURY_EDITION.url]
+    assert len(preview["sources"]) == 5 and sum(len(part["observations"]) for part in preview["sources"]) == 7
+    assert target.puts == target.reads == [] and _snapshot(pg) == before
+    parsed = {source["url"]: source for source in preview["sources"]}
+    assert parsed[enrolled["16252"].url]["observations"][0]["value"] == "4491250000000"
+    assert parsed[enrolled["16327"].url]["observations"][0]["value"] == "4690569079605"
+    approved = json.loads(additional_retained["16252"][1].read_text())
+    for number, edition in enrolled.items():
+        selected = parsed[edition.url]
+        original = next(row for row in approved if row["id"] == number)
+        assert selected["url"] == original["url"] and selected["sha256"] == original["observed_sha256"]
+        assert selected["http_status"] is None and selected["acquisition_kind"] == "local_cached_bytes"
+        assert selected["observations"][0]["checks"]["transport"] is False
+        assert selected["observations"][0]["locator"]["page"] == original["physical_page"] == edition.page
+        assert selected["historical_acquisition"]["completed_at"] == original["request_ended_utc"]
+        assert selected["historical_acquisition"]["started_at"] == original["request_started_utc"]
+        assert selected["historical_acquisition"]["status"] == original["status"] == 200
+
+    applied = _invoke(capsys, retained=retained_15997, additional=additional_retained)
+    assert len(applied["registration"]) == 7
+    after = _snapshot(pg)
+    assert len(after[1]) == len(after[2]) == 5
+    for edition in enrolled.values():
+        doc = next(row for row in after[1] if row["url"] == edition.url)
+        ext = next(row for row in after[2] if row["source_document_id"] == doc["id"])
+        kept = ext["extracted_json"]["response_receipt"]
+        assert kept["acquisition_kind"] == "local_cached_bytes"
+        assert kept["status"] is kept["acquired_at"] is kept["content_type"] is doc["http_status"] is None
+        assert doc["metadata"]["reviewed_historical_acquisition"] == parsed[edition.url]["historical_acquisition"]
+        assert sha256(target.read(edition.sha256)).hexdigest() == edition.sha256
+
+    assert all(entry["outcome"] == "already_qualified" for entry in _invoke(
+        capsys, retained=retained_15997, additional=additional_retained,
+    )["registration"])
+    seen.clear()
+    state["allow_canonical_first"] = True
+    state["blocked_new"].clear()
+    ordinary = _invoke(capsys, copy=False)
+    assert seen == [entry.url for entry in history.EDITIONS]
+    assert all(entry["outcome"] == "already_qualified" for entry in ordinary["registration"])
+    assert _snapshot(pg) == after
+
+    import main
+
+    def owned_db():
+        with Session(pg) as session:
+            yield session
+
+    main.clear_all_caches()
+    monkeypatch.setitem(main.app.dependency_overrides, main.get_db, owned_db)
+    with TestClient(main.app) as client:
+        response = client.get("/api/v1/fiscal/summary")
+        assert response.status_code == 200
+        periods = {record["fiscal_year"]: record for record in response.json()["history"]}
+        for year, edition in zip(("FY 2024/25", "FY 2025/26"), enrolled.values(), strict=True):
+            proof = periods[year]["measure_qualifications"]["appropriated_budget"]
+            assert proof["source"]["url"] == edition.url and proof["source"]["sha256"] == edition.sha256
+            assert proof["source"]["page"] == f"{edition.table}, PDF p.{edition.page}"
+        prior = periods["FY 2022/23"]["measure_qualifications"]["debt_service_cost"]
+        assert prior["value_kes"] == PRELIMINARY_KES
+        assert prior["vintage"] == "Preliminary" and prior["source"] == PRELIMINARY_SOURCE
+
+
+@pytest.mark.parametrize("fault", ["wrong_edition", "changed_bytes", "changed_metadata", "missing_record"])
+def test_any_unqualified_new_cob_file_refuses_whole_batch_before_fetch_or_durable_custody(
+    transport, pg, capsys, retained_15997, additional_retained, tmp_path, fault,
+):
+    _, seen, target = transport
+    pdf, record = additional_retained["16327"]
+    if fault == "wrong_edition":
+        pdf = additional_retained["16252"][0]
+    elif fault == "changed_bytes":
+        original = pdf.read_bytes()
+        pdf = tmp_path / "changed-body.pdf"
+        pdf.write_bytes(original[:100] + bytes([original[100] ^ 1]) + original[101:])
+    elif fault == "changed_metadata":
+        rows = json.loads(record.read_text())
+        next(row for row in rows if row["id"] == "16327")["physical_page"] = 48
+        record = tmp_path / "unreviewed-transport.json"
+        record.write_text(json.dumps(rows))
+    else:
+        record = tmp_path / "missing.json"
+    before = _snapshot(pg)
+    with pytest.raises(ValueError, match="(Both reviewed|do(?:es)? not match)"):
+        _invoke(capsys, retained=retained_15997, additional={**additional_retained, "16327": (pdf, record)})
+    assert seen == [] and target.puts == target.reads == [] and _snapshot(pg) == before
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("exact_response_url", False), ("physical_page", 48), ("companion_pages", []),
+    ("request_ended_utc", "2026-12-12T18:11:26.639433"), ("status", 206),
+    ("media", "text/html"), ("expected_bytes", 1), ("observed_sha256", "0" * 64),
+])
+def test_cob_transport_binding_checks_recorded_origin_and_locator_even_after_checksum(field, value, additional_retained):
+    copy = next(copy for copy in history.REVIEWED_COB_COPIES if copy.number == "16327")
+    original = additional_retained["16327"][1].read_bytes()
+    assert history._reviewed_transport_matches(copy, original)
+    rows = json.loads(original)
+    next(row for row in rows if row["id"] == copy.number)[field] = value
+    edited = json.dumps(rows).encode()
+    assert not history._reviewed_transport_matches(replace(copy, acquisition_sha256=sha256(edited).hexdigest()), edited)
+
+
+def test_late_missing_new_cob_custody_rolls_back_complete_history_registration(
+    transport, pg, capsys, retained_15997, additional_retained,
+):
+    _, _, target = transport
+    before = _snapshot(pg)
+    target.fail_on_second_read = history.BUDGETS["FY 2025/26"].sha256
+    with pytest.raises(ValueError, match="Stored fiscal history receipt disagrees"):
+        _invoke(capsys, retained=retained_15997, additional=additional_retained)
     assert _snapshot(pg) == before

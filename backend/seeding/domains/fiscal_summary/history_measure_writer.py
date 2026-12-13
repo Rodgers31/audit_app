@@ -8,9 +8,8 @@ from services.response_receipts import persist_evidence, receipt_is_sealed
 
 from . import treasury_plan_editions as plans
 from .history_measures import (
-    BUDGETS, CABRI_REVIEWED_COPY, EDITIONS, GROSS_BASIS, PARSER, RETAINED_15997_PARSER, TREASURY_EDITION,
-    acquisition_matches,
-    is_retained_15997, manifest_digest, reviewed_15997_acquisition, reviewed_manifest,
+    BUDGETS, CABRI_REVIEWED_COPY, EDITIONS, GROSS_BASIS, PARSER, REVIEWED_HISTORY_PARSERS, TREASURY_EDITION,
+    acquisition_matches, manifest_digest, retained_cob_copy, reviewed_manifest,
 )
 
 # Previously persisted Table 4 receipts included the FY 2022/23 restatement.
@@ -19,7 +18,8 @@ _LEGACY_TREASURY_MANIFEST = "938882fb1ea83c85ac850bf8cf34b27fed1fe1deb75f743c71e
 
 
 def _expected_parser(edition, receipt):
-    return RETAINED_15997_PARSER if is_retained_15997(edition, receipt) else PARSER
+    copy = retained_cob_copy(edition, receipt)
+    return copy.parser_version if copy else PARSER
 
 
 def _reviewed_inventory(entries):
@@ -49,10 +49,10 @@ def _source_document(session, kenya, edition, receipt):
         if doc.status != DocumentStatus.AVAILABLE:
             raise ValueError(f"Stored fiscal history source unavailable: {edition.title}")
         return doc
-    retained = is_retained_15997(edition, receipt)
+    retained = retained_cob_copy(edition, receipt)
     source_meta = {"source_sha256": edition.sha256}
     if retained:
-        previous = reviewed_15997_acquisition()
+        previous = retained.historical_acquisition()
         source_meta["reviewed_historical_acquisition"] = previous
         acquired = datetime.fromisoformat(previous["completed_at"])
         verified = datetime.fromisoformat(receipt["byte_check"]["checked_at"])
@@ -79,7 +79,7 @@ def _register_receipt(session, doc, edition, receipt):
     ).all()
     candidates = [
         row for row in rows
-        if row.extracted_json.get("response_receipt", {}).get("parser_version") in (PARSER, RETAINED_15997_PARSER)
+        if row.extracted_json.get("response_receipt", {}).get("parser_version") in REVIEWED_HISTORY_PARSERS
     ]
     if len(candidates) > 1:
         raise ValueError(f"Ambiguous fiscal history extraction: {edition.title}")
@@ -100,10 +100,10 @@ def _register_receipt(session, doc, edition, receipt):
     ):
         raise ValueError(f"Stored fiscal history receipt disagrees with reviewed edition: {edition.title}")
     retained_copy = saved["request_url"] == CABRI_REVIEWED_COPY
-    retained = is_retained_15997(edition, saved)
+    retained = retained_cob_copy(edition, saved)
     if (doc.http_status != (None if retained_copy or retained else 200)
             or doc.meta.get("custody_acquisition_url") != (CABRI_REVIEWED_COPY if retained_copy else None)
-            or doc.meta.get("reviewed_historical_acquisition") != (reviewed_15997_acquisition() if retained else None)):
+            or doc.meta.get("reviewed_historical_acquisition") != (retained.historical_acquisition() if retained else None)):
         raise ValueError(f"Stored fiscal history custody origin disagrees with its document: {edition.title}")
     return extraction
 
