@@ -125,6 +125,8 @@ export const budgetMessages = {
   'budget.plans.framework_budget': { en: 'Fiscal framework plan for expenditure and net lending', sw: 'Mpango wa mfumo wa fedha wa matumizi na mikopo halisi', plain: 'Treasury plan for spending and net lending' },
   'budget.plans.page': { en: 'Treasury PDF, page {page}', sw: 'PDF ya Hazina, ukurasa wa {page}', plain: 'Treasury PDF, page {page}' },
   'budget.plans.cfs': { en: 'Consolidated Fund Services, page {page}', sw: 'Huduma za Mfuko Mkuu, ukurasa wa {page}', plain: 'Consolidated Fund Services, page {page}' },
+  'budget.plans.document_date': { en: 'Document date: {date}', sw: 'Tarehe ya hati: {date}', plain: 'Document date: {date}' },
+  'budget.plans.planned_debt_service': { en: 'Planned debt service: KES {amount}', sw: 'Malipo ya deni yaliyopangwa: KES {amount}', plain: 'Planned loan repayments and interest: KES {amount}' },
   'budget.flow.debt_source': { en: 'Treasury APDMR · {year}', sw: 'Ripoti ya deni ya Hazina · {year}', plain: 'Treasury debt report · {year}' },
   'budget.flow.debt_ratio': {
     en: 'of every KES 100 of ordinary revenue services the debt (interest + principal)',
