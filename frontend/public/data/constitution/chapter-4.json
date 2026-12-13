@@ -10,7 +10,9 @@
         "(1) The Bill of Rights is an integral part of Kenya’s democratic state and is the framework for social, economic and cultural policies.",
         "(2) The purpose of recognising and protecting human rights and fundamental freedoms is to preserve the dignity of individuals and communities and to promote social justice and the realisation of the potential of all human beings.",
         "(3) The rights and fundamental freedoms in the Bill of Rights— (a) belong to each individual and are not granted by the State; (b) do not exclude other rights and fundamental freedoms not in the Bill of Rights, but recognised or conferred by law, except to the extent that they are inconsistent with this Chapter; and (c) are subject only to the limitations contemplated in this Constitution."
-      ]
+      ],
+      "summary": "The Bill of Rights is part of Kenya's democracy and guides social, economic and cultural policy. It protects human dignity, promotes social justice and helps people realise their potential. Rights belong to individuals and are subject only to limits allowed by the Constitution. Other rights recognised by law still apply to the extent they are consistent with this chapter.",
+      "summarySourcePage": 18
     },
     {
       "number": 20,
@@ -21,7 +23,9 @@
         "(3) In applying a provision of the Bill of Rights, a court shall— (a) develop the law to the extent that it does not give effect to a right or fundamental freedom; and (b) adopt the interpretation that most favours the enforcement of a right or fundamental freedom.",
         "(4) In interpreting the Bill of Rights, a court, tribunal or other authority shall promote— (a) the values that underlie an open and democratic society based on human dignity, equality, equity and freedom; and (b) the spirit, purport and objects of the Bill of Rights.",
         "(5) In applying any right under Article 43, if the State claims that it does not have the resources to implement the right, a court, tribunal or other authority shall be guided by the following principles— (a) it is the responsibility of the State to show that the resources are not available; (b) in allocating resources, the State shall give priority to ensuring the widest possible enjoyment of the right or fundamental freedom having regard to prevailing circumstances, including the vulnerability of particular groups or individuals; and (c) the court, tribunal or other authority may not interfere with a decision by a State organ concerning the allocation of available resources, solely on the basis that it would have reached a different conclusion."
-      ]
+      ],
+      "summary": "The Bill of Rights applies to all law and binds public authorities and individuals. Courts must develop the law where needed to give effect to rights and use interpretations that favour enforcing them. If the State says it lacks the resources to fulfil an Article 43 right, it must show that those resources are unavailable. It must give priority to the widest enjoyment of the right, taking vulnerability into account. A court, tribunal or other authority cannot overturn a State organ's resource decision solely because it would have made a different choice.",
+      "summarySourcePage": 18
     },
     {
       "number": 21,
@@ -31,7 +35,9 @@
         "(2) The State shall take legislative, policy and other measures, including the setting of standards, to achieve the progressive realisation of the rights guaranteed under Article 43.",
         "(3) All State organs and all public officers have the duty to address the needs of vulnerable groups within society, including women, older members of society, persons with disabilities, children, youth, members of minority or marginalised communities, and members of particular ethnic, religious or cultural communities.",
         "(4) The State shall enact and implement legislation to fulfil its international obligations in respect of human rights and fundamental freedoms."
-      ]
+      ],
+      "summary": "The State and all its organs must respect, protect, promote and fulfil the rights in the Bill of Rights. The State must take legislative, policy and other measures to realise the Article 43 rights progressively, and pass and apply laws to meet its international human rights obligations. Public officers and State organs must address the needs of vulnerable groups.",
+      "summarySourcePage": 19
     },
     {
       "number": 22,
@@ -41,7 +47,9 @@
         "(2) In addition to a person acting in their own interest, court proceedings under clause (1) may be instituted by— (a) a person acting on behalf of another person who cannot act in their own name; (b) a person acting as a member of, or in the interest of, a group or class of persons; (c) a person acting in the public interest; or (d) an association acting in the interest of one or more of its members.",
         "(3) The Chief Justice shall make rules providing for the court proceedings referred to in this Article, which shall satisfy the criteria that— (a) the rights of standing provided for in clause (2) are fully facilitated; (b) formalities relating to the proceedings, including commencement of the proceedings, are kept to the minimum, and in particular that the court shall, if necessary, entertain proceedings on the basis of informal documentation; (c) no fee may be charged for commencing the proceedings; (d) the court, while observing the rules of natural justice, shall not be unreasonably restricted by procedural technicalities; and (e) an organisation or individual with particular expertise may, with the leave of the court, appear as a friend of the court.",
         "(4) The absence of rules contemplated in clause (3) does not limit the right of any person to commence court proceedings under this Article, and to have the matter heard and determined by a court."
-      ]
+      ],
+      "summary": "Anyone can go to court if a right in the Bill of Rights has been denied, violated, infringed or threatened. A case can also be brought for someone who cannot act for themselves, by a member of a group or class or in its interest, in the public interest or by an association for its members. The Chief Justice's rules must keep formalities to a minimum and allow cases to start without a fee. Everyone still has the right to bring a case and have the court hear and decide it if those rules are absent.",
+      "summarySourcePage": 20
     },
     {
       "number": 23,
@@ -50,7 +58,9 @@
         "(1) The High Court has jurisdiction, in accordance with Article 165, to hear and determine applications for redress of a denial, violation or infringement of, or threat to, a right or fundamental freedom in the Bill of Rights.",
         "(2) Parliament shall enact legislation to give original jurisdiction in appropriate cases to subordinate courts to hear and determine applications for redress of a denial, violation or infringement of, or threat to, a right or fundamental freedom in the Bill of Rights.",
         "(3) In any proceedings brought under Article 22, a court may grant appropriate relief, including— (a) a declaration of rights; (b) an injunction; (c) a conservatory order; (d) a declaration of invalidity of any law that denies, violates, infringes, or threatens a right or fundamental freedom in the Bill of Rights and is not justified under Article 24; (e) an order for compensation; and (f) an order of judicial review."
-      ]
+      ],
+      "summary": "The High Court hears claims about violations or threatened violations of the Bill of Rights under Article 165. Parliament must give lower courts authority to hear appropriate claims. In an Article 22 case a court can declare rights, issue an injunction or an order preserving the position while it hears the case, declare a law invalid if it interferes with or threatens a right and is unjustified under Article 24, award compensation or order judicial review.",
+      "summarySourcePage": 21
     },
     {
       "number": 24,
@@ -61,14 +71,18 @@
         "(3) The State or a person seeking to justify a particular limitation shall demonstrate to the court, tribunal or other authority that the requirements of this Article have been satisfied.",
         "(4) The provisions of this Chapter on equality shall be qualified to the extent strictly necessary for the application of Muslim law before the Kadhis’ courts, to persons who profess the Muslim religion, in matters relating to personal status, marriage, divorce and inheritance.",
         "(5) Despite clauses (1) and (2), a provision in legislation may limit the application of the rights or fundamental freedoms in the following provisions to persons serving in the Kenya Defence Forces or the National Police Service— (a) Article 31—Privacy; (b) Article 36—Freedom of association; (c) Article 37—Assembly, demonstration, picketing and petition; (d) Article 41—Labour relations; (e) Article 43—Economic and social rights; and (f) Article 49—Rights of arrested persons."
-      ]
+      ],
+      "summary": "A law can limit a right only as far as is reasonable and justified in an open, democratic society. Relevant factors include the purpose and extent of the limit, the rights of others and whether a less restrictive option could work. A law must state the right and scope clearly and preserve the right's core. Legislation made or amended since the Constitution took effect must also state its intention to impose the limit. The party defending a limit must justify it. Equality rules can be qualified only as strictly needed when a Kadhis' court applies Muslim law to people who profess Islam in matters of personal status, marriage, divorce or inheritance. Legislation can also limit privacy, association, peaceful assembly, labour, economic and social rights, and the rights of arrested persons for members of the Defence Forces or National Police Service.",
+      "summarySourcePage": 21
     },
     {
       "number": 25,
       "title": "Fundamental Rights and freedoms that may not be limited",
       "paragraphs": [
         "Despite any other provision in this Constitution, the following rights and fundamental freedoms shall not be limited— (a) freedom from torture and cruel, inhuman or degrading treatment or punishment; (b) freedom from slavery or servitude; (c) the right to a fair trial; and (d) the right to an order of habeas corpus."
-      ]
+      ],
+      "summary": "Four protections cannot be limited under the Constitution. They protect people from torture and cruel, inhuman or degrading treatment or punishment, and from slavery or servitude. They also guarantee a fair trial and the right to a court order requiring justification for detention, known as habeas corpus.",
+      "summarySourcePage": 22
     },
     {
       "number": 26,
@@ -78,7 +92,9 @@
         "(2) The life of a person begins at conception.",
         "(3) A person shall not be deprived of life intentionally, except to the extent authorised by this Constitution or other written law.",
         "(4) Abortion is not permitted unless, in the opinion of a trained health professional, there is need for emergency treatment, or the life or health of the mother is in danger, or if permitted by any other written law."
-      ]
+      ],
+      "summary": "Everyone has the right to life, which this article says begins at conception. Intentional deprivation of life is permitted only as authorised by the Constitution or another written law. The article permits abortion when a trained health professional considers emergency treatment necessary or the mother's life or health at risk, or when another written law permits it.",
+      "summarySourcePage": 23
     },
     {
       "number": 27,
@@ -92,21 +108,27 @@
         "(6) To give full effect to the realisation of the rights guaranteed under this Article, the State shall take legislative and other measures, including affirmative action programmes and policies designed to redress any disadvantage suffered by individuals or groups because of past discrimination.",
         "(7) Any measure taken under clause (6) shall adequately provide for any benefits to be on the basis of genuine need.",
         "(8) In addition to the measures contemplated in clause (6), the State shall take legislative and other measures to implement the principle that not more than two-thirds of the members of elective or appointive bodies shall be of the same gender."
-      ]
+      ],
+      "summary": "Everyone is equal before the law and entitled to its equal protection and benefit. Women and men have equal treatment and opportunities. The State must not discriminate directly or indirectly on any ground. People must not discriminate on the grounds listed or covered by clause (4). The State must act to address harm from past discrimination, with benefits based on genuine need. It must also act to implement the rule that no more than two-thirds of an elected or appointed body may be of the same gender.",
+      "summarySourcePage": 23
     },
     {
       "number": 28,
       "title": "Human dignity",
       "paragraphs": [
         "Every person has inherent dignity and the right to have that dignity respected and protected."
-      ]
+      ],
+      "summary": "Everyone has inherent dignity and the right to have it respected and protected.",
+      "summarySourcePage": 24
     },
     {
       "number": 29,
       "title": "Freedom and security of the person",
       "paragraphs": [
         "Every person has the right to freedom and security of the person, which includes the right not to be— (a) deprived of freedom arbitrarily or without just cause; (b) detained without trial, except during a state of emergency, in which case the detention is subject to Article 58; (c) subjected to any form of violence from either public or private sources; (d) subjected to torture in any manner, whether physical or psychological; (e) subjected to corporal punishment; or (f) treated or punished in a cruel, inhuman or degrading manner."
-      ]
+      ],
+      "summary": "Everyone has the right to freedom and personal security. Freedom cannot be taken away arbitrarily or without a valid reason. Detention without trial is allowed only during a state of emergency and is subject to Article 58. The article also protects against public or private violence, physical or psychological torture, corporal punishment, and cruel, inhuman or degrading treatment or punishment.",
+      "summarySourcePage": 24
     },
     {
       "number": 30,
@@ -114,14 +136,18 @@
       "paragraphs": [
         "(1) A person shall not be held in slavery or servitude.",
         "(2) A person shall not be required to perform forced labour."
-      ]
+      ],
+      "summary": "No one may be held in slavery or servitude or made to perform forced labour.",
+      "summarySourcePage": 24
     },
     {
       "number": 31,
       "title": "Privacy",
       "paragraphs": [
         "Every person has the right to privacy, which includes the right not to have— (a) their person, home or property searched; (b) their possessions seized; (c) information relating to their family or private affairs unnecessarily required or revealed; or (d) the privacy of their communications infringed."
-      ]
+      ],
+      "summary": "The right to privacy protects people, their homes and property from searches and their belongings from seizure. It also protects private communications and guards against unnecessary demands for or disclosure of information about family or private affairs.",
+      "summarySourcePage": 24
     },
     {
       "number": 32,
@@ -131,7 +157,9 @@
         "(2) Every person has the right, either individually or in community with others, in public or in private, to manifest any religion or belief through worship, practice, teaching or observance, including observance of a day of worship.",
         "(3) A person may not be denied access to any institution, employment or facility, or the enjoyment of any right, because of the person’s belief or religion.",
         "(4) A person shall not be compelled to act, or engage in any act, that is contrary to the person’s belief or religion."
-      ]
+      ],
+      "summary": "Everyone is free to think and follow their conscience, hold beliefs and opinions and to practise or teach a religion or belief alone or with others, in public or private. Belief or religion cannot be used to deny access to institutions, employment, facilities or rights. People cannot be made to act against their beliefs or religion.",
+      "summarySourcePage": 25
     },
     {
       "number": 33,
@@ -140,7 +168,9 @@
         "(1) Every person has the right to freedom of expression, which includes— (a) freedom to seek, receive or impart information or ideas; (b) freedom of artistic creativity; and (c) academic freedom and freedom of scientific research.",
         "(2) The right to freedom of expression does not extend to— (a) propaganda for war; (b) incitement to violence; (c) hate speech; or (d) advocacy of hatred that— (i) constitutes ethnic incitement, vilification of others or incitement to cause harm; or (ii) is based on any ground of discrimination specified or contemplated in Article 27(4).",
         "(3) In the exercise of the right to freedom of expression, every person shall respect the rights and reputation of others."
-      ]
+      ],
+      "summary": "Everyone can seek, receive and share information or ideas, create art, and pursue academic or scientific work. The right excludes war propaganda, incitement to violence, hate speech and advocacy of hatred involving ethnic incitement, vilification, incitement to cause harm or discrimination under Article 27(4). Everyone must respect other people's rights and reputation when exercising this freedom.",
+      "summarySourcePage": 25
     },
     {
       "number": 34,
@@ -151,7 +181,9 @@
         "(3) Broadcasting and other electronic media have freedom of establishment, subject only to licensing procedures that— (a) are necessary to regulate the airwaves and other forms of signal distribution; and (b) are independent of control by government, political interests or commercial interests.",
         "(4) All State-owned media shall— (a) be free to determine independently the editorial content of their broadcasts or other communications; (b) be impartial; and (c) afford fair opportunity for the presentation of divergent views and dissenting opinions.",
         "(5) Parliament shall enact legislation that provides for the establishment of a body, which shall— (a) be independent of control by government, political interests or commercial interests; (b) reflect the interests of all sections of the society; and (c) set media standards and regulate and monitor compliance with those standards."
-      ]
+      ],
+      "summary": "Print, electronic and other media are independent and free from State control or punishment for their views or content, subject to Article 33(2). Licensing of broadcasting and other electronic media must be limited to what is needed to regulate signals and must be independent of government, political and commercial control. State-owned media must make their own editorial decisions, act impartially and give different views a fair hearing. Parliament must provide for an independent body that reflects society's interests and sets media standards and regulates and monitors compliance.",
+      "summarySourcePage": 25
     },
     {
       "number": 35,
@@ -160,7 +192,9 @@
         "(1) Every citizen has the right of access to— (a) information held by the State; and (b) information held by another person and required for the exercise or protection of any right or fundamental freedom.",
         "(2) Every person has the right to the correction or deletion of untrue or misleading information that affects the person.",
         "(3) The State shall publish and publicise any important information affecting the nation."
-      ]
+      ],
+      "summary": "Citizens can access information held by the State and information held by another person when they need it to exercise or protect a right or freedom. Anyone can have false or misleading information that affects them corrected or deleted. The State must publish and publicise important information affecting the country.",
+      "summarySourcePage": 26
     },
     {
       "number": 36,
@@ -169,14 +203,18 @@
         "(1) Every person has the right to freedom of association, which includes the right to form, join or participate in the activities of an association of any kind.",
         "(2) A person shall not be compelled to join an association of any kind.",
         "(3) Any legislation that requires registration of an association of any kind shall provide that— (a) registration may not be withheld or withdrawn unreasonably; and (b) there shall be a right to have a fair hearing before a registration is cancelled."
-      ]
+      ],
+      "summary": "Everyone can form, join and take part in an association. No one can be forced to join. If the law requires an association to register, registration cannot be unreasonably refused or withdrawn, and the association must have a fair hearing before cancellation.",
+      "summarySourcePage": 27
     },
     {
       "number": 37,
       "title": "Assembly, demonstration, picketing and petition",
       "paragraphs": [
         "Every person has the right, peaceably and unarmed, to assemble, to demonstrate, to picket, and to present petitions to public authorities."
-      ]
+      ],
+      "summary": "Everyone may gather, demonstrate, picket and petition public authorities, as long as they act peacefully and without weapons.",
+      "summarySourcePage": 27
     },
     {
       "number": 38,
@@ -185,7 +223,9 @@
         "(1) Every citizen is free to make political choices, which includes the right— (a) to form, or participate in forming, a political party; (b) to participate in the activities of, or recruit members for, a political party; or (c) to campaign for a political party or cause.",
         "(2) Every citizen has the right to free, fair and regular elections based on universal suffrage and the free expression of the will of the electors for— (a) any elective public body or office established under this Constitution; or (b) any office of any political party of which the citizen is a member.",
         "(3) Every adult citizen has the right, without unreasonable restrictions— (a) to be registered as a voter; (b) to vote by secret ballot in any election or referendum; and (c) to be a candidate for public office, or office within a political party of which the citizen is a member and, if elected, to hold office."
-      ]
+      ],
+      "summary": "Citizens can form a political party, take part in its activities, recruit members and campaign for a party or cause. They have the right to free, fair and regular elections based on universal suffrage for constitutional elected bodies or offices and for offices in their own party. Adult citizens may register and vote by secret ballot in elections and referendums, and stand for public office or office in their own party and hold it if elected, without unreasonable restrictions.",
+      "summarySourcePage": 27
     },
     {
       "number": 39,
@@ -194,7 +234,9 @@
         "(1) Every person has the right to freedom of movement.",
         "(2) Every person has the right to leave Kenya.",
         "(3) Every citizen has the right to enter, remain in and reside anywhere in Kenya."
-      ]
+      ],
+      "summary": "Everyone is free to move and leave Kenya. Kenyan citizens also have the right to enter Kenya, stay there and live anywhere in the country.",
+      "summarySourcePage": 28
     },
     {
       "number": 40,
@@ -206,7 +248,9 @@
         "(4) Provision may be made for compensation to be paid to occupants in good faith of land acquired under clause (3) who may not hold title to the land.",
         "(5) The State shall support, promote and protect the intellectual property rights of the people of Kenya.",
         "(6) The rights under this Article do not extend to any property that has been found to have been unlawfully acquired."
-      ]
+      ],
+      "summary": "People may own property alone or with others anywhere in Kenya, subject to Article 65. The law cannot allow arbitrary removal of property or discrimination in the enjoyment of this right. The State can take property under Chapter Five's land rules or for a public purpose or public interest under a law requiring prompt, full and fair compensation and allowing anyone with a right or interest in the property to go to court. Good-faith occupants of acquired land without title may also qualify for compensation. The State must protect the intellectual property rights of Kenyans. This article's property rights do not cover property found to have been acquired unlawfully.",
+      "summarySourcePage": 28
     },
     {
       "number": 41,
@@ -217,14 +261,18 @@
         "(3) Every employer has the right— (a) to form and join an employers organisation; and (b) to participate in the activities and programmes of an employers organisation.",
         "(4) Every trade union and every employers’ organisation has the right— (a) to determine its own administration, programmes and activities; (b) to organise; and (c) to form and join a federation.",
         "(5) Every trade union, employers’ organisation and employer has the right to engage in collective bargaining."
-      ]
+      ],
+      "summary": "Everyone has the right to fair labour practices. Workers have rights to fair pay, reasonable working conditions, forming, joining or taking part in a trade union and going on strike. Employers can form, join and participate in employers' organisations. Unions and employers' organisations can run their own affairs, organise and join federations. Unions, employers' organisations and employers may bargain collectively.",
+      "summarySourcePage": 29
     },
     {
       "number": 42,
       "title": "Environment",
       "paragraphs": [
         "Every person has the right to a clean and healthy environment, which includes the right— (a) to have the environment protected for the benefit of present and future generations through legislative and other measures, particularly those contemplated in Article 69; and (b) to have obligations relating to the environment fulfilled under Article 70."
-      ]
+      ],
+      "summary": "Everyone has the right to a clean and healthy environment. This includes protecting the environment for people today and in future, using measures such as those in Article 69, and having environmental obligations fulfilled under Article 70.",
+      "summarySourcePage": 30
     },
     {
       "number": 43,
@@ -233,7 +281,9 @@
         "(1) Every person has the right— (a) to the highest attainable standard of health, which includes the right to health care services, including reproductive health care; (b) to accessible and adequate housing, and to reasonable standards of sanitation; (c) to be free from hunger, and to have adequate food of acceptable quality; (d) to clean and safe water in adequate quantities; (e) to social security; and (f) to education.",
         "(2) A person shall not be denied emergency medical treatment.",
         "(3) The State shall provide appropriate social security to persons who are unable to support themselves and their dependants."
-      ]
+      ],
+      "summary": "Everyone has rights to the highest attainable standard of health and to health services, including reproductive care, as well as adequate and accessible housing and reasonable sanitation. The article also protects freedom from hunger and access to adequate food of acceptable quality, enough clean and safe water, social security and education. No one may be denied emergency medical treatment. The State must provide appropriate social security to people who cannot support themselves and their dependants.",
+      "summarySourcePage": 30
     },
     {
       "number": 44,
@@ -242,7 +292,9 @@
         "(1) Every person has the right to use the language, and to participate in the cultural life, of the person’s choice.",
         "(2) A person belonging to a cultural or linguistic community has the right, with other members of that community— (a) to enjoy the person’s culture and use the person’s language; or (b) to form, join and maintain cultural and linguistic associations and other organs of civil society.",
         "(3) A person shall not compel another person to perform, observe or undergo any cultural practice or rite."
-      ]
+      ],
+      "summary": "Everyone can use the language and take part in the cultural life they choose. Members of cultural or language communities may share their culture and language and form or join associations. No one can be forced to take part in a cultural practice or rite.",
+      "summarySourcePage": 30
     },
     {
       "number": 45,
@@ -252,7 +304,9 @@
         "(2) Every adult has the right to marry a person of the opposite sex, based on the free consent of the parties.",
         "(3) Parties to a marriage are entitled to equal rights at the time of the marriage, during the marriage and at the dissolution of the marriage.",
         "(4) Parliament shall enact legislation that recognises— (a) marriages concluded under any tradition, or system of religious, personal or family law; and (b) any system of personal and family law under any tradition, or adhered to by persons professing a particular religion, to the extent that any such marriages or systems of law are consistent with this Constitution."
-      ]
+      ],
+      "summary": "The State must recognise and protect the family. Adults have the right to marry a person of the opposite sex with both parties' free consent. Spouses have equal rights when they marry, during marriage and when it ends. Parliament must recognise traditional and religious marriages and systems of personal and family law to the extent that they are consistent with the Constitution.",
+      "summarySourcePage": 31
     },
     {
       "number": 46,
@@ -261,7 +315,9 @@
         "(1) Consumers have the right— (a) to goods and services of reasonable quality; (b) to the information necessary for them to gain full benefit from goods and services; (c) to the protection of their health, safety, and economic interests; and (d) to compensation for loss or injury arising from defects in goods or services.",
         "(2) Parliament shall enact legislation to provide for consumer protection and for fair, honest and decent advertising.",
         "(3) This Article applies to goods and services offered by public entities or private persons."
-      ]
+      ],
+      "summary": "Consumers have rights to goods and services of reasonable quality, information needed to benefit from them, and protection of their health, safety and economic interests. They can receive compensation for loss or injury caused by defects. These rules apply to public and private suppliers. Parliament must provide for consumer protection and fair, honest and decent advertising.",
+      "summarySourcePage": 31
     },
     {
       "number": 47,
@@ -270,14 +326,18 @@
         "(1) Every person has the right to administrative action that is expeditious, efficient, lawful, reasonable and procedurally fair.",
         "(2) If a right or fundamental freedom of a person has been or is likely to be adversely affected by administrative action, the person has the right to be given written reasons for the action.",
         "(3) Parliament shall enact legislation to give effect to the rights in clause (1) and that legislation shall— (a) provide for the review of administrative action by a court or, if appropriate, an independent and impartial tribunal; and (b) promote efficient administration."
-      ]
+      ],
+      "summary": "Administrative decisions and actions must be timely, efficient, lawful, reasonable and fair in procedure. Anyone whose right or freedom has been or is likely to be adversely affected has the right to written reasons. Parliament must provide for review by a court or, where appropriate, an independent and impartial tribunal.",
+      "summarySourcePage": 31
     },
     {
       "number": 48,
       "title": "Access to justice",
       "paragraphs": [
         "The State shall ensure access to justice for all persons and, if any fee is required, it shall be reasonable and shall not impede access to justice."
-      ]
+      ],
+      "summary": "The State must make justice accessible to everyone. Any fee must be reasonable and must allow people to access justice.",
+      "summarySourcePage": 32
     },
     {
       "number": 49,
@@ -285,7 +345,9 @@
       "paragraphs": [
         "(1) An arrested person has the right— (a) to be informed promptly, in language that the person understands, of— (i) the reason for the arrest; (ii) the right to remain silent; and (iii) the consequences of not remaining silent; (b) to remain silent; (c) to communicate with an advocate, and other persons whose assistance is necessary; (d) not to be compelled to make any confession or admission that could be used in evidence against the person; (e) to be held separately from persons who are serving a sentence; (f) to be brought before a court as soon as reasonably possible, but not later than— (i) twenty-four hours after being arrested; or (ii) if the twenty-four hours ends outside ordinary court hours, or on a day that is not an ordinary court day, the end of the next court day; (g) at the first court appearance, to be charged or informed of the reason for the detention continuing, or to be released; and (h) to be released on bond or bail, on reasonable conditions, pending a charge or trial, unless there are compelling reasons not to be released.",
         "(2) A person shall not be remanded in custody for an offence if the offence is punishable by a fine only or by imprisonment for not more than six months."
-      ]
+      ],
+      "summary": "An arrested person must promptly be told, in a language they understand, why they were arrested, that they can remain silent and what speaking may mean. They can contact a lawyer and other people whose help they need, cannot be forced to make a confession or admission that can be used against them, and must be held separately from people serving sentences. They must be brought to court as soon as reasonably possible and within 24 hours of arrest. If that time falls outside ordinary court hours or on a non-court day, they must appear by the end of the next court day. On first appearance they must be charged, told why they are still detained or released. Release on reasonable bail or bond applies pending charge or trial unless compelling reasons require detention. Remand is barred for an offence punishable only by a fine or by imprisonment of no more than six months.",
+      "summarySourcePage": 32
     },
     {
       "number": 50,
@@ -300,7 +362,9 @@
         "(7) In the interest of justice, a court may allow an intermediary to assist a complainant or an accused person to communicate with the court.",
         "(8) This Article does not prevent the exclusion of the press or other members of the public from any proceedings if the exclusion is necessary, in a free and democratic society, to protect witnesses or vulnerable persons, morality, public order or national security.",
         "(9) Parliament shall enact legislation providing for the protection, rights and welfare of victims of offences."
-      ]
+      ],
+      "summary": "Everyone has the right to a fair and public hearing before a court or another independent and impartial body where appropriate. Accused people are presumed innocent and have rights to know the charge and prosecution evidence, prepare a defence, challenge evidence, remain silent and be represented by a lawyer. An accused person who cannot understand the language of the trial has a right to a free interpreter. The State must assign and pay for a lawyer if a trial without one would cause substantial injustice. The article protects against repeat trials for the same conduct after acquittal or conviction and against convictions for conduct that was neither an offence in Kenya nor an international crime when it happened. The article requires information to be given in a language the person understands. If the prescribed punishment changes between the offence and sentencing, the accused gets the least severe penalty. The right to appeal or seek review follows the law. Evidence obtained in violation of rights must be excluded if admitting it would make the trial unfair or harm the administration of justice. A convicted person can petition the High Court for a new trial if their highest available appeal was dismissed or they did not appeal within the allowed time, and new, compelling evidence becomes available. The court can exclude the public only when necessary for specific interests such as witness protection or national security.",
+      "summarySourcePage": 33
     },
     {
       "number": 51,
@@ -309,7 +373,9 @@
         "(1) A person who is detained, held in custody or imprisoned under the law, retains all the rights and fundamental freedoms in the Bill of Rights, except to the extent that any particular right or a fundamental freedom is clearly incompatible with the fact that the person is detained, held in custody or imprisoned.",
         "(2) A person who is detained or held in custody is entitled to petition for an order of habeas corpus.",
         "(3) Parliament shall enact legislation that— (a) provides for the humane treatment of persons detained, held in custody or imprisoned; and (b) takes into account the relevant international human rights instruments."
-      ]
+      ],
+      "summary": "People lawfully detained, held in custody or imprisoned keep their rights under the Bill of Rights except where a particular right is clearly incompatible with detention. Someone detained or held in custody may ask a court for a habeas corpus order. Parliament must provide for humane treatment and take relevant international human rights instruments into account.",
+      "summarySourcePage": 35
     },
     {
       "number": 52,
@@ -317,7 +383,9 @@
       "paragraphs": [
         "(1) This Part elaborates certain rights to ensure greater certainty as to the application of those rights and fundamental freedoms to certain groups of persons.",
         "(2) This Part shall not be construed as limiting or qualifying any right."
-      ]
+      ],
+      "summary": "This part explains how particular rights and freedoms apply to specific groups. It adds clarity without limiting or qualifying any right.",
+      "summarySourcePage": 35
     },
     {
       "number": 53,
@@ -325,7 +393,9 @@
       "paragraphs": [
         "(1) Every child has the right— (a) to a name and nationality from birth; (b) to free and compulsory basic education; (c) to basic nutrition, shelter and health care; (d) to be protected from abuse, neglect, harmful cultural practices, all forms of violence, inhuman treatment and punishment, and hazardous or exploitative labour; (e) to parental care and protection, which includes equal responsibility of the mother and father to provide for the child, whether they are married to each other or not; and (f) not to be detained, except as a measure of last resort, and when detained, to be held— (i) for the shortest appropriate period of time; and (ii) separate from adults and in conditions that take account of the child’s sex and age.",
         "(2) A child’s best interests are of paramount importance in every matter concerning the child."
-      ]
+      ],
+      "summary": "Every child has a right to a name and nationality from birth, free and compulsory basic education, basic nutrition, shelter and health care, and protection from abuse, violence, exploitation and other harm. Both parents have equal responsibility for the child's care and protection whether or not they are married. Detention is a last resort. If detained, a child must be held for the shortest appropriate time, apart from adults and in conditions suited to their age and sex. The child's best interests have greatest importance in every matter concerning them.",
+      "summarySourcePage": 35
     },
     {
       "number": 54,
@@ -333,28 +403,36 @@
       "paragraphs": [
         "(1) A person with any disability is entitled— (a) to be treated with dignity and respect and to be addressed and referred to in a manner that is not demeaning; (b) to access educational institutions and facilities for persons with disabilities that are integrated into society to the extent compatible with the interests of the person; (c) to reasonable access to all places, public transport and information; (d) to use Sign language, Braille or other appropriate means of communication; and (e) to access materials and devices to overcome constraints arising from the person’s disability.",
         "(2) The State shall ensure the progressive implementation of the principle that at least five percent of the members of the public in elective and appointive bodies are persons with disabilities."
-      ]
+      ],
+      "summary": "People with disabilities have rights to dignity, respectful language and reasonable access to places, transport and information. They can use sign language, Braille or other suitable communication and access devices and materials that help remove barriers. They are entitled to access educational institutions and facilities that are integrated into society as far as compatible with their interests. The State must progressively put into effect the principle that at least 5% of the members of the public in elected and appointed bodies are people with disabilities.",
+      "summarySourcePage": 36
     },
     {
       "number": 55,
       "title": "Youth",
       "paragraphs": [
         "The State shall take measures, including affirmative action programmes, to ensure that the youth— (a) access relevant education and training; (b) have opportunities to associate, be represented and participate in political, social, economic and other spheres of life; (c) access employment; and (d) are protected from harmful cultural practices and exploitation."
-      ]
+      ],
+      "summary": "The State must take measures, including affirmative action, so young people can access relevant education, training and employment. It must also give them opportunities to organise, be represented and participate in public life, and protect them from harmful cultural practices and exploitation.",
+      "summarySourcePage": 36
     },
     {
       "number": 56,
       "title": "Minorities and marginalised groups",
       "paragraphs": [
         "The State shall put in place affirmative action programmes designed to ensure that minorities and marginalised groups— (a) participate and are represented in governance and other spheres of life; (b) are provided special opportunities in educational and economic fields; (c) are provided special opportunities for access to employment; (d) develop their cultural values, languages and practices; and (e) have reasonable access to water, health services and infrastructure."
-      ]
+      ],
+      "summary": "The State must use affirmative action to help minorities and marginalised groups participate and be represented in government and other areas of life and obtain special opportunities in education, the economy and employment. It must also support their cultures and languages and reasonable access to water, health services and infrastructure.",
+      "summarySourcePage": 37
     },
     {
       "number": 57,
       "title": "Older members of society",
       "paragraphs": [
         "The State shall take measures to ensure the rights of older persons— (a) to fully participate in the affairs of society; (b) to pursue their personal development; (c) to live in dignity and respect and be free from abuse; and (d) to receive reasonable care and assistance from their family and the State."
-      ]
+      ],
+      "summary": "The State must take measures so older people can take part in society, pursue their own development, and live with dignity, respect and freedom from abuse. Older people have the right to reasonable care and assistance from their families and the State.",
+      "summarySourcePage": 37
     },
     {
       "number": 58,
@@ -367,7 +445,9 @@
         "(5) The Supreme Court may decide on the validity of— (a) a declaration of a state of emergency; (b) any extension of a declaration of a state of emergency; and (c) any legislation enacted, or other action taken, in consequence of a declaration of a state of emergency.",
         "(6) Any legislation enacted in consequence of a declaration of a state of emergency— (a) may limit a right or fundamental freedom in the Bill of Rights only to the extent that— (i) the limitation is strictly required by the emergency; and (ii) the legislation is consistent with the Republic’s obligations under international law applicable to a state of emergency; and (b) shall not take effect until it is published in the Gazette.",
         "(7) A declaration of a state of emergency, or legislation enacted or other action taken in consequence of any declaration, may not permit or authorise the indemnification of the State, or of any person, in respect of any unlawful act or omission."
-      ]
+      ],
+      "summary": "A state of emergency can be declared under Article 132(4)(d) only if necessary to deal with a threat of war, invasion, general insurrection, disorder, natural disaster or another public emergency. It and measures taken under it apply from then on and last at most 14 days unless the National Assembly extends it after public debate. Each extension is for at most two months. The first requires at least two-thirds of all Assembly members, and further extensions require at least three-quarters of all Assembly members. The Supreme Court can review the declaration, extensions and related laws or actions. Emergency legislation must be published in the Gazette and can limit rights only as strictly required and in line with applicable international law. The declaration, related laws and measures cannot authorise indemnity for the State or anyone else for unlawful acts or omissions.",
+      "summarySourcePage": 37
     },
     {
       "number": 59,
@@ -378,7 +458,9 @@
         "(3) Every person has the right to complain to the Commission, alleging that a right or fundamental freedom in the Bill of Rights has been denied, violated or infringed, or is threatened.",
         "(4) Parliament shall enact legislation to give full effect to this Part, and any such legislation may restructure the Commission into two or more separate commissions.",
         "(5) If Parliament enacts legislation restructuring the Commission under clause (4)— (a) that legislation shall assign each function of the Commission specified in this Article to one or the other of the successor commissions; (b) each of the successor commissions shall have powers equivalent to the powers of the Commission under this Article; and (c) each successor commission shall be a commission within the meaning of Chapter Fifteen, and shall have the status and powers of a commission under that Chapter."
-      ]
+      ],
+      "summary": "This article establishes the Kenya National Human Rights and Equality Commission. It promotes rights and gender equality, monitors compliance, investigates complaints and abuses including improper official conduct, and works to obtain remedies. Anyone can complain about an actual or threatened violation of the Bill of Rights. Parliament can split the Commission into two or more bodies if it allocates every function to a successor and gives each successor equivalent powers and constitutional commission status under Chapter Fifteen.",
+      "summarySourcePage": 39
     }
   ]
 }

@@ -1,0 +1,14 @@
+{
+  "audit-headline": {
+    "route": "/audits",
+    "expected": "The collection total matches the public audit summary API, and the source explanation opens and closes."
+  },
+  "budget-guide-mobile": {
+    "route": "/learn/budget-guide",
+    "expected": "A phone-width visitor can tap Next and see the revenue step."
+  },
+  "government-disclosure": {
+    "route": "/learn/government",
+    "expected": "The Executive disclosure opens with its President section and closes using the keyboard."
+  }
+}

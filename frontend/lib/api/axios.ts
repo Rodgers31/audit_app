@@ -1,45 +1,87 @@
 /**
  * Axios configuration for API requests
  *
- * In development, requests are proxied through Next.js rewrites:
- *   Browser → localhost:3000/api/v1/* → localhost:8000/api/v1/*
- * This avoids CORS preflight overhead since same-origin requests don't
- * need OPTIONS pre-flight.
+ * Browser requests use the public backend directly. Server prefetches can
+ * use INTERNAL_API_URL when the backend has a separate container address.
  *
  * Auth tokens are obtained from the Supabase session (cookie-based).
  * No manual localStorage management is needed.
  *
- * COLD-START RESILIENCE:
- * Render's Starter plan spins down after ~15 min of inactivity.
- * The response interceptor automatically retries on timeouts/network
- * errors with exponential backoff so the first visitor after a sleep
- * period still gets data without a manual refresh.
+ * A bounded retry budget helps safe reads recover from transient network
+ * failures and backend startup delays.
  */
 import { createClient } from '@/lib/supabase/client';
-import axios, { type AxiosError } from 'axios';
+import { getApiBase } from './base';
+import { capacityRetryAfterMs } from './retryAfter';
+import axios, { AxiosError, CanceledError, type InternalAxiosRequestConfig } from 'axios';
 
 const API_VERSION = process.env.NEXT_PUBLIC_API_VERSION || 'v1';
 
-// In production, NEXT_PUBLIC_API_URL points to the Render backend directly.
-// In development, it falls back to localhost:8000.
-// We always use the full URL so we don't depend on Next.js rewrites/proxy.
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+// Browser calls retain the direct public API address. Server prefetches can
+// reach the backend over container DNS through a runtime-only internal address.
+const API_BASE = getApiBase();
 const baseURL = `${API_BASE}/api/${API_VERSION}`;
 
 /** Max retries for network errors / timeouts (cold-start recovery) */
 const MAX_RETRIES = 2;
 /** Base delay between retries in ms (doubles each attempt: 1.5s → 3s) */
 const RETRY_BASE_DELAY = 1500;
+// Serving capacity refusals use delta-seconds. Longer or unknown instructions
+// remain visible failures; they cannot extend this client's existing backoff ceiling.
+const MAX_RETRY_AFTER_DELAY = RETRY_BASE_DELAY * 2;
 
-/** Returns true if the error is a network/timeout issue worth retrying */
-function isRetryable(error: AxiosError): boolean {
-  // Network error (ECONNREFUSED, ECONNRESET, etc.)
-  if (!error.response) return true;
-  // 502/504 — backend is booting or overloaded (worth retrying)
-  // 503 is NOT retried here — it means "data not seeded/available" in this app,
-  // not a transient failure. React Query handles its own retry logic.
+type RetryConfig = InternalAxiosRequestConfig & { __retryCount?: number };
+
+function capacityRetryDelay(error: AxiosError): number | undefined {
+  const delay = capacityRetryAfterMs(error);
+  return delay !== undefined && delay <= MAX_RETRY_AFTER_DELAY ? delay : undefined;
+}
+
+/** Only safe reads get automatic retries. Mutations need caller-level decisions. */
+function isRetryable(error: AxiosError, config: RetryConfig): boolean {
+  if (config.signal?.aborted || error.code === AxiosError.ERR_CANCELED) return false;
+  const method = (config.method ?? 'get').toLowerCase();
+  if (method !== 'get' && method !== 'head') {
+    return false;
+  }
+  if (!error.response) {
+    // Exclude request setup and malformed URL errors with no HTTP response.
+    return [
+      AxiosError.ERR_NETWORK,
+      AxiosError.ECONNABORTED,
+      AxiosError.ETIMEDOUT,
+      AxiosError.ECONNREFUSED,
+      'ECONNRESET',
+      'EHOSTUNREACH',
+      'ENOTFOUND',
+      'EAI_AGAIN',
+    ].includes(error.code ?? '');
+  }
+  // An explicit short Retry-After distinguishes temporary admission from
+  // unavailable data. A bare 503 remains a visible failure.
   const status = error.response.status;
-  return status === 502 || status === 504;
+  return status === 502 || status === 504 || capacityRetryDelay(error) !== undefined;
+}
+
+/** Abort a pending backoff immediately when its logical request is cancelled. */
+function waitForRetry(delay: number, config: RetryConfig): Promise<void> {
+  const signal = config.signal;
+  if (signal?.aborted) return Promise.reject(new CanceledError());
+
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener?.('abort', onAbort);
+      reject(new CanceledError());
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener?.('abort', onAbort);
+      resolve();
+    }, delay);
+    signal?.addEventListener?.('abort', onAbort, { once: true });
+    // The signal may have fired between the first check and listener registration.
+    if (signal?.aborted) onAbort();
+  });
 }
 
 // Create axios instance with default configuration
@@ -95,15 +137,25 @@ apiClient.interceptors.response.use(
     return response;
   },
   async (error: AxiosError) => {
-    const config = error.config as any;
+    const config = error.config as RetryConfig | undefined;
     if (!config) return Promise.reject(error);
 
-    // Track retry count on the config object
-    config.__retryCount = config.__retryCount || 0;
+    // Axios preserves custom config fields. Reject malformed counts so a
+    // caller cannot accidentally turn the retry budget into an unbounded loop.
+    const suppliedRetryCount = config.__retryCount;
+    config.__retryCount =
+      typeof suppliedRetryCount === 'number' &&
+      Number.isInteger(suppliedRetryCount) &&
+      suppliedRetryCount >= 0
+        ? suppliedRetryCount
+        : 0;
 
-    if (isRetryable(error) && config.__retryCount < MAX_RETRIES) {
+    if (isRetryable(error, config) && config.__retryCount < MAX_RETRIES) {
       config.__retryCount += 1;
-      const delay = RETRY_BASE_DELAY * Math.pow(2, config.__retryCount - 1);
+      const delay = Math.max(
+        RETRY_BASE_DELAY * Math.pow(2, config.__retryCount - 1),
+        capacityRetryDelay(error) ?? 0
+      );
 
       if (process.env.NODE_ENV === 'development') {
         console.log(
@@ -111,7 +163,7 @@ apiClient.interceptors.response.use(
         );
       }
 
-      await new Promise((resolve) => setTimeout(resolve, delay));
+      await waitForRetry(delay, config);
       return apiClient(config);
     }
 

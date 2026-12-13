@@ -16,6 +16,7 @@
 
 import PageShell from '@/components/layout/PageShell';
 import ConstitutionBook from '@/components/learn/constitution/ConstitutionBook';
+import { DEFAULT_READER_LOCATION, pushArticleLocation, readArticleLocation } from '@/components/learn/constitution/readerLocation';
 import LearnHero from '@/components/learn/LearnHero';
 import PopularQuestions from '@/components/learn/PopularQuestions';
 import {
@@ -23,17 +24,24 @@ import {
   findChapterForArticle,
   TOTAL_ARTICLES,
 } from '@/data/constitution';
-import { motion } from 'framer-motion';
+import { useLang } from '@/lib/i18n/LangProvider';
+import { learnCopy } from '@/lib/i18n/messages/learn';
+import { BUDGET_GUIDE_MESSAGES } from '@/lib/i18n/messages/budgetGuide';
+import { COUNTY_MONEY_GUIDE_MESSAGES } from '@/lib/i18n/messages/countyMoneyGuide';
+import { BUDGET_GUIDE_PATH } from './budget-guide/budgetGuideData';
+import { COUNTY_MONEY_GUIDE_PATH } from './county-money-guide/countyMoneyGuideData';
 import {
   ArrowRight,
+  ChevronRight,
   Gamepad2,
   Heart,
   Landmark,
   Library,
-  Sparkles,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AUDITOR_GUIDE_MESSAGES } from '@/lib/i18n/messages/auditorGuide';
+import { AUDITOR_GUIDE_ANCHOR, AUDITOR_GUIDE_PATH } from './auditor-general-guide/auditorGuideData';
 
 const KEEP_LEARNING: {
   href: string;
@@ -41,8 +49,6 @@ const KEEP_LEARNING: {
   title: string;
   description: string;
   icon: React.ElementType;
-  accent: string;
-  iconTint: string;
 }[] = [
   {
     href: '/learn/quiz',
@@ -51,9 +57,6 @@ const KEEP_LEARNING: {
     description:
       'Short, playful questions that turn what you just read into recall you can use.',
     icon: Gamepad2,
-    accent:
-      'from-gov-forest/10 via-white to-gov-sage/20 dark:from-gov-forest/[0.18] dark:via-surface-base dark:to-surface-elevated',
-    iconTint: 'bg-gov-forest text-white',
   },
   {
     href: '/learn/government',
@@ -62,20 +65,14 @@ const KEEP_LEARNING: {
     description:
       'Walk through the three arms of government and the commissions that keep them honest.',
     icon: Landmark,
-    accent:
-      'from-gov-gold/15 via-white to-gov-sand dark:from-gov-gold/[0.18] dark:via-surface-base dark:to-surface-elevated',
-    iconTint: 'bg-gov-gold text-gov-dark dark:text-white',
   },
   {
     href: '/learn/glossary',
     eyebrow: 'Reference',
     title: 'Plain-English glossary',
     description:
-      'Every budget, audit and finance term, translated into language that actually makes sense.',
+      'Plain-English explanations of common budget, audit and public finance terms.',
     icon: Library,
-    accent:
-      'from-gov-sage/15 via-white to-gov-cream dark:from-gov-sage/[0.22] dark:via-surface-base dark:to-surface-elevated',
-    iconTint: 'bg-gov-sage text-white',
   },
   {
     href: '/learn/why-it-matters',
@@ -84,9 +81,6 @@ const KEEP_LEARNING: {
     description:
       'The stories behind each clause — how constitutional rights touch your day-to-day.',
     icon: Heart,
-    accent:
-      'from-rose-100 via-white to-gov-cream dark:from-rose-500/20 dark:via-surface-base dark:to-surface-elevated',
-    iconTint: 'bg-rose-500 text-white',
   },
 ];
 
@@ -99,10 +93,11 @@ function parseArticleNumber(q: string): number | null {
 }
 
 export default function LearningHubPage() {
+  const { lang } = useLang();
   /* ── Constitution book seeding ── */
   const [seedQuery, setSeedQuery] = useState<string>('');
-  const [seedChapter, setSeedChapter] = useState<number>(12);
-  const [seedArticle, setSeedArticle] = useState<number | undefined>(229);
+  const [seedChapter, setSeedChapter] = useState(DEFAULT_READER_LOCATION.chapter);
+  const [seedArticle, setSeedArticle] = useState(DEFAULT_READER_LOCATION.article);
   const [bookKey, setBookKey] = useState<number>(0);
   const bookRef = useRef<HTMLDivElement>(null);
 
@@ -114,9 +109,13 @@ export default function LearningHubPage() {
     // Smooth scroll otherwise gets silently cancelled by those concurrent layout
     // shifts on some browsers.
     setTimeout(() => {
-      bookRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      bookRef.current?.scrollIntoView({ block: 'start' });
     }, 60);
   }, []);
+
+  useEffect(() => {
+    if (readArticleLocation()) scrollToBook();
+  }, [scrollToBook]);
 
   const openArticle = useCallback(
     (articleNumber: number) => {
@@ -124,6 +123,7 @@ export default function LearningHubPage() {
       if (!meta) return;
       setSeedChapter(meta.number);
       setSeedArticle(articleNumber);
+      pushArticleLocation(articleNumber);
       setSeedQuery('');
       setBookKey((k) => k + 1);
       scrollToBook();
@@ -136,6 +136,7 @@ export default function LearningHubPage() {
     (chapterNumber: number, articleNumber: number) => {
       setSeedChapter(chapterNumber);
       setSeedArticle(articleNumber);
+      pushArticleLocation(articleNumber);
       setSeedQuery('');
       setBookKey((k) => k + 1);
       scrollToBook();
@@ -166,6 +167,22 @@ export default function LearningHubPage() {
       {/* 1 ── Hero ─────────────────────────────────── */}
       <LearnHero onSearchSubmit={handleHeroSearch} onArticleSelect={jumpToArticle} />
 
+      <section id='guided-paths' aria-labelledby='guided-paths-title' className='scroll-mt-24 space-y-2'>
+        <h2 id='guided-paths-title' className='font-display text-2xl font-semibold text-neutral-text'>
+          {BUDGET_GUIDE_MESSAGES.paths[lang]}
+        </h2>
+        <Link href={BUDGET_GUIDE_PATH}
+          className='audit-panel flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-sm font-semibold text-neutral-text hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal-good sm:w-fit'>
+          <span className='min-w-0 break-words'>{BUDGET_GUIDE_MESSAGES.title[lang]}</span>
+          <ChevronRight size={16} aria-hidden='true' className='shrink-0' />
+        </Link>
+        <Link href={COUNTY_MONEY_GUIDE_PATH}
+          className='audit-panel flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-sm font-semibold text-neutral-text hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal-good sm:w-fit'>
+          <span className='min-w-0 break-words'>{COUNTY_MONEY_GUIDE_MESSAGES.title[lang]}</span>
+          <ChevronRight size={16} aria-hidden='true' className='shrink-0' />
+        </Link>
+      </section>
+
       {/* 2 ── Constitution book ───────────────────── */}
       <div ref={bookRef} className='scroll-mt-[72px]'>
         <div className='mb-3 flex items-end justify-between gap-4'>
@@ -174,15 +191,9 @@ export default function LearningHubPage() {
               The Constitution, as a book you can actually read
             </h2>
             <p className='text-sm text-neutral-muted'>
-              {CONSTITUTION_META.length} chapters, {TOTAL_ARTICLES} articles, every one with a plain-English note.
+              {learnCopy(lang, 'bookCoverage', { chapters: CONSTITUTION_META.length, articles: TOTAL_ARTICLES })}
             </p>
           </div>
-          <Link
-            href='#constitution-book'
-            className='hidden shrink-0 items-center gap-1.5 rounded-full bg-gov-forest/10 px-3 py-1.5 text-xs font-semibold text-gov-forest dark:text-emerald-100 hover:bg-gov-forest/15 sm:inline-flex'>
-            <Sparkles size={12} />
-            New
-          </Link>
         </div>
         <ConstitutionBook
           key={bookKey}
@@ -208,38 +219,33 @@ export default function LearningHubPage() {
           </div>
         </div>
 
+        <Link
+          id={AUDITOR_GUIDE_ANCHOR}
+          href={AUDITOR_GUIDE_PATH}
+          className='audit-panel flex min-h-11 w-full scroll-mt-24 items-center justify-between gap-2 px-3 py-2 text-sm font-semibold text-neutral-text hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal-good sm:w-fit'>
+          <span className='min-w-0 break-words'>{AUDITOR_GUIDE_MESSAGES.title[lang]}</span>
+          <ArrowRight size={16} aria-hidden='true' className='shrink-0' />
+        </Link>
+
         <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4'>
-          {KEEP_LEARNING.map((card, i) => {
+          {KEEP_LEARNING.map((card) => {
             const Icon = card.icon;
             return (
-              <motion.div
+              <Link
                 key={card.href}
-                initial={{ opacity: 0, y: 14 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.4 }}
-                transition={{ duration: 0.4, delay: i * 0.06 }}>
-                <Link
-                  href={card.href}
-                  className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/70 dark:border-neutral-border bg-gradient-to-br ${card.accent} p-5 shadow-surface transition-shadow hover:shadow-elevated`}>
-                  <span
-                    className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${card.iconTint} shadow-surface`}>
-                    <Icon size={18} />
-                  </span>
-                  <div className='mt-4 text-[11px] font-semibold uppercase tracking-wider text-gov-forest/70 dark:text-emerald-100/70'>
-                    {card.eyebrow}
-                  </div>
-                  <h3 className='mt-0.5 font-display text-lg text-gov-dark dark:text-white'>
-                    {card.title}
-                  </h3>
-                  <p className='mt-1 flex-1 text-[13.5px] leading-relaxed text-neutral-text'>
-                    {card.description}
-                  </p>
-                  <span className='mt-4 inline-flex items-center gap-1 text-sm font-semibold text-gov-forest dark:text-emerald-100 transition-transform group-hover:translate-x-0.5'>
-                    Open
-                    <ArrowRight size={14} />
-                  </span>
-                </Link>
-              </motion.div>
+                href={card.href}
+                className='audit-panel group flex h-full flex-col p-5 text-neutral-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal-good'>
+                <span className='flex items-center gap-2 text-audit-label font-semibold text-neutral-muted'>
+                  <Icon size={16} aria-hidden='true' className='shrink-0' />
+                  {card.eyebrow}
+                </span>
+                <h3 className='mt-2 font-display text-audit-heading font-semibold group-hover:underline'>
+                  {card.title}
+                </h3>
+                <p className='mt-1 flex-1 text-sm leading-relaxed text-neutral-muted'>
+                  {card.description}
+                </p>
+              </Link>
             );
           })}
         </div>
@@ -249,29 +255,23 @@ export default function LearningHubPage() {
       <PopularQuestions onOpenArticle={openArticle} />
 
       {/* 5 ── CTA ─────────────────────────────────── */}
-      <motion.div
-        initial={{ opacity: 0, y: 22 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.5 }}
-        className='relative overflow-hidden rounded-3xl bg-gradient-to-br from-gov-forest via-gov-dark to-gov-forest p-8 text-center text-white sm:p-10'>
-        <div className='pointer-events-none absolute -left-10 -top-10 h-32 w-32 rounded-full bg-gov-gold/10' />
-        <div className='pointer-events-none absolute -right-8 -bottom-8 h-24 w-24 rounded-full bg-white/5' />
-        <Sparkles size={26} className='mx-auto mb-3 text-gov-gold' />
-        <h2 className='font-display text-2xl sm:text-3xl'>
+      <section
+        aria-labelledby='learn-dashboard-title'
+        className='audit-panel p-6 text-center text-neutral-text sm:p-8'>
+        <h2 id='learn-dashboard-title' className='font-display text-audit-stat font-semibold'>
           Ready to put your knowledge to use?
         </h2>
-        <p className='mx-auto mt-2 max-w-lg text-white/75'>
+        <p className='mx-auto mt-2 max-w-lg text-neutral-muted'>
           Explore live government data — audits, budgets, debt and county spending — powered by the
           same constitutional rules you just read.
         </p>
         <Link
           href='/'
-          className='mt-6 inline-flex items-center gap-2 rounded-xl bg-gov-gold px-6 py-3 font-semibold text-gov-dark dark:text-white shadow-elevated transition-colors hover:bg-gov-gold/90'>
+          className='mt-6 inline-flex min-h-11 items-center gap-2 rounded bg-gov-gold px-6 py-3 font-semibold text-gov-dark hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal-good'>
           Go to dashboard
-          <ArrowRight size={16} />
+          <ArrowRight size={16} aria-hidden='true' className='shrink-0' />
         </Link>
-      </motion.div>
+      </section>
     </PageShell>
   );
 }

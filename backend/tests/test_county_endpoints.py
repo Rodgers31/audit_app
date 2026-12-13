@@ -107,17 +107,31 @@ def seed_county_with_audits(db_session, seed_country, seed_source_doc):
     db_session.add_all([fp1, fp2])
     db_session.flush()
 
-    # Budget line for absorption rate
+    # The reported Total overlaps with the component, sector and income rows.
     bl = BudgetLine(
         entity_id=entity.id,
         period_id=fp1.id,
-        category="Health",
+        category="Total",
         allocated_amount=10_000_000,
         actual_spent=7_000_000,
         currency="KES",
         source_document_id=seed_source_doc.id,
     )
     db_session.add(bl)
+    db_session.add_all([
+        BudgetLine(
+            entity_id=entity.id, period_id=fp1.id, category=category,
+            allocated_amount=allocation, actual_spent=spent, currency="KES",
+            source_document_id=seed_source_doc.id,
+        )
+        for category, allocation, spent in [
+            ("Development", 4_000_000, 2_500_000),
+            ("Recurrent", 6_000_000, 4_500_000),
+            ("Health", 3_000_000, 2_100_000),
+            ("Revenue Receipts", 8_000_000, 4_000_000),
+            ("Own Source Revenue", 2_000_000, 1_000_000),
+        ]
+    ])
 
     # Audit findings across years
     audits = [
@@ -132,6 +146,8 @@ def seed_county_with_audits(db_session, seed_country, seed_source_doc):
             status="Pending",
             audit_opinion="qualified",
             audit_year=2022,
+            # Tier B (#137): a published finding cites a page.
+            page_ref="p.409",
         ),
         Audit(
             entity_id=entity.id,
@@ -144,6 +160,8 @@ def seed_county_with_audits(db_session, seed_country, seed_source_doc):
             status="Unresolved",
             audit_opinion="unqualified",
             audit_year=2023,
+            # Tier B (#137): a published finding cites a page.
+            page_ref="p.409",
         ),
         Audit(
             entity_id=entity.id,
@@ -156,6 +174,8 @@ def seed_county_with_audits(db_session, seed_country, seed_source_doc):
             status="Resolved",
             audit_opinion="unqualified",
             audit_year=2023,
+            # Tier B (#137): a published finding cites a page.
+            page_ref="p.409",
         ),
     ]
     db_session.add_all(audits)
@@ -275,17 +295,61 @@ class TestCountyAccountability:
         # "unsupported_expenditure" appears in 2022 and 2023
         assert data["recurring_findings_count"] == 1
 
-    def test_unresolved_findings_counted(self, client, seed_county_with_audits):
-        response = client.get("/api/v1/counties/047/accountability")
-        data = response.json()
-        # "Pending" + "Unresolved" = 2
-        assert data["unresolved_findings_count"] == 2
+    def test_published_findings_do_not_create_a_resolution_penalty(
+        self, client, db_session, seed_county_with_audits, seed_source_doc,
+    ):
+        entity = seed_county_with_audits
+        db_session.query(Audit).filter_by(entity_id=entity.id).update({"status": "published_report"})
+        db_session.add_all([
+            Audit(
+                entity_id=entity.id,
+                period_id=10,
+                source_document_id=seed_source_doc.id,
+                finding_text=f"Published finding {index}",
+                severity=Severity.INFO,
+                page_ref=f"p. {index + 20}",
+                audit_year=2022,
+                status="published_report",
+            )
+            for index in range(13)
+        ])
+        db_session.commit()
 
-    def test_absorption_rate_computed(self, client, seed_county_with_audits):
         response = client.get("/api/v1/counties/047/accountability")
+        assert response.status_code == 200
         data = response.json()
-        # 7_000_000 / 10_000_000 = 0.7
+        assert data["total_findings"] == 16
+        # Only volume (-8) and critical findings (-10) count. The same-period
+        # flagged share is 5%, below the threshold for a deduction.
+        assert data["accountability_score"] == 82
+        assert data["accountability_grade"] == "B"
+        assert data["unresolved_findings_count"] is None
+        assert data["unresolved_findings_count_reason"] == "resolution_status_not_published"
+
+    def test_score_compares_the_same_period_and_budget_as_county_detail(self, client, seed_county_with_audits):
+        response = client.get("/api/v1/counties/047/accountability")
+        detail = client.get("/api/v1/counties/047")
+        assert response.status_code == detail.status_code == 200
+        data = response.json()
+        assert data["budget_allocation"] == detail.json()["total_budget"] == 10_000_000
         assert data["absorption_rate"] == 0.7
+        assert data["absorption_rate"] * 100 == detail.json()["budget_utilization"]
+        assert data["total_flagged_amount"] == 1_450_000
+        assert data["flagged_periods"] == ["FY2022/23", "FY2023/24"]
+        assert data["flagged_budget_period"] == data["budget_period"] == "FY2022/23"
+        assert data["flagged_pct_of_budget"] == 5.0  # 500,000 in FY2022/23 only
+
+    def test_score_withholds_share_without_a_matching_recorded_amount(self, client, db_session, seed_county_with_audits):
+        db_session.query(Audit).filter_by(entity_id=seed_county_with_audits.id, period_id=10).one().amount = None
+        db_session.commit()
+
+        response = client.get("/api/v1/counties/047/accountability")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["total_flagged_amount"] == 950_000
+        assert data["budget_allocation"] == 10_000_000
+        assert data["flagged_pct_of_budget"] is None
+        assert data["flagged_budget_period"] is None
 
     def test_grade_a_for_clean_county(self, client, db_session, seed_country, seed_source_doc):
         """County with unqualified opinions and few findings gets grade A."""
@@ -315,6 +379,8 @@ class TestCountyAccountability:
             source_document_id=seed_source_doc.id,
             audit_opinion="unqualified",
             audit_year=2024,
+            # Tier B (#137): a published finding cites a page.
+            page_ref="p.409",
         )
         db_session.add(audit)
         db_session.commit()
@@ -358,6 +424,8 @@ class TestCountyAccountability:
             source_document_id=seed_source_doc.id,
             audit_opinion="adverse",
             audit_year=2024,
+            # Tier B (#137): a published finding cites a page.
+            page_ref="p.409",
         )
         db_session.add(audit)
         db_session.commit()

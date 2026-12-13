@@ -9,8 +9,9 @@
       "paragraphs": [
         "The objects of the devolution of government are— (a) to promote democratic and accountable exercise of power; (b) to foster national unity by recognising diversity; (c) to give powers of self-governance to the people and enhance the participation of the people in the exercise of the powers of the State and in making decisions affecting them; (d) to recognise the right of communities to manage their own affairs and to further their development; (e) to protect and promote the interests and rights of minorities and marginalised communities; (f) to promote social and economic development and the provision of proximate, easily accessible services throughout Kenya; (g) to ensure equitable sharing of national and local resources throughout Kenya; (h) to facilitate the decentralisation of State organs, their functions and services, from the capital of Kenya; and (i) to enhance checks and balances and the separation of powers."
       ],
-      "summary": "Devolution is not decoration. Its objects are real: accountability, participation, equitable resource sharing, and services close to every Kenyan.",
-      "explanation": "Every county dashboard on AuditGava is a direct response to Article 174 — devolution without transparency is just decentralised opacity.",
+      "summary": "Devolution aims to give people more say in government and help communities manage their own affairs. It should make services easier to reach, share resources fairly, protect minorities and marginalised communities, and foster national unity while recognising diversity. It also aims to spread State functions beyond the capital and create stronger checks on public power.",
+      "summarySourcePage": 106,
+      "explanation": "Use these aims to ask whether services are accessible and residents can take part in local decisions.",
       "tags": [
         "devolution",
         "objects"
@@ -22,6 +23,8 @@
       "paragraphs": [
         "County governments established under this Constitution shall reflect the following principles— (a) county governments shall be based on democratic principles and the separation of powers; (b) county governments shall have reliable sources of revenue to enable them to govern and deliver services effectively; and (c) no more than two-thirds of the members of representative bodies in each county government shall be of the same gender."
       ],
+      "summary": "County governments must follow democratic principles, separate powers and have reliable revenue so they can govern and deliver services effectively. No more than two-thirds of the members of representative bodies in each county government may be of the same gender.",
+      "summarySourcePage": 106,
       "tags": [
         "devolution",
         "principles",
@@ -35,7 +38,8 @@
         "(1) There shall be a county government for each county, consisting of a county assembly and a county executive.",
         "(2) Every county government shall decentralise its functions and the provision of its services to the extent that it is efficient and practicable to do so."
       ],
-      "summary": "Every county has two arms: an assembly (lawmakers) and an executive (doers). They in turn must decentralise further to the sub-counties and wards.",
+      "summary": "Every county has a county assembly and a county executive. A county must decentralise its work and services as far as it can do so efficiently and practically.",
+      "summarySourcePage": 107,
       "tags": [
         "county",
         "structure"
@@ -50,8 +54,8 @@
         "(3) The filling of special seats under clause (1)(b) shall be determined after declaration of elected members from each ward.",
         "(4) A county assembly is elected for a term of five years."
       ],
-      "summary": "A county assembly is elected every five years. Each ward elects one member; special seats top up gender, youth and disability representation.",
-      "explanation": "Five-year terms mean voters review their MCAs regularly — but also that an assembly that lets the governor overspend is not accountable again until the next election cycle.",
+      "summary": "Each ward’s registered voters elect one county assembly member on the same day as parliamentary elections, the second Tuesday in August every fifth year. The assembly has a five-year term. Special seats are filled so no more than two-thirds of the assembly are of the same gender, and Parliament sets seats for marginalised groups, including young people and people with disabilities. Parties nominate these members in proportion to the ward seats they won in the county, under Article 90. The Speaker is a member by virtue of the office.",
+      "summarySourcePage": 107,
       "tags": [
         "assembly",
         "elections",
@@ -66,7 +70,9 @@
         "(1) Each county assembly shall have a speaker elected by the county assembly from among persons who are not members of the assembly.",
         "(2) A sitting of the county assembly shall be presided over by— (a) the speaker of the assembly; or (b) in the absence of the speaker, another member of the assembly elected by the assembly.",
         "(3) Parliament shall enact legislation providing for the election and removal from office of speakers of the county assemblies."
-      ]
+      ],
+      "summary": "A county assembly elects its Speaker from outside the assembly. The Speaker chairs its sittings. In the Speaker’s absence, a member elected by the assembly chairs. Parliament must set out how county assembly Speakers are elected and removed.",
+      "summarySourcePage": 107
     },
     {
       "number": 179,
@@ -80,6 +86,8 @@
         "(6) Members of a county executive committee are accountable to the county governor for the performance of their functions and exercise of their powers.",
         "(7) If a vacancy arises in the office of the county governor, the members of the county executive committee appointed under clause (2)(b) cease to hold office."
       ],
+      "summary": "The county executive committee exercises the county's executive power. It includes the governor, deputy governor and members whom the governor appoints from outside the assembly with assembly approval. Appointed members are capped at one-third of the assembly's membership if it has fewer than 30 members, or ten if it has 30 or more. The deputy acts when the governor is absent. Committee members answer to the governor, and appointed members leave their positions if the governor's office becomes vacant.",
+      "summarySourcePage": 108,
       "tags": [
         "executive",
         "governor"
@@ -98,8 +106,8 @@
         "(7) A person shall not hold office— (a) as a county governor for more than two terms; or (b) as a deputy county governor for more than two terms.",
         "(8) For the purposes of clause (7), a person who has assumed the office of county governor shall be deemed to have served a full term, subject only to Article 182 (3)(b)."
       ],
-      "summary": "Governors and their deputies are elected every five years. No one may serve as governor — or deputy governor — for more than two terms.",
-      "explanation": "Clause (7) is Kenya's county-level term limit. It caps each governor at ten years of executive power, forcing a renewal of leadership every two cycles regardless of how popular or entrenched an incumbent becomes.",
+      "summary": "Registered voters in the county choose the governor on the same day as parliamentary elections, the second Tuesday in August every fifth year. A governor must qualify to stand for the county assembly. A sole nominee is declared elected, and if several stand, the candidate with the most votes wins. A governor's qualified running mate becomes deputy governor without a separate vote. Each office has a two-term limit. For the governor, a period in office counts as a full term subject to the succession rule in Article 182(3)(b).",
+      "summarySourcePage": 108,
       "tags": [
         "governor",
         "elections",
@@ -113,7 +121,9 @@
       "paragraphs": [
         "(1) A county governor may be removed from office on any of the following grounds— (a) gross violation of this Constitution or any other law; (b) where there are serious reasons for believing that the county governor has committed a crime under national or international law; (c) abuse of office or gross misconduct; or (d) physical or mental incapacity to perform the functions of office of county governor.",
         "(2) Parliament shall enact legislation providing for the procedure of removal of a county governor on any of the grounds specified in clause (1)."
-      ]
+      ],
+      "summary": "A county governor can be removed for gross violation of the Constitution or another law, serious grounds to believe the governor committed a crime under national or international law, abuse of office or gross misconduct, or physical or mental incapacity to do the job. Parliament must set the removal procedure in law.",
+      "summarySourcePage": 109
     },
     {
       "number": 182,
@@ -125,7 +135,9 @@
         "(4) If a vacancy occurs in the office of county governor and that of deputy county governor, or if the deputy county governor is unable to act, the speaker of the county assembly shall act as county governor.",
         "(5) If a vacancy occurs in the circumstances contemplated by clause (4), an election to the office of county governor shall be held within sixty days after the speaker assumes the office of county governor.",
         "(6) A person who assumes the office of county governor under this Article shall, unless otherwise removed from office under this Constitution, hold office until the newly elected county governor assumes office following the next election held under Article 180(1)."
-      ]
+      ],
+      "summary": "A governor's office becomes vacant on death, written resignation to the county assembly Speaker, loss of eligibility under Article 180(2), conviction of an offence punishable by at least 12 months of imprisonment, or removal. The deputy governor takes over for the rest of the term. It counts towards the two-term limit only if more than two and a half years remain before the next scheduled election. If both offices are vacant or the deputy cannot act, the county assembly Speaker acts as governor and a governor election must be held within 60 days after the Speaker assumes office.",
+      "summarySourcePage": 109
     },
     {
       "number": 183,
@@ -134,7 +146,9 @@
         "(1) A county executive committee shall— (a) implement county legislation; (b) implement, within the county, national legislation to the extent that the legislation so requires; (c) manage and coordinate the functions of the county administration and its departments; and (d) perform any other functions conferred on it by this Constitution or national legislation.",
         "(2) A county executive committee may prepare proposed legislation for consideration by the county assembly.",
         "(3) The county executive committee shall provide the county assembly with full and regular reports on matters relating to the county."
-      ]
+      ],
+      "summary": "County executive committees implement county laws and implement national laws within the county where those laws require it. They manage and coordinate the county administration and its departments and carry out other functions given by the Constitution or national law. They can prepare proposed laws for the county assembly and must provide it with full, regular reports on county matters.",
+      "summarySourcePage": 110
     },
     {
       "number": 184,
@@ -142,7 +156,9 @@
       "paragraphs": [
         "(1) National legislation shall provide for the governance and management of urban areas and cities and shall, in particular— (a) establish criteria for classifying areas as urban areas and cities; (b) establish the principles of governance and management of urban areas and cities; and (c) provide for participation by residents in the governance of urban areas and cities.",
         "(2) National legislation contemplated in clause (1) may include mechanisms for identifying different categories of urban areas and cities, and for their governance."
-      ]
+      ],
+      "summary": "National law must set out how urban areas and cities are governed and managed, how areas qualify as urban areas or cities, and how residents take part in their governance. It can identify categories of urban areas and cities and provide for how each is governed.",
+      "summarySourcePage": 111
     },
     {
       "number": 185,
@@ -153,8 +169,8 @@
         "(3) A county assembly, while respecting the principle of the separation of powers, may exercise oversight over the county executive committee and any other county executive organs.",
         "(4) A county assembly may receive and approve plans and policies for— (a) the management and exploitation of the county’s resources; and (b) the development and management of its infrastructure and institutions."
       ],
-      "summary": "The county assembly makes county laws and, crucially, watches the county executive.",
-      "explanation": "If a county MCA does not read the audit report, they cannot oversight what they do not see. Article 185 is why county assembly performance matters as much as the governor's.",
+      "summary": "The county assembly can make laws necessary for, or incidental to, carrying out the county's Fourth Schedule functions and powers effectively. It can oversee the county executive while respecting the separation of powers, and can approve plans and policies on county resources, infrastructure and institutions.",
+      "summarySourcePage": 111,
       "tags": [
         "assembly",
         "oversight"
@@ -169,6 +185,8 @@
         "(3) A function or power not assigned by this Constitution or national legislation to a county is a function or power of the national government.",
         "(4) For greater certainty, Parliament may legislate for the Republic on any matter."
       ],
+      "summary": "The Fourth Schedule sets out the powers and duties of the national and county governments, subject to the rest of the Constitution. When a power or duty is given to both levels, both can exercise it. Powers and duties that neither the Constitution nor national law assigns to counties belong to the national government. Parliament can make laws for the Republic on any matter.",
+      "summarySourcePage": 112,
       "tags": [
         "functions",
         "powers",
@@ -182,6 +200,8 @@
         "(1) A function or power of government at one level may be transferred to a government at the other level by agreement between the governments if— (a) the function or power would be more effectively performed or exercised by the receiving government; and (b) the transfer of the function or power is not prohibited by the legislation under which it is to be performed or exercised.",
         "(2) If a function or power is transferred from a government at one level to a government at the other level— (a) arrangements shall be put in place to ensure that the resources necessary for the performance of the function or exercise of the power are transferred; and (b) constitutional responsibility for the performance of the function or exercise of the power shall remain with the government to which it is assigned by the Fourth Schedule."
       ],
+      "summary": "Governments at the two levels can agree to transfer a duty or power if the receiving government can carry it out more effectively and the law governing it does not prohibit the transfer. They must arrange to transfer the resources needed. The government originally assigned the duty or power in the Fourth Schedule remains constitutionally responsible for it.",
+      "summarySourcePage": 112,
       "tags": [
         "transfer",
         "functions"
@@ -193,7 +213,9 @@
       "paragraphs": [
         "(1) The boundaries of a county may be altered only by a resolution— (a) recommended by an independent commission set up for that purpose by Parliament; and (b) passed by— (i) the National Assembly, with the support of at least two-thirds of all of the members of the Assembly; and (ii) the Senate, with the support of at least two-thirds of all of the county delegations.",
         "(2) The boundaries of a county may be altered to take into account— (a) population density and demographic trends; (b) physical and human infrastructure; (c) historical and cultural ties; (d) the cost of administration; (e) the views of the communities affected; (f) the objects of devolution of government; and (g) geographical features."
-      ]
+      ],
+      "summary": "To change a county boundary, an independent commission set up by Parliament must recommend a resolution. At least two-thirds of all National Assembly members and at least two-thirds of all Senate county delegations must support it. The change may take account of population, infrastructure, historical and cultural ties, administration costs, affected communities' views, the aims of devolution and geographical features.",
+      "summarySourcePage": 113
     },
     {
       "number": 189,
@@ -204,6 +226,8 @@
         "(3) In any dispute between governments, the governments shall make every reasonable effort to settle the dispute, including by means of procedures provided under national legislation.",
         "(4) National legislation shall provide procedures for settling inter-governmental disputes by alternative dispute resolution mechanisms, including negotiation, mediation and arbitration."
       ],
+      "summary": "National and county governments must respect each other's constitutional roles, assist and consult one another, implement each other’s laws where appropriate, and share information and coordinate their work. The two levels, and county governments among themselves, must cooperate and may form joint committees or bodies. Governments must make every reasonable effort to settle disputes. National law must provide ways to do this, including negotiation, mediation and arbitration.",
+      "summarySourcePage": 113,
       "tags": [
         "cooperation",
         "intergovernmental"
@@ -218,7 +242,9 @@
         "(3) Parliament shall, by legislation, provide for intervention by the national government if a county government— (a) is unable to perform its functions; or (b) does not operate a financial management system that complies with the requirements prescribed by national legislation.",
         "(4) Legislation under clause (3) may, in particular, authorise the national government— (a) to take appropriate steps to ensure that the county government’s functions are performed and that it operates a financial management system that complies with the prescribed requirements; and (b) if necessary, to assume responsibility for the relevant functions.",
         "(5) The legislation under clause (3) shall— (a) require notice to be given to a county government of any measures that the national government intends to take; (b) permit the national government to take only measures that are necessary; (c) require the national government, when it intervenes, to take measures that will assist the county government to resume full responsibility for its functions; and (d) provide for a process by which the Senate may bring the intervention by the national government to an end."
-      ]
+      ],
+      "summary": "Parliament must ensure by law that counties get adequate support to do their work. Counties must meet national requirements for financial management. The law must provide for national intervention when a county cannot perform its functions or fails those financial management requirements. It can authorise the national government to take responsibility for the relevant functions if necessary. The national government has to give the county notice, take only necessary steps and help the county regain full responsibility. Parliament must provide a way for the Senate to end the intervention.",
+      "summarySourcePage": 114
     },
     {
       "number": 191,
@@ -230,7 +256,9 @@
         "(4) County legislation prevails over national legislation if neither of the circumstances contemplated in clause (2) apply.",
         "(5) In considering an apparent conflict between legislation of different levels of government, a court shall prefer a reasonable interpretation of the legislation that avoids a conflict to an alternative interpretation that results in conflict.",
         "(6) A decision by a court that a provision of legislation of one level of government prevails over a provision of legislation of another level of government does not invalidate the other provision, but the other provision is inoperative to the extent of the inconsistency."
-      ]
+      ],
+      "summary": "These rules apply when national and county laws conflict on a matter both levels can regulate. A national law takes precedence if it applies uniformly throughout Kenya and meets one of the tests in clause (3), or if it seeks to prevent unreasonable county action that harms Kenya's or another county's economic, health or security interests or impedes national economic policy. Otherwise the county law takes precedence. A court must prefer a reasonable reading that avoids conflict where possible. Its decision makes the other provision inoperative only where the laws conflict.",
+      "summarySourcePage": 115
     },
     {
       "number": 192,
@@ -242,7 +270,9 @@
         "(4) The Senate may at any time terminate the suspension.",
         "(5) A suspension under this Article shall not extend beyond a period of ninety days.",
         "(6) On the expiry of the period provided for under clause (5), elections for the relevant county government shall be held."
-      ]
+      ],
+      "summary": "The President may suspend a county government in an emergency arising from internal conflict or war, or in other exceptional circumstances. In the second case an independent commission of inquiry must investigate, the President must find the allegations justified and the Senate must authorise the suspension. County functions must continue under arrangements made in accordance with an Act of Parliament. The Senate can end a suspension at any time. Suspension cannot exceed 90 days, and elections are held when that period expires.",
+      "summarySourcePage": 116
     },
     {
       "number": 193,
@@ -252,7 +282,8 @@
         "(2) A person is disqualified from being elected a member of a county assembly if the person— (a) is a State officer or other public officer, other than a member of the county assembly; (b) has, at any time within the five years immediately before the date of election, held office as a member of the Independent Electoral and Boundaries Commission; (c) has not been a citizen of Kenya for at least the ten years immediately preceding the date of election; (d) is of unsound mind; (e) is an undischarged bankrupt; (f) is serving a sentence of imprisonment of at least six months; or (g) has been found, in accordance with any law, to have misused or abused a State office or public office or to have contravened Chapter Six.",
         "(3) A person is not disqualified under clause (2) unless all possibility of appeal or review of the relevant sentence or decision has been exhausted."
       ],
-      "summary": "Candidates for county assembly must be citizens of at least ten years' standing, of sound mind, not bankrupt, and — crucially — must not have breached Chapter 6.",
+      "summary": "A county assembly candidate must be a registered voter and meet the educational, moral and ethical rules set by the Constitution or law. A party must nominate them, or they must stand independently with support from at least 500 registered voters in their ward. Grounds for disqualification include certain public offices, membership of the electoral commission at any time in the five years immediately before the election, and not having held Kenyan citizenship for the ten years immediately before the election. The article also lists grounds such as bankruptcy and findings of misconduct. Disqualification follows only after any available appeal or review of the relevant decision or sentence has been exhausted.",
+      "summarySourcePage": 117,
       "tags": [
         "assembly",
         "qualifications",
@@ -265,7 +296,9 @@
       "paragraphs": [
         "(1) The office of a member of a county assembly becomes vacant— (a) if the member dies; (b) if the member is absent from eight sittings of the assembly without permission, in writing, of the speaker of the assembly, and is unable to offer satisfactory explanation for the absence; (c) if the member is removed from office under this Constitution or legislation enacted under Article 80; (d) if the member resigns in writing addressed to the speaker of the assembly; (e) if, having been elected to the assembly— (i) as a member of a political party, the member resigns from the party, or is deemed to have resigned from the party as determined in accordance with the legislation contemplated in clause (2); or (ii) as an independent candidate, the member joins a political party; (f) at the end of the term of the assembly; or (g) if the member becomes disqualified for election on grounds specified in Article 193(2).",
         "(2) Parliament shall enact legislation providing for the circumstances under which a member of a political party shall be deemed, for the purposes of clause (1)(e), to have resigned from the party."
-      ]
+      ],
+      "summary": "A county assembly seat becomes vacant on death, written resignation to the Speaker, removal, disqualification on the grounds in Article 193(2), or the end of the assembly's term. It also becomes vacant after missing eight assembly sittings if the member lacked the Speaker's written permission and cannot give a satisfactory explanation. A member elected on a party ticket loses the seat after resigning or being treated by law as having resigned from that party. An elected independent loses the seat on joining a party.",
+      "summarySourcePage": 118
     },
     {
       "number": 195,
@@ -273,7 +306,9 @@
       "paragraphs": [
         "(1) A county assembly or any of its committees has power to summon any person to appear before it for the purpose of giving evidence or providing information.",
         "(2) For the purposes of clause (1), an assembly has the same powers as the High Court to— (a) enforce the attendance of witnesses and examining them on oath, affirmation or otherwise; (b) compel the production of documents; and (c) issue a commission or request to examine witnesses abroad."
-      ]
+      ],
+      "summary": "A county assembly or its committees can summon anyone to give evidence or provide information. For that purpose, the assembly has the same powers as the High Court to require witnesses to attend and be examined on oath, affirmation or otherwise, compel production of documents, and issue a commission or request to examine witnesses abroad.",
+      "summarySourcePage": 118
     },
     {
       "number": 196,
@@ -282,7 +317,9 @@
         "(1) A county assembly shall— (a) conduct its business in an open manner, and hold its sittings and those of its committees, in public; and (b) facilitate public participation and involvement in the legislative and other business of the assembly and its committees.",
         "(2) A county assembly may not exclude the public, or any media, from any sitting unless in exceptional circumstances the speaker has determined that there are justifiable reasons for doing so.",
         "(3) Parliament shall enact legislation providing for the powers, privileges and immunities of county assemblies, their committees and members."
-      ]
+      ],
+      "summary": "County assemblies and their committees must normally meet in public and involve the public in lawmaking and other business. They can exclude the public or media only in exceptional circumstances if the Speaker finds justifiable reasons. Parliament must legislate on the powers, privileges and immunities of assemblies, their committees and members.",
+      "summarySourcePage": 119
     },
     {
       "number": 197,
@@ -290,14 +327,18 @@
       "paragraphs": [
         "(1) Not more than two-thirds of the members of any county assembly or county executive committee shall be of the same gender.",
         "(2) Parliament shall enact legislation to— (a) ensure that the community and cultural diversity of a county is reflected in its county assembly and county executive committee; and (b) prescribe mechanisms to protect minorities within counties."
-      ]
+      ],
+      "summary": "No more than two-thirds of a county assembly or executive committee may be of the same gender. Parliament must make laws so these bodies reflect the county's community and cultural diversity and to provide ways to protect minorities within counties.",
+      "summarySourcePage": 119
     },
     {
       "number": 198,
       "title": "County government during transition",
       "paragraphs": [
         "While an election is being held to constitute a county assembly under this Chapter, the executive committee of the county, as last constituted remains competent to perform administrative functions until a new executive committee is constituted after the election."
-      ]
+      ],
+      "summary": "While an election to form a county assembly is being held, the existing county executive committee can continue carrying out administrative functions until a new executive committee is formed after the election.",
+      "summarySourcePage": 119
     },
     {
       "number": 199,
@@ -305,7 +346,9 @@
       "paragraphs": [
         "(1) County legislation does not take effect unless published in the Gazette.",
         "(2) National and county legislation may prescribe additional requirements in respect of the publication of county legislation."
-      ]
+      ],
+      "summary": "County legislation takes effect only if it has been published in the Gazette. National or county laws can set additional publication requirements.",
+      "summarySourcePage": 119
     },
     {
       "number": 200,
@@ -314,6 +357,8 @@
         "(1) Parliament shall enact legislation providing for all matters necessary or convenient to give effect to this Chapter.",
         "(2) In particular, provision may be made with respect to— (a) the governance of the capital city, other cities and urban areas; (b) the transfer of functions and powers by one level of government to another, including the transfer of legislative powers from the national government to county governments; (c) the manner of election or appointment of persons to, and their removal from, offices in county governments, including the qualifications of voters and candidates; (d) the procedure of assemblies and executive committees including the chairing and frequency of meetings, quorums and voting; and (e) the suspension of assemblies and executive committees."
       ],
+      "summary": "Parliament must enact laws to give effect to the chapter on devolution. They may cover the capital and other cities and urban areas, transfers of functions or powers between levels of government, including legislative powers from the national government to counties, qualifications and procedures for choosing and removing county officeholders, assembly or executive committee meeting procedures, and suspension of assemblies and executive committees.",
+      "summarySourcePage": 120,
       "tags": [
         "legislation",
         "devolution"

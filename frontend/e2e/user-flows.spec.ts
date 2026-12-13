@@ -21,8 +21,8 @@ import { waitForAppReady } from './utils/selectors';
 
 test.describe('Back-navigation state preservation', () => {
   test('county list → detail → back restores pagination (?p=N)', async ({ page }) => {
-    // Start on /counties fresh (no query params)
-    await page.goto('/counties');
+    // Open the sortable table without a saved page.
+    await page.goto('/counties?layout=table');
     await waitForAppReady(page);
 
     // Wait for the rankings table to populate
@@ -32,8 +32,6 @@ test.describe('Back-navigation state preservation', () => {
     // Find the pagination buttons inside the rankings table container.
     // The "2" button has exactly that text — no surrounding content.
     const page2 = page
-      .locator('table')
-      .locator('..')
       .getByRole('button', { name: '2', exact: true })
       .first();
     await page2.click();
@@ -45,7 +43,9 @@ test.describe('Back-navigation state preservation', () => {
     await expect(page).toHaveURL(/[?&]p=2/);
 
     // Click any county link from page 2
-    const countyLink = page.locator('table tbody tr').first().getByRole('link').first();
+    const countyLink = page.locator('table tbody tr').last().getByRole('link').first();
+    await countyLink.scrollIntoViewIfNeeded();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
     await countyLink.click();
     await page.waitForURL(/\/counties\/[\w-]+/, { timeout: 15_000 });
 
@@ -61,15 +61,22 @@ test.describe('Back-navigation state preservation', () => {
   });
 
   test('?p=N deep link round-trip (reload + share)', async ({ page }) => {
-    await page.goto('/counties?p=3');
+    await page.goto('/counties?layout=table&p=3');
     await waitForAppReady(page);
 
     await expect(page.getByText(/Showing\s+21[–\-]30\s+of/)).toBeVisible({
       timeout: 15_000,
     });
-    // Ranks 21-25 should appear in the first few rows
-    const firstRank = page.locator('table tbody tr').first().locator('td').first();
-    await expect(firstRank).toHaveText(/21/);
+    const rows = page.getByRole('table', { name: 'County Rankings' }).locator('tbody tr');
+    await expect(rows).toHaveCount(10);
+    const firstCounty = rows.first().getByRole('link').first();
+    const firstHref = await firstCounty.getAttribute('href');
+    expect(firstHref).toMatch(/^\/counties\//);
+
+    await page.reload();
+    await expect(page).toHaveURL(/[?&]p=3$/);
+    await expect(page.getByText(/Showing\s+21[–\-]30\s+of/)).toBeVisible();
+    await expect(firstCounty).toHaveAttribute('href', firstHref!);
   });
 
   test('clamp out-of-range page to last valid page', async ({ page }) => {
@@ -77,25 +84,29 @@ test.describe('Back-navigation state preservation', () => {
     await page.goto('/counties?p=99');
     await waitForAppReady(page);
 
-    // Either URL is rewritten to ?p=5 OR the content shows page 5 anyway
+    await expect(page).toHaveURL(/[?&]p=5(?:&|$)/);
     await expect(page.getByText(/Showing\s+41[–\-]47\s+of|Showing\s+41[–\-]\d+\s+of/)).toBeVisible({
       timeout: 15_000,
     });
   });
 
-  test('browser back from detail → Overview tab stays on whatever tab we set', async ({ page }) => {
+  test('detail tab selection survives reload without adding a history entry', async ({ page }) => {
     // Visit /counties/047?tab=audit
     await page.goto('/counties/047?tab=audit');
     await waitForAppReady(page);
+    const originalHistoryLength = await page.evaluate(() => window.history.length);
 
     // Navigate to a different county tab
-    const accountability = page.getByRole('button', { name: /^Accountability$/ });
+    const accountability = page.getByRole('tab', { name: /^Score$/ });
     await accountability.click();
     await expect(page).toHaveURL(/[?&]tab=accountability/, { timeout: 5_000 });
+    expect(await page.evaluate(() => window.history.length)).toBe(originalHistoryLength);
 
-    // Back — should return to ?tab=audit
-    await page.goBack();
-    await expect(page).toHaveURL(/[?&]tab=audit/, { timeout: 5_000 });
+    // Tabs intentionally replace history. Reload preserves the selected tab.
+    await page.reload();
+    await expect(page).toHaveURL(/[?&]tab=accountability/);
+    await expect(accountability).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tabpanel', { name: 'Score' })).toBeVisible();
   });
 });
 
@@ -106,8 +117,8 @@ test.describe('URL-driven state', () => {
 
     // The Budget & Debt tab should be the active one (carries the
     // gov-forest text color in our theme).
-    const active = page.getByRole('button', { name: /^Budget & Debt$/ });
-    await expect(active).toHaveClass(/text-gov-forest/, { timeout: 10_000 });
+    await expect(page).toHaveURL(/[?&]tab=budget/);
+    await expect(page.getByRole('heading', { name: /Budget Summary/i })).toBeVisible();
   });
 
   test('/counties/compare?ids=… preserves selection across reload', async ({ page }) => {
@@ -130,16 +141,19 @@ test.describe('URL-driven state', () => {
 
 test.describe('Scroll restoration', () => {
   test('back-navigation restores approximate scroll position', async ({ page }) => {
-    await page.goto('/counties');
+    await page.goto('/counties?layout=table');
     await waitForAppReady(page);
 
     // Scroll down
     await page.evaluate(() => window.scrollTo(0, 800));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(400);
     const beforeY = await page.evaluate(() => window.scrollY);
     expect(beforeY).toBeGreaterThan(400);
 
     // Navigate to a county detail
-    const countyLink = page.getByRole('link', { name: /Nairobi/i }).first();
+    const countyLink = page.locator('table tbody tr').last().getByRole('link').first();
+    await countyLink.scrollIntoViewIfNeeded();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
     await countyLink.click();
     await page.waitForURL(/\/counties\/[\w-]+/, { timeout: 15_000 });
 
@@ -149,38 +163,31 @@ test.describe('Scroll restoration', () => {
     await page.goBack();
     await expect(page).toHaveURL(/\/counties(?:\?|$)/, { timeout: 15_000 });
 
-    // Allow scroll-restoration a brief moment to kick in after hydrate
-    await page.waitForTimeout(600);
-    const afterY = await page.evaluate(() => window.scrollY);
-    // Accept anywhere in the lower half of the page — exact pixel
-    // match isn't realistic with dynamic content heights.
-    expect(afterY).toBeGreaterThan(100);
+    // Wait for restoration after hydration instead of sampling an animation
+    // after a fixed sleep. A return to the top still fails this assertion.
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
   });
 });
 
 test.describe('Keyboard navigation', () => {
-  test('skip-to-main link is reachable with a single Tab', async ({ page }) => {
+  test('skip-to-main link is the first link in the keyboard order', async ({ page, browserName }) => {
     await page.goto('/');
     await waitForAppReady(page);
 
-    await page.keyboard.press('Tab');
-    const focusedHref = await page.evaluate(() => {
-      const el = document.activeElement as HTMLAnchorElement | null;
-      return el && el.tagName === 'A' ? el.getAttribute('href') : null;
-    });
-    expect(focusedHref).toBe('#main-content');
+    await page.keyboard.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+    await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
   });
 
-  test('Enter on the skip link scrolls the main content into view', async ({ page }) => {
+  test('Enter on the skip link focuses the main content', async ({ page, browserName }) => {
     await page.goto('/counties');
     await waitForAppReady(page);
 
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+    await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
     await page.keyboard.press('Enter');
 
-    // The hash should be #main-content; the page should scroll so that
-    // #main-content is near the top.
-    await expect(page).toHaveURL(/#main-content/);
+    await expect(page).toHaveURL(/#main-content$/);
+    await expect(page.getByRole('main')).toBeFocused();
   });
 
   test('ESC closes the mobile menu and restores focus to the toggle', async ({ page }) => {
@@ -215,20 +222,41 @@ test.describe('Keyboard navigation', () => {
 });
 
 test.describe('Form / filter persistence', () => {
-  test('search input on /accountability/missing-funds is reactive', async ({ page }) => {
-    await page.goto('/accountability/missing-funds');
+  test('search input on /accountability/unaccounted-funds is reactive', async ({ page }) => {
+    await page.route('**/api/v1/accountability/missing-funds*', (route) => route.fulfill({
+      json: {
+        basis: 'oag_finding_title', total_amount: null, total_cases: 1,
+        affected_counties: 1, affected_national_entities: 0, fiscal_years: ['FY2020/21'],
+        withheld: { count: 0, by_reason: {} },
+        cases: [{ finding_id: 1, entity: 'Example County Assembly', entity_type: 'county',
+          county_name: 'Example County', county_slug: 'example-county',
+          title: 'Unaccounted test assets', excerpt: 'Synthetic test fixture.',
+          heading: 'Basis for Qualified Opinion', fiscal_year: 'FY2020/21', page_ref: 'p.38',
+          source: { document_id: 1, title: 'Test report', url: 'https://example.org/report.pdf',
+            page_url: 'https://example.org/report.pdf#page=38' } }],
+      },
+    }));
+
+    await page.goto('/accountability/unaccounted-funds');
     await waitForAppReady(page);
 
     const search = page.getByPlaceholder(/Search by county|Tafuta/i);
     await expect(search).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Example County Assembly', { exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Example County Assembly', exact: true })).toHaveAttribute(
+      'href', '/counties/example-county'
+    );
+    await expect(page.locator('article a[target="_blank"]')).toHaveAttribute(
+      'href', 'https://example.org/report.pdf#page=38'
+    );
 
     await search.fill('zzzz-no-match');
     await expect(
-      page.getByText(/No cases match your filter|Hakuna kesi/i)
+      page.getByText(/No findings match your search/i)
     ).toBeVisible({ timeout: 5_000 });
 
     await search.fill('');
     // Cases return after clearing — assert at least one case card or "total" number reappears
-    await expect(page.getByText(/Total flagged|Jumla/i).first()).toBeVisible();
+    await expect(page.locator('article').first()).toBeVisible();
   });
 });

@@ -10,40 +10,55 @@ hardcoded dates):
   publisher released the data), from SourceDocument provenance. This is
   what drives the fresh/stale/outdated status, so a nightly ETL run can
   no longer make a year-old report look "fresh".
-* ``last_checked`` — when our pipeline last fetched/ingested this source
-  (honest "when we last looked"); informational only.
+* ``last_checked`` — latest verified successful download with a recorded
+  checksum; informational only. Registration is not a successful download.
 * ``covers_through`` — the most recent fiscal period / observation year
-  present in the data.
+  present in accepted records from that publisher.
+* ``latest_accepted_edition`` — a uniquely identifiable document behind
+  that period, when its exact title and direct URL are available.
 
 Status is frequency-aware: "fresh" means within roughly one expected
 publication cycle for the source's update_frequency.
 """
 
 import logging
+import re
 import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import List, Optional
+from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
-from sqlalchemy import func
+from sqlalchemy import func, literal
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
+
+from cache.redis_cache import cached
+from services.audit_citations import safe_source_url
+from services.publication_gate import publishable_audit_criterion
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from provenance import resolve_data_vintage
+from seeding.domains.counties_budget.publication import (
+    PDF_EXTRACTOR, WPDM_ANNUAL_URL, WPDM_EXTRACTOR, matches_wpdm_receipt, reviewed_wpdm_artifact,
+)
+from services.source_evidence import (
+    downloaded_document_criterion,
+    publisher_inventory_criterion,
+)
 
 try:
     from database import get_db
     from models import (
         Audit,
         BudgetLine,
+        Country,
         DebtTimeline,
+        Extraction,
         FiscalPeriod,
         GDPData,
-        IngestionJob,
-        IngestionStatus,
         Loan,
         SourceDocument,
     )
@@ -63,14 +78,22 @@ logger = logging.getLogger(__name__)
 # ── response models ──────────────────────────────────────────────
 
 
+class AcceptedEdition(BaseModel):
+    source_document_id: int
+    title: str
+    url: str
+    coverage_period: str
+
+
 class SourceFreshness(BaseModel):
     source: str
     label: str
     last_updated: Optional[str] = None  # source PUBLICATION date (drives status)
-    last_checked: Optional[str] = None  # when our pipeline last fetched it
+    last_checked: Optional[str] = None  # successful verified download, not registration
     covers_through: Optional[str] = None
+    latest_accepted_edition: Optional[AcceptedEdition] = None
     update_frequency: str
-    status: str  # fresh | stale | outdated
+    status: str  # fresh | stale | outdated | unknown
 
 
 class FreshnessResponse(BaseModel):
@@ -78,7 +101,7 @@ class FreshnessResponse(BaseModel):
 
 
 # ── source config (static metadata — NOT coverage) ──────────────
-# `publisher_pattern` is used to match SourceDocument.publisher (ILIKE).
+# `publisher_pattern` selects explicit publisher aliases (no substring matches).
 # `domain` determines which data table we query to learn the latest
 # period covered. `update_frequency` is purely descriptive.
 #
@@ -96,14 +119,14 @@ SOURCE_CONFIG = [
     {
         "source": "OAG",
         "label": "Office of the Auditor General",
-        "publisher_pattern": "Auditor General",
+        "publisher_pattern": "Auditor%General",
         "domain": "audit",
         "update_frequency": "Annually",
     },
     {
         "source": "KNBS",
         "label": "Kenya National Bureau of Statistics",
-        "publisher_pattern": "KNBS",
+        "publisher_pattern": "KNBS|Bureau of Statistics",
         "domain": "economic",
         "update_frequency": "Annually",
     },
@@ -124,7 +147,7 @@ SOURCE_CONFIG = [
     {
         "source": "CRA",
         "label": "Commission on Revenue Allocation",
-        "publisher_pattern": "CRA",
+        "publisher_pattern": "CRA|Revenue Allocation",
         "domain": "budget",
         "update_frequency": "Annually",
     },
@@ -135,15 +158,22 @@ SOURCE_CONFIG = [
 _CYCLE_DAYS = {"Monthly": 45, "Quarterly": 135, "Annually": 400}
 
 
-def _freshness_status(last_updated: Optional[date], frequency: str = "") -> str:
+def _freshness_status(
+    last_updated: Optional[date], frequency: str = "", *, verified_instant: bool = False
+) -> str:
     """Frequency-aware status: fresh within ~1 publication cycle, stale within
     ~2.5 cycles, outdated beyond — so an annually-published report is not
     judged against a 45-day window (nor a monthly series given a year's grace).
     """
     if last_updated is None:
-        return "outdated"
+        return "unknown"
     delta = (date.today() - last_updated).days
     cycle = _CYCLE_DAYS.get(frequency, 90)
+    # A verified publisher timestamp can fall on tomorrow's local calendar
+    # date after its UTC instant has already passed. Unverified dates retain
+    # the strict future-date refusal.
+    if delta < 0 and not (verified_instant and delta == -1):
+        return "unknown"
     if delta <= cycle:
         return "fresh"
     if delta <= cycle * 2.5:
@@ -154,7 +184,9 @@ def _freshness_status(last_updated: Optional[date], frequency: str = "") -> str:
 # ── per-domain coverage lookups ──────────────────────────────────
 
 
-def _latest_period_label_for_budget(db: Session, publisher_pattern: str) -> Optional[str]:
+def _latest_period_label_for_budget(
+    db: Session, publisher_pattern: str
+) -> Optional[str]:
     """Latest fiscal-period label present in BudgetLine rows whose source
     document was published by the given organisation."""
     return (
@@ -164,68 +196,67 @@ def _latest_period_label_for_budget(db: Session, publisher_pattern: str) -> Opti
             SourceDocument,
             BudgetLine.source_document_id == SourceDocument.id,
         )
-        .filter(SourceDocument.publisher.ilike(f"%{publisher_pattern}%"))
-        .order_by(FiscalPeriod.start_date.desc())
+        .filter(_publisher_criterion(publisher_pattern))
+        .filter(BudgetLine.publishable.is_(True))
+        # A full fiscal year and its interim report can share a start date.
+        .order_by(
+            FiscalPeriod.start_date.desc(),
+            FiscalPeriod.end_date.desc(),
+            FiscalPeriod.id.desc(),
+        )
         .limit(1)
         .scalar()
     )
 
 
-def _latest_period_label_for_audit(db: Session, publisher_pattern: str) -> Optional[str]:
+def _latest_period_label_for_audit(
+    db: Session, publisher_pattern: str
+) -> Optional[str]:
     """Latest fiscal-period label present in Audit rows for a given publisher."""
     return (
         db.query(FiscalPeriod.label)
         .join(Audit, Audit.period_id == FiscalPeriod.id)
         .join(SourceDocument, Audit.source_document_id == SourceDocument.id)
-        .filter(SourceDocument.publisher.ilike(f"%{publisher_pattern}%"))
-        .order_by(FiscalPeriod.start_date.desc())
+        .filter(publishable_audit_criterion())
+        .filter(_publisher_criterion(publisher_pattern))
+        .order_by(
+            FiscalPeriod.start_date.desc(),
+            FiscalPeriod.end_date.desc(),
+            FiscalPeriod.id.desc(),
+        )
         .limit(1)
         .scalar()
     )
 
 
-def _latest_coverage_for_debt(
-    db: Session, publisher_pattern: str
-) -> Optional[str]:
-    """Latest debt observation — prefer Loan.issue_date for a given publisher,
-    fall back to max(DebtTimeline.year) which represents the aggregate
-    national debt series."""
-    loan_date = (
-        db.query(func.max(Loan.issue_date))
-        .join(SourceDocument, Loan.source_document_id == SourceDocument.id)
-        .filter(SourceDocument.publisher.ilike(f"%{publisher_pattern}%"))
+def _latest_coverage_for_debt(db: Session, publisher_pattern: str) -> Optional[str]:
+    """Latest sourced timeline observation. A loan's issue date is a contract
+    date, not the coverage date of the outstanding-debt observation."""
+    timeline_year = (
+        db.query(func.max(DebtTimeline.year))
+        .join(SourceDocument, DebtTimeline.source_document_id == SourceDocument.id)
+        .filter(
+            _publisher_criterion(publisher_pattern), DebtTimeline.publishable.is_(True)
+        )
         .scalar()
     )
-    if loan_date:
-        # Month+year is more truthful than just a year for monthly CBK data
-        dt = loan_date if isinstance(loan_date, datetime) else None
-        if dt is None and hasattr(loan_date, "year"):
-            return f"{loan_date.strftime('%b %Y')}"
-        if dt is not None:
-            return dt.strftime("%b %Y")
-
-    timeline_year = db.query(func.max(DebtTimeline.year)).scalar()
     if timeline_year:
         return str(timeline_year)
     return None
 
 
-def _latest_coverage_for_economic(
-    db: Session, publisher_pattern: str
-) -> Optional[str]:
+def _latest_coverage_for_economic(db: Session, publisher_pattern: str) -> Optional[str]:
     """Latest economic observation — max GDPData.year linked to a publisher's
-    source documents; fall back to the global max year."""
+    source documents; never borrow another publisher's global maximum."""
     year = (
         db.query(func.max(GDPData.year))
         .join(
             SourceDocument,
             GDPData.source_document_id == SourceDocument.id,
         )
-        .filter(SourceDocument.publisher.ilike(f"%{publisher_pattern}%"))
+        .filter(_publisher_criterion(publisher_pattern), GDPData.publishable.is_(True))
         .scalar()
     )
-    if year is None:
-        year = db.query(func.max(GDPData.year)).scalar()
     return str(year) if year else None
 
 
@@ -252,32 +283,281 @@ def _covers_through(db: Session, cfg: dict) -> Optional[str]:
     return None
 
 
-def _source_publication_date(db: Session, publisher_pattern: str) -> Optional[date]:
-    """Latest PUBLICATION date across a publisher's source documents.
+def _publisher_criterion(pattern: str):
+    # Publisher codes must match named organisations, not arbitrary substrings
+    # ("democratic" and "scraped" both contain CRA).
+    aliases = {
+        "Controller of Budget": (
+            "controller of budget",
+            "office of the controller of budget",
+            "office of the controller of budget (ocob)",
+            "cob",
+            "ocob",
+        ),
+        "Auditor%General": ("office of the auditor general", "auditor general", "oag"),
+        "KNBS|Bureau of Statistics": ("knbs", "kenya national bureau of statistics"),
+        "Treasury": (
+            "national treasury",
+            "the national treasury",
+            "kenya national treasury",
+            "national treasury kenya",
+            "national treasury of kenya",
+        ),
+        "Central Bank": ("central bank of kenya", "cbk"),
+        "CRA|Revenue Allocation": ("cra", "commission on revenue allocation"),
+    }
+    name = func.lower(func.trim(func.replace(SourceDocument.publisher, "-", " ")))
+    return name.in_(aliases.get(pattern, (pattern.lower(),)))
 
-    Uses SourceDocument provenance (meta['publication_date'] then fetch_date)
-    via resolve_data_vintage — NOT the ingestion-run time — so reported
-    recency reflects when the publisher actually released the data.
-    """
-    try:
-        ids = [
-            row[0]
-            for row in db.query(SourceDocument.id)
-            .filter(SourceDocument.publisher.ilike(f"%{publisher_pattern}%"))
-            .all()
-        ]
-        vintage = resolve_data_vintage(db, ids)
-        if vintage is not None:
-            return vintage.date() if isinstance(vintage, datetime) else vintage
-    except Exception as exc:  # pragma: no cover - defensive
-        logger.warning(
-            "publication-date lookup failed for %s: %s", publisher_pattern, exc
+
+def _accepted_document_ids(db: Session, domain: str):
+    """Only rows admitted by the domain's publication gate count as coverage."""
+    models = {
+        "budget": (BudgetLine,),
+        "audit": (Audit,),
+        "debt": (Loan, DebtTimeline),
+        "economic": (GDPData,),
+    }[domain]
+    ids = set()
+    for model in models:
+        criterion = (
+            publishable_audit_criterion()
+            if model is Audit
+            else model.publishable.is_(True)
         )
-    return None
+        ids.update(
+            row[0]
+            for row in db.query(model.source_document_id)
+            .filter(criterion)
+            .distinct()
+            .all()
+            if row[0]
+        )
+    return ids
+
+
+def _publication_date_documents(db: Session):
+    metadata = SourceDocument.meta
+    # A present null claim is invalid. It cannot inherit the legacy bare-date
+    # behavior that applies when the publisher receipt key is absent.
+    if db.get_bind().dialect.name == "sqlite":
+        proof_declared = func.json_type(metadata, "$.publication_date_evidence").is_not(None)
+    else:
+        proof_declared = metadata.has_key("publication_date_evidence")
+    return db.query(
+        SourceDocument.id,
+        SourceDocument.url,
+        metadata["publication_date"].label("publication_date"),
+        metadata["publication_date_evidence"].label("publication_date_evidence"),
+        metadata["sha256"].label("document_checksum"),
+        proof_declared.label("proof_declared"),
+        Country.iso_code.label("country_iso"),
+    ).outerjoin(Country, Country.id == SourceDocument.country_id)
+
+
+def _source_publication_date(
+    db: Session, publisher_pattern: str, domain: str
+) -> Optional[date]:
+    """Explicit publisher dates of accepted data, never registration/fetch dates."""
+    ids = _accepted_document_ids(db, domain)
+    if not ids:
+        return None
+    documents = (
+        _publication_date_documents(db)
+        .filter(
+            _publisher_criterion(publisher_pattern),
+            SourceDocument.id.in_(ids),
+            publisher_inventory_criterion(),
+        )
+        .all()
+    )
+    return max(_document_publication_days(db, documents).values(), default=None)
+
+
+def _publication_day(raw: object) -> Optional[date]:
+    # Keep partial, invalid, and future dates out of publication age and ordering.
+    if not isinstance(raw, str) or not re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?)?",
+        raw,
+    ):
+        return None
+    try:
+        published_at = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        # An offset may put a future instant on yesterday's calendar date.
+        # Treat unzoned publication metadata as UTC for this fail-closed check.
+        published_utc = (
+            published_at.replace(tzinfo=timezone.utc)
+            if published_at.tzinfo is None
+            else published_at.astimezone(timezone.utc)
+        )
+    except (ValueError, OverflowError):
+        return None
+    return published_at.date() if published_utc <= datetime.now(timezone.utc) else None
+
+
+def _document_publication_days(db: Session, documents, *, wpdm_only=False) -> dict[int, date]:
+    days, pending = {}, []
+    for doc in documents:
+        day = _publication_day(doc.publication_date)
+        if day is None:
+            continue
+        if not doc.proof_declared:
+            # Preserve the legacy asserted-date contract for existing sources.
+            if doc.url != WPDM_ANNUAL_URL:
+                days[doc.id] = day
+            continue
+        proof = doc.publication_date_evidence
+        if (
+            type(proof) is not dict or type(proof.get("extraction_id")) is not int
+            or type(proof.get("version")) is not int or proof["version"] != 1
+            or proof.get("publication_date") != day.isoformat()
+            or not isinstance(proof.get("digest"), str) or not re.fullmatch("[0-9a-f]{64}", proof["digest"])
+            or proof["digest"] != doc.document_checksum or proof.get("request_url") != doc.url
+            or not isinstance(proof.get("locator"), dict) or not safe_source_url(doc.url)
+        ):
+            continue
+        pending.append((doc, day, proof))
+    if not pending:
+        return days
+    extractions = {
+        item.id: item for item in db.query(
+            Extraction.id,
+            Extraction.source_document_id,
+            Extraction.page_number,
+            Extraction.extractor,
+            Extraction.extracted_json["response_receipt"].label("publication_receipt"),
+        ).filter(Extraction.id.in_({proof["extraction_id"] for _, _, proof in pending}))
+    }
+    for doc, day, proof in pending:
+        extraction = extractions.get(proof["extraction_id"])
+        if wpdm_only and (extraction is None or extraction.extractor != WPDM_EXTRACTOR):
+            continue
+        if _matches_publication_receipt(doc, day, proof, extraction):
+            days[doc.id] = day
+    return days
+
+
+def _matches_publication_receipt(doc, day, proof, extraction) -> bool:
+    if doc.url == WPDM_ANNUAL_URL:
+        if (doc.country_iso != "KEN" or not reviewed_wpdm_artifact(doc.url, proof.get("digest"))
+                or extraction is None or extraction.source_document_id != doc.id):
+            return False
+        if extraction.extractor == WPDM_EXTRACTOR:
+            return extraction.page_number is None and matches_wpdm_receipt(proof, extraction.publication_receipt)
+
+    url = urlsplit(doc.url)
+    page = proof["locator"].get("page")
+    if (
+        url.scheme != "https" or url.hostname not in ("cob.go.ke", "www.cob.go.ke")
+        or url.port not in (None, 443)
+        or type(page) is not int or page not in (1, 2, 3)
+        or not proof["locator"].get("text_span")
+        or extraction is None or extraction.source_document_id != doc.id or extraction.page_number != page
+        or extraction.extractor != PDF_EXTRACTOR
+    ):
+        return False
+    receipt = extraction.publication_receipt
+    if not isinstance(receipt, dict):
+        return False
+    byte_check = receipt.get("byte_check")
+    acquired_day = _publication_day(receipt.get("acquired_at"))
+    observation = {key: value for key, value in proof.items() if key != "extraction_id"}
+    return (
+        receipt.get("parser_version") == extraction.extractor
+        and receipt.get("source_kind") == "pdf"
+        and type(receipt.get("status")) is int and receipt["status"] == 200
+        and str(receipt.get("content_type", "")).split(";")[0].strip().lower() == "application/pdf"
+        and receipt.get("request_url") == receipt.get("response_url") == doc.url
+        and receipt.get("digest") == proof["digest"] and receipt.get("observations") == [observation]
+        and isinstance(byte_check, dict) and byte_check.get("status") == "matched"
+        and byte_check.get("sha256") == proof["digest"] and bool(receipt.get("storage_key"))
+        and acquired_day is not None and day <= acquired_day
+    )
+
+
+def _latest_accepted_edition(
+    db: Session, cfg: dict, period: Optional[str]
+) -> Optional[AcceptedEdition]:
+    """Resolve a single recorded document behind the latest accepted coverage."""
+    if period is None:
+        return None
+
+    domain = cfg["domain"]
+    model = {
+        "budget": BudgetLine,
+        "audit": Audit,
+        "debt": DebtTimeline,
+        "economic": GDPData,
+    }[domain]
+    linked = db.query(model.source_document_id)
+    if domain in ("budget", "audit"):
+        linked = linked.join(FiscalPeriod, model.period_id == FiscalPeriod.id).filter(
+            FiscalPeriod.label == period
+        )
+    else:
+        linked = linked.filter(model.year == int(period))
+    accepted = (
+        publishable_audit_criterion()
+        if domain == "audit"
+        else model.publishable.is_(True)
+    )
+    fallback_key = "national_debt_title_is_display_fallback"
+    metadata = SourceDocument.meta
+    if db.get_bind().dialect.name == "sqlite":
+        # SQLite projects a JSON boolean as 1 or 0. Check its JSON type
+        # to distinguish true from the number 1 or the string "true".
+        display_fallback = func.json_type(metadata, f"$.{fallback_key}") == "true"
+    else:
+        display_fallback = metadata[fallback_key] == literal(True, type_=JSONB)
+    documents = (
+        _publication_date_documents(db).add_columns(
+            SourceDocument.title,
+            display_fallback.label("display_fallback"),
+        )
+        .filter(
+            SourceDocument.id.in_(linked.filter(accepted).statement),
+            _publisher_criterion(cfg["publisher_pattern"]),
+            publisher_inventory_criterion(),
+        )
+        .all()
+    )
+    if not documents:
+        return None
+    if len(documents) > 1:
+        # A newer check or newer registration cannot break an edition tie.
+        publication_days = _document_publication_days(db, documents)
+        days = [publication_days.get(doc.id) for doc in documents]
+        if None in days:
+            return None
+        newest = max(days)
+        if days.count(newest) != 1:
+            return None
+        doc = documents[days.index(newest)]
+    else:
+        doc = documents[0]
+
+    if (
+        not doc.title.strip()
+        or doc.display_fallback is True
+        or not safe_source_url(doc.url)
+    ):
+        return None
+    # A homepage, publisher listing, or rolling API cannot identify an edition.
+    if not urlsplit(doc.url).path.lower().endswith((".pdf", ".xls", ".xlsx", ".csv")):
+        if not (cfg["source"] == "COB" and domain == "budget" and doc.url == WPDM_ANNUAL_URL
+                and doc.id in _document_publication_days(db, [doc], wpdm_only=True)):
+            return None
+    return AcceptedEdition(
+        source_document_id=doc.id,
+        title=doc.title.strip(),
+        url=doc.url,
+        coverage_period=period,
+    )
 
 
 @router.get("/freshness", response_model=FreshnessResponse)
-async def get_data_freshness(db: Session = Depends(get_db)):
+@cached(ttl=120, key_prefix="data_freshness")
+def get_data_freshness(db: Session = Depends(get_db)):
     """Return freshness information for each data source."""
 
     results: List[SourceFreshness] = []
@@ -286,46 +566,45 @@ async def get_data_freshness(db: Session = Depends(get_db)):
         last_checked_date: Optional[date] = None
         last_updated_date: Optional[date] = None
         covers_through: Optional[str] = None
+        edition: Optional[AcceptedEdition] = None
 
         if DATABASE_AVAILABLE and db is not None:
-            # last_checked = when our pipeline last fetched/ingested this
-            # source. IngestionJob.finished_at is most accurate; fall back to
-            # SourceDocument.fetch_date.
-            job = (
-                db.query(func.max(IngestionJob.finished_at))
+            # Successful source-specific transport is distinct from registration,
+            # domain-level jobs (which may concern another publisher), and acceptance.
+            checked = (
+                db.query(func.max(SourceDocument.last_verified_at))
                 .filter(
-                    IngestionJob.domain.ilike(f"%{cfg['domain']}%"),
-                    IngestionJob.status.in_(
-                        [
-                            IngestionStatus.COMPLETED,
-                            IngestionStatus.COMPLETED_WITH_ERRORS,
-                        ]
-                    ),
+                    _publisher_criterion(cfg["publisher_pattern"]),
+                    downloaded_document_criterion(),
                 )
                 .scalar()
             )
-            if job:
-                last_checked_date = job.date() if isinstance(job, datetime) else job
-            if last_checked_date is None:
-                doc_date = (
-                    db.query(func.max(SourceDocument.fetch_date))
-                    .filter(
-                        SourceDocument.publisher.ilike(f"%{cfg['publisher_pattern']}%")
-                    )
-                    .scalar()
+            if checked:
+                last_checked_date = (
+                    checked.date() if isinstance(checked, datetime) else checked
                 )
-                if doc_date:
-                    last_checked_date = (
-                        doc_date.date() if isinstance(doc_date, datetime) else doc_date
-                    )
-
-            # last_updated = the source's PUBLICATION date (drives status),
-            # NOT the ingestion-run time. This stops a nightly ETL run from
-            # making a year-old report read "fresh".
-            last_updated_date = _source_publication_date(db, cfg["publisher_pattern"])
+            last_updated_date = _source_publication_date(
+                db, cfg["publisher_pattern"], cfg["domain"]
+            )
 
             # Derived coverage (stays truthful as the DB grows).
             covers_through = _covers_through(db, cfg)
+            edition = _latest_accepted_edition(db, cfg, covers_through)
+            # The Treasury headline is registered separately from the yearly timeline.
+            # Its closing date establishes coverage. Publication requires its own date.
+            if cfg["source"] == "Treasury" and covers_through is None:
+                from services.treasury_national_debt import latest_treasury_stock_edition
+
+                treasury = latest_treasury_stock_edition(db)
+                if treasury is not None:
+                    stock, document_id = treasury
+                    covers_through = stock["as_of"]
+                    edition = AcceptedEdition(
+                        source_document_id=document_id,
+                        title=stock["source"]["title"],
+                        url=stock["source"]["url"],
+                        coverage_period=covers_through,
+                    )
 
         results.append(
             SourceFreshness(
@@ -338,8 +617,13 @@ async def get_data_freshness(db: Session = Depends(get_db)):
                     last_checked_date.isoformat() if last_checked_date else None
                 ),
                 covers_through=covers_through,
+                latest_accepted_edition=edition,
                 update_frequency=cfg["update_frequency"],
-                status=_freshness_status(last_updated_date, cfg["update_frequency"]),
+                status=_freshness_status(
+                    last_updated_date,
+                    cfg["update_frequency"],
+                    verified_instant=last_updated_date is not None,
+                ),
             )
         )
 

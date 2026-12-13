@@ -1,24 +1,18 @@
 /**
  * MapWithDetailPanel
  *
- * Isolates the InteractiveKenyaMap + CountyDetailsPanel pair so that the
- * high-frequency `hoveredCounty` state stays local to this subtree.
- * Previously this state lived on the homepage root, which meant every
- * mouse-move on the map re-rendered SummaryStrip, NationalDebtCard,
- * AuditReportsSection, and the rest of the dashboard — an expensive cascade
- * for purely cosmetic hover feedback.
- *
- * The parent still owns `selectedCounty` (click) and `countyIndex`
- * (auto-rotate carousel) because those have semantic meaning across the
- * whole page, but `hoveredCounty` is ephemeral to this pair of components.
+ * Isolates the InteractiveKenyaMap + CountyDetailsPanel pair so that ALL
+ * map-driven hover and selection state stays local to this subtree.
  */
 'use client';
 
 import { CountyDetailsPanel } from '@/components/dashboard';
 import MapSkeleton from '@/components/MapSkeleton';
+import SectionErrorBoundary from '@/components/SectionErrorBoundary';
+import { useLang } from '@/lib/i18n/LangProvider';
 import { County } from '@/types';
-import { motion } from 'framer-motion';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { useCallback, useState } from 'react';
 
 // next/dynamic with ssr:false keeps the 100KB+ map payload out of the
@@ -31,51 +25,45 @@ const InteractiveKenyaMap = dynamic(() => import('@/components/InteractiveKenyaM
 
 interface MapWithDetailPanelProps {
   counties: County[];
-  selectedCounty: County | null;
-  setSelectedCounty: (c: County | null) => void;
-  countyIndex: number;
-  setCountyIndex: (i: number) => void;
 }
 
-export default function MapWithDetailPanel({
-  counties,
-  selectedCounty,
-  setSelectedCounty,
-  countyIndex,
-  setCountyIndex,
-}: MapWithDetailPanelProps) {
+export default function MapWithDetailPanel({ counties }: MapWithDetailPanelProps) {
+  const { t } = useLang();
   const [hoveredCounty, setHoveredCounty] = useState<County | null>(null);
+  const [selectedCounty, setSelectedCounty] = useState<County | null>(null);
 
   const handleCountyHover = useCallback((county: County | null) => {
     setHoveredCounty(county);
   }, []);
 
-  // Priority: hover > explicit click > auto-rotate
-  const activeCounty = hoveredCounty ?? selectedCounty ?? counties[countyIndex] ?? null;
+  const activeCounty = hoveredCounty ?? selectedCounty ?? counties[0] ?? null;
 
   return (
-    <motion.div
+    <div
       id='home-map'
-      initial={{ opacity: 0 }}
-      whileInView={{ opacity: 1 }}
-      viewport={{ once: true, margin: '-80px' }}
-      transition={{ duration: 0.8, delay: 0.2 }}
       className='grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-0 items-stretch rounded-xl bg-gray-50/60 dark:bg-surface-elevated/70 border border-gray-200/40 dark:border-neutral-border/40 overflow-hidden scroll-mt-24'>
-      <InteractiveKenyaMap
-        counties={counties}
-        onCountySelect={setSelectedCounty}
-        onCountyHover={handleCountyHover}
-        selectedCounty={selectedCounty}
-        currentCountyIndex={countyIndex}
-        onCountyIndexChange={setCountyIndex}
-        className='p-4'
-      />
+      <SectionErrorBoundary fallback={
+        <div role='alert' className='flex min-h-44 flex-col items-center justify-center gap-2 p-4 text-center text-gray-700 dark:text-neutral-text'>
+          <p>{t('home.map.load_error')}</p>
+          <Link href='/counties' className='inline-flex min-h-11 items-center rounded-md px-3 font-semibold underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-gov-forest'>
+            {t('nav.counties')}
+          </Link>
+        </div>
+      }>
+        <InteractiveKenyaMap
+          counties={counties}
+          onCountySelect={setSelectedCounty}
+          onCountyHover={handleCountyHover}
+          selectedCounty={selectedCounty}
+          className='p-4'
+        />
+      </SectionErrorBoundary>
       <div className='border-t lg:border-t-0 lg:border-l border-gray-200/50 dark:border-neutral-border/50'>
         <CountyDetailsPanel
           county={activeCounty}
           className='h-full rounded-none border-0 shadow-none'
         />
       </div>
-    </motion.div>
+    </div>
   );
 }

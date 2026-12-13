@@ -1,12 +1,13 @@
 /**
  * Homepage — Server Component with SSR data prefetching.
  *
- * Pre-fetches all 7 API calls in parallel on the server, then passes
+ * Pre-fetches homepage API calls in parallel on the server, then passes
  * the dehydrated cache to the client component via HydrationBoundary.
  * Result: zero loading spinners on first paint, no waterfall.
  *
- * On subsequent client-side navigations React Query serves from its
- * in-memory cache (staleTime 10min–1hr) so no extra fetches occur.
+ * Every hook reading this state keeps it fresh for at least the ISR window
+ * (`SSR_HYDRATED_STALE_TIME_MS`, lib/react-query/isr.ts), so a cached copy of
+ * this page does not re-download after hydration what it just rendered.
  *
  * COLD-START NOTE: If the Render backend is sleeping, SSR prefetches
  * will fail within the SSR_TIMEOUT. The page still renders (loading
@@ -14,18 +15,21 @@
  * once the backend wakes up (~2-5s later).
  */
 import { Metadata } from 'next';
-import { getFederalAudits } from '@/lib/api/audits';
 
 export const metadata: Metadata = {
   title: 'AuditGava — Kenya Public Money Tracker',
   description:
-    "Track how Kenya's government spends public money. Real-time data on county budgets, national debt, audit findings, and financial accountability.",
+    "See where Kenya's public money goes. Explore county budgets, national debt and audit findings from official records.",
 };
 import { getNationalBudgetSummary } from '@/lib/api/budget';
 import { getCounties } from '@/lib/api/counties';
 import { getDebtTimeline, getNationalDebtOverview, getNationalLoans } from '@/lib/api/debt';
 import { getFiscalSummary } from '@/lib/api/fiscal';
 import { getQueryClient } from '@/lib/react-query/getQueryClient';
+import { prefetchWithTimeout } from '@/lib/react-query/prefetchWithTimeout';
+import { federalAuditsHomeSummaryQuery } from '@/lib/react-query/useAudits';
+import { countiesFilteredKey } from '@/lib/react-query/useCounties';
+import { debtHeadlineQuery } from '@/lib/react-query/useDebt';
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import HomeDashboardClient from './HomeDashboardClient';
 
@@ -38,48 +42,57 @@ import HomeDashboardClient from './HomeDashboardClient';
  */
 const SSR_TIMEOUT_MS = 5000;
 
+/**
+ * ISR: regenerate the page in the background at most once an hour.
+ * Without this the page is prerendered once at deploy time and the
+ * cached figures age until the next deploy. Hourly revalidation lets
+ * the homepage pick up changes from the backend while continuing to
+ * serve cached responses during background regeneration.
+ */
+export const revalidate = 3600;
+
 export default async function HomePage() {
   const queryClient = getQueryClient();
 
   // Prefetch all homepage data in parallel (server → backend is fast, same machine)
   // Uses Promise.allSettled so a single failing endpoint doesn't block others.
-  // If the backend is cold-sleeping, these will fail — React Query on the client
-  // will retry with loading skeletons.
+  // If the backend is slow, the client fetches with its own bounded Axios budget.
   try {
-    await Promise.race([
+    await prefetchWithTimeout(
+      queryClient,
       Promise.allSettled([
+        queryClient.prefetchQuery(debtHeadlineQuery()),
         queryClient.prefetchQuery({
           queryKey: ['debt', 'national-timeline'],
-          queryFn: () => getDebtTimeline(),
+          queryFn: ({ signal }) => getDebtTimeline(signal),
         }),
         queryClient.prefetchQuery({
           queryKey: ['debt', 'national'],
-          queryFn: () => getNationalDebtOverview(),
+          queryFn: ({ signal }) => getNationalDebtOverview(signal),
         }),
         queryClient.prefetchQuery({
           queryKey: ['fiscal', 'summary'],
-          queryFn: () => getFiscalSummary(),
+          queryFn: ({ signal }) => getFiscalSummary(signal),
         }),
-        queryClient.prefetchQuery({
-          queryKey: ['audits', 'federal'],
-          queryFn: () => getFederalAudits(),
-        }),
+        // The trimmed summary `AuditReportsSection` renders, not the full
+        // ~886KB response: the section lists 4 of its 813 findings, and the
+        // rest were dehydrated into this document for nothing.
+        queryClient.prefetchQuery(federalAuditsHomeSummaryQuery()),
         queryClient.prefetchQuery({
           queryKey: ['budget', 'national', undefined],
-          queryFn: () => getNationalBudgetSummary(),
+          queryFn: ({ signal }) => getNationalBudgetSummary(undefined, signal),
         }),
         queryClient.prefetchQuery({
           queryKey: ['debt', 'national-loans'],
-          queryFn: () => getNationalLoans(),
+          queryFn: ({ signal }) => getNationalLoans(signal),
         }),
         queryClient.prefetchQuery({
-          queryKey: ['counties', 'filtered', undefined],
-          queryFn: () => getCounties(),
+          queryKey: countiesFilteredKey(),
+          queryFn: ({ signal }) => getCounties(undefined, signal),
         }),
       ]),
-      // Bail after SSR_TIMEOUT_MS so cold starts don't block page render
-      new Promise((resolve) => setTimeout(resolve, SSR_TIMEOUT_MS)),
-    ]);
+      SSR_TIMEOUT_MS
+    );
   } catch {
     // Timeout or other SSR error — client React Query will handle it
   }

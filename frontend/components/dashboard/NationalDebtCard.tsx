@@ -1,224 +1,195 @@
 'use client';
 
+import DebtHeadlineEvidence from '@/components/debt/DebtHeadlineEvidence';
+import FigureEvidence from '@/components/evidence/FigureEvidence';
+import { publishedHeadlineRatio, headlineRatioDisclosure, publishedTimelineRatio, debtRatioDisclosure } from '@/lib/debt/qualification';
+import { isModelledObservation, type Qualifications } from '@/lib/evidence/qualification';
 import { DebtTimelineEntry } from '@/lib/api/debt';
+import { dsaCitation, dsaHref, dsaIsAlarm, dsaSourceLabel, dsaVintageLabel, readDsaRating } from '@/lib/debt/dsaRating';
+import { toRawKES } from '@/lib/utils';
 import { useLang } from '@/lib/i18n/LangProvider';
+import type { Lang } from '@/lib/i18n/messages';
 import {
-  useBroaderDebt,
+  useDebtHeadline,
   useDebtTimeline,
   useNationalDebtOverview,
 } from '@/lib/react-query/useDebt';
 import Link from 'next/link';
 import { useFiscalSummary } from '@/lib/react-query/useFiscal';
-import { motion } from 'framer-motion';
-import { Skeleton, SkeletonChart } from '@/components/ui/Skeleton';
-import { AlertTriangle, Landmark, Loader2, TrendingUp } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { AlertTriangle, BarChart3, Globe2, Landmark, Loader2, MapPinned, TrendingUp } from 'lucide-react';
+import { useMemo } from 'react';
+import { registerDateLabel } from '@/lib/debt/registerScope';
+import { gdpRatioComparison } from '@/lib/debt/debtCardBasis';
+import { externalShare } from '@/lib/debt/externalDomesticSplit';
 import InfoTip from '@/components/InfoTip';
-import {
-  Area,
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import NationalDebtChart, { type ChartEntry } from './NationalDebtChart';
+import { homeDebtSummary, shareTimelineStock } from './homeDebtFacts';
 
-/* ── Transform API data to chart format ── */
-interface ChartEntry {
-  year: string;
-  external: number;
-  domestic: number;
-  total: number;
-  gdpRatio: number;
+/** Legacy export retained for callers; numeric shape never establishes origin. */
+export function isRoundNumberEstimate(e: {
+  external: number | null; domestic: number | null; total: number | null; qualifications?: Qualifications;
+}): boolean {
+  return isModelledObservation(e.qualifications);
 }
 
-function toChartData(timeline: DebtTimelineEntry[]): ChartEntry[] {
-  return timeline.map((e) => ({
-    year: String(e.year),
-    external: e.external, // already in billions from API
-    domestic: e.domestic, // already in billions from API
-    total: e.total, // already in billions from API
-    gdpRatio: e.gdp_ratio,
-  }));
+/**
+ * ChartEntry money fields are BILLIONS — `NationalDebtChart`'s `fmtT` divides
+ * by 1000 for trillions and its tick formatter renders bare values as `${v}B`.
+ *
+ * The rows arriving here are not. Since the stage1 3a migration /debt/timeline
+ * serves raw KES and declares it per row with `unit: "KES"`; a pre-migration
+ * backend serves bare billions with no unit field. This previously passed both
+ * through with the comment "already in billions from API", which was true
+ * until the migration and 10⁹× wrong after it.
+ *
+ * So: normalise to raw KES on the DECLARED unit — never by guessing a value's
+ * magnitude — then convert once to the billions the chart reads.
+ *
+ * Reported as F1 on PR #136, and confirmed the hard way: this migration was
+ * applied to production on 2026-08-30 and rolled back within the hour.
+ */
+function toChartData(timeline: DebtTimelineEntry[], stockMetric: string, lang: Lang): ChartEntry[] {
+  const toBillions = (v: number | null, unit?: string | null): number | null => {
+    const raw = toRawKES(v, unit);
+    return raw == null ? null : raw / 1e9;
+  };
+  return timeline.map((e) => {
+    const row = {
+      qualifications: e.qualifications,
+      year: String(e.year),
+      external: toBillions(e.external, e.unit),
+      domestic: toBillions(e.domestic, e.unit),
+      total: toBillions(e.total, e.unit),
+      gdpRatio: publishedTimelineRatio(e),
+      stockMonth: e.period?.stock_as_of_month,
+      stockShare: shareTimelineStock(e, stockMetric, lang),
+      gdpYear: e.period?.gdp_calendar_year,
+    };
+    return { ...row, modelled: isRoundNumberEstimate(row) };
+  });
 }
-
-// 2-decimal precision for trillion-scale values. Matches both
-// ``HeroSection.tsx`` (the page-top "Total Debt as of YYYY" KPI) and
-// ``DebtPageClient.tsx``'s shared formatter — pre-fix this card was
-// the lone outlier at ``toFixed(1)``, so a value of 12.66T on the
-// hero displayed as "12.7T" here, plus the External + Domestic
-// breakdown ("6.5T + 6.2T") didn't add back up to the displayed
-// "12.7T" total. 2 decimals reconciles all three.
-function fmtT(val: number): string {
-  if (val >= 1000) return `${(val / 1000).toFixed(2)}T`;
-  return `${val}B`;
-}
-
-function fmtKES(val: number): string {
+/** `val` is typed nullable on purpose: the values flowing in derive from an
+ *  `any`-typed API response, so TypeScript cannot catch an unguarded call —
+ *  and did not. The CI production build did, prerendering `/` with no backend:
+ *  `Cannot read properties of null (reading 'toLocaleString')`. */
+function fmtKES(val: number | null | undefined): string {
+  if (val == null) return '—';
   if (val >= 1_000_000_000_000)
     return `KES ${(val / 1_000_000_000_000).toFixed(2)}T`;
   if (val >= 1_000_000_000) return `KES ${(val / 1_000_000_000).toFixed(0)}B`;
   return `KES ${val.toLocaleString()}`;
 }
 
-function CustomTooltip({ active, payload, label }: any) {
-  const { t } = useLang();
-  if (!active || !payload?.length) return null;
-  const d = payload[0]?.payload;
-  if (!d) return null;
-  return (
-    <div className='rounded-xl bg-white/95 backdrop-blur-lg border border-neutral-border/40 shadow-elevated px-4 py-3 text-xs'>
-      <p className='font-display text-sm text-gov-dark dark:text-white mb-2'>{label}</p>
-      <div className='space-y-1.5'>
-        <div className='flex justify-between gap-6'>
-          <span className='text-neutral-muted'>{t('home.debt.tooltip_total')}</span>
-          <span className='font-bold text-gov-dark dark:text-white tabular-nums'>{fmtT(d.total)}</span>
-        </div>
-        <div className='flex justify-between gap-6'>
-          <span className='flex items-center gap-1.5'>
-            <span className='w-2.5 h-2.5 rounded-full bg-gov-copper/80' />
-            {t('home.debt.external')}
-          </span>
-          <span className='font-semibold text-gov-dark dark:text-white tabular-nums'>{fmtT(d.external)}</span>
-        </div>
-        <div className='flex justify-between gap-6'>
-          <span className='flex items-center gap-1.5'>
-            <span className='w-2.5 h-2.5 rounded-full' style={{ background: '#0D7377' }} />
-            {t('home.debt.domestic')}
-          </span>
-          <span className='font-semibold text-gov-dark dark:text-white tabular-nums'>{fmtT(d.domestic)}</span>
-        </div>
-        <div className='flex justify-between gap-6 pt-1 border-t border-neutral-border/30'>
-          <span className='text-neutral-muted'>{t('home.debt.tooltip_gdp')}</span>
-          <span className='font-bold text-gov-gold tabular-nums'>{d.gdpRatio}%</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function useIsMobile(breakpoint = 640) {
-  const [mobile, setMobile] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia(`(max-width: ${breakpoint}px)`);
-    setMobile(mq.matches);
-    const handler = (e: MediaQueryListEvent) => setMobile(e.matches);
-    mq.addEventListener('change', handler);
-    return () => mq.removeEventListener('change', handler);
-  }, [breakpoint]);
-  return mobile;
-}
-
 export default function NationalDebtCard() {
-  const { t } = useLang();
-  const isMobile = useIsMobile();
-  const { data: resp, isLoading } = useNationalDebtOverview();
+  const { t, lang } = useLang();
+  const { data: resp } = useNationalDebtOverview();
+  const { data: headline, isLoading: isHeadlineLoading } = useDebtHeadline();
+  const observation = headline?.observation;
   const { data: timelineResp, isLoading: isTimelineLoading } = useDebtTimeline();
   const { data: fiscal } = useFiscalSummary();
 
   // Transform API timeline → chart data (memoised)
   const debtTimeline = useMemo<ChartEntry[]>(() => {
     if (!timelineResp?.timeline?.length) return [];
-    return toChartData(timelineResp.timeline);
-  }, [timelineResp]);
+    return toChartData(timelineResp.timeline, `Kenya · ${t('home.debt.chart_nominal_short')}`, lang);
+  }, [timelineResp, t, lang]);
 
-  // Extract live values from API, fallback to latest timeline entry
   const apiData = resp?.data || resp;
   const sustainability = apiData?.debt_sustainability || {};
-  const riskLevel = sustainability.risk_level || 'High';
   const debtServiceRatio =
-    fiscal?.current?.debt_service_per_shilling ?? sustainability.debt_service_ratio ?? 0;
+    fiscal?.current?.debt_service_per_shilling ?? null;
 
   const firstYear = debtTimeline[0];
   const lastYear = debtTimeline[debtTimeline.length - 1];
 
-  // Derive headline numbers from the authoritative /debt/national endpoint
-  // (loans-table sum — same source /debt page uses) so home and the debt
-  // detail page agree. Fall back to the last timeline year only if the
-  // authoritative value is missing.
-  const totalDebt =
-    apiData?.total_outstanding ?? apiData?.total_debt ?? (lastYear ? lastYear.total * 1_000_000_000 : 0);
-  const gdpRatio = apiData?.debt_to_gdp_ratio ?? lastYear?.gdpRatio ?? 0;
-  const externalDebt =
-    apiData?.summary?.external_debt ?? (lastYear ? lastYear.external * 1_000_000_000 : 0);
-  const domesticDebt =
-    apiData?.summary?.domestic_debt ?? (lastYear ? lastYear.domestic * 1_000_000_000 : 0);
-  // External vs domestic split — shares of (external + domestic) so the two
-  // always sum to exactly 100%. Rounding each independently off the total
-  // previously produced 100.2% (51.5% + 48.7%).
-  const splitBase = externalDebt + domesticDebt;
-  const externalPct = splitBase > 0 ? +((externalDebt / splitBase) * 100).toFixed(1) : 0;
-  const domesticPct = splitBase > 0 ? +(100 - externalPct).toFixed(1) : 0;
+  const totalDebt = observation?.total_debt_kes ?? null;
+  const headlineRatio = publishedHeadlineRatio(apiData);
+  const gdpRatio = headlineRatio ?? lastYear?.gdpRatio ?? null;
+  const rawLastYear = timelineResp?.timeline?.[timelineResp.timeline.length - 1];
 
-  // IMF's "General Government Gross Debt" — the broader figure that
-  // includes counties, SOEs, pending bills + arrears. Shown here as a
-  // one-line callout so the homepage acknowledges the gap; the full
-  // dual-card + explainer lives on /debt.
-  const { data: broader } = useBroaderDebt();
-  const imfKes = broader?.status === 'success' ? broader.latest?.value_kes ?? null : null;
-  const imfPct = broader?.status === 'success' ? broader.latest?.debt_to_gdp ?? null : null;
+  // Absence is not a risk band. This was `|| 'High'`, so an API that reported
+  // no assessment rendered the WORST rating. That was a claim about the
+  // public finances manufactured from a missing field (G3 on PR #135).
+  //
+  // The rating is the joint IMF–World Bank DSA's, cited, or nothing (issue
+  // #269). The fallback of banding debt-to-GDP at an uncited 40/60 is gone.
+  // So is the backend's `risk_level`, which was debt-to-GDP > 65 and was
+  // captioned here as the IMF's classification.
+  const dsa = readDsaRating(sustainability);
+  const riskLevel: string | null = dsa?.overall_risk_of_debt_distress ?? null;
+  const externalDebt = observation?.external_debt_kes ?? null;
+  const domesticDebt = observation?.domestic_debt_kes ?? null;
+  const externalPct = externalShare(externalDebt != null && domesticDebt != null
+    ? { external: externalDebt, domestic: domesticDebt }
+    : null);
+  const domesticPct = externalPct == null ? null : +(100 - externalPct).toFixed(1);
 
-  const growthMultiple =
-    firstYear && lastYear ? (lastYear.total / firstYear.total).toFixed(1) : '—';
-  const yearRange = firstYear && lastYear ? `${firstYear.year}–${lastYear.year}` : '—';
+  const modelledYears = debtTimeline.filter(row => row.modelled);
+  const { register, loanEvidence, imf, ratioObservation, ratioYear, ratioVintage, ratioRelease } =
+    homeDebtSummary(resp, rawLastYear);
+  const ratioBasis = ratioRelease ? [
+    t('debt.gdp.reviewed_imf_basis'),
+    t('debt.gdp.year').replace('{year}', String(ratioYear)),
+    ratioVintage ? t('debt.gdp.snapshot_date').replace('{date}', ratioVintage) : t('debt.gdp.snapshot_date_missing'),
+  ].join(' · ') : headlineRatio != null
+    ? headlineRatioDisclosure(apiData)
+    : debtRatioDisclosure(rawLastYear);
+  const latestGdpYear = lastYear?.gdpYear;
+  const earlierRatio = latestGdpYear == null ? undefined : debtTimeline.find(row =>
+    row.gdpRatio != null && row.gdpYear != null && row.gdpYear < latestGdpYear
+  );
+  const gdpComparison = gdpRatio == null ? null : gdpRatioComparison(headlineRatio, earlierRatio);
+  const yearRange = firstYear && lastYear ? `${firstYear.year}–${lastYear.year}` : null;
   const hasTimeline = debtTimeline.length > 0;
-
+  const stockBasis = observation
+    ? [registerDateLabel(observation.as_of, lang), observation.source.publisher,
+      observation.review_status === 'provisional' ? t('debt.headline.provisional') : null].filter(Boolean).join(' · ')
+    : null;
+  const formatExact = (amount: number) => `KES ${amount.toLocaleString(lang === 'sw' ? 'sw-KE' : 'en-KE', { maximumFractionDigits: 20 })}`;
+  const missing = t('foundation.not_published');
+  const evidenceRows = {
+    ...Object.fromEntries(debtTimeline.map(row => [row.year, row.qualifications ?? {}])),
+    ...(ratioObservation?.qualifications && headlineRatio != null ? { ratio: ratioObservation.qualifications } : {}),
+    ...(imf && apiData?.figure_qualifications?.derived_ratio ? { ratio: { gdp_ratio: apiData.figure_qualifications.derived_ratio } } : {}),
+  };
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-60px' }}
-      transition={{ duration: 0.6, delay: 0.1 }}
-      className='glass-card overflow-hidden h-full flex flex-col'>
+    <section aria-labelledby='home-national-debt-heading' className='audit-panel flex h-full min-w-0 flex-col'>
       {/* Header */}
-      <div className='bg-gradient-to-r from-gov-copper/[0.06] via-gov-sand/30 to-transparent dark:from-surface-elevated/40 dark:via-surface-base/20 dark:to-transparent px-6 sm:px-8 pt-5 pb-4 border-b border-neutral-border/20'>
+      <div className='bg-surface-sunken/45 px-6 sm:px-8 pt-5 pb-4 border-b border-neutral-border'>
         <div className='flex items-start justify-between'>
           <div>
-            <h2 className='font-display text-xl sm:text-2xl text-gov-dark dark:text-white mb-1'>
+            <h2 id='home-national-debt-heading' className='font-display text-xl sm:text-2xl text-gov-dark dark:text-white mb-1'>
               {t('home.debt.title')}
             </h2>
-            <p className='text-xs text-neutral-muted'>
-              {t('home.debt.source_note').replace('{range}', yearRange)}
-            </p>
+            {yearRange && <p className='text-xs text-neutral-muted'>{t('home.debt.source_note').replace('{range}', yearRange)}</p>}
+            {/* Say which years on this chart are not readings. Derived from the
+                data, so the sentence shrinks and then disappears as years get
+                re-sourced. */}
+            {modelledYears.length > 0 && (
+              <p className='mt-1 text-sm text-neutral-muted'>
+                {t('home.debt.chart_modelled_years').replace('{years}', modelledYears.map(row => row.year).join(', '))}
+              </p>
+            )}
           </div>
-          {isLoading || isTimelineLoading ? (
+          {isHeadlineLoading || isTimelineLoading ? (
             <Loader2 className='w-4 h-4 animate-spin text-neutral-muted/40 mt-1' />
           ) : null}
         </div>
       </div>
 
-      {/* Reconciliation divergence — surfaced on home too (audit §2.1/§4), not
-          just /debt. Renders only when the two debt sources disagree materially. */}
-      {apiData?.reconciliation?.status === 'divergent' && (
-        <div className='mx-6 sm:mx-8 mt-3 flex items-start gap-2 rounded-lg border border-amber-300/50 bg-amber-50/70 dark:bg-amber-500/10 px-3 py-2'>
-          <AlertTriangle className='w-3.5 h-3.5 text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0' />
-          <p className='text-[11px] leading-snug text-amber-800 dark:text-amber-200'>
-            Sources differ by{' '}
-            {Math.abs(Number(apiData.reconciliation.percent_diff) || 0).toFixed(1)}% —{' '}
-            {apiData.reconciliation.primary_source} vs {apiData.reconciliation.secondary_source}.{' '}
-            <Link href='/debt' className='font-semibold underline hover:no-underline'>
-              See the audit trail
-            </Link>
-            .
-          </p>
-        </div>
-      )}
-
       {/* Stat cards row */}
       <div className='px-6 sm:px-8 pt-5 pb-2'>
-        <div className='grid grid-cols-2 sm:grid-cols-4 gap-3'>
-          <StatCard
+        <div className='grid grid-cols-2 gap-3 sm:grid-cols-4' data-home-debt-headline-tiles>
+          <DebtTile
             icon={<Landmark className='w-3.5 h-3.5 text-gov-copper opacity-70' />}
             label={t('home.debt.total_public')}
-            value={fmtKES(totalDebt)}
-            sub={t('home.debt.growth_sub')
-              .replace('{x}', String(growthMultiple))
-              .replace('{year}', String(firstYear?.year || '—'))}
+            value={totalDebt != null ? fmtKES(totalDebt) : null}
+            missing={missing}
+            sub={stockBasis}
             accent='copper'
           />
-          <StatCard
+          <DebtTile
             icon={<TrendingUp className='w-3.5 h-3.5 text-gov-gold opacity-70' />}
             label={
               <div className='flex items-center gap-1'>
@@ -226,61 +197,69 @@ export default function NationalDebtCard() {
                 <InfoTip term='debt-to-gdp' size={11} />
               </div>
             }
-            value={`${gdpRatio}%`}
-            sub={t('home.debt.from_year_sub')
-              .replace('{pct}', String(firstYear?.gdpRatio ?? '—'))
-              .replace('{year}', String(firstYear?.year || '—'))}
+            value={gdpRatio != null ? `${gdpRatio}%` : null}
+            missing={missing}
+            sub={gdpComparison ? t('home.debt.from_year_sub')
+              .replace('{pct}', String(gdpComparison.pct)).replace('{year}', String(gdpComparison.year))
+              : gdpRatio != null ? t(imf ? 'home.debt.gdp_basis_imf' : 'home.debt.card_ratio_basis') : null}
             accent='gold'
           />
-          <StatCard
-            icon={
-              <span className='text-xs' suppressHydrationWarning>
-                🏦
-              </span>
-            }
+          <DebtTile
+            icon={<Globe2 className='w-3.5 h-3.5 text-gov-forest dark:text-emerald-100' />}
             label={
               <div className='flex items-center gap-1'>
                 <span>{t('home.debt.external_label')}</span>
                 <InfoTip term='external-debt' size={11} />
               </div>
             }
-            value={fmtKES(externalDebt)}
-            sub={t('home.debt.pct_of_total').replace('{pct}', String(externalPct))}
+            value={externalDebt != null ? fmtKES(externalDebt) : null}
+            missing={missing}
+            sub={externalPct != null ? t('home.debt.card_pct_of_split').replace('{pct}', String(externalPct)) : null}
             accent='forest'
           />
-          <StatCard
-            icon={
-              <span className='text-xs' suppressHydrationWarning>
-                🇰🇪
-              </span>
-            }
+          <DebtTile
+            icon={<MapPinned className='w-3.5 h-3.5 text-gov-sage' />}
             label={
               <div className='flex items-center gap-1'>
                 <span>{t('home.debt.domestic_label')}</span>
                 <InfoTip term='domestic-debt' size={11} />
               </div>
             }
-            value={fmtKES(domesticDebt)}
-            sub={t('home.debt.pct_of_total').replace('{pct}', String(domesticPct))}
+            value={domesticDebt != null ? fmtKES(domesticDebt) : null}
+            missing={missing}
+            sub={domesticPct != null ? t('home.debt.card_pct_of_split').replace('{pct}', String(domesticPct)) : null}
             accent='sage'
           />
         </div>
 
-        {/* Broader measure (IMF) callout — one-line, subtle, with a
-            link to the full dual-card + explainer on /debt. Hidden when
-            the seeder has not produced data yet so we never show a
-            misleading zero. */}
-        {imfKes != null && (
-          <Link
-            href='/debt#broader'
-            className='mt-3 block rounded-lg bg-gov-gold/[0.08] border border-gov-gold/25 px-3 py-2 text-[12px] text-gov-dark/85 dark:text-white/85 hover:bg-gov-gold/[0.14] transition-colors'>
-            <span className='font-semibold text-gov-dark dark:text-white'>IMF broader measure:</span>{' '}
-            KES {(imfKes / 1e12).toFixed(2)}T
-            {imfPct != null && ` (${imfPct.toFixed(1)}% GDP)`} — includes counties,
-            SOEs, pending bills
-            <span className='text-gov-forest dark:text-emerald-100 ml-1 font-medium'>→ why the gap</span>
-          </Link>
-        )}
+        <div className='mt-2'>
+          <FigureEvidence label='debt timeline observations' labelKey='evidence.label.debt_card_figures' rows={evidenceRows}
+            explanation={t('home.debt.card_evidence_scope')}>
+            {observation && (
+              <>
+                <p>{t('home.debt.total_public')} · {formatExact(observation.total_debt_kes)}</p>
+                {externalDebt != null && <p>{t('home.debt.external_label')} · {formatExact(externalDebt)}</p>}
+                {domesticDebt != null && <p>{t('home.debt.domestic_label')} · {formatExact(domesticDebt)}</p>}
+                <DebtHeadlineEvidence observation={observation} />
+              </>
+            )}
+            {gdpRatio != null && <p>{t('home.debt.tooltip_gdp')} · {gdpRatio}%. {ratioBasis}</p>}
+            {imf && <a href={ratioRelease?.url ?? 'https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO/KEN'}
+              target='_blank' rel='noopener noreferrer' className='audit-control underline'>
+              {ratioRelease ? t('debt.gdp.history_workbook').replace('{edition}', new Intl.DateTimeFormat(
+                lang === 'sw' ? 'sw-KE' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }
+              ).format(new Date(ratioRelease.publishedAt))) : t('home.debt.gdp_basis_imf')}
+            </a>}
+            {register != null && <Link href='/debt#loan-register' className='audit-control underline'>{t('home.debt.card_register_link')}</Link>}
+            {loanEvidence.length > 0 && (
+              <details>
+                <summary className='min-h-11 cursor-pointer py-2 font-semibold'>{t('home.debt.card_register_evidence')}</summary>
+                <ul>{loanEvidence.map(({ id }) => <li key={id}><Link className='audit-control underline' href={`/sources/figures/loans/${id}`}>{t('evidence.details')} · {id}</Link></li>)}</ul>
+              </details>
+            )}
+          </FigureEvidence>
+        </div>
+
       </div>
 
       {/* Chart */}
@@ -303,146 +282,84 @@ export default function NationalDebtCard() {
             {t('home.debt.no_timeline')}
           </div>
         ) : (
-          <>
-            <div className='h-64 sm:h-72'>
-              <ResponsiveContainer width='100%' height='100%'>
-                <ComposedChart
-                  data={debtTimeline}
-                  margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
-                  <defs>
-                    <linearGradient id='extGrad' x1='0' y1='0' x2='0' y2='1'>
-                      <stop offset='0%' stopColor='#C94A4A' stopOpacity={0.35} />
-                      <stop offset='100%' stopColor='#C94A4A' stopOpacity={0.04} />
-                    </linearGradient>
-                    <linearGradient id='domGrad' x1='0' y1='0' x2='0' y2='1'>
-                      <stop offset='0%' stopColor='#0D7377' stopOpacity={0.32} />
-                      <stop offset='100%' stopColor='#0D7377' stopOpacity={0.04} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray='3 3' stroke='#E2DDD5' vertical={false} />
-                  <XAxis
-                    dataKey='year'
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: isMobile ? 9 : 11, fill: '#6B7280' }}
-                    interval={isMobile ? 1 : 0}
-                  />
-                  <YAxis
-                    yAxisId='debt'
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 10, fill: '#9CA3AF' }}
-                    tickFormatter={(v: number) =>
-                      v >= 1000 ? `${(v / 1000).toFixed(0)}T` : `${v}B`
-                    }
-                    width={40}
-                  />
-                  <YAxis
-                    yAxisId='ratio'
-                    orientation='right'
-                    domain={[30, 85]}
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 10, fill: '#D9A441' }}
-                    tickFormatter={(v: number) => `${v}%`}
-                    width={36}
-                  />
-                  <Tooltip content={<CustomTooltip />} />
-                  {/* Stacked areas: domestic on bottom, external on top */}
-                  <Area
-                    yAxisId='debt'
-                    type='monotone'
-                    dataKey='domestic'
-                    stackId='stack'
-                    stroke='#0D7377'
-                    strokeWidth={1.5}
-                    fill='url(#domGrad)'
-                    name='Domestic'
-                  />
-                  <Area
-                    yAxisId='debt'
-                    type='monotone'
-                    dataKey='external'
-                    stackId='stack'
-                    stroke='#C94A4A'
-                    strokeWidth={1.5}
-                    fill='url(#extGrad)'
-                    name='External'
-                  />
-                  {/* GDP ratio dashed line on right axis */}
-                  <Line
-                    yAxisId='ratio'
-                    type='monotone'
-                    dataKey='gdpRatio'
-                    stroke='#D9A441'
-                    strokeWidth={2.5}
-                    strokeDasharray='6 3'
-                    dot={{ r: 3.5, fill: '#D9A441', stroke: '#fff', strokeWidth: 2 }}
-                    activeDot={{ r: 5, fill: '#D9A441', stroke: '#fff', strokeWidth: 2 }}
-                    name='Debt-to-GDP'
-                  />
-                </ComposedChart>
-              </ResponsiveContainer>
-            </div>
-
-            {/* Legend */}
-            <div className='flex items-center justify-center gap-5 mt-2'>
-              <span className='flex items-center gap-1.5 text-[10px] text-neutral-muted'>
-                <span
-                  className='w-3 h-2 rounded-sm'
-                  style={{ background: '#0D7377', opacity: 0.5 }}
-                />{' '}
-                {t('home.debt.legend_domestic')}
-              </span>
-              <span className='flex items-center gap-1.5 text-[10px] text-neutral-muted'>
-                <span className='w-3 h-2 rounded-sm bg-gov-copper/50' /> {t('home.debt.legend_external')}
-              </span>
-              <span className='flex items-center gap-1.5 text-[10px] text-neutral-muted'>
-                <span className='w-5 h-0 border-t-2 border-dashed border-gov-gold' /> {t('home.debt.legend_gdp')}
-              </span>
-            </div>
-          </>
+          <NationalDebtChart data={debtTimeline} />
         )}
       </div>
 
       {/* Bottom insights bar */}
-      <div className='px-6 sm:px-8 py-4 mt-auto border-t border-neutral-border/30 bg-gradient-to-r from-gov-sand/20 via-transparent to-transparent'>
+      <div className='px-6 sm:px-8 py-4 mt-auto border-t border-neutral-border bg-surface-sunken/30'>
         <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
           <InsightPill
-            icon='🇰🇪'
-            title={t('home.debt.cents_of_revenue').replace('{n}', String(debtServiceRatio))}
+            icon={<Landmark className='w-4 h-4 text-gov-sage' />}
+            title={debtServiceRatio == null ? missing : t('home.debt.cents_of_revenue').replace('{n}', String(debtServiceRatio))}
             desc={t('home.debt.insight_service')}
           />
           <InsightPill
-            icon='📊'
-            title={`${domesticPct}% / ${externalPct}%`}
+            icon={<BarChart3 className='w-4 h-4 text-gov-gold' />}
+            title={
+              domesticPct != null && externalPct != null
+                ? `${domesticPct}% / ${externalPct}%`
+                : missing
+            }
             desc={t('home.debt.insight_split')}
           />
+          {/* The alarm treatment (copper icon, highlight) is for a rating of
+              High or In debt distress. A lower rating renders neutral, and a
+              missing one renders "not assessed". */}
           <InsightPill
-            icon={<AlertTriangle className='w-4 h-4 text-gov-copper' />}
-            title={t('home.debt.insight_risk_label').replace('{level}', riskLevel)}
-            desc={t('home.debt.insight_risk_desc')}
-            highlight
+            icon={
+              <AlertTriangle
+                className={`w-4 h-4 ${
+                  dsaIsAlarm(dsa) ? 'text-gov-copper' : 'text-neutral-muted'
+                }`}
+              />
+            }
+            title={
+              riskLevel
+                ? t('home.debt.insight_risk_label').replace('{level}', riskLevel)
+                : t('home.debt.insight_risk_unassessed')
+            }
+            desc={
+              dsa ? (
+                <>
+                  {t('home.debt.insight_risk_desc')} ·{' '}
+                  <a
+                    href={dsaHref(dsa)}
+                    title={dsaCitation(dsa)}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    className='underline hover:no-underline'>
+                    {dsaSourceLabel(dsa)}
+                  </a>
+                  <span className='block mt-1'>{dsaVintageLabel(dsa)}</span>
+                </>
+              ) : (
+                t('home.debt.insight_risk_unassessed_desc')
+              )
+            }
+            highlight={dsaIsAlarm(dsa)}
           />
         </div>
       </div>
-    </motion.div>
+    </section>
   );
 }
 
 /* ── Sub-components ── */
 
-function StatCard({
+function DebtTile({
   icon,
   label,
   value,
+  missing,
   sub,
   accent,
 }: {
   icon: React.ReactNode;
   label: React.ReactNode;
-  value: string;
-  sub: string;
+  value: string | null;
+  missing: string;
+  sub: string | null;
   accent: string;
 }) {
   const bgMap: Record<string, string> = {
@@ -459,18 +376,17 @@ function StatCard({
   };
   return (
     <div
-      className={`rounded-xl ${bgMap[accent] || bgMap.copper} border border-neutral-border/30 px-3 py-2.5`}>
+      className={`rounded-sm ${bgMap[accent] || bgMap.copper} border border-neutral-border/30 px-3 py-2.5`}>
       <div className='flex items-center gap-1.5 mb-1'>
         {icon}
-        <span className='text-[9px] text-neutral-muted font-medium uppercase tracking-wider leading-none'>
+        <span className='text-xs text-neutral-muted font-medium uppercase tracking-wider leading-none'>
           {label}
         </span>
       </div>
-      <span
-        className={`text-sm font-bold ${textMap[accent] || textMap.copper} tabular-nums leading-none block`}>
-        {value}
-      </span>
-      <span className='text-[10px] text-neutral-muted mt-0.5 block'>{sub}</span>
+      <p className={`text-sm font-bold ${value == null ? 'text-neutral-text' : textMap[accent]} tabular-nums`}>
+        {value ?? missing}
+      </p>
+      {sub && <p className='mt-0.5 text-xs text-neutral-muted'>{sub}</p>}
     </div>
   );
 }
@@ -483,12 +399,12 @@ function InsightPill({
 }: {
   icon: React.ReactNode;
   title: string;
-  desc: string;
+  desc: React.ReactNode;
   highlight?: boolean;
 }) {
   return (
     <div
-      className={`flex items-start gap-2.5 ${highlight ? 'bg-gov-copper/[0.04] rounded-lg px-2.5 py-1.5 -mx-1' : ''}`}>
+      className={`flex items-start gap-2.5 ${highlight ? 'bg-gov-copper/[0.04] rounded-sm px-2.5 py-1.5 -mx-1' : ''}`}>
       <span className='text-base mt-0.5 flex-shrink-0' suppressHydrationWarning>
         {typeof icon === 'string' ? icon : icon}
       </span>
@@ -497,7 +413,7 @@ function InsightPill({
           className={`text-xs font-semibold block ${highlight ? 'text-gov-copper' : 'text-gov-dark dark:text-white'}`}>
           {title}
         </span>
-        <span className='text-[10px] text-neutral-muted leading-tight'>{desc}</span>
+        <span className='text-xs text-neutral-muted leading-tight'>{desc}</span>
       </div>
     </div>
   );

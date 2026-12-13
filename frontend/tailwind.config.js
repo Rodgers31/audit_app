@@ -16,17 +16,18 @@ module.exports = {
   darkMode: 'class',
   theme: {
     extend: {
+      minWidth: ({ theme }) => ({ 11: theme('spacing.11') }),
       colors: {
         /* ── Government editorial palette ── */
         gov: {
-          dark: '#0F1A12',
-          forest: '#1B3A2A',
-          sage: '#4A7C5C',
-          gold: '#D9A441',
-          sand: '#F5F0E8',
-          cream: '#FAF7F0',
-          copper: '#C94A4A',
-          warning: '#D97706',
+          dark: '#101B14',
+          forest: '#174A34',
+          sage: '#176B49',
+          gold: '#B8872D',
+          sand: '#F3EEE4',
+          cream: '#FBFAF6',
+          copper: '#C9473D',
+          warning: '#A86816',
         },
         neutral: {
           // Theme-aware via CSS variables defined in globals.css.
@@ -52,6 +53,21 @@ module.exports = {
           elevated: 'rgb(var(--c-surface-elevated) / <alpha-value>)',
           sunken: 'rgb(var(--c-surface-sunken) / <alpha-value>)',
         },
+        signal: {
+          alarm: 'var(--signal-alarm)',
+          'hero-alarm': 'var(--signal-hero-alarm)',
+          caution: 'var(--signal-caution)',
+          'caution-fill': 'var(--signal-caution-fill)',
+          good: 'var(--signal-good)',
+          context: 'var(--signal-context)',
+        },
+        chart: {
+          teal: 'var(--chart-teal)',
+          gold: 'var(--chart-gold)',
+          blue: 'var(--chart-blue)',
+          clay: 'var(--chart-clay)',
+          context: 'var(--chart-context)',
+        },
         primary: {
           50: '#f0f9ff',
           100: '#e0f2fe',
@@ -73,9 +89,19 @@ module.exports = {
         danger: { 50: '#fef2f2', 100: '#fee2e2', 500: '#ef4444', 600: '#dc2626', 700: '#b91c1c' },
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        display: ['"DM Serif Display"', 'Georgia', 'serif'],
-        mono: ['Fira Code', 'monospace'],
+        sans: ['var(--font-audit-sans, "Public Sans")', 'system-ui', 'sans-serif'],
+        display: ['var(--font-audit-display, "Barlow Condensed")', 'Arial Narrow', 'sans-serif'],
+        mono: ['var(--font-audit-mono, "IBM Plex Mono")', 'ui-monospace', 'monospace'],
+      },
+      fontSize: {
+        'audit-caption': ['0.75rem', '1rem'],
+        'audit-label': ['0.8125rem', '1.125rem'],
+        'audit-control': ['0.875rem', '1.25rem'],
+        'audit-body': ['1rem', '1.5rem'],
+        'audit-heading': ['1.25rem', '1.5rem'],
+        'audit-stat': ['1.625rem', '1.75rem'],
+        'audit-title': ['2.375rem', '2.375rem'],
+        'audit-hero': ['3.5rem', '3.5rem'],
       },
       maxWidth: {
         dashboard: '1400px',
@@ -101,9 +127,9 @@ module.exports = {
         },
       },
       boxShadow: {
-        surface: '0 2px 20px rgba(15,26,18,0.06)',
-        elevated: '0 8px 40px rgba(15,26,18,0.10)',
-        deep: '0 16px 64px rgba(15,26,18,0.14)',
+        surface: '0 1px 2px rgba(16,27,20,0.05)',
+        elevated: '0 12px 28px rgba(16,27,20,0.12)',
+        deep: '0 22px 56px rgba(16,27,20,0.18)',
       },
       backdropBlur: {
         xs: '2px',

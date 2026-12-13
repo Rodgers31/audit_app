@@ -10,7 +10,8 @@
         "(1) Kenya is a sovereign Republic.",
         "(2) The Republic of Kenya shall be a multi-party democratic State founded on the national values and principles of governance referred to in Article 10."
       ],
-      "summary": "Kenya is a republic — no monarch, no one-party state. Multi-party democracy is constitutionally entrenched.",
+      "summary": "Kenya is a sovereign republic and a multi-party democratic state. Its system is founded on the national values and governance principles in Article 10.",
+      "summarySourcePage": 13,
       "tags": [
         "republic",
         "democracy"
@@ -22,6 +23,8 @@
       "paragraphs": [
         "Kenya consists of the territory and territorial waters comprising Kenya on the effective date, and any additional territory and territorial waters as defined by an Act of Parliament."
       ],
+      "summary": "Kenya includes the land and territorial waters that made up the country when the Constitution took effect, along with any additional land or territorial waters defined by an Act of Parliament.",
+      "summarySourcePage": 13,
       "tags": [
         "territory"
       ]
@@ -34,8 +37,8 @@
         "(2) The governments at the national and county levels are distinct and inter-dependent and shall conduct their mutual relations on the basis of consultation and cooperation.",
         "(3) A national State organ shall ensure reasonable access to its services in all parts of the Republic, so far as it is appropriate to do so having regard to the nature of the service."
       ],
-      "summary": "Kenya has two levels of government — national and the 47 counties — that are distinct but must cooperate. Services must reach every corner of the country.",
-      "explanation": "Article 6 is the constitutional seed of devolution. It is why AuditGava tracks every county separately — each one is a distinct government with its own books to answer for.",
+      "summary": "The First Schedule divides Kenya into counties. The national and county governments are distinct and depend on each other. They must consult and cooperate. National State organs must provide reasonable access to their services across Kenya where the nature of the service makes that appropriate.",
+      "summarySourcePage": 13,
       "tags": [
         "devolution",
         "counties",
@@ -50,6 +53,8 @@
         "(2) The official languages of the Republic are Kiswahili and English.",
         "(3) The State shall— (a) promote and protect the diversity of language of the people of Kenya; and (b) promote the development and use of indigenous languages, Kenyan Sign language, Braille and other communication formats and technologies accessible to persons with disabilities."
       ],
+      "summary": "Kiswahili is Kenya's national language. Kiswahili and English are the official languages. The State must protect language diversity and promote indigenous languages, Kenyan Sign Language, Braille and other accessible forms of communication.",
+      "summarySourcePage": 13,
       "tags": [
         "language",
         "inclusion"
@@ -61,7 +66,8 @@
       "paragraphs": [
         "There shall be no State religion."
       ],
-      "summary": "Kenya is a secular state. No religion has state backing, and no religion may be imposed through state power.",
+      "summary": "Kenya has no State religion.",
+      "summarySourcePage": 14,
       "tags": [
         "secular",
         "religion"
@@ -77,6 +83,8 @@
         "(4) A national day shall be a public holiday.",
         "(5) Parliament may enact legislation prescribing other public holidays, and providing for observance of public holidays."
       ],
+      "summary": "The flag, anthem, coat of arms and public seal are national symbols set out in the Second Schedule. Madaraka Day on 1 June, Mashujaa Day on 20 October and Jamhuri Day on 12 December are national days and public holidays. Parliament can designate other public holidays and set rules for observing them.",
+      "summarySourcePage": 14,
       "tags": [
         "symbols",
         "holidays"
@@ -89,8 +97,8 @@
         "(1) The national values and principles of governance in this Article bind all State organs, State officers, public officers and all persons whenever any of them— (a) applies or interprets this Constitution; (b) enacts, applies or interprets any law; or (c) makes or implements public policy decisions.",
         "(2) The national values and principles of governance include— (a) patriotism, national unity, sharing and devolution of power, the rule of law, democracy and participation of the people; (b) human dignity, equity, social justice, inclusiveness, equality, human rights, non-discrimination and protection of the marginalised; (c) good governance, integrity, transparency and accountability; and (d) sustainable development."
       ],
-      "summary": "Every public decision — from a procurement award to a budget allocation — must pass through the filter of integrity, transparency, accountability and public participation.",
-      "explanation": "Article 10 is the moral backbone of the Constitution. When an audit finds that money was spent without procurement records, it isn't just breaking a technical rule — it is violating Article 10.",
+      "summary": "The Constitution's governance values bind public authorities and everyone else when they apply or interpret the Constitution, make, apply or interpret laws, or make or carry out public policy. They include democracy and public participation, the rule of law, human dignity, equality, social justice, protection of marginalised groups, integrity, transparency, accountability and sustainable development.",
+      "summarySourcePage": 14,
       "tags": [
         "values",
         "integrity",
@@ -106,6 +114,8 @@
         "(2) The State shall— (a) promote all forms of national and cultural expression through literature, the arts, traditional celebrations, science, communication, information, mass media, publications, libraries and other cultural heritage; (b) recognise the role of science and indigenous technologies in the development of the nation; and (c) promote the intellectual property rights of the people of Kenya.",
         "(3) Parliament shall enact legislation to— (a) ensure that communities receive compensation or royalties for the use of their cultures and cultural heritage; and (b) recognise and protect the ownership of indigenous seeds and plant varieties, their genetic and diverse characteristics and their use by the communities of Kenya."
       ],
+      "summary": "The Constitution recognises culture as a foundation of the nation. The State must support cultural expression, recognise the role of science and indigenous technologies, and promote the intellectual property rights of Kenyans. Parliament must provide for communities to receive compensation or royalties for use of their cultures and heritage. It must also protect ownership and community use of indigenous seeds and plant varieties, including their genetic and diverse characteristics.",
+      "summarySourcePage": 15,
       "tags": [
         "culture",
         "heritage"

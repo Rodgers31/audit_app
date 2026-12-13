@@ -3,9 +3,13 @@ from datetime import datetime, timezone
 
 from sqlalchemy import (
     Boolean,
+    BigInteger,
     Column,
+    CheckConstraint,
+    Date,
     DateTime,
     Enum,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -13,12 +17,105 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    Uuid,
+    text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.sql import false as sa_false
+from sqlalchemy.dialects.postgresql import JSONB, OID
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import relationship
+from sqlalchemy.types import UserDefinedType
 
 Base = declarative_base()
+
+
+class EtlDispatchCommand(Base):
+    """Accepted intents, separate from historical ingestion observations."""
+
+    __tablename__ = "etl_dispatch_commands"
+    __table_args__ = (
+        UniqueConstraint("actor_id", "idempotency_key", name="uq_etl_dispatch_actor_key"),
+        CheckConstraint("(source = 'oag' AND domain = 'audits') OR (source = 'treasury' AND domain = 'fiscal_summary') OR (source = 'cob' AND domain = 'counties_budget') OR (source = 'knbs' AND domain = 'population') OR (source = 'cra' AND domain = 'cra') OR (source = 'opendata' AND domain = 'opendata')", name="ck_etl_dispatch_mapping"),
+        CheckConstraint("version BETWEEN 1 AND 9007199254740991", name="ck_etl_dispatch_version"),
+        CheckConstraint("created_at <= updated_at AND (started_at IS NULL OR created_at <= started_at) AND (finished_at IS NULL OR (finished_at <= updated_at AND (started_at IS NULL OR started_at <= finished_at)))", name="ck_etl_dispatch_times"),
+        CheckConstraint("(status='queued' AND started_at IS NULL AND finished_at IS NULL AND job_id IS NULL AND outcome IS NULL AND claim_token IS NULL AND NOT execution_started) OR (status='running' AND started_at IS NOT NULL AND finished_at IS NULL AND outcome IS NULL AND claim_token IS NOT NULL) OR (status='completed' AND started_at IS NOT NULL AND finished_at IS NOT NULL AND job_id IS NOT NULL AND job_id > 0 AND outcome IS NOT NULL AND outcome='completed') OR (status='failed' AND finished_at IS NOT NULL AND outcome IS NOT NULL AND outcome='failed') OR (status='interrupted' AND started_at IS NOT NULL AND finished_at IS NOT NULL AND outcome IS NOT NULL AND outcome='execution_unverified')", name="ck_etl_dispatch_state"),
+        Index("ix_etl_dispatch_history", "created_at", "id"),
+        Index("ix_etl_dispatch_queue", "status", "created_at"),
+    )
+    id = Column(Uuid(as_uuid=True), primary_key=True)
+    actor_id = Column(String(64), nullable=False)
+    idempotency_key = Column(Uuid(as_uuid=True), nullable=False)
+    source = Column(String(20), nullable=False)
+    domain = Column(String(100), nullable=False)
+    dry_run = Column(Boolean, nullable=False)
+    generation = Column(Uuid(as_uuid=True), nullable=False)
+    claim_token = Column(Uuid(as_uuid=True))
+    execution_started = Column(Boolean, nullable=False, server_default=sa_false())
+    status = Column(String(20), nullable=False)
+    version = Column(BigInteger, nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False)
+    updated_at = Column(DateTime(timezone=True), nullable=False)
+    started_at = Column(DateTime(timezone=True))
+    finished_at = Column(DateTime(timezone=True))
+    job_id = Column(Integer, ForeignKey("ingestion_jobs.id"))
+    outcome = Column(String(30))
+    audit_id = Column(Integer, ForeignKey("admin_audit_log.id"), nullable=False, unique=True)
+
+
+class EtlDispatchWorker(Base):
+    __tablename__ = "etl_dispatch_worker"
+    __table_args__ = (
+        CheckConstraint("id = 1", name="ck_etl_dispatch_single_worker"),
+        CheckConstraint("last_seen_at < expires_at", name="ck_etl_dispatch_lease_times"),
+    )
+    id = Column(Integer, primary_key=True)
+    generation = Column(Uuid(as_uuid=True), nullable=False)
+    last_seen_at = Column(DateTime(timezone=True), nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    ready = Column(Boolean, nullable=False)
+
+
+class EtlDispatchDomain(Base):
+    """A lease expiry never clears this durable execution exclusion."""
+
+    __tablename__ = "etl_dispatch_domains"
+    __table_args__ = (
+        CheckConstraint("domain IN ('audits', 'fiscal_summary', 'counties_budget', 'population', 'cra', 'opendata')", name="ck_etl_dispatch_domain"),
+        CheckConstraint("(command_id IS NULL) = (claim_token IS NULL)", name="ck_etl_dispatch_domain_claim"),
+    )
+    domain = Column(String(100), primary_key=True)
+    ready = Column(Boolean, nullable=False, server_default=sa_false())
+    command_id = Column(Uuid(as_uuid=True), ForeignKey("etl_dispatch_commands.id"), unique=True)
+    claim_token = Column(Uuid(as_uuid=True))
+
+
+class SeedingDomainClaim(Base):
+    """Retained native/dispatch ownership; expiry never authorizes takeover."""
+
+    __tablename__ = "seeding_domain_claims"
+    __table_args__ = (
+        CheckConstraint("length(domain) BETWEEN 1 AND 100", name="ck_seeding_claim_domain"),
+        CheckConstraint("(kind='native' AND command_id IS NULL) OR (kind='dispatch' AND command_id IS NOT NULL)", name="ck_seeding_claim_kind"),
+        CheckConstraint("(returned_at IS NULL AND job_id IS NULL AND (released_at IS NULL OR (acquired_at <= released_at AND (entered_at IS NULL OR reconciled_by IS NOT NULL)))) OR (returned_at IS NOT NULL AND job_id IS NOT NULL AND job_id > 0 AND acquired_at <= returned_at AND (released_at IS NULL OR returned_at <= released_at))", name="ck_seeding_claim_receipt"),
+        # Operator release after reconciliation; no runtime path writes these.
+        CheckConstraint("(reconciled_by IS NULL) = (reconciliation IS NULL) AND (reconciled_by IS NULL OR (released_at IS NOT NULL AND length(reconciled_by) <= 64 AND length(reconciliation) <= 4000 AND length(trim(reconciled_by, '\t\n\v\f\r\x1c\x1d\x1e\x1f \x85\xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000')) >= 1 AND length(trim(reconciliation, '\t\n\v\f\r\x1c\x1d\x1e\x1f \x85\xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000')) >= 1))", name="ck_seeding_claim_reconciliation"),
+        CheckConstraint("(entered_at IS NULL) = (entry_id IS NULL) AND (kind <> 'native' OR entered_at IS NOT NULL) AND (entered_at IS NULL OR acquired_at <= entered_at) AND (returned_at IS NULL OR (entered_at IS NOT NULL AND entered_at <= returned_at))", name="ck_seeding_claim_entry"),
+        Index("uq_seeding_active_domain", "domain", unique=True,
+            postgresql_where=text("released_at IS NULL"), sqlite_where=text("released_at IS NULL")),
+    )
+    id = Column(Uuid(as_uuid=True), primary_key=True)
+    domain = Column(String(100), nullable=False)
+    kind = Column(String(20), nullable=False)
+    command_id = Column(Uuid(as_uuid=True), ForeignKey("etl_dispatch_commands.id"), unique=True)
+    acquired_at = Column(DateTime(timezone=True), nullable=False)
+    # One-use entry: native at acquisition, dispatch when the CLI consumes it.
+    entered_at = Column(DateTime(timezone=True))
+    entry_id = Column(Uuid(as_uuid=True), unique=True)
+    returned_at = Column(DateTime(timezone=True))
+    released_at = Column(DateTime(timezone=True))
+    job_id = Column(Integer, ForeignKey("ingestion_jobs.id"))
+    reconciled_by = Column(String(64))
+    reconciliation = Column(Text)
 
 
 class EntityType(enum.Enum):
@@ -61,6 +158,21 @@ class DocumentStatus(enum.Enum):
     AVAILABLE = "available"
     ARCHIVED = "archived"
     FAILED = "failed"
+
+
+class FigureBasis(enum.Enum):
+    """How a published figure was arrived at.
+
+    The audit found modelled, hardcoded and extracted values stored in the
+    same shape, so a missing number, an invented number and a real number
+    rendered identically. This column makes the difference queryable, so a
+    modelled figure can never be summed into a total of actuals or presented
+    as a county-reported number.
+    """
+
+    ACTUAL = "actual"        # read from a source document
+    MODELLED = "modelled"    # derived from a formula (e.g. the CRA share)
+    PROJECTED = "projected"  # a forward estimate from a planning document
 
 
 class Severity(enum.Enum):
@@ -144,6 +256,12 @@ class SourceDocument(Base):
     status = Column(
         Enum(DocumentStatus), nullable=False, default=DocumentStatus.AVAILABLE
     )
+    # Fetch bookkeeping. 48 of the 68 documents behind published figures had
+    # url IS NULL while status was 'AVAILABLE', and 3 of the 20 that had a URL
+    # returned 404 (AUDIT_FINDINGS 5.0c). "Available" must mean "fetched".
+    content_type = Column(String(100), nullable=True)
+    http_status = Column(Integer, nullable=True)
+    last_verified_at = Column(DateTime, nullable=True)
     last_seen_at = Column(
         DateTime, nullable=False, default=lambda: datetime.now(timezone.utc)
     )
@@ -199,11 +317,26 @@ class BudgetLine(Base):
     source_document_id = Column(
         Integer, ForeignKey("source_documents.id"), nullable=False
     )
+    # Aggregate rows ("Total", "Recurrent", "Development") and component rows
+    # (sectors) share this table. Without a discriminator, SUM() over a period
+    # triple-counts: FY2024/25 county budget lines summed to KES 1.36T against
+    # a national county_allocation of KES 400B (AUDIT_FINDINGS F5.6).
+    line_type = Column(String(20), nullable=True, index=True)  # total|aggregate|component
     page_ref = Column(String(50), nullable=True)
     notes = Column(Text, nullable=True)
     provenance = Column(JSONB, default=list)  # List of source references
     source_hash = Column(String(64), nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+    # ── Provenance and publication gate (Stage 1) ──────────────────────
+    # `publishable` defaults to FALSE: a row is withheld until something
+    # proves it may be published. The gate is defined once in
+    # services/publication_gate.py and backfilled from there.
+    extraction_id = Column(Integer, ForeignKey("extractions.id"), nullable=True, index=True)
+    confidence_score = Column(Float, nullable=True)
+    basis = Column(Enum(FigureBasis), nullable=True, index=True)
+    publishable = Column(Boolean, nullable=False, server_default=sa_false(), index=True)
+    quarantine_reason = Column(String(120), nullable=True)
 
     # Relationships
     entity = relationship("Entity", back_populates="budget_lines")
@@ -251,6 +384,18 @@ class Loan(Base):
         onupdate=lambda: datetime.now(timezone.utc),
     )
 
+    # ── Provenance and publication gate (Stage 1) ──────────────────────
+    # `publishable` defaults to FALSE: a row is withheld until something
+    # proves it may be published. The gate is defined once in
+    # services/publication_gate.py and backfilled from there.
+    extraction_id = Column(Integer, ForeignKey("extractions.id"), nullable=True, index=True)
+    page_ref = Column(String(50), nullable=True)
+    source_hash = Column(String(64), nullable=True)
+    confidence_score = Column(Float, nullable=True)
+    basis = Column(Enum(FigureBasis), nullable=True, index=True)
+    publishable = Column(Boolean, nullable=False, server_default=sa_false(), index=True)
+    quarantine_reason = Column(String(120), nullable=True)
+
     # Relationships
     entity = relationship("Entity", back_populates="loans")
     source_document = relationship("SourceDocument", back_populates="loans")
@@ -281,6 +426,18 @@ class Audit(Base):
     follow_up_status = Column(String(100), nullable=True)
 
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+    # ── Provenance and publication gate (Stage 1) ──────────────────────
+    # `publishable` defaults to FALSE: a row is withheld until something
+    # proves it may be published. The gate is defined once in
+    # services/publication_gate.py and backfilled from there.
+    extraction_id = Column(Integer, ForeignKey("extractions.id"), nullable=True, index=True)
+    page_ref = Column(String(50), nullable=True)
+    source_hash = Column(String(64), nullable=True)
+    confidence_score = Column(Float, nullable=True)
+    basis = Column(Enum(FigureBasis), nullable=True, index=True)
+    publishable = Column(Boolean, nullable=False, server_default=sa_false(), index=True)
+    quarantine_reason = Column(String(120), nullable=True)
 
     # Relationships
     entity = relationship("Entity", back_populates="audits")
@@ -486,6 +643,18 @@ class PopulationData(Base):
     meta = Column("metadata", JSONB, default=dict)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
+    # ── Provenance and publication gate (Stage 1) ──────────────────────
+    # `publishable` defaults to FALSE: a row is withheld until something
+    # proves it may be published. The gate is defined once in
+    # services/publication_gate.py and backfilled from there.
+    extraction_id = Column(Integer, ForeignKey("extractions.id"), nullable=True, index=True)
+    page_ref = Column(String(50), nullable=True)
+    source_hash = Column(String(64), nullable=True)
+    confidence_score = Column(Float, nullable=True)
+    basis = Column(Enum(FigureBasis), nullable=True, index=True)
+    publishable = Column(Boolean, nullable=False, server_default=sa_false(), index=True)
+    quarantine_reason = Column(String(120), nullable=True)
+
     # Relationships
     entity = relationship("Entity")
     source_document = relationship("SourceDocument")
@@ -520,6 +689,18 @@ class GDPData(Base):
     confidence = Column(Numeric(3, 2), nullable=True, default=1.0)
     meta = Column("metadata", JSONB, default=dict)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+    # ── Provenance and publication gate (Stage 1) ──────────────────────
+    # `publishable` defaults to FALSE: a row is withheld until something
+    # proves it may be published. The gate is defined once in
+    # services/publication_gate.py and backfilled from there.
+    extraction_id = Column(Integer, ForeignKey("extractions.id"), nullable=True, index=True)
+    page_ref = Column(String(50), nullable=True)
+    source_hash = Column(String(64), nullable=True)
+    confidence_score = Column(Float, nullable=True)
+    basis = Column(Enum(FigureBasis), nullable=True, index=True)
+    publishable = Column(Boolean, nullable=False, server_default=sa_false(), index=True)
+    quarantine_reason = Column(String(120), nullable=True)
 
     # Relationships
     entity = relationship("Entity")
@@ -557,6 +738,18 @@ class EconomicIndicator(Base):
     meta = Column("metadata", JSONB, default=dict)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
+    # ── Provenance and publication gate (Stage 1) ──────────────────────
+    # `publishable` defaults to FALSE: a row is withheld until something
+    # proves it may be published. The gate is defined once in
+    # services/publication_gate.py and backfilled from there.
+    extraction_id = Column(Integer, ForeignKey("extractions.id"), nullable=True, index=True)
+    page_ref = Column(String(50), nullable=True)
+    source_hash = Column(String(64), nullable=True)
+    confidence_score = Column(Float, nullable=True)
+    basis = Column(Enum(FigureBasis), nullable=True, index=True)
+    publishable = Column(Boolean, nullable=False, server_default=sa_false(), index=True)
+    quarantine_reason = Column(String(120), nullable=True)
+
     # Relationships
     entity = relationship("Entity")
     source_document = relationship("SourceDocument")
@@ -570,12 +763,11 @@ class ImfWeoObservation(Base):
         county-scoped in this app).
       * Year granularity, not an arbitrary date — WEO publishes annual
         values, with future years being IMF projections.
-      * Vintage-aware — we preserve every snapshot IMF publishes (WEO
-        drops twice a year in April and October) so we can tell stories
-        like "IMF revised Kenya's 2027 projection from 72% → 75%
-        between the April and October vintages". `(country, indicator,
-        year)` can therefore have multiple rows, each with a different
-        `vintage` timestamp.
+      * Revision-aware — a complete country snapshot is retained when its
+        observations change. ``vintage`` records that acquisition time;
+        DataMapper does not establish an authoritative publication date.
+        Unchanged checks belong to ingestion history, not another snapshot.
+        Older duplicate snapshots remain retained without redating/purging.
 
     Primary consumer: the ``/api/v1/debt/broader`` endpoint that shows
     IMF's general-government gross debt alongside the CBK central-
@@ -612,8 +804,7 @@ class ImfWeoObservation(Base):
     # added indicators or data-gap countries).
     value = Column(Numeric(20, 4), nullable=True)
     is_projection = Column(Boolean, nullable=False, default=False)
-    # When this value was published/fetched. Multiple vintages per
-    # (country, indicator, year) let us track IMF's revisions over time.
+    # Acquisition time of the retained snapshot, not a confirmed release date.
     vintage = Column(DateTime(timezone=True), nullable=False)
     source = Column(String(32), nullable=False, default="imf_datamapper")
     created_at = Column(
@@ -680,6 +871,18 @@ class PovertyIndex(Base):
     meta = Column("metadata", JSONB, default=dict)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
+    # ── Provenance and publication gate (Stage 1) ──────────────────────
+    # `publishable` defaults to FALSE: a row is withheld until something
+    # proves it may be published. The gate is defined once in
+    # services/publication_gate.py and backfilled from there.
+    extraction_id = Column(Integer, ForeignKey("extractions.id"), nullable=True, index=True)
+    page_ref = Column(String(50), nullable=True)
+    source_hash = Column(String(64), nullable=True)
+    confidence_score = Column(Float, nullable=True)
+    basis = Column(Enum(FigureBasis), nullable=True, index=True)
+    publishable = Column(Boolean, nullable=False, server_default=sa_false(), index=True)
+    quarantine_reason = Column(String(120), nullable=True)
+
     # Relationships
     entity = relationship("Entity")
     source_document = relationship("SourceDocument")
@@ -695,11 +898,16 @@ class DebtTimeline(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     year = Column(Integer, nullable=False, unique=True, index=True)
-    external = Column(Numeric(15, 2), nullable=False)  # Billions KES
-    domestic = Column(Numeric(15, 2), nullable=False)  # Billions KES
-    total = Column(Numeric(15, 2), nullable=False)  # Billions KES
-    gdp = Column(Numeric(15, 2), nullable=True)  # Billions KES
+    # Money columns are RAW KES (F5.5: they were bare integers meaning
+    # billions, recorded nowhere). `unit` makes the convention a queryable
+    # fact instead of tribal knowledge; the seeding writer converts at the
+    # DB boundary and every consumer reads the declared unit.
+    external = Column(Numeric(20, 2), nullable=False)  # raw KES
+    domestic = Column(Numeric(20, 2), nullable=False)  # raw KES
+    total = Column(Numeric(20, 2), nullable=False)  # raw KES
+    gdp = Column(Numeric(20, 2), nullable=True)  # raw KES
     gdp_ratio = Column(Numeric(5, 1), nullable=True)  # e.g. 77.6
+    unit = Column(String(10), nullable=False, server_default="KES")
     source_document_id = Column(
         Integer, ForeignKey("source_documents.id"), nullable=True
     )
@@ -710,6 +918,104 @@ class DebtTimeline(Base):
         default=lambda: datetime.now(timezone.utc),
         onupdate=lambda: datetime.now(timezone.utc),
     )
+
+    # ── Provenance and publication gate (Stage 1) ──────────────────────
+    # `publishable` defaults to FALSE: a row is withheld until something
+    # proves it may be published. The gate is defined once in
+    # services/publication_gate.py and backfilled from there.
+    extraction_id = Column(Integer, ForeignKey("extractions.id"), nullable=True, index=True)
+    page_ref = Column(String(50), nullable=True)
+    source_hash = Column(String(64), nullable=True)
+    confidence_score = Column(Float, nullable=True)
+    basis = Column(Enum(FigureBasis), nullable=True, index=True)
+    publishable = Column(Boolean, nullable=False, server_default=sa_false(), index=True)
+    quarantine_reason = Column(String(120), nullable=True)
+
+    # Relationships
+    source_document = relationship("SourceDocument")
+
+
+class DebtInstrument(Base):
+    """One redemption line of one government security.
+
+    Source: CBK's "Issues of Treasury Bonds" table
+    (https://www.centralbank.go.ke/bills-bonds/treasury-bonds/), extracted by
+    seeding/domains/national_debt/cbk_web_tables.py.
+
+    WHAT A ROW IS, AND IS NOT
+    -------------------------
+    A row is *this much face value redeems on this date*, which is what the CBK
+    table asserts. It is keyed on (isin, maturity_date) rather than on ISIN,
+    because reading the real table found three reasons one ISIN carries several
+    maturities: amortising infrastructure bonds, an ISIN reused across two
+    securities, and apparent CBK typos. Keying on ISIN put a bond's whole face
+    value on its earliest date and inflated 2027 by more than double.
+
+    These rows are NOT a debt total and must never be summed into one. The
+    register covers ~60% of CBK's published Treasury-bond stock — it is drawn
+    from bonds sold at auction since 2007 and cannot see pre-2007 paper,
+    non-auction issuance or amortisation. It is authoritative on DATES and
+    COUPONS, which is what the maturity ladder and any interest calculation
+    need, and silent on stock. ``debt_timeline`` and the ``loans`` aggregate
+    remain the sources for totals.
+
+    Rows the source cannot settle are not written at all: see
+    ``partition_ambiguous``. The count and reason are recorded on the ingestion
+    job instead, so an absence is visible rather than inferred.
+    """
+
+    __tablename__ = "debt_instruments"
+    __table_args__ = (
+        UniqueConstraint(
+            "isin",
+            "maturity_date",
+            name="uq_debt_instruments_isin_maturity",
+        ),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    isin = Column(String(20), nullable=False, index=True)
+    issue_no = Column(String(60), nullable=False)
+    # fixed_coupon_bond | infrastructure_bond | savings_development_bond | other_bond
+    instrument_type = Column(String(40), nullable=False, index=True)
+
+    # Face value redeeming on this date, RAW KES. CBK publishes the table in
+    # millions; the writer converts at the DB boundary and `unit` records the
+    # convention rather than leaving it to be remembered (same rule as
+    # debt_timeline, F5.5).
+    face_value = Column(Numeric(20, 2), nullable=False)
+    unit = Column(String(10), nullable=False, server_default="KES")
+
+    coupon_rate = Column(Numeric(6, 3), nullable=True)  # annual %, e.g. 14.399
+    tenor_years = Column(Numeric(5, 1), nullable=True)
+    first_issued = Column(DateTime, nullable=True)
+    maturity_date = Column(DateTime, nullable=False, index=True)
+
+    # How many auction tranches were summed into this line. >1 means
+    # reopenings of the same security at the same maturity.
+    tranches = Column(Integer, nullable=False, server_default="1")
+
+    source_document_id = Column(
+        Integer, ForeignKey("source_documents.id"), nullable=True
+    )
+    meta = Column("metadata", JSONB, default=dict)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(
+        DateTime,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
+
+    # ── Provenance and publication gate (Stage 1) ──────────────────────
+    extraction_id = Column(
+        Integer, ForeignKey("extractions.id"), nullable=True, index=True
+    )
+    page_ref = Column(String(50), nullable=True)
+    source_hash = Column(String(64), nullable=True)
+    confidence_score = Column(Float, nullable=True)
+    publishable = Column(Boolean, nullable=False, server_default=sa_false(), index=True)
+    quarantine_reason = Column(String(120), nullable=True)
 
     # Relationships
     source_document = relationship("SourceDocument")
@@ -725,20 +1031,24 @@ class FiscalSummary(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     fiscal_year = Column(String(20), nullable=False, unique=True, index=True)
-    appropriated_budget = Column(Numeric(15, 2), nullable=True)  # Billions KES
-    total_revenue = Column(Numeric(15, 2), nullable=True)
-    tax_revenue = Column(Numeric(15, 2), nullable=True)
-    non_tax_revenue = Column(Numeric(15, 2), nullable=True)
-    total_borrowing = Column(Numeric(15, 2), nullable=True)
+    # Money columns are RAW KES (see DebtTimeline: F5.5). Percentage/ratio
+    # columns (borrowing_pct_of_budget, debt_service_per_shilling,
+    # debt_ceiling_usage_pct) are unit-free and unaffected.
+    appropriated_budget = Column(Numeric(20, 2), nullable=True)  # raw KES
+    total_revenue = Column(Numeric(20, 2), nullable=True)  # raw KES
+    tax_revenue = Column(Numeric(20, 2), nullable=True)  # raw KES
+    non_tax_revenue = Column(Numeric(20, 2), nullable=True)  # raw KES
+    total_borrowing = Column(Numeric(20, 2), nullable=True)  # raw KES
     borrowing_pct_of_budget = Column(Numeric(5, 1), nullable=True)
-    debt_service_cost = Column(Numeric(15, 2), nullable=True)
+    debt_service_cost = Column(Numeric(20, 2), nullable=True)  # raw KES
     debt_service_per_shilling = Column(Numeric(5, 1), nullable=True)
-    debt_ceiling = Column(Numeric(15, 2), nullable=True)
-    actual_debt = Column(Numeric(15, 2), nullable=True)
+    debt_ceiling = Column(Numeric(20, 2), nullable=True)  # raw KES
+    actual_debt = Column(Numeric(20, 2), nullable=True)  # raw KES
     debt_ceiling_usage_pct = Column(Numeric(5, 1), nullable=True)
-    development_spending = Column(Numeric(15, 2), nullable=True)
-    recurrent_spending = Column(Numeric(15, 2), nullable=True)
-    county_allocation = Column(Numeric(15, 2), nullable=True)
+    development_spending = Column(Numeric(20, 2), nullable=True)  # raw KES
+    recurrent_spending = Column(Numeric(20, 2), nullable=True)  # raw KES
+    county_allocation = Column(Numeric(20, 2), nullable=True)  # raw KES
+    unit = Column(String(10), nullable=False, server_default="KES")
     source_document_id = Column(
         Integer, ForeignKey("source_documents.id"), nullable=True
     )
@@ -750,56 +1060,19 @@ class FiscalSummary(Base):
         onupdate=lambda: datetime.now(timezone.utc),
     )
 
-    # Relationships
-    source_document = relationship("SourceDocument")
-
-
-class BillType(enum.Enum):
-    """Classification of pending bill types."""
-
-    SUPPLIER_ARREARS = "supplier_arrears"
-    SALARY = "salary"
-    PENSION = "pension"
-    STATUTORY = "statutory"
-    COURT_AWARDS = "court_awards"
-    OTHER = "other"
-
-
-class PendingBill(Base):
-    """Pending bills (unpaid government obligations) with aging and type info.
-
-    Source: Office of the Controller of Budget (OCOB) reports.
-    """
-
-    __tablename__ = "pending_bills"
-    __table_args__ = (
-        UniqueConstraint(
-            "entity_id", "bill_type", "fiscal_year",
-            name="uq_pending_bill_entity_type_fy",
-        ),
-    )
-
-    id = Column(Integer, primary_key=True, index=True)
-    entity_id = Column(Integer, ForeignKey("entities.id"), nullable=False, index=True)
-    bill_type = Column(Enum(BillType), nullable=False, default=BillType.SUPPLIER_ARREARS)
-    amount = Column(Numeric(15, 2), nullable=False)  # KES
-    fiscal_year = Column(String(20), nullable=False, index=True)  # e.g. "2024/25"
-    aging_days = Column(Integer, nullable=True)  # days the bill has been pending
-    eligible_amount = Column(Numeric(15, 2), nullable=True)
-    ineligible_amount = Column(Numeric(15, 2), nullable=True)
-    source_document_id = Column(
-        Integer, ForeignKey("source_documents.id"), nullable=True
-    )
-    meta = Column("metadata", JSONB, default=dict)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-    updated_at = Column(
-        DateTime,
-        default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(timezone.utc),
-    )
+    # ── Provenance and publication gate (Stage 1) ──────────────────────
+    # `publishable` defaults to FALSE: a row is withheld until something
+    # proves it may be published. The gate is defined once in
+    # services/publication_gate.py and backfilled from there.
+    extraction_id = Column(Integer, ForeignKey("extractions.id"), nullable=True, index=True)
+    page_ref = Column(String(50), nullable=True)
+    source_hash = Column(String(64), nullable=True)
+    confidence_score = Column(Float, nullable=True)
+    basis = Column(Enum(FigureBasis), nullable=True, index=True)
+    publishable = Column(Boolean, nullable=False, server_default=sa_false(), index=True)
+    quarantine_reason = Column(String(120), nullable=True)
 
     # Relationships
-    entity = relationship("Entity")
     source_document = relationship("SourceDocument")
 
 
@@ -841,6 +1114,18 @@ class RevenueBySource(Base):
         onupdate=lambda: datetime.now(timezone.utc),
     )
 
+    # ── Provenance and publication gate (Stage 1) ──────────────────────
+    # `publishable` defaults to FALSE: a row is withheld until something
+    # proves it may be published. The gate is defined once in
+    # services/publication_gate.py and backfilled from there.
+    extraction_id = Column(Integer, ForeignKey("extractions.id"), nullable=True, index=True)
+    page_ref = Column(String(50), nullable=True)
+    source_hash = Column(String(64), nullable=True)
+    confidence_score = Column(Float, nullable=True)
+    basis = Column(Enum(FigureBasis), nullable=True, index=True)
+    publishable = Column(Boolean, nullable=False, server_default=sa_false(), index=True)
+    quarantine_reason = Column(String(120), nullable=True)
+
     # Relationships
     source_document = relationship("SourceDocument")
 
@@ -869,114 +1154,6 @@ class AuditOpinion(enum.Enum):
     QUALIFIED = "qualified"
     ADVERSE = "adverse"
     DISCLAIMER = "disclaimer"
-
-
-class FiscalYear(Base):
-    """Canonical fiscal year reference table.
-
-    Kenya's fiscal year runs July 1 - June 30.
-    This complements FiscalPeriod but is simpler and keyed on the 'YYYY/YY' label.
-    """
-
-    __tablename__ = "fiscal_years"
-
-    id = Column(Integer, primary_key=True, index=True)
-    label = Column(
-        String(20), unique=True, nullable=False, index=True
-    )  # e.g. "2023/24"
-    start_date = Column(DateTime, nullable=False)
-    end_date = Column(DateTime, nullable=False)
-    is_current = Column(Boolean, default=False)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-
-
-class CountyOrgUnit(Base):
-    """Sub-county administrative units within a county entity.
-
-    Enables linking audit findings to wards, sub-counties, or specific
-    county departments when reports provide that granularity.
-    """
-
-    __tablename__ = "county_org_units"
-    __table_args__ = (
-        UniqueConstraint("entity_id", "name", name="uq_county_org_entity_name"),
-    )
-
-    id = Column(Integer, primary_key=True, index=True)
-    entity_id = Column(
-        Integer, ForeignKey("entities.id"), nullable=False, index=True
-    )  # parent county entity
-    name = Column(String(200), nullable=False)
-    unit_type = Column(
-        String(50), nullable=False, default="sub_county"
-    )  # sub_county | ward | department
-    code = Column(String(20), nullable=True)
-    meta = Column("metadata", JSONB, default=dict)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-
-    # Relationships
-    entity = relationship("Entity")
-
-
-class Constituency(Base):
-    """National Assembly constituencies, each linked to a parent county.
-
-    Useful for mapping constituency-level audit findings and budget allocations
-    (e.g. CDF / NG-CDF disbursements).
-    """
-
-    __tablename__ = "constituencies"
-    __table_args__ = (
-        UniqueConstraint("name", name="uq_constituency_name"),
-    )
-
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String(200), nullable=False)
-    code = Column(String(20), nullable=True, unique=True, index=True)
-    county_entity_id = Column(
-        Integer, ForeignKey("entities.id"), nullable=False, index=True
-    )  # parent county
-    population = Column(Integer, nullable=True)
-    registered_voters = Column(Integer, nullable=True)
-    meta = Column("metadata", JSONB, default=dict)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-
-    # Relationships
-    county_entity = relationship("Entity")
-
-
-class NationalEntity(Base):
-    """Extended detail for national-level audited entities
-    (state corporations, commissions, funds, etc.).
-
-    These are entities that appear in OAG audit reports but are not counties
-    or ministries.  Linking them here provides richer metadata for resolution.
-    """
-
-    __tablename__ = "national_entities"
-    __table_args__ = (
-        UniqueConstraint("entity_id", name="uq_national_entity"),
-    )
-
-    id = Column(Integer, primary_key=True, index=True)
-    # Uniqueness + the FK-lookup index come from the uq_national_entity
-    # UniqueConstraint above; a column-level unique/index here would be a
-    # duplicate (Supabase "Duplicate Index" advisor). See migration j0e1f2a3b4c5.
-    entity_id = Column(Integer, ForeignKey("entities.id"), nullable=False)
-    parent_ministry_entity_id = Column(
-        Integer, ForeignKey("entities.id"), nullable=True
-    )
-    establishment_act = Column(String(300), nullable=True)
-    website = Column(String(300), nullable=True)
-    category = Column(
-        String(50), nullable=True
-    )  # commercial | regulatory | executive_agency | constitutional_commission
-    meta = Column("metadata", JSONB, default=dict)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-
-    # Relationships
-    entity = relationship("Entity", foreign_keys=[entity_id])
-    parent_ministry = relationship("Entity", foreign_keys=[parent_ministry_entity_id])
 
 
 class ParliamentSourceDocument(Base):
@@ -1054,6 +1231,7 @@ class AdminAuditLog(Base):
     """
 
     __tablename__ = "admin_audit_log"
+    __table_args__ = (CheckConstraint("id > 0", name="ck_admin_audit_positive_id"),)
 
     id = Column(Integer, primary_key=True, index=True)
     actor_id = Column(String(64), nullable=False, index=True)
@@ -1068,3 +1246,118 @@ class AdminAuditLog(Base):
         default=lambda: datetime.now(timezone.utc),
         index=True,
     )
+
+
+class AuditRootTransaction(UserDefinedType):
+    """Ordinary durable xid8; never a cast of the tuple's wrapped xmin."""
+    cache_ok = True
+
+    def get_col_spec(self, **kw):
+        return "xid8"
+
+
+class AdminAuditProvenance(Base):
+    """Database-assigned provenance, atomically appended by the audit trigger."""
+    __tablename__ = "admin_audit_provenance"
+
+    audit_id = Column(Integer, ForeignKey("admin_audit_log.id"), primary_key=True)
+    root_xid = Column(AuditRootTransaction().with_variant(String(20), "sqlite"), nullable=False)
+    incarnation = Column(Uuid(as_uuid=True), nullable=False)
+
+
+class AdminAuditStorage(Base):
+    """Operator certification; restored bytes alone never supply authority."""
+    __tablename__ = "admin_audit_storage"
+    __table_args__ = (
+        CheckConstraint("singleton", name="ck_audit_storage_singleton"),
+        CheckConstraint("schema_version=1", name="ck_audit_storage_version"),
+    )
+    singleton = Column(Boolean, primary_key=True)
+    schema_version = Column(Integer, nullable=False)
+    incarnation = Column(Uuid(as_uuid=True), nullable=False)
+    system_identifier = Column(Text, nullable=False)
+    database_oid = Column(OID().with_variant(Integer, "sqlite"), nullable=False)
+    timeline = Column(Integer, nullable=False)
+    certified = Column(Boolean, nullable=False, server_default=sa_false())
+
+
+class CountyDebtInstrument(Base):
+    """One county borrowing contract, identified by an issuer namespace/reference.
+
+    Lender and issue date are terms, never a deduplication key. National Loan
+    creditor buckets and DebtInstrument Treasury redemption lines are separate.
+    """
+
+    __tablename__ = "county_debt_instruments"
+    __table_args__ = (
+        UniqueConstraint(
+            "entity_id",
+            "identity_namespace",
+            "instrument_reference",
+            name="uq_county_debt_identity",
+        ),
+        CheckConstraint(
+            "trim(identity_namespace) <> '' AND trim(instrument_reference) <> '' AND identity_namespace = trim(identity_namespace) AND instrument_reference = trim(instrument_reference)",
+            name="ck_county_debt_explicit_identity",
+        ),
+        CheckConstraint(
+            "debt_category <> 'PENDING_BILLS'", name="ck_county_debt_not_arrears"
+        ),
+    )
+    id = Column(Integer, primary_key=True)
+    entity_id = Column(Integer, ForeignKey("entities.id"), nullable=False)
+    identity_namespace = Column(String(120), nullable=False)
+    instrument_reference = Column(String(200), nullable=False)
+    lender = Column(String(200), nullable=False)
+    issue_date = Column(DateTime, nullable=False)
+    currency = Column(String(3), nullable=False)
+    debt_category = Column(Enum(DebtCategory), nullable=False)
+    entity = relationship("Entity")
+
+
+class CountyDebtObservation(Base):
+    """One dated source account of a county instrument, in raw declared currency.
+
+    Replays keep the same row. Explicit corrections update that account and
+    increment revision; other documents remain competing accounts, not addends.
+    NULL money means unreported, including on a newer snapshot. Zero is measured.
+    """
+
+    __tablename__ = "county_debt_observations"
+    __table_args__ = (
+        UniqueConstraint(
+            "instrument_id",
+            "as_at",
+            "source_document_id",
+            name="uq_county_debt_observation",
+        ),
+        CheckConstraint(
+            "principal IS NULL OR (principal >= 0 AND principal <> 'NaN')",
+            name="ck_county_debt_principal",
+        ),
+        CheckConstraint(
+            "outstanding IS NULL OR (outstanding >= 0 AND outstanding <> 'NaN')",
+            name="ck_county_debt_outstanding",
+        ),
+        CheckConstraint(
+            "interest_rate IS NULL OR (interest_rate >= 0 AND interest_rate <> 'NaN')",
+            name="ck_county_debt_rate",
+        ),
+    )
+    id = Column(Integer, primary_key=True)
+    instrument_id = Column(
+        Integer, ForeignKey("county_debt_instruments.id"), nullable=False
+    )
+    as_at = Column(Date, nullable=False)
+    source_document_id = Column(
+        Integer, ForeignKey("source_documents.id"), nullable=False, index=True
+    )
+    page_ref = Column(String(50), nullable=False)
+    basis = Column(Enum(FigureBasis), nullable=False)
+    principal = Column(Numeric(20, 2), nullable=True)
+    outstanding = Column(Numeric(20, 2), nullable=True)
+    interest_rate = Column(Numeric(6, 3), nullable=True)
+    provenance = Column(JSONB, nullable=False, default=dict)
+    revision = Column(Integer, nullable=False, default=1, server_default="1")
+    quarantine_reason = Column(String(120), nullable=True)
+    source_document = relationship("SourceDocument")

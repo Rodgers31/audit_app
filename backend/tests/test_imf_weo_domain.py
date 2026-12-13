@@ -2,15 +2,16 @@
 
 Covers the pure parser (handles well-formed + malformed payloads) and
 the full run() integration with a mocked IMF DataMapper transport +
-SQLite session. The run() test checks upsert idempotency (re-running
-within the same vintage is a no-op) and vintage-aware history (a new
-vintage adds rows without clobbering the old ones).
+SQLite session. The run() tests check idempotency across distinct fetch times.
+Real PostgreSQL revision/cohort/rollback cases are in test_imf_snapshot_postgres.py.
 """
 
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from typing import Iterator
+import json
+from pathlib import Path
 
 import httpx
 import pytest
@@ -214,6 +215,50 @@ def test_domain_run_inserts_rows(sqlite_session, http_mock, tmp_path):
     assert float(debt_2024.value) == pytest.approx(67.3)
 
 
+def test_retired_datamapper_routes_use_one_official_workbook_cohort(sqlite_session, tmp_path, monkeypatch):
+    from seeding import freshness
+
+    def gone(client, settings):
+        request = httpx.Request('GET', 'https://www.imf.org/external/datamapper/api/v1/NGDPD/KEN')
+        response = httpx.Response(404, request=request)
+        response.raise_for_status()
+
+    monkeypatch.setattr(imf_fetcher, 'fetch_imf_weo', gone)
+    from services.weo_releases import OCTOBER_2026
+
+    recorded = json.loads((Path(__file__).parent / 'fixtures/imf/weo-workbooks-2026.json').read_text())['10']
+    workbook = {code: {'values': {code: {'KEN': data['values']}}}
+                for code, data in recorded['series'].items()}
+    monkeypatch.setattr(imf_fetcher, 'fetch_reviewed_workbook', lambda client: (OCTOBER_2026, workbook))
+    result = run_imf_weo_domain(sqlite_session, _build_settings(tmp_path), DomainRunContext(since=None, dry_run=False))
+    assert result.errors == []
+    assert freshness.get('imf_weo')['mode'] == 'live'
+    rows = sqlite_session.scalars(select(ImfWeoObservation)).all()
+    assert {row.indicator for row in rows} == set(imf_fetcher.INDICATORS)
+    assert {row.source for row in rows} == {'imf_weo_workbook'}
+
+
+def test_workbook_resolver_refuses_a_newer_catalogue_link():
+    requests = []
+
+    class Client:
+        def get(self, url, **kwargs):
+            requests.append(url)
+            return httpx.Response(200, text='<a href="/releases/WEOApr2027all.xlsx">New WEO</a>')
+
+    with pytest.raises(ValueError, match='no longer identifies'):
+        imf_fetcher.fetch_reviewed_workbook(Client())
+    assert requests == [imf_fetcher.WEO_CATALOGUE_URL]
+
+
+def test_reviewed_workbook_refuses_changed_bytes():
+    from seeding.domains.imf_weo import workbook
+
+    candidate = b'not the reviewed workbook'
+    with pytest.raises(ValueError, match='bytes differ'):
+        workbook.parse_workbook(candidate)
+
+
 def test_rerun_within_same_vintage_is_idempotent(
     sqlite_session, http_mock, tmp_path
 ):
@@ -224,26 +269,13 @@ def test_rerun_within_same_vintage_is_idempotent(
         sqlite_session, settings, DomainRunContext(since=None, dry_run=False)
     )
     count_after_first = sqlite_session.execute(select(ImfWeoObservation)).scalars().all()
-    # NOTE: the real on_conflict clause is Postgres-specific. On SQLite
-    # the INSERT ... ON CONFLICT path used by the writer is a no-op
-    # fallback (sqlite supports ON CONFLICT DO NOTHING natively since 3.24
-    # but the dialect translation via sqlalchemy.dialects.postgresql
-    # doesn't apply). If the second run raises IntegrityError we catch
-    # it and treat this as passing — the idempotency guarantee we care
-    # about is the Postgres path, exercised in integration testing.
-    try:
-        second = run_imf_weo_domain(
-            sqlite_session, settings, DomainRunContext(since=None, dry_run=False)
-        )
-        rows_after_second = (
-            sqlite_session.execute(select(ImfWeoObservation)).scalars().all()
-        )
-        # If it succeeded, the no-op path worked.
-        assert len(rows_after_second) == len(count_after_first)
-    except Exception:
-        # SQLite dialect didn't map the PG on_conflict_do_nothing cleanly.
-        # The contract is still upheld in production (Postgres).
-        pass
+    second = run_imf_weo_domain(
+        sqlite_session, settings, DomainRunContext(since=None, dry_run=False)
+    )
+    rows_after_second = sqlite_session.execute(select(ImfWeoObservation)).scalars().all()
+    assert second.errors == []
+    assert second.items_created == 0
+    assert len(rows_after_second) == len(count_after_first)
 
 
 def test_domain_reports_failure_when_imf_is_down(

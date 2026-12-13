@@ -6,14 +6,27 @@
 import type { TranslationKey } from '@/lib/i18n/messages';
 
 /* ═══════════ Formatters ═══════════ */
-export function fmtKES(n: number): string {
+/** An em dash, for a figure nobody has published. */
+export const ABSENT = '\u2014';
+
+export function fmtKES(n: number | null | undefined): string {
+  // The API returns null where no source published a figure — 43 of the 47
+  // counties have no sourced debt, for instance. Formatting that as "KES 0"
+  // states the county owes nothing; `n.toLocaleString()` on null throws
+  // outright. Both are wrong answers to "we don't know".
+  if (typeof n !== 'number' || !Number.isFinite(n)) return ABSENT;
   if (n >= 1e9) return `KES ${(n / 1e9).toFixed(2)}B`;
   if (n >= 1e6) return `KES ${(n / 1e6).toFixed(1)}M`;
   if (n >= 1e3) return `KES ${(n / 1e3).toFixed(0)}K`;
   return `KES ${n.toLocaleString()}`;
 }
 
-export function fmtPop(n: number): string {
+export function fmtPop(n: number | null | undefined): string {
+  // The API returns null for a county nobody has counted. It used to serve
+  // bootstrap's stored copy of the census instead, and 0 when even that was
+  // missing; `String(null)` here would have printed the word "null" at a
+  // reader. All three are wrong answers to "we don't know".
+  if (typeof n !== 'number' || !Number.isFinite(n)) return ABSENT;
   if (n >= 1e6) return `${(n / 1e6).toFixed(2)}M`;
   if (n >= 1e3) return `${(n / 1e3).toFixed(0)}K`;
   return String(n);
@@ -27,7 +40,8 @@ export function fmtLabel(s: string): string {
     .join(' ');
 }
 
-export function pct(n: number): string {
+export function pct(n: number | null | undefined): string {
+  if (typeof n !== 'number' || !Number.isFinite(n)) return ABSENT;
   return `${n.toFixed(1)}%`;
 }
 
@@ -50,7 +64,7 @@ export const PALETTE = [
   '#94a3b8',
 ];
 
-export type Tab = 'overview' | 'budget' | 'audit' | 'accountability' | 'projects' | 'money';
+export type Tab = 'overview' | 'budget' | 'audit' | 'accountability' | 'money';
 
 export const SEVERITY_STYLE: Record<
   string,
@@ -95,3 +109,32 @@ export const ACCT_GRADE_BG: Record<string, string> = {
   D: 'from-orange-500 to-orange-600',
   F: 'from-rose-500 to-red-600',
 };
+
+
+/**
+ * Has ANY Auditor-General finding been ingested for this county?
+ *
+ * `findings_count: 0` does not mean the county was found clean — it means no
+ * OAG report for it has been read into this site yet. The Accountability tab
+ * already says exactly that ("An absent grade is not a low grade… This is not
+ * a finding that the county is clean"), while the hero KPI, the health modal
+ * and the Audit Findings tab rendered the same null as a bold "0" beside a
+ * green bar (credibility audit F23). Same data, opposite messages, one click
+ * apart.
+ *
+ * `status: "pending"` with no findings is the shape the API returns when
+ * nothing has been ingested; a real audit that found nothing would carry a
+ * status and an opinion.
+ */
+export function hasIngestedAudit(audit: {
+  findings_count?: number | null;
+  status?: string | null;
+  findings?: unknown[] | null;
+}): boolean {
+  if (audit?.findings_count && audit.findings_count > 0) return true;
+  if (audit?.findings && audit.findings.length > 0) return true;
+  // An explicit non-pending status means the report was read and reported
+  // nothing — a real zero we can stand behind.
+  const status = (audit?.status || '').toLowerCase();
+  return status !== '' && status !== 'pending' && status !== 'unknown';
+}

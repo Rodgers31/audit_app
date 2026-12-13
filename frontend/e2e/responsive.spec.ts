@@ -8,8 +8,10 @@
 import { expect, test, devices } from '@playwright/test';
 import { nav, waitForAppReady } from './utils/selectors';
 
-const MOBILE = { ...devices['iPhone 12'], viewport: { width: 390, height: 844 } };
-const TABLET = { ...devices['iPad Mini'], viewport: { width: 768, height: 1024 } };
+const { defaultBrowserType: _mobileBrowser, ...mobileOptions } = devices['iPhone 12'];
+const MOBILE = { ...mobileOptions, viewport: { width: 390, height: 844 } };
+const { defaultBrowserType: _tabletBrowser, ...tabletOptions } = devices['iPad Mini'];
+const TABLET = { ...tabletOptions, viewport: { width: 768, height: 1024 } };
 
 test.describe('Mobile — 390×844', () => {
   test.use(MOBILE);
@@ -32,8 +34,12 @@ test.describe('Mobile — 390×844', () => {
     await page.goto('/counties');
     await waitForAppReady(page);
 
-    // At least one county tile visible
-    await expect(page.getByText(/Nairobi|Mombasa/).first()).toBeVisible({ timeout: 15_000 });
+    const rankings = page.getByRole('list', { name: 'County Rankings', exact: true });
+    await expect(rankings).toBeVisible({ timeout: 15_000 });
+    const county = rankings.getByRole('listitem').first().getByRole('link');
+    await expect(county).toBeVisible();
+    await expect(county).toHaveAttribute('href', /^\/counties\/[\w-]+(?:\?fy=[^&#]+)?$/);
+    await expect(page.getByRole('table', { name: 'County Rankings', exact: true })).toHaveCount(0);
 
     // No horizontal overflow
     const overflow = await page.evaluate(
@@ -46,19 +52,22 @@ test.describe('Mobile — 390×844', () => {
     await page.goto('/counties/001');
     await waitForAppReady(page);
 
-    // Tabs container has `overflow-x-auto` at mobile width
-    await expect(page.getByRole('button', { name: /Overview|Muhtasari/i })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Projects|Miradi/i })).toBeVisible();
+    const tabList = page.getByRole('tablist', { name: /Explore this county|Chunguza kaunti hii/i });
+    await expect(tabList.getByRole('tab')).toHaveCount(5);
+    const score = tabList.getByRole('tab', { name: /^(Score|Alama)$/ });
+    await score.click();
+    await expect(score).toHaveAttribute('aria-selected', 'true');
+    await expect(tabList.getByRole('tab', { name: /^(Projects|Miradi)$/i })).toHaveCount(0);
   });
 });
 
 test.describe('Tablet — 768×1024', () => {
   test.use(TABLET);
 
-  test('/sectors donut / hero renders', async ({ page }) => {
-    await page.goto('/sectors');
-    await waitForAppReady(page);
-
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  // /sectors was withdrawn: its figures could not be traced to a published
+  // document. Guard that it stays gone rather than silently returning.
+  test('/sectors is withdrawn and returns 404', async ({ page }) => {
+    const response = await page.goto('/sectors');
+    expect(response?.status()).toBe(404);
   });
 });

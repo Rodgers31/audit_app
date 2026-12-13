@@ -1,0 +1,13 @@
+.linkLayout {
+  container: public-footer / inline-size;
+}
+
+.links {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@container public-footer (width < 17rem) {
+  .links {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
