@@ -59,8 +59,13 @@ def upgrade():
     op.execute("REVOKE ALL PRIVILEGES ON SEQUENCE auditgava_private.audit_questioned_amount_reviews_id_seq FROM PUBLIC")
     op.execute("""
         DO $review_privacy$
-        DECLARE role_name text;
+        DECLARE
+            role_name text;
+            table_operations text := 'DELETE,TRUNCATE,TRIGGER';
         BEGIN
+            IF pg_catalog.current_setting('server_version_num')::integer >= 170000 THEN
+                table_operations := table_operations || ',MAINTAIN';
+            END IF;
             FOR role_name IN SELECT rolname FROM pg_catalog.pg_roles
                 WHERE rolname IN ('anon', 'authenticated', 'service_role')
             LOOP
@@ -75,7 +80,7 @@ def upgrade():
                 IF pg_catalog.has_any_column_privilege(
                     role_name, 'auditgava_private.audit_questioned_amount_reviews', 'SELECT,INSERT,UPDATE,REFERENCES'
                 ) OR pg_catalog.has_table_privilege(
-                    role_name, 'auditgava_private.audit_questioned_amount_reviews', 'DELETE,TRUNCATE,TRIGGER'
+                    role_name, 'auditgava_private.audit_questioned_amount_reviews', table_operations
                 ) OR pg_catalog.has_sequence_privilege(
                     role_name, 'auditgava_private.audit_questioned_amount_reviews_id_seq', 'SELECT,UPDATE,USAGE'
                 ) THEN
