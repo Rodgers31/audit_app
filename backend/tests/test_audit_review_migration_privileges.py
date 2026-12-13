@@ -20,6 +20,8 @@ def test_inherited_maintain_refuses_audit_ledger_upgrade(migrated, monkeypatch):
     # Keep Alembic's CLI logging configuration out of the pytest process.
     config = Config()
     config.set_main_option("script_location", str(BACKEND / "alembic"))
+    fixture_url = engine.url.render_as_string(hide_password=False).replace("%", "%%")
+    config.set_main_option("sqlalchemy.url", fixture_url)
     with engine.connect() as db:
         if db.dialect.server_version_info < (17,):
             pytest.skip("PostgreSQL 17 introduced MAINTAIN")
