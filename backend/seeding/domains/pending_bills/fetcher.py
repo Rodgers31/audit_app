@@ -730,13 +730,31 @@ def fetch_county_payables_payload(
     # independent of the optional financial review workflow. Retained PDF
     # bytes may still be used when the original acquisition checks out.
     fresh_stock = context is not None or aging_enabled or assembly_enabled or _has_aging_pointer(session, pdf_url)
+    from ...pdf_download import cached_pdf_meta
+    from ...pdf_evidence import receipt_for_pdf, bind_parse_receipt
+    from .stock_publication import stock_acquisition_day
+
+    cache_dir = Path(settings.cache_path) / "pdfs"
+    cached_at = cached_pdf_meta(cache_dir, pdf_url).get("created_at") if context is not None else None
+    native_context = dict(session=session, context=context, domain='pending_bills') if session is not None else {}
+    parser_version = "cob-year-end-payables-v1"
     logger.info("county payables: reading %s", pdf_url)
     try:
         pdf_path = download_cbirr(client, pdf_url, settings).path
+        receipt = receipt_for_pdf(client, settings, pdf_path, pdf_url, parser_version, **native_context)
+        if context is not None and stock_acquisition_day(receipt) is None:
+            # Retry only a shared cache hit. A new download without an
+            # original receipt has already used this attempt.
+            if cached_at is not None and cached_pdf_meta(cache_dir, pdf_url).get("created_at") == cached_at:
+                fresh_settings = settings.model_copy(update={"pdf_cache_ttl_seconds": 0})
+                pdf_path = download_cbirr(client, pdf_url, fresh_settings).path
+                receipt = receipt_for_pdf(client, settings, pdf_path, pdf_url, parser_version, **native_context)
+            if stock_acquisition_day(receipt) is None:
+                raise ValueError("County pending bills require a dated official PDF acquisition")
         parser = CbirrYearEndPayablesParser(pdf_path)
         entries = parse_with_cache(
             pdf_path,
-            cache_dir=Path(settings.cache_path) / "pdfs",
+            cache_dir=cache_dir,
             kind="cob_cbirr_year_end_payables",
             parse_fn=parser.parse,
             enabled=settings.parse_cache_enabled and not fresh_stock,
@@ -746,17 +764,13 @@ def fetch_county_payables_payload(
         raise CountyPayablesUnavailable(f"{pdf_url}: {type(exc).__name__}: {exc}") from exc
 
     check_county_payables_entries(entries, pdf_url)
-    from ...pdf_evidence import receipt_for_pdf, bind_parse_receipt
-
-    native_context = dict(session=session, context=context, domain='pending_bills') if session is not None else {}
-    receipt = receipt_for_pdf(client, settings, pdf_path, pdf_url, "cob-year-end-payables-v1", **native_context)
     from ...native_report_authority import capture_pdf_report
     authority, authority_reason = capture_pdf_report(pdf_path, receipt, domain="pending_bills")
     if authority is None:
         from ...cob_report_metadata import fetch_publisher_receipt
         try:
             authority, authority_reason = capture_pdf_report(pdf_path, receipt,
-                domain="pending_bills", publisher_loader=lambda: fetch_publisher_receipt(client, pdf_url, Path(settings.cache_path) / "pdfs"))
+                domain="pending_bills", publisher_loader=lambda: fetch_publisher_receipt(client, pdf_url, cache_dir))
         except Exception as exc:
             logger.warning("Native county report publisher metadata unavailable: %s", type(exc).__name__)
             authority_reason = "native_report_publisher_metadata_unavailable"
@@ -780,7 +794,7 @@ def fetch_county_payables_payload(
             kind = "cob_executive_aging_v1"
         cohorts = parse_with_cache(
             pdf_path,
-            cache_dir=Path(settings.cache_path) / "pdfs",
+            cache_dir=cache_dir,
             kind=kind,
             parse_fn=parse_fn,
             enabled=False,
