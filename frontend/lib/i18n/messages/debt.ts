@@ -231,6 +231,11 @@ export const DEBT_MESSAGES = {
     sw: 'Deni kwa bei za sasa · mfululizo wa WEO wa IMF wa jumla ya deni la serikali kama sehemu ya Pato la Taifa.',
     plain: 'The IMF World Economic Outlook series compares gross government debt with the size of the economy at current prices.',
   },
+  'debt.gdp.reviewed_imf_basis': {
+    en: 'Nominal debt · IMF WEO reports Kenya’s central government gross debt as a share of GDP.',
+    sw: 'Deni kwa bei za sasa · WEO ya IMF inaonyesha jumla ya deni la serikali kuu ya Kenya kama sehemu ya Pato la Taifa.',
+    plain: 'The IMF compares the Kenyan central government’s debt with the size of the economy at current prices.',
+  },
   'debt.gdp.cbk_basis': {
     en: 'Nominal debt · Central government debt as a share of annual GDP.',
     sw: 'Deni kwa bei za sasa · deni la serikali kuu kama sehemu ya Pato la Taifa la mwaka.',

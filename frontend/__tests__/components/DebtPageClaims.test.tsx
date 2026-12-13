@@ -105,6 +105,8 @@ describe('debt page financial claims (#289)', () => {
     expect(section.getByRole('img', { name: 'Observed annual debt-to-GDP' })).toBeInTheDocument();
     expect(section.getByText(/Calendar years.*fiscal years/)).toBeVisible();
     expect(section.getByText(/Kenya coverage.*central government/)).toBeVisible();
+    expect(ratioSection()).toHaveTextContent('IMF WEO reports Kenya’s central government gross debt as a share of GDP');
+    expect(ratioSection()).not.toHaveTextContent('series for general government gross debt');
     expect(section.getByRole('link', { name: /October 2026.*IMF workbook/ }))
       .toHaveAttribute('href', history.release.url);
     expect(section.getByText(/Countries.*7698/)).toBeVisible();

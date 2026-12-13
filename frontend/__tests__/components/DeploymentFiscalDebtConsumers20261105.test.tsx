@@ -29,6 +29,7 @@ import DebtGdpContext from '@/app/debt/DebtGdpContext';
 import { frameworkOf, qualifiedFrameworkValue } from '@/lib/fiscal/framework';
 import { SummaryStrip } from '@/components/dashboard/HeroSection';
 import NationalDebtCard from '@/components/dashboard/NationalDebtCard';
+import debtGdpHistory from '@/e2e/fixtures/debt_gdp_history.json';
 import BudgetFlowHero from '@/components/budget/BudgetFlowHero';
 import { FF_2026_27, FY_2026_27_BILLIONS } from '@/test/fixtures/fiscalFramework';
 
@@ -118,6 +119,20 @@ test('a valid IMF headline ignores an unrelated CBK observation in its displayed
   const { container } = render(<NationalDebtCard />);
   expect(container.textContent).toMatch(/69\.3%/);
   expect(container.textContent).not.toMatch(/CBK stock at 2025-12/);
+});
+
+
+test.each([true, false])('the Home debt evidence uses the Kenya coverage only with a matching history (%s)', verified => {
+  const body = { ...imfHeadline(), debt_to_gdp_ratio: 71.3, debt_to_gdp_vintage: debtGdpHistory.acquired_at,
+    debt_to_gdp_history: verified ? debtGdpHistory : { ...debtGdpHistory, coverage: 'general_government' } };
+  mockOverview.mockReturnValue({ data: { data: body } });
+  const { getByRole } = render(<NationalDebtCard />);
+
+  const trigger = getByRole('button', { name: /Evidence for debt figures and timeline/ });
+  const sheet = document.getElementById(trigger.getAttribute('aria-controls')!);
+  expect(sheet).toHaveTextContent('71.3%');
+  expect(sheet).toHaveTextContent(verified ? 'Kenya’s central government gross debt' : 'IMF general-government debt');
+  expect(sheet).not.toHaveTextContent(verified ? 'IMF general-government debt' : 'Kenya’s central government gross debt');
 });
 
 test('an optional equitable share needs its own proof without suppressing a qualified flow', () => {
