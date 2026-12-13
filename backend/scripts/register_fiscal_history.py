@@ -6,7 +6,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from seeding.config import get_settings
-from seeding.domains.fiscal_summary.history_measures import acquire_history
+from seeding.domains.fiscal_summary.history_measures import (
+    acquire_history, capture_reviewed_15997, is_retained_15997, reviewed_15997_acquisition,
+)
 from seeding.http_client import SeedingHttpClient
 from services.receipt_store import LocalReceiptStore, configured_receipt_store
 from services.response_receipts import retain_sealed_response
@@ -29,14 +31,25 @@ def main(argv=None):
         "--reviewed-cabri-copy", action="store_true",
         help="Acquire only the enrolled FY 2022/23 CoB report from its exact reviewed CABRI distribution URL",
     )
+    parser.add_argument(
+        "--reviewed-retained-cob-15997", type=Path, nargs=2, metavar=("PDF", "ACQUISITION_RECORD"),
+        help="Use the exact retained FY 2023/24 CoB 15997 original and reviewed acquisition record",
+    )
     parser.add_argument("--apply", action="store_true", help="Commit qualified observations to the configured database")
     args = parser.parse_args(argv)
     settings = get_settings()
 
     with TemporaryDirectory(prefix="fiscal-history-") as directory:
         staging = LocalReceiptStore(Path(directory) / "receipts")
+        retained = None
+        if args.reviewed_retained_cob_15997 is not None:
+            path = Path(directory) / "retained-15997.pdf"
+            receipt = capture_reviewed_15997(*args.reviewed_retained_cob_15997, path, staging)
+            retained = path, receipt
         with SeedingHttpClient(settings, receipt_store=staging) as client:
-            entries = list(acquire_history(client, Path(directory), reviewed_cabri_copy=args.reviewed_cabri_copy))
+            entries = list(acquire_history(
+                client, Path(directory), reviewed_cabri_copy=args.reviewed_cabri_copy, retained_15997=retained,
+            ))
 
         result = {
             "mode": "apply" if args.apply else "preview",
@@ -45,6 +58,10 @@ def main(argv=None):
                     "title": edition.title, "publisher": edition.publisher, "url": edition.url,
                     "acquisition_url": receipt["request_url"], "http_status": receipt["status"],
                     "sha256": edition.sha256, "observations": receipt["observations"],
+                    **({
+                        "acquisition_kind": receipt["acquisition_kind"],
+                        "historical_acquisition": reviewed_15997_acquisition(),
+                    } if is_retained_15997(edition, receipt) else {}),
                 }
                 for edition, receipt in entries
             ],

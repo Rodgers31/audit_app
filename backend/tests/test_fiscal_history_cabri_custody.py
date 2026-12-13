@@ -67,6 +67,22 @@ def test_only_the_exact_cabri_url_and_the_one_enrolled_edition_qualify(changed):
     assert not history.acquisition_matches(other, receipt)
 
 
+def test_retained_15997_parser_and_custody_cannot_authorize_any_other_edition():
+    for edition in history.EDITIONS:
+        receipt = {
+            "acquisition_kind": "local_cached_bytes",
+            "parser_version": history.RETAINED_15997_PARSER,
+            "request": {"method": "GET", "url": edition.url},
+            "request_url": edition.url, "response_url": edition.url,
+            "status": None, "acquired_at": None, "content_type": None,
+            "source_kind": "pdf", "digest_scope": "response.content",
+            "digest": edition.sha256, "byte_size": edition.size, "storage_key": edition.sha256,
+            "byte_check": {"status": "matched", "sha256": edition.sha256},
+        }
+        assert history.acquisition_matches(edition, receipt) is (edition == history.RETAINED_15997)
+        assert not history.acquisition_matches(edition, {**receipt, "parser_version": history.PARSER})
+
+
 class StoreSpy(LocalReceiptStore):
     def __init__(self, root):
         super().__init__(root)
@@ -97,7 +113,7 @@ def transport(monkeypatch, tmp_path):
               for name, edition in zip(names, history.EDITIONS, strict=True)}
     bodies[CABRI] = bodies[FIRST.url]
     assert all(sha256(bodies[edition.url]).hexdigest() == edition.sha256 for edition in history.EDITIONS)
-    state = {"allow_canonical_first": False, "bad_copy": False}
+    state = {"allow_canonical_first": False, "bad_copy": False, "block_second": False}
     seen = []
     target = StoreSpy(tmp_path / "configured")
     settings = SeedingSettings(_env_file=None, max_retries=1)
@@ -107,6 +123,8 @@ def transport(monkeypatch, tmp_path):
         seen.append(url)
         if url == FIRST.url and not state["allow_canonical_first"]:
             raise httpx.ConnectTimeout("Owned fixture emulates failed official connection", request=request)
+        if url == history.BUDGETS["FY 2023/24"].url and state["block_second"]:
+            raise httpx.ConnectTimeout("Owned fixture emulates failed CoB 15997 connection", request=request)
         body = bodies[url]
         if url == CABRI and state["bad_copy"]:
             body = body[:100] + bytes([body[100] ^ 1]) + body[101:]
@@ -148,10 +166,12 @@ def _snapshot(engine):
                      for model in (FiscalSummary, SourceDocument, Extraction))
 
 
-def _invoke(capsys, *, copy=True, apply=True):
+def _invoke(capsys, *, copy=True, apply=True, retained=None):
     args = ["--configured-receipt-store"]
     if copy:
         args.append("--reviewed-cabri-copy")
+    if retained is not None:
+        args.extend(("--reviewed-retained-cob-15997", *(str(path) for path in retained)))
     if apply:
         args.append("--apply")
     command.main(args)
@@ -284,4 +304,140 @@ def test_replay_refuses_an_inconsistent_stored_copy(transport, pg, capsys, fault
     before = _snapshot(pg)
     with pytest.raises(ValueError, match="Stored fiscal history (receipt|custody origin) disagrees"):
         _invoke(capsys)
+    assert _snapshot(pg) == before
+
+
+@pytest.fixture
+def retained_15997():
+    files = os.environ.get("FISCAL_HISTORY_15997_ACQUISITION")
+    if files is None:
+        pytest.skip("Set FISCAL_HISTORY_15997_ACQUISITION to the exact reviewed transport record")
+    return Path(os.environ["FISCAL_HISTORY_CABRI_FIXTURE_DIR"]) / "15997.pdf", Path(files)
+
+
+def test_reviewed_retained_15997_closes_transport_gap_without_claiming_a_fresh_get(
+    transport, pg, monkeypatch, capsys, retained_15997,
+):
+    state, seen, target = transport
+    state["block_second"] = True
+    before = _snapshot(pg)
+    with pytest.raises(PdfDownloadIncomplete):
+        _invoke(capsys, apply=False)
+    assert seen == [CABRI, history.BUDGETS["FY 2023/24"].url]
+    seen.clear()
+    preview = _invoke(capsys, apply=False, retained=retained_15997)
+    assert len(preview["sources"]) == 5 and sum(len(part["observations"]) for part in preview["sources"]) == 7
+    edition = history.BUDGETS["FY 2023/24"]
+    assert edition.url not in seen
+    selected = preview["sources"][1]
+    assert selected["url"] == edition.url and selected["http_status"] is None
+    assert selected["acquisition_kind"] == "local_cached_bytes"
+    assert selected["observations"][0]["checks"]["transport"] is False
+    assert selected["observations"][0]["value"] == "4336230000000"
+    assert selected["observations"][0]["locator"]["page"] == 39
+    assert target.puts == target.reads == [] and _snapshot(pg) == before
+
+    result = _invoke(capsys, retained=retained_15997)
+    assert len(result["registration"]) == 7
+    after = _snapshot(pg)
+    assert len(after[1]) == len(after[2]) == 5
+    document = next(row for row in after[1] if row["url"] == edition.url)
+    extraction = next(row for row in after[2] if row["source_document_id"] == document["id"])
+    raw = extraction["extracted_json"]["response_receipt"]
+    assert document["publisher"] == history.COB and extraction["page_number"] == 39
+    assert raw["status"] is raw["acquired_at"] is raw["content_type"] is document["http_status"] is None
+    assert document["metadata"]["reviewed_historical_acquisition"] == selected["historical_acquisition"]
+    assert selected["historical_acquisition"]["status"] == 200
+    assert selected["historical_acquisition"]["url"] == edition.url
+    assert selected["historical_acquisition"]["completed_at"] == "2026-12-12T18:15:48.938915+00:00"
+    assert sha256(target.read(edition.sha256)).hexdigest() == edition.sha256
+
+    assert all(record["outcome"] == "already_qualified" for record in _invoke(
+        capsys, retained=retained_15997,
+    )["registration"])
+    state["block_second"] = False
+    assert all(record["outcome"] == "already_qualified" for record in _invoke(capsys)["registration"])
+    assert _snapshot(pg) == after
+
+    import main
+
+    def owned_db():
+        with Session(pg) as session:
+            yield session
+
+    main.clear_all_caches()
+    monkeypatch.setitem(main.app.dependency_overrides, main.get_db, owned_db)
+    with TestClient(main.app) as client:
+        response = client.get("/api/v1/fiscal/summary")
+        assert response.status_code == 200
+        periods = {record["fiscal_year"]: record for record in response.json()["history"]}
+        current = periods["FY 2023/24"]
+        assert current["appropriated_budget"] == 4_336_230_000_000
+        proof = current["measure_qualifications"]["appropriated_budget"]
+        assert proof["source"]["url"] == edition.url and proof["source"]["page"] == "Table 3.2, PDF p.39"
+        assert proof["source_document_id"] == document["id"] and proof["extraction_id"] == extraction["id"]
+        prior = periods["FY 2022/23"]
+        assert prior["debt_service_cost"] == PRELIMINARY_KES
+        assert prior["measure_qualifications"]["debt_service_cost"]["vintage"] == "Preliminary"
+        assert prior["measure_qualifications"]["debt_service_cost"]["source"] == PRELIMINARY_SOURCE
+
+@pytest.mark.parametrize("fault", ["missing_input", "wrong_edition", "changed_bytes", "changed_acquisition_record"])
+def test_retained_15997_refuses_wrong_file_or_receipt_before_custody_write(
+    transport, pg, capsys, retained_15997, tmp_path, fault,
+):
+    _, seen, target = transport
+    pdf, acquisition = retained_15997
+    if fault == "missing_input":
+        pdf = tmp_path / "missing.pdf"
+    elif fault == "wrong_edition":
+        pdf = pdf.with_name("16252.pdf")
+    elif fault == "changed_bytes":
+        original = pdf.read_bytes()
+        pdf = tmp_path / "same-size-change.pdf"
+        pdf.write_bytes(original[:100] + bytes([original[100] ^ 1]) + original[101:])
+    else:
+        data = json.loads(acquisition.read_text())
+        data[1]["exact_response_url"] = False
+        acquisition = tmp_path / "changed.json"
+        acquisition.write_text(json.dumps(data))
+    before = _snapshot(pg)
+    with pytest.raises(ValueError, match="(Both reviewed|do(?:es)? not match)"):
+        _invoke(capsys, retained=(pdf, acquisition))
+    assert seen == [] and target.puts == target.reads == [] and _snapshot(pg) == before
+
+
+@pytest.mark.parametrize("fault", ["locator", "source_authority", "historical_record", "fake_http_status"])
+def test_retained_15997_refuses_conflicting_old_evidence_atomically(
+    transport, pg, capsys, retained_15997, fault,
+):
+    _invoke(capsys, retained=retained_15997)
+    edition = history.RETAINED_15997
+    with Session(pg) as session, session.begin():
+        doc = session.scalars(select(SourceDocument).where(SourceDocument.url == edition.url)).one()
+        if fault == "fake_http_status":
+            doc.http_status = 200
+        elif fault == "historical_record":
+            doc.meta = {**doc.meta, "reviewed_historical_acquisition": {"url": edition.url}}
+        else:
+            row = session.scalars(select(Extraction).where(Extraction.source_document_id == doc.id)).one()
+            if fault == "locator":
+                row.page_number -= 1
+            else:
+                modified = deepcopy(row.extracted_json)
+                modified["response_receipt"]["parser_version"] = history.PARSER
+                row.extracted_json = modified
+    before = _snapshot(pg)
+    with pytest.raises(ValueError, match="Stored fiscal history (receipt|custody origin) disagrees"):
+        _invoke(capsys, retained=retained_15997)
+    assert _snapshot(pg) == before
+
+
+def test_retained_15997_rechecks_configured_receipt_before_financial_commit(
+    transport, pg, capsys, retained_15997,
+):
+    _, _, target = transport
+    before = _snapshot(pg)
+    target.fail_on_second_read = history.RETAINED_15997.sha256
+    with pytest.raises(ValueError, match="Stored fiscal history receipt disagrees"):
+        _invoke(capsys, retained=retained_15997)
     assert _snapshot(pg) == before
