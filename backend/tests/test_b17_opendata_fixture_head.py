@@ -8,12 +8,15 @@ from tests.admin_audit_epoch import ephemeral_database as fixture
 
 
 def test_actual_current_graph_is_one_audit_descendant():
-    assert fixture.head() == 'a939e1206001'
+    assert fixture.head() == 'f1077e000002'
     config = fixture.Config(str(fixture.BACKEND / 'alembic.ini'))
     config.set_main_option('script_location', str(fixture.BACKEND / 'alembic'))
     graph = fixture.ScriptDirectory.from_config(config)
     lineage = [r.revision for r in graph.walk_revisions(base='base', head=fixture.head())]
-    assert lineage[:6] == ['a939e1206001', 'b953a11e0001', 'a756b20a0001', 'e621b17a0001', 'a706b17a0001', 'a705b15a0001']
+    assert lineage[:8] == [
+        'f1077e000002', 'f1077e000001', 'a939e1206001', 'b953a11e0001',
+        'a756b20a0001', 'e621b17a0001', 'a706b17a0001', 'a705b15a0001',
+    ]
     assert 'a611b12a0001' in lineage
 
 
