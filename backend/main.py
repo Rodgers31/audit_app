@@ -9732,6 +9732,7 @@ async def get_fiscal_summary(db: Session = Depends(get_db)):
     Controller of Budget reports, and CBK data.
     """
     from models import FiscalSummary as FSModel
+    from services.weo_debt_history import reviewed_ratio_release, weo_debt_basis
     from services.publication_gate import (
         fiscal_summary_withheld_disclosure,
         publishable_fiscal_summaries,
@@ -9801,7 +9802,12 @@ async def get_fiscal_summary(db: Session = Depends(get_db)):
         # 55% of GDP in present-value terms (target 2028). The debt_ceiling /
         # debt_ceiling_usage_pct fields are retained only for historical
         # context — they are no longer the binding fiscal rule.
-        _imf_d2g = _latest_imf_debt_to_gdp(db)
+        imf_snapshot = _imf_debt_ratio_snapshot(db)
+        _imf_d2g = _imf_debt_ratio_headline(imf_snapshot)
+        imf_release = (
+            reviewed_ratio_release(imf_snapshot[1], imf_snapshot[0])
+            if imf_snapshot is not None and _imf_d2g is not None else None
+        )
         debt_anchor = {
             "anchor_pct_gdp": 55.0,
             "basis": (
@@ -9817,8 +9823,8 @@ async def get_fiscal_summary(db: Session = Depends(get_db)):
                 "No valid IMF actual is available in the selected Kenya WEO vintage."
             ),
             "debt_to_gdp_basis": (
-                "IMF General Government Gross Debt, % of GDP (nominal); not "
-                "comparable to the present-value anchor"
+                f"{weo_debt_basis(imf_release is not None)} (nominal); "
+                "not comparable to the present-value anchor"
             ),
             "above_anchor": None,
             "comparison_absent_reason": "A comparable present-value debt ratio is not available.",
@@ -10940,7 +10946,7 @@ async def get_national_debt():
                     _fallback_ratio = _timeline_public["gdp_ratio"] if _timeline_public else None
                     _computed_qualification = (_timeline_public["qualifications"]["gdp_ratio"]
                         if _timeline_public else {"status": "unavailable", "reason": "compatible_qualified_stock_and_annual_gdp_required"})
-                    from services.weo_debt_history import qualified_weo_debt_history
+                    from services.weo_debt_history import qualified_weo_debt_history, weo_debt_basis
 
                     _imf_snapshot = _imf_debt_ratio_snapshot(db)
                     _imf = _imf_debt_ratio_headline(_imf_snapshot)
@@ -10950,7 +10956,7 @@ async def get_national_debt():
                         debt_to_gdp_ratio = _imf[0]
                         debt_to_gdp_year = _imf[1]
                         debt_to_gdp_basis = (
-                            "IMF General Government Gross Debt, % of GDP "
+                            f"{weo_debt_basis(imf_history is not None)} "
                             "(GGXWDG_NGDP) — vintage-consistent"
                         )
                         debt_to_gdp_source = "IMF World Economic Outlook"
@@ -12062,6 +12068,7 @@ def _debt_sustainability_snapshot(db: Session):
     """
     from models import DebtTimeline, FiscalSummary
     from services.fiscal_outturns import finite_number, has_source_locator
+    from services.weo_debt_history import weo_debt_basis
 
     try:
         # Latest debt timeline entry (has debt/GDP data)
@@ -12133,8 +12140,7 @@ def _debt_sustainability_snapshot(db: Session):
         if _imf_headline is not None:
             ratio, ratio_year = finite_number(_imf_headline[0]), _imf_headline[1]
             ratio_basis = (
-                "IMF General Government Gross Debt, % of GDP (GGXWDG_NGDP) "
-                "— vintage-consistent"
+                f"{weo_debt_basis(bool(imf_publication))} (GGXWDG_NGDP) — vintage-consistent"
             )
             ratio_source = "IMF World Economic Outlook"
         elif timeline_public and timeline_public["gdp_ratio"] is not None:

@@ -61,6 +61,12 @@ APRIL_REVIEWED_RELEASE = ReviewedRelease(
 )
 
 
+def weo_debt_basis(verified_kenya_coverage: bool) -> str:
+    if verified_kenya_coverage:
+        return "IMF Kenya Central Government Gross Debt, % of GDP"
+    return "IMF General Government Gross Debt, % of GDP"
+
+
 def ratio_digest(ratios: dict[int, Decimal]) -> str:
     """Fingerprint the year and full stored Numeric(20,4) value of each ratio."""
     content = '\n'.join(f'{year}:{value:.4f}' for year, value in sorted(ratios.items()))
