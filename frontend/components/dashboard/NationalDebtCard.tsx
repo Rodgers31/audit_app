@@ -107,9 +107,6 @@ export default function NationalDebtCard() {
   const headlineRatio = publishedHeadlineRatio(apiData);
   const gdpRatio = headlineRatio ?? lastYear?.gdpRatio ?? null;
   const rawLastYear = timelineResp?.timeline?.[timelineResp.timeline.length - 1];
-  const ratioBasis = headlineRatio != null
-    ? headlineRatioDisclosure(apiData)
-    : debtRatioDisclosure(rawLastYear);
 
   // Absence is not a risk band. This was `|| 'High'`, so an API that reported
   // no assessment rendered the WORST rating. That was a claim about the
@@ -129,7 +126,15 @@ export default function NationalDebtCard() {
   const domesticPct = externalPct == null ? null : +(100 - externalPct).toFixed(1);
 
   const modelledYears = debtTimeline.filter(row => row.modelled);
-  const { register, loanEvidence, imf, ratioObservation, ratioRelease } = homeDebtSummary(resp, rawLastYear);
+  const { register, loanEvidence, imf, ratioObservation, ratioYear, ratioVintage, ratioRelease } =
+    homeDebtSummary(resp, rawLastYear);
+  const ratioBasis = ratioRelease ? [
+    t('debt.gdp.reviewed_imf_basis'),
+    t('debt.gdp.year').replace('{year}', String(ratioYear)),
+    ratioVintage ? t('debt.gdp.snapshot_date').replace('{date}', ratioVintage) : t('debt.gdp.snapshot_date_missing'),
+  ].join(' · ') : headlineRatio != null
+    ? headlineRatioDisclosure(apiData)
+    : debtRatioDisclosure(rawLastYear);
   const latestGdpYear = lastYear?.gdpYear;
   const earlierRatio = latestGdpYear == null ? undefined : debtTimeline.find(row =>
     row.gdpRatio != null && row.gdpYear != null && row.gdpYear < latestGdpYear
