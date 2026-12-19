@@ -1,13 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import routes from '../../e2e/route-coverage.json';
+import { allowRequest } from './requestPolicy';
 
 const site = 'https://www.auditgava.com';
 
 test.beforeEach(async ({ context, page }, testInfo) => {
-  // Scheduled probes represent anonymous readers. Suppress analytics writes and
-  // guard against accidentally submitting any form from a future check.
   await context.route('**/*', route =>
-    ['GET', 'HEAD', 'OPTIONS'].includes(route.request().method()) ? route.continue() : route.abort(),
+    allowRequest(route.request()) ? route.continue() : route.abort(),
   );
   // Report only cases that obtained a browser page, even if navigation fails.
   await testInfo.attach('anonymous-browser-ready', { body: 'ready', contentType: 'text/plain' });

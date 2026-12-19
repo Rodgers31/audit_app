@@ -17,9 +17,11 @@ The legacy Chromium suite retains four quarantined cases from [issue #291](https
 
 ## Production incident workflow
 
-[Production UI checks](../../.github/workflows/production-ui.yml) are scheduled at 17 and 47 minutes past the hour on `main`. GitHub Actions can delay scheduled runs. A maintainer can also run the workflow manually from `main`.
+[Production UI checks](../../.github/workflows/production-ui.yml) run once a day at 04:17 UTC on `main`. GitHub Actions can delay scheduled runs. A maintainer can also run the workflow manually from `main`.
 
-Each run uses an anonymous Chromium session. A check that fails twice in a complete run opens or updates one tracked GitHub issue with affected routes, the expected behavior, the test commit and the Actions run. Failed runs retain screenshots, traces and the runner log as artifacts for seven days. A clean run closes the tracked incident. Setup failures remain visible in Actions, and checks that pass on retry are reported in the run without creating an issue. The reporter uses repository-defined check names and expectations in the issue body.
+Each check uses a fresh anonymous Chromium context. To limit CDN requests, the browser skips images, fonts, media and Next.js link prefetches. It still loads scripts, styles, API data and navigation responses. The checks cover page content and interactions, so use a regular browser to investigate asset rendering. Manual runs and retries add to the daily traffic.
+
+A check that fails twice in a complete run opens or updates one tracked GitHub issue with affected routes, the expected behavior, the test commit and the Actions run. Failed runs retain screenshots, traces and the runner log as artifacts for seven days. A clean run closes the tracked incident. Setup failures remain visible in Actions, and checks that pass on retry are reported in the run without creating an issue. The reporter uses repository-defined check names and expectations in the issue body.
 
 To investigate, open the latest run linked on the issue and download the browser evidence. The Playwright report names the failed assertion. The trace shows its browser and network activity. Run this command from `frontend` with Node 24 and Chromium installed.
 
