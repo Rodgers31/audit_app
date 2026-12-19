@@ -51,6 +51,13 @@ class ConfigurationTests(unittest.TestCase):
         for name in ("pr-ci.yml", "verification.yml"):
             yield name, yaml.safe_load((ROOT / ".github/workflows" / name).read_text())
 
+    def test_production_ui_runs_daily_or_on_demand(self):
+        workflow = yaml.safe_load((ROOT / ".github/workflows/production-ui.yml").read_text())
+        self.assertEqual(workflow.get("on", workflow.get(True)), {
+            "schedule": [{"cron": "17 4 * * *"}],
+            "workflow_dispatch": None,
+        })
+
     def test_pull_request_ci_boundary(self):
         paths = ROOT / ".github/workflows"
         self.assertFalse((paths / "ci.yml").exists())
