@@ -1,4 +1,4 @@
-import { OFFICE_ORDER, isMinistryGroup, officeOf } from '@/data/pages/ministries';
+import { OFFICE_ORDER, isMinistryGroup, namesOffice, officeOf } from '@/data/pages/ministries';
 import type { AuditAccount, AuditVerdict, MinistryGroup } from '@/lib/api/auditRecords';
 
 /** How many office cards, and rows of projects, show before the button for the rest. */
@@ -30,8 +30,11 @@ export function chosenAccount(group: MinistryGroup, asked: string | null): Audit
   return [...group.offices, ...group.projects, ...group.others].find(({ id }) => id === asked) ?? officeCards(group)[0];
 }
 
-export const projectsOf = (group: MinistryGroup, account: string) =>
-  worstFirst(group.projects.filter(({ id }) => officeOf(id) === officeOf(account)));
+/** The office an account belongs to, when the auditor's own name for the account says so. */
+export function namedOffice(group: MinistryGroup, account: AuditAccount): AuditAccount | undefined {
+  const office = group.offices.find(({ id }) => id === officeOf(account.id));
+  return office && namesOffice(account.name, office.name) ? office : undefined;
+}
 
 /** At least four rows, and every account that isn't clean. */
 export const firstRows = (accounts: readonly AuditAccount[]) =>

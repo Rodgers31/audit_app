@@ -7,7 +7,7 @@ import {
   Box, Button, DidNotLoad, FindingsList, Loading, Page, PageHeader, Picker, SourceLine, TextLink, VerdictStamp, VerdictTag, kesAmount, reportHref,
 } from '@/components/kit';
 import { mendHeading, oldProblems, sameIssue } from '@/data/pages/issues';
-import { MINISTRY_GROUPS, ministryGroup, officeName, officeOf, officeWithin } from '@/data/pages/ministries';
+import { MINISTRY_GROUPS, ministryGroup, namesOffice, officeName, officeOf, officeWithin } from '@/data/pages/ministries';
 import { PROJECT_FACTS } from '@/data/pages/ministryFacts';
 import type { AuditAccount, AuditFinding, MinistryGroup } from '@/lib/api/auditRecords';
 import { useLang } from '@/lib/i18n/LangProvider';
@@ -16,10 +16,12 @@ import { MINISTRY_AUDIT_WORDS } from '@/lib/i18n/messages/audits';
 import { auditRecordQueries, useEveryFinding, useMinistryGroup } from '@/lib/react-query/useAuditRecords';
 import { saveFindings } from '../../saveCsv';
 import { useWords, yearEnds } from '../../words';
-import { FIRST, chosenAccount, firstRows, officeCards, projectsOf, worstFirst } from './accounts';
+import { FIRST, chosenAccount, firstRows, namedOffice, officeCards, worstFirst } from './accounts';
 import styles from './group.module.css';
 
 const accountLabel = (account: AuditAccount, lang: Lang) => PROJECT_FACTS[account.id]?.name ?? officeName(account, lang);
+/** "Health’s", "Schools’", "the Judiciary’s". Kiswahili needs only the name. */
+const whose = (name: string, lang: Lang) => lang === 'sw' ? name : `${name.replace(/^The /, 'the ')}${/s$/i.test(name) ? '’' : '’s'}`;
 const address = (slug: string, office: string, finding?: string) =>
   `/audits/ministries/${slug}?office=${encodeURIComponent(office)}${finding ? `&finding=${encodeURIComponent(finding)}` : ''}`;
 
@@ -87,6 +89,7 @@ function NotFixed({ group, account, findings, onFinding }: {
   const lines = oldProblems(account.id, held.issues, lang);
   const count = held.count ?? (lines.length || null);
   const shown = all || lines.length <= 12 ? lines : lines.slice(0, 10);
+  const owner = group.offices.some(({ id }) => id === account.id) ? whose(officeName(account, lang), lang) : word('thisAccount');
   const again = (line: typeof lines[number]) => {
     if (!line.again) return null;
     const finding = findings.find(({ key }) => line.finding && key.endsWith(`:${line.finding}`))
@@ -96,7 +99,7 @@ function NotFixed({ group, account, findings, onFinding }: {
       : <span className={styles.again}>{word('again')}</span>;
   };
   return (
-    <Box title={count === null ? word('notFixedSome') : count === 1 ? word('notFixedOne') : word('notFixed', { count })} line={word('onDate', { year: yearEnds(group.year) })}
+    <Box title={count === null ? word('notFixedSome', { whose: owner }) : count === 1 ? word('notFixedOne', { whose: owner }) : word('notFixed', { count, whose: owner })} line={word('onDate', { year: yearEnds(group.year) })}
       foot={<SourceLine publisher={word('auditor')} page={held.report.page} detail={group.year} href={reportHref(held.report.url, held.report.page)} />}>
       {lines.length ? <ul className={styles.problems}>
         {shown.map((line, i) => <li key={`${line.title}${i}`}><i aria-hidden='true' /><div><b>{line.title}</b>{again(line)}</div></li>)}
@@ -106,8 +109,8 @@ function NotFixed({ group, account, findings, onFinding }: {
   );
 }
 
-function Accounts({ slug, accounts, title, line, onPick, chosen }: {
-  slug: string; accounts: readonly AuditAccount[]; title: string; line: string; onPick: (id: string) => void; chosen: string;
+function Accounts({ group, accounts, title, line, onPick, chosen }: {
+  group: MinistryGroup; accounts: readonly AuditAccount[]; title: string; line: string; onPick: (id: string) => void; chosen: string;
 }) {
   const word = useWords(MINISTRY_AUDIT_WORDS);
   const { lang } = useLang();
@@ -123,10 +126,18 @@ function Accounts({ slug, accounts, title, line, onPick, chosen }: {
           const most = account.largest_finding;
           const page = fact?.page ?? most?.report.page ?? account.chapter_page;
           const total = account.counts?.total;
+          const name = accountLabel(account, lang);
+          const office = namedOffice(group, account);
+          const officeIs = office && officeName(office, lang, true);
+          // Not twice, as in "Revenue commission’s staff car loans".
+          const officeSays = office && officeIs && !namesOffice(name, office.name) && !name.toLowerCase().includes(officeIs.replace(/\s*\(.*\)$/, '').toLowerCase()) && officeIs;
           return (
             <li key={account.id}>
               <div className={styles.accountTop}>
-                <Pick href={address(slug, account.id)} onPick={() => onPick(account.id)} current={account.id === chosen} className={styles.accountName}>{accountLabel(account, lang)}</Pick>
+                <div className={styles.accountWho}>
+                  <Pick href={address(group.slug, account.id)} onPick={() => onPick(account.id)} current={account.id === chosen} className={styles.accountName}>{name}</Pick>
+                  {officeSays && <span className={styles.accountOffice}>{officeSays}</span>}
+                </div>
                 {account.verdict && <VerdictTag verdict={account.verdict} />}
               </div>
               <div className={styles.accountSays}>
@@ -230,7 +241,7 @@ export default function MinistryGroupPage({ slug }: { slug: string }) {
       : <Loading title={word('groupTitle', { group: name })} label={word('loading', { what: name })} height={420} width={1200} />}</Page>;
   }
 
-  const projects = projectsOf(group, account.id);
+  const projects = worstFirst(group.projects);
   const fixed = group.not_yet_fixed.some(item => item.account === account.id);
   return (
     <Page header={header}>
@@ -242,10 +253,10 @@ export default function MinistryGroupPage({ slug }: { slug: string }) {
       </div>
       {(fixed || projects.length > 0) && <div className={styles.pair} data-one={fixed && projects.length ? undefined : ''}>
         <NotFixed key={account.id} group={group} account={account} findings={findings} onFinding={key => go(account.id, key, true)} />
-        <Accounts key={`${officeOf(account.id)}-projects`} slug={slug} accounts={projects} title={word('projects')} line={word('projectsLine')} chosen={account.id} onPick={id => go(id, undefined, true)} />
+        <Accounts key={`${slug}-projects`} group={group} accounts={projects} title={word('projects')} line={word('projectsLine', { group: name })} chosen={account.id} onPick={id => go(id, undefined, true)} />
       </div>}
-      <Accounts slug={slug} accounts={worstFirst(group.others)} title={word('others')} line={word('othersLine')} chosen={account.id} onPick={id => go(id, undefined, true)} />
-      <div className={styles.last}><p>{word('notProof')}</p><TextLink href='/budget'>{word('budget', { group: name })}</TextLink></div>
+      <Accounts key={`${slug}-others`} group={group} accounts={worstFirst(group.others)} title={word('others', { whose: whose(name, lang) })} line={word('othersLine')} chosen={account.id} onPick={id => go(id, undefined, true)} />
+      <div className={styles.last}><p>{word('notProof')}</p><TextLink href='/budget'>{word('budget', { whose: whose(name, lang) })}</TextLink></div>
     </Page>
   );
 }

@@ -190,6 +190,16 @@ export const OFFICE_ORDER: Partial<Record<MinistryGroupSlug, readonly string[]>>
 /** The office an account belongs to: `1066` for its project `1066-3`. */
 export const officeOf = (account: string) => account.split('-')[0];
 
+/** "The Office of the Controller of Budget" and "State Department for Mining" without the words before the name. */
+const bare = (name: string) => name.toLowerCase().replace(/&/g, 'and').replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim()
+  .replace(/^(?:the )?(?:state department (?:for|of) |ministry of |office of )?(?:the )?/, '');
+
+/** Does the auditor's name for an account name this office? Only the first three words count, as the report varies the rest. */
+export const namesOffice = (account: string, office: string) => {
+  const name = bare(office).split(' ').slice(0, 3).join(' ');
+  return name.length > 0 && ` ${account.toLowerCase().replace(/&/g, 'and').replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ')} `.includes(` ${name} `);
+};
+
 const NUMBERED = String.raw`(?:N[oO]s?\b|Numbers?\b|ID\b|\d)`;
 /** Where the loan or grant number begins inside one part of a name. */
 const FROM_NUMBER = new RegExp(String.raw`[,\s]*\b(?:(?:Project|Grant|Credit|Loan|IDA|IBRD|IFAD|ADB|SIDA|CR|Cr|FED|KEN-[A-Z]-TNT|Reference)[\s./:-]*)+${NUMBERED}.*$|\s+(?:Reference:|No\.\s?\S*\d.*|KEN-\S+.*|P-[A-Z0-9]{2}-.*|ID NO.*|IDA Loan|IDA Cr .*|EU)$`);

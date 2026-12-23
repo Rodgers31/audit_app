@@ -31,8 +31,8 @@ const COMMON = new Map(COMMON_PROBLEMS.flatMap(({ en, sw, headings }) => heading
 /** One old problem, ready to print. `finding` is the paragraph that raises it again, when it was matched by hand. */
 export interface OldProblemLine { title: string; again: boolean; finding?: string; heading?: string }
 
-/** The old problems of one account, in plain words where we have them. The hand-checked order comes first. */
-export function oldProblems(account: string, issues: readonly { title: string; raised_again: boolean | null }[], lang: Lang): OldProblemLine[] {
+/** The old problems of one account, in the server's plain words, then ours, then the auditor's. The hand-checked order comes first. */
+export function oldProblems(account: string, issues: readonly { title: string; raised_again: boolean | null; plain?: string | null }[], lang: Lang): OldProblemLine[] {
   const byHand = OLD_PROBLEMS[account] ?? [];
   if (!issues.length) return COUNTED_BY_HAND[account] ? byHand.map(({ plain, again }) => ({ title: plain, again: !!again, finding: again })) : [];
   const lines = issues.map(issue => {
@@ -42,7 +42,7 @@ export function oldProblems(account: string, issues: readonly { title: string; r
     const common = COMMON.get(key);
     return {
       at: at < 0 ? byHand.length : at,
-      title: known?.plain ?? common?.[lang === 'sw' ? 'sw' : 'en'] ?? mendHeading(issue.title),
+      title: issue.plain ?? known?.plain ?? common?.[lang === 'sw' ? 'sw' : 'en'] ?? mendHeading(issue.title),
       again: !!known?.again || issue.raised_again === true, finding: known?.again, heading: issue.title,
     };
   });

@@ -1,3 +1,6 @@
+import { oldProblems } from '@/data/pages/issues';
+import { namesOffice } from '@/data/pages/ministries';
+import { COMMON_PROBLEMS } from '@/data/pages/ministryFacts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { readFileSync } from 'fs';
@@ -142,6 +145,35 @@ describe('One ministry group', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Health');
   });
 
+  it('says whose accounts each lower box holds, whichever office is open', async () => {
+    const [medical, publicHealth] = HEALTH.offices;
+    const other = (id: string, name: string, verdict: string) => ({ ...HEALTH.projects[0], id, name, verdict, kind: 'other', counts: null, largest_finding: null });
+    const others = [other(`${medical.id}-901`, 'Staff Car Loan Scheme Fund', 'clean'), other(`${medical.id}-902`, `Receiver of Revenue – ${medical.name}`, 'wrong')];
+    const clean = [1, 2, 3].map(n => other(`${publicHealth.id}-91${n}`, `Clinic Project ${n}`, 'clean'));
+    const held = [...clean, ...HEALTH.projects];
+    const old = { ...HEALTH.not_yet_fixed[0], account: publicHealth.id, count: 1, issues: [{ title: 'Unsupported Expenditure', raised_again: false }] };
+    show(<MinistryGroupPage slug='health' />, {
+      '/audit-records/ministries/health': () => ({ ...HEALTH, projects: held, others, not_yet_fixed: [old] }),
+    }, `/audits/ministries/health?office=${publicHealth.id}`);
+    const box = async (name: RegExp) => (await screen.findByRole('heading', { level: 2, name })).closest('section')!;
+
+    const rest = within(await box(/^The rest of Health’s accounts$/)).getAllByRole('listitem');
+    expect(rest).toHaveLength(2);
+    expect(rest[0]).toHaveTextContent('Accounts are wrong');
+    expect(rest[0]).toHaveTextContent('Medical Services');
+    expect(rest[1]).not.toHaveTextContent(/medical services/i);
+    expect(await box(/^1 problem from Public health’s earlier audits is still not fixed$/)).toBeVisible();
+
+    const projects = await box(/^Projects paid for by lenders and donors$/);
+    expect(projects).toHaveTextContent('Every project in Health.');
+    const bad = held.filter(({ verdict }: { verdict: string }) => verdict !== 'clean');
+    expect(bad.some(({ id }: { id: string }) => id.startsWith(medical.id))).toBe(true);
+    const rows = within(projects).getAllByRole('listitem');
+    expect(rows).toHaveLength(Math.max(4, bad.length));
+    rows.slice(0, bad.length).forEach(row => expect(row).toHaveTextContent(/Could not be judged|Accounts are wrong|Problems in parts/));
+    expect(within(projects).getByRole('button', { name: `Show ${held.length - rows.length} more` })).toBeVisible();
+  });
+
   it('reads well before the whole report has been read, with no number that isn’t known', async () => {
     const blank = (account: Record<string, unknown>) => ({ ...account, counts: null, largest_finding: null });
     const { container } = show(<MinistryGroupPage slug='health' />, {
@@ -197,4 +229,18 @@ describe('Money not accounted for', () => {
     expect(screen.getByRole('link', { name: 'Broadcasting' })).toHaveAttribute('href', expect.stringMatching(/^\/audits\/ministries\/energy-roads-ict\?office=1123&finding=/));
     expect(screen.getByText('No amount given')).toBeVisible();
   });
+});
+
+it('names an account’s office only when the auditor’s own name for the account does', () => {
+  expect(namesOffice('Receiver of Revenue Financial Statements - State Department for Immigration and Citizen Affairs', 'State Department for Immigration and Citizen Services')).toBe(true);
+  expect(namesOffice('E-Citizen Revenue Accountability Statements - The National Treasury', 'The National Treasury')).toBe(true);
+  expect(namesOffice('Consolidated Fund Services – Pension and Gratuities', 'The National Treasury')).toBe(false);
+  expect(namesOffice('Public Trustee of Kenya', 'State Law Office and Department of Justice')).toBe(false);
+});
+
+it('prints an old problem in the server’s plain words, then ours, then the auditor’s', () => {
+  const issue = (title: string, plain?: string | null) => ({ title, raised_again: false, plain });
+  const [known] = COMMON_PROBLEMS;
+  const titles = oldProblems('none', [issue(known.headings[0], 'The server’s words'), issue(known.headings[0], null), issue('Zebra Crossing Ledger', null), issue(known.headings[0])], 'en').map(({ title }) => title);
+  expect(titles).toEqual(['The server’s words', known.en, 'Zebra Crossing Ledger', known.en]);
 });
