@@ -383,10 +383,7 @@ def test_federal_audits_total_excludes_withheld_rows(client, sentinels):
     assert r.status_code == 200, r.text
     d = r.json()
 
-    assert d["total_amount_in_findings"] == pytest.approx(float(LIT_AMOUNT)), (
-        "total_amount_in_findings must sum only findings whose source document "
-        f"resolves; got {d['total_amount_in_findings']}"
-    )
+    assert d["total_amount_in_findings"] is None
     assert d["total_findings"] == 1, (
         f"expected only the sourced national finding, got {d['total_findings']}"
     )
@@ -673,14 +670,10 @@ def _flagged_stage(payload):
         "/api/v1/money-flow/all-counties?year=FY2024/25",
     ],
 )
-def test_money_flow_flagged_total_sums_only_publishable_findings(
+def test_money_flow_publishes_no_flagged_total(
     client, sentinels, url
 ):
     r = client.get(url)
     assert r.status_code == 200, r.text
     flagged = _flagged_stage(r.json())
-    assert flagged == pytest.approx(float(LIT_AMOUNT)), (
-        f"{url} flagged {flagged!r}; expected only the publishable sentinel "
-        f"({float(LIT_AMOUNT)}). A total including the withheld "
-        f"{float(DARK_AMOUNT)} would be {float(LIT_AMOUNT) + float(DARK_AMOUNT)}."
-    )
+    assert flagged is None, f"{url} added audit amounts up to {flagged!r}"

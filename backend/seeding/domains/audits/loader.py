@@ -7,10 +7,9 @@ built for and never had: ``extraction_id`` (the FK to the middle link),
 not a second copy of it.
 
 Keyed on ``extraction_id``: one extraction, one audit row, idempotent
-re-runs. Amounts: ``audits.amount`` is set only when the paragraph
-carries exactly one ``Kshs`` figure — a paragraph quoting a budget, an
-actual and a variance has no single "amount involved", and picking one
-by heuristic would be an editorial claim the source does not make. All
+re-runs. Amounts: ``audits.amount`` is the one sum the auditor
+disputes (``services/audit_plain_words.py``), or null. Most sums in a finding
+are background: a balance, a budget, a year's payments. All
 parsed amounts stay in ``provenance`` either way.
 """
 
@@ -37,6 +36,8 @@ from sqlalchemy.exc import MultipleResultsFound
 from sqlalchemy.orm import Session, load_only
 from sqlalchemy.orm.attributes import flag_dirty
 from sqlalchemy.orm.exc import StaleDataError
+
+from services.audit_plain_words import finding_amount, finding_key
 
 from ...config import SeedingSettings
 from ...extractors import oag_county_audit, oag_county_volume
@@ -494,7 +495,6 @@ def load_blue_book_extractions(
             _period_cache[fy] = period
 
         amounts = payload.get("amounts") or []
-        amount = amounts[0] if len(amounts) == 1 else None
         vote = payload.get("vote")
         para = payload.get("paragraph_no")
         county_volume = payload.get("schema") == oag_county_volume.SCHEMA
@@ -515,7 +515,16 @@ def load_blue_book_extractions(
             reference = f"OAG-CV-{fy}-{role}{payload.get('chapter_no')}-P{para}"
         else:
             reference = f"OAG-BB-{fy}-V{vote}-P{para}"
+            if payload.get("number_used_again"):
+                reference += "b"
         page_ref = f"p.{payload.get('pdf_page')}"
+        # The one sum the auditor disputes, or none. It used to be the
+        # paragraph's only sum, which is usually a balance or a year's total.
+        amount = finding_amount(
+            payload.get("title"), text,
+            county=entity.type == EntityType.COUNTY,
+            key=finding_key(doc.url, page_ref, reference),
+        )
 
         from ...pdf_artifact import BINDING_KEY, valid_binding
 

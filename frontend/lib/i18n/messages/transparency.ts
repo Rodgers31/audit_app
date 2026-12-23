@@ -64,9 +64,9 @@ export const countySpendingMessages = {
     plain: 'The mark shows the {target}% target.',
   },
   auditMissing: {
-    en: 'Audit amounts are unavailable for {period} (shown as —).',
-    sw: 'Kiasi cha ukaguzi hakipatikani kwa {period} (alama —).',
-    plain: 'We don’t have audit amounts for {period} (shown as —).',
+    en: 'We don’t add up audit amounts, so none are shown.',
+    sw: 'Hatujumlishi kiasi cha ukaguzi, kwa hivyo hakuna kinachoonyeshwa.',
+    plain: 'We don’t add up audit amounts, so none are shown.',
   },
   auditContext: {
     en: 'Questioned amounts are discussed in audit reports. They do not measure proven loss or theft. A dash means the amount is unavailable.',
@@ -125,7 +125,7 @@ export const countySpendingMessages = {
   auditFlagged: { en: 'Flagged', sw: 'Kilichoashiriwa', plain: 'Flagged' },
   auditQuestioned: { en: 'Questioned', sw: 'Kilichohojiwa', plain: 'Questioned' },
   auditAmountUnavailable: {
-    en: 'Audit amount unavailable', sw: 'Kiasi cha ukaguzi hakipatikani', plain: 'Audit amount unavailable',
+    en: 'We don’t add up audit amounts', sw: 'Hatujumlishi kiasi cha ukaguzi', plain: 'We don’t add up audit amounts',
   },
   unavailable: { en: 'Unavailable', sw: 'Hakipatikani', plain: 'Unavailable' },
   wellBelow: {
@@ -138,9 +138,9 @@ export const countySpendingMessages = {
 
 export const nationalSpendingMessages = {
   subtitle: {
-    en: 'See what counties were allocated, what they spent and what auditors questioned.',
-    sw: 'Angalia mgao wa kaunti, matumizi yao na kiasi kilichohojiwa na wakaguzi.',
-    plain: 'See how much money counties were given, how much they spent and what auditors questioned.',
+    en: 'See what counties were allocated and what they spent.',
+    sw: 'Angalia mgao wa kaunti na matumizi yao.',
+    plain: 'See what counties were allocated and what they spent.',
   },
   period: {
     en: 'Counties · FY {year}', sw: 'Kaunti · Mwaka wa fedha {year}', plain: 'Counties · Financial year {year}',

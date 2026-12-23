@@ -438,8 +438,8 @@ test.describe('Follow the Money — national page (/transparency)', () => {
     await expect(items.first()).toContainText('KES 10.00B allocated');
     await expect(items.first()).toContainText('SpentKES 5.00B');
     await expect(items.first()).toContainText('GapKES 5.00B');
-    await expect(items.first().getByLabel('Audit amount unavailable')).toHaveText('—');
-    await expect(spending.getByText(/Audit amounts are unavailable for/)).toHaveCount(1);
+    await expect(items.first().getByLabel('We don’t add up audit amounts')).toHaveText('—');
+    await expect(spending.getByText(/We don’t add up audit amounts, so none are shown/)).toHaveCount(1);
 
     const search = spending.getByRole('searchbox', { name: 'Find your county' });
     await search.fill('Test county 47');

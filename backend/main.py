@@ -55,8 +55,14 @@ from services.county_budget import (
     county_cash_refusal,
 )
 from services.audit_citations import audited_institution, citation_page, extraction_payload, report_page_url
-from services.audit_amounts import audit_amount_for_rows, finite_stored_audit_amount
-from services.audit_derived import derive_federal_headline, derive_unaccounted_cases
+from services.audit_amounts import (
+    NO_SUM_IN_QUESTION, NOT_ADDED_UP,
+    audit_amount_columns, audit_amount_for_rows, audit_amount_result,
+)
+from services.audit_plain_words import stored_finding_amount
+from services.audit_derived import (
+    derive_federal_headline, derive_unaccounted_cases, national_report_unfinished,
+)
 from services.reviewed_questioned_amounts import attach_reviewed_questioned_amounts
 from services.trust_guards import (
     check_budget_sectors,
@@ -1150,9 +1156,15 @@ def county_financial_health(
     score = round(
         sum(c["score"] * c["weight"] for c in components) / total_weight, 1
     )
+    from services import grades
+
     grade = next(letter for floor, letter in _HEALTH_GRADE_BANDS if score >= floor)
     return {
         "score": score,
+        # The letter on the site's one scale, the same as the audit score's.
+        "letter": grades.letter(score),
+        # The older scale, where C is the lowest. Today's county page colours
+        # and words read it, so it stays until that page reads `letter`.
         "grade": grade,
         "weighting": "audit_opinion_weighted",
         "weights": dict(_HEALTH_COMPONENT_WEIGHTS),
@@ -2092,6 +2104,9 @@ from routers.debt_records import router as debt_records_router
 app.include_router(debt_records_router)
 from routers.audit_reports import router as audit_reports_router
 app.include_router(audit_reports_router)
+
+from routers.audit_records import router as audit_records_router
+app.include_router(audit_records_router)
 
 
 # Cross-worker cache invalidation (issue #231). The nightly's signed call
@@ -3627,8 +3642,12 @@ async def get_counties(fiscal_year: Optional[str] = None, include_gcp: bool = Fa
                         "audit_signal": _audit_signal,
                         "last_audit_date": last_audit_date,
                         "last_audit_date_basis": "audited_period_end",
+                        # The latest ten only. The counts beside it are the real ones.
                         "audit_issues": audit_issues,
                         "audit_findings_count": len(audits),
+                        "audit_findings_serious": sum(
+                            1 for a in audits if a.severity == Severity.CRITICAL
+                        ),
                         "audit_finding_coverage": county_finding_coverage(
                             audits, withheld_audits.get(e.id, 0)
                         ),
@@ -4058,8 +4077,12 @@ async def get_county_details(county_id: str, fiscal_year: Optional[str] = None):
                     "audit_signal": _audit_signal,
                     "last_audit_date": last_audit_date,
                     "last_audit_date_basis": "audited_period_end",
+                    # The latest ten only. The counts beside it are the real ones.
                     "audit_issues": audit_issues,
                     "audit_findings_count": len(audits),
+                    "audit_findings_serious": sum(
+                        1 for a in audits if a.severity == Severity.CRITICAL
+                    ),
                 }
                 from services.entity_financials import (
                     financial_summary,
@@ -4416,7 +4439,8 @@ async def get_county_comprehensive(
             for a in audits:
                 sev = a.severity.value if a.severity else "info"
                 by_severity[sev] = by_severity.get(sev, 0) + 1
-                amount = finite_stored_audit_amount(a.amount)
+                _doc = _audit_docs.get(a.source_document_id)
+                amount = stored_finding_amount(a, _doc.url if _doc else None, county=True)
 
                 audit_findings.append(
                     {
@@ -4626,6 +4650,7 @@ async def get_county_comprehensive(
             _health_disclosure = {
                 "score": health_score,
                 "grade": grade,
+                "letter": _health["letter"] if _health else None,
                 "audit_signal": _audit_signal,
                 "selection_policy": "latest_common_pending_date_and_latest_executive_audit_period",
                 "weighting": "audit_opinion_weighted",
@@ -5155,7 +5180,7 @@ async def get_source_document(doc_id: int):
                 "id": doc.id,
                 "title": doc.title,
                 "publisher": doc.publisher,
-                "url": doc.url,
+                "url": report_page_url(doc.url, None) or doc.url,
                 "md5": doc.md5,
                 "fetch_date": doc.fetch_date.isoformat() if doc.fetch_date else None,
                 "doc_type": getattr(doc.doc_type, "value", str(doc.doc_type)),
@@ -5202,49 +5227,14 @@ async def get_budget_line_provenance(line_id: int):
 # ── Audit Statistics & Top-Level Routes ──────────────────────────────────
 
 
-def _plain_kes_amount_in_audit_text(
-    finding_text: Optional[str],
-) -> Tuple[Optional[Decimal], bool]:
-    """Read a whole plain KES integer, or report ambiguous amount text.
-
-    A value is accepted only when the full plain integer ends the text. The
-    second result marks a mentioned figure needing source review, keeping it
-    distinct from a finding that states no amount at all.
-    """
-    if not finding_text:
-        return None, False
-    mentions = list(re.finditer(r"\bKES(?P<gap>\s*)(?=\d)", finding_text, re.I))
-    if not mentions:
-        return None, False
-    if (
-        len(mentions) != 1
-        or mentions[0].group()[:3] != "KES"
-        or not re.fullmatch(r"[ \t]+", mentions[0].group("gap"))
-    ):
-        return None, True
-    tail = finding_text[mentions[0].end():]
-    # Consume the *whole* number-shaped span. A regex for only the allowed
-    # prefix would turn "1 200" into 1 and "50 M" into 50.
-    match = re.match(r"\d[\d,.\s\u200b]*", tail)
-    if not match:
-        return None, True
-    number_text = match.group().strip()
-    if not re.fullmatch(r"(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)", number_text):
-        return None, True
-    # Any continuation can qualify the unit, as in "KES 50 in millions".
-    # Do not certify a numeric prefix without source review.
-    if tail[match.end():]:
-        return None, True
-    return Decimal(number_text.replace(",", "")), False
-
-
 @app.get("/api/v1/audits/statistics")
 @cached(key_prefix="audits:statistics", ttl=3600)
 async def get_audit_statistics():
     """Aggregate institution-wide audit findings for the dashboard.
 
     County coverage and ranking count eligible Kenyan counties only; severity
-    and amount totals retain all eligible institutions from the Audit table.
+    counts retain all eligible institutions from the Audit table. Amounts are
+    never added up: see ``services/audit_amounts.py``.
     """
     if not DATABASE_AVAILABLE:
         raise HTTPException(status_code=503, detail="Database unavailable")
@@ -5297,9 +5287,13 @@ async def get_audit_statistics():
 
             # Recent critical findings (most recent 6)
             recent_critical = (
-                db.query(DBAudit, DBEntity.canonical_name, DBFiscalPeriod.label)
+                db.query(
+                    DBAudit, DBEntity.canonical_name, DBEntity.type,
+                    DBFiscalPeriod.label, DBSourceDocument.url,
+                )
                 .filter(publishable_audit_criterion())
                 .join(DBEntity, DBAudit.entity_id == DBEntity.id)
+                .outerjoin(DBSourceDocument, DBAudit.source_document_id == DBSourceDocument.id)
                 .outerjoin(DBFiscalPeriod, DBAudit.period_id == DBFiscalPeriod.id)
                 .filter(DBAudit.severity == Severity.CRITICAL)
                 .order_by(DBAudit.created_at.desc(), DBAudit.id.desc())
@@ -5308,33 +5302,10 @@ async def get_audit_statistics():
             )
 
             recent_items = []
-            for audit, entity_name, period_label in recent_critical:
-                amount = None
-                amount_unavailable_reason = None
-                if audit.amount is not None:
-                    try:
-                        candidate = float(audit.amount)
-                    except (TypeError, ValueError, OverflowError):
-                        candidate = math.inf
-                    if math.isfinite(candidate):
-                        amount = candidate
-                    else:
-                        amount_unavailable_reason = "invalid_stored_amount"
-                else:
-                    legacy_amount, ambiguous_text = _plain_kes_amount_in_audit_text(
-                        audit.finding_text
-                    )
-                    if legacy_amount is not None:
-                        try:
-                            candidate = float(legacy_amount)
-                        except (OverflowError, ValueError):
-                            candidate = math.inf
-                        if math.isfinite(candidate):
-                            amount = candidate
-                        else:
-                            amount_unavailable_reason = "non_finite_text_amount"
-                    elif ambiguous_text:
-                        amount_unavailable_reason = "ambiguous_text_amount"
+            for audit, entity_name, entity_type, period_label, document_url in recent_critical:
+                amount = stored_finding_amount(
+                    audit, document_url, county=entity_type == EntityType.COUNTY
+                )
                 recent_items.append(
                     {
                         "id": audit.id,
@@ -5347,7 +5318,9 @@ async def get_audit_statistics():
                             audit.severity.value if audit.severity else "unknown"
                         ),
                         "amount": amount,
-                        "amount_unavailable_reason": amount_unavailable_reason,
+                        "amount_unavailable_reason": (
+                            NO_SUM_IN_QUESTION if amount is None else None
+                        ),
                         "fiscal_year": period_label or "",
                         "date": (
                             audit.created_at.isoformat() if audit.created_at else None
@@ -5369,68 +5342,10 @@ async def get_audit_statistics():
                 .scalar() or 0
             )
 
-            # PostgreSQL numeric accepts NaN. One such row poisons SUM, so
-            # exclude non-finite stored values *inside* the aggregate. Count
-            # them separately rather than hiding their missing coverage.
-            from services.audit_amounts import finite_audit_amount
-
-            finite_amount = finite_audit_amount(DBAudit.amount)
-            amount_from_col, structured_count, stored_count = (
-                db.query(
-                    func.sum(finite_amount),
-                    func.count(finite_amount),
-                    func.count(DBAudit.amount),
-                )
-                .filter(publishable_audit_criterion())
-                .one()
+            # How many findings hold an amount. The amounts are not added up.
+            _, amount_coverage = audit_amount_result(
+                db.query(*audit_amount_columns()).one()
             )
-            invalid_count = stored_count - structured_count
-            if invalid_count:
-                logger.warning(
-                    "Withholding invalid stored amounts from /audits/statistics: %s findings",
-                    invalid_count,
-                )
-            # Regex fallback only over rows where amount is NULL.
-            fallback_amount = Decimal(0)
-            fallback_count = 0
-            ambiguous_text_count = 0
-            for (text_val,) in (
-                db.query(DBAudit.finding_text)
-                .filter(publishable_audit_criterion())
-                .filter(DBAudit.amount.is_(None))
-                .yield_per(500)
-            ):
-                legacy_amount, ambiguous_text = _plain_kes_amount_in_audit_text(text_val)
-                if legacy_amount is not None:
-                    fallback_amount += legacy_amount
-                    fallback_count += 1
-                elif ambiguous_text:
-                    ambiguous_text_count += 1
-            findings_with_amount = structured_count + fallback_count
-            total_amount = None
-            total_amount_reason = None
-            if findings_with_amount:
-                amount_decimal = (amount_from_col or Decimal(0)) + fallback_amount
-                try:
-                    candidate = float(amount_decimal)
-                except (OverflowError, ValueError):
-                    candidate = math.inf
-                if math.isfinite(candidate):
-                    total_amount = candidate
-                else:
-                    logger.warning("Withholding non-finite audit statistics total")
-                    total_amount_reason = "non_finite_total"
-            else:
-                total_amount_reason = (
-                    "invalid_stored_amount"
-                    if invalid_count
-                    else "ambiguous_text_amount"
-                    if ambiguous_text_count
-                    else "no_amounts_recorded"
-                )
-            # This is the number without a usable numeric amount; ambiguous
-            # KES text is a disclosed subset, not evidence that no sum was stated.
-            findings_without_amount = total - findings_with_amount - invalid_count
 
             _withheld_stats = count_withheld_audits(db)
             # Not just how many, but why. The breakdown existed and had no
@@ -5479,12 +5394,12 @@ async def get_audit_statistics():
                 "withheld_findings_by_reason": _withheld_reasons,
                 "counties_audited": counties_audited,
                 "total_counties": 47,
-                "total_amount_flagged": total_amount,
-                "total_amount_flagged_reason": total_amount_reason,
-                "findings_with_amount": findings_with_amount,
-                "findings_with_invalid_amount": invalid_count,
-                "findings_with_ambiguous_text_amount": ambiguous_text_count,
-                "findings_without_amount": findings_without_amount,
+                "total_amount_flagged": None,
+                "total_amount_flagged_reason": amount_coverage["reason"],
+                "findings_with_amount": amount_coverage["findings_with_amount"],
+                "findings_with_invalid_amount": amount_coverage["findings_with_invalid_amount"],
+                "findings_with_ambiguous_text_amount": None,
+                "findings_without_amount": amount_coverage["findings_without_amount"],
                 "by_severity": by_severity,
                 "top_flagged_counties": [
                     {"county": name.replace(" County", ""), "critical_count": count}
@@ -5510,7 +5425,7 @@ async def get_audit_statistics():
                     unit="kes",
                     entity_scope="all",
                     scope_detail=(
-                        "Findings, severity, finite amount totals and recent critical items "
+                        "Findings, severity and recent critical items "
                         "include all institution types and all countries across all covered fiscal periods. "
                         "County coverage and rankings include eligible Kenyan COUNTY entities only. "
                         "Fiscal year identifies the latest covered period; amount coverage is reported separately."
@@ -5747,6 +5662,7 @@ async def _federal_audits_payload():
                     DBAudit.amount,
                     DBAudit.provenance,
                     DBAudit.page_ref,
+                    DBAudit.external_reference,
                     DBAudit.created_at,
                     DBAudit.source_document_id,
                     DBEntity.canonical_name.label("entity_name"),
@@ -5775,10 +5691,6 @@ async def _federal_audits_payload():
             from provenance import vintage_iso
 
             findings = []
-            total_amount = 0.0
-            # "no publishable finding carries an amount" is not "the amount is
-            # zero". Count recorded amounts so the response can say null
-            # instead of 0.0 when coverage is absent (AUDIT_FINDINGS P1).
             findings_with_amount = 0
             findings_with_invalid_amount = 0
             severity_counts = {}
@@ -5810,34 +5722,29 @@ async def _federal_audits_payload():
                 report_section = prov.get("report_section") or ""
                 date_raised = prov.get("date_raised") or ""
 
-                # Extraction-backed rows (Stage 2) carry the figure in the
-                # `amount` column — set only when the paragraph cites exactly
-                # one Kshs figure. Prefer it over the legacy provenance
-                # string; never invent one when both are absent.
-                if audit.amount is not None:
-                    try:
-                        stored_amount = float(audit.amount)
-                    except (TypeError, ValueError, OverflowError):
-                        stored_amount = math.nan
-                    if math.isfinite(stored_amount):
-                        amount_val = stored_amount
-                        amount_str = f"KES {audit.amount:,.2f}".rstrip("0").rstrip(".")
-                    else:
-                        # A corrupt stored figure takes precedence over legacy
-                        # metadata too: using that string would silently
-                        # replace one conflicting amount with another. Keep
-                        # the source-linked finding, but withhold its figure.
-                        logger.warning(
-                            "Withholding invalid stored amount on federal audit %s",
-                            audit.id,
-                        )
-                        amount_val = None
-                        amount_str = ""
-                        amount_unavailable_reason = "invalid_stored_amount"
-                        findings_with_invalid_amount += 1
+                # The one sum in question, or none. Rows from before the reports
+                # were read keep the figure typed in for them.
+                if audit.amount is not None and not math.isfinite(float(audit.amount)):
+                    logger.warning(
+                        "Withholding invalid stored amount on federal audit %s", audit.id
+                    )
+                    amount_val, amount_str = None, ""
+                    amount_unavailable_reason = "invalid_stored_amount"
+                    findings_with_invalid_amount += 1
+                elif audit.external_reference or audit.amount is not None:
+                    amount_val = stored_finding_amount(
+                        audit,
+                        source_urls_by_document_id.get(audit.source_document_id),
+                        county=False,
+                    )
+                    amount_str = (
+                        "" if amount_val is None
+                        else f"KES {amount_val:,.2f}".rstrip("0").rstrip(".")
+                    )
+                    if amount_val is None:
+                        amount_unavailable_reason = NO_SUM_IN_QUESTION
 
                 if amount_val is not None:
-                    total_amount += amount_val
                     findings_with_amount += 1
                 sev_key = (audit.severity.value if audit.severity else "INFO").upper()
                 severity_counts[sev_key] = severity_counts.get(sev_key, 0) + 1
@@ -5990,6 +5897,9 @@ async def _federal_audits_payload():
             # extracted findings of the SAME report named above, each with the
             # page it came from. None when that report has no extraction-backed
             # finding — the page then says so instead of rendering zeros.
+            report_unfinished = national_report_unfinished(
+                db, latest_source.id if latest_source else None
+            )
             headline = (
                 derive_federal_headline(
                     db,
@@ -6029,34 +5939,11 @@ async def _federal_audits_payload():
                 # money figure this response offers.
                 "total_amount_questioned": None,
                 "total_amount_questioned_reason": "not_extracted",
-                # Transparency only: the raw sum across all finding amounts.
-                # NOT the questioned headline (see above).
-                "total_amount_in_findings": (
-                    total_amount if findings_with_amount > 0 else None
-                ),
-                # The denominator that makes the partial safe to render. The
-                # OAG's own questioned total is not extracted for FY2024/25,
-                # so `total_amount_in_findings` is the only money figure this
-                # response can offer — and a sum with no coverage cannot be
-                # told apart from a total. Publishing both lets the page say
-                # "KES 73.4B across 49 of 813 findings" instead of either an
-                # em-dash (hiding a real sourced number) or a bare figure
-                # (implying it is the total).
+                # Kept for today's pages, always null: see audit_amounts.py.
+                "total_amount_in_findings": None,
+                "total_amount_in_findings_reason": NOT_ADDED_UP,
                 "findings_with_amount": findings_with_amount,
                 "findings_with_invalid_amount": findings_with_invalid_amount,
-                "total_amount_in_findings_reason": (
-                    None
-                    if findings_with_amount > 0
-                    else (
-                        "invalid_stored_amount"
-                        if findings_with_invalid_amount
-                        else (
-                            "awaiting_sourced_data"
-                            if _withheld_federal
-                            else "no_amounts_recorded"
-                        )
-                    )
-                ),
                 # Findings excluded by publication checks. Retained in the
                 # database, not served here.
                 "withheld_findings": _withheld_federal,
@@ -6090,13 +5977,20 @@ async def _federal_audits_payload():
                 # read for; no vote is ever called clean.
                 "headline": headline,
                 "headline_reason": (
-                    None if headline else "no_extraction_backed_findings"
+                    None if headline
+                    else "report_not_read_to_the_end" if report_unfinished
+                    else "no_extraction_backed_findings"
                 ),
                 "findings": findings,
-                "top_ministries": [
+                # A ranking needs the whole report: half of it ranked the
+                # ministries whose accounts happen to be printed first.
+                "top_ministries": [] if report_unfinished else [
                     {"ministry": name, "finding_count": count}
                     for name, count in top_ministries
                 ],
+                "top_ministries_reason": (
+                    "report_not_read_to_the_end" if report_unfinished else None
+                ),
                 "_meta": _response_meta(
                     unit="kes",
                     entity_scope="national",
@@ -6146,7 +6040,8 @@ def _county_audit_status(stored_status, provenance):
 
 
 def _county_audit_item(audit, county_name):
-    """Preserve report identity and citation; never infer money from prose."""
+    """Preserve report identity and citation. The amount is the one sum the
+    auditor disputes, or null: see ``services/audit_plain_words.py``."""
     from services.audit_citations import audited_institution
 
     provenance = audit.provenance
@@ -6154,10 +6049,7 @@ def _county_audit_item(audit, county_name):
     meta = first if isinstance(first, dict) else {}
     doc = audit.source_document
     page = citation_page(audit.page_ref)
-    invalid = isinstance(audit.amount, bool)
-    value = float(audit.amount) if audit.amount is not None and not invalid else None
-    invalid = invalid or (value is not None and not math.isfinite(value))
-    amount = None if invalid else value
+    amount = stored_finding_amount(audit, doc.url if doc else None, county=True)
     # These facets are labels, not numeric evidence. Unexpected JSON shapes
     # remain absent rather than becoming truthy statuses or classifications.
     def label(key):
@@ -6172,14 +6064,14 @@ def _county_audit_item(audit, county_name):
         "category": label("category"),
         "amountLabel": str(amount) if amount is not None else None,
         "amount": amount,
-        "amount_unavailable_reason": "invalid_stored_amount" if invalid else "no_amount_recorded" if amount is None else None,
+        "amount_unavailable_reason": NO_SUM_IN_QUESTION if amount is None else None,
         "fiscal_year": audit.period.label if audit.period else None,
         "audited_entity_name": audited_institution(meta, county_name=county_name, document_meta=doc.meta if doc else None),
         "source": {
             "id": doc.id if doc else None,
             "title": doc.title if doc else None,
             "publisher": doc.publisher if doc else None,
-            "url": doc.url if doc else None,
+            "url": report_page_url(doc.url, None) if doc else None,
             "page": page,
             "page_url": report_page_url(doc.url if doc else None, page, clear_stale_page=True),
             "table_index": None,
@@ -6198,7 +6090,7 @@ def _county_audit_page_rows(query):
     return query.options(
         load_only(
             DBAudit.finding_text, DBAudit.severity, DBAudit.status, DBAudit.provenance,
-            DBAudit.amount, DBAudit.page_ref, DBAudit.period_id, DBAudit.source_document_id,
+            DBAudit.external_reference, DBAudit.page_ref, DBAudit.period_id, DBAudit.source_document_id,
             raiseload=True,
         ),
         selectinload(DBAudit.source_document).load_only(
@@ -6217,7 +6109,7 @@ def _county_findings_reason(published, withheld):
 @county_database_required
 @cached(key_prefix="county:audits", ttl=3600)
 async def get_county_audits(county_id: str):
-    """Published findings for this county, with bounded stored-amount coverage.
+    """Published findings for this county.
 
     A finding amount can describe a balance or an unsupported payment. It is
     not a claim of theft or proven loss. Missing-funds/COB analytics from the
@@ -6225,7 +6117,6 @@ async def get_county_audits(county_id: str):
     """
     if not DATABASE_AVAILABLE:
         raise HTTPException(status_code=503, detail="Database unavailable")
-    from services.audit_amounts import audit_amount_columns, audit_amount_result
     from services.publication_gate import retired_audit_fixture_criterion
 
     try:
@@ -6418,17 +6309,35 @@ def _county_accountability_audit_inputs(db, entity_scope):
     return audits_by_entity, withheld_by_entity
 
 
-def _score_county_accountability(audits, withheld_findings, budget_period, budget_account):
-    """Score one county from its published findings and qualified county budget."""
+def _score_county_accountability(
+    audits, withheld_findings, budget_period, budget_account, verdicts=None
+):
+    """Score one county from its published findings and qualified county budget.
+
+    ``verdicts`` are the county executive's, from ``audit_accounts``.
+    """
+    from services import grades
+
     # --- audit_opinion_history ---
-    opinion_by_year: Dict[int, str] = {}
-    for a in audits:
-        if a.audit_year and a.audit_opinion:
-            opinion_by_year[a.audit_year] = a.audit_opinion
-    audit_opinion_history = sorted(
-        [{"year": y, "opinion": o} for y, o in opinion_by_year.items()],
-        key=lambda x: x["year"],
-    )
+    # From the auditor's own list of county executives, never from the rows of
+    # findings: those mix the executive with the county assembly, and 18
+    # counties showed their assembly's clean verdict as the county's.
+    # `year` is the year the audited one starts in, because the page prints it
+    # as "FY 2024/25".
+    from services.audit_accounts import OPINION_WORDS
+
+    verdicts = sorted(verdicts or (), key=lambda v: v["year"])
+    audit_opinion_history = [
+        {
+            "year": int(v["year"][:4]),
+            "fiscal_year": v["year"],
+            "opinion": OPINION_WORDS[v["verdict"]],
+            "verdict": v["verdict"],
+            "office": "County Executive",
+            "page": v["page"],
+        }
+        for v in verdicts
+    ]
 
     # --- audit_severity_history (for sparklines) ---
     # Separate from opinion_history: tracks findings severity per year as a
@@ -6463,18 +6372,6 @@ def _score_county_accountability(audits, withheld_findings, budget_period, budge
             }
         )
 
-    # --- total_flagged_amount ---
-    # `0.0` reads as "the OAG flagged nothing", which is itself a finding. When
-    # no publishable audit carries an amount we do not know the figure, so the
-    # answer is null plus a reason (AUDIT_FINDINGS P1).
-    total_flagged_amount, amount_coverage = audit_amount_for_rows(audits, withheld_findings)
-    if total_flagged_amount is not None:
-        total_flagged_amount_reason = None
-    elif amount_coverage["reason"] == "no_findings":
-        total_flagged_amount_reason = "no_findings_recorded"
-    else:
-        total_flagged_amount_reason = "awaiting_sourced_data"
-
     # --- recurring_findings_count ---
     qt_years: Dict[str, set] = {}
     for a in audits:
@@ -6494,17 +6391,6 @@ def _score_county_accountability(audits, withheld_findings, budget_period, budge
     total_allocated = budget_account["total_allocation"]
     execution_rate = budget_account["execution_rate"]
     absorption_rate = round(execution_rate / 100, 4) if execution_rate is not None else None
-
-    # A multi-year total cannot be divided by one year's allocation. Keep
-    # the full total above and compare only amounts for the same period here.
-    flagged_pct_of_budget = None
-    flagged_budget_period = None
-    if budget_period and total_allocated is not None and total_allocated > 0 and budget_account["currency"] == "KES":
-        matching_audits = [audit for audit in audits if audit.period_id == budget_period.id]
-        same_period_amount, _ = audit_amount_for_rows(matching_audits)
-        if same_period_amount is not None:
-            flagged_pct_of_budget = same_period_amount / total_allocated * 100
-            flagged_budget_period = budget_period.label
 
     # --- accountability_score (0-100 point system) ---
     #
@@ -6527,29 +6413,21 @@ def _score_county_accountability(audits, withheld_findings, budget_period, budge
             }
         )
 
-    # --- Opinion-based penalties (only fire if we have opinions) ---
-    if audit_opinion_history:
-        adverse_years = sorted(
-            e["year"]
-            for e in audit_opinion_history
-            if e["opinion"].lower() in ("adverse", "disclaimer")
+    # --- The auditor's verdict, for the newest audited year only ---
+    # An older rejection stays in the history. Counting it here would mark a
+    # county down for accounts the auditor has since accepted.
+    newest = next((v for v in verdicts if v.get("newest")), None)
+    if newest and grades.VERDICT_POINTS[newest["verdict"]]:
+        year = int(newest["year"][:4]) + 1
+        rejected = newest["verdict"] in ("wrong", "unjudged")
+        _penalise(
+            grades.VERDICT_POINTS[newest["verdict"]],
+            "major",
+            f"Adverse / disclaimer opinion ({year})" if rejected
+            else "Qualified opinion (latest FY)",
+            "OAG rejected the financial statements" if rejected
+            else "OAG flagged material concerns",
         )
-        if adverse_years:
-            _penalise(
-                40,
-                "major",
-                f"Adverse / disclaimer opinion ({adverse_years[0]})",
-                "OAG rejected the financial statements",
-            )
-
-        latest_opinion = audit_opinion_history[-1]["opinion"].lower()
-        if latest_opinion == "qualified":
-            _penalise(
-                15,
-                "major",
-                "Qualified opinion (latest FY)",
-                "OAG flagged material concerns",
-            )
 
     # --- Finding-volume penalties ---
     if total_findings > 20:
@@ -6585,22 +6463,6 @@ def _score_county_accountability(audits, withheld_findings, budget_period, budge
             "Repeated across fiscal years",
         )
 
-    # Flagged amount material to budget
-    if flagged_pct_of_budget is not None and flagged_pct_of_budget > 10:
-        _penalise(
-            10,
-            "moderate",
-            f"{flagged_pct_of_budget:.1f}% of budget flagged",
-            f"Amounts in published {flagged_budget_period} findings exceed 10% of the allocation for that period",
-        )
-    elif flagged_pct_of_budget is not None and flagged_pct_of_budget > 5:
-        _penalise(
-            5,
-            "minor",
-            f"{flagged_pct_of_budget:.1f}% of budget flagged",
-            f"Amounts in published {flagged_budget_period} findings exceed 5% of the allocation for that period",
-        )
-
     # Low absorption = wasted fiscal capacity
     if absorption_rate is not None and absorption_rate < 0.5:
         _penalise(
@@ -6625,17 +6487,7 @@ def _score_county_accountability(audits, withheld_findings, budget_period, budge
         )
 
     score = max(0.0, min(100.0, score))
-    # Grade thresholds matched to familiar academic scale
-    if score >= 85:
-        grade = "A"
-    elif score >= 70:
-        grade = "B"
-    elif score >= 55:
-        grade = "C"
-    elif score >= 40:
-        grade = "D"
-    else:
-        grade = "F"
+    grade = grades.letter(score)
 
     # The score starts at 100 and subtracts penalties, so a county whose every
     # finding was withheld triggers no penalty and lands on 100/"A". That is
@@ -6684,10 +6536,11 @@ def _score_county_accountability(audits, withheld_findings, budget_period, budge
     return {
         "audit_opinion_history": audit_opinion_history,
         "audit_severity_history": audit_severity_history,
-        "total_flagged_amount": total_flagged_amount,
-        "total_flagged_amount_reason": total_flagged_amount_reason,
+        # Kept for today's pages, always null: see services/audit_amounts.py.
+        "total_flagged_amount": None,
+        "total_flagged_amount_reason": NOT_ADDED_UP,
         "flagged_periods": _audit_period_labels(audits),
-        "flagged_budget_period": flagged_budget_period,
+        "flagged_budget_period": None,
         "budget_period": budget_period.label if total_allocated is not None and budget_period else None,
         "budget_allocation": total_allocated,
         "total_findings": total_findings,
@@ -6698,9 +6551,7 @@ def _score_county_accountability(audits, withheld_findings, budget_period, budge
         "unresolved_findings_count": None,
         "unresolved_findings_count_reason": "resolution_status_not_published",
         "absorption_rate": absorption_rate,
-        "flagged_pct_of_budget": (
-            round(flagged_pct_of_budget, 2) if flagged_pct_of_budget is not None else None
-        ),
+        "flagged_pct_of_budget": None,
         "accountability_grade": grade,
         "accountability_score": round(score, 1) if score is not None else None,
         "evidence_basis": evidence_basis,
@@ -6720,6 +6571,7 @@ def _compute_accountability(db, entity, county_id: str) -> Dict[str, Any]:
     absorption rate, grade, and peer comparison.
     """
     # Use the same published budget account as the county Budget tab.
+    from services.audit_accounts import county_verdicts
     from services.entity_financials import financial_summary
 
     audits, withheld = _county_accountability_audit_inputs(db, DBAudit.entity_id == entity.id)
@@ -6728,16 +6580,13 @@ def _compute_accountability(db, entity, county_id: str) -> Dict[str, Any]:
     budget_account = financial_summary(budget_lines, budget_period)
     scorecard = _score_county_accountability(
         audits[entity.id], withheld[entity.id], budget_period, budget_account,
+        county_verdicts(entity.canonical_name),
     )
 
     # --- peer_comparison ---
     from services.county_identity import legacy_county_route_id
 
-    peer_route_id = legacy_county_route_id(entity.canonical_name)
-    region = COUNTY_REGIONS.get(peer_route_id, "Unknown")
-    region_county_ids = [
-        cid for cid, r in COUNTY_REGIONS.items() if r == region and cid != peer_route_id
-    ]
+    region = COUNTY_REGIONS.get(legacy_county_route_id(entity.canonical_name), "Unknown")
 
     pop_data = (
         db.query(DBPopulationData)
@@ -6766,181 +6615,16 @@ def _compute_accountability(db, entity, county_id: str) -> Dict[str, Any]:
     else:
         pop_bracket = ">2M"
 
-    def _grade_to_num(g: str) -> float:
-        return {"A": 4.0, "B": 3.0, "C": 2.0, "D": 1.0, "F": 0.0}.get(g, 0.0)
-
-    def _num_to_grade(n: float) -> str:
-        if n >= 3.5:
-            return "A"
-        if n >= 2.5:
-            return "B"
-        if n >= 1.5:
-            return "C"
-        if n >= 0.5:
-            return "D"
-        return "F"
-
-    # ─── Peer comparison — batch-loaded to avoid N+1 ────────────────
-    # Previously this section issued ~141 queries per request (one
-    # DBEntity.first() + DBAudit.all() per region-peer + one DBEntity +
-    # DBPopulationData + DBAudit per county in COUNTY_MAPPING). That
-    # pushed cold-cache latency to ~43 s on a 47-county dataset.
-    #
-    # We now do the whole peer roll-up in three bounded queries:
-    #   1. All county entities (1 row per county, ~47).
-    #   2. All audits for peers (DBAudit.entity_id IN (...)).
-    #   3. Latest DBPopulationData per entity (DISTINCT ON / MAX year).
-    # Peer stats are then computed in Python, reusing the same logic.
-    all_peer_entities = (
-        db.query(DBEntity)
-        .join(DBCountry, DBEntity.country_id == DBCountry.id)
-        .filter(DBEntity.type == EntityType.COUNTY, DBCountry.iso_code == "KEN")
-        .all()
-    )
-    # Map canonical_name ("Nairobi County") → entity for the lookup below.
-    peers_by_name: Dict[str, Any] = {
-        (e.canonical_name or ""): e for e in all_peer_entities
-    }
-    peer_entity_ids = [e.id for e in all_peer_entities if e.id != entity.id]
-
-    # Pull only the peer fields used by the two comparisons in one query.
-    # Full finding text, provenance, and responses are not needed here.
-    peer_audits_by_entity: Dict[int, List[Any]] = defaultdict(list)
-    if peer_entity_ids:
-        for pa in (
-            db.query(
-                DBAudit.entity_id,
-                DBAudit.amount,
-                DBAudit.audit_year,
-                DBAudit.audit_opinion,
-            )
-            .filter(publishable_audit_criterion())
-            .filter(DBAudit.entity_id.in_(peer_entity_ids))
-            .all()
-        ):
-            peer_audits_by_entity[pa.entity_id].append(pa)
-
-    # Latest population per entity via a correlated subquery (one round-trip).
-    # (entity_id, MAX(year)) → join back to get the row; but a straight
-    # "select all, keep max per entity in Python" is simpler and bounded.
-    peer_pop_by_entity: Dict[int, int] = {}
-    if peer_entity_ids:
-        pop_rows = (
-            db.query(
-                DBPopulationData.entity_id,
-                DBPopulationData.total_population,
-                DBPopulationData.year,
-            )
-            .filter(DBPopulationData.entity_id.in_(peer_entity_ids))
-            .all()
-        )
-        # Keep the max-year row per entity (total_population snapshot).
-        latest_year_by_entity: Dict[int, int] = {}
-        for eid, total_pop, yr in pop_rows:
-            cur = latest_year_by_entity.get(eid, -1)
-            if yr > cur:
-                latest_year_by_entity[eid] = yr
-                peer_pop_by_entity[eid] = int(total_pop or 0)
-
-    def _bracket_for(pop: int) -> str:
-        if pop < 500_000:
-            return "<500k"
-        if pop < 1_000_000:
-            return "500k-1M"
-        if pop < 2_000_000:
-            return "1M-2M"
-        return ">2M"
-
-    # Region peers: those in the same region as this county.
-    region_flagged_amounts: List[float] = []
-    region_grades: List[str] = []
-    bracket_flagged_amounts: List[float] = []
-
-    for peer_cid in region_county_ids:
-        peer_name = COUNTY_MAPPING.get(peer_cid)
-        if not peer_name:
-            continue
-        peer_entity = peers_by_name.get(f"{peer_name} County")
-        if not peer_entity:
-            continue
-        peer_audits = peer_audits_by_entity.get(peer_entity.id, [])
-        # A peer with no recorded amount is UNKNOWN, not zero — the same rule
-        # the population-bracket path below already applies. Reported by
-        # review on PR #135: this appended 0 for every peer with no
-        # publishable amount (and `pa.amount or 0` coerced None to 0), so
-        # region_avg_flagged_amount was dragged toward zero by peers about
-        # which nothing is known, in the PR that exists to stop exactly that.
-        _peer_amounts = [float(pa.amount) for pa in peer_audits if pa.amount is not None]
-        if _peer_amounts:
-            region_flagged_amounts.append(float(sum(_peer_amounts)))
-
-        # Simplified peer grade (opinion-based for efficiency)
-        peer_opinions: Dict[int, str] = {}
-        for pa in peer_audits:
-            if pa.audit_year and pa.audit_opinion:
-                peer_opinions[pa.audit_year] = pa.audit_opinion
-        pg = "A"
-        for op in peer_opinions.values():
-            if op.lower() in ("adverse", "disclaimer"):
-                pg = "D"
-                break
-        if peer_opinions:
-            latest_y = max(peer_opinions.keys())
-            if peer_opinions[latest_y].lower() == "qualified" and pg == "A":
-                pg = "C"
-            # Only a peer with a RECORDED opinion contributes a grade. The
-            # default "A" above is the starting point of the scan, not a
-            # verdict — appending it for a peer with no opinions graded
-            # absence as excellence and pulled region_avg_grade upward
-            # (PR #135 review).
-            region_grades.append(pg)
-
-    # Population-bracket peers: iterate every county and keep same-bracket ones.
-    # Skipped entirely when this county has no census row: "the counties in the
-    # same bracket as this one" is not a set that can be formed without knowing
-    # the bracket, so population_bracket_avg goes absent with the bracket.
-    if pop_bracket is not None:
-        for cid, cname in COUNTY_MAPPING.items():
-            if cid == peer_route_id:
-                continue
-            ce = peers_by_name.get(f"{cname} County")
-            if not ce:
-                continue
-            cpop = peer_pop_by_entity.get(ce.id)
-            if cpop is None:
-                # An uncounted PEER has no bracket either. Defaulting it to 0
-                # put counties of unknown size into "<500k", so the average a
-                # genuinely small county is measured against was computed over
-                # peers that may not be small at all.
-                continue
-            if _bracket_for(cpop) == pop_bracket:
-                ca = peer_audits_by_entity.get(ce.id, [])
-                _peer_amounts = [float(x.amount) for x in ca if x.amount is not None]
-                if _peer_amounts:  # a peer with no recorded amount is unknown, not 0
-                    bracket_flagged_amounts.append(float(sum(_peer_amounts)))
-
-    region_avg_flagged = (
-        round(sum(region_flagged_amounts) / len(region_flagged_amounts), 2)
-        if region_flagged_amounts
-        else None  # no peer data is not "peers flagged nothing"
-    )
-    region_avg_grade = (
-        _num_to_grade(sum(_grade_to_num(g) for g in region_grades) / len(region_grades))
-        if region_grades
-        else None
-    )
-    population_bracket_avg = (
-        round(sum(bracket_flagged_amounts) / len(bracket_flagged_amounts), 2)
-        if bracket_flagged_amounts
-        else None  # no peer data is not "peers flagged nothing"
-    )
-
+    # The averages here were of added-up audit amounts, and of a letter worked
+    # out from single findings instead of the auditor's verdict. Neither means
+    # anything, so both are null for today's pages.
     peer_comparison = {
         "region": region,
-        "region_avg_flagged_amount": region_avg_flagged,
-        "region_avg_grade": region_avg_grade,
+        "region_avg_flagged_amount": None,
+        "region_avg_grade": None,
         "population_bracket": pop_bracket,
-        "population_bracket_avg": population_bracket_avg,
+        "population_bracket_avg": None,
+        "absent_reason": NOT_ADDED_UP,
     }
 
     return {
@@ -6956,6 +6640,7 @@ def _compute_accountability(db, entity, county_id: str) -> Dict[str, Any]:
 @cached(key_prefix="county:accountability:comparison", ttl=3600)
 async def get_county_accountability_comparison():
     """Read accountability standing for counties with matching evidence."""
+    from services.audit_accounts import county_verdicts
     from services.county_accountability_comparison import county_accountability_comparison
     from services.county_identity import official_county_entities
     from services.entity_financials import financial_summary
@@ -6988,6 +6673,7 @@ async def get_county_accountability_comparison():
             period = lines[0].period if lines else None
             scorecards[code] = _score_county_accountability(
                 audits[entity.id], withheld[entity.id], period, financial_summary(lines, period),
+                county_verdicts(entity.canonical_name),
             )
         return county_accountability_comparison(scorecards)
 
@@ -12905,7 +12591,7 @@ async def get_entity(
                 {
                     "id": doc.id,
                     "title": doc.title,
-                    "url": doc.url,
+                    "url": report_page_url(doc.url, None) or doc.url,
                     "publisher": doc.publisher,
                     "doc_type": doc.doc_type.value if doc.doc_type else None,
                     "fetch_date": (
@@ -13042,7 +12728,7 @@ async def get_document(document_id: int, db: Session = Depends(get_db)):
         document_payload = {
             "id": document.id,
             "title": document.title,
-            "url": document.url,
+            "url": report_page_url(document.url, None) or document.url,
             "publisher": document.publisher,
             "doc_type": document.doc_type.value if document.doc_type else None,
             "fetch_date": (
@@ -13190,7 +12876,7 @@ async def search(
                 "type": "document",
                 "title": doc.title,
                 "publisher": doc.publisher,
-                "url": doc.url,
+                "url": report_page_url(doc.url, None) or doc.url,
                 "doc_type": doc.doc_type.value if doc.doc_type else None,
                 "fetch_date": doc.fetch_date.isoformat() if doc.fetch_date else None,
             }

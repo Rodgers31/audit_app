@@ -273,7 +273,7 @@ describe('AuditReportsSection with published findings', () => {
 describe('AuditReportsSection when no finding has a stated figure', () => {
   it.each([
     ['invalid_stored_amount', 'valid', /unavailable pending verification/i],
-    [null, 'absent', /no amount recorded/i],
+    [null, 'absent', /no single amount/i],
     [null, 'invalid', /unavailable pending verification/i],
   ] as const)('renders the cited fallback finding with %s/%s amount status', async (reason, metadataStatus, label) => {
     const { fireEvent } = await import('@testing-library/react');

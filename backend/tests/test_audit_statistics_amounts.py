@@ -1,4 +1,4 @@
-"""The statistics money total must survive PostgreSQL numeric NaN."""
+"""The statistics route counts amounts and never adds them up."""
 
 import os
 from datetime import datetime, timezone
@@ -10,35 +10,46 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.engine import make_url
-from sqlalchemy.orm import Query, sessionmaker
+from sqlalchemy.orm import sessionmaker
 
 from main import app, clear_all_caches
+from services.audit_amounts import NO_SUM_IN_QUESTION, NOT_ADDED_UP
 from models import (
     Audit, Base, Country, DocumentStatus, DocumentType, Entity, EntityType,
     FiscalPeriod, Severity, SourceDocument,
 )
 
 
-def test_statistics_endpoint_rejects_nonfinite_aggregate_even_without_postgres(
-    client, db_session, seed_entity, seed_fiscal_period, seed_source_doc, monkeypatch
+def test_statistics_never_add_amounts_up(
+    client, db_session, seed_entity, seed_fiscal_period, seed_source_doc
 ):
-    """Default-suite guard: emulate PG's NaN SUM, which SQLite cannot store."""
+    for amount in (Decimal("5.25"), Decimal("7"), None):
+        db_session.add(Audit(entity_id=seed_entity.id, period_id=seed_fiscal_period.id,
+                             source_document_id=seed_source_doc.id, page_ref="p.7",
+                             finding_text="Cited KES 5.25", severity=Severity.CRITICAL,
+                             amount=amount))
+    db_session.commit()
+    body = client.get("/api/v1/audits/statistics").json()
+    assert body["total_amount_flagged"] is None
+    assert body["total_amount_flagged_reason"] == NOT_ADDED_UP
+    assert (body["findings_with_amount"], body["findings_without_amount"]) == (2, 1)
+    # The words dispute no sum, so the stored one is not shown.
+    assert {item["amount"] for item in body["recent_critical"]} == {None}
+    assert {item["amount_unavailable_reason"] for item in body["recent_critical"]} == {NO_SUM_IN_QUESTION}
+
+
+def test_a_recent_finding_shows_the_one_sum_it_disputes(
+    client, db_session, seed_entity, seed_fiscal_period, seed_source_doc
+):
     db_session.add(Audit(entity_id=seed_entity.id, period_id=seed_fiscal_period.id,
                          source_document_id=seed_source_doc.id, page_ref="p.7",
-                         finding_text="Cited KES 5.25", severity=Severity.WARNING,
-                         amount=Decimal("5.25")))
+                         finding_text=(
+                             "The statement reflects payments of Kshs.9,000,000. Included"
+                             " are unsupported payments amounting to Kshs.1,200,000."),
+                         severity=Severity.CRITICAL, amount=None))
     db_session.commit()
-    original_scalar = Query.scalar
-
-    def postgres_nan_sum(query):
-        if "sum(audits.amount)" in str(query.statement).lower():
-            return Decimal("NaN")
-        return original_scalar(query)
-
-    monkeypatch.setattr(Query, "scalar", postgres_nan_sum)
-    result = client.get("/api/v1/audits/statistics")
-    assert result.status_code == 200, result.text
-    assert result.json()["total_amount_flagged"] == 5.25
+    item, = client.get("/api/v1/audits/statistics").json()["recent_critical"]
+    assert item["amount"] == 1_200_000 and item["amount_unavailable_reason"] is None
 
 
 @pytest.fixture()
@@ -96,146 +107,25 @@ def postgres_audits():
     admin_engine.dispose()
 
 
-def test_mixed_postgres_nan_preserves_finding_and_finite_sum(postgres_audits):
+def test_a_postgres_nan_is_counted_as_invalid(postgres_audits):
     add, response, engine = postgres_audits
     add(Decimal("NaN"), text_value="Legacy text KES 999 conflicts with stored amount",
-        provenance={"amount_involved": "KES 999"})
+        severity=Severity.CRITICAL, provenance={"amount_involved": "KES 999"})
     add(Decimal("5.25"))
     add(Decimal("0.00"))
+    add(None)
     with engine.connect() as conn:
         assert conn.execute(text("SELECT sum(amount)::text FROM audits")).scalar() == "NaN"
 
     result = response()
     assert result.status_code == 200, result.text
     data = result.json()
-    assert data["total_findings"] == 3
-    assert data["by_severity"]["warning"] == 3
-    assert data["total_amount_flagged"] == 5.25
+    assert data["total_findings"] == 4
+    assert data["total_amount_flagged"] is None
     assert data["findings_with_amount"] == 2
     assert data["findings_with_invalid_amount"] == 1
-    assert data["findings_without_amount"] == 0
-
-
-def test_all_invalid_amounts_have_no_total(postgres_audits):
-    add, response, _ = postgres_audits
-    add(Decimal("NaN"), text_value="Legacy text KES 999 conflicts",
-        severity=Severity.CRITICAL, provenance={"amount_involved": "KES 999"})
-    result = response()
-    assert result.status_code == 200, result.text
-    data = result.json()
-    assert data["total_findings"] == 1
-    assert data["recent_critical"][0]["finding"] == "Legacy text KES 999 conflicts"
+    assert data["findings_without_amount"] == 1
     assert data["recent_critical"][0]["amount"] is None
-    assert data["recent_critical"][0]["amount_unavailable_reason"] == "invalid_stored_amount"
-    assert data["total_amount_flagged"] is None
-    assert data["findings_with_amount"] == 0
-    assert data["findings_with_invalid_amount"] == 1
-    assert data["findings_without_amount"] == 0
-
-
-def test_missing_amount_is_distinct_from_stored_zero(postgres_audits):
-    add, response, _ = postgres_audits
-    add(None, text_value="Finding with no money figure")
-    missing = response()
-    assert missing.status_code == 200, missing.text
-    assert missing.json()["total_amount_flagged"] is None
-    assert missing.json()["findings_without_amount"] == 1
-
-    add(Decimal("0.00"))
-    with_zero = response()
-    assert with_zero.status_code == 200, with_zero.text
-    assert with_zero.json()["total_amount_flagged"] == 0
-    assert with_zero.json()["findings_with_amount"] == 1
-    assert with_zero.json()["findings_without_amount"] == 1
-
-
-def test_legacy_plain_kes_fallback_keeps_coverage_explicit(postgres_audits):
-    add, response, _ = postgres_audits
-    add(None, text_value="Unsupported amount on cited page: KES 1,200")
-    result = response()
-    assert result.status_code == 200, result.text
-    assert result.json()["total_amount_flagged"] == 1200
-    assert result.json()["findings_with_amount"] == 1
-
-
-def test_recent_critical_does_not_invent_zero_for_absent_amount(postgres_audits):
-    add, response, _ = postgres_audits
-    add(None, text_value="No amount stated", severity=Severity.CRITICAL)
-    result = response()
-    assert result.status_code == 200, result.text
-    assert result.json()["recent_critical"][0]["amount"] is None
-    assert result.json()["total_amount_flagged"] is None
-    assert result.json()["total_amount_flagged_reason"] == "no_amounts_recorded"
-    assert result.json()["findings_with_ambiguous_text_amount"] == 0
-
-
-def test_recent_critical_prefers_finite_stored_amount(postgres_audits):
-    add, response, _ = postgres_audits
-    add(Decimal("5.25"), text_value="No amount stated", severity=Severity.CRITICAL)
-    result = response()
-    assert result.status_code == 200, result.text
-    assert result.json()["recent_critical"][0]["amount"] == 5.25
-
-
-def test_oversized_critical_legacy_amount_cannot_break_json(postgres_audits):
-    add, response, _ = postgres_audits
-    add(None, text_value="KES " + "9" * 309, severity=Severity.CRITICAL)
-    result = response()
-    assert result.status_code == 200, result.text
-    assert result.json()["total_amount_flagged"] is None
-    assert result.json()["total_amount_flagged_reason"] == "non_finite_total"
-    assert result.json()["recent_critical"][0]["amount"] is None
-    assert result.json()["recent_critical"][0]["amount_unavailable_reason"] == "non_finite_text_amount"
-
-
-@pytest.mark.parametrize("finding", [
-    "Irregular procurement totalling KES 50M",
-    "Irregular procurement totalling KES 50 M",
-    "Irregular procurement totalling kes 50 M",
-    "Irregular procurement totalling Kes 50 M",
-    "Irregular procurement totalling KES 50 Mn",
-    "Irregular procurement totalling KES 50 B",
-    "Irregular procurement totalling KES 50 bln",
-    "Irregular procurement totalling KES 50 crore",
-    "Irregular procurement totalling KES 50 in millions",
-    "Irregular procurement totalling KES 50 in thousands",
-    "Irregular procurement totalling KES 5 million",
-    "Irregular procurement totalling KES 1,234.50",
-    "Irregular procurement totalling KES 1,2,3",
-    "Irregular procurement totalling KES 1'200",
-    "Irregular procurement totalling KES 1_200",
-    "Irregular procurement totalling KES 1/200",
-    "Irregular procurement totalling KES 1 200",
-    "Irregular procurement totalling KES 1\u00a0200",
-    "Irregular procurement totalling KES ١٢٣",
-    "Irregular procurement totalling KES 100 and KES 200",
-    "Irregular procurement totalling KES 1,200 on cited page",
-])
-def test_legacy_text_does_not_turn_partial_or_scaled_figures_into_plain_kes(
-    postgres_audits, finding
-):
-    add, response, _ = postgres_audits
-    add(None, text_value=finding, severity=Severity.CRITICAL)
-    result = response()
-    assert result.status_code == 200, result.text
-    assert result.json()["total_amount_flagged"] is None
-    assert result.json()["total_amount_flagged_reason"] == "ambiguous_text_amount"
-    assert result.json()["findings_with_ambiguous_text_amount"] == 1
-    assert result.json()["findings_without_amount"] == 1
-    assert result.json()["recent_critical"][0]["amount"] is None
-    assert result.json()["recent_critical"][0]["amount_unavailable_reason"] == "ambiguous_text_amount"
-
-
-def test_ambiguous_text_does_not_poison_a_finite_partial_sum(postgres_audits):
-    add, response, _ = postgres_audits
-    add(Decimal("5.25"))
-    add(None, text_value="Cited KES 50 M")
-    result = response()
-    assert result.status_code == 200, result.text
-    assert result.json()["total_amount_flagged"] == 5.25
-    assert result.json()["findings_with_amount"] == 1
-    assert result.json()["findings_without_amount"] == 1
-    assert result.json()["findings_with_ambiguous_text_amount"] == 1
 
 
 def test_amount_query_count_stays_bounded_as_findings_grow(postgres_audits):
@@ -256,13 +146,11 @@ def test_amount_query_count_stays_bounded_as_findings_grow(postgres_audits):
             add(Decimal("1.00"))
         result = response()
         assert result.status_code == 200, result.text
-        assert result.json()["total_amount_flagged"] == 31
+        assert result.json()["total_amount_flagged"] is None
+        assert result.json()["findings_with_amount"] == 31
         assert len(statements) == initial_count
-        # The legacy text fallback must fetch only rows without a stored figure.
-        text_queries = [sql.lower() for sql in statements
-                        if "select audits.finding_text" in sql.lower()]
-        assert len(text_queries) == 1
-        assert "audits.amount is null" in text_queries[0]
+        # No scan of every finding's words to add up what they mention.
+        assert not any("select audits.finding_text" in sql.lower() for sql in statements)
     finally:
         event.remove(engine, "before_cursor_execute", record)
 
@@ -304,7 +192,7 @@ def test_mixed_institution_ranking_and_report_scope(postgres_audits):
     if os.environ.get("ROUND7S3_RESPONSE_PATH"):
         Path(os.environ["ROUND7S3_RESPONSE_PATH"]).write_text(json.dumps(body, indent=2))
     assert body["total_findings"] == 4
-    assert body["total_amount_flagged"] == 600
+    assert body["total_amount_flagged"] is None
     assert body["findings_with_amount"] == 4
     assert body["counties_audited"] == 1
     assert body["withheld_findings"] == 1
@@ -316,7 +204,8 @@ def test_mixed_institution_ranking_and_report_scope(postgres_audits):
     assert {row["entity_name"] for row in body["recent_critical"]} == {
         "Test County", "Synthetic Ministry", "Foreign County"}
     assert all(row["fiscal_year"] == "FY2024/25" for row in body["recent_critical"])
-    assert sorted(row["amount"] for row in body["recent_critical"]) == [0, 100, 200, 300]
+    assert len(body["recent_critical"]) == 4
+    assert {row["amount"] for row in body["recent_critical"]} == {None}  # the words dispute no sum
 
     def get_test_db():
         with Session() as db:
@@ -358,7 +247,7 @@ def test_ranking_multiple_periods_missing_amount_and_bounded_queries(postgres_au
         assert body["top_flagged_counties"] == [{"county": "Test", "critical_count": 8}]
         assert body["counties_audited"] == 1
         assert body["total_findings"] == 8
-        assert body["total_amount_flagged"] == 0
+        assert body["total_amount_flagged"] is None
         assert body["findings_with_amount"] == 1
         assert body["findings_without_amount"] == 7
         assert body["fiscal_year"] == "FY2024/25"
@@ -417,7 +306,7 @@ def test_county_ranking_filters_identity_before_the_top_five_limit(postgres_audi
     ]
     assert body["counties_audited"] == 7
     assert body["total_findings"] == 24
-    assert body["total_amount_flagged"] == 0
+    assert body["total_amount_flagged"] is None
     assert body["findings_with_amount"] == 24
     assert body["withheld_findings"] == 10
     assert len(body["recent_critical"]) == 6

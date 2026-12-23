@@ -1,17 +1,26 @@
-"""Aggregate stored audit amounts with explicit coverage.
+"""How many findings carry an amount. Never what the amounts come to.
 
-Amounts on general findings can be balances discussed, not expenditure queried.
-This module never infers an amount from legacy text or a classification.
+The same money can sit in more than one finding, and most of the sums an
+auditor writes down are background: a budget, a balance, a year's payments. A
+total of them measures nothing, so the site does not publish one. It used to,
+and showed Nairobi "flagged" for 4.6 times its yearly budget.
 """
 import math
 from typing import Literal, Optional
 
 from pydantic import BaseModel
 
-from sqlalchemy import String, case, cast, func
+from sqlalchemy import String, case, cast, func, null
 
 from models import Audit
 from services.publication_gate import publishable_audit_criterion
+
+
+#: Why every total is null. Pages print it as words, so it reads as a sentence.
+NOT_ADDED_UP = "audit_amounts_are_not_added_up"
+
+#: Why one finding has no amount.
+NO_SUM_IN_QUESTION = "no_single_sum_in_question"
 
 
 class AuditAmountCoverage(BaseModel):
@@ -31,7 +40,10 @@ def finite_audit_amount(column=Audit.amount):
 
 
 def audit_amount_columns(criterion=None, *, scope_criterion=None):
-    """Subtotal and coverage in one query, optionally per SQL group.
+    """Coverage in one query, optionally per SQL group.
+
+    The first column was a subtotal. It is kept as NULL so that every caller
+    still unpacks five values.
 
     Raw count distinguishes an empty scope from one with only withheld findings.
     Callers apply entity, period, and classification filters to the whole query.
@@ -40,7 +52,7 @@ def audit_amount_columns(criterion=None, *, scope_criterion=None):
         criterion = publishable_audit_criterion()
     amount = case((criterion, finite_audit_amount()))
     return (
-        func.sum(amount),
+        null(),
         func.count(case((criterion, Audit.id))),
         func.count(amount),
         func.count(case((criterion, Audit.amount))),
@@ -50,28 +62,23 @@ def audit_amount_columns(criterion=None, *, scope_criterion=None):
 
 
 def audit_amount_result(row=None, *, reason=None):
-    """JSON-safe value and coverage; a finite zero remains a measured zero."""
-    subtotal, published, finite, stored, raw = row or (None, 0, 0, 0, 0)
-    invalid, missing = stored - finite, published - stored
-    value = float(subtotal) if subtotal is not None else None
-    if value is not None and not math.isfinite(value):
-        value, reason = None, "non_finite_total"
+    """``(None, coverage)``. The total is never published; the counts are.
+
+    The first value stays so that a caller's shape does not change. It is null
+    with a reason, whatever the rows hold.
+    """
+    _subtotal, published, finite, stored, raw = row or (None, 0, 0, 0, 0)
     if reason is None:
+        reason = NOT_ADDED_UP
         if not published:
             reason = "no_publishable_findings" if raw else "no_findings"
-        elif not finite:
-            reason = ("no_finite_amounts" if invalid and missing else
-                      "invalid_stored_amount" if invalid else "no_amounts_recorded")
-        elif invalid or missing:
-            reason = "incomplete_amount_coverage"
-    status = "unavailable" if value is None else "partial" if reason else "complete"
-    return value, {
-        "status": status,
+    return None, {
+        "status": "unavailable",
         "reason": reason,
         "total_findings": published,
         "findings_with_amount": finite,
-        "findings_without_amount": missing,
-        "findings_with_invalid_amount": invalid,
+        "findings_without_amount": published - stored,
+        "findings_with_invalid_amount": stored - finite,
         "withheld_findings": raw - published,
     }
 
@@ -89,7 +96,7 @@ def audit_amount_for_rows(audits, withheld=0):
     finite = [value for value in map(finite_stored_audit_amount, stored) if value is not None]
     published = len(audits)
     return audit_amount_result((
-        sum(finite) if finite else None,
+        None,
         published,
         len(finite),
         len(stored),

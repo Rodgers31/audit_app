@@ -26,7 +26,10 @@ from sqlalchemy.orm import Session
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from cache.redis_cache import cached
-from services.audit_amounts import AuditAmountCoverage, audit_amount_columns, audit_amount_result
+from services.audit_amounts import (
+    NOT_ADDED_UP, AuditAmountCoverage, audit_amount_columns, audit_amount_result,
+)
+from services.audit_plain_words import finding_amount, finding_key
 from services.audit_report_coverage import AuditReportCoverage, audit_report_coverage
 from services.audit_opinions import opinion_facet, opinion_facet_by_year
 from services.oag_report_sections import canonical_section
@@ -153,6 +156,14 @@ class AuditTrendsResponse(BaseModel):
     years: List[int]
     findings_per_year: Dict[str, int]
     report_coverage_per_year: Dict[str, AuditReportCoverage]
+    findings_per_report_per_year: Dict[str, Optional[float]] = Field(
+        default_factory=dict,
+        description=(
+            "Findings divided by the reports read for that year. A year with "
+            "more reports has more findings, so this is the fair comparison. "
+            "`null` when the number of reports read is not known."
+        ),
+    )
     amount_per_year: Dict[str, Optional[float]]
     amount_coverage_per_year: Dict[str, AuditAmountCoverage]
     amount_coverage: AuditAmountCoverage = Field(
@@ -194,7 +205,9 @@ class RecurringFinding(BaseModel):
     county_name: str
     query_type: str
     years_appeared: List[int]
-    total_amount: float
+    #: Always null: audit amounts are not added up.
+    total_amount: Optional[float] = None
+    total_amount_absent_reason: str = NOT_ADDED_UP
     finding_ids: List[int]
     entity_id: Optional[int] = None
     entity_name: Optional[str] = None
@@ -368,21 +381,12 @@ def _expenditure_figure(name: str, row) -> WithheldFigure:
     value, coverage = audit_amount_result(row)
     if not coverage["total_findings"]:
         reason = _EXPENDITURE_CLASSES[name]["reason"]
-    elif value is None:
-        reason = (
-            f"not published: {coverage['total_findings']} finding(s) are classified as {name} "
-            "expenditure but none records an amount that is finite, so there is no total "
-            f"to publish ({coverage['reason']})."
-        )
-    elif coverage["status"] == "partial":
-        reason = (
-            f"partial subtotal: {coverage['findings_with_amount']} of "
-            f"{coverage['total_findings']} classified finding(s) record finite amounts; "
-            f"{coverage['findings_without_amount']} missing and "
-            f"{coverage['findings_with_invalid_amount']} invalid amount(s) are excluded."
-        )
     else:
-        reason = None
+        reason = (
+            "not published: amounts in audit findings are not added up. The same "
+            "money can sit in more than one finding, and most sums in a finding "
+            "are background."
+        )
     return WithheldFigure(value=value, reason=reason, amount_coverage=coverage)
 
 
@@ -402,12 +406,8 @@ async def get_audit_summary(db: Session = Depends(get_db)):
         # --- Combined totals in ONE query (was 3 separate queries) ---
         # INDEX hint: CREATE INDEX ix_audits_query_type ON audits(query_type)
         #
-        # Each expenditure class is asked for TWICE: how many findings carry
-        # it, and what they sum to. The count is what makes the difference
-        # between "KES 0 was questioned" and "no finding is classified this
-        # way" expressible — the sum alone cannot tell them apart, because
-        # SUM() over no rows is NULL and the old `coalesce(..., 0)` spelled
-        # that absence as a published zero.
+        # Each expenditure class is asked for by count only. Its amounts are
+        # not added up: see services/audit_amounts.py.
         eligible = publishable_audit_criterion()
         totals = db.query(
             func.count(Audit.id).filter(eligible),
@@ -568,8 +568,7 @@ async def get_audit_trends(
         if query_type is not None:
             filters.append(_query_type_filter(db, query_type))
 
-        # Amount and coverage per year in one bounded SQL GROUP BY. Keep
-        # valid findings counted even when their stored amount is non-finite.
+        # Findings, and how many hold an amount, per year in one GROUP BY.
         amount_rows = (
             db.query(Audit.audit_year, *audit_amount_columns())
             .filter(*filters)
@@ -581,9 +580,7 @@ async def get_audit_trends(
         # Preserve an overall empty/withheld-only distinction even when there
         # is no publishable year to include in the public series. Reuse the
         # grouped SQL results; no second scan or per-year query.
-        subtotals = [row[1] for row in amount_rows if row[1] is not None]
-        overall = (sum(subtotals) if subtotals else None,
-                   *(sum(row[index] for row in amount_rows) for index in range(2, 6)))
+        overall = (None, *(sum(row[index] for row in amount_rows) for index in range(2, 6)))
         _, overall_coverage = audit_amount_result(overall)
         amount_per_year = {year: result[0] for year, result in amounts.items()}
         coverage_per_year = {year: result[1] for year, result in amounts.items()}
@@ -623,6 +620,14 @@ async def get_audit_trends(
             years=years,
             findings_per_year=findings_per_year,
             report_coverage_per_year=report_coverage,
+            findings_per_report_per_year={
+                year: (
+                    round(count / report_coverage[year].reports_read, 1)
+                    if year in report_coverage and report_coverage[year].reports_read
+                    else None
+                )
+                for year, count in findings_per_year.items()
+            },
             amount_per_year=amount_per_year,
             amount_coverage_per_year=coverage_per_year,
             amount_coverage=overall_coverage,
@@ -746,7 +751,6 @@ def get_recurring_findings(db: Session = Depends(get_db)):
                 Audit.entity_id,
                 Audit.query_type,
                 Audit.audit_year,
-                Audit.amount,
                 Audit.follow_up_status,
                 Audit.page_ref,
                 Audit.source_document_id,
@@ -787,12 +791,10 @@ def get_recurring_findings(db: Session = Depends(get_db)):
             label = canonical_section(row.query_type) or row.query_type or "Unknown"
             g = groups.setdefault(
                 (row.entity_id, label),
-                {"years": set(), "amount": 0.0, "rows": [], "flagged": False},
+                {"years": set(), "rows": [], "flagged": False},
             )
             if row.audit_year is not None:
                 g["years"].add(row.audit_year)
-            if row.amount is not None:
-                g["amount"] += float(row.amount)
             g["rows"].append(row)
             if row.follow_up_status == "Recurring":
                 g["flagged"] = True
@@ -844,7 +846,6 @@ def get_recurring_findings(db: Session = Depends(get_db)):
                 county_name=name or "Unknown",
                 query_type=label,
                 years_appeared=sorted(group["years"]),
-                total_amount=group["amount"],
                 finding_ids=sorted(row.id for row in group["rows"]),
                 entity_id=entity_id if name else None,
                 entity_name=name,
@@ -906,7 +907,6 @@ def get_audit_findings(
                 Audit.severity,
                 Audit.recommended_action,
                 Audit.query_type,
-                Audit.amount,
                 Audit.status,
                 Audit.audit_opinion,
                 Audit.audit_year,
@@ -1008,6 +1008,10 @@ def get_audit_findings(
                 row.page_ref,
             )
 
+            amount = finding_amount(
+                finding_title, row.finding_text, county=county_name is not None,
+                key=finding_key(row.document_url, row.page_ref, row.external_reference),
+            )
             items.append(
                 FindingDetail(
                     id=row.audit_id,
@@ -1029,7 +1033,7 @@ def get_audit_findings(
                     # filtered on, otherwise selecting a section shows rows
                     # apparently of a different type.
                     query_type=canonical_section(row.query_type) or row.query_type,
-                    amount=float(row.amount) if row.amount is not None else None,
+                    amount=None if amount is None else float(amount),
                     status=row.status,
                     audit_opinion=row.audit_opinion,
                     audit_year=row.audit_year,

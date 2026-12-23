@@ -36,7 +36,7 @@ it('translates the period control and national summary in Swahili', () => {
     'Jumla iliyotengwa'
   );
   expect(screen.queryByText('Total allocated')).not.toBeInTheDocument();
-  expect(screen.getByText('Kiasi hakipatikani')).toBeInTheDocument();
+  expect(screen.getByText('Hakuna jumla')).toBeInTheDocument();
 });
 
 it('uses plain-language descriptions without changing the displayed amounts', () => {

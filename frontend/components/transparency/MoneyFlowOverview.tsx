@@ -2,6 +2,7 @@
 
 import { FileText, TriangleAlert } from 'lucide-react';
 import { useLang } from '@/lib/i18n/LangProvider';
+import { countySpendingMessages as messages } from '@/lib/i18n/messages/transparency';
 import {
   auditAmountCoverageNote,
   efficiencyTone,
@@ -104,7 +105,7 @@ export default function MoneyFlowOverview({
               efficiency
               value={
                 projected || insights.efficiency == null
-                  ? t('transparency.overview.not_published')
+                  ? messages.unavailable[lang]
                   : `${formatEfficiency(insights.efficiency)}%`
               }
               note={

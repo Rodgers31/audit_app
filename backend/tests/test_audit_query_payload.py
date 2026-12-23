@@ -165,7 +165,7 @@ def test_findings_preserve_identity_links_and_pages_without_repeated_diagnostics
         assembly.id: "County Assembly of Nairobi",
     }
     assert all(row["source_document_url"] == URL + "#page=11" for row in two["items"])
-    assert next(row for row in two["items"] if row["id"] == conflict.id)["amount"] == 0.0
+    assert next(row for row in two["items"] if row["id"] == conflict.id)["amount"] is None
     page_reads = [read for read in selected if read["rows"] == 2]
     assert len(page_reads) >= 2, selected
     assert sum(read["bytes"] for read in selected) < 10_000, selected

@@ -24,7 +24,7 @@ test('explains absent audit counts, amounts and statuses without presenting zero
   expect(screen.getByText('No published audit findings are available for this county.')).toBeInTheDocument();
   expect(valueFor('Total Findings')).toHaveTextContent(/^Count unavailable$/);
   expect(valueFor('Critical Issues')).toHaveTextContent(/^Count unavailable$/);
-  expect(valueFor('Amounts stated in findings')).toHaveTextContent(/^Amount unavailable$/);
+  expect(valueFor('Amounts stated in findings')).toHaveTextContent(/^We don’t add up audit amounts$/);
   expect(valueFor('Resolved')).toHaveTextContent(/^Status unavailable$/);
 });
 

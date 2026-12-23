@@ -113,7 +113,7 @@ export function auditAmountCoverageNote(coverage?: AuditAmountCoverage, lang = '
     return coverage.status === 'partial'
       ? `Jumla ya sehemu: ${counts}`
       : coverage.status === 'unavailable'
-        ? `Kiasi hakipatikani: ${counts}`
+        ? 'Hatujumlishi kiasi cha ukaguzi.'
         : `Kiasi kilichorekodiwa kinajumuisha matokeo yote ${coverage.total_findings} yenye marejeo.`;
   }
   if (coverage.reason === 'fiscal_period_not_found') return 'Fiscal period unavailable.';
@@ -123,6 +123,6 @@ export function auditAmountCoverageNote(coverage?: AuditAmountCoverage, lang = '
   return coverage.status === 'partial'
     ? `Partial subtotal: ${counts}`
     : coverage.status === 'unavailable'
-      ? `Amount unavailable: ${counts}`
+      ? 'We don’t add up audit amounts.'
       : `Recorded amounts cover all ${coverage.total_findings} cited findings.`;
 }
