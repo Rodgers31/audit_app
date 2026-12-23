@@ -2088,6 +2088,8 @@ except Exception as e:
 
 from routers.public_reports import router as public_reports_router
 app.include_router(public_reports_router)
+from routers.debt_records import router as debt_records_router
+app.include_router(debt_records_router)
 
 
 # Cross-worker cache invalidation (issue #231). The nightly's signed call
@@ -9808,6 +9810,9 @@ async def get_fiscal_summary(db: Session = Depends(get_db)):
             reviewed_ratio_release(imf_snapshot[1], imf_snapshot[0])
             if imf_snapshot is not None and _imf_d2g is not None else None
         )
+        from services.fiscal_records import debt_limit
+
+        present_value = debt_limit()
         debt_anchor = {
             "anchor_pct_gdp": 55.0,
             "basis": (
@@ -9826,8 +9831,13 @@ async def get_fiscal_summary(db: Session = Depends(get_db)):
                 f"{weo_debt_basis(imf_release is not None)} (nominal); "
                 "not comparable to the present-value anchor"
             ),
-            "above_anchor": None,
-            "comparison_absent_reason": "A comparable present-value debt ratio is not available.",
+            # Treasury's own present-value ratio, never the IMF's nominal one above.
+            "above_anchor": present_value["above_limit"],
+            "comparison_absent_reason": None,
+            "present_value_pct_gdp": present_value["kenya_pct"],
+            "present_value_as_of": present_value["as_of"],
+            "present_value_source": present_value["sources"]["kenya"],
+            "anchor_with_margin_pct_gdp": present_value["limit_with_margin_pct"],
             "former_numeric_ceiling_kes_billion": 10000,
             "former_ceiling_repealed": True,
         }
@@ -9984,7 +9994,8 @@ async def get_civic_figures(db: Session = Depends(get_db)):
         figures["equitable_share"]["as_of_absent_reason"] = "Source publication date is unconfirmed; the fiscal period and edition citation are supplied."
         figures["enacted_equitable_share"] = get_enacted_equitable_share(db)
 
-        # ── Public debt — outstanding stock of national debt loans, excluding
+        # ── Public debt — the published national total every page leads with.
+        #    Without one, the outstanding stock of national debt loans, excluding
         #    pending bills (the `_is_debt_loan` rule used by /debt/national so
         #    the two never diverge). Period is the source vintage year. ───────
         from models import EntityType as _ET
@@ -9992,9 +10003,14 @@ async def get_civic_figures(db: Session = Depends(get_db)):
         national_entity = (
             db.query(DBEntity).filter(DBEntity.type == _ET.NATIONAL).first()
         )
-        debt_value = None
-        debt_as_of = None
-        if national_entity:
+        from services.national_debt_headline import national_debt_headline
+
+        published = national_debt_headline(db)
+        debt_value = published["total_debt_kes"] if published else None
+        debt_as_of = published["as_of"] if published else None
+        debt_source = (published["source"]["publisher"] if published
+                       else "Central Bank of Kenya / National Treasury")
+        if national_entity and not published:
             debt_loans = [
                 ln
                 for ln in db.query(DBLoan)
@@ -10011,7 +10027,7 @@ async def get_civic_figures(db: Session = Depends(get_db)):
         figures["public_debt"] = _figure(
             value=debt_value,
             period=debt_as_of[:4] if debt_as_of else None,
-            source="Central Bank of Kenya / National Treasury",
+            source=debt_source,
             as_of=debt_as_of,
         )
     except Exception as e:  # pragma: no cover - defensive
@@ -10078,12 +10094,16 @@ def _loan_status(loan) -> Optional[str]:
 
 
 def _loan_date_fields(loan, qualifications, cbk_aggregate_ids) -> Dict[str, Any]:
+    from services.debt_side import world_bank_balance_date
     from services.loan_register_dates import loan_reporting_date
 
     if loan.id in cbk_aggregate_ids:
         reported = loan_reporting_date(loan, qualifications.get("outstanding", {}))
         return {"reporting_date": reported, "issue_date": "", "maturity_date": "", "status": None}
+    balance_date = world_bank_balance_date(qualifications.get("outstanding", {}))
     return {
+        # Absent, not null, for a single bond: it has an issue date instead.
+        **({"reporting_date": balance_date} if balance_date else {}),
         "issue_date": loan.issue_date.date().isoformat() if loan.issue_date else "",
         "maturity_date": loan.maturity_date.date().isoformat() if loan.maturity_date else "",
         "status": _loan_status(loan),
@@ -10252,6 +10272,7 @@ async def get_national_loans(db: Session = Depends(get_db)):
     All data comes from the database (seeded from Treasury/CBK sources).
     """
     from models import DebtCategory
+    from services.debt_side import loan_side
     from services.figure_qualification import qualify_rows
     from services.loan_register_dates import cbk_aggregate_loan_ids
     from sqlalchemy.orm import load_only
@@ -10335,6 +10356,7 @@ async def get_national_loans(db: Session = Depends(get_db)):
                     "record_id": loan.id,
                     "lender": loan.lender,
                     "qualifications": qualifications[loan.id],
+                    "side": loan_side(loan.lender, loan.debt_category),
                     "lender_type": (
                         loan.debt_category.value if loan.debt_category else "other"
                     ),
@@ -10865,6 +10887,19 @@ async def get_national_debt():
                     domestic_debt = sum(
                         categories[c]["outstanding"] for c in domestic_cats
                     )
+                    # "Other Domestic Debt" is on the Central Bank's domestic
+                    # list but is stored under "other".
+                    from services.debt_side import loan_side
+
+                    domestic_debt += sum(
+                        float(loan.outstanding or 0) for loan in loans
+                        if classify_loan(loan) == "other"
+                        and loan_side(loan.lender, loan.debt_category) == "domestic"
+                    )
+
+                    def _category_side(cat, data):
+                        sides = {loan_side(item["lender"], cat) for item in data["items"]}
+                        return sides.pop() if len(sides) == 1 else None
                     pending_bills = categories["pending_bills"]["outstanding"]
                     county_debt = categories["county_guaranteed"]["outstanding"]
 
@@ -11058,6 +11093,7 @@ async def get_national_debt():
                                     "total_principal": data["principal"],
                                     "total_outstanding": data["outstanding"],
                                     "loan_count": data["count"],
+                                    "side": _category_side(cat, data),
                                     # Share of ``total_outstanding``, computed
                                     # from the part of this category that is
                                     # actually IN that total.

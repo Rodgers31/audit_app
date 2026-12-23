@@ -89,10 +89,23 @@ def _body_contains(body: str, amount: Decimal) -> str | None:
     # Compare against a comma-stripped copy too, so "987,654,321" is caught
     # even when we only generated the bare digits.
     stripped = body.replace(",", "")
+    # A whole number only: 45,000,000 is not served by a page that says
+    # 754,945,000,000, but its last digits are the same.
+    def whole(rep: str, text: str) -> bool:
+        return re.search(rf"(?<!\d){re.escape(rep)}(?!\d)", text) is not None
+
     for rep in _representations(amount):
-        if rep in body or rep.replace(",", "") in stripped:
+        if whole(rep, body) or whole(rep.replace(",", ""), stripped):
             return rep
     return None
+
+
+def test_a_leak_is_a_whole_number_not_the_tail_of_a_longer_one():
+    amount = Decimal("45000000")
+    for leaked in ('{"a":45000000}', '{"a":45000000.0}', '"KES 45,000,000"', '[1,45000000,2]', '"45.00M"'):
+        assert _body_contains(leaked, amount), leaked
+    for other in ('{"a":754945000000}', '"KES 1,145,000,000"', '{"a":450000001}'):
+        assert _body_contains(other, amount) is None, other
 
 
 @pytest.fixture()

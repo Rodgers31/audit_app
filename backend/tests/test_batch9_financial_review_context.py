@@ -37,7 +37,7 @@ def test_actual_reviewed_sources_and_raw_sites_are_accepted(path):
      '"_meta": _budget_overview_meta,\n                "summary": {\n                    "total_budget": total_allocated,',
      '"_meta": _budget_overview_meta,\n                "summary": {\n                    "total_budget": _budget_overview_meta["cache_ttl_seconds"],',
      True, "reviewed figure use context changed"),
-    (MAIN, '"above_anchor": None,',
+    (MAIN, '"above_anchor": present_value["above_limit"],',
      '"above_anchor": _imf_d2g[0] > 55.0 if _imf_d2g else None,',
      True, "reviewed figure use context changed"),
     (CONFIG, None,
