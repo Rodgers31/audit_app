@@ -125,10 +125,11 @@ def run(
     # and coupon profile covering ~60% of the published bond stock, so a row
     # here must not reach any code that sums a debt total.
     #
-    # A failure to write it is NOT a failure of this domain: the loans and
-    # timeline figures above stand on their own. It is recorded as an error on
-    # the run so the absence is visible, and the maturity ladder renders its
-    # own empty state rather than a partial one.
+    # Without it, the loans and timeline figures above stand on their own and
+    # the list stored last time stays, under its own date. So a table that did
+    # not arrive is a gap the run reports (PARTIAL), not an error: an error in
+    # any domain stops the night from refreshing the pages. One that arrived
+    # and could not be written is still an error.
     register = payload.get("bond_register")
     if register:
         try:
@@ -155,13 +156,13 @@ def run(
             if not session.is_active:
                 session.rollback()
     else:
-        # Says which of the two it is: the fetch failed, or the coverage gate
-        # quarantined the register. Both leave the ladder empty, and a reader
-        # of the logs should not have to guess which.
-        errors.append(
-            "Bond register absent: CBK table fetch failed or coverage gate "
-            "quarantined it (see earlier warnings)"
-        )
+        # The fetch failed, or the coverage gate quarantined it. The warnings
+        # above say which.
+        missing = "Bond register absent: CBK table fetch failed or coverage gate quarantined it (see earlier warnings)"
+        if freshness.get("national_debt").get("mode") == freshness.LIVE:
+            freshness.mark_partial("national_debt", reason="bond_register_unavailable", detail=missing)
+        else:
+            errors.append(missing)
 
     finished_at = datetime.now(timezone.utc)
     logger.info(

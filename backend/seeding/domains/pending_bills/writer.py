@@ -148,6 +148,7 @@ def _write_pending_bills(
         for _, cohort in cohorts:
             require_stock_binding(cohort, records)
 
+    accepted_by_lender = {}
     if require_native_stock:
         # The comparison must observe commits made while waiting for the
         # entity locks, including writes committed after this transaction began.
@@ -204,6 +205,7 @@ def _write_pending_bills(
     source_doc = None if require_native_stock and dry_run else _get_or_create_source_document(
         session, source_url, source_title, publisher=publisher,
         native_report_authority=native_report_authority, exact_source=require_native_stock,
+        stored_source_ids={row.source_document_id for row in accepted_by_lender.values()},
     )
     previous_meta = dict(source_doc.meta) if source_doc and isinstance(source_doc.meta, dict) else {}
     stock_observations = []
@@ -672,6 +674,7 @@ def _get_or_create_source_document(
     *,
     native_report_authority=None,
     exact_source=False,
+    stored_source_ids=frozenset(),
 ) -> SourceDocument | None:
     """Get or create the source document a pending-bills payload came from.
 
@@ -705,13 +708,16 @@ def _get_or_create_source_document(
         # title. Pending-bills native sources use the REPORT model lane; the
         # budget lane can have its own BUDGET row for these same PDF bytes.
         # Within REPORT, exact URL must be unique and retained proof must name
-        # that row. Never pick among competing reports or rewrite a conflict.
-        matches = (session.query(SourceDocument).populate_existing()
+        # that row. Never pick among competing reports or rewrite a conflict:
+        # if the report is stored more than once, only the copy that the rows
+        # being replayed already name is theirs.
+        stored = (session.query(SourceDocument).populate_existing()
             .options(joinedload(SourceDocument.country).load_only(Country.id, Country.iso_code))
             .join(Country).filter(Country.iso_code == 'KEN', SourceDocument.url == source_url,
                                   SourceDocument.doc_type == DocumentType.REPORT)
-            .limit(2).all())
-        if len(matches) > 1:
+            .all())
+        matches = stored if len(stored) < 2 else [doc for doc in stored if stored_source_ids == {doc.id}]
+        if stored and not matches:
             raise ValueError('Ambiguous native pending bills source identity')
         doc = matches[0] if matches else None
         proof = native_report_authority.receipt.get('retained_pdf_validation') if native_report_authority is not None else None
