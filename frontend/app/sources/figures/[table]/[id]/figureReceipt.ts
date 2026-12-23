@@ -147,7 +147,22 @@ export function figureReceipt(table: QualificationTable, response: VerificationR
         }
       : null;
 
+  const publisher = usePublishedReceipt ? text(primary?.publisher) ?? text(response.publisher) : undefined;
+  const document = useResponseSource && usePublishedReceipt ? text(response.source_document) : undefined;
+  const periodKnown = ![copy.noPeriod, copy.invalidDates, copy.conflictingDates].includes(period);
+  const tableText = tableName && (/^\d+$/.test(tableName) || /^[\d.]+$/.test(tableName) ? copy.table.replace('{number}', tableName) : tableName);
   return {
+    label: shareLabel.split(' · ').join(', '),
+    amount,
+    /** Only what we know. A row with no answer is left out. */
+    publisher,
+    document: document !== publisher ? document : undefined,
+    page,
+    place: [page && String(page), tableText].filter(Boolean).join(', ') || undefined,
+    checked: verified,
+    knownPeriod: periodKnown ? period : undefined,
+    knownRetrieval: (retrieved && calendarDate(retrieved, lang)) || undefined,
+    geography: geography !== 'KEN' ? geography : undefined,
     title: amount ? `${label}: ${amount}` : label,
     hasValue: !!amount,
     source: source || copy.noSource,

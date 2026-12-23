@@ -106,6 +106,30 @@ test.describe('Navigation — mobile menu', () => {
     await expect(page.getByRole('link', { name: /National Debt|Deni la Taifa/i }).last()).toBeVisible();
     await expect(page.getByRole('link', { name: /Counties|Kaunti/i }).last()).toBeVisible();
   });
+
+  test('the phone’s back button closes the menu, and a link from it takes one step back to undo', async ({ page }) => {
+    await page.goto('/about');
+    await waitForAppReady(page);
+    const menu = page.getByRole('dialog', { name: 'Mobile navigation' });
+    await page.evaluate(() => { window.scrollTo({ top: 400, behavior: 'instant' }); document.documentElement.dataset.sameLoad = 'yes'; });
+
+    await nav.mobileMenuToggle(page).click();
+    await expect(menu).toBeVisible();
+    await page.goBack();
+    await expect(menu).toHaveCount(0);
+    await expect(page).toHaveURL(/\/about$/);
+    expect(await page.evaluate(() => window.scrollY)).toBe(400);
+    await expect(nav.mobileMenuToggle(page)).toBeFocused();
+
+    await nav.mobileMenuToggle(page).click();
+    await menu.getByRole('link', { name: 'Corrections' }).click();
+    await expect(page).toHaveURL(/\/corrections$/);
+    await expect(menu).toHaveCount(0);
+    // The site was not loaded again.
+    await expect(page.locator('html')).toHaveAttribute('data-same-load', 'yes');
+    await page.goBack();
+    await expect(page).toHaveURL(/\/about$/);
+  });
 });
 
 test.describe('Language switcher', () => {

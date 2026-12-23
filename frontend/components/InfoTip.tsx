@@ -306,7 +306,7 @@ export default function InfoTip({ term, size = 14, className = '' }: InfoTipProp
           style={getStyle()}
           className='w-[min(18rem,calc(100vw-1rem))] bg-white dark:bg-surface-base border border-gray-200 dark:border-neutral-border rounded shadow-elevated p-3.5 text-left pointer-events-auto'
         >
-          <div className='text-xs font-semibold text-gray-800 dark:text-neutral-text mb-1.5'>{entry.title}</div>
+          <div className='text-audit-label font-semibold text-gray-800 dark:text-neutral-text mb-1.5'>{entry.title}</div>
           <div className='text-sm text-gray-600 dark:text-neutral-muted leading-relaxed'>{entry.body}</div>
         </div>,
         document.body

@@ -124,12 +124,12 @@ test.describe('touch search', () => {
     const field = drawer.getByRole('searchbox');
     await field.tap();
     await field.fill('Baringo');
-    await expect(drawer.getByRole('link', { name: 'Baringo', exact: true })).toHaveAttribute('href', '/counties/baringo');
+    await expect(drawer.getByRole('link', { name: 'Baringo County', exact: true })).toHaveAttribute('href', '/counties/baringo');
     await expect(drawer.getByRole('status')).toContainText('Audit findings search is unavailable.');
     await drawer.getByRole('button', { name: 'Clear search' }).tap();
     await expect(field).toHaveValue('');
     await expect(field).toBeFocused();
-    await expect(drawer.getByRole('link', { name: 'Baringo', exact: true })).toHaveCount(0);
+    await expect(drawer.getByRole('link', { name: 'Baringo County', exact: true })).toHaveCount(0);
   });
 
   test('opens the cited report page with a native touch link', async ({ page }) => {

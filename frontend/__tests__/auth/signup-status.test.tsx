@@ -48,8 +48,8 @@ it('keeps pending signup open and focuses the localized confirmation instruction
   expect(onClose).not.toHaveBeenCalled();
 
   fireEvent.click(screen.getByRole('button', { name: 'Rudi kwenye ukurasa wa kuingia' }));
-  expect(screen.getByRole('button', { name: 'Sign In' })).toBeEnabled();
-  expect(container.querySelector('input[type=password]')).toHaveValue('');
+  expect(screen.getByRole('button', { name: 'Nitumie kiungo cha kuingia' })).toBeEnabled();
+  expect(container.querySelector('input[type=password]')).toBeNull();
 });
 
 it('preserves the optional display name and closes immediately signed-in signup', async () => {
@@ -72,7 +72,7 @@ it('does not replace a later sign-in view with an older signup confirmation', as
   fireEvent.click(screen.getByRole('button', { name: 'Back to sign in' }));
   await act(async () => { complete({ status: 'confirmation_pending' }); });
   expect(screen.queryByRole('status')).toBeNull();
-  expect(screen.getByRole('button', { name: 'Sign In' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Email me a sign-in link' })).toBeEnabled();
   expect(onClose).not.toHaveBeenCalled();
 });
 

@@ -26,7 +26,7 @@ export default function LangSwitcher() {
           </label>
         ))}
       </div>
-      <p className='mt-2 text-xs text-neutral-muted'>{t('shell.language_explained')}</p>
+      <p className='mt-2 text-audit-label text-neutral-muted'>{t('shell.language_explained')}</p>
     </div>
   );
 }

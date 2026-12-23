@@ -4,7 +4,7 @@ import { COUNTY_LINKS } from '@/lib/counties/lookup';
 const publicPaths = [
   '/', '/debt', '/budget', '/counties', '/transparency', '/learn', '/learn/glossary',
   '/learn/government', '/learn/quiz', '/about', '/privacy', '/terms', '/audits', '/sources',
-  '/counties/compare', '/accountability/unaccounted-funds', '/learn/why-it-matters', '/learn/county-money-guide',
+  '/counties/compare', '/accountability/unaccounted-funds', '/corrections', '/learn/why-it-matters', '/learn/county-money-guide',
 ];
 
 it('lists the existing pages and the newly indexed public routes once', () => {

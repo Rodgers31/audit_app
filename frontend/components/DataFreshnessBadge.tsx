@@ -78,7 +78,7 @@ export default function DataFreshnessBadge({ sources, className = '', variant = 
     const oldest = measured.map(entry => entry.last_updated).sort()[0];
     const warning = worst.status !== 'fresh';
     return (
-      <p className={`${warning ? 'text-signal-caution' : 'text-neutral-muted'} ${variant === 'banner' ? 'audit-panel p-3 text-sm' : 'text-xs'} ${className}`}>
+      <p className={`${warning ? 'text-signal-caution' : 'text-neutral-muted'} ${variant === 'banner' ? 'audit-panel p-3 text-sm' : 'text-audit-label'} ${className}`}>
         <strong>{t(`foundation.${worst.status}`)}</strong>{' · '}
         {t('foundation.published_date').replace('{date}', format(oldest))}{' · '}
         {measured.map(entry => entry.label || entry.source).join(' / ')}
@@ -90,7 +90,7 @@ export default function DataFreshnessBadge({ sources, className = '', variant = 
     ? [{ source: entry.source, name: entry.label || entry.source, date: entry.last_checked }]
     : []);
   return checked.length > 0 ? (
-    <ul className={`space-y-1 text-xs text-neutral-muted ${className}`}>
+    <ul className={`space-y-1 text-audit-label text-neutral-muted ${className}`}>
       {checked.map(({ source, date, name }) => (
         <li key={source}>{t('foundation.checked_date').replace('{date}', format(date))} · {name}</li>
       ))}
