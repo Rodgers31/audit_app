@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
+import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
 import { Swatch, Stamp, StampedFile, type StampTone } from './pictures';
 import { TONES, type Tone } from './tones';
 import { useKitWords } from './useKitWords';
@@ -297,6 +297,19 @@ export function Choices<T extends string>({ options, value, onChange, label }: {
   );
 }
 
+/**
+ * What a reader chose before the page was ready. React would put the menu back
+ * to its first value and lose it. The option the server marked is the one that
+ * was there at the start, so anything else is the reader's own choice.
+ */
+function chosenEarly(id: string): string | null {
+  if (typeof document === 'undefined') return null;
+  const menu = document.getElementById(id);
+  if (!(menu instanceof HTMLSelectElement)) return null;
+  const first = Array.from(menu.options).find(option => option.defaultSelected) ?? menu.options[0];
+  return first && menu.value !== first.value ? menu.value : null;
+}
+
 export function Picker({ label, options, value, onChange, wide = false }: {
   /** Read out to screen readers. The chosen option is what shows. */
   label: string;
@@ -305,8 +318,20 @@ export function Picker({ label, options, value, onChange, wide = false }: {
   onChange: (value: string) => void;
   wide?: boolean;
 }) {
+  const id = useId();
+  const early = useRef<string | null | undefined>(undefined);
+  if (early.current === undefined) early.current = chosenEarly(id);
+  const choose = useRef(onChange);
+  useEffect(() => { choose.current = onChange; });
+  useEffect(() => {
+    if (!early.current) return;
+    // After the page's own start, so a choice that opens another page can.
+    const wait = setTimeout(() => { choose.current(early.current!); early.current = null; });
+    return () => clearTimeout(wait);
+  }, []);
+  // The browser's own memory of an earlier visit is not a choice, so it is off.
   return (
-    <select aria-label={label} value={value} onChange={event => onChange(event.target.value)} className={`${styles.picker} ${wide ? styles.buttonWide : ''}`}>
+    <select id={id} autoComplete='off' aria-label={label} value={value} onChange={event => onChange(event.target.value)} className={`${styles.picker} ${wide ? styles.buttonWide : ''}`}>
       {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
     </select>
   );
