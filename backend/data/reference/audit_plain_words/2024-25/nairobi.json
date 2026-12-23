@@ -17,11 +17,11 @@
  ],
  "findings": {
   "oag:033e2aa26aa7:p619:1283": {
-   "title": "Staff pay with no papers to support it",
-   "happened": "KES 840.4M of staff costs had no list of who was paid, no claim forms and no approvals.",
+   "title": "Staff pay with no papers shown to support it",
+   "happened": "No list of who was paid, no claim forms and no approvals were shown for KES 840.4M of staff costs.",
    "second": {
     "label": "Also in this finding",
-    "text": "KES 90.6M in allowances also had no list of who got them."
+    "text": "No list was shown of who got KES 90.6M in allowances."
    },
    "answer": null,
    "quote": "However, the beneficiary lists, claim forms, invoices, approvals or any documentation to support the payments were not provided for audit",
@@ -30,8 +30,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p623:1284": {
-   "title": "KES 100.0M for nursery schools with no papers",
-   "happened": "The county sent the money to a bank account for free early education in February 2025. It had no payment papers. It had not listed the account.",
+   "title": "KES 100.0M for nursery schools with no papers shown",
+   "happened": "The county sent the money to a bank account for free early education in February 2025. It showed no payment papers. It had not listed the account.",
    "second": {
     "label": "Also in this finding",
     "text": "UNICEF sent KES 7.9M every quarter for nursery schools. Nothing showed that it arrived or how it was used."
@@ -43,8 +43,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p624:1285": {
-   "title": "KES 270.4M of scholarships with no list of who got them",
-   "happened": "The county had no books or details to back up what it spent on scholarships and other help with school.",
+   "title": "KES 270.4M of scholarships with no list shown of who got them",
+   "happened": "The county showed no books or details to back up what it spent on scholarships and other help with school.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed."
@@ -80,8 +80,8 @@
    ]
   },
   "oag:033e2aa26aa7:p625:1287": {
-   "title": "KES 16.0M owed to the county with no papers",
-   "happened": "The county says it is owed KES 216.4M. For part of it there were no books, invoices or contracts.",
+   "title": "KES 16.0M owed to the county with no papers shown",
+   "happened": "The county says it is owed KES 216.4M. For part of it, no books, invoices or contracts were shown.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the money will be recovered."
@@ -104,7 +104,7 @@
    ]
   },
   "oag:033e2aa26aa7:p625:1288": {
-   "title": "Stones for the Dandora dump, with no papers",
+   "title": "Stones for the Dandora dump, with no papers shown",
    "happened": "The county paid KES 257.6M for hard core delivered to the dump site. None of the buying papers were given to the auditor.",
    "second": {
     "label": "Also in this finding",
@@ -113,7 +113,7 @@
    "answer": "It did not explain the dates.",
    "quote": "includes a payment of Kshs.257,624,729 made for the supply and delivery of hardcore",
    "amount": 257624729,
-   "amount_label": "No papers",
+   "amount_label": "No papers shown",
    "parts": null
   },
   "oag:033e2aa26aa7:p626:1289": {
@@ -121,7 +121,7 @@
    "happened": "The county opened the account in November 2024. A supplier paid money into it. The county did not show who allowed the account or what the money was for.",
    "second": {
     "label": "Also in this finding",
-    "text": "It also got KES 357.7M from a health centre with no agreement to show."
+    "text": "It also got KES 357.7M from a health centre with no agreement shown."
    },
    "answer": "It did not explain why it runs the account.",
    "quote": "The account received inward transfers from a supplier amounting to Kshs.98,118,250 on 25 November, 2024 and Kshs.53,584,630 on 22 January, 2025 respectively. Subject to bank charges of Kshs.2,940, the account reflected a closing balance of Kshs.151,699,940 as at 30 June, 2025.",
@@ -131,7 +131,7 @@
   },
   "oag:033e2aa26aa7:p627:1290": {
    "title": "Huge changes to the accounts with no explanation",
-   "happened": "The county added KES 118.8B of things it owns and owes, and another KES 43.7B during the year. It had nothing to back this up.",
+   "happened": "The county added KES 118.8B of things it owns and owes, and another KES 43.7B during the year. It showed nothing to back this up.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amounts could not be confirmed."
@@ -157,10 +157,10 @@
   },
   "oag:033e2aa26aa7:p627:1292": {
    "title": "Power bills paid without matching the meters",
-   "happened": "The county paid Kenya Power KES 139.4M with no supporting list. Some meters were not matched to the accounts billed.",
+   "happened": "The county paid Kenya Power KES 139.4M with no supporting list shown. Some meters were not matched to the accounts billed.",
    "second": {
     "label": "Also in this finding",
-    "text": "49 staff were paid for a trip to Mombasa with no travel papers."
+    "text": "49 staff were paid for a trip to Mombasa with no travel papers shown."
    },
    "answer": null,
    "quote": "was paid to Kenya Power and Lighting Company (KPLC) without supporting schedules",
@@ -169,8 +169,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p631:1293": {
-   "title": "KES 275.9M for slum upgrading with no papers",
-   "happened": "The project spent KES 308.7M in the year. Papers covered only KES 32.8M of it. The county had no agreement showing how to use the money.",
+   "title": "KES 275.9M for slum upgrading with no papers shown",
+   "happened": "The project spent KES 308.7M in the year. Papers covered only KES 32.8M of it. The county showed no agreement on how to use the money.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the money was used for its purpose."
@@ -186,7 +186,7 @@
      "wrong": false
     },
     {
-     "label": "No papers",
+     "label": "No papers shown",
      "kes": 275913650,
      "wrong": true
     }
@@ -206,7 +206,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p632:1295": {
-   "title": "KES 89.6M taken out for small hospitals with no proof",
+   "title": "KES 89.6M taken out for small hospitals with no proof shown",
    "happened": "The health office withdrew the money to support hospitals. It had nothing from them to show that they got it or how they spent it.",
    "second": {
     "label": "What the auditor concluded",
@@ -245,8 +245,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p634:1298": {
-   "title": "Rubbish collection paid for with papers missing",
-   "happened": "The county paid one firm KES 122.9M in the year, but papers covered only KES 41.4M. Another KES 279.5M in the cash book had no payment papers.",
+   "title": "Rubbish collection paid for with papers not shown",
+   "happened": "The county paid one firm KES 122.9M in the year, but papers covered only KES 41.4M. No payment papers were shown for another KES 279.5M in the cash book.",
    "second": {
     "label": "Also in this finding",
     "text": "Some bills used guessed weights although the dump has a scale that works."
@@ -308,7 +308,7 @@
    ]
   },
   "oag:033e2aa26aa7:p636:1302": {
-   "title": "No records to check spending against the budget",
+   "title": "No records shown to check spending against the budget",
    "happened": "The budget allowed KES 33.1B for running costs and KES 4.74B for development. The county did not show the detailed books for either.",
    "second": null,
    "answer": null,
@@ -348,7 +348,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p637:1307": {
-   "title": "No proof that a levy on public buying was paid",
+   "title": "No proof shown that a levy on public buying was paid",
    "happened": "The county signed contracts in the year but could not show that the levy was paid.",
    "second": {
     "label": "The rule",
@@ -437,7 +437,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p639:1313": {
-   "title": "School meals run with no plan and few records",
+   "title": "School meals run with no plan shown and few records",
    "happened": "The county did not show how it chose kitchens, checked who was fed or tracked meals each day. Parents help to pay, but the money is not well tracked.",
    "second": {
     "label": "Also in this finding",
@@ -476,7 +476,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p660:1316": {
-   "title": "Emergency food and goods with no proof of delivery",
+   "title": "Emergency food and goods with no proof shown of delivery",
    "happened": "The county paid nine suppliers KES 460.6M. Checks at its Gigiri stores could not confirm that the goods came. One payment of KES 81.1M was made more than once.",
    "second": {
     "label": "What the auditor concluded",
@@ -578,7 +578,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p682:1323": {
-   "title": "Legal fees with no approval on file",
+   "title": "Legal fees with no approval shown",
    "happened": "The county spent KES 2.67B on legal costs. It also has its own lawyers on the payroll.",
    "second": {
     "label": "What the auditor concluded",
@@ -592,7 +592,7 @@
   },
   "oag:aa72b0a512fe:p234:635": {
    "title": "Cash advances with receipts that can’t be trusted",
-   "happened": "The assembly took in KES 133,720 of receipts with repeated numbers or tax numbers that don’t exist. Ward offices got KES 109,230 each quarter with no cash books.",
+   "happened": "The assembly took in KES 133,720 of receipts with repeated numbers or tax numbers that don’t exist. Ward offices got KES 109,230 each quarter with no cash books shown.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The advances could not be confirmed as proper."

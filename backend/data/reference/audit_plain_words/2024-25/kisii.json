@@ -68,7 +68,7 @@
   },
   "oag:033e2aa26aa7:p591:1227": {
    "title": "Next year’s payments mixed into this year’s cash",
-   "happened": "The county compared its books with the bank. It included cheques and receipts dated after 30 June 2025. Letters from the Central Bank were missing.",
+   "happened": "The county compared its books with the bank. It included cheques and receipts dated after 30 June 2025. Letters from the Central Bank were not shown.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The cash of KES 309.1M could not be confirmed."
@@ -216,7 +216,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p597:1238": {
-   "title": "An industrial park is late, on land with no papers",
+   "title": "An industrial park is late, on land with no papers shown",
    "happened": "The contract is for KES 477.9M, and KES 95.6M was paid at the start. It was due in March 2025 and is about 50% done.",
    "second": {
     "label": "What the auditor concluded",
@@ -411,7 +411,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p223:606": {
-   "title": "KES 108.0M of payments cancelled with papers missing",
+   "title": "KES 108.0M of payments cancelled with papers not shown",
    "happened": "The assembly cancelled 327 payments. For KES 54.7M of them it did not show who approved this or why.",
    "second": {
     "label": "What the auditor concluded",
@@ -424,7 +424,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p224:607": {
-   "title": "A lawyer paid KES 1.9M with no case papers",
+   "title": "A lawyer paid KES 1.9M with no case papers shown",
    "happened": "The assembly could not show any papers from the case. It also chose the lawyer without a contest.",
    "second": {
     "label": "What the auditor concluded",

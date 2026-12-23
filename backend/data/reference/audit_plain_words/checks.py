@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+LOOKED_AT = HERE / "looked_at.json"
 SECOND_LABELS = {"The rule", "What the auditor concluded", "Also in this finding"}
 FIELDS = {
     "title",
@@ -289,6 +290,68 @@ def claim_problems(p: dict, text: str) -> list[str]:
     return bad
 
 
+# Papers an office can have, or can fail to show to the auditor.
+_PAPER = (
+    r"(?:papers?|paperwork|proof|lists?|records?|registers?|documents?|details|evidence|"
+    r"minutes|contracts?|agreements?|deals?|deeds?|receipts?|invoices?|vouchers?|"
+    r"breakdown|reports?|plans?|polic(?:y|ies)|approvals?|permission|permits?|letters?|"
+    r"files?|logs?|statements?|certificates?|licen[cs]es?|tickets?|maps?|surveys?|"
+    r"stud(?:y|ies)|designs?|valuations?|requests?|rules|guidelines|schedule|books)"
+)
+# "Had no papers", "with no list", "a file is missing": our words say it isn't there.
+MISSING = re.compile(
+    r"\b(?:no|without|lacks?|lacked|lacking|missing|neither)\b(?: [\w’-]+,?){0,6}? ?\b"
+    + _PAPER
+    + r"\b|\b"
+    + _PAPER
+    + r"\b[^.]{0,30}\bmissing\b|\bnothing to (?:show|back|prove|support)|"
+    r"\b(?:did|do|does|had|has|have) not have\b[^.]*\b" + _PAPER + r"\b",
+    re.I,
+)
+# "Showed no papers", "with no list shown": our words only say it wasn't shown.
+NOT_SHOWN = re.compile(
+    r"\bshown\b|\bhanded\b|\b(gave|gives?|showed|shows?|sent) (the auditors? )?"
+    r"(no|only|nothing|neither|few)\b|\bnot (give|given|show|provided?|see|seen|say)\b|"
+    r"\bno (reason|explanation)\b[^.]*\bgiven\b|\bcould not (see|find|say|show|give)\b|"
+    r"\bauditor (got|saw|was given) no\b|\bwithout showing\b",
+    re.I,
+)
+# The auditor says something was not provided, submitted or supported for the audit.
+NOT_PROVIDED = re.compile(
+    r"\b(not|no|nor|without|neither|fail\w*|lack\w*|absence|missing)\b[^.;]{0,160}?"
+    r"\b(provid|avail|present|produc|submit|furnish|support|shar\w|seen|sighted)|"
+    r"\bun(supported|availed)\b",
+    re.I,
+)
+
+
+def missing_claims(p: dict, text: str) -> list[str]:
+    """Sentences that say a paper is missing where the text says one wasn't provided.
+
+    The text may also say it doesn't exist. Only a person can tell, so each of these
+    must say "not shown" or be listed in looked_at.json with the auditor's own words.
+    """
+    if not NOT_PROVIDED.search(text):
+        return []
+    said = [p["title"], *re.split(r"(?<=[.;]) ", p["happened"])]
+    if p["second"] and p["second"]["label"] != "The rule":
+        said += re.split(r"(?<=[.;]) ", p["second"]["text"])
+    said += [p["amount_label"] or "", *(x["label"] for x in p["parts"] or [])]
+    return [s for s in said if MISSING.search(s) and not NOT_SHOWN.search(s)]
+
+
+def missing_problems(p: dict, text: str, looked_at: dict[str, str]) -> list[str]:
+    """`looked_at` is {our sentence: the auditor's words that bear it out}."""
+    claims = missing_claims(p, text)
+    bad = [f"the text may only say it was not provided: {s}" for s in claims if s not in looked_at]
+    for ours, auditor in looked_at.items():
+        if ours not in claims:
+            bad.append(f"looked_at.json lists words that are not here: {ours}")
+        if len(squash(auditor)) < 12 or squash(auditor) not in squash(text):
+            bad.append(f"looked_at.json quotes words the auditor did not write: {auditor}")
+    return bad
+
+
 def check(p: dict, text: str, place: str = "") -> list[str]:
     """Every problem with one plain-words finding. An empty list passes.
 
@@ -379,8 +442,9 @@ def load(year_dir: Path):
         )
 
 
-def check_file(plain: dict, source: dict) -> list[str]:
+def check_file(plain: dict, source: dict, looked_at: dict | None = None) -> list[str]:
     """Every problem in one file, including a finding in neither list."""
+    looked_at = looked_at or {}
     bad = []
     written, left = plain["findings"], plain["left_out"]
     texts = source["findings"]
@@ -402,18 +466,31 @@ def check_file(plain: dict, source: dict) -> list[str]:
         if k in texts:
             place = plain["county"] or texts[k]["office"]
             bad += [f"{k}: {x}" for x in check(p, texts[k]["text"], place)]
+            bad += [
+                f"{k}: {x}" for x in missing_problems(p, texts[k]["text"], looked_at.get(k, {}))
+            ]
     return bad
+
+
+def load_looked_at() -> dict[str, dict[str, str]]:
+    """Findings a person has read, where the auditor does say the thing isn't there."""
+    return json.loads(LOOKED_AT.read_text(encoding="utf-8"))["findings"]
 
 
 def main() -> int:
     problems = n = out = 0
+    looked_at, seen = load_looked_at(), set()
     for year in sorted(d for d in HERE.iterdir() if d.is_dir() and d.name[:2] == "20"):
         for f, plain, source in load(year):
             n += len(plain["findings"])
             out += len(plain["left_out"])
-            for b in check_file(plain, source):
+            seen |= set(plain["findings"])
+            for b in check_file(plain, source, looked_at):
                 problems += 1
                 print(f"{year.name}/{f.name}: {b}")
+    for k in sorted(set(looked_at) - seen):
+        problems += 1
+        print(f"looked_at.json: {k}: no such finding")
     print(f"{n} written, {out} left out, {problems} problems")
     return 1 if problems else 0
 

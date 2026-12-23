@@ -18,7 +18,7 @@
  "findings": {
   "oag:033e2aa26aa7:p410:821": {
    "title": "Payments to suppliers recorded as money for public bodies",
-   "happened": "The county recorded 338 payments worth KES 725.9M this way. It also changed its starting figures by KES 794.4M with no papers.",
+   "happened": "The county recorded 338 payments worth KES 725.9M this way. It also changed its starting figures by KES 794.4M with no papers shown.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the accounts are right and complete."
@@ -93,8 +93,8 @@
    ]
   },
   "oag:033e2aa26aa7:p411:826": {
-   "title": "No details for KES 221.5M of software and similar property",
-   "happened": "The county had no list to show what this property is or what state it is in.",
+   "title": "No details shown for KES 221.5M of software and similar property",
+   "happened": "The county showed no list of what this property is or what state it is in.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -307,8 +307,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p420:842": {
-   "title": "An industrial park on land with no papers",
-   "happened": "The county is building it for KES 464.2M. It says a university agreed to let it use the land, but could not show the agreement. It had no study of the project.",
+   "title": "An industrial park on land with no papers shown",
+   "happened": "The county is building it for KES 464.2M. It says a university agreed to let it use the land, but could not show the agreement. It showed no study of the project.",
    "second": {
     "label": "The rule",
     "text": "Projects paid for by grants need an approved study first."
@@ -333,7 +333,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p421:844": {
-   "title": "196 people hired with no yearly hiring plan",
+   "title": "196 people hired with no yearly hiring plan shown",
    "happened": "Nothing showed that the county checked it had the money before it hired them.",
    "second": {
     "label": "What the auditor concluded",
@@ -346,7 +346,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p158:421": {
-   "title": "KES 54.4M of payments cancelled with no papers",
+   "title": "KES 54.4M of payments cancelled with no papers shown",
    "happened": "The assembly cancelled 179 payments. It did not show who approved this or why.",
    "second": {
     "label": "What the auditor concluded",
@@ -484,7 +484,7 @@
   },
   "oag:aa72b0a512fe:p160:429": {
    "title": "Seven problems from last year are still not fixed",
-   "happened": "They include wrong figures for unpaid bills, staff pay with no papers and too few internal auditors.",
+   "happened": "They include wrong figures for unpaid bills, staff pay with no papers shown and too few internal auditors.",
    "second": null,
    "answer": null,
    "quote": "Review of the status of issues as at 30 June, 2025 indicated that the seven (7) issues indicated in the table below remained unresolved: No.",
@@ -559,7 +559,7 @@
   },
   "oag:aa72b0a512fe:p162:436": {
    "title": "Toilets paid for but not finished at new ward offices",
-   "happened": "At Mai Mahiu the assembly paid KES 281,060 for a toilet that is not finished. At Dundori no toilet work was done. KES 150,000 of extra costs had no papers.",
+   "happened": "At Mai Mahiu the assembly paid KES 281,060 for a toilet that is not finished. At Dundori no toilet work was done. No papers were shown for KES 150,000 of extra costs.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the public got value for the money."

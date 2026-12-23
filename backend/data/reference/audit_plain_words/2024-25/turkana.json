@@ -30,8 +30,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p277:553": {
-   "title": "Land, buildings and water works with no papers",
-   "happened": "The county added KES 233.9M of property. It had no title deeds for the land and no papers showing that the building and water works were finished.",
+   "title": "Land, buildings and water works with no papers shown",
+   "happened": "The county added KES 233.9M of property. It showed no title deeds for the land, and no papers proving that the building and water works were finished.",
    "second": {
     "label": "What the auditor concluded",
     "text": "This property could not be confirmed."
@@ -85,7 +85,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p278:556": {
-   "title": "KES 261.5M in back pay with no papers",
+   "title": "KES 261.5M in back pay with no papers shown",
    "happened": "The county paid back pay to 1,252 workers. It showed no approved sums, no approval from its hiring board and no letter from the pay commission.",
    "second": {
     "label": "What the auditor concluded",
@@ -158,7 +158,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p279:562": {
-   "title": "No proof that staff tax and pension money was passed on",
+   "title": "No proof shown that staff tax and pension money was passed on",
    "happened": "The county took KES 859.8M in tax, KES 115.1M for health cover and KES 259.3M for a pension fund from staff pay. It had no bank slips to show it was sent on in full.",
    "second": {
     "label": "The rule",
@@ -197,7 +197,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p280:565": {
-   "title": "No proof that a levy on public buying was paid",
+   "title": "No proof shown that a levy on public buying was paid",
    "happened": "The county could not show that it took off KES 2.6M in levy on its contracts and passed it on.",
    "second": {
     "label": "The rule",
@@ -275,8 +275,8 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p104:268": {
-   "title": "Money held back from suppliers, with no records",
-   "happened": "The assembly holds KES 9.1M that it must pay back. It had no detailed records or list of how old the amounts are.",
+   "title": "Money held back from suppliers, with no records shown",
+   "happened": "The assembly holds KES 9.1M that it must pay back. It showed no detailed records and no list of how old the amounts are.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -410,8 +410,8 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p107:279": {
-   "title": "No money or plan for climate change",
-   "happened": "The assembly set aside nothing for climate work. It had no action plan and nothing to show that it had told or asked the public.",
+   "title": "No money set aside for climate change, and no plan shown",
+   "happened": "The assembly set aside nothing for climate work. It showed no action plan, and no proof that it had told or asked the public.",
    "second": {
     "label": "The rule",
     "text": "Every public office must have a team for climate work."

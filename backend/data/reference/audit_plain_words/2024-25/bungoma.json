@@ -17,8 +17,8 @@
  ],
  "findings": {
   "oag:033e2aa26aa7:p508:1037": {
-   "title": "No full list of KES 509.8M of property",
-   "happened": "This is what the county says it owned at the start of the year. It had no up-to-date list of its land, vehicles and equipment to back that up.",
+   "title": "No full list shown for KES 509.8M of property",
+   "happened": "This is what the county says it owned at the start of the year. It showed no up-to-date list of its land, vehicles and equipment to back that up.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -43,7 +43,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p508:1039": {
-   "title": "Staff medical cover with no list of who was covered",
+   "title": "Staff medical cover with no list shown of who was covered",
    "happened": "The county paid KES 200.0M in the year. It could not show who was insured or what claims were paid. It showed no cover for February to June 2025.",
    "second": {
     "label": "What the auditor concluded",
@@ -207,7 +207,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p512:1052": {
-   "title": "No full list of the county’s projects",
+   "title": "No full list shown of the county’s projects",
    "happened": "The county did not show each project’s cost, dates, builder or progress. Nobody can tell how many are finished, going on or stopped.",
    "second": {
     "label": "What the auditor concluded",
@@ -233,7 +233,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p513:1054": {
-   "title": "Fertiliser bought, with nothing to show where it went",
+   "title": "Fertiliser bought, with no papers shown on where it went",
    "happened": "The county signed contracts for KES 50.5M and KES 56.3M. It could not show that farmers got the fertiliser free or paid the set price of KES 2,000 a bag.",
    "second": {
     "label": "What the auditor concluded",
@@ -273,7 +273,7 @@
   },
   "oag:033e2aa26aa7:p514:1057": {
    "title": "A finished sports training centre that has not opened",
-   "happened": "The contract was for KES 31.0M. The centre was finished and handed over. The county had no papers to show that it owns the land.",
+   "happened": "The contract was for KES 31.0M. The centre was finished and handed over. The county showed no papers proving that it owns the land.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the public got value for the money."
@@ -325,7 +325,7 @@
   },
   "oag:033e2aa26aa7:p515:1061": {
    "title": "An industrial park with nobody working on it",
-   "happened": "The county has paid KES 168.4M of a KES 474.2M contract. In July 2025 the warehouses were only at basement level. There was no title deed.",
+   "happened": "The county has paid KES 168.4M of a KES 474.2M contract. In July 2025 the warehouses were only at basement level. No title deed was shown.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the public got value for the money."
@@ -402,7 +402,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p519:1067": {
-   "title": "A training centre built on land with no papers",
+   "title": "A training centre built on land with no papers shown",
    "happened": "The county signed a KES 1.8M contract to build at Ngoli. It could not show who owns the land.",
    "second": {
     "label": "What the auditor concluded",

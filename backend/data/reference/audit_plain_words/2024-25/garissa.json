@@ -17,8 +17,8 @@
  ],
  "findings": {
   "oag:033e2aa26aa7:p74:138": {
-   "title": "Stand-in staff paid with no hiring papers",
-   "happened": "The county paid 25 stand-in workers KES 25.1M. For 23 of them there were no appointment letters, work records or approval. Some staff also got higher pay when the payroll system changed.",
+   "title": "Stand-in staff paid with no hiring papers shown",
+   "happened": "The county paid 25 stand-in workers KES 25.1M. No appointment letters, work records or approval were shown for 23 of them. Some staff also got higher pay when the payroll system changed.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -30,8 +30,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p74:139": {
-   "title": "Medical supplies with no store records",
-   "happened": "The county spent KES 37.7M on dental, scanning and other supplies, with no contract or store records. It also paid KES 13.1M for a water company that should pay for itself.",
+   "title": "Medical supplies with no store records shown",
+   "happened": "The county spent KES 37.7M on dental, scanning and other supplies, with no contract or store records shown. It also paid KES 13.1M for a water company that should pay for itself.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -54,8 +54,8 @@
    ]
   },
   "oag:033e2aa26aa7:p75:140": {
-   "title": "No property list, and no plans for a KES 166.0M hospital",
-   "happened": "The county has no list of what it owns and no papers for its buildings. For the new Mother and Child Hospital, it could not show the plans, bids or licence.",
+   "title": "No property list, and no plans shown for a KES 166.0M hospital",
+   "happened": "The county has no list of what it owns. It showed no papers for its buildings. For the new Mother and Child Hospital, it could not show the plans, bids or licence.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The value of its property could not be confirmed."
@@ -128,7 +128,7 @@
   },
   "oag:033e2aa26aa7:p76:146": {
    "title": "273 casual workers kept for too long without a contract",
-   "happened": "They worked for more than three months and were paid KES 37.6M. There were no work records or approval from the county’s hiring board.",
+   "happened": "They worked for more than three months and were paid KES 37.6M. No work records or approval from the county’s hiring board were shown.",
    "second": {
     "label": "The rule",
     "text": "Casual work that goes on this long must become a proper contract."
@@ -166,8 +166,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p77:149": {
-   "title": "94 staff let off tax with no proof of disability",
-   "happened": "The county treated them as people with disabilities, who do not pay income tax. It had no hospital reports or valid certificates for them.",
+   "title": "94 staff let off tax with no proof of disability shown",
+   "happened": "The county treated them as people with disabilities, who do not pay income tax. It showed no hospital reports or valid certificates for them.",
    "second": {
     "label": "The rule",
     "text": "The national disability council must register people and give them a card."
@@ -296,7 +296,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p81:159": {
-   "title": "No audit committee, and no internal audit reports",
+   "title": "No audit committee, and no internal audit reports shown",
    "happened": "The county has an internal audit unit. It could not show any audits done in the year.",
    "second": {
     "label": "What the auditor concluded",
@@ -335,8 +335,8 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p33:60": {
-   "title": "Trips paid for with no proof that people went",
-   "happened": "The assembly paid officers KES 2.5M for workshops and training outside Garissa. It had no sign-in sheets, meeting notes or proof of travel.",
+   "title": "Trips paid for with no proof shown that people went",
+   "happened": "The assembly paid officers KES 2.5M for workshops and training outside Garissa. It showed no sign-in sheets, meeting notes or proof of travel.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed."
@@ -512,8 +512,8 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p37:73": {
-   "title": "Land worth KES 60.0M with no ownership papers",
-   "happened": "The assembly’s chambers and offices stand on the land. It had no title deed or other papers.",
+   "title": "Land worth KES 60.0M with no ownership papers shown",
+   "happened": "The assembly’s chambers and offices stand on the land. It showed no title deed or other papers.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the land is safe."

@@ -41,7 +41,7 @@
    ]
   },
   "oag:033e2aa26aa7:p542:1114": {
-   "title": "KES 99.7M of late pay with no proof of approval",
+   "title": "KES 99.7M of late pay with no proof of approval shown",
    "happened": "The county paid this to staff in various departments. It did not show who approved it or which months it was for.",
    "second": {
     "label": "What the auditor concluded",
@@ -80,8 +80,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p543:1117": {
-   "title": "KES 14.9M of guard and cleaning bills with no papers",
-   "happened": "The county had no orders, sign-in sheets or reports to show that the work was done.",
+   "title": "KES 14.9M of guard and cleaning bills with no papers shown",
+   "happened": "The county showed no orders, sign-in sheets or reports for the work.",
    "second": {
     "label": "What the auditor concluded",
     "text": "What it really owes could not be confirmed."
@@ -263,7 +263,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p546:1130": {
-   "title": "No proof that a KES 20.5M computer contract was checked for value",
+   "title": "No proof shown that a KES 20.5M computer contract was checked for value",
    "happened": "The county signed a long-term deal for computers for its income system. Nothing showed that it checked each year that the prices were still good.",
    "second": {
     "label": "The rule",
@@ -393,7 +393,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p550:1140": {
-   "title": "608 people hired with no records to check",
+   "title": "608 people hired with no records shown",
    "happened": "They were hired in January and February 2025. The county could not show adverts, interview notes or letters.",
    "second": {
     "label": "What the auditor concluded",
@@ -406,7 +406,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p550:1141": {
-   "title": "Missing papers for health officers",
+   "title": "Papers for health officers not shown",
    "happened": "The county hired 19 health officers but could not show letters for 12 of them. Files for six others were also not given to the auditor.",
    "second": {
     "label": "The rule",
@@ -549,7 +549,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p200:544": {
-   "title": "Ward halls built on land with no papers",
+   "title": "Ward halls built on land with no papers shown",
    "happened": "The assembly paid KES 7.2M for a hall at East Yimbo and KES 7.6M for one at South Uyoma. It also did not allow for wear on what it owns.",
    "second": {
     "label": "What the auditor concluded",
@@ -675,7 +675,7 @@
   },
   "oag:aa72b0a512fe:p203:554": {
    "title": "Stores that are messy and badly aired",
-   "happened": "Goods are kept in a small room with no labels and are hard to reach. There were no reports on old or broken items.",
+   "happened": "Goods are kept in a small room with no labels and are hard to reach. No reports were shown on old or broken items.",
    "second": {
     "label": "The rule",
     "text": "Store rooms must be clean, aired and well arranged."

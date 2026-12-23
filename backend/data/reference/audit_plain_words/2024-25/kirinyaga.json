@@ -54,8 +54,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p207:461": {
-   "title": "Money held back from suppliers, with no papers",
-   "happened": "The county holds KES 70.3M that it must pay back. It had no invoices or lists showing whose money it is.",
+   "title": "Money held back from suppliers, with no papers shown",
+   "happened": "The county holds KES 70.3M that it must pay back. It showed no invoices, and no lists of whose money it is.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -67,7 +67,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p207:462": {
-   "title": "Land bought for KES 28.4M with no ownership papers",
+   "title": "Land bought for KES 28.4M with no ownership papers shown",
    "happened": "The county bought the land during the year. It could not show papers proving it owns it.",
    "second": {
     "label": "What the auditor concluded",
@@ -192,7 +192,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p210:472": {
-   "title": "No proof that people with disabilities got jobs",
+   "title": "No proof shown that people with disabilities got jobs",
    "happened": "The county could not show that it gave people with disabilities a chance to work for it.",
    "second": {
     "label": "The rule",
@@ -218,7 +218,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p211:474": {
-   "title": "No proof that a levy on public buying was paid",
+   "title": "No proof shown that a levy on public buying was paid",
    "happened": "The county signed contracts worth KES 613.1M between September 2024 and June 2025. It could not show that it took off the levy and passed it on.",
    "second": {
     "label": "The rule",
@@ -244,8 +244,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p211:476": {
-   "title": "928 casual workers hired with no requests on file",
-   "happened": "The county paid casual workers KES 80.4M. No papers showed which departments asked for them, how many were needed or for how long.",
+   "title": "928 casual workers hired with no requests shown",
+   "happened": "The county paid casual workers KES 80.4M. No papers were shown on which departments asked for them, how many were needed or for how long.",
    "second": {
     "label": "The rule",
     "text": "Only the county’s public service board may hire."
@@ -270,7 +270,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p212:478": {
-   "title": "An internal audit team that wrote no reports",
+   "title": "An internal audit team that showed no reports",
    "happened": "Four people work in the unit. It had no approved plan for the year, and nothing showed that the audit committee met.",
    "second": {
     "label": "What the auditor concluded",
@@ -283,8 +283,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p212:479": {
-   "title": "108 broken vehicles and no plan to get rid of them",
-   "happened": "The county lists 108 cars and motorcycles that don’t work. It had no mechanic’s reports to prove it and no plan to sell them.",
+   "title": "108 broken vehicles, with no plan shown to get rid of them",
+   "happened": "The county lists 108 cars and motorcycles that don’t work. There were no mechanic’s reports to prove it. It showed no plan to sell them.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that its property is well managed."
@@ -410,7 +410,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p92:231": {
-   "title": "A property list with the key facts missing, and no land papers",
+   "title": "A property list with the key facts missing, and no land papers shown",
    "happened": "The list leaves out when things were bought, what they cost and where they are. The assembly could not show papers for its land and buildings.",
    "second": {
     "label": "What the auditor concluded",

@@ -65,7 +65,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p182:538": {
-   "title": "No ownership papers for 17 of 33 vehicles",
+   "title": "No ownership papers shown for 17 of 33 vehicles",
    "happened": "11 vehicles that work are not being used. New furniture and 15 donated computers have no labels.",
    "second": {
     "label": "What the auditor concluded",
@@ -506,8 +506,8 @@
    ]
   },
   "oag:d8c72b4fbda2:p685:2144": {
-   "title": "No signed deal behind a project’s spending",
-   "happened": "It got KES 499.2M and spent KES 187.5M in the year. It had no agreement with the government to show.",
+   "title": "No signed deal shown behind a project’s spending",
+   "happened": "It got KES 499.2M and spent KES 187.5M in the year. It showed no agreement with the government.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The deal with the lender was broken."

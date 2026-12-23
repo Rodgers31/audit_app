@@ -73,8 +73,8 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p529:1656": {
-   "title": "KES 3.6M of travel with no papers",
-   "happened": "There were no letters inviting the staff and no reports of what they did.",
+   "title": "KES 3.6M of travel with no papers shown",
+   "happened": "No letters inviting the staff and no reports of what they did were shown.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed."
@@ -82,12 +82,12 @@
    "answer": null,
    "quote": "Included in the amount is Kshs.47,579,523 in respect to domestic travel and subsistence. However, the amount includes Kshs.3,604,800 which was not supported with invitation letters and back to office reports.",
    "amount": 3604800,
-   "amount_label": "No papers",
+   "amount_label": "No papers shown",
    "parts": null
   },
   "oag:d8c72b4fbda2:p529:1657": {
    "title": "Two pieces of land left out of the accounts",
-   "happened": "They hold the music commission and the national archives. The archives’ land has no ownership papers.",
+   "happened": "They hold the music commission and the national archives. No ownership papers were shown for the archives’ land.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed who owns the property or what it is worth."
@@ -731,7 +731,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p709:2215": {
-   "title": "No list of the project’s property",
+   "title": "No list shown of the project’s property",
    "happened": "It has KES 224.3M of property. The list was not shown to the auditor.",
    "second": {
     "label": "What the auditor concluded",
@@ -770,8 +770,8 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p738:2293": {
-   "title": "No policy on risk and no list of risks",
-   "happened": "The department said it checks for risks from time to time, but had no policy to show.",
+   "title": "No risk policy shown, and no list of risks",
+   "happened": "The department said it checks for risks from time to time, but showed no policy.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that it manages risk well."
@@ -783,7 +783,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p738:2294": {
-   "title": "No written rules to back up what the department says",
+   "title": "No written rules shown to back up what the department says",
    "happened": "It said it follows its own controls. It only had rules on buying to show.",
    "second": {
     "label": "What the auditor concluded",
@@ -796,7 +796,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p739:2295": {
-   "title": "No internal audit reports to show",
+   "title": "No internal audit reports shown",
    "happened": "The department said its own and other units do these checks.",
    "second": {
     "label": "What the auditor concluded",
@@ -834,7 +834,7 @@
   },
   "oag:d8c72b4fbda2:p740:2299": {
    "title": "A project’s report on its work can’t be backed up",
-   "happened": "Its accounts show KES 15.7M paid, but its report shows KES 15.8M. There was no proof of the work done.",
+   "happened": "Its accounts show KES 15.7M paid, but its report shows KES 15.8M. No proof was shown of the work done.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The report may mislead people."

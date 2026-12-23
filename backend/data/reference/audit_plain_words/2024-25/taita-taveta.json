@@ -17,8 +17,8 @@
  ],
  "findings": {
   "oag:033e2aa26aa7:p66:119": {
-   "title": "Project bank accounts said to be closed, with no proof",
-   "happened": "The county gave no cash books for some project accounts, including a banana processing project and a climate farming project. It said they were closed, but had nothing to show it.",
+   "title": "Project bank accounts said to be closed, with no proof shown",
+   "happened": "The county gave no cash books for some project accounts, including a banana processing project and a climate farming project. It said they were closed, but showed no proof.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The county’s KES 197.3M in cash could not be confirmed."
@@ -54,7 +54,7 @@
    ]
   },
   "oag:033e2aa26aa7:p66:121": {
-   "title": "No record of how old its bills are",
+   "title": "No record shown of how old its bills are",
    "happened": "The county owes KES 2.23B. It did not show the auditor how long each bill has waited.",
    "second": {
     "label": "What the auditor concluded",
@@ -91,8 +91,8 @@
    ]
   },
   "oag:033e2aa26aa7:p67:123": {
-   "title": "Fuel for private cars, with no hiring papers",
-   "happened": "The county bought fuel worth KES 1.6M for two private vehicles used for town work. It had no papers to show how they were hired.",
+   "title": "Fuel for private cars, with no hiring papers shown",
+   "happened": "The county bought fuel worth KES 1.6M for two private vehicles used for town work. It showed no papers on how they were hired.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed."
@@ -293,7 +293,7 @@
   },
   "oag:aa72b0a512fe:p30:52": {
    "title": "Twelve problems from last year are still not fixed",
-   "happened": "They include travel and fuel costs with no papers, wrong promotions, and staff left with too little pay.",
+   "happened": "They include travel and fuel costs with no papers shown, wrong promotions, and staff left with too little pay.",
    "second": null,
    "answer": null,
    "quote": "the following twelve (12) issues remained unresolved as at 30 June, 2025",

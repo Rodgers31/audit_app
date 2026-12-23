@@ -30,8 +30,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p98:201": {
-   "title": "Car repairs and fuel with no papers",
-   "happened": "The county spent KES 13.0M on repairs without records of when cars were in the garage or what was fixed. It had no contract for KES 8.9M of fuel.",
+   "title": "Car repairs and fuel with no papers shown",
+   "happened": "The county spent KES 13.0M on repairs with no records shown of when cars were in the garage or what was fixed. It showed no contract for KES 8.9M of fuel.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed."
@@ -43,7 +43,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p99:202": {
-   "title": "Accounts at the Central Bank with no records",
+   "title": "Accounts at the Central Bank with no records shown",
    "happened": "The county says some of its Central Bank accounts are empty. It gave no cash books to prove it. Some farm project accounts had not been used for more than three years.",
    "second": {
     "label": "What the auditor concluded",
@@ -56,7 +56,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p99:203": {
-   "title": "Money held back from builders, with no papers",
+   "title": "Money held back from builders, with no papers shown",
    "happened": "The county holds KES 3.3M that it must pay back. It could not show contracts, payment papers or how the total was reached.",
    "second": {
     "label": "What the auditor concluded",
@@ -69,8 +69,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p99:204": {
-   "title": "Office building works with no tender papers",
-   "happened": "The county paid KES 13.0M for works at its public service board offices in Mandera East. It had no tender records and no proof that the work was finished.",
+   "title": "Office building works with no tender papers shown",
+   "happened": "The county paid KES 13.0M for works at its public service board offices in Mandera East. It showed no tender records and no proof that the work was finished.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed."
@@ -155,8 +155,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p101:211": {
-   "title": "Medicines bought with no record that they arrived",
-   "happened": "The county paid KES 68.6M for medicines, with no store records to show they came in or were used. Another KES 35.3M had no tender papers.",
+   "title": "Medicines bought with no record shown that they arrived",
+   "happened": "The county paid KES 68.6M for medicines. It showed no store records proving they came in or were used. No tender papers were shown for another KES 35.3M.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The law was broken, and the spending could not be confirmed."
@@ -167,12 +167,12 @@
    "amount_label": "Not confirmed",
    "parts": [
     {
-     "label": "No store records",
+     "label": "No store records shown",
      "kes": 68575742,
      "wrong": true
     },
     {
-     "label": "No tender papers",
+     "label": "No tender papers shown",
      "kes": 35300000,
      "wrong": true
     }
@@ -296,8 +296,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p104:221": {
-   "title": "A land value study with no plan or progress papers",
-   "happened": "The county paid KES 10.2M for a study of land values in Mandera and Elwak towns. It had no paper saying what the work should cover or when.",
+   "title": "A land value study with no plan or progress papers shown",
+   "happened": "The county paid KES 10.2M for a study of land values in Mandera and Elwak towns. It showed no paper saying what the work should cover or when.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed."
@@ -374,8 +374,8 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p42:86": {
-   "title": "Trips paid for with no proof that people went",
-   "happened": "The assembly paid KES 2.1M for travel. It had no invitation letters, no names of who was sent and no proof that they took part.",
+   "title": "Trips paid for with no proof shown that people went",
+   "happened": "The assembly paid KES 2.1M for travel. It showed no invitation letters, no names of who was sent and no proof that they took part.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed."
@@ -388,7 +388,7 @@
   },
   "oag:aa72b0a512fe:p42:87": {
    "title": "Thirteen problems from last year are still not fixed",
-   "happened": "They include trips with no papers, cancelled payments, late money from the Treasury and no audit committee.",
+   "happened": "They include trips with no papers shown, cancelled payments, late money from the Treasury and no audit committee.",
    "second": null,
    "answer": null,
    "quote": "the following thirteen (13) issues remained unresolved as at 30 June, 2025",

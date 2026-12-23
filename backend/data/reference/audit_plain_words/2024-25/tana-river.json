@@ -91,11 +91,11 @@
    ]
   },
   "oag:033e2aa26aa7:p48:70": {
-   "title": "Air tickets, lawyers and studies with no papers",
+   "title": "Air tickets, lawyers and studies with no papers shown",
    "happened": "The county could not show who flew on KES 69.9M of air tickets, which court cases eight law firms worked on for KES 97.0M, or what KES 63.7M of studies were.",
    "second": {
     "label": "Also in this finding",
-    "text": "KES 70.5M for board committees had no list of members or of what they did."
+    "text": "No list was shown of the members of board committees that cost KES 70.5M, or of what they did."
    },
    "answer": null,
    "quote": "Unaccounted for Purchase of Air Tickets Included in the use of goods and services amount is domestic travel and subsistence allowance amount of Kshs.410,016,074 out of which an amount of Kshs.69,924,830 was incurred on purchase of air tickets on various dates from service providers. However, the detailed schedule indicating employee name, personal number, job group, location and duration of travel together with procurement documentation to account for the amount was not provided for audit. 70.2.",
@@ -104,7 +104,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p49:71": {
-   "title": "Money sent to other public bodies with no papers",
+   "title": "Money sent to other public bodies with no papers shown",
    "happened": "The county says it passed KES 734.2M on to other public bodies. Its own accounts show grants of KES 392.1M for this.",
    "second": {
     "label": "What the auditor concluded",
@@ -130,7 +130,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p50:73": {
-   "title": "Money it says it is owed, with no full record",
+   "title": "Money it says it is owed, with no full record shown",
    "happened": "The county says it is owed KES 56.1M. Most of that is cash advances to staff, KES 51.2M. It did not show how the total was reached.",
    "second": {
     "label": "Also in this finding",
@@ -143,7 +143,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p50:74": {
-   "title": "New buildings and equipment with no details",
+   "title": "New buildings and equipment with no details shown",
    "happened": "The county says it added KES 1.18B of buildings and equipment. Its spending records say KES 1.90B.",
    "second": {
     "label": "Also in this finding",
@@ -506,8 +506,8 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p23:30": {
-   "title": "Sitting allowances with no record of who sat",
-   "happened": "Members of the assembly were paid KES 23.5M in sitting allowances. There were no attendance lists or records of the debates.",
+   "title": "Sitting allowances with no record shown of who sat",
+   "happened": "Members of the assembly were paid KES 23.5M in sitting allowances. No attendance lists or records of the debates were shown.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed."
@@ -519,21 +519,21 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p23:31": {
-   "title": "Repairs and hotel meetings with no papers",
+   "title": "Repairs and hotel meetings with no papers shown",
    "happened": "The county assembly paid contractors KES 67.2M for repairs. Nothing showed the work was measured or checked.",
    "second": {
     "label": "Also in this finding",
-    "text": "KES 26.7M for meetings at a hotel in Kilifi had no travel papers, and the Speaker had not approved them."
+    "text": "No travel papers were shown for KES 26.7M of meetings at a hotel in Kilifi, and the Speaker had not approved them."
    },
    "answer": null,
    "quote": "Unsupported Expenditure on Routine Maintenance Included in expenditure on use of goods and services is an amount of Kshs.129,242,490 in respect of routine maintenance-refurbishment and repairs out of which, expenditure totalling Kshs.67,226,879 was paid to contractors. However, the expenditure was not supported by certificate of measured works, detailed inspection and acceptance reports while the procurement for the activities is not in the annual procurement plan.",
    "amount": 67226879,
-   "amount_label": "Repairs with no proof",
+   "amount_label": "Repairs with no proof shown",
    "parts": null
   },
   "oag:aa72b0a512fe:p24:32": {
-   "title": "Property bought with no list of what it was",
-   "happened": "The assembly added KES 69.2M of property in the year. It had no full list of it, and no papers showing the building and road work was finished.",
+   "title": "Property bought with no list shown of what it was",
+   "happened": "The assembly added KES 69.2M of property in the year. It showed no full list of it, and no papers showing the building and road work was finished.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The value of its property could not be confirmed."

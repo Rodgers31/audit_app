@@ -17,7 +17,7 @@
  ],
  "findings": {
   "oag:033e2aa26aa7:p437:871": {
-   "title": "KES 2.50B owed to the county, with no records",
+   "title": "KES 2.50B owed to the county, with no records shown",
    "happened": "The county says it was owed KES 2.50B at the start of the year. It gave no records to support this.",
    "second": {
     "label": "What the auditor concluded",
@@ -30,8 +30,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p437:872": {
-   "title": "Big changes to the accounts with no papers",
-   "happened": "The county changed the value of what it owns and owes by KES 133.3M, and took KES 2.85B off another line. It had no papers to explain either.",
+   "title": "Big changes to the accounts with no papers shown",
+   "happened": "The county changed the value of what it owns and owes by KES 133.3M, and took KES 2.85B off another line. It showed no papers to explain either.",
    "second": {
     "label": "What the auditor concluded",
     "text": "These figures could not be confirmed."
@@ -69,8 +69,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p438:875": {
-   "title": "No list of what the county owns",
-   "happened": "The county says its property is worth KES 1.36B. It has no list to back this up.",
+   "title": "No list shown of what the county owns",
+   "happened": "The county says its property is worth KES 1.36B. It showed no list to back this up.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The value could not be confirmed."
@@ -129,7 +129,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p439:880": {
-   "title": "Casual workers paid with no record that they worked",
+   "title": "Casual workers paid with no record shown that they worked",
    "happened": "The county paid casual workers KES 9.7M. There were no daily sign-in sheets, and nothing showed that its hiring board was involved.",
    "second": {
     "label": "The rule",

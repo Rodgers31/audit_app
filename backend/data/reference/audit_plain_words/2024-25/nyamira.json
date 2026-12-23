@@ -17,8 +17,8 @@
  ],
  "findings": {
   "oag:033e2aa26aa7:p604:1251": {
-   "title": "KES 583.3M of bills with no papers",
-   "happened": "The county had no orders, contracts or invoices for them. It also left out KES 68.0M that the medical supplies agency says it is owed.",
+   "title": "KES 583.3M of bills with no papers shown",
+   "happened": "The county showed no orders, contracts or invoices for them. It also left out KES 68.0M that the medical supplies agency says it is owed.",
    "second": {
     "label": "What the auditor concluded",
     "text": "What it really owes could not be confirmed."
@@ -91,7 +91,7 @@
   },
   "oag:033e2aa26aa7:p605:1257": {
    "title": "No forum for the public to discuss the budget",
-   "happened": "The county did not set one up. It had no notes of meetings about its plans or its money.",
+   "happened": "The county did not set one up. It showed no notes of meetings about its plans or its money.",
    "second": {
     "label": "The rule",
     "text": "Every county must have this forum."
@@ -182,7 +182,7 @@
   },
   "oag:033e2aa26aa7:p610:1264": {
    "title": "Poor work at Nyamaiya stadium",
-   "happened": "The county spent KES 6.8M there. The new toilets are not in use and the repainted stand looks dirty and badly done. The job was split into two contracts with no reason on file.",
+   "happened": "The county spent KES 6.8M there. The new toilets are not in use and the repainted stand looks dirty and badly done. The job was split into two contracts with no reason shown.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the public got value for the money."
@@ -194,8 +194,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p610:1265": {
-   "title": "KES 172.9M of staff medical cover with no record of its use",
-   "happened": "The county had no reports to show if staff got treatment. It also agreed to KES 20.7M of new spending after the 31 May 2025 cut-off.",
+   "title": "KES 172.9M of staff medical cover with no record shown of its use",
+   "happened": "The county showed no reports on whether staff got treatment. It also agreed to KES 20.7M of new spending after the 31 May 2025 cut-off.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the public got value for the money."
@@ -337,8 +337,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p614:1277": {
-   "title": "Staff moved up with no papers to explain it",
-   "happened": "A driver, a nurse and others changed job grade with nothing on file to show why. One officer got a director’s job with no proof that it was advertised.",
+   "title": "Staff moved up with no papers shown to explain it",
+   "happened": "A driver, a nurse and others changed job grade with nothing on file to show why. One officer got a director’s job with no proof shown that it was advertised.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The law was broken."
@@ -593,7 +593,7 @@
   },
   "oag:aa72b0a512fe:p233:633": {
    "title": "Bank interest paid on late salaries",
-   "happened": "The assembly paid KES 643,524 because its bank covered staff pay. It had no records to show which months were late.",
+   "happened": "The assembly paid KES 643,524 because its bank covered staff pay. It showed no records of which months were late.",
    "second": {
     "label": "The rule",
     "text": "A county may borrow only if the national government backs it."

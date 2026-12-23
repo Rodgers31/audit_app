@@ -31,7 +31,7 @@
   },
   "oag:033e2aa26aa7:p524:1076": {
    "title": "Staff medical cover cost more than was approved",
-   "happened": "The county paid KES 274.2M. The approved budget was KES 254.8M. It had no full details of the staff and families covered.",
+   "happened": "The county paid KES 274.2M. The approved budget was KES 254.8M. It showed no full details of the staff and families covered.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The payments could not be confirmed as proper."
@@ -54,8 +54,8 @@
    ]
   },
   "oag:033e2aa26aa7:p524:1077": {
-   "title": "Lawyers paid KES 9.2M with papers missing",
-   "happened": "The county has its own legal team but used private firms in every case. It had no bills listing the work, no list of cases and no contracts.",
+   "title": "Lawyers paid KES 9.2M with papers not shown",
+   "happened": "The county has its own legal team but used private firms in every case. It showed no bills listing the work, no list of cases and no contracts.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed."
@@ -68,7 +68,7 @@
   },
   "oag:033e2aa26aa7:p525:1078": {
    "title": "Two different totals for what the county owes",
-   "happened": "One figure is KES 3.09B and the other is KES 3.67B. KES 1.84B of the bills date from 2015 to 2024. The county had no papers for them.",
+   "happened": "One figure is KES 3.09B and the other is KES 3.67B. KES 1.84B of the bills date from 2015 to 2024. The county showed no papers for them.",
    "second": {
     "label": "What the auditor concluded",
     "text": "What it really owes could not be confirmed."
@@ -104,8 +104,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p526:1080": {
-   "title": "KES 38.1M in grants, with no proof that groups got the money",
-   "happened": "The county gave grants to local groups. It had no minutes, no signed receipts and no list of who got what. Its grants policy has been a draft since 2016.",
+   "title": "KES 38.1M in grants, with no proof shown that groups got the money",
+   "happened": "The county gave grants to local groups. It showed no minutes, no signed receipts and no list of who got what. Its grants policy has been a draft since 2016.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed as proper."
@@ -117,8 +117,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p526:1081": {
-   "title": "No proof that a trip to China took place",
-   "happened": "Six officers got KES 3.0M for a study trip in October 2024. There were no tickets, boarding passes or certificates.",
+   "title": "No proof shown that a trip to China took place",
+   "happened": "Six officers got KES 3.0M for a study trip in October 2024. No tickets, boarding passes or certificates were shown.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed as proper."
@@ -281,7 +281,7 @@
   },
   "oag:033e2aa26aa7:p529:1091": {
    "title": "Rice bought for schools that had not asked for it",
-   "happened": "The county agreed to buy KES 21.5M of rice in September 2024. It had no papers on how the sellers were chosen and no policy on feeding pupils.",
+   "happened": "The county agreed to buy KES 21.5M of rice in September 2024. It showed no papers on how the sellers were chosen. It had no policy on feeding pupils.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the public got value for the money."
@@ -356,8 +356,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p531:1096": {
-   "title": "Water pipes laid with no plans",
-   "happened": "The county spent KES 22.9M on longer water pipes. It had no designs or sizes, and nothing to show that it had asked people if they needed them.",
+   "title": "Water pipes laid with no plans shown",
+   "happened": "The county spent KES 22.9M on longer water pipes. It showed no designs or sizes, and no proof that it had asked people if they needed them.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the public got value for the money."
@@ -500,7 +500,7 @@
   },
   "oag:033e2aa26aa7:p536:1107": {
    "title": "63 senior people hired with no plan",
-   "happened": "They were 23 directors, 37 deputy directors and three lawyers. The county had no approved list of the jobs it needs and no proof that it had the money.",
+   "happened": "They were 23 directors, 37 deputy directors and three lawyers. The county had no approved list of the jobs it needs and showed no proof that it had the money.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that staff are well managed."
@@ -713,8 +713,8 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p197:536": {
-   "title": "22 plots paid for, with no title deeds",
-   "happened": "The assembly sent KES 21.8M to a law firm to buy land for ward offices. It also has no title deed for the land its own offices stand on.",
+   "title": "22 plots paid for, with no title deeds shown",
+   "happened": "The assembly sent KES 21.8M to a law firm to buy land for ward offices. It also showed no title deed for the land its own offices stand on.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the public got value for the money."
@@ -722,11 +722,11 @@
    "answer": null,
    "quote": "Further, the County Assembly planned to procure twenty-two (22) parcels of land, budgeted at a cost of Kshs.1,000,000 each, for the construction of Ward Offices all totalling Kshs.22,000,000 out of which, a total of Kshs.21,787,000 was transferred to a law firm as escrow funds. However, all the parcels of land had been fully paid for pending issuance of title deeds.",
    "amount": 21787000,
-   "amount_label": "No title deeds",
+   "amount_label": "No title deeds shown",
    "parts": null
   },
   "oag:aa72b0a512fe:p198:537": {
-   "title": "No proof the assembly registered to handle private details",
+   "title": "No proof shown that the assembly registered to handle private details",
    "happened": "The assembly keeps staff ID numbers, birth dates and bank details. It has not shown that it registered with the data protection office.",
    "second": {
     "label": "The rule",

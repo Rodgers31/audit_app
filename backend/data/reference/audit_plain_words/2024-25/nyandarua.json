@@ -17,7 +17,7 @@
  ],
  "findings": {
   "oag:033e2aa26aa7:p190:421": {
-   "title": "1,998 payments cancelled with no papers",
+   "title": "1,998 payments cancelled with no papers shown",
    "happened": "The payments were worth KES 1.19B. The county did not show who asked for them to be cancelled, or what happened to the money.",
    "second": {
     "label": "What the auditor concluded",
@@ -339,7 +339,7 @@
   },
   "oag:033e2aa26aa7:p199:444": {
    "title": "No logbooks for 119 vehicles and 122 motorcycles",
-   "happened": "The county has 212 vehicles and 162 motorcycles. 80 of the vehicles and 78 of the motorcycles don’t run, and there is no plan to fix or sell them.",
+   "happened": "The county has 212 vehicles and 162 motorcycles. 80 of the vehicles and 78 of the motorcycles don’t run, and no plan was shown to fix or sell them.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that its property is well managed."
@@ -391,7 +391,7 @@
   },
   "oag:aa72b0a512fe:p79:192": {
    "title": "A cash advance not accounted for in over two years",
-   "happened": "The assembly gave out KES 600,000 that should have been accounted for long ago. It had no papers to show it was returned or used.",
+   "happened": "The assembly gave out KES 600,000 that should have been accounted for long ago. It showed no papers proving it was returned or used.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -413,7 +413,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p80:195": {
-   "title": "No reports during the year",
+   "title": "No reports shown during the year",
    "happened": "The assembly did not send the auditor its reports and accounts for each quarter.",
    "second": {
     "label": "The rule",

@@ -18,7 +18,7 @@
  "findings": {
   "oag:033e2aa26aa7:p161:340": {
    "title": "Money held back from builders is not in its account",
-   "happened": "The county should hold KES 18.3M that it owes to builders. The bank account for it has only KES 569,633. There was no list of the money.",
+   "happened": "The county should hold KES 18.3M that it owes to builders. The bank account for it has only KES 569,633. No list of the money was shown.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -41,8 +41,8 @@
    ]
   },
   "oag:033e2aa26aa7:p161:341": {
-   "title": "A lawyer paid KES 2.3M with no record of the work",
-   "happened": "The county had no files showing what the lawyer did. Its cabinet had not approved hiring outside lawyers.",
+   "title": "A lawyer paid KES 2.3M with no record of the work shown",
+   "happened": "The county did not show the files on the lawyer’s work. Its cabinet had not approved hiring outside lawyers.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed."
@@ -54,8 +54,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p161:342": {
-   "title": "KES 219.6M paid for an industrial park, with papers missing",
-   "happened": "The county had no contract papers, vouchers or project files.",
+   "title": "KES 219.6M paid for an industrial park, with papers not shown",
+   "happened": "The county showed no contract papers, vouchers or project files.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed as proper."
@@ -306,7 +306,7 @@
   },
   "oag:033e2aa26aa7:p167:360": {
    "title": "442 casual workers kept longer than allowed",
-   "happened": "The county had nothing to show how they were hired, where they worked or what they did.",
+   "happened": "The county did not show how they were hired, where they worked or what they did.",
    "second": {
     "label": "The rule",
     "text": "Casual workers may not work for more than one month without a break."
@@ -383,7 +383,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p169:366": {
-   "title": "No proof that a levy on public buying was paid",
+   "title": "No proof shown that a levy on public buying was paid",
    "happened": "The county signed contracts but could not show that it took off the levy and passed it on.",
    "second": {
     "label": "The rule",
@@ -396,7 +396,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p169:367": {
-   "title": "No proof that the yearly plan went to the assembly",
+   "title": "No proof shown that the yearly plan went to the assembly",
    "happened": "The county could not show that it sent its 2024-2025 development plan for approval.",
    "second": {
     "label": "The rule",
@@ -462,7 +462,7 @@
   },
   "oag:033e2aa26aa7:p171:372": {
    "title": "The list of the county’s property is out of date",
-   "happened": "It does not show where things are or what land, buildings and vehicles are worth. The 26 training centres also have no full lists.",
+   "happened": "It does not show where things are or what land, buildings and vehicles are worth. The 26 training centres also showed no full lists.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that its property is well managed."
@@ -524,7 +524,7 @@
   },
   "oag:aa72b0a512fe:p66:155": {
    "title": "Offices rented for KES 17.6M and hardly used",
-   "happened": "The assembly rented them for members who already have ward offices. The auditor found dusty floors and furniture. The county was using one floor, with no agreement on file.",
+   "happened": "The assembly rented them for members who already have ward offices. The auditor found dusty floors and furniture. The county was using one floor. The agreement for this was not shown.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the public got value for the money."
@@ -575,7 +575,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p68:159": {
-   "title": "No proof that a levy on public buying was paid",
+   "title": "No proof shown that a levy on public buying was paid",
    "happened": "The assembly signed contracts but could not show that it took off the levy and passed it on.",
    "second": {
     "label": "The rule",
@@ -666,7 +666,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p70:166": {
-   "title": "No yearly work plan",
+   "title": "No yearly work plan shown",
    "happened": "The assembly did not show a plan for the year. Nobody can tell if it met its goals.",
    "second": {
     "label": "What the auditor concluded",

@@ -150,7 +150,7 @@
    ]
   },
   "oag:033e2aa26aa7:p142:300": {
-   "title": "496 payments cancelled without a full record",
+   "title": "496 payments cancelled with no full record shown",
    "happened": "The payments were worth KES 766.8M. The county did not show whether they were paid later, or that it told the Controller of Budget.",
    "second": {
     "label": "What the auditor concluded",
@@ -240,7 +240,7 @@
    "happened": "The county spent KES 1.9M on a toilet at Timau stadium. In June 2025 there was none. An electrical board at Kanyakine hospital was fitted but not connected.",
    "second": {
     "label": "Also in this finding",
-    "text": "Road works went to both a county fund and private builders, with no record of who did what."
+    "text": "Road works went to both a county fund and private builders, with no record shown of who did what."
    },
    "answer": null,
    "quote": "Incomplete Works at Timau Stadium The County Executive incurred an expenditure amount of Kshs.1,861,445 in respect of the construction of Timau stadium toilet. However, physical inspection carried out in June, 2025 revealed that the toilet had not been constructed.",
@@ -286,7 +286,7 @@
    ]
   },
   "oag:033e2aa26aa7:p146:309": {
-   "title": "No proof that a levy on public buying was paid",
+   "title": "No proof shown that a levy on public buying was paid",
    "happened": "The county signed several contracts. It could not show that suppliers paid the levy.",
    "second": {
     "label": "The rule",
@@ -352,7 +352,7 @@
   },
   "oag:033e2aa26aa7:p149:314": {
    "title": "Fees to the Council of Governors and a staffing forum",
-   "happened": "The county paid KES 6.0M to the council and KES 300,000 to a forum of county hiring boards. It had no invoices or agreements to support this.",
+   "happened": "The county paid KES 6.0M to the council and KES 300,000 to a forum of county hiring boards. It showed no invoices or agreements to support this.",
    "second": {
     "label": "The rule",
     "text": "The national government’s budget should pay for the running costs of such bodies."
@@ -417,7 +417,7 @@
   },
   "oag:aa72b0a512fe:p57:129": {
    "title": "The assembly’s building was insured without a proper value",
-   "happened": "The assembly paid KES 673,004 to insure its offices. It had no report of what the building is worth.",
+   "happened": "The assembly paid KES 673,004 to insure its offices. It showed no report of what the building is worth.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The insurance cost could not be confirmed."
@@ -430,7 +430,7 @@
   },
   "oag:aa72b0a512fe:p57:130": {
    "title": "Problems from last year have come up again",
-   "happened": "They are legal costs with no papers, too few women or men in jobs, staff tax paid late and a weak audit committee.",
+   "happened": "They are legal costs with no papers shown, too few women or men in jobs, staff tax paid late and a weak audit committee.",
    "second": null,
    "answer": "It did not explain how it dealt with them.",
    "quote": "However, Management has not provided an explanation on how the issues were addressed and have been reiterated as substantive paragraphs since they are recurring.",
@@ -465,7 +465,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p58:134": {
-   "title": "No proof that a levy on public buying was paid",
+   "title": "No proof shown that a levy on public buying was paid",
    "happened": "The assembly signed contracts. It could not show that suppliers paid the levy.",
    "second": {
     "label": "The rule",
@@ -491,7 +491,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p59:136": {
-   "title": "No yearly report from the assembly’s board",
+   "title": "No yearly report shown from the assembly’s board",
    "happened": "The board that runs the assembly’s services gave no yearly report. Nothing showed that members had seen one.",
    "second": {
     "label": "The rule",

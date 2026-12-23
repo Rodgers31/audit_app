@@ -41,8 +41,8 @@
    ]
   },
   "oag:033e2aa26aa7:p497:1015": {
-   "title": "Software paid for with nothing to show it was used",
-   "happened": "The county paid KES 3.2M to renew software. It had no contract, no proof that the software worked and no approval to buy it without a contest.",
+   "title": "Software paid for with no proof shown that it was used",
+   "happened": "The county paid KES 3.2M to renew software. It showed no contract and no proof that the software worked. It had no approval to buy it without a contest.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed."
@@ -178,7 +178,7 @@
   },
   "oag:033e2aa26aa7:p500:1025": {
    "title": "KES 253.7M for climate work, with no way to tell if it helps",
-   "happened": "The county had no study of costs and benefits and no system to track results. Five of its 16 climate projects had no licence from the environment agency.",
+   "happened": "The county showed no study of costs and benefits, and had no system to track results. Five of its 16 climate projects had no licence from the environment agency.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The law was broken."
@@ -307,7 +307,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p505:1035": {
-   "title": "No plan for risk or disasters",
+   "title": "No plan for risk, and no disaster plan shown",
    "happened": "The county has no policy on how to spot and handle risks. It showed no plan for getting back to work after a disaster.",
    "second": {
     "label": "What the auditor concluded",
@@ -370,7 +370,7 @@
    ]
   },
   "oag:aa72b0a512fe:p187:504": {
-   "title": "Training trips abroad with papers missing",
+   "title": "Training trips abroad with papers not shown",
    "happened": "The assembly spent KES 3.7M on training in Uganda and Tanzania. Nothing showed that it was needed or could not be had in Kenya. Papers for KES 2.1M of trips inside Kenya were also missing.",
    "second": {
     "label": "What the auditor concluded",
@@ -399,7 +399,7 @@
    ]
   },
   "oag:aa72b0a512fe:p188:505": {
-   "title": "No records for KES 4.7M of stores",
+   "title": "No records shown for KES 4.7M of stores",
    "happened": "The assembly had no stock counts or store cards to show what it holds.",
    "second": {
     "label": "What the auditor concluded",

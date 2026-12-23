@@ -17,8 +17,8 @@
  ],
  "findings": {
   "oag:033e2aa26aa7:p569:1181": {
-   "title": "Vehicles and a showground wall with papers missing",
-   "happened": "The county bought three vehicles for KES 22.5M and had no ownership papers for them. It spent KES 21.2M on a wall at Kendu Bay showground, with no payment papers.",
+   "title": "Vehicles and a showground wall with papers not shown",
+   "happened": "The county bought three vehicles for KES 22.5M and showed no ownership papers for them. It spent KES 21.2M on a wall at Kendu Bay showground, with no payment papers shown.",
    "second": {
     "label": "What the auditor concluded",
     "text": "This spending could not be confirmed."
@@ -409,7 +409,7 @@
   },
   "oag:aa72b0a512fe:p214:584": {
    "title": "No full list of what the assembly owns",
-   "happened": "The list leaves out when things were bought, what they cost and where they are. The assembly had no title deeds or details for its land.",
+   "happened": "The list leaves out when things were bought, what they cost and where they are. The assembly showed no title deeds or details for its land.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that its property is well managed."

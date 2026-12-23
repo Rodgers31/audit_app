@@ -43,8 +43,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p108:228": {
-   "title": "KES 1.81B of bills with no papers",
-   "happened": "The county did not ask its suppliers to confirm what it owes them. It had no invoices or orders to show.",
+   "title": "KES 1.81B of bills with no papers shown",
+   "happened": "The county did not ask its suppliers to confirm what it owes them. It showed no invoices or orders.",
    "second": {
     "label": "What the auditor concluded",
     "text": "What it really owes could not be confirmed."
@@ -181,7 +181,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p111:239": {
-   "title": "KES 72.8M of training with no plan",
+   "title": "KES 72.8M of training with no plan shown",
    "happened": "The county did not show what training its staff needed. It paid back KES 14.2M to staff for courses with no sign that anyone approved them.",
    "second": {
     "label": "What the auditor concluded",
@@ -376,8 +376,8 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p45:95": {
-   "title": "KES 216.8M of bills with no papers",
-   "happened": "The assembly did not ask its suppliers to confirm what it owes them, and had no records to back up the figure.",
+   "title": "KES 216.8M of bills with no papers shown",
+   "happened": "The assembly did not ask its suppliers to confirm what it owes them, and showed no records to back up the figure.",
    "second": {
     "label": "What the auditor concluded",
     "text": "What it really owes could not be confirmed."
@@ -551,7 +551,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p49:108": {
-   "title": "No proof that the audit committee met",
+   "title": "No proof shown that the audit committee met",
    "happened": "Its members were appointed in August 2024. Ten months later there were no notes of any meeting.",
    "second": {
     "label": "The rule",

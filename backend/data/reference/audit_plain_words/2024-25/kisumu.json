@@ -54,7 +54,7 @@
    ]
   },
   "oag:033e2aa26aa7:p556:1154": {
-   "title": "KES 19.0M of land with no title deed",
+   "title": "KES 19.0M of land with no title deed shown",
    "happened": "The county bought ten acres in the year. It could not show papers to prove that it owns the land.",
    "second": {
     "label": "What the auditor concluded",
@@ -63,12 +63,12 @@
    "answer": null,
    "quote": "Included in the property, plant and equipment balance is addition to assets amount of Kshs.19,000,000 paid for acquisition of a ten (10) acre piece of land. However, the title deed for the land was not provided for audit to confirm the ownership status.",
    "amount": 19000000,
-   "amount_label": "No title deed",
+   "amount_label": "No title deed shown",
    "parts": null
   },
   "oag:033e2aa26aa7:p556:1155": {
-   "title": "KES 1.87B of bills with no papers",
-   "happened": "The county owes KES 5.94B. For part of it, there was nothing to show who is owed or for how long. KES 1.24B of other bills are over three years old.",
+   "title": "KES 1.87B of bills with no papers shown",
+   "happened": "The county owes KES 5.94B. For part of it, nothing was shown on who is owed or for how long. KES 1.24B of other bills are over three years old.",
    "second": {
     "label": "What the auditor concluded",
     "text": "What it really owes could not be confirmed."
@@ -84,7 +84,7 @@
      "wrong": false
     },
     {
-     "label": "No papers",
+     "label": "No papers shown",
      "kes": 1870363993,
      "wrong": true
     }
@@ -264,7 +264,7 @@
    ]
   },
   "oag:033e2aa26aa7:p562:1168": {
-   "title": "KES 23.8M for casual workers with no records",
+   "title": "KES 23.8M for casual workers with no records shown",
    "happened": "The county did not show how they were hired, what they did or if they came to work. Nothing showed that its service board agreed.",
    "second": {
     "label": "What the auditor concluded",
@@ -462,7 +462,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p204:557": {
-   "title": "KES 70.8M of building work with no price list",
+   "title": "KES 70.8M of building work with no price list shown",
    "happened": "The assembly did not show the agreed list of work and costs. The builder asked for higher prices in April 2025, and it did not show the new total.",
    "second": {
     "label": "What the auditor concluded",
@@ -561,7 +561,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p206:565": {
-   "title": "Three bank accounts with no proof of approval",
+   "title": "Three bank accounts with no proof of approval shown",
    "happened": "The assembly has four accounts. It did not show that the county treasury had allowed three of them.",
    "second": {
     "label": "The rule",
@@ -600,7 +600,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p207:568": {
-   "title": "A bank overdraft with no proof of approval",
+   "title": "A bank overdraft with no proof of approval shown",
    "happened": "The assembly signed with a bank so that salaries could be paid on time. It did not show the approval, a limit or reports on the borrowing.",
    "second": {
     "label": "What the auditor concluded",
@@ -639,7 +639,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p209:571": {
-   "title": "No title deed for the land under the new building",
+   "title": "No title deed shown for the land under the new building",
    "happened": "The assembly also did not say what the land cost. Its property has no labels, so the list can’t be checked against real things.",
    "second": {
     "label": "What the auditor concluded",

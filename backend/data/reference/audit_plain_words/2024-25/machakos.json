@@ -17,7 +17,7 @@
  ],
  "findings": {
   "oag:033e2aa26aa7:p181:392": {
-   "title": "No papers behind a KES 4.06B shortfall in the accounts",
+   "title": "No papers shown behind a KES 4.06B shortfall in the accounts",
    "happened": "The county’s accounts show that it is KES 4.06B in the red after several changes to old figures. It gave the auditor no papers for them.",
    "second": {
     "label": "What the auditor concluded",
@@ -30,8 +30,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p181:393": {
-   "title": "Computer systems worth KES 93.3M with no list",
-   "happened": "The county says its software is worth KES 93.3M. It had no list of the systems or what each one cost.",
+   "title": "Computer systems worth KES 93.3M with no list shown",
+   "happened": "The county says its software is worth KES 93.3M. It showed no list of the systems or what each one cost.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -342,7 +342,7 @@
    "happened": "The assembly owes KES 1.6M for flights in 2023 and paid the officers KES 1.2M in cash allowances. The auditor checked with the school. The course fees were never paid, and the officers did not take part.",
    "second": {
     "label": "Also in this finding",
-    "text": "There were no boarding passes, no receipt from the school and no certificate."
+    "text": "No boarding passes, no receipt from the school and no certificate were shown."
    },
    "answer": null,
    "quote": "However, the course fees was not paid to the Institution hence their commencement letters were never issued by the Institution since they did not participate in the said Programme.",

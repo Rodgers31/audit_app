@@ -17,8 +17,8 @@
  ],
  "findings": {
   "oag:033e2aa26aa7:p463:946": {
-   "title": "Starting figures in the accounts with no papers",
-   "happened": "The county began the year with KES 711.7M of property and money, and debts of KES 1.05B. It did not have the report that should back these up.",
+   "title": "Starting figures in the accounts with no papers shown",
+   "happened": "The county began the year with KES 711.7M of property and money, and debts of KES 1.05B. It did not show the report that should back these up.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The figures could not be confirmed."
@@ -140,7 +140,7 @@
   },
   "oag:033e2aa26aa7:p464:952": {
    "title": "Pages in the accounts disagree on what the county is worth",
-   "happened": "One page says KES 1.10B. Another says KES 629.3M. Changes of KES 463.6M had no papers.",
+   "happened": "One page says KES 1.10B. Another says KES 629.3M. No papers were shown for changes of KES 463.6M.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -310,7 +310,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p469:963": {
-   "title": "KES 119.1M for casual workers, with no record of who they were",
+   "title": "KES 119.1M for casual workers, with no record shown of who they were",
    "happened": "The county gave the money to heads of department each month. They did not account for it. Nothing showed how many workers there were or what each should be paid.",
    "second": {
     "label": "The rule",
@@ -336,7 +336,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p470:965": {
-   "title": "658 officers promoted with no proof they earned it",
+   "title": "658 officers promoted with no proof shown that they earned it",
    "happened": "The county did not show that there were jobs to fill. It showed no adverts, interview notes, budget or reviews of their work.",
    "second": null,
    "answer": "It said the promotions were long overdue.",
@@ -398,7 +398,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p472:970": {
-   "title": "KES 197.9M sent to the Kenya Red Cross without the assembly’s approval",
+   "title": "KES 197.9M sent to the Kenya Red Cross, with no assembly approval shown",
    "happened": "The two agreed to work together in 2018 and added a year in 2023. The county showed no approval by the assembly and no public meetings.",
    "second": {
     "label": "The rule",
@@ -424,7 +424,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p473:972": {
-   "title": "No emergency fund, and emergency money with no papers",
+   "title": "No emergency fund, and emergency money with no papers shown",
    "happened": "The county spent KES 1.8M on emergencies. Nothing showed who asked for help or why it was urgent. The county has no fund for this.",
    "second": {
     "label": "What the auditor concluded",
@@ -433,12 +433,12 @@
    "answer": null,
    "quote": "The amount includes emergency expenditure of Kshs.1,780,000 as disclosed in Note 11 to the financial statements. However, requests for the emergency assistance and needs assessment stating the nature and extent of emergency were not provided for audit review.",
    "amount": 1780000,
-   "amount_label": "No papers",
+   "amount_label": "No papers shown",
    "parts": null
   },
   "oag:033e2aa26aa7:p473:973": {
-   "title": "Iron sheets, phones and seedlings given out with no list",
-   "happened": "The county spent KES 8.0M on goods for people in need. It had no record of how they were chosen or who got what.",
+   "title": "Iron sheets, phones and seedlings given out with no list shown",
+   "happened": "The county spent KES 8.0M on goods for people in need. It showed no record of how they were chosen or who got what.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The public may not have got value for the money."
@@ -654,7 +654,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p480:988": {
-   "title": "No plan for risk or disasters",
+   "title": "No plan for risk, and no disaster plan shown",
    "happened": "The county has no policy on how to spot and handle risks. It showed no plan for getting back to work after a disaster.",
    "second": {
     "label": "What the auditor concluded",
@@ -717,7 +717,7 @@
    ]
   },
   "oag:aa72b0a512fe:p177:479": {
-   "title": "Foreign trips with no reports or invitations",
+   "title": "Foreign trips with no reports or invitations shown",
    "happened": "The assembly spent KES 18.8M on trips abroad. It could not show that they were needed. Travel figures also don’t match its payment records, and KES 17.7M of hotel costs are not in the accounts.",
    "second": {
     "label": "What the auditor concluded",

@@ -18,7 +18,7 @@
  "findings": {
   "oag:033e2aa26aa7:p445:894": {
    "title": "Property worth KES 15.6B shrank to KES 345.7M in the accounts",
-   "happened": "Last year’s list showed KES 15.6B of property. This year’s accounts start at KES 345.7M. The county had no report or list to explain it.",
+   "happened": "Last year’s list showed KES 15.6B of property. This year’s accounts start at KES 345.7M. The county showed no report or list to explain it.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The starting figures could not be confirmed."
@@ -114,7 +114,7 @@
   },
   "oag:033e2aa26aa7:p446:898": {
    "title": "Records disagree on money for a farming project",
-   "happened": "The county says it gave the project KES 144.5M. The payment system shows KES 89.4M. There were no papers for how the project spent its money.",
+   "happened": "The county says it gave the project KES 144.5M. The payment system shows KES 89.4M. No papers were shown for how the project spent its money.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -137,8 +137,8 @@
    ]
   },
   "oag:033e2aa26aa7:p446:899": {
-   "title": "KES 854.4M of property with no list",
-   "happened": "The county had no list of what it owns and did not allow for wear. It had no title deed for land bought in Kapsurer ward, and no details of KES 137.3M of building work.",
+   "title": "KES 854.4M of property with no list shown",
+   "happened": "The county showed no list of what it owns and did not allow for wear. It showed no title deed for land bought in Kapsurer ward, and no details of KES 137.3M of building work.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that its property is well managed."
@@ -188,7 +188,7 @@
   },
   "oag:033e2aa26aa7:p448:902": {
    "title": "The starting balance doesn’t match last year’s accounts",
-   "happened": "This year’s accounts start with a surplus of KES 173.2M. Last year’s ended with KES 229.9M. A change of KES 778.6M had no papers.",
+   "happened": "This year’s accounts start with a surplus of KES 173.2M. Last year’s ended with KES 229.9M. No papers were shown for a change of KES 778.6M.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -211,7 +211,7 @@
    ]
   },
   "oag:033e2aa26aa7:p448:903": {
-   "title": "KES 19.4M of printing and adverts with no papers",
+   "title": "KES 19.4M of printing and adverts with no papers shown",
    "happened": "The county spent KES 31.3M on printing and adverts. It could not show payment papers for much of it.",
    "second": {
     "label": "What the auditor concluded",
@@ -224,8 +224,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p448:904": {
-   "title": "Insurance costs with key papers missing",
-   "happened": "The county spent KES 82.4M on insurance. It had no signed contract for vehicle cover. It could not show which staff had medical cover, and paid a broker instead of the insurer.",
+   "title": "Insurance costs with key papers not shown",
+   "happened": "The county spent KES 82.4M on insurance. It showed no signed contract for vehicle cover. It could not show which staff had medical cover, and paid a broker instead of the insurer.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed."
@@ -237,7 +237,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p449:905": {
-   "title": "KES 39.3M sent to training centres with no proof",
+   "title": "KES 39.3M sent to training centres with no proof shown",
    "happened": "The county had nothing from the centres to show that they got the money or how they used it.",
    "second": {
     "label": "What the auditor concluded",
@@ -250,7 +250,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p449:906": {
-   "title": "KES 653.4M spent on roads, with no list of the roads",
+   "title": "KES 653.4M spent on roads, with no list shown of the roads",
    "happened": "The county did not show which roads were built or repaired, what each one cost or how it paid. The total includes KES 9.9M of legal costs.",
    "second": {
     "label": "What the auditor concluded",
@@ -263,8 +263,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p449:907": {
-   "title": "No bank papers for KES 86.2M",
-   "happened": "The county says it holds this money. It had no bank statements or letters to back that up.",
+   "title": "No bank papers shown for KES 86.2M",
+   "happened": "The county says it holds this money. It showed no bank statements or letters to back that up.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -324,8 +324,8 @@
    ]
   },
   "oag:033e2aa26aa7:p450:910": {
-   "title": "KES 87.8M of health workers’ pay with no lists",
-   "happened": "The county paid this into accounts for health managers and community health workers. It had no lists of who was paid.",
+   "title": "KES 87.8M of health workers’ pay with no lists shown",
+   "happened": "The county paid this into accounts for health managers and community health workers. It showed no lists of who was paid.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -348,7 +348,7 @@
    ]
   },
   "oag:033e2aa26aa7:p450:911": {
-   "title": "KES 29.4M for town projects with no papers",
+   "title": "KES 29.4M for town projects with no papers shown",
    "happened": "The county paid this to a programme that improves towns. It could not show how the money was used.",
    "second": {
     "label": "What the auditor concluded",
@@ -361,8 +361,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p451:912": {
-   "title": "KES 216.7M paid in cash and allowances with no papers",
-   "happened": "The county paid KES 141.1M in cash to suppliers and other people. It paid KES 75.7M for late work. It had no vouchers or lists of who was paid.",
+   "title": "KES 216.7M paid in cash and allowances with no papers shown",
+   "happened": "The county paid KES 141.1M in cash to suppliers and other people. It paid KES 75.7M for late work. It showed no vouchers or lists of who was paid.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The payments could not be confirmed as proper."
@@ -438,7 +438,7 @@
    ]
   },
   "oag:033e2aa26aa7:p452:915": {
-   "title": "KES 1.46B paid out with no details",
+   "title": "KES 1.46B paid out with no details shown",
    "happened": "The county paid KES 681.5M in grants to people and companies. It paid 36 suppliers KES 779.3M. It gave no details of these payments.",
    "second": {
     "label": "What the auditor concluded",
@@ -462,8 +462,8 @@
    ]
   },
   "oag:033e2aa26aa7:p452:916": {
-   "title": "KES 14.8M of project studies with no papers",
-   "happened": "The county paid for studies on whether projects would work. It had nothing to back this up.",
+   "title": "KES 14.8M of project studies with no papers shown",
+   "happened": "The county paid for studies on whether projects would work. It showed nothing to back this up.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed."
@@ -712,7 +712,7 @@
   },
   "oag:033e2aa26aa7:p457:933": {
    "title": "Goods to help people earn, bought outside the budget",
-   "happened": "The county spent KES 8.0M on them. It had no list of who got them. One officer both received and gave out all the goods.",
+   "happened": "The county spent KES 8.0M on them. It showed no list of who got them. One officer both received and gave out all the goods.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The law was broken."
@@ -788,7 +788,7 @@
   },
   "oag:033e2aa26aa7:p459:938": {
    "title": "A water project due in 2020 is still not finished",
-   "happened": "The county has paid KES 136.0M of a KES 186.3M contract at Kimologit. The builder has left. There is no title deed for the land.",
+   "happened": "The county has paid KES 136.0M of a KES 186.3M contract at Kimologit. The builder has left. No title deed for the land was shown.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the public got value for the money."

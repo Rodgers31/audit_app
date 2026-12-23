@@ -89,8 +89,8 @@
    ]
   },
   "oag:033e2aa26aa7:p122:257": {
-   "title": "KES 12.3M sent to clinics and training centres, with no papers",
-   "happened": "The money went to 52 places. The county had nothing to show how each one used it.",
+   "title": "KES 12.3M sent to clinics and training centres, with no papers shown",
+   "happened": "The money went to 52 places. The county did not show how each one used it.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -102,8 +102,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p122:258": {
-   "title": "No proof that health workers got their pay",
-   "happened": "The county paid KES 9.8M in May 2025 for community health workers. It had no signed receipts, lists or bank papers. It also showed no agreement with the group that shares the cost.",
+   "title": "No proof shown that health workers got their pay",
+   "happened": "The county paid KES 9.8M in May 2025 for community health workers. It showed no signed receipts, lists or bank papers. It also showed no agreement with the group that shares the cost.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -128,8 +128,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p122:260": {
-   "title": "A fuel station paid for with key papers missing",
-   "happened": "The county paid KES 9.9M towards building it in Isiolo town. There was no study of need, no check on the environment and no proof of who owns the land.",
+   "title": "A fuel station paid for with key papers not shown",
+   "happened": "The county paid KES 9.9M towards building it in Isiolo town. It showed no study of need, no check on the environment and no proof of who owns the land.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed as proper."
@@ -475,7 +475,7 @@
   },
   "oag:033e2aa26aa7:p134:287": {
    "title": "Nobody keeps track of the county’s vehicles",
-   "happened": "The county spent KES 9.6M on repairs. It has no system to follow where vehicles go and no list of what state they are in.",
+   "happened": "The county spent KES 9.6M on repairs. It has no system to follow where vehicles go. It showed no list of what state they are in.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that vehicles are well controlled."
@@ -514,7 +514,7 @@
   },
   "oag:033e2aa26aa7:p135:290": {
    "title": "Some staff left out of the medical cover",
-   "happened": "The county has 1,707 staff, but only 1,628 were covered. It did not say how they were chosen. It also had no proof that the insurer was licensed.",
+   "happened": "The county has 1,707 staff, but only 1,628 were covered. It did not say how they were chosen. It also showed no proof that the insurer was licensed.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the cover is well managed."
@@ -565,8 +565,8 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p50:111": {
-   "title": "A KES 600,000 payment with no papers",
-   "happened": "The assembly had no schedules, buying records or approval for it.",
+   "title": "A KES 600,000 payment with no papers shown",
+   "happened": "The assembly showed no schedules, buying records or approval for it.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -579,7 +579,7 @@
   },
   "oag:aa72b0a512fe:p50:112": {
    "title": "Travel costs far above the payment records",
-   "happened": "The accounts say KES 53.3M. The government’s payment system shows KES 29.3M. Sign-in sheets and reports for several retreats were missing.",
+   "happened": "The accounts say KES 53.3M. The government’s payment system shows KES 29.3M. Sign-in sheets and reports for several retreats were not shown.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -603,7 +603,7 @@
   },
   "oag:aa72b0a512fe:p51:113": {
    "title": "KES 106.7M paid into the assembly’s own accounts",
-   "happened": "The assembly had no papers to show what the money was for or who got it.",
+   "happened": "The assembly showed no papers on what the money was for or who got it.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the accounts are right and complete."
@@ -639,7 +639,7 @@
    ]
   },
   "oag:aa72b0a512fe:p51:115": {
-   "title": "Medical cover with no policy to show",
+   "title": "Medical cover with no policy shown",
    "happened": "The assembly paid KES 12.0M to insure members and staff. It could not show who was covered or the limits. The full price of KES 22.1M was not paid up front, as the law asks.",
    "second": {
     "label": "What the auditor concluded",
@@ -804,7 +804,7 @@
   },
   "oag:aa72b0a512fe:p55:128": {
    "title": "The assembly’s computer room is not safe",
-   "happened": "It has no smoke alarms, cameras or way to put out a fire. The assembly has no approved plan or safety policy for its computers and no list of them.",
+   "happened": "It has no smoke alarms, cameras or way to put out a fire. The assembly has no approved plan or safety policy for its computers. It showed no list of them.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that its computers are well controlled."

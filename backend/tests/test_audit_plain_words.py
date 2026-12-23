@@ -40,7 +40,7 @@ def test_every_finding_passes_every_check(path):
 
     plain = json.loads(path.read_text(encoding="utf-8"))
     source = json.loads((path.parent / "source" / path.name).read_text(encoding="utf-8"))
-    assert checks.check_file(plain, source) == []
+    assert checks.check_file(plain, source, checks.load_looked_at()) == []
 
 
 def test_every_county_finding_of_2024_25_is_accounted_for():
@@ -194,6 +194,56 @@ def test_the_words_may_not_go_further_than_the_auditor(words, text, says):
 def test_the_same_words_pass_when_the_auditor_said_so(words, text):
     p = {**copy.deepcopy(GOOD), "title": "Grant money for schools", **words}
     assert checks.claim_problems(p, text) == []
+
+
+NOT_GIVEN = TEXT + " The supporting documents were not provided for audit."
+
+
+@pytest.mark.parametrize(
+    "field, words",
+    [
+        ("title", "School grants paid with no papers"),
+        ("title", "School grants paid, with papers missing"),
+        ("happened", "It had no list to back this up."),
+        ("happened", "There were no records of the grants."),
+        ("happened", "The county did not have a list of the schools."),
+        ("amount_label", "No proof"),
+    ],
+)
+def test_not_provided_may_not_become_missing(field, words):
+    p = {**copy.deepcopy(GOOD), "title": "Grant money for schools", field: words}
+    found = checks.missing_problems(p, NOT_GIVEN, {})
+    assert any(words in x for x in found), found
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "The grants were paid with no papers shown.",
+        "It showed no list to back this up.",
+        "No records were shown for the grants.",
+    ],
+)
+def test_saying_it_was_not_shown_passes(words):
+    p = {**copy.deepcopy(GOOD), "title": "Grant money for schools", "happened": words}
+    assert checks.missing_problems(p, NOT_GIVEN, {}) == []
+
+
+def test_missing_passes_once_a_person_lists_the_auditors_words():
+    ours = "The county kept no list of the schools."
+    p = {**copy.deepcopy(GOOD), "title": "Grant money for schools", "happened": ours}
+    text = NOT_GIVEN + " Management did not maintain a register of schools."
+    assert checks.missing_problems(p, text, {})
+    assert checks.missing_problems(p, text, {ours: "did not maintain a register"}) == []
+    # The words must be the auditor's, and the listing must match what we say now.
+    assert checks.missing_problems(p, text, {ours: "never kept any register"})
+    p["happened"] = "The county showed no list of the schools."
+    assert checks.missing_problems(p, text, {ours: "did not maintain a register"})
+
+
+def test_the_looked_at_list_names_only_findings_that_exist():
+    keys = {k for _, p, _ in checks.load(ROOT / "2024-25") for k in p["findings"]}
+    assert set(checks.load_looked_at()) <= keys
 
 
 def test_the_name_of_the_office_may_be_used_but_no_other():

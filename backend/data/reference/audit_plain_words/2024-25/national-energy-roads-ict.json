@@ -278,7 +278,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p336:1021": {
-   "title": "No final report on a finished road project",
+   "title": "No final report shown on a finished road project",
    "happened": "It ended in June 2024. The government still owes it KES 1.13B.",
    "second": null,
    "answer": "It did not explain why the project is not closed.",
@@ -1060,7 +1060,7 @@
    ]
   },
   "oag:d8c72b4fbda2:p372:1162": {
-   "title": "No final report on a finished road project",
+   "title": "No final report shown on a finished road project",
    "happened": "It was done by June 2021.",
    "second": null,
    "answer": "It did not explain why the project is not closed.",
@@ -1167,7 +1167,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p378:1187": {
-   "title": "No final report on a finished road project",
+   "title": "No final report shown on a finished road project",
    "happened": "It ended in December 2022. It got KES 355.0M more than planned.",
    "second": null,
    "answer": "It did not explain why the project is not closed.",
@@ -1190,7 +1190,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p380:1196": {
-   "title": "No final report on a finished road project",
+   "title": "No final report shown on a finished road project",
    "happened": "It was to end in 2019. KES 192.4M of the donor’s money has not been used.",
    "second": {
     "label": "What the auditor concluded",
@@ -1426,7 +1426,7 @@
    ]
   },
   "oag:d8c72b4fbda2:p391:1231": {
-   "title": "No proof that sea safety equipment was checked",
+   "title": "No proof shown that sea safety equipment was checked",
    "happened": "It came in August 2024 with no tax to pay. No reports on how it is used were shown.",
    "second": {
     "label": "What the auditor concluded",
@@ -1439,7 +1439,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p392:1235": {
-   "title": "No final report on a rail project that closed in 2018",
+   "title": "No final report shown on a rail project that closed in 2018",
    "happened": "The auditor had raised this before.",
    "second": null,
    "answer": "It did not explain why, over seven years later.",
@@ -1571,7 +1571,7 @@
   },
   "oag:d8c72b4fbda2:p399:1266": {
    "title": "KES 26.4M paid in rent with no valid deal",
-   "happened": "One office had no papers at all. The deal for the other ended in February 2023.",
+   "happened": "No papers at all were shown for one office. The deal for the other ended in February 2023.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the payments are proper."
@@ -1781,7 +1781,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p406:1292": {
-   "title": "No final report on a KES 27.3B city project",
+   "title": "No final report shown on a KES 27.3B city project",
    "happened": "It was to end in 2020. All is done but a dump site in Murang’a, which is 90% done.",
    "second": null,
    "answer": "It did not explain why the project is not closed.",
@@ -2264,7 +2264,7 @@
    "answer": "It gave no reason.",
    "quote": "However, the State Department paid rent amounting to Kshs.1,572,960 for the month of December, 2024, one month after the expiry of the contract period. No explanation or renewal documentation was provided to justify the expenditure.",
    "amount": 1572960,
-   "amount_label": "Rent with no deal",
+   "amount_label": "Rent with no deal shown",
    "parts": null
   },
   "oag:d8c72b4fbda2:p525:1647": {
@@ -2720,7 +2720,7 @@
    ]
   },
   "oag:d8c72b4fbda2:p557:1747": {
-   "title": "No report to Parliament on KES 190.0M of extra money",
+   "title": "No proof shown of a report to Parliament on KES 190.0M of extra money",
    "happened": "The project got it in the middle of the year. The Treasury needed a report on how it was spent.",
    "second": {
     "label": "What the auditor concluded",
@@ -2729,7 +2729,7 @@
    "answer": null,
    "quote": "The Project received additional donor funding of Kshs.190,000,000 (loan AIA) from African Development Bank Fund under Article 223 of the Constitution to facilitate implementation of the Project as communicated by a memo from The National Treasury.",
    "amount": 190000000,
-   "amount_label": "No report",
+   "amount_label": "No report shown",
    "parts": null
   },
   "oag:d8c72b4fbda2:p557:1748": {
@@ -2772,7 +2772,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p559:1751": {
-   "title": "No list of office equipment that was paid for",
+   "title": "No list shown of office equipment that was paid for",
    "happened": "An adviser was paid to buy EUR 20,800 of it. Nothing shows what was bought.",
    "second": {
     "label": "What the auditor concluded",
@@ -3540,7 +3540,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p590:1867": {
-   "title": "No ownership papers for land under solar sites",
+   "title": "No ownership papers shown for land under solar sites",
    "happened": "There are none for Takawiri, Mageta, Kerio, Kaeris or Dabel.",
    "second": {
     "label": "What the auditor concluded",

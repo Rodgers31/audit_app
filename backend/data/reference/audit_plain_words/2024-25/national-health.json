@@ -82,7 +82,7 @@
    "happened": "In 1995 the ministry ordered malaria drugs and equipment for KES 1.16B. It did not pay on time, and the supplier sued. Interest pushed the bill up. Court awards now total KES 68.4B.",
    "second": {
     "label": "Also in this finding",
-    "text": "KES 51.1B of the awards had no papers."
+    "text": "No papers were shown for KES 51.1B of the awards."
    },
    "answer": null,
    "quote": "Review of the case files revealed that the State Department entered into contract for the supply of anti-malaria drugs and equipment on 14 July 1995 for Kshs.1,157,846,150. However, payment was not made to the supplier in a timely manner resulting in a suit for which the contractor was awarded an amount of Kshs.1,862,302,792 for breach of contract. The amount had escalated to Kshs.15,250,000,000 as at 30 June, 2025 due to accrued interest.",
@@ -118,7 +118,7 @@
   },
   "oag:d8c72b4fbda2:p267:783": {
    "title": "14 of 20 units for mothers and new babies are not finished",
-   "happened": "They were due about nine months before June 2025. The project spent KES 1.13B on shipping materials but had no papers on the work done.",
+   "happened": "They were due about nine months before June 2025. The project spent KES 1.13B on shipping materials but showed no papers on the work done.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The law was broken."
@@ -126,7 +126,7 @@
    "answer": null,
    "quote": "However, as at 30 June, 2025 approximately nine (9) months past the expected completion date only six (6) health facilities had been completed, while the remaining fourteen (14) were still under construction. Further, an expenditure of Kshs.1,127,146,064 was incurred for shipment of materials but the Bill of Quantities and details of the value of work done were not provided for audit and the financial statements for the project were not prepared.",
    "amount": 1127146064,
-   "amount_label": "No papers",
+   "amount_label": "No papers shown",
    "parts": null
   },
   "oag:d8c72b4fbda2:p268:784": {
@@ -347,8 +347,8 @@
    ]
   },
   "oag:d8c72b4fbda2:p275:799": {
-   "title": "KES 29.3M of travel and training costs with papers missing",
-   "happened": "For KES 18.1M there were no receipts or sign-in sheets. KES 11.2M went to officers for 180 days in the field, with nothing to back it up.",
+   "title": "KES 29.3M of travel and training costs with papers not shown",
+   "happened": "No receipts or sign-in sheets were shown for KES 18.1M. KES 11.2M went to officers for 180 days in the field, with no papers shown.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed."
@@ -889,7 +889,7 @@
   },
   "oag:d8c72b4fbda2:p291:860": {
    "title": "The accounts disagree on what the project owes",
-   "happened": "One page says KES 17.5M. A note says KES 28.7M. There were no papers to show why debts moved from the last round.",
+   "happened": "One page says KES 17.5M. A note says KES 28.7M. No papers were shown on why debts moved from the last round.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -1079,8 +1079,8 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p296:875": {
-   "title": "No proof of the cash held for 78 health centres",
-   "happened": "The programme says it holds KES 13.1M. It had no letters from the banks for these centres, and changed its books by KES 261,360 with no papers.",
+   "title": "No proof shown of the cash held for 78 health centres",
+   "happened": "The programme says it holds KES 13.1M. It showed no letters from the banks for these centres, and no papers for a KES 261,360 change to its books.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -1142,8 +1142,8 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p298:880": {
-   "title": "No list of the programme’s property",
-   "happened": "It says it has bought KES 7.1M of property over the years. It had no list to back this up.",
+   "title": "No list shown of the programme’s property",
+   "happened": "It says it has bought KES 7.1M of property over the years. It showed no list to back this up.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -1155,7 +1155,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p298:881": {
-   "title": "No list of who works at or runs the clinics",
+   "title": "No list shown of who works at or runs the clinics",
    "happened": "The programme did not show the names, roles or letters of staff and board members.",
    "second": {
     "label": "What the auditor concluded",
@@ -1454,7 +1454,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p310:917": {
-   "title": "No proof that medical waste buildings are finished",
+   "title": "No proof shown that medical waste buildings are finished",
    "happened": "They are in Bomet and Vihiga and cost KES 29.1M and KES 29.3M. The time allowed ran out in May 2025, and the builders’ guarantees have ended.",
    "second": {
     "label": "What the auditor concluded",
@@ -1494,7 +1494,7 @@
   },
   "oag:d8c72b4fbda2:p311:920": {
    "title": "KES 189.2M of training with no goals or results shown",
-   "happened": "The department had no reports on what each person was meant to learn or how they did.",
+   "happened": "The department showed no reports on what each person was meant to learn or how they did.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that training is well controlled."
@@ -1606,8 +1606,8 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p312:927": {
-   "title": "KES 87.3M taken off the project’s savings with no papers",
-   "happened": "The change was for debts. There was no list to back it up.",
+   "title": "KES 87.3M taken off the project’s savings with no papers shown",
+   "happened": "The change was for debts. No list was shown to back it up.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."

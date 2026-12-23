@@ -65,8 +65,8 @@
    ]
   },
   "oag:033e2aa26aa7:p318:642": {
-   "title": "Money held back from suppliers, with no records",
-   "happened": "The county holds KES 38.6M that it must pay back. It had no lists showing whose money it is or how old it is.",
+   "title": "Money held back from suppliers, with no records shown",
+   "happened": "The county holds KES 38.6M that it must pay back. It showed no lists of whose money it is or how old it is.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -345,7 +345,7 @@
   },
   "oag:033e2aa26aa7:p326:663": {
    "title": "Trucks carrying sand and stones without paying",
-   "happened": "The county collected KES 56.0M in fees on goods. It had no records for sand, ballast and murram. The auditor saw many pick-ups and tractors with no permit.",
+   "happened": "The county collected KES 56.0M in fees on goods. It showed no records for sand, ballast and murram. The auditor saw many pick-ups and tractors with no permit.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that this income is well controlled."
@@ -371,7 +371,7 @@
   },
   "oag:aa72b0a512fe:p122:324": {
    "title": "Seven problems from last year are still not fixed",
-   "happened": "They include legal fees with no papers, late work on the assembly’s new building and a weak internal audit office.",
+   "happened": "They include legal fees with no papers shown, late work on the assembly’s new building and a weak internal audit office.",
    "second": null,
    "answer": null,
    "quote": "the following seven (7) matters remained unresolved",
@@ -484,8 +484,8 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p125:334": {
-   "title": "No money or plan for climate change",
-   "happened": "The assembly set aside nothing for climate work. It had no action plan and nothing to show that it had told or asked the public.",
+   "title": "No money set aside for climate change, and no plan shown",
+   "happened": "The assembly set aside nothing for climate work. It showed no action plan, and no proof that it had told or asked the public.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The law was broken."

@@ -17,11 +17,11 @@
  ],
  "findings": {
   "oag:033e2aa26aa7:p14:1": {
-   "title": "Commissions, trips and health grants with no papers",
-   "happened": "The county paid KES 158.0M in commissions to a revenue collector, with no invoices or lists of money collected. KES 34.1M for children’s health had no list of who was helped.",
+   "title": "Commissions, trips and health grants with no papers shown",
+   "happened": "The county paid KES 158.0M in commissions to a revenue collector, with no invoices or lists of money collected shown. No list was shown of who was helped by KES 34.1M for children’s health.",
    "second": {
     "label": "Also in this finding",
-    "text": "KES 61.0M went to the Coast General hospital with no grant agreement or spending reports."
+    "text": "KES 61.0M went to the Coast General hospital with no grant agreement or spending reports shown."
    },
    "answer": null,
    "quote": "However, the expenditure was not supported by monthly invoices, revenue collection reports and transfer certificates as required by the terms of the contract. Further, schedules indicating total revenue collected translating to payments of the commission amounting to Kshs.157,990,472 were not provided for audit.",
@@ -30,7 +30,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p15:2": {
-   "title": "Old cheques and missing proof in the bank balances",
+   "title": "Old cheques, and no proof shown for some bank balances",
    "happened": "The county says it had KES 112.9M in the bank. Its records count KES 78.2M of cheques that were too old to be used.",
    "second": {
     "label": "Also in this finding",
@@ -43,8 +43,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p15:3": {
-   "title": "Land worth KES 117.0M with no title deeds",
-   "happened": "The county lists the land as its own, but had no title deeds or other papers to prove it.",
+   "title": "Land worth KES 117.0M with no title deeds shown",
+   "happened": "The county lists the land as its own, but showed no title deeds or other papers to prove it.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the county owns the land."
@@ -56,8 +56,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p15:4": {
-   "title": "Old legal bills with no papers",
-   "happened": "The county owes lawyers KES 158.2M, some of it for several years. KES 143.6M owed to four law firms had no fee notes or proof of work.",
+   "title": "Old legal bills with no papers shown",
+   "happened": "The county owes lawyers KES 158.2M, some of it for several years. No fee notes or proof of work were shown for KES 143.6M owed to four law firms.",
    "second": {
     "label": "Also in this finding",
     "text": "Not paying after court rulings has added penalties and interest."
@@ -244,7 +244,7 @@
   },
   "oag:aa72b0a512fe:p14:2": {
    "title": "Six problems from last year are still not fixed",
-   "happened": "They include cash balances with no papers, mistakes in the accounts, and staff older than 60.",
+   "happened": "They include cash balances with no papers shown, mistakes in the accounts, and staff older than 60.",
    "second": null,
    "answer": null,
    "quote": "the following six (6) issues remained unresolved as at 30 June, 2025",

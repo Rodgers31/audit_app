@@ -17,8 +17,8 @@
  ],
  "findings": {
   "oag:033e2aa26aa7:p287:570": {
-   "title": "No full list of KES 1.41B of property",
-   "happened": "The amount covers only what the county bought in the last few years. It had no detailed list to back it up.",
+   "title": "No full list shown of KES 1.41B of property",
+   "happened": "The amount covers only what the county bought in the last few years. It showed no detailed list to back it up.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -64,8 +64,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p288:574": {
-   "title": "Library equipment for schools, with nothing to show it arrived",
-   "happened": "The county paid KES 2.0M in May 2025 for equipment for nursery schools. It had no list of the schools or of what each one got.",
+   "title": "Library equipment for schools, with no proof shown that it arrived",
+   "happened": "The county paid KES 2.0M in May 2025 for equipment for nursery schools. It showed no list of the schools or of what each one got.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the public got value for the money."
@@ -362,7 +362,7 @@
   },
   "oag:033e2aa26aa7:p294:596": {
    "title": "Work on the governor’s office has stopped",
-   "happened": "The county cut the building from six floors to four, with no papers to show who approved it. The contracts are for KES 198.5M and KES 20.0M.",
+   "happened": "The county cut the building from six floors to four, with no papers shown on who approved it. The contracts are for KES 198.5M and KES 20.0M.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the public got value for the money."
@@ -413,8 +413,8 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p109:283": {
-   "title": "KES 30.7M held by the county, with no proof",
-   "happened": "The assembly says the county treasury holds this money for it. It had no bank statements or letters to show that.",
+   "title": "KES 30.7M held by the county, with no proof shown",
+   "happened": "The assembly says the county treasury holds this money for it. It showed no bank statements or letters for it.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -436,8 +436,8 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p110:286": {
-   "title": "No money or plan for climate change",
-   "happened": "The assembly had a budget of KES 758.5M and set aside nothing for climate work. It had no action plan and nothing to show that it had told or asked the public.",
+   "title": "No money set aside for climate change, and no plan shown",
+   "happened": "The assembly had a budget of KES 758.5M and set aside nothing for climate work. It showed no action plan, and no proof that it had told or asked the public.",
    "second": {
     "label": "The rule",
     "text": "Every public body needs a team and money for this."

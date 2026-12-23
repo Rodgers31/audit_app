@@ -309,7 +309,7 @@
   },
   "oag:d8c72b4fbda2:p142:376": {
    "title": "Police have title deeds for 185 of 2,460 pieces of land",
-   "happened": "68 pieces are fought over or partly taken. There is no full list of the land.",
+   "happened": "68 pieces are fought over or partly taken. No full list of the land was shown.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the land is safe."
@@ -840,8 +840,8 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p761:2371": {
-   "title": "1,001 casual court workers kept on with no papers",
-   "happened": "They worked for over three months. The cost of such staff rose by 82% in a year to KES 423.0M, with nothing to back it up.",
+   "title": "1,001 casual court workers kept on with no papers shown",
+   "happened": "They worked for over three months. The cost of such staff rose by 82% in a year to KES 423.0M, with no papers shown.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed."
@@ -944,7 +944,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p764:2381": {
-   "title": "No proof of money set aside for climate work",
+   "title": "No proof shown of money set aside for climate work",
    "happened": "The courts did not show any.",
    "second": {
     "label": "The rule",
@@ -1045,7 +1045,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p768:2392": {
-   "title": "No internal audit reports on court income",
+   "title": "No internal audit reports shown on court income",
    "happened": "The auditor had raised this before.",
    "second": {
     "label": "What the auditor concluded",
@@ -1058,8 +1058,8 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p768:2393": {
-   "title": "A KES 239.1M change to court deposits has no papers",
-   "happened": "There was no list of whose money it was.",
+   "title": "A KES 239.1M change to court deposits, with no papers shown",
+   "happened": "No list was shown of whose money it was.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -1067,7 +1067,7 @@
    "answer": "It said the deposits had no cash or good records behind them.",
    "quote": "The statement of changes in net assets reflects total refunds and transfers of Kshs.5,379,630,310, which is reported net of an in-year adjustment balance of Kshs.239,148,610. Although Management stated that the adjustment related to deposit balances not backed by cash or accurate records, no detailed schedule of depositors was provided to support the adjustment.",
    "amount": 239148610,
-   "amount_label": "No papers",
+   "amount_label": "No papers shown",
    "parts": null
   },
   "oag:d8c72b4fbda2:p768:2394": {
@@ -1519,7 +1519,7 @@
   },
   "oag:d8c72b4fbda2:p853:2693": {
    "title": "Nobody knows what the commission’s court cases cost",
-   "happened": "It had 121 cases and gave 90 to private law firms. It had no contracts with them to show.",
+   "happened": "It had 121 cases and gave 90 to private law firms. It showed no contracts with them.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The total cost is not known."

@@ -17,7 +17,7 @@
  ],
  "findings": {
   "oag:033e2aa26aa7:p22:19": {
-   "title": "Back pay for staff with no approval papers",
+   "title": "Back pay for staff with no approval papers shown",
    "happened": "The county paid staff KES 31.3M in back pay. Nothing showed what it was for or which months it covered.",
    "second": {
     "label": "Also in this finding",
@@ -30,8 +30,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p22:20": {
-   "title": "Grants to training colleges with no report on how they were used",
-   "happened": "The county gave KES 30.0M to its vocational colleges. No yearly reports showed how the money was spent.",
+   "title": "Grants to training colleges with no report shown on how they were used",
+   "happened": "The county gave KES 30.0M to its vocational colleges. No yearly reports were shown on how the money was spent.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed."
@@ -43,7 +43,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p22:21": {
-   "title": "Payments worth KES 1.94B cancelled with no papers",
+   "title": "Payments worth KES 1.94B cancelled with no papers shown",
    "happened": "The payments were started in the government’s payment system and then cancelled. No approvals or requests to cancel them were shown to the auditor.",
    "second": {
     "label": "What the auditor concluded",
@@ -70,7 +70,7 @@
   },
   "oag:033e2aa26aa7:p23:23": {
    "title": "Fourteen problems from last year are still not fixed",
-   "happened": "They include the governor’s unfinished house, a market at Kombani, a fruit processing plant, bank accounts not in use and cancelled payments with no papers.",
+   "happened": "They include the governor’s unfinished house, a market at Kombani, a fruit processing plant, bank accounts not in use and cancelled payments with no papers shown.",
    "second": null,
    "answer": null,
    "quote": "the following fourteen (14) issues remained unresolved as at 30 June, 2025",
@@ -194,7 +194,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p31:33": {
-   "title": "No proof that people’s private details are protected",
+   "title": "No proof shown that people’s private details are protected",
    "happened": "The county keeps names, phone numbers and addresses of staff and suppliers. It did not show that it had registered with the Data Commissioner.",
    "second": {
     "label": "The rule",
@@ -306,8 +306,8 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p17:14": {
-   "title": "No land papers, no tags and an old car left standing",
-   "happened": "The assembly had no papers for the land it is built on. Its property was not tagged. A vehicle that cost KES 2.9M has not run since 2022/23.",
+   "title": "No land papers shown, no tags and an old car left standing",
+   "happened": "The assembly showed no papers for the land it is built on. Its property was not tagged. A vehicle that cost KES 2.9M has not run since 2022/23.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that its property is well managed."

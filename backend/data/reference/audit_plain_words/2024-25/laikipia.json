@@ -30,8 +30,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p403:806": {
-   "title": "KES 1.15B of bills with no papers",
-   "happened": "The county says it owes suppliers this money. It had no orders, invoices, delivery notes or contracts for it, and did not check the amounts with suppliers.",
+   "title": "KES 1.15B of bills with no papers shown",
+   "happened": "The county says it owes suppliers this money. It showed no orders, invoices, delivery notes or contracts for it, and did not check the amounts with suppliers.",
    "second": {
     "label": "What the auditor concluded",
     "text": "What it really owes could not be confirmed."
@@ -43,8 +43,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p404:807": {
-   "title": "Land worth KES 32.2B with no ownership papers",
-   "happened": "The county had no title deeds or leases for its land, or for buildings worth KES 3.16B.",
+   "title": "Land worth KES 32.2B with no ownership papers shown",
+   "happened": "The county showed no title deeds or leases for its land, or for buildings worth KES 3.16B.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the county owns them."
@@ -244,8 +244,8 @@
    ]
   },
   "oag:aa72b0a512fe:p149:400": {
-   "title": "Member allowances with no record of meetings",
-   "happened": "The assembly paid KES 30.1M for sittings and travel, with no minutes or sign-in sheets. It also paid KES 10.6M to a person who was not on its staff, with no contract on file.",
+   "title": "Member allowances with no record of meetings shown",
+   "happened": "The assembly paid KES 30.1M for sittings and travel, with no minutes or sign-in sheets shown. It also paid KES 10.6M to a person who was not on its staff, with no contract shown.",
    "second": {
     "label": "What the auditor concluded",
     "text": "What the assembly spent on staff could not be confirmed."
@@ -258,7 +258,7 @@
   },
   "oag:aa72b0a512fe:p150:401": {
    "title": "Travel money that went to a bank and a law firm",
-   "happened": "The assembly spent KES 63.8M on foreign travel. KES 9.6M of that went to a bank and KES 6.3M to a law firm, with no travel papers.",
+   "happened": "The assembly spent KES 63.8M on foreign travel. KES 9.6M of that went to a bank and KES 6.3M to a law firm, with no travel papers shown.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed."
@@ -410,7 +410,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p154:414": {
-   "title": "Committee trips to Nyeri with papers missing",
+   "title": "Committee trips to Nyeri with papers not shown",
    "happened": "Fourteen people were paid for a trip approved for twelve. Another trip was approved two days after the meeting. Nothing showed what either one achieved.",
    "second": {
     "label": "What the auditor concluded",

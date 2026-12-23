@@ -309,7 +309,7 @@
   },
   "oag:d8c72b4fbda2:p434:1368": {
    "title": "The project spent KES 846.7M more than it got",
-   "happened": "It got KES 597.6M and spent KES 1.44B. It had no approval for this.",
+   "happened": "It got KES 597.6M and spent KES 1.44B. It showed no approval for this.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed."
@@ -526,8 +526,8 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p443:1389": {
-   "title": "No proof that KES 367,000 of catering was bought fairly",
-   "happened": "The project had no orders or price requests to show.",
+   "title": "No proof shown that KES 367,000 of catering was bought fairly",
+   "happened": "The project showed no orders or price requests.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The law was broken."
@@ -535,7 +535,7 @@
    "answer": null,
    "quote": "Review of payment vouchers provided for audit revealed that Management engaged suppliers to provide hospitality services for Kshs.367,000. However, support documents which include, local purchase orders, request for quotations from bidders to confirm the services was procured competitively, were not provided for review.",
    "amount": 367000,
-   "amount_label": "No proof",
+   "amount_label": "No proof shown",
    "parts": null
   },
   "oag:d8c72b4fbda2:p443:1390": {
@@ -566,7 +566,7 @@
   },
   "oag:d8c72b4fbda2:p447:1398": {
    "title": "The cash report has errors",
-   "happened": "KES 1.2M given back to the government had no bank papers. KES 22.3M was put in the wrong place.",
+   "happened": "No bank papers were shown for KES 1.2M given back to the government. KES 22.3M was put in the wrong place.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The cash report could not be confirmed."
@@ -578,8 +578,8 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p447:1399": {
-   "title": "No papers for a KES 63.9M change to property values",
-   "happened": "The department had no report from a valuer.",
+   "title": "No papers shown for a KES 63.9M change to property values",
+   "happened": "The department showed no report from a valuer.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -587,12 +587,12 @@
    "answer": null,
    "quote": "Included in this statement are adjustments for assets as per valuation of Kshs.63,911,963. However, the valuation report to support the balance was not provided for review.",
    "amount": 63911963,
-   "amount_label": "No papers",
+   "amount_label": "No papers shown",
    "parts": null
   },
   "oag:d8c72b4fbda2:p447:1400": {
-   "title": "An old bank account with no records",
-   "happened": "The project it was for ended in 2022. The department had no bank papers, so nobody can say if money is in it.",
+   "title": "An old bank account with no records shown",
+   "happened": "The project it was for ended in 2022. The department showed no bank papers, so nobody can say if money is in it.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The cash held could not be confirmed."
@@ -655,7 +655,7 @@
   },
   "oag:d8c72b4fbda2:p450:1406": {
    "title": "Two water pans may be on private land",
-   "happened": "They are in Bomet and there were no land papers. One was badly built and can’t hold water.",
+   "happened": "They are in Bomet, and no land papers were shown. One was badly built and can’t hold water.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the public got value for the money."
@@ -830,7 +830,7 @@
   },
   "oag:d8c72b4fbda2:p455:1421": {
    "title": "Thwake dam hardly moved in a year",
-   "happened": "It went from 93.90% to 94.2% done. There are no plans or money for the next phases, which would bring power, clean water and farm water.",
+   "happened": "It went from 93.90% to 94.2% done. No plans or money were shown for the next phases, which would bring power, clean water and farm water.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The programme may not reach its goals."
@@ -918,7 +918,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p459:1428": {
-   "title": "Large sums in the accounts have no papers",
+   "title": "Large sums in the accounts, with no papers shown",
    "happened": "They include KES 2.44B in World Bank loans. KES 1.11B that is owed was shown as income.",
    "second": {
     "label": "What the auditor concluded",
@@ -1295,7 +1295,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p472:1468": {
-   "title": "No bank papers for KES 31.4M of project cash",
+   "title": "No bank papers shown for KES 31.4M of project cash",
    "happened": "The project used the bank account of the body that runs it.",
    "second": {
     "label": "What the auditor concluded",
@@ -1308,7 +1308,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p473:1469": {
-   "title": "No ownership papers for the land under a water plant",
+   "title": "No ownership papers shown for the land under a water plant",
    "happened": "It is part of Kericho’s water supply and is in use.",
    "second": {
     "label": "What the auditor concluded",
@@ -1345,8 +1345,8 @@
    ]
   },
   "oag:d8c72b4fbda2:p474:1475": {
-   "title": "No bank papers for KES 27.9M of project cash",
-   "happened": "The project had no cash book or letter from the bank.",
+   "title": "No bank papers shown for KES 27.9M of project cash",
+   "happened": "The project showed no cash book or letter from the bank.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -2046,7 +2046,7 @@
   },
   "oag:d8c72b4fbda2:p499:1561": {
    "title": "A borehole gave salty water, and hospital rooms were not built",
-   "happened": "KES 2.3M was paid for a borehole at Rasi village with no study first. Two rooms for sick people to be kept apart at Malindi hospital are missing.",
+   "happened": "KES 2.3M was paid for a borehole at Rasi village, with no study shown. Two rooms for sick people to be kept apart at Malindi hospital are missing.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The public has not got value for the money."
@@ -2072,7 +2072,7 @@
   },
   "oag:d8c72b4fbda2:p500:1563": {
    "title": "No list of the project’s property",
-   "happened": "It has KES 180.6M of property. It had no report to back up KES 149.5M of work in progress.",
+   "happened": "It has KES 180.6M of property. It showed no report to back up KES 149.5M of work in progress.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that its property is well managed."
@@ -2170,7 +2170,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p505:1580": {
-   "title": "No proof that internal auditors checked the budget",
+   "title": "No proof shown that internal auditors checked the budget",
    "happened": "Nothing showed that they had looked at how money is used and reported.",
    "second": {
     "label": "The rule",
@@ -2282,8 +2282,8 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p711:2221": {
-   "title": "No papers for land under mining offices",
-   "happened": "The one in Taita Taveta is on land kept for a road. Those in Kwale and Mombasa have no papers either.",
+   "title": "No papers shown for land under mining offices",
+   "happened": "The one in Taita Taveta is on land kept for a road. No papers were shown for those in Kwale and Mombasa either.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the public got value for the money."
@@ -2309,7 +2309,7 @@
   },
   "oag:d8c72b4fbda2:p712:2223": {
    "title": "KES 8.3M spent on unsafe mineral labs",
-   "happened": "The one in Mombasa is three stacked containers with one steep outside stair. There were no contracts or plans to show.",
+   "happened": "The one in Mombasa is three stacked containers with one steep outside stair. No contracts or plans were shown.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The public did not get value for the money."
@@ -2394,8 +2394,8 @@
    ]
   },
   "oag:d8c72b4fbda2:p714:2229": {
-   "title": "No records behind KES 1.48B of unpaid mining income",
-   "happened": "The department had no list of who owes what or what they have paid.",
+   "title": "No records shown behind KES 1.48B of unpaid mining income",
+   "happened": "The department showed no list of who owes what or what they have paid.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -2817,7 +2817,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p735:2284": {
-   "title": "No internal audit reports on the project",
+   "title": "No internal audit reports shown on the project",
    "happened": "The department also has no audit committee to read them.",
    "second": {
     "label": "What the auditor concluded",
@@ -3235,7 +3235,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p797:2497": {
-   "title": "No proof that a climate project’s work groups exist",
+   "title": "No proof shown that a climate project’s work groups exist",
    "happened": "The project said it had set them up to help write reports.",
    "second": {
     "label": "What the auditor concluded",
@@ -3573,7 +3573,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p810:2545": {
-   "title": "No proof that a small levy on deals was paid",
+   "title": "No proof shown that a small levy on deals was paid",
    "happened": "The project spent KES 18.7M on experts and KES 2.6M on events.",
    "second": {
     "label": "The rule",
@@ -3765,7 +3765,7 @@
   },
   "oag:d8c72b4fbda2:p817:2570": {
    "title": "KES 265.5M of loan charges left out of the accounts",
-   "happened": "The charges are for a loan to protect Lake Nakuru. The project had no papers to show they were paid.",
+   "happened": "The charges are for a loan to protect Lake Nakuru. The project showed no papers proving they were paid.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed."
@@ -3906,7 +3906,7 @@
   },
   "oag:d8c72b4fbda2:p822:2587": {
    "title": "Many new trees are dying or hard to trace",
-   "happened": "In Samburu about 60% of 30,000 trees lived. For 5,000 trees planned at Maragoli Hills there were no papers.",
+   "happened": "In Samburu about 60% of 30,000 trees lived. No papers were shown for 5,000 trees planned at Maragoli Hills.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the public got value for the money."

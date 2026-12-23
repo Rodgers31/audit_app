@@ -30,8 +30,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p424:846": {
-   "title": "KES 32.7M of hired vehicles and ambulances with no papers",
-   "happened": "The county had no orders, invoices or trip records for them. It also counted KES 34.8M of last year’s costs in this year.",
+   "title": "KES 32.7M of hired vehicles and ambulances with no papers shown",
+   "happened": "The county showed no orders, invoices or trip records for them. It also counted KES 34.8M of last year’s costs in this year.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -54,7 +54,7 @@
    ]
   },
   "oag:033e2aa26aa7:p424:847": {
-   "title": "KES 98.5M of fuel with no records",
+   "title": "KES 98.5M of fuel with no records shown",
    "happened": "The county did not show who supplied the fuel, how much was used or the payment papers.",
    "second": {
     "label": "What the auditor concluded",
@@ -167,7 +167,7 @@
   },
   "oag:033e2aa26aa7:p428:856": {
    "title": "KES 303.8M spent on roads that are not the county’s job",
-   "happened": "The county built and repaired three roads that belong to national road agencies. It had no written agreement with them.",
+   "happened": "The county built and repaired three roads that belong to national road agencies. It showed no written agreement with them.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The law was broken."
@@ -206,7 +206,7 @@
   },
   "oag:033e2aa26aa7:p429:859": {
    "title": "No reports on how it shares information with the public",
-   "happened": "The county has no list of requests for information. It also had no plan for this work or for training staff.",
+   "happened": "The county has no list of requests for information. It also showed no plan for this work or for training staff.",
    "second": {
     "label": "The rule",
     "text": "Every public office must report on this each year."
@@ -359,7 +359,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p435:870": {
-   "title": "Payments cancelled with no papers",
+   "title": "Payments cancelled with no papers shown",
    "happened": "The county cancelled various payments in the year. It did not show who approved this or why.",
    "second": {
     "label": "What the auditor concluded",
@@ -469,7 +469,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p166:446": {
-   "title": "Travel allowances paid with no approval",
+   "title": "Travel allowances paid with no approval shown",
    "happened": "The assembly paid members KES 20,000 each and staff KES 10,000 each. The pay commission had not approved this.",
    "second": {
     "label": "What the auditor concluded",

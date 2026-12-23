@@ -65,7 +65,7 @@
    ]
   },
   "oag:033e2aa26aa7:p578:1202": {
-   "title": "KES 72.2M sent to schools with no record of its use",
+   "title": "KES 72.2M sent to schools with no record of its use shown",
    "happened": "The money was for nursery classrooms and toilets. The schools did not report what they spent. Nothing showed that builders were chosen fairly.",
    "second": {
     "label": "What the auditor concluded",
@@ -381,7 +381,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p216:587": {
-   "title": "Debts jumped by KES 514.5M with no papers",
+   "title": "Debts jumped by KES 514.5M with no papers shown",
    "happened": "Last year’s accounts showed KES 210.1M of unpaid bills. This year’s start at KES 724.6M.",
    "second": {
     "label": "What the auditor concluded",
@@ -429,8 +429,8 @@
    ]
   },
   "oag:aa72b0a512fe:p216:589": {
-   "title": "KES 59.2M of property with no list or papers",
-   "happened": "The assembly had no list of what it owns and no ownership papers. The cash report shows KES 53.8M was spent on property.",
+   "title": "KES 59.2M of property with no list or papers shown",
+   "happened": "The assembly showed no list of what it owns and no ownership papers. The cash report shows KES 53.8M was spent on property.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that its property is well managed."
@@ -443,7 +443,7 @@
   },
   "oag:aa72b0a512fe:p216:590": {
    "title": "KES 570.1M of bills are over two years old",
-   "happened": "The assembly owes KES 657.4M. It had no list showing how old each bill is.",
+   "happened": "The assembly owes KES 657.4M. It showed no list of how old each bill is.",
    "second": {
     "label": "The rule",
     "text": "Old debts must be paid before new spending."
@@ -455,8 +455,8 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p217:591": {
-   "title": "No details for KES 7.3M held for other people",
-   "happened": "The assembly had no list showing how long it has held this money.",
+   "title": "No details shown for KES 7.3M held for other people",
+   "happened": "The assembly showed no list of how long it has held this money.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -468,8 +468,8 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p217:592": {
-   "title": "Travel, fuel and other costs with papers missing",
-   "happened": "KES 8.8M of travel had no tickets or fuel receipts. KES 3.4M of fuel, allowances and advice had no papers. KES 697,800 was not approved.",
+   "title": "Travel, fuel and other costs with papers not shown",
+   "happened": "No tickets or fuel receipts were shown for KES 8.8M of travel. No papers were shown for KES 3.4M of fuel, allowances and advice. KES 697,800 was not approved.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed."
@@ -570,7 +570,7 @@
   },
   "oag:aa72b0a512fe:p220:601": {
    "title": "Stores left out of the accounts",
-   "happened": "The assembly has stores of unknown value. It had no count of them and no reliable record of what came in or went out.",
+   "happened": "The assembly has stores of unknown value. It showed no count of them. It had no reliable record of what came in or went out.",
    "second": {
     "label": "The rule",
     "text": "Stores must be counted every quarter and every year."

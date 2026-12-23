@@ -17,7 +17,7 @@
  ],
  "findings": {
   "oag:033e2aa26aa7:p152:319": {
-   "title": "No papers for 117 vehicles and 2,656 plots of land",
+   "title": "No papers shown for 117 vehicles and 2,656 plots of land",
    "happened": "The county could not show logbooks for the vehicles or title deeds for the land. Nothing showed that it had checked its property in the year.",
    "second": {
     "label": "What the auditor concluded",
@@ -78,7 +78,7 @@
    ]
   },
   "oag:033e2aa26aa7:p153:322": {
-   "title": "546 payments cancelled with no requests on file",
+   "title": "546 payments cancelled with no requests shown",
    "happened": "Payments worth KES 441.5M were made in the system and then cancelled. Nothing showed that the Controller of Budget was told.",
    "second": {
     "label": "What the auditor concluded",
@@ -191,7 +191,7 @@
   },
   "oag:033e2aa26aa7:p155:331": {
    "title": "649 road marshals kept as casual workers for too long",
-   "happened": "They worked for more than 20 months as casuals and were paid KES 17.3M. The county also hired 32 replacements with no adverts or interview records.",
+   "happened": "They worked for more than 20 months as casuals and were paid KES 17.3M. The county also hired 32 replacements with no adverts or interview records shown.",
    "second": {
     "label": "The rule",
     "text": "A job that lasts three months or more needs a written contract."
@@ -203,7 +203,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p156:332": {
-   "title": "Four officers got extra pay with no proof of approval",
+   "title": "Four officers got extra pay with no proof of approval shown",
    "happened": "They were paid KES 1.3M on top of their basic pay.",
    "second": {
     "label": "The rule",
@@ -255,7 +255,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p159:336": {
-   "title": "No proof that a levy on public buying was paid",
+   "title": "No proof shown that a levy on public buying was paid",
    "happened": "The county signed contracts. It could not show that suppliers paid the levy.",
    "second": {
     "label": "The rule",
@@ -354,7 +354,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p61:142": {
-   "title": "No proof that a levy on public buying was paid",
+   "title": "No proof shown that a levy on public buying was paid",
    "happened": "The assembly signed contracts. It could not show that suppliers paid the levy.",
    "second": {
     "label": "The rule",

@@ -30,7 +30,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p373:747": {
-   "title": "KES 1.17B of property with no list to back it up",
+   "title": "KES 1.17B of property with no list shown to back it up",
    "happened": "The county also bought two pieces of land for KES 550,000 and KES 5.9M. It could not show that they are in its name. Their edges are not marked.",
    "second": {
     "label": "What the auditor concluded",
@@ -43,7 +43,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p373:748": {
-   "title": "KES 2.9M of travel costs with no papers",
+   "title": "KES 2.9M of travel costs with no papers shown",
    "happened": "The county spent KES 236.6M on travel inside Kenya. It could not show papers for part of it.",
    "second": {
     "label": "What the auditor concluded",
@@ -56,7 +56,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p373:749": {
-   "title": "KES 13.3M sent to training centres with no proof",
+   "title": "KES 13.3M sent to training centres with no proof shown",
    "happened": "The county had nothing from the centres to show that they got the money.",
    "second": {
     "label": "What the auditor concluded",
@@ -181,7 +181,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p376:759": {
-   "title": "1,885 staff gone in one month, with records missing",
+   "title": "1,885 staff gone in one month, with records not shown",
    "happened": "The payroll fell from 4,884 in September 2024 to 2,999 in October. Dismissal records cover 1,863 people. The other 22 are not explained.",
    "second": {
     "label": "What the auditor concluded",
@@ -221,7 +221,7 @@
   },
   "oag:033e2aa26aa7:p377:762": {
    "title": "KES 165.4M of office furniture not used after a year",
-   "happened": "It was bought for the governor’s office, but the new county offices are not finished. There was no report to show what was delivered.",
+   "happened": "It was bought for the governor’s office, but the new county offices are not finished. No report was shown of what was delivered.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the public got value for the money."
@@ -247,7 +247,7 @@
   },
   "oag:033e2aa26aa7:p378:764": {
    "title": "KES 10.2M of road machines hired with few records",
-   "happened": "The county did not show how many kilometres were repaired or how long the machines worked. It has no list of its roads.",
+   "happened": "The county did not show how many kilometres were repaired or how long the machines worked. It showed no list of its roads.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the public got value for the money."
@@ -259,8 +259,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p378:765": {
-   "title": "KES 19.0M of boreholes with key papers missing",
-   "happened": "The county had no water tests, designs or permits. It also had no papers for the land.",
+   "title": "KES 19.0M of boreholes with key papers not shown",
+   "happened": "The county showed no water tests, designs or permits. It also showed no papers for the land.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The law was broken."
@@ -273,7 +273,7 @@
   },
   "oag:033e2aa26aa7:p379:766": {
    "title": "An industrial park is 30% built and work has stopped",
-   "happened": "The price rose by KES 39.5M to KES 559.6M in the first year. It was due in August 2025. There were no papers for the land.",
+   "happened": "The price rose by KES 39.5M to KES 559.6M in the first year. It was due in August 2025. No papers were shown for the land.",
    "second": {
     "label": "The rule",
     "text": "A contract price may not rise in its first twelve months."
@@ -311,7 +311,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p380:769": {
-   "title": "KES 15.9M paid to a lawyer with no details",
+   "title": "KES 15.9M paid to a lawyer with no details shown",
    "happened": "It was paid for a builder of a textile training plant at Mosoriot. The county had agreed to settle KES 13.4M that another company did not pay the builder.",
    "second": {
     "label": "What the auditor concluded",
@@ -350,7 +350,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p381:772": {
-   "title": "KES 15.5M of training with no plan",
+   "title": "KES 15.5M of training with no plan shown",
    "happened": "The county did not show what training its staff needed or how it chose who went. It did not check if the courses helped.",
    "second": {
     "label": "What the auditor concluded",
@@ -521,7 +521,7 @@
   },
   "oag:aa72b0a512fe:p140:375": {
    "title": "13 problems from last year are still not fixed",
-   "happened": "They include the late assembly building, staff paid outside the payroll system and foreign trips with no papers.",
+   "happened": "They include the late assembly building, staff paid outside the payroll system and foreign trips with no papers shown.",
    "second": null,
    "answer": null,
    "quote": "Review of the status during audit of 2024/2025 revealed that the following thirteen (13) issues remained unresolved: No.",

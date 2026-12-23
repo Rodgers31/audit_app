@@ -17,7 +17,7 @@
  ],
  "findings": {
   "oag:033e2aa26aa7:p33:36": {
-   "title": "Casual workers paid with no record of what they did",
+   "title": "Casual workers paid with no record shown of what they did",
    "happened": "The county paid KES 90.7M to 2,030 workers for three months. All were hired with one letter. The lists of who got paid were not signed.",
    "second": {
     "label": "What the auditor concluded",
@@ -30,8 +30,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p33:37": {
-   "title": "KES 9.8M of travel costs with papers missing",
-   "happened": "KES 3.6M was paid as claims nobody had approved first. For KES 6.2M of cash advances there were no tickets, sign-in sheets or reports.",
+   "title": "KES 9.8M of travel costs with papers not shown",
+   "happened": "KES 3.6M was paid as claims nobody had approved first. No tickets, sign-in sheets or reports were shown for KES 6.2M of cash advances.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -54,8 +54,8 @@
    ]
   },
   "oag:033e2aa26aa7:p33:38": {
-   "title": "KES 135.5M paid from a deposits account with no records",
-   "happened": "The county also bought hospital beds for KES 7.7M with no papers, and without an open contest. Power bills and rent it owes were left out.",
+   "title": "KES 135.5M paid from a deposits account with no records shown",
+   "happened": "The county also bought hospital beds for KES 7.7M with no papers shown, and without an open contest. Power bills and rent it owes were left out.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed."
@@ -105,7 +105,7 @@
   },
   "oag:033e2aa26aa7:p35:41": {
    "title": "KES 43.2M lost in 2016 still not recovered",
-   "happened": "The county also says the tax office owes it KES 41.5M taken by mistake. It had no papers to show that it is getting the money back.",
+   "happened": "The county also says the tax office owes it KES 41.5M taken by mistake. It showed no papers proving that it is getting the money back.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the money will be recovered."
@@ -128,7 +128,7 @@
    ]
   },
   "oag:033e2aa26aa7:p35:42": {
-   "title": "Bills almost doubled to KES 11.9B, with details missing",
+   "title": "Bills almost doubled to KES 11.9B, with details not shown",
    "happened": "The county owed KES 6.19B a year before. It did not explain the rise. Its list leaves out order numbers, invoices and delivery notes.",
    "second": {
     "label": "What the auditor concluded",
@@ -153,7 +153,7 @@
   },
   "oag:033e2aa26aa7:p35:43": {
    "title": "KES 99.0M missing from the deposits account",
-   "happened": "The county says it holds KES 125.4M for other people. The bank account has only KES 26.4M. There was no list of whose money it is.",
+   "happened": "The county says it holds KES 125.4M for other people. The bank account has only KES 26.4M. No list was shown of whose money it is.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -176,7 +176,7 @@
    ]
   },
   "oag:033e2aa26aa7:p36:44": {
-   "title": "KES 3.21B of payments cancelled with papers missing",
+   "title": "KES 3.21B of payments cancelled with papers not shown",
    "happened": "The county cancelled 651 payments. Another 6,439 payments were made with no budget for them, and 2,653 were missing from the payment details.",
    "second": {
     "label": "What the auditor concluded",
@@ -202,8 +202,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p37:46": {
-   "title": "KES 1.16B of roads with no proof of the work",
-   "happened": "The county had no inspection notes, measurements or progress reports. Its roads list was missing too, so nobody can tell which roads were done.",
+   "title": "KES 1.16B of roads with no proof shown of the work",
+   "happened": "The county showed no inspection notes, measurements or progress reports. Its roads list was not shown either, so nobody can tell which roads were done.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -215,8 +215,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p37:47": {
-   "title": "KES 292.5M of water projects with no progress report",
-   "happened": "The county did not show how far each project had got. It also had no proof that the builders were licensed.",
+   "title": "KES 292.5M of water projects with no progress report shown",
+   "happened": "The county did not show how far each project had got. It also showed no proof that the builders were licensed.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -455,7 +455,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p43:65": {
-   "title": "No approved plan for handling risk",
+   "title": "No approved plan shown for handling risk",
    "happened": "The county says it set up a risk team and wrote a plan. It could not show the team’s staff or an approved plan.",
    "second": {
     "label": "What the auditor concluded",
@@ -553,7 +553,7 @@
    ]
   },
   "oag:aa72b0a512fe:p19:19": {
-   "title": "A debt of KES 432,000 gone from the books with no record",
+   "title": "A debt of KES 432,000 gone from the books with no record shown",
    "happened": "The assembly was owed this at the start of the year. At the end the accounts show nothing. It did not show how the debt was cleared.",
    "second": {
     "label": "What the auditor concluded",
@@ -566,8 +566,8 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p19:20": {
-   "title": "No records for KES 3.0M of stores",
-   "happened": "The assembly had no list showing what it bought, used and still has.",
+   "title": "No records shown for KES 3.0M of stores",
+   "happened": "The assembly showed no list of what it bought, used and still has.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -579,8 +579,8 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p19:21": {
-   "title": "KES 1.28B of property with papers missing",
-   "happened": "The assembly had no ownership papers for land worth KES 50.0M and vehicles worth KES 35.6M. An office still being built was counted as finished.",
+   "title": "KES 1.28B of property with papers not shown",
+   "happened": "The assembly showed no ownership papers for land worth KES 50.0M and vehicles worth KES 35.6M. An office still being built was counted as finished.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the assembly owns the property."
@@ -593,7 +593,7 @@
   },
   "oag:aa72b0a512fe:p20:22": {
    "title": "Bills rose by KES 122.4M with no explanation",
-   "happened": "The assembly owes KES 328.7M. It had no papers for the rise. The starting figure also differs from last year’s accounts by KES 17.9M.",
+   "happened": "The assembly owes KES 328.7M. It showed no papers for the rise. The starting figure also differs from last year’s accounts by KES 17.9M.",
    "second": {
     "label": "What the auditor concluded",
     "text": "What it really owes could not be confirmed."
@@ -616,7 +616,7 @@
    ]
   },
   "oag:aa72b0a512fe:p20:23": {
-   "title": "Payments with no record of what they were for",
+   "title": "Payments with no record shown of what they were for",
    "happened": "The assembly made 2,365 payments worth KES 682.9M with no spending code. It also cancelled 134 payments worth KES 148.0M.",
    "second": {
     "label": "What the auditor concluded",
@@ -653,7 +653,7 @@
   },
   "oag:aa72b0a512fe:p21:27": {
    "title": "No audit committee",
-   "happened": "The auditor raised this before. There was also nothing to show that the assembly’s own auditors followed their plan.",
+   "happened": "The auditor raised this before. There was also no proof shown that the assembly’s own auditors followed their plan.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the assembly’s own checks work."

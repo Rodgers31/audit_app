@@ -17,8 +17,8 @@
  ],
  "findings": {
   "oag:033e2aa26aa7:p482:991": {
-   "title": "A change of KES 675.9M in the accounts, with no papers",
-   "happened": "The county changed last year’s figures by this amount. It had nothing to back up the change or explain it.",
+   "title": "A change of KES 675.9M in the accounts, with no papers shown",
+   "happened": "The county changed last year’s figures by this amount. It showed nothing to back up the change or explain it.",
    "second": {
     "label": "What the auditor concluded",
     "text": "What the county is worth in its accounts could not be confirmed."
@@ -31,7 +31,7 @@
   },
   "oag:033e2aa26aa7:p482:992": {
    "title": "The cash report leaves out KES 732.9M",
-   "happened": "The report says money owed to others grew by KES 77.9M. The auditor worked it out as KES 810.8M. The county had no papers for the gap.",
+   "happened": "The report says money owed to others grew by KES 77.9M. The auditor worked it out as KES 810.8M. The county showed no papers for the gap.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The cash report could not be confirmed."
@@ -180,7 +180,7 @@
   },
   "oag:033e2aa26aa7:p485:1003": {
    "title": "New rules on public projects not followed",
-   "happened": "The rules began this year. The county had nothing to show that it set up the committees, put contracts online or wrote reports on finished projects.",
+   "happened": "The rules began this year. The county did not show that it set up the committees, put contracts online or wrote reports on finished projects.",
    "second": null,
    "answer": "It did not explain why it had not followed the rules.",
    "quote": "However, no documentary evidence was provided for audit on implementation of these regulations. Management did not provide explanations for the failure to implement the regulations as provided for in the Ninth Schedule on implementation of Public Finance Management (Public Investment Management) Regulations, 2022.",
@@ -264,7 +264,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p492:1010": {
-   "title": "No proof that KES 675.9M taken from pay was passed on",
+   "title": "No proof shown that KES 675.9M taken from pay was passed on",
    "happened": "The county took this from staff pay for pensions, housing and student loans. It could not show that it sent the money on.",
    "second": {
     "label": "The rule",
@@ -273,7 +273,7 @@
    "answer": null,
    "quote": "Review of the payroll records provided revealed that County Executive made statutory deductions in relation LAPFUND, LAPTRUST, Housing Levy and Higher Education Loans Board (HELB) during the year amounting to Kshs.675,901,362. However, Management did not provide evidence to confirm remittance of the deductions to various statutory bodies.",
    "amount": 675901362,
-   "amount_label": "No proof",
+   "amount_label": "No proof shown",
    "parts": null
   },
   "oag:033e2aa26aa7:p492:1011": {
@@ -340,7 +340,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p182:489": {
-   "title": "KES 685.4M of bills with papers missing",
+   "title": "KES 685.4M of bills with papers not shown",
    "happened": "The assembly’s records had no order numbers, invoices or delivery notes. One contractor has been owed KES 45.9M since 2015.",
    "second": {
     "label": "What the auditor concluded",
@@ -448,8 +448,8 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p184:496": {
-   "title": "Rent paid for ward offices, with papers missing",
-   "happened": "The assembly paid KES 3.6M in rent. It had no rent policy, signed leases or invoices. Some of the offices were in government buildings.",
+   "title": "Rent paid for ward offices, with papers not shown",
+   "happened": "The assembly paid KES 3.6M in rent. It had no rent policy and showed no signed leases or invoices. Some of the offices were in government buildings.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed."

@@ -91,7 +91,7 @@
    "happened": "In 2022 a court told the Treasury to pay a firm KES 4.10B over a halted data centre. It has paid KES 1.88B but still owes KES 4.09B, because of 12% yearly interest.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "Costs will keep rising. There is no plan to pay."
+    "text": "Costs will keep rising. No plan to pay was shown."
    },
    "answer": null,
    "quote": "As at 30 June, 2025, only Kshs.1,882,400,262 had been paid and the outstanding balance as at 30 June, 2025 was Kshs.4,091,619,712 due to accrued interest. At the time of audit, Management had not provided a roadmap or a proposed plan for the settlement of the award.",
@@ -354,7 +354,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p25:32": {
-   "title": "KES 15.4B of old loans with no papers or payments",
+   "title": "KES 15.4B of old loans with no payments, and no papers shown",
    "happened": "Five are for security deals, some due since 2007, and linked to the Anglo Leasing case. Two others have had no bills from the lender since 2007.",
    "second": {
     "label": "What the auditor concluded",
@@ -649,7 +649,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p42:59": {
-   "title": "No internal audit report",
+   "title": "No internal audit report shown",
    "happened": "The office did not show the auditor any such report for the year.",
    "second": {
     "label": "What the auditor concluded",
@@ -662,7 +662,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p43:64": {
-   "title": "No records behind last year’s eCitizen cash",
+   "title": "No records shown behind last year’s eCitizen cash",
    "happened": "The year began with KES 7.11B in the accounts. There was no cash book to back this up, and another record says KES 5.08B. The payments unit has no accounting system.",
    "second": {
     "label": "What the auditor concluded",
@@ -675,8 +675,8 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p43:65": {
-   "title": "No records behind what eCitizen owes",
-   "happened": "The year began with KES 7.11B owed. Another record says KES 5.08B. KES 145.8M more had no papers.",
+   "title": "No records shown behind what eCitizen owes",
+   "happened": "The year began with KES 7.11B owed. Another record says KES 5.08B. No papers were shown for KES 145.8M more.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -832,7 +832,7 @@
   },
   "oag:d8c72b4fbda2:p50:79": {
    "title": "eCitizen runs two payment systems side by side",
-   "happened": "There were no papers on who owns the second one or what both cost. Some offices have different names in each, which makes checks hard.",
+   "happened": "No papers were shown on who owns the second one or what both cost. Some offices have different names in each, which makes checks hard.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that they are well managed."
@@ -896,7 +896,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p52:84": {
-   "title": "No proof that Parliament agreed to drop a KES 152.3M debt",
+   "title": "No proof shown that Parliament agreed to drop a KES 152.3M debt",
    "happened": "The Treasury approved dropping it in August 2025. The process is not finished.",
    "second": {
     "label": "The rule",
@@ -909,8 +909,8 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p52:85": {
-   "title": "No records behind a KES 152.3M debt owed to the government",
-   "happened": "The Treasury had no list of who owes it, no letters asking for it and no replies.",
+   "title": "No records shown behind a KES 152.3M debt owed to the government",
+   "happened": "The Treasury showed no list of who owes it, no letters asking for it and no replies.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the debt exists."
@@ -2678,7 +2678,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p156:426": {
-   "title": "No proof of travel for KES 2.1M paid to staff",
+   "title": "No proof shown of travel for KES 2.1M paid to staff",
    "happened": "The money was for a workshop at a hotel in Mombasa in April 2025.",
    "second": {
     "label": "What the auditor concluded",
@@ -2687,7 +2687,7 @@
    "answer": null,
    "quote": "The amount includes Kshs.23,229,699 incurred on domestic travel and subsistence out of which Kshs.2,106,900 was paid in respect to allowances for attending sensitization workshop for project management committee from 24 to 26 April, 2025 at a hotel in Mombasa. However, the expenditure was not not supported with evidence of travel.",
    "amount": 2106900,
-   "amount_label": "No proof",
+   "amount_label": "No proof shown",
    "parts": null
   },
   "oag:d8c72b4fbda2:p156:427": {
@@ -3441,7 +3441,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p193:566": {
-   "title": "KES 470.4M of bills with no papers",
+   "title": "KES 470.4M of bills with no papers shown",
    "happened": "Most are for Kenya’s offices abroad. The department also did not keep suppliers’ records.",
    "second": {
     "label": "What the auditor concluded",
@@ -3450,11 +3450,11 @@
    "answer": null,
    "quote": "However, supporting documents for payables totalling Kshs.470,378,783 which includes an amount of Kshs.429,034,527 described as Missions pending bills were not provided for audit verification. Further, Management did not maintain a record of suppliers’ statements and reconciliations to determine the status of the balance for the suppliers.",
    "amount": 470378783,
-   "amount_label": "No papers",
+   "amount_label": "No papers shown",
    "parts": null
   },
   "oag:d8c72b4fbda2:p193:567": {
-   "title": "Large changes to the spending figures had no papers",
+   "title": "Large changes to the spending figures, with no papers shown",
    "happened": "The department changed them by KES 2.34B for last year’s bills and KES 1.56B for this year’s.",
    "second": {
     "label": "What the auditor concluded",
@@ -3529,7 +3529,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p195:575": {
-   "title": "No ownership papers for 18 of the department’s 62 vehicles",
+   "title": "No ownership papers shown for 18 of the department’s 62 vehicles",
    "happened": "Seven vehicles have been in garages for over a year. 18 others have waited over two years to be sold and are losing value.",
    "second": {
     "label": "What the auditor concluded",
@@ -3859,7 +3859,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p839:2648": {
-   "title": "Parliament has no papers for its land",
+   "title": "Parliament showed no papers for its land",
    "happened": "This covers the main building, Juvenile Court House and County Hall. Some property has no labels, and the list leaves out key details.",
    "second": {
     "label": "What the auditor concluded",
@@ -3922,7 +3922,7 @@
    ]
   },
   "oag:d8c72b4fbda2:p842:2662": {
-   "title": "KES 76.9M spent in cash with no papers",
+   "title": "KES 76.9M spent in cash with no papers shown",
    "happened": "33 constituency offices and four women representatives’ offices bought goods and transport with cash. Some deals were too big for this.",
    "second": {
     "label": "What the auditor concluded",
@@ -3972,8 +3972,8 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p843:2665": {
-   "title": "No proof that property is checked",
-   "happened": "The National Assembly has KES 109.2M of property. It had no reports of anyone checking it.",
+   "title": "No proof shown that property is checked",
+   "happened": "The National Assembly has KES 109.2M of property. It showed no reports of anyone checking it.",
    "second": {
     "label": "What the auditor concluded",
     "text": "Property could be lost or misused."
@@ -4100,7 +4100,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p849:2681": {
-   "title": "KES 17.3M spent in cash with no papers",
+   "title": "KES 17.3M spent in cash with no papers shown",
    "happened": "Four county Senate offices bought goods and transport with cash. The deals were too big for this, and the offices had no buying plans.",
    "second": {
     "label": "What the auditor concluded",
@@ -4124,7 +4124,7 @@
    ]
   },
   "oag:d8c72b4fbda2:p850:2682": {
-   "title": "No proof of spending on climate",
+   "title": "No proof shown of spending on climate",
    "happened": "Nothing showed that the Senate had put climate work into its budget.",
    "second": {
     "label": "What the auditor concluded",

@@ -17,8 +17,8 @@
  ],
  "findings": {
   "oag:033e2aa26aa7:p223:505": {
-   "title": "KES 13.2M of pension costs with no details",
-   "happened": "The county had no list showing which staff the money was for.",
+   "title": "KES 13.2M of pension costs with no details shown",
+   "happened": "The county showed no list of which staff the money was for.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -57,7 +57,7 @@
   },
   "oag:033e2aa26aa7:p224:508": {
    "title": "The power company says it is owed far more",
-   "happened": "The county says it owes KES 7.3M for power. The company says KES 81.0M. The county also had no contract or invoice numbers for many other bills.",
+   "happened": "The county says it owes KES 7.3M for power. The company says KES 81.0M. The county also showed no contract or invoice numbers for many other bills.",
    "second": {
     "label": "What the auditor concluded",
     "text": "What it really owes could not be confirmed."
@@ -93,8 +93,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p230:510": {
-   "title": "KES 20.0M sent to county offices with no papers",
-   "happened": "The county gave the money to its local offices. It had nothing to show how they spent it.",
+   "title": "KES 20.0M sent to county offices with no papers shown",
+   "happened": "The county gave the money to its local offices. It did not show how they spent it.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -269,7 +269,7 @@
   },
   "oag:033e2aa26aa7:p244:523": {
    "title": "Hospital building work is late and costs keep rising",
-   "happened": "Thogoto hospital’s price rose by KES 39.0M and a ward at Karuri’s by KES 43.9M, with key papers missing. Bibirioni’s KES 224.6M contract had only KES 17.8M set aside.",
+   "happened": "Thogoto hospital’s price rose by KES 39.0M and a ward at Karuri’s by KES 43.9M, with key papers not shown. Bibirioni’s KES 224.6M contract had only KES 17.8M set aside.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the public got value for the money."
@@ -319,7 +319,7 @@
   },
   "oag:033e2aa26aa7:p254:526": {
    "title": "A supplier is keeping five ambulances’ papers over a debt",
-   "happened": "The county owes KES 9.8M for an ambulance. The supplier kept the logbooks in 2019 until it is paid. The county also bought three vehicles for KES 28.5M with no checks on file.",
+   "happened": "The county owes KES 9.8M for an ambulance. The supplier kept the logbooks in 2019 until it is paid. The county also bought three vehicles for KES 28.5M with no checks shown.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The law was broken."
@@ -332,7 +332,7 @@
   },
   "oag:033e2aa26aa7:p255:527": {
    "title": "Seedlings paid for in full before they came",
-   "happened": "The county paid KES 11.4M in May 2025 with no proof of delivery. It also bought KES 44.2M of maize seed from a seller whose licence had run out.",
+   "happened": "The county paid KES 11.4M in May 2025 with no proof shown of delivery. It also bought KES 44.2M of maize seed from a seller whose licence had run out.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the public got value for the money."
@@ -344,7 +344,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p257:528": {
-   "title": "No proof that billboards were put up",
+   "title": "No proof shown that billboards were put up",
    "happened": "The county paid firms KES 8.6M and KES 5.7M for billboards. It could not show that the work was done. It also bought KES 16.9M of adverts with nobody asking for them.",
    "second": {
     "label": "What the auditor concluded",
@@ -435,8 +435,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p264:535": {
-   "title": "Bills with no proof that the work was done",
-   "happened": "The county owes KES 7.62B. Papers were missing for KES 15.6M of cameras and KES 14.6M of building work. It bought flour under a contract signed months after it came.",
+   "title": "Bills with no proof shown that the work was done",
+   "happened": "The county owes KES 7.62B. Papers were not shown for KES 15.6M of cameras and KES 14.6M of building work. It bought flour under a contract signed months after it came.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The bills could not be confirmed as proper."
@@ -656,7 +656,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p97:244": {
-   "title": "KES 3.0M of office rent with no invoices",
+   "title": "KES 3.0M of office rent with no invoices shown",
    "happened": "The assembly paid rent for 60 members for October to December 2024. It had no bills from the landlords.",
    "second": {
     "label": "What the auditor concluded",
@@ -792,7 +792,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p100:254": {
-   "title": "KES 14.5M paid without proper tax invoices",
+   "title": "KES 14.5M paid with no proper tax invoices shown",
    "happened": "The assembly paid suppliers who did not give electronic tax invoices.",
    "second": {
     "label": "The rule",

@@ -53,7 +53,7 @@
   },
   "oag:d8c72b4fbda2:p208:602": {
    "title": "Project money kept in the department’s own bank account",
-   "happened": "The project got KES 354.0M. The money was mixed with other funds. There were no receipts to confirm what the government put in.",
+   "happened": "The project got KES 354.0M. The money was mixed with other funds. No receipts were shown to confirm what the government put in.",
    "second": {
     "label": "The rule",
     "text": "Each project must have its own bank account."
@@ -262,7 +262,7 @@
   },
   "oag:d8c72b4fbda2:p217:637": {
    "title": "Project money kept in the department’s own bank account",
-   "happened": "The project got KES 1.04B. The money was mixed with other funds. There were no receipts to confirm what the government put in.",
+   "happened": "The project got KES 1.04B. The money was mixed with other funds. No receipts were shown to confirm what the government put in.",
    "second": {
     "label": "The rule",
     "text": "Each project must have its own bank account."
@@ -398,8 +398,8 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p224:655": {
-   "title": "KES 185.4M of building work with no papers",
-   "happened": "The project had no certificates or invoices from the builder to show how much was done.",
+   "title": "KES 185.4M of building work with no papers shown",
+   "happened": "The project showed no certificates or invoices from the builder for the work done.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -739,7 +739,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p235:689": {
-   "title": "No yearly report on climate change",
+   "title": "No yearly report shown on climate change",
    "happened": "The project did not send one to the national climate council.",
    "second": {
     "label": "What the auditor concluded",
@@ -880,7 +880,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p240:704": {
-   "title": "No papers for KES 888,710 held in a bank and on M-Pesa",
+   "title": "No papers shown for KES 888,710 held in a bank and on M-Pesa",
    "happened": "The project did not show the M-Pesa statements, cash book or monthly checks.",
    "second": {
     "label": "What the auditor concluded",
@@ -904,8 +904,8 @@
    ]
   },
   "oag:d8c72b4fbda2:p241:705": {
-   "title": "Project costs with papers missing",
-   "happened": "There were no payment papers for KES 30.0M of training or KES 2.1M of travel. KES 23.0M of charges paid to the university differ from the records.",
+   "title": "Project costs with papers not shown",
+   "happened": "No payment papers were shown for KES 30.0M of training or KES 2.1M of travel. KES 23.0M of charges paid to the university differ from the records.",
    "second": {
     "label": "Also in this finding",
     "text": "KES 1.4M of computer equipment was recorded as insurance."
@@ -1018,7 +1018,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p245:716": {
-   "title": "KES 92.81B for schools based on pupil numbers with no proof of checks",
+   "title": "KES 92.81B for schools based on pupil numbers, with no proof of checks shown",
    "happened": "The money is shared out by how many pupils each school has. The department did not show that its local officers checked the numbers first.",
    "second": {
     "label": "What the auditor concluded",
@@ -1436,8 +1436,8 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p257:749": {
-   "title": "KES 503,350 taken off the accounts with no papers",
-   "happened": "The programme also had no bank statement to show its account was empty.",
+   "title": "KES 503,350 taken off the accounts with no papers shown",
+   "happened": "The programme also showed no bank statement to show its account was empty.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -1499,7 +1499,7 @@
    ]
   },
   "oag:d8c72b4fbda2:p260:764": {
-   "title": "No papers on how a foundation was chosen",
+   "title": "No papers shown on how a foundation was chosen",
    "happened": "The department hired it to run the Wings to Fly scholarships. It did not show the offers, the terms or the lender’s approval.",
    "second": null,
    "answer": "It said it went straight to the foundation because it had won a contest before.",
@@ -1509,8 +1509,8 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p261:765": {
-   "title": "No proof that scholarships reached the right students",
-   "happened": "The project paid KES 53.0M for 315 learners. It relied on what the foundation told it and had no report on how they are doing.",
+   "title": "No proof shown that scholarships reached the right students",
+   "happened": "The project paid KES 53.0M for 315 learners. It relied on what the foundation told it and showed no report on how they are doing.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the awards are well controlled."
@@ -1699,7 +1699,7 @@
   },
   "oag:d8c72b4fbda2:p870:2753": {
    "title": "Car repairs bought without a contest",
-   "happened": "The commission spent KES 32.6M on its vehicles. It had no papers on what was wrong with them or how good the repairs were.",
+   "happened": "The commission spent KES 32.6M on its vehicles. It had no papers on what was wrong with them. It showed none on how good the repairs were.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The public may not have got value for the money. The law was broken."
@@ -1776,7 +1776,7 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p873:2759": {
-   "title": "No proof that retired teachers’ files were sent on in time",
+   "title": "No proof shown that retired teachers’ files were sent on in time",
    "happened": "9,175 teachers left between July 2024 and April 2025. The commission did not show the list of claims it sent to the Treasury.",
    "second": {
     "label": "What the auditor concluded",

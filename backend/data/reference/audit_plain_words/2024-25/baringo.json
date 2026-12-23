@@ -54,8 +54,8 @@
    ]
   },
   "oag:033e2aa26aa7:p388:781": {
-   "title": "Land and vehicle costs with no papers",
-   "happened": "The county spent KES 10.5M on settling land claims and KES 46.3M on repairing vehicles. It had no reports, vouchers or repair records.",
+   "title": "Land and vehicle costs with no papers shown",
+   "happened": "The county spent KES 10.5M on settling land claims and KES 46.3M on repairing vehicles. It showed no reports, vouchers or repair records.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed."
@@ -79,7 +79,7 @@
   },
   "oag:033e2aa26aa7:p389:782": {
    "title": "Records disagree on what the county owes",
-   "happened": "The county says it owes KES 395.6M. The budget office’s report says KES 346.3M. Papers for some land work were also missing.",
+   "happened": "The county says it owes KES 395.6M. The budget office’s report says KES 346.3M. Papers for some land work were also not shown.",
    "second": {
     "label": "What the auditor concluded",
     "text": "What it really owes could not be confirmed."
@@ -225,8 +225,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p391:792": {
-   "title": "Casual workers paid through other staff, with no records",
-   "happened": "The county spent KES 94.6M on temporary workers. Other staff passed the pay to them in cash. There were no approvals, no attendance records and no proof of tax or pension payments.",
+   "title": "Casual workers paid through other staff, with no records shown",
+   "happened": "The county spent KES 94.6M on temporary workers. Other staff passed the pay to them in cash. There were no approvals. No attendance records or proof of tax and pension payments were shown.",
    "second": {
     "label": "What the auditor concluded",
     "text": "Whether the workers exist could not be confirmed."
@@ -420,8 +420,8 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p144:386": {
-   "title": "KES 29.9M of bills with no papers",
-   "happened": "The assembly says it owes this to suppliers. The auditor found that it is staff costs. There were no invoices or delivery notes.",
+   "title": "KES 29.9M of bills with no papers shown",
+   "happened": "The assembly says it owes this to suppliers. The auditor found that it is staff costs. No invoices or delivery notes were shown.",
    "second": {
     "label": "What the auditor concluded",
     "text": "What it really owes could not be confirmed."
@@ -433,7 +433,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p144:387": {
-   "title": "No records for deposits the assembly holds",
+   "title": "No records shown for deposits the assembly holds",
    "happened": "The assembly holds KES 449,668 that belongs to others. It could not show who paid it or why.",
    "second": {
     "label": "What the auditor concluded",
@@ -534,8 +534,8 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p147:396": {
-   "title": "No list of the assembly’s property",
-   "happened": "Its accounts show KES 27.0M of furniture and computers. It had no list of them and no papers to show that it owns them.",
+   "title": "No list shown of the assembly’s property",
+   "happened": "Its accounts show KES 27.0M of furniture and computers. It showed no list of them and no papers proving that it owns them.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that its property is well managed."
@@ -543,7 +543,7 @@
    "answer": null,
    "quote": "However, Management did not provide list of assets that have been included in the financial statements and assets in their control or use. Further, ownership documents of the assets were not provided for audit review.",
    "amount": 27004466,
-   "amount_label": "No list",
+   "amount_label": "No list shown",
    "parts": [
     {
      "label": "Computers",

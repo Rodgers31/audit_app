@@ -17,8 +17,8 @@
  ],
  "findings": {
   "oag:033e2aa26aa7:p297:600": {
-   "title": "KES 176.4M of bills with no papers",
-   "happened": "The county had no orders, invoices or contracts for them. It also owes staff savings groups KES 27.5M taken from pay more than five years ago.",
+   "title": "KES 176.4M of bills with no papers shown",
+   "happened": "The county showed no orders, invoices or contracts for them. It also owes staff savings groups KES 27.5M taken from pay more than five years ago.",
    "second": {
     "label": "What the auditor concluded",
     "text": "What it really owes could not be confirmed."
@@ -56,8 +56,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p298:603": {
-   "title": "Money sent to clinics and staff with no records",
-   "happened": "KES 14.3M went to clinics and KES 33.3M to officers with papers missing. Community health workers were meant to get KES 46.1M but KES 36.7M did not reach them.",
+   "title": "Money sent to clinics and staff with no records shown",
+   "happened": "KES 14.3M went to clinics and KES 33.3M to officers with papers not shown. Community health workers were meant to get KES 46.1M but KES 36.7M did not reach them.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -117,7 +117,7 @@
    ]
   },
   "oag:033e2aa26aa7:p299:606": {
-   "title": "KES 161.1M of insurance with no contracts",
+   "title": "KES 161.1M of insurance with no contracts shown",
    "happened": "The county did not show the medical contracts, who was covered or what it paid the national health authority.",
    "second": {
     "label": "What the auditor concluded",
@@ -130,7 +130,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p299:607": {
-   "title": "KES 1.57B of payments cancelled with no papers",
+   "title": "KES 1.57B of payments cancelled with no papers shown",
    "happened": "The county cancelled 1,955 payments that had already been approved. Nothing showed who agreed to this, why, or that the Controller of Budget was told.",
    "second": {
     "label": "What the auditor concluded",
@@ -307,7 +307,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p303:621": {
-   "title": "Food aid with no list of who got it",
+   "title": "Food aid with no list shown of who got it",
    "happened": "The county spent KES 104.3M on food. It did not show how it chose people or that they got it. In road and building work, 22 of 65 firms got 69% of the money.",
    "second": {
     "label": "What the auditor concluded",
@@ -346,7 +346,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p305:624": {
-   "title": "Festival, meeting and sports costs with papers missing",
+   "title": "Festival, meeting and sports costs with papers not shown",
    "happened": "The county paid 128 members of the public KES 3,000 a day for five days at a festival. It did not show who came each day or how it chose the rate.",
    "second": {
     "label": "What the auditor concluded",
@@ -402,7 +402,7 @@
    "happened": "The county ordered 524 camels for KES 42.3M. Only 224 came, five months late. It paid KES 18.1M ahead. A bidder with a lower price was turned away.",
    "second": {
     "label": "Also in this finding",
-    "text": "It spent KES 206.1M on live animals but had no list of who got them."
+    "text": "It spent KES 206.1M on live animals but showed no list of who got them."
    },
    "answer": null,
    "quote": "Although the contract signed on 11 October, 2024 required delivery within twenty-one (21) days, only two hundred and twenty-four (224) camels were delivered on 12 March, 2025, five (5) months late and as at 30 June, 2025, three hundred (300) camels remained undelivered despite the supplier having received an advance payment of Kshs.18,090,992 which was not supported by an invoice, delivery note, or inspection and acceptance report.",
@@ -450,7 +450,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p313:632": {
-   "title": "Four law firms paid with no agreements to show",
+   "title": "Four law firms paid with no agreements shown",
    "happened": "The county paid them KES 17.2M. It says it had long-term agreements with them but could not produce them.",
    "second": {
     "label": "The rule",
@@ -515,7 +515,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p314:637": {
-   "title": "No approved plan for handling risk",
+   "title": "No approved plan shown for handling risk",
    "happened": "The county could not show a policy on how to spot and deal with risks.",
    "second": {
     "label": "What the auditor concluded",
@@ -578,8 +578,8 @@
    ]
   },
   "oag:aa72b0a512fe:p113:296": {
-   "title": "KES 8.3M of catering with no papers",
-   "happened": "The assembly spent KES 21.0M on catering. For part of it there were no approved requests or buying papers.",
+   "title": "KES 8.3M of catering with no papers shown",
+   "happened": "The assembly spent KES 21.0M on catering. For part of it, no approved requests or buying papers were shown.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -591,8 +591,8 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p113:297": {
-   "title": "A KES 1.2M trip to Singapore with no proof",
-   "happened": "The assembly paid for an officer to attend a course in December 2024. It had no tickets, passport stamps or certificate to show that the officer went.",
+   "title": "A KES 1.2M trip to Singapore with no proof shown",
+   "happened": "The assembly paid for an officer to attend a course in December 2024. It showed no tickets, passport stamps or certificate for the officer’s trip.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The trip could not be confirmed."
@@ -617,7 +617,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p114:299": {
-   "title": "KES 108.1M of payments cancelled with no papers",
+   "title": "KES 108.1M of payments cancelled with no papers shown",
    "happened": "The assembly cancelled 126 payments that had already been approved. Nothing showed who agreed to this or why.",
    "second": {
     "label": "What the auditor concluded",
@@ -797,7 +797,7 @@
   },
   "oag:aa72b0a512fe:p118:314": {
    "title": "Fees to a clerks’ society the assembly should not have paid",
-   "happened": "The assembly paid KES 1.5M. It also bought KES 534,000 of stationery with dates that don’t add up and no proof of delivery.",
+   "happened": "The assembly paid KES 1.5M. It also bought KES 534,000 of stationery with dates that don’t add up and no proof shown of delivery.",
    "second": {
     "label": "The rule",
     "text": "The national government’s budget should pay for the running costs of such bodies."
@@ -874,7 +874,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p120:320": {
-   "title": "No plan for handling risk",
+   "title": "No plan shown for handling risk",
    "happened": "The assembly could not show a policy on how to spot and deal with risks.",
    "second": {
     "label": "What the auditor concluded",

@@ -17,8 +17,8 @@
  ],
  "findings": {
   "oag:033e2aa26aa7:p84:161": {
-   "title": "KES 173.0M of medicines with papers missing",
-   "happened": "The county bought drugs and supplies from the national medical agency. It had no requests from clinics, checking reports or store records.",
+   "title": "KES 173.0M of medicines with papers not shown",
+   "happened": "The county bought drugs and supplies from the national medical agency. It showed no requests from clinics, checking reports or store records.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The spending could not be confirmed."
@@ -43,8 +43,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p84:163": {
-   "title": "KES 12.7M sent to clinics with no record of its use",
-   "happened": "The county had no cash books, payment papers or buying papers from the clinics.",
+   "title": "KES 12.7M sent to clinics with no record shown of its use",
+   "happened": "The county showed no cash books, payment papers or buying papers from the clinics.",
    "second": {
     "label": "What the auditor concluded",
     "text": "The amount could not be confirmed."
@@ -56,7 +56,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p85:164": {
-   "title": "KES 38.7M of payments cancelled with no papers",
+   "title": "KES 38.7M of payments cancelled with no papers shown",
    "happened": "The county cancelled 75 payments that had already been approved. Nothing showed who agreed to this.",
    "second": {
     "label": "What the auditor concluded",
@@ -633,7 +633,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p41:84": {
-   "title": "No proof that anyone is leading the move to new accounting rules",
+   "title": "No proof shown that anyone is leading the move to new accounting rules",
    "happened": "The assembly could not show that it set up a committee or chose a manager for the work.",
    "second": {
     "label": "The rule",
