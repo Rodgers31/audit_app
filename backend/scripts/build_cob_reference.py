@@ -618,10 +618,10 @@ SCRAMBLED_NAMES = (
     (r"^PHYSICAL PLANNING AND DEVEL-", "PHYSICAL PLANNING AND DEVELOPMENT"),
     (r"^MedicalServices$", "Medical Services"),
 )
-#: Short forms that stay in capitals, and names of places.
-_SHORT_FORMS = {"SHIF", "NHIF", "FIF", "NEMA", "ICT", "ATC", "KNLS", "HMIS", "MEDIBOSS",
+#: Short forms that stay in capitals, and names that keep their first one.
+_SHORT_FORMS = {"SHA", "SHIF", "NHIF", "FIF", "NEMA", "ICT", "ATC", "KNLS", "HMIS", "MEDIBOSS",
                 "AMS", "ATCS", "CILOR", "TOL", "MTRH"}
-_PLACES = {word.capitalize() for slug in COUNTY_SLUGS for word in slug.split("-")} | {"Kamweti", "Mabanga", "Maruba"}
+_PLACES = {word.capitalize() for slug in COUNTY_SLUGS for word in slug.split("-")} | {"Kamweti", "Mabanga", "Maruba", "Sere", "July"}
 _AID = r"appropriations?\s*-?\s*in\s*-?\s*aid|\(?\ba\.?-?i\.?-?a\b\.?\)?"
 
 
@@ -631,9 +631,9 @@ def income_label(section: str, printed: str) -> str:
         plain = next((name for pattern, name in PLAIN_NAMES if re.search(pattern, printed, re.I)), None)
         if plain:
             return plain
-    text = printed
-    if section == "aia":
-        text = squash(re.sub(_AID, " ", text, flags=re.I)).strip(" -–:,")
+    text = re.sub(r"(?<=\w)- (?=\w)", ": ", printed)
+    if section != "own":
+        text = squash(re.sub(r"\(\s*\)", "", re.sub(_AID, " ", text, flags=re.I))).strip(" -–:,")
     if not text:
         return "Not named in the report"
     shouting = text.upper() == text

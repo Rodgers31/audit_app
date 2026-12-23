@@ -7733,7 +7733,7 @@
       "received": 905200,
       "raised": null,
       "page": 464,
-      "label": "Water & environment fees- consent, NEMA, mining, penalties"
+      "label": "Water & environment fees: consent, NEMA, mining, penalties"
      },
      {
       "name": "Weights & Measures Fees",
@@ -7757,7 +7757,7 @@
       "received": 768730,
       "raised": null,
       "page": 464,
-      "label": "Agriculture- agricultural training conference fees"
+      "label": "Agriculture: agricultural training conference fees"
      },
      {
       "name": "Agriculture- Mechanisation Fees",
@@ -7765,7 +7765,7 @@
       "received": 809245,
       "raised": null,
       "page": 464,
-      "label": "Agriculture- mechanisation fees"
+      "label": "Agriculture: mechanisation fees"
      },
      {
       "name": "Public Health Services Fees",
@@ -7917,7 +7917,7 @@
       "received": 6346353,
       "raised": 6346353,
       "page": 501,
-      "label": "Other (collections through HMIS - MEDIBOSS, since july 2012)"
+      "label": "Other (collections through HMIS - MEDIBOSS, since July 2012)"
      }
     ],
     "absent_reason": null
@@ -9391,7 +9391,7 @@
       "received": 3080743,
       "raised": 3080743,
       "page": 730,
-      "label": "Grants from donor sere, West Gate Conservancy"
+      "label": "Grants from donor Sere, West Gate Conservancy"
      }
     ],
     "absent_reason": null
@@ -10346,7 +10346,7 @@
       "received": 240542709,
       "raised": 240542709,
       "page": 866,
-      "label": "Sha/SHIF"
+      "label": "SHA/SHIF"
      },
      {
       "name": "Public Health (A.I.A)",
@@ -10354,7 +10354,7 @@
       "received": 5013704,
       "raised": 5013704,
       "page": 866,
-      "label": "Public health (a.i.a)"
+      "label": "Public health"
      },
      {
       "name": "Hospitals- Cash (A.I.A)",
@@ -10362,7 +10362,7 @@
       "received": 53111567,
       "raised": 53111567,
       "page": 866,
-      "label": "Hospitals- cash (a.i.a)"
+      "label": "Hospitals: cash"
      }
     ],
     "absent_reason": null
