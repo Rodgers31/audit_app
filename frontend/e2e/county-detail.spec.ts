@@ -31,7 +31,7 @@ test('shows no added-up audit total on either tab, and says why', async ({ page,
   await page.goto(`/counties/${COUNTY_ID}?tab=audit`);
   const auditTab = page.getByRole('tabpanel', { name: 'Audit', exact: true });
   const auditTotal = auditTab.getByText('Amounts stated in findings', { exact: true }).locator('..');
-  await expect(auditTotal.getByText('Amount unavailable', { exact: true })).toBeVisible();
+  await expect(auditTotal.getByText('We don’t add up audit amounts', { exact: true })).toBeVisible();
   await expect(auditTab.getByText(/^open$/i)).toHaveCount(0);
   await expect(auditTab.getByRole('group', { name: 'Findings by category' })).toHaveCount(0);
 

@@ -33,6 +33,8 @@ const show = (node: React.ReactNode) => render(<LangProvider>{node}</LangProvide
 const noMadeUpMoney = (container: HTMLElement) =>
   expect(container.textContent).not.toMatch(/KES\s*0(\D|$)|NaN|undefined/);
 
+afterEach(() => localStorage.clear());
+
 describe('the Total Flagged tile', () => {
   const tile = () => screen.getByText('Total Flagged').parentElement!.parentElement!;
 
@@ -45,12 +47,36 @@ describe('the Total Flagged tile', () => {
     noMadeUpMoney(container);
   });
 
-  it('keeps the line about findings that were held back', () => {
+  it('gives the same reason when some findings were held back, as in Nairobi', () => {
     mockScorecard = { ...scorecard, withheld: { count: 2, reason: 'publication_requirements_not_met' } };
     show(<AccountabilityTab data={{ id: '047' } as CountyComprehensive} />);
     expect(tile()).toHaveTextContent('No total');
-    expect(tile()).toHaveTextContent('Some findings did not meet publication requirements');
+    expect(tile()).toHaveTextContent('We don’t add up audit amounts');
+    expect(tile()).not.toHaveTextContent('did not meet publication requirements');
   });
+
+  it('says it in Kiswahili too', () => {
+    localStorage.setItem('auditgava-lang', 'sw');
+    mockScorecard = scorecard;
+    const { container } = show(<AccountabilityTab data={{ id: '047' } as CountyComprehensive} />);
+    expect(container).toHaveTextContent('Hakuna jumla');
+    expect(container).toHaveTextContent('Hatujumlishi kiasi cha ukaguzi');
+    expect(container).not.toHaveTextContent('We don’t add up');
+  });
+});
+
+it('the comparison rows say why there is nothing to compare', () => {
+  mockScorecard = scorecard;
+  const { container } = show(<AccountabilityTab data={{ id: '047' } as CountyComprehensive} />);
+  expect(screen.getAllByText('We don’t add up audit amounts, so there is nothing to compare')).toHaveLength(2);
+  expect(container).not.toHaveTextContent('Not enough sourced data');
+});
+
+it('a missing spending rate is not called a missing total', () => {
+  show(<MoneyFlowOverview fiscalYear='2024/25' projected={false}
+    insights={{ allocated: 100, spent: null, flagged: null, gap: null, unspentPct: null, efficiency: null }} />);
+  expect(screen.getAllByText('No total')).toHaveLength(1);
+  expect(screen.getByText('We don’t add up audit amounts. Read the findings one by one.')).toBeInTheDocument();
 });
 
 it('the county audit tab shows a gap where the total was', () => {
@@ -67,7 +93,8 @@ it('the county audit tab shows a gap where the total was', () => {
     },
   } as unknown as CountyComprehensive;
   const { container } = show(<AuditTab data={data} />);
-  expect(screen.getByText('Amount unavailable')).toBeInTheDocument();
+  expect(screen.getByText('We don’t add up audit amounts')).toBeInTheDocument();
+  expect(container).not.toHaveTextContent('The total adds up');
   noMadeUpMoney(container);
 });
 

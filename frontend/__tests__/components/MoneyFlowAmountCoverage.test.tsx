@@ -40,7 +40,7 @@ it('explains an all-invalid null without asserting the report was unpublished', 
     ...coverage, status: 'unavailable', reason: 'invalid_stored_amount',
     total_findings: 1, findings_with_amount: 0, findings_without_amount: 0,
   });
-  expect(document.body.textContent).toContain('Amount unavailable: 0 of 1 cited findings');
+  expect(document.body.textContent).toContain('We don’t add up audit amounts.');
   expect(document.body.textContent).not.toContain('report not yet published');
 });
 

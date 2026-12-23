@@ -132,7 +132,7 @@ describe('Follow the Money presentation contracts', () => {
 
   it('preserves source amounts, zero spending, and the difference between unavailable and zero findings', () => {
     render(<TransparencyPage />);
-    expect(within(county('Alpha')).getByLabelText('Audit amount unavailable')).toHaveTextContent(
+    expect(within(county('Alpha')).getByLabelText('We don’t add up audit amounts')).toHaveTextContent(
       '—'
     );
     expect(county('Alpha')).toHaveTextContent('KES 0');
@@ -170,7 +170,7 @@ describe('Follow the Money presentation contracts', () => {
     expect(flowSection?.nextElementSibling).toBe(countyComparison);
     expect(screen.queryByRole('region', { name: 'At a glance' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'National audit finding amounts' })).not.toBeInTheDocument();
-    expect(screen.getAllByText(/Audit amounts are unavailable for FY 2025\/26 9M/)).toHaveLength(1);
+    expect(screen.getAllByText(/We don’t add up audit amounts, so none are shown/)).toHaveLength(1);
     const source = within(verdict).getByText('Source and method').closest('details')!;
     expect(source).not.toHaveAttribute('open');
     expect(within(source).getByText('No cited audit findings available for this period.')).toBeInTheDocument();
@@ -199,7 +199,7 @@ describe('Follow the Money presentation contracts', () => {
 
     expect(within(countyList()).getAllByRole('listitem')).toHaveLength(2);
     expect(countySection().getByText('0 of 47 counties have published allocations')).toBeInTheDocument();
-    expect(countySection().getByText(/Audit amounts are unavailable for FY 2025\/26 9M/)).toBeInTheDocument();
+    expect(countySection().getByText(/We don’t add up audit amounts, so none are shown/)).toBeInTheDocument();
     expect(countySection().getByText('Under 65%')).toBeInTheDocument();
     expect(within(countyList()).queryAllByRole('img')).toHaveLength(0);
     expect(within(countyList()).queryAllByText('KES 0')).toHaveLength(0);
@@ -219,8 +219,8 @@ describe('Follow the Money presentation contracts', () => {
     ];
     render(<TransparencyPage />);
 
-    expect(countySection().getAllByText(/Audit amounts are unavailable for/)).toHaveLength(1);
-    expect(within(countyList()).getAllByLabelText('Audit amount unavailable')).toHaveLength(2);
+    expect(countySection().getAllByText(/We don’t add up audit amounts, so none are shown/)).toHaveLength(1);
+    expect(within(countyList()).getAllByLabelText('We don’t add up audit amounts')).toHaveLength(2);
     expect(within(countyList()).queryAllByText(rowCaveat)).toHaveLength(0);
   });
 
