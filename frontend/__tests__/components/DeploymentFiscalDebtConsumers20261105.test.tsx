@@ -17,21 +17,13 @@ jest.mock('framer-motion', () => ({
   useReducedMotion: () => true,
 }));
 jest.mock('@/components/dashboard/DebtExplainerModal', () => ({ __esModule: true, default: () => <span /> }));
-jest.mock('recharts', () => ({
-  ResponsiveContainer: ({ children }: any) => <div>{children}</div>,
-  ComposedChart: ({ children }: any) => <div>{children}</div>,
-  Area: () => null, Line: () => null, CartesianGrid: () => null,
-  Tooltip: () => null, XAxis: () => null, YAxis: () => null,
-}));
 
 import { publishedHeadlineRatio, publishedTimelineRatio } from '@/lib/debt/qualification';
-import DebtGdpContext from '@/app/debt/DebtGdpContext';
-import { frameworkOf, qualifiedFrameworkValue } from '@/lib/fiscal/framework';
+import { frameworkOf, frameworkUses, qualifiedFrameworkValue } from '@/lib/fiscal/framework';
 import { SummaryStrip } from '@/components/dashboard/HeroSection';
 import NationalDebtCard from '@/components/dashboard/NationalDebtCard';
 import debtGdpHistory from '@/e2e/fixtures/debt_gdp_history.json';
-import BudgetFlowHero from '@/components/budget/BudgetFlowHero';
-import { FF_2026_27, FY_2026_27_BILLIONS } from '@/test/fixtures/fiscalFramework';
+import { FF_2026_27 } from '@/test/fixtures/fiscalFramework';
 
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
 function timeline() {
@@ -77,20 +69,6 @@ test('independently checked CBK pair and exact IMF contract keep their separate 
   expect(publishedTimelineRatio(timeline())).toBe(50);
   expect(publishedHeadlineRatio(cbkHeadline())).toBe(50);
   expect(publishedHeadlineRatio(imfHeadline())).toBe(69.3);
-});
-
-test('the debt page context keeps the qualified fallback pair and its date on their own basis', () => {
-  const { container, getByRole, queryByRole } = render(<DebtGdpContext data={cbkHeadline()} />);
-  expect(container.textContent).toMatch(/50\.0%/);
-  expect(container.textContent).toMatch(/Reference year: 2025 · Debt balance month: 2025-12/);
-  expect(container.textContent).toMatch(/Central government debt as a share of annual GDP/);
-  const observed = timeline();
-  expect(getByRole('link', { name: 'Central Bank of Kenya debt stock' }))
-    .toHaveAttribute('href', observed.qualifications.total.source_url);
-  expect(getByRole('link', { name: 'World Bank nominal GDP' }))
-    .toHaveAttribute('href', observed.qualifications.gdp.source_url);
-  expect(queryByRole('link', { name: /IMF World Economic Outlook/ })).toBeNull();
-  expect(queryByRole('img')).toBeNull();
 });
 
 test.each(['imf-source', 'imf-basis', 'unavailable-derived'] as const)(
@@ -140,9 +118,7 @@ test('an optional equitable share needs its own proof without suppressing a qual
   ff.county_equitable_share_billion = 421;
   delete ff.measure_qualifications?.county_equitable_share_billion;
   expect(qualifiedFrameworkValue(ff, 'county_equitable_share_billion')).toBeNull();
-  const { container } = render(<BudgetFlowHero data={{ ...FY_2026_27_BILLIONS, fiscal_framework: ff }} />);
-  expect(container.textContent).toMatch(/Where it goes/);
-  expect(container.textContent).not.toMatch(/421B/);
+  expect(frameworkUses(ff)).not.toBeNull();
 });
 
 test('explicit unknown vintage keeps witnessed cells while an omitted vintage does not', () => {

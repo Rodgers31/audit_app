@@ -65,24 +65,21 @@ test.describe('Source sheet focus on touch screens', () => {
   test.use({ viewport: { width: 390, height: 850 }, hasTouch: true, reducedMotion: 'reduce' });
 
   test.beforeEach(async ({ page }) => {
-    await page.route('**/api/v1/debt/national', route => route.fulfill({
-      json: { status: 'success', data: { total_outstanding: 12e12, gdp: 20e12, categories: {}, summary: {} } },
-    }));
-    await page.goto('/debt');
+    await page.goto('/counties/001?tab=budget');
   });
 
   const openerCases = [
     {
       name: 'figure receipt',
-      trigger: '[data-figure-evidence="debt register operands"]',
-      buttonName: /debt register operands/i,
+      trigger: '[data-figure-evidence="county budget observations"]',
+      buttonName: /county budget observations/i,
       dialogName: /where this figure comes from/i,
     },
     {
-      name: 'glossary help button',
-      trigger: '#debt-to-gdp',
-      buttonName: /what is debt-to-gdp/i,
-      dialogName: /debt.to.gdp ratio/i,
+      name: 'help button',
+      trigger: '[role=tabpanel]:visible',
+      buttonName: 'What counts as county debt?',
+      dialogName: 'What counts as county debt?',
     },
   ];
 

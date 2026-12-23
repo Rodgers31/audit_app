@@ -33,19 +33,19 @@ for (const path of ['/counties', '/counties/001', '/sources', '/accountability/u
       await expect(unavailable).toHaveCount(0);
       expect(calls).toBe(2);
     } else {
-      const budgetFreshness = path === '/budget' ? page.waitForResponse('**/api/v1/data/freshness') : undefined;
       await page.route('**/api/v1/**', route => {
         calls++;
         return route.fulfill({ status: 500, json: { detail: 'Synthetic failed read' } });
       });
+      // The server already sent these two pages their figures. Two hours on, the browser asks again.
+      const money = path === '/budget' ? /plans to spend KES 4\.79 trillion/ : path === '/debt' ? /KES 13\.53 trillion on 30 September 2026/ : null;
+      if (money) await page.clock.setFixedTime(Date.now() + 2 * 60 * 60 * 1000);
       await page.goto(path);
       await expect.poll(() => calls).toBeGreaterThan(0);
-      if (path === '/budget') {
-        // Browser routing cannot replace the successful SSR fiscal record. A
-        // failed freshness read must leave the verdict absent.
-        await expect(page.getByRole('heading', { name: 'KES 180B approved for FY 2025/26' })).toBeVisible();
-        expect((await budgetFreshness)?.status()).toBe(500);
-        await expect(page.getByText(/^(?:Up to date|May be stale|Out of date|Freshness unknown)(?: ·|$)/)).toHaveCount(0);
+      if (money) {
+        // A failed read must not replace a good figure, nor turn one into a zero.
+        await expect(page.getByText(money)).toBeVisible();
+        await expect(page.getByRole('main')).not.toContainText(/KES 0(?!\.)\b|NaN/);
       } else {
         await expect(page.locator('body')).toContainText(/Failed to load|unavailable|could not|error|Something went wrong|try again|retry|No data/i);
       }

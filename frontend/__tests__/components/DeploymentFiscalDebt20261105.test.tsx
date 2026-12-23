@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom';
-import { fireEvent, render } from '@testing-library/react';
-import { frameworkOf, frameworkSources, frameworkUses } from '@/lib/fiscal/framework';
-import { FF_2026_27, FY_2026_27_BILLIONS, withSyntheticFrameworkProofs } from '@/test/fixtures/fiscalFramework';
+import { render } from '@testing-library/react';
+import { frameworkOf, frameworkSources, frameworkUses, qualifiedFrameworkValue } from '@/lib/fiscal/framework';
+import { FF_2026_27, withSyntheticFrameworkProofs } from '@/test/fixtures/fiscalFramework';
 
 const mockTimeline = jest.fn();
 const mockOverview = jest.fn(() => ({ data: undefined }));
@@ -17,7 +17,6 @@ jest.mock('framer-motion', () => ({
 jest.mock('../../components/dashboard/DebtExplainerModal', () => ({ __esModule: true, default: () => <span /> }));
 
 import { SummaryStrip } from '@/components/dashboard/HeroSection';
-import BudgetFlowHero from '@/components/budget/BudgetFlowHero';
 
 beforeEach(() => { mockTimeline.mockReturnValue({ data: undefined }); mockOverview.mockReturnValue({ data: undefined }); });
 
@@ -26,9 +25,6 @@ it('withholds a legacy nested framework that has only a document citation', () =
   expect(frameworkOf({ fiscal_framework: legacy })).toBeNull();
   expect(frameworkUses(legacy)).toBeNull();
   expect(frameworkSources(legacy)).toBeNull();
-  const { container } = render(<BudgetFlowHero data={{ ...FY_2026_27_BILLIONS, fiscal_framework: legacy }} />);
-  expect(container.textContent).toMatch(/How FY 2026\/27 breaks down is withheld/);
-  expect(container.textContent).not.toMatch(/Spending & net lending KES 4\.79T/);
 });
 
 it('does not render a stored timeline ratio without compatible operand qualification', () => {
@@ -64,13 +60,11 @@ it('uses the backend rounding bounds for independently witnessed expenditure and
   expect(frameworkSources(sources)).toBeNull();
 });
 
-it.each(['unproved', 'exceeds transfers'])('withholds equitable share when %s in the rendered county tooltip', (mode) => {
-  const ff = withSyntheticFrameworkProofs({ ...FF_2026_27, county_equitable_share_billion: mode === 'unproved' ? 420 : 700 }, 'FY 2026/27', 'Approved');
-  if (mode === 'unproved') delete ff.measure_qualifications!.county_equitable_share_billion;
-  const view = render(<BudgetFlowHero data={{ ...FY_2026_27_BILLIONS, fiscal_framework: ff }} />);
-  fireEvent.mouseEnter(view.getByRole('button', { name: /Counties/ }));
-  expect(view.container.textContent).not.toMatch(/equitable share \(KES (420|700)/);
-  expect(view.container.textContent).toMatch(/Spending & net lending KES 4\.79T/);
+it('withholds an unproved equitable share without losing the total it sits in', () => {
+  const ff = withSyntheticFrameworkProofs({ ...FF_2026_27, county_equitable_share_billion: 420 }, 'FY 2026/27', 'Approved');
+  delete ff.measure_qualifications!.county_equitable_share_billion;
+  expect(qualifiedFrameworkValue(ff, 'county_equitable_share_billion')).toBeNull();
+  expect(frameworkUses(ff)!.total).toBe(4785.2);
 });
 
 it('preserves an explicitly unknown vintage but refuses a missing vintage witness', () => {

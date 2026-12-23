@@ -1,0 +1,113 @@
+/* The Debt page's own parts. What it shares with Budget is in components/budget/money.module.css. */
+.limit { position: relative; padding-top: 34px; margin-bottom: 8px; }
+.limitTrack { position: relative; height: 24px; border-radius: 3px; background: var(--kit-empty); }
+.limitTrack i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 3px 0 0 3px; background: var(--kit-grey); }
+.limitTrack i + i { border-radius: 0; background: var(--kit-red); }
+.limitTrack s { position: absolute; top: -8px; bottom: -8px; width: 4px; margin-left: -2px; background: rgb(var(--c-neutral-text)); }
+.limit > span { position: absolute; top: 0; white-space: nowrap; font-size: 14px; color: rgb(var(--c-neutral-muted)); }
+.limit b { font-size: 22px; font-weight: 700; line-height: 1.2; color: rgb(var(--c-neutral-text)); }
+.limit b.red, .red { color: var(--kit-red-text); }
+.risk { display: flex; flex-direction: column; gap: 8px; }
+.risk > .figure { font-size: 20px; }
+.figure { font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-weight: 600; line-height: 1.08; }
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: rgb(var(--c-neutral-muted)); }
+.steps li::before { content: ''; display: block; height: 10px; margin-bottom: 5px; background: var(--kit-grey); }
+.steps [aria-current] { font-weight: 600; color: rgb(var(--c-neutral-text)); }
+.steps [aria-current]::before { background: var(--step); }
+
+/* ── Your share ── */
+.share { display: grid; grid-template-columns: 515px minmax(0, 1fr); }
+.mine { container: mine / inline-size; display: flex; flex-direction: column; justify-content: center; gap: 6px; min-width: 0; padding: 24px; }
+.mine p { margin: 0; }
+.mine > .big { font-size: 22.6cqw; line-height: 1; letter-spacing: -.01em; white-space: nowrap; color: var(--kit-red-text); }
+.household { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 13px; margin-top: 14px; padding-top: 16px; border-top: 1px solid rgb(var(--c-neutral-border)); }
+.household .figure { font-size: 29px; color: var(--kit-red-text); }
+.household svg { fill: rgb(var(--c-neutral-text)) !important; }
+.then { display: flex; flex-direction: column; gap: 20px; min-width: 0; padding: 22px 24px; border-left: 1px solid rgb(var(--c-neutral-border)); }
+.then > div { display: flex; flex-direction: column; gap: 8px; }
+.thenTop { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; font-weight: 600; }
+.thenTop .figure { flex: none; font-size: 20px; }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border-top: 1px solid rgb(var(--c-neutral-border)); }
+.facts > div { padding: 16px 24px 14px; }
+.facts > div + div { border-left: 1px solid rgb(var(--c-neutral-border)); }
+.facts dt { font-size: 22px; }
+.facts dd { margin: 3px 0 0; font-size: 13px; }
+.footWide { display: flex; flex-direction: column; gap: 6px; }
+.footWide > p { margin: 0; font-size: 14px; font-weight: 600; color: rgb(var(--c-neutral-text)); }
+
+/* ── Payments ── */
+.payments { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.payments > li { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: 4px 16px; }
+.payments b { font-size: 15px; font-weight: 600; }
+.note { position: relative; min-width: 0; }
+.note > span { position: absolute; left: 18px; top: calc(50% - 6px); transform: translateY(-50%); font-size: 17px; font-weight: 600; line-height: 1; white-space: nowrap; color: var(--kit-on-dark); pointer-events: none; }
+.onlyPhone { display: none; }
+.leftNow { font-size: 29px; }
+.rule { margin: 0 !important; padding-top: 14px; border-top: 1px solid rgb(var(--c-neutral-border)); }
+
+/* ── Since 2013 ── */
+.years { display: flex; align-items: flex-end; gap: 14px; }
+.years > div { flex: 1 1 0; display: flex; flex-direction: column; min-width: 0; text-align: center; font-size: 14px; line-height: 1.4; }
+.years > div > b { display: flex; justify-content: center; margin-bottom: 4px; font-weight: 600; white-space: nowrap; }
+.years i { display: block; background: color-mix(in srgb, var(--part) 50%, rgb(var(--c-surface-base))); }
+.years i:first-of-type { margin-bottom: 2px; border-radius: 3px 3px 0 0; }
+.years [data-now] i { background: var(--part); }
+.years span { margin-top: 6px; color: rgb(var(--c-neutral-muted)); white-space: nowrap; }
+.years [data-now] span { font-weight: 600; color: rgb(var(--c-neutral-text)); }
+
+/* ── Unpaid bills, other totals ── */
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 48px; }
+.two > div { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.two .figure { font-size: 30px; }
+.muted { color: rgb(var(--c-neutral-muted)); }
+.totals { margin: 0; padding: 4px 24px; list-style: none; }
+.totals > li { display: grid; grid-template-columns: 102px minmax(0, 1fr) auto; align-items: center; gap: 4px 24px; padding: 13px 0; border-bottom: 1px solid rgb(var(--c-neutral-border)); }
+.totals > li:last-child { border-bottom: 0; }
+.totals .figure { font-size: 21px; }
+
+/* ── Every loan ── */
+.loanTools { padding: 16px 24px; }
+.nothing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 24px 20px; }
+.loans { width: 100%; border-collapse: collapse; font-size: 14px; }
+.loans th { padding: 8px 12px; border-block: 1px solid rgb(var(--c-neutral-border)); background: var(--kit-band); font-size: 13px; font-weight: 600; text-align: left; }
+.loans td { padding: 9px 12px; border-bottom: 1px solid rgb(var(--c-neutral-border)); vertical-align: top; }
+.loans :is(th, td):first-child { padding-left: 24px; }
+.loans :is(th, td):last-child { padding-right: 24px; }
+.loans tr:last-child td { border-bottom: 0; }
+.loans .num { text-align: right; white-space: nowrap; }
+.loans td b { display: block; font-weight: 600; }
+.paid { text-decoration: underline; text-decoration-color: rgb(var(--c-neutral-muted)); text-underline-offset: 4px; }
+.loansMore { padding: 14px 24px; border-top: 1px solid rgb(var(--c-neutral-border)); }
+
+@media (max-width: 960px) {
+  .share { grid-template-columns: minmax(0, 1fr); }
+  .then { border-left: 0; border-top: 1px solid rgb(var(--c-neutral-border)); }
+}
+@media (max-width: 700px) {
+  .limit b { font-size: 20px; }
+  .mine, .then { padding: 16px; }
+  .facts { grid-template-columns: minmax(0, 1fr); }
+  .facts > div { padding: 12px 16px; }
+  .facts > div + div { border-left: 0; border-top: 1px solid rgb(var(--c-neutral-border)); }
+  .household .figure { flex-basis: 100%; }
+  .payments > li { grid-template-columns: auto auto; justify-content: space-between; }
+  .payments .note { grid-column: 1 / -1; }
+  .note > span { left: 15px; font-size: 15px; }
+  .onlyPhone { display: revert; color: rgb(var(--c-neutral-muted)); }
+  .years { gap: 4px; }
+  .years span[data-skip] { visibility: hidden; }
+  .two { grid-template-columns: minmax(0, 1fr); }
+  .totals { padding: 0 16px; }
+  .totals > li { grid-template-columns: 78px minmax(0, 1fr); align-items: start; gap: 4px 12px; }
+  .totals > li > :nth-child(3) { grid-column: 2; }
+  .loanTools, .paid { text-decoration: underline; text-decoration-color: rgb(var(--c-neutral-muted)); text-underline-offset: 4px; }
+.loansMore { padding: 14px 16px; }
+  .loans thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .loans tbody, .loans tr { display: block; }
+  .loans tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; padding: 12px 16px; border-bottom: 1px solid rgb(var(--c-neutral-border)); }
+  .loans tr:last-child { border-bottom: 0; }
+  .loans td, .loans td:first-child, .loans td:last-child { padding: 0; border: 0; }
+  .loans td:last-child { grid-column: 1 / -1; }
+  .loans td[data-label]::before { content: attr(data-label); display: block; font-size: 13px; color: rgb(var(--c-neutral-muted)); }
+  .loans td:nth-child(3) { grid-column: 1 / -1; text-align: left; white-space: normal; }
+}
