@@ -75,7 +75,7 @@ test('Audit findings and browser Back work without crypto.randomUUID', async ({ 
     trackerErrors: [],
   });
   const initial = await point();
-  const auditHeading = page.getByRole('heading', { level: 1, name: /audit findings/i });
+  const auditHeading = page.getByRole('heading', { level: 1, name: 'What did the Auditor-General find?' });
   await expect(auditHeading).toBeVisible();
 
   await nav.learn(page).click();

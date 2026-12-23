@@ -221,7 +221,7 @@ test('the Home questions offer keyboard navigation to the existing public pages'
   await page.keyboard.press(`Shift+${tab}`);
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/audits\/?$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Audit Findings' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'What did the Auditor-General find?' })).toBeVisible();
 });
 
 test('Home county search navigates a list and opens the selected county with the keyboard', async ({ page }) => {

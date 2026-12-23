@@ -157,7 +157,7 @@ describe('Navigation', () => {
     });
 
     it.each([
-      ['/', 'Home'], ['/counties/nairobi', 'Counties'], ['/audits/ministry/12', 'Audits'],
+      ['/', 'Home'], ['/counties/nairobi', 'Counties'], ['/audits/ministries/health', 'Audits'],
       ['/accountability/unaccounted-funds', 'Audits'], ['/learn/government', 'Learn'], ['/debt', 'National debt'],
     ])('marks where the reader is at %s', async (path, name) => {
       mockPathname.mockReturnValue(path);

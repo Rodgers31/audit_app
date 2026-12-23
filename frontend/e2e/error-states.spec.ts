@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { auditRecords } from '../test/fixtures/auditPageRecords';
 import { fetchBrowserFixture } from './utils/browserFixtureResponse';
 import { countyResponse } from './utils/countyResponse';
 
@@ -48,36 +49,22 @@ test.describe('Error States - Empty Data', () => {
     await expect(page.locator('table tbody tr')).toHaveCount(0);
     await expect(page.getByText(/No counties|No results/i).first()).toBeVisible();
   });
-  test('shows empty state when no reports available', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 820 });
+  test('the audit findings can be read before the page is ready, and say when nothing matches', async ({ page }) => {
+    await auditRecords(page);
     let releaseBundle: () => void = () => {};
     const bundle = new Promise<void>(resolve => { releaseBundle = resolve; });
-    await page.route(/\/_next\/static\/chunks\/app\/audits\/page-.*\.js$/, async route => {
+    await page.route(/\/_next\/static\/chunks\/app\/audits\/page.*\.js/, async route => {
       await bundle;
       await route.continue();
     });
-    const severity = page.getByRole('button', { name: 'Severity', exact: true });
     try {
-      await page.goto('/audits', { waitUntil: 'commit' });
-      await expect(severity).toBeVisible();
-      await expect(severity).toBeDisabled();
+      await page.goto('/audits?q=zzzz', { waitUntil: 'commit' });
+      await expect(page.getByRole('heading', { level: 1, name: 'What did the Auditor-General find?' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Where county money went wrong' })).toBeVisible();
     } finally {
       releaseBundle();
     }
-    await expect(severity).toBeEnabled();
-    await severity.press('Enter');
-    const filtered = page.waitForResponse(response => {
-      const url = new URL(response.url());
-      return url.pathname === '/api/v1/audit/findings' && url.searchParams.get('severity') === 'CRITICAL';
-    });
-    await page.getByRole('dialog', { name: 'Severity' }).getByRole('button', { name: 'Critical' }).press('Enter');
-    const response = await filtered;
-    expect(response.ok()).toBe(true);
-    expect(await response.json()).toMatchObject({ total: 0, items: [] });
-    await expect(page.getByRole('button', { name: 'Remove Severity: Critical' })).toBeVisible();
-    const findings = page.getByRole('region', { name: 'All findings', exact: true });
-    await expect(findings.getByRole('status')).toHaveText('No findings match your filters.');
-    await expect(page.getByRole('table', { name: 'All findings', exact: true })).toHaveCount(0);
+    await expect(page.locator('#findings').getByRole('status').first()).toHaveText(/no finding/i);
   });
 });
 

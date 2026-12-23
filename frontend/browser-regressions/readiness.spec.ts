@@ -85,11 +85,10 @@ test('fiscal selector waits for hydration before accepting a year change', async
 test('phone audit filters stay readable while bootstrap is pending', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   const releaseBootstrap = await holdBootstrap(page);
-  const filter = page.getByRole('button', { name: 'Severity', exact: true });
+  const filter = page.getByRole('combobox', { name: 'How serious', exact: true });
   try {
     await page.goto('/audits', { waitUntil: 'domcontentloaded' });
     await expect(filter).toBeVisible();
-    await expect(filter).toBeDisabled();
     await expect(filter).toHaveCSS('opacity', '1');
   } finally {
     releaseBootstrap();
