@@ -313,7 +313,7 @@ def finding_json(row: _Row, *, places: Dict[int, tuple], repeated: set = frozens
         "plain": {name: entry.get(name) for name in _PLAIN_FIELDS} if entry else None,
         "amount": None if row.amount is None else {
             "kes": float(row.amount),
-            "label": (entry or {}).get("amount_label") or audit_plain_words.AMOUNT_LABEL,
+            "label": audit_plain_words.finding_amount_label(row.key, row.text),
         },
         "raised_before": _raised_before(row, repeated),
         "report": report_link(row.url, row.page),
@@ -614,7 +614,7 @@ def daily_words(db, day: str) -> dict:
     """One county finding and one national one, the same for everyone that day.
 
     Only findings a person wrote plain words for: their amount, quote and page
-    were checked. A finding whose quote isn't in the stored text is passed over.
+    were checked. One whose quote or amount isn't in the stored text is passed over.
     """
     date.fromisoformat(day)
     counties = _places(_county_names(db))
@@ -633,7 +633,8 @@ def daily_words(db, day: str) -> dict:
         chosen[scope] = None
         for row in rows[:10]:
             _load_words(db, [row], county=scope == "county")
-            if _flat(audit_plain_words.plain_entry(row.key)["quote"]) in _flat(row.text):
+            quoted = _flat(audit_plain_words.plain_entry(row.key)["quote"]) in _flat(row.text)
+            if quoted and audit_plain_words.persons_amount(row.key, row.text) is not None:
                 chosen[scope] = _as_json(db, [row], scope=scope, places=counties)[0]
                 break
     return {

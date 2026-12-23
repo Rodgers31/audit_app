@@ -3,18 +3,20 @@ from __future__ import annotations
 
 from sqlalchemy import func
 
-from services import audit_records
+from services import audit_plain_words, audit_records
 
 NAME = "Every amount beside an audit finding is a sum the auditor disputes."
 
 
-def printed(amount, text: str) -> bool:
-    """Is this sum in the auditor's words, in figures or as "19.1 billion"?"""
-    text = " ".join(text.split()).replace(", ", ",")
-    if f"{int(amount):,}" in text or str(int(amount)) in text:
+def not_printed(row) -> bool:
+    """A sum the finding doesn't print: a person's, or the one beside it.
+
+    A person's is no longer shown then, so without this nobody would hear of it.
+    """
+    named = (audit_plain_words.plain_entry(row.key) or {}).get("amount")
+    if named is not None and audit_plain_words.persons_amount(row.key, row.text) is None:
         return True
-    return any(f"{float(amount) / size:g} {word}" in text.lower()
-               for size, word in ((1e9, "billion"), (1e6, "million")))
+    return row.amount is not None and not audit_plain_words.prints_sum(row.text, row.amount)
 
 
 def run(session) -> list[str]:
@@ -34,7 +36,7 @@ def run(session) -> list[str]:
         shown = [row for row in rows if row.amount is not None]
         for problem, keys in (
             ("have an amount that isn't in the auditor's words",
-             [r.key for r in shown if not printed(r.amount, r.text)]),
+             [r.key for r in rows if not_printed(r)]),
             ("have an amount above the county's whole yearly budget",
              [r.key for r in shown if budgets.get(r.entity_id) and r.amount > budgets[r.entity_id]]),
             ("have a stored amount that is not the sum in question",

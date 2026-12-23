@@ -73,15 +73,50 @@ def plain_entry(key: Optional[str]) -> Optional[dict]:
     return _entries().get(key) if key else None
 
 
+_SUM = re.compile(r"(\d(?:[\d,]*\d)?(?:\.\d+)?)(?:\s*(thousand|million|billion|trillion)\b)?", re.IGNORECASE)
+_TIMES = {"thousand": 10**3, "million": 10**6, "billion": 10**9, "trillion": 10**12}
+
+
+def prints_sum(text: Optional[str], amount: Decimal) -> bool:
+    """Is this sum in the text? "Kshs.19.1 billion" and "2,229709,903" count."""
+    return any(
+        Decimal(number.replace(",", "")) * _TIMES.get(unit.lower(), 1) == amount
+        for number, unit in _SUM.findall(" ".join((text or "").split()))
+    )
+
+
+def persons_amount(key: Optional[str], text: Optional[str]) -> Optional[Decimal]:
+    """The sum a person named for this finding, if its own text prints it.
+
+    A key says where a paragraph is, not what it says. When a report is read
+    again and the words there change, the old sum must not stay with them.
+    """
+    value = (plain_entry(key) or {}).get("amount")
+    if value is None or isinstance(value, bool):
+        return None
+    amount = Decimal(str(value))
+    return amount if prints_sum(text, amount) else None
+
+
 def finding_amount(
     title: Optional[str], text: Optional[str], *, county: bool, key: Optional[str] = None
 ) -> Optional[Decimal]:
-    """The one sum in question. A person's entry wins, also when it says none."""
+    """The one sum in question. A person's entry wins, also when it says none.
+
+    It doesn't when it names a sum the text doesn't print: then the rule decides.
+    """
     entry = plain_entry(key)
     if entry is not None and "amount" in entry:
-        value = entry["amount"]
-        return None if value is None or isinstance(value, bool) else Decimal(str(value))
+        amount = persons_amount(key, text)
+        if amount is not None or entry["amount"] is None:
+            return amount
     return disputed_amount(title, text, county=county)
+
+
+def finding_amount_label(key: Optional[str], text: Optional[str]) -> str:
+    """A person's label belongs to a person's amount, and to no other."""
+    label = (plain_entry(key) or {}).get("amount_label")
+    return label if label and persons_amount(key, text) is not None else AMOUNT_LABEL
 
 
 def split_heading(text: Optional[str], title: Optional[str]) -> str:

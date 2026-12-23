@@ -218,7 +218,7 @@ def test_the_days_words_are_the_same_all_day_and_only_checked_ones(client, db_se
         "oag:033e2aa26aa7:p377:377": _entry("unsupported payments amounting to Kshs.20,000,000"),
         "oag:033e2aa26aa7:p378:378": _entry("words that are not in the report"),
         "oag:033e2aa26aa7:p624:1286": _entry("Unsupported payables", amount=None),
-        "oag:d8c72b4fbda2:p246:717": _entry("Unsupported payments amounting to Kshs.7,000,000"),
+        "oag:d8c72b4fbda2:p246:717": _entry("Unsupported payments amounting to Kshs.7,000,000", amount=7_000_000),
     })
     for day in ("2026-12-23", "2026-12-24", "2026-12-25"):
         one, two = (audit_records.daily_words(db_session, day) for _ in range(2))
@@ -231,7 +231,7 @@ def test_the_days_words_are_the_same_all_day_and_only_checked_ones(client, db_se
 def test_the_choice_changes_with_the_day(db_session, records):
     _words(records["words"], {
         "oag:033e2aa26aa7:p377:377": _entry("unsupported payments"),
-        "oag:033e2aa26aa7:p624:1286": _entry("Unsupported payables"),
+        "oag:033e2aa26aa7:p624:1286": _entry("Unsupported payables", amount=40_000_000),
     })
     picks = {audit_records.daily_words(db_session, f"2026-12-{d}")["county"]["key"] for d in range(10, 26)}
     assert len(picks) == 2
@@ -287,3 +287,13 @@ def test_every_verdict_file_agrees_with_its_own_counts():
         report = audit_accounts.national_report(year)
         found = audit_records._verdict_counts(a["verdict"] for a in report["accounts"])
         assert {k: found[k] for k in report["counts"]} == report["counts"]
+
+
+def test_a_persons_sum_the_finding_does_not_print_is_never_shown(client, db_session, records):
+    """The words at a place can change when a report is read again."""
+    key = "oag:033e2aa26aa7:p377:377"
+    _words(records["words"], {key: _entry("unsupported payments", amount=8_443_652_216)})
+    first = _get(client, "/findings?county=tana-river&year=2024/25")["findings"][0]
+    assert first["key"] == key
+    assert first["amount"] == {"kes": 20_000_000, "label": "Amount in question"}
+    assert audit_records.daily_words(db_session, "2026-12-23")["county"] is None
