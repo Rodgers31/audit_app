@@ -6,7 +6,7 @@ const routes = [
   { path: '/learn/government', title: 'Who does what', description: /must fix a problem/i },
   { path: '/learn/why-it-matters', title: 'Why public spending figures matter', description: /county reports.*follow up on public spending/i },
   { path: '/learn/county-money-guide', title: 'How your county gets its money', description: /how counties share national taxes/i, streamed: true },
-  { path: '/accountability/unaccounted-funds', title: 'Unaccounted funds', description: /Office of the Auditor-General/ },
+  { path: '/accountability/unaccounted-funds', title: 'Money not accounted for', description: /Auditor-General was not shown/ },
 ] as const;
 
 function readHead(page: Page, rawHtml: string) {
@@ -95,7 +95,6 @@ test('Sources keeps its title when the client loads the publisher list', async (
 
 test('breadcrumbs name public pages and leave room for the back link on phones', async ({ page }) => {
   const trails = [
-    ['/accountability/unaccounted-funds', 'Audit findings', '/audits', 'Unaccounted funds', 'Audit findings'],
     ['/learn/why-it-matters', 'Learn', '/learn', 'Why this matters', 'Learn'],
   ] as const;
   for (const [path, parent, parentHref, title, back] of trails) {

@@ -55,7 +55,7 @@ function serverDataRoutes(): string[] {
       } else if (entry.name === 'page.tsx') {
         const src = fs.readFileSync(full, 'utf8');
         if (/^\s*['"]use client['"]/m.test(src.split('\n').slice(0, 12).join('\n'))) continue;
-        if (!/prefetchQuery|fetchQuery|from '@\/lib\/api/.test(src)) continue;
+        if (!/prefetchQuery|prefetchRecords|fetchQuery|from '@\/lib\/api/.test(src)) continue;
         const rel = path.relative(appDir, path.dirname(full)).split(path.sep).join('/');
         out.push(rel ? `/${rel}` : '/');
       }
@@ -99,14 +99,14 @@ describe('revalidation paths: workflow and route agree (#231)', () => {
     const routes = serverDataRoutes();
     // Guard the guard: if the scan finds nothing, it is broken, and an empty
     // list would pass any coverage check.
-    expect(routes).toEqual(expect.arrayContaining(['/', '/counties/[id]', '/debt']));
+    expect(routes).toEqual(expect.arrayContaining(['/', '/audits', '/audits/ministries/[group]', '/counties/[id]', '/debt']));
     expect(routes.filter((r) => !sent.has(r))).toEqual([]);
   });
 
   it('revalidates county and ministry routes as page patterns', async () => {
     await postSigned(JSON.stringify({ paths: workflowPaths() }));
     expect(revalidatePath).toHaveBeenCalledWith('/counties/[id]', 'page');
-    expect(revalidatePath).toHaveBeenCalledWith('/audits/ministry/[ministryId]', 'page');
+    expect(revalidatePath).toHaveBeenCalledWith('/audits/ministries/[group]', 'page');
     // Static paths go through without a type.
     expect(revalidatePath).toHaveBeenCalledWith('/debt');
   });

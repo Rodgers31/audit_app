@@ -11,11 +11,6 @@ const pages = [
     destination: 'budget-revenue',
   },
   {
-    name: 'Audits',
-    path: '/audits',
-    ids: ['audit-collection-heading', 'audit-breakdown', 'audit-years-heading', 'audit-recurring-heading', 'audit-findings-heading'],
-    destination: 'audit-findings-heading',
-  },
 ];
 
 for (const target of pages) {
@@ -94,12 +89,8 @@ test('Budget omits absent panels and its failure view has no section links', asy
 });
 
 test('older links into Follow the money and the scoped Audits page keep their place', async ({ page }) => {
+test('Follow the money avoids a missing flow anchor', async ({ page }) => {
   await page.goto('/transparency#county-spending-heading');
   await expect(page.locator('#county-spending-heading')).toBeInViewport();
   await expect(page).toHaveURL(/#county-spending-heading$/);
-
-  await page.goto('/audits/county/1#audit-findings-heading');
-  await expect(page.locator('#audit-findings-heading')).toBeVisible();
-  await expect(page).toHaveURL(/#audit-findings-heading$/);
-  await expect(page.getByRole('navigation', { name: overview, exact: true })).toHaveCount(0);
 });

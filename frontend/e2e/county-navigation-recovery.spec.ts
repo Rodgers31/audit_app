@@ -265,25 +265,19 @@ test('an incomplete 200 Flight response offers a county reload and preserves his
   expect(interruptions).toBe(2);
 });
 
-test('a finding’s published Murang’a link recovers the exact county slug', async ({ page, request }) => {
-  const target = '/counties/muranga-county';
-  const response = await request.get('/api/v1/counties/021/comprehensive');
-  expect(response.ok()).toBe(true);
-  const county = await response.json();
-  expect(county.audit.entity_id).toBeGreaterThan(0);
+test('the Audits page’s Murang’a link recovers the exact county slug', async ({ page }) => {
+  const target = '/counties/Murang%27a';
   await page.route(url => url.pathname === target && url.searchParams.has('_rsc'), route =>
     route.request().headers()['next-router-prefetch'] ? route.continue() : omitCountyMetadata(route));
 
-  await page.goto('/audits/county/' + county.audit.entity_id + '#audit-findings-heading');
-  await page.getByRole('table').getByRole('button', { name: /Unaccounted test payment/ }).first().click();
-  const countyLink = page.getByRole('complementary').getByRole('link', { name: /Murang.a County/ });
-  await expect(countyLink).toHaveAttribute('href', target);
-  await countyLink.click();
-  await expect(page).toHaveURL(new URL(target, page.url()).href);
+  await page.goto('/audits');
+  await page.getByRole('combobox', { name: 'Find a ministry or a county' }).fill('muranga');
+  await page.getByRole('listbox').getByRole('option', { name: /Murang.a/ }).click();
+  await expect(page).toHaveURL(new URL(`${target}?tab=audit`, page.url()).href);
   const retry = page.getByRole('button', { name: 'Retry', exact: true });
   await expect(retry).toBeVisible();
-  await retry.click();
-  await expect(page).toHaveURL(new URL(target, page.url()).href);
+  await retry.press('Enter');
+  await expect(page).toHaveURL(new URL(`${target}?tab=audit`, page.url()).href);
   await expect(page.getByRole('heading', { name: /^Murang.a County$/, level: 1 })).toBeVisible();
   await expect(page.locator('link[rel="canonical"]').first()).toHaveAttribute('href', /\/counties\/Murang%27a$/);
 });

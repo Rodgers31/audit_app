@@ -30,6 +30,8 @@ import {
   HydrationBoundary,
   QueryClientProvider,
 } from '@tanstack/react-query';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import React, { isValidElement, ReactElement, ReactNode } from 'react';
 import { unstable_cache } from 'next/cache';
 
@@ -37,18 +39,10 @@ import { JUNE_2026_DEBT_HEADLINE } from '../test/fixtures/debtHeadline';
 import { getQueryClient } from '@/lib/react-query/getQueryClient';
 import { ISR_REVALIDATE_SECONDS, SSR_HYDRATED_STALE_TIME_MS } from '@/lib/react-query/isr';
 import {
-  AUDIT_FINDINGS_INITIAL_FILTERS,
-  auditDashboardSummaryKey,
-  auditFindingsKey,
-  auditRecurringFindingsKey,
-  auditTrendsKey,
   federalAuditsHomeSummaryKey,
-  useAuditDashboardSummary,
-  useAuditFindings,
-  useAuditTrends,
   useFederalAuditsHomeSummary,
-  useRecurringFindings,
 } from '@/lib/react-query/useAudits';
+import { auditRecordQueries, useAuditReportList, useCountyVerdicts, useFindingCounts, useMinistryGroups, useNationalVerdicts } from '@/lib/react-query/useAuditRecords';
 import {
   useBudgetEnhanced,
   useBudgetOverview,
@@ -93,9 +87,24 @@ jest.mock('next/cache', () => ({ unstable_cache: jest.fn((read: () => Promise<De
 
 const FY = 'FY 2024/25';
 
+/** The audit pages check the shape of what they read, so they get real answers. */
+const RECORDS: [string, string][] = [
+  ['/audit-records/verdicts?scope=county', 's2-verdicts-tana-river'],
+  ['/audit-records/verdicts?scope=national', 's2-verdicts-national-cut-to-3-accounts'],
+  ['/audit-records/counts', 's2-counts-all-counties-cut-to-3'],
+  ['/audit-records/ministries', 's2-ministries-cut-to-3-groups'],
+  ['/audit-reports', 's1-report-list'],
+];
+const record = (url: string) => {
+  const name = RECORDS.find(([start]) => url.startsWith(start))?.[1];
+  return name && JSON.parse(readFileSync(join(__dirname, 'fixtures/records', `${name}.json`), 'utf8'));
+};
+
 /** Server phase: answer everything, so every prefetch lands in the state. */
 function serveEverything() {
   mockGet.mockImplementation((url: string) => {
+    const known = record(url);
+    if (known) return Promise.resolve({ data: known });
     if (url === '/debt/headline') return Promise.resolve({ data: JUNE_2026_DEBT_HEADLINE });
     if (url === '/debt/national') {
       return Promise.resolve({ data: { status: 'success', data: { total_outstanding: 12_000_000_000_000 } } });
@@ -166,17 +175,21 @@ const ROUTES: Route[] = [
     path: '/audits',
     load: () => import('@/app/audits/page') as never,
     readers: {
-      [hashKey(auditDashboardSummaryKey())]: {
-        useReader: () => useAuditDashboardSummary(),
-      },
-      [hashKey(auditTrendsKey())]: { useReader: () => useAuditTrends() },
-      [hashKey(auditRecurringFindingsKey())]: {
-        useReader: () => useRecurringFindings(),
-      },
-      [hashKey(auditFindingsKey(AUDIT_FINDINGS_INITIAL_FILTERS))]: {
-        useReader: () => useAuditFindings(AUDIT_FINDINGS_INITIAL_FILTERS),
-      },
+      [hashKey(auditRecordQueries.countyVerdicts().queryKey)]: { useReader: () => useCountyVerdicts() },
+      [hashKey(auditRecordQueries.counts({ scope: 'county' }).queryKey)]: { useReader: () => useFindingCounts({ scope: 'county' }) },
+      [hashKey(auditRecordQueries.nationalVerdicts().queryKey)]: { useReader: () => useNationalVerdicts() },
+      [hashKey(auditRecordQueries.reports().queryKey)]: { useReader: () => useAuditReportList() },
     },
+  },
+  {
+    path: '/audits/ministries',
+    load: () => import('@/app/audits/ministries/page') as never,
+    readers: { [hashKey(auditRecordQueries.ministries().queryKey)]: { useReader: () => useMinistryGroups() } },
+  },
+  {
+    path: '/accountability/unaccounted-funds',
+    load: () => import('@/app/accountability/unaccounted-funds/page') as never,
+    readers: { [hashKey(auditRecordQueries.reports().queryKey)]: { useReader: () => useAuditReportList() } },
   },
   {
     path: '/debt',

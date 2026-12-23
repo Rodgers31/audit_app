@@ -102,41 +102,15 @@ test.describe('Keyboard navigation', () => {
 });
 
 test.describe('Form / filter persistence', () => {
-  test('search input on /accountability/unaccounted-funds is reactive', async ({ page }) => {
-    await page.route('**/api/v1/accountability/missing-funds*', (route) => route.fulfill({
-      json: {
-        basis: 'oag_finding_title', total_amount: null, total_cases: 1,
-        affected_counties: 1, affected_national_entities: 0, fiscal_years: ['FY2020/21'],
-        withheld: { count: 0, by_reason: {} },
-        cases: [{ finding_id: 1, entity: 'Example County Assembly', entity_type: 'county',
-          county_name: 'Example County', county_slug: 'example-county',
-          title: 'Unaccounted test assets', excerpt: 'Synthetic test fixture.',
-          heading: 'Basis for Qualified Opinion', fiscal_year: 'FY2020/21', page_ref: 'p.38',
-          source: { document_id: 1, title: 'Test report', url: 'https://example.org/report.pdf',
-            page_url: 'https://example.org/report.pdf#page=38' } }],
-      },
-    }));
-
+  test('the kind chosen on /accountability/unaccounted-funds stays after a reload', async ({ page }) => {
     await page.goto('/accountability/unaccounted-funds');
     await waitForAppReady(page);
-
-    const search = page.getByPlaceholder(/Search by county|Tafuta/i);
-    await expect(search).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText('Example County Assembly', { exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Example County Assembly', exact: true })).toHaveAttribute(
-      'href', '/counties/example-county'
-    );
-    await expect(page.locator('article a[target="_blank"]')).toHaveAttribute(
-      'href', 'https://example.org/report.pdf#page=38'
-    );
-
-    await search.fill('zzzz-no-match');
-    await expect(
-      page.getByText(/No findings match your search/i)
-    ).toBeVisible({ timeout: 5_000 });
-
-    await search.fill('');
-    // Cases return after clearing — assert at least one case card or "total" number reappears
-    await expect(page.locator('article').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Medicine', exact: true }).click();
+    const titles = page.getByRole('heading', { level: 3 });
+    await expect(titles).toHaveText(['Medicine for clinics', 'Medicine sent straight to clinics']);
+    await page.reload();
+    await expect(titles).toHaveText(['Medicine for clinics', 'Medicine sent straight to clinics']);
+    await page.getByRole('button', { name: 'All', exact: true }).click();
+    await expect(titles).toHaveCount(10);
   });
 });

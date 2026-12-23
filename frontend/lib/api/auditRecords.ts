@@ -95,7 +95,8 @@ const ministry = object({
   offices: listOf(account), projects: listOf(account), others: listOf(account),
   not_yet_fixed: listOf(object({
     account: text, name: text, kind, report, count: orNull(number), count_absent_reason: orNull(text),
-    issues: listOf(object({ title: text, raised_again: orNull(yesNo) })), text,
+    /** `plain` is a person's short name for the heading. Null: show `title`, the auditor's own. */
+    issues: listOf(object({ title: text, plain: orNull(text), raised_again: orNull(yesNo) })), text,
   })),
   absent_reason: absentReason,
 });

@@ -8,9 +8,12 @@ not read to its end gives no national findings or counts, only the reason.
 from __future__ import annotations
 
 import hashlib
+import json
+import logging
 import re
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
+from functools import lru_cache
 from typing import Dict, Iterable, List, Optional, Sequence
 
 from sqlalchemy import Text, cast, or_
@@ -21,6 +24,8 @@ from services import audit_accounts, audit_plain_words
 from services.audit_citations import report_page_url
 from services.audit_derived import national_report_unfinished
 from services.publication_gate import publishable_audit_criterion
+
+logger = logging.getLogger(__name__)
 
 LEVELS = ("serious", "warning", "note")
 LEVEL_OF = {"critical": "serious", "warning": "warning", "info": "note"}
@@ -571,6 +576,17 @@ def ministries(db) -> dict:
     }
 
 
+@lru_cache(maxsize=8)
+def _earlier_names(year: str) -> Dict[str, str]:
+    """A person's plain names for earlier problems, by the auditor's heading."""
+    path = audit_plain_words.FOLDER / f"earlier-{year.replace('/', '-')}.json"
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))["names"]
+    except (OSError, ValueError, KeyError):
+        logger.exception("Plain names file can't be read: %s", path.name)
+        return {}
+
+
 def ministry_group(db, slug: str) -> dict:
     """One group: offices, projects, and what earlier audits said is not fixed."""
     group = _group(slug)
@@ -584,6 +600,7 @@ def ministry_group(db, slug: str) -> dict:
     }
     rows = [row for held_rows in held.values() for row in held_rows]
     largest = min((r for r in rows if r.amount is not None), key=_by_amount, default=None)
+    plain_names = _earlier_names(year)
     return {
         "slug": slug, "name": group["name"], "year": year,
         "verdicts": _verdict_counts(a["verdict"] for a in accounts),
@@ -595,8 +612,8 @@ def ministry_group(db, slug: str) -> dict:
             "report": _verdict(None, report["report"], note["page"])["report"],
             "count": len(note["issues"]) or None,
             "count_absent_reason": None if note["issues"] else "listed_without_headings",
-            "issues": [{"title": i["title"], "raised_again": i["raised_again"]}
-                       for i in note["issues"]],
+            "issues": [{"title": i["title"], "plain": plain_names.get(i["title"]),
+                        "raised_again": i["raised_again"]} for i in note["issues"]],
             "text": note["text"],
         } for a in accounts for note in a.get("earlier") or []],
         "absent_reason": gap,
