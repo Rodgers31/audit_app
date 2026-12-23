@@ -55,7 +55,7 @@ it.each([
   expect(document.title).toBe(`${label}: 0 | AuditGava`);
   expect(screen.getByText(periodLabel)).toBeInTheDocument();
   expect(screen.getByText(checkedLabel)).toBeInTheDocument();
-  expect(screen.getByText('FY2024/25')).toBeInTheDocument();
+  expect(screen.getByText('2024/25')).toBeInTheDocument();
   expect(api.get).toHaveBeenCalledTimes(1);
   expect(api.get).toHaveBeenCalledWith('/provenance/verify/budget_lines', expect.objectContaining({ params: { record_id: '1' } }));
   client.clear();

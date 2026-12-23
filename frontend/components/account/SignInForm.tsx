@@ -11,9 +11,7 @@ type Way = 'link' | 'password' | 'reset';
 type Problem = 'signInLinkError' | 'signInTooMany' | 'signInWrong' | 'signInError' | 'resetError';
 
 /** An email address and one button. The password way stays for people who have one. */
-export default function SignInForm({ next, line, onSignedIn, onRegister }: {
-  /** Said first, when a page sent the reader here */
-  line?: string;
+export default function SignInForm({ next, onSignedIn, onRegister }: {
   next?: string; onSignedIn?: () => void; onRegister: () => void;
 }) {
   const { sendSignInLink, login, resetPassword } = useAuth();
@@ -56,7 +54,6 @@ export default function SignInForm({ next, line, onSignedIn, onRegister }: {
 
   return (
     <div className={styles.form}>
-      {line && <p><b>{line}</b></p>}
       <p>{copy.signInFree[lang]}</p>
       {sent ? (
         <p ref={receipt} tabIndex={-1} role='status' className={styles.receipt}>

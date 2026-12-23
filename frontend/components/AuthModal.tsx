@@ -17,7 +17,7 @@ interface AuthModalProps {
   initialMode?: 'login' | 'register';
   /** Where the link in the email brings the reader back to */
   next?: string;
-  /** Said first, when a page sent the reader here */
+  /** The title, when a page sent the reader here */
   line?: string;
 }
 
@@ -59,12 +59,12 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', next
       ) : (
         <section>
           <div className={styles.head}>
-            <h2 id='auth-heading' tabIndex={-1}>{accountCopy.signInTitle[lang]}</h2>
+            <h2 id='auth-heading' tabIndex={-1}>{line ?? accountCopy.signInTitle[lang]}</h2>
             <button type='button' onClick={closeDialog} aria-label={t('foundation.close')} className='audit-control min-w-11 px-0'>
               <X size={20} aria-hidden='true' />
             </button>
           </div>
-          <div className={styles.body}><SignInForm next={next} line={line} onSignedIn={closeDialog} onRegister={() => setMode('register')} /></div>
+          <div className={styles.body}><SignInForm next={next} onSignedIn={closeDialog} onRegister={() => setMode('register')} /></div>
         </section>
       )}
     </dialog>

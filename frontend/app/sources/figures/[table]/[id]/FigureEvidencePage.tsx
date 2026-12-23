@@ -70,7 +70,7 @@ export default function FigureEvidencePage({ table, id, initialReport }: {
         <Box caption={heading}><DidNotLoad explain={t('evidence.page.error')} retrying={query.isFetching} onRetry={() => { void query.refetch({ cancelRefetch: false }); }} /></Box>
       ) : receipt && report ? (
         <>
-          <Box caption={heading} side={(rows.length > 0 || receipt.sourceUrl) && (
+          <div className={styles.card}><Box caption={heading} sideWidth={440} side={(rows.length > 0 || receipt.sourceUrl) && (
             <div className={styles.from}>
               <h3 id='figure-source'>{copy.comesFrom}</h3>
               {rows.length > 0 && <dl aria-label={copy.receipt} className={styles.receipt}>
@@ -88,7 +88,7 @@ export default function FigureEvidencePage({ table, id, initialReport }: {
               text={[title, receipt.publisher, receipt.document, receipt.place && `${copy.pageRow} ${receipt.place}`].filter(Boolean).join(', ') + '.'} />}
             {county && <span className={styles.end}><TextLink href={county.href}>{copy.seePlace.replace('{place}', county.name)}</TextLink></span>}
           </>}>
-            {receipt.amount ? <p className={styles.figure} data-testid='figure-value'>{receipt.amount}</p>
+            {receipt.amount ? <div><p className={styles.figure} data-testid='figure-value'>{receipt.figure}</p>{receipt.about && <p>{receipt.about}</p>}</div>
               : !loanEvidence && <p>{t('evidence.page.not_published')}</p>}
             {receipt.comparisonUnavailable ? (
               <section aria-labelledby='figure-comparison-unavailable'>
@@ -100,7 +100,7 @@ export default function FigureEvidencePage({ table, id, initialReport }: {
             <FigureEvidence label='this observation' labelKey='evidence.label.this_observation'
               qualifications={report.qualifications} technicalNote={receipt.technicalNote} />
             <CorrectionEntry path={`/sources/figures/${table}/${id}`} />
-          </Box>
+          </Box></div>
           {loanEvidence && <LoanFigureHistory report={loanEvidence} lang={lang} />}
           {receipt.shareFigure && sharing && <div id='figure-share'><FigureShareCard figure={receipt.shareFigure} /></div>}
         </>

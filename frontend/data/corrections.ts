@@ -12,17 +12,12 @@ const same = (en: string, sw: string) => ({ en, sw, plain: en });
 /**
  * Figures AuditGava showed and then changed, newest first. An entry shows only
  * once `live` has a date. Add the date in the release that changes the figure,
- * so this page never says "Now 2033" while the site still says 2028.
+ * so this page never says "Now 61" while the site still says 9.
  */
 export const CHANGED_FIGURES: readonly ChangedFigure[] = [
   {
     what: same('National audit verdicts', 'Maamuzi ya ukaguzi wa kitaifa'),
     change: same('Was 9 accounts with problems. Now 61 of 362.', 'Zilikuwa hesabu 9 zenye matatizo. Sasa ni 61 kati ya 362.'),
-    live: null,
-  },
-  {
-    what: same('Bonds falling due', 'Hati fungani zinazoiva'),
-    change: same('Was 2028 as the peak. Now 2033.', 'Kilele kilikuwa 2028. Sasa ni 2033.'),
     live: null,
   },
   {

@@ -64,7 +64,7 @@ test('Sources metadata stays separate from the figure receipt', async ({ request
   expect(figure.ok()).toBe(true);
   const baselineHead = await readHead(page, await rootInheriting.text());
   const figureHead = await readHead(page, await figure.text());
-  expect(figureHead.titles).toEqual(['Budget allocation: KES 8,000,000,000 allocated (Total · FY2024/25) | AuditGava']);
+  expect(figureHead.titles).toEqual(['Budget allocation: KES 8,000,000,000 allocated (Total · 2024/25) | AuditGava']);
   expect((await readHead(page, await unavailable.text())).titles).toEqual(['Figure evidence | AuditGava']);
   expect(figureHead.description).toBeTruthy();
   expect(figureHead.description).toBe(baselineHead.description);
@@ -97,7 +97,6 @@ test('breadcrumbs name public pages and leave room for the back link on phones',
   const trails = [
     ['/accountability/unaccounted-funds', 'Audit findings', '/audits', 'Unaccounted funds', 'Audit findings'],
     ['/learn/why-it-matters', 'Learn', '/learn', 'Why this matters', 'Learn'],
-    ['/sources/figures/budget_lines/1', 'Sources', '/sources', /Budget allocation:.*FY2024\/25/, 'All data sources'],
   ] as const;
   for (const [path, parent, parentHref, title, back] of trails) {
     await page.setViewportSize({ width: 1280, height: 850 });
@@ -108,5 +107,17 @@ test('breadcrumbs name public pages and leave room for the back link on phones',
     await page.setViewportSize({ width: 360, height: 820 });
     await expect(breadcrumb).toBeHidden();
     await expect(page.getByRole('main').locator('header').getByRole('link', { name: back, exact: true })).toBeVisible();
+  }
+});
+
+test('a figure’s breadcrumb names the page above it, and its title names the figure', async ({ page }) => {
+  for (const viewport of [{ width: 1280, height: 850 }, { width: 360, height: 820 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto('/sources/figures/budget_lines/1');
+    const header = page.getByRole('main').locator('header');
+    const parent = header.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Sources', exact: true });
+    await expect(parent).toBeVisible();
+    await expect(parent).toHaveAttribute('href', '/sources');
+    await expect(header.getByRole('heading', { level: 1 })).toHaveText(/^Budget allocation/);
   }
 });

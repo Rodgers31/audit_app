@@ -205,7 +205,7 @@ function PublicNavigation({ pathname }: { pathname: string }) {
           <nav aria-label={t('shell.primary_nav')} className={`${styles.desktop} ${styles.primary} min-w-0 items-stretch justify-center`}>
             {PRIMARY.map(({ href, name }) => (
               <Link key={href} href={href} aria-current={active(href) ? 'page' : undefined}
-                className={`grid min-h-11 place-items-center border-b-[3px] border-t-[3px] border-t-transparent px-2.5 text-center text-sm font-semibold hover:bg-surface-sunken ${active(href) ? 'border-b-signal-good' : 'border-b-transparent'}`}>
+                className={`grid min-h-11 place-items-center border-b-[3px] border-t-[3px] border-t-transparent px-1.5 xl:px-2.5 text-center text-sm font-semibold hover:bg-surface-sunken ${active(href) ? 'border-b-signal-good' : 'border-b-transparent'}`}>
                 {t(name)}
               </Link>
             ))}

@@ -26,7 +26,8 @@ beforeEach(() => { auth.authUser = null; auth.sendSignInLink.mockReset().mockRes
 describe('the account page', () => {
   it('stays put when signed out, says why, and sends a sign-in link that comes back here', async () => {
     render(<AccountPage />);
-    expect(screen.getByText('Sign in to see your account.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sign in to see your account' })).toBeInTheDocument();
+    expect(screen.queryByText(/follow counties/)).not.toBeInTheDocument();
     expect(screen.queryByText('Private dashboard')).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'reader@example.test' } });
     fireEvent.click(screen.getByRole('button', { name: 'Email me a sign-in link' }));
@@ -42,9 +43,9 @@ describe('the account page', () => {
 });
 
 it('ties each name in the sign-in panel to its field, and says why it opened', () => {
-  render(<AuthModal isOpen onClose={jest.fn()} line='Sign in to see your account.' />);
-  const panel = screen.getByRole('dialog', { name: 'Sign in to follow counties' });
-  expect(within(panel).getByText('Sign in to see your account.')).toBeInTheDocument();
+  render(<AuthModal isOpen onClose={jest.fn()} line='Sign in to see your account' />);
+  const panel = screen.getByRole('dialog', { name: 'Sign in to see your account' });
+  expect(within(panel).queryByText(/follow counties/)).not.toBeInTheDocument();
   expect(within(panel).getByLabelText('Email')).toBeInTheDocument();
   fireEvent.click(within(panel).getByRole('button', { name: 'Use a password instead' }));
   expect(within(panel).getByLabelText('Password')).toHaveAttribute('type', 'password');
@@ -67,6 +68,11 @@ describe('Corrections', () => {
     expect(screen.queryByText(second.what.en)).not.toBeInTheDocument();
     expect(screen.queryByText(/No corrections yet/)).not.toBeInTheDocument();
   });
+});
+
+it('opens with the ordinary title when nobody sent the reader', () => {
+  render(<AuthModal isOpen onClose={jest.fn()} />);
+  expect(screen.getByRole('dialog', { name: 'Sign in to follow counties' })).toBeInTheDocument();
 });
 
 it('keeps the page of shared parts off every built site', () => {

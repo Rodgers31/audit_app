@@ -11,7 +11,7 @@ test('exact observation evidence responds to the actual language controls withou
   await expect(page.getByRole('heading', { level: 1, name: 'Budget allocation' })).toBeVisible();
   await expect(page.getByTestId('figure-value')).toHaveText('0');
   const dates = page.locator('dl[aria-label="Source receipt"]');
-  await expect(dates.getByText('Describes').locator('..')).toContainText('FY2024/25');
+  await expect(dates.getByText('Describes').locator('..')).toContainText('2024/25');
   await expect(dates.getByText('Source retrieved').locator('..')).toContainText('1 January 2026');
   await page.locator('header summary').filter({ hasText: /^Language$/ }).click();
   for (const [name, title, describes, technical, source, bytes] of [
@@ -23,7 +23,7 @@ test('exact observation evidence responds to the actual language controls withou
     await expect(page.getByRole('heading', { level: 1, name: title.split(':')[0] })).toBeVisible();
     await expect(page).toHaveTitle(`${title} | AuditGava`);
     await expect(page.getByText(describes, { exact: true })).toBeVisible();
-    await expect(page.getByText('FY2024/25', { exact: true })).toBeVisible();
+    await expect(page.getByText('2024/25', { exact: true })).toBeVisible();
     const receipt = page.locator('[data-figure-evidence]').getByRole('button');
     await receipt.click();
     const sheet = page.getByRole('dialog');

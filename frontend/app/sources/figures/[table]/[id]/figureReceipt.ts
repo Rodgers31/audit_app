@@ -40,6 +40,9 @@ function text(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined;
 }
 
+/** Years read "2025/26" on every page. The record keeps its own "FY2025/26". */
+const plainYear = <T extends string | undefined>(words: T) => words?.replace(/\bFY\s?(?=\d{4}\/\d{2})/g, '') as T;
+
 function documentUrl(url: string): string {
   const document = new URL(url);
   document.hash = '';
@@ -65,7 +68,7 @@ function observationPeriod(period: string | undefined, lang: Lang): string {
   if (!period || period === 'unreported_reporting_date' || period.startsWith('period:')) return copy.noPeriod;
   if (/^\d{4}-\d{2}-\d{2}$/.test(period)) return calendarDate(period, lang) ?? copy.invalidDates;
   if (/^\d{4}-\d{2}$/.test(period)) return calendarDate(period, lang, true) ?? copy.invalidDates;
-  return period;
+  return plainYear(period);
 }
 
 function recordedLoanDates(provenance: unknown, lang: Lang): string[] {
@@ -94,7 +97,9 @@ export function figureReceipt(table: QualificationTable, response: VerificationR
   // The loan response appends the lender name to its balance. Keep the API
   // amount verbatim while putting the same name first in the reader's title.
   const lenderSuffix = lender ? ` (${lender})` : undefined;
-  const amount = lenderSuffix && value?.endsWith(lenderSuffix) ? value.slice(0, -lenderSuffix.length) : value;
+  const amount = plainYear(lenderSuffix && value?.endsWith(lenderSuffix) ? value.slice(0, -lenderSuffix.length) : value);
+  // "KES 8,000 allocated (Total)" is a figure and a few words about it.
+  const [, figure, about] = /^((?:KES )?-?[\d,.]+%?)\s+(\D.*)$/.exec(amount ?? '') ?? [undefined, amount, undefined];
 
   const usePublishedReceipt = !loanEvidence || !!selection;
   const responseUrl = usePublishedReceipt ? evidenceUrl(response.source_url) : undefined;
@@ -154,9 +159,11 @@ export function figureReceipt(table: QualificationTable, response: VerificationR
   return {
     label: shareLabel.split(' · ').join(', '),
     amount,
+    figure,
+    about: about?.replace(/^\((.*)\)$/, '$1'),
     /** Only what we know. A row with no answer is left out. */
     publisher,
-    document: document !== publisher ? document : undefined,
+    document: document !== publisher ? plainYear(document) : undefined,
     page,
     place: [page && String(page), tableText].filter(Boolean).join(', ') || undefined,
     checked: verified,
