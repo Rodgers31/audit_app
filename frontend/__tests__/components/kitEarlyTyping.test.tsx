@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { act } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { Picker, SearchField } from '@/components/kit';
@@ -44,4 +44,15 @@ it('keeps a choice made in a menu while the page was waking up', async () => {
 it('hands on nothing when the reader did nothing', async () => {
   const { page } = await wake(<Search />, () => {});
   expect(page.querySelector('p')!.textContent).toBe('Looking for ');
+});
+
+it.each(['2023', 'not in the list'])('takes a page drawn in the browser, with "%s" already picked, for no choice of the reader', async year => {
+  const picked = jest.fn(), typed = jest.fn();
+  render(<>
+    <Picker label='Year' value={year} onChange={picked} options={[{ value: '2024', label: '2024' }, { value: '2023', label: '2023' }]} />
+    <SearchField label='Find' value='Kisumu' onChange={typed} />
+  </>);
+  await act(async () => { await new Promise(done => setTimeout(done, 5)); });
+  expect(picked).not.toHaveBeenCalled();
+  expect(typed).not.toHaveBeenCalled();
 });

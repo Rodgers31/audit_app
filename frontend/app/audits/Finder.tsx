@@ -43,7 +43,7 @@ export default function Finder({ counties, national, nationalHref, onSearchAll }
   const [open, setOpen] = useState(false);
   const [on, setOn] = useState(-1);
 
-  const box = useEarlyChange<HTMLInputElement>(words => { setTyped(words); setOpen(true); });
+  const box = useEarlyChange<HTMLInputElement>(typed, words => { setTyped(words); setOpen(true); });
 
   const known = useMemo<Match[]>(() => [
     ...COUNTIES.map(({ name, href }) => ({ name, kind: word('county'), href })),

@@ -301,13 +301,13 @@ type Control = HTMLInputElement | HTMLSelectElement;
 
 /**
  * What a reader chose or typed before the page was ready. React would put the
- * control back to its first value and lose it. The server's own value is still
- * marked on the page, so anything else is the reader's.
+ * control back to the page's own value and lose it. A menu whose value is not in
+ * its list shows the first choice, which is not the reader's either.
  */
-function changedEarly(control: Control): string | null {
-  if (control instanceof HTMLInputElement) return control.value !== control.defaultValue ? control.value : null;
-  const first = Array.from(control.options).find(option => option.defaultSelected) ?? control.options[0];
-  return first && control.value !== first.value ? control.value : null;
+function changedEarly(control: Control, value: string): string | null {
+  const listed = control instanceof HTMLInputElement || Array.from(control.options).some(option => option.value === value);
+  const own = listed ? value : (control as HTMLSelectElement).options[0]?.value;
+  return control.value !== own ? control.value : null;
 }
 
 /**
@@ -315,13 +315,14 @@ function changedEarly(control: Control): string | null {
  * the control as its ref. It is not looked up by its id, because on a slow start
  * React's id can differ from the one the server printed.
  */
-export function useEarlyChange<T extends Control>(onChange: (value: string) => void) {
+export function useEarlyChange<T extends Control>(value: string, onChange: (value: string) => void) {
   const control = useRef<T>(null);
   const change = useRef(onChange);
   useEffect(() => { change.current = onChange; });
   const early = useRef<string | null>(null);
   // As soon as React has the control, and before it writes its own value into it.
-  useLayoutEffect(() => { if (control.current) early.current = changedEarly(control.current); }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- only the page's first value counts
+  useLayoutEffect(() => { if (control.current) early.current = changedEarly(control.current, value); }, []);
   useEffect(() => {
     if (early.current === null) return;
     // After the page's own start, so a choice that opens another page can.
@@ -339,7 +340,7 @@ export function Picker({ label, options, value, onChange, wide = false }: {
   onChange: (value: string) => void;
   wide?: boolean;
 }) {
-  const control = useEarlyChange<HTMLSelectElement>(onChange);
+  const control = useEarlyChange<HTMLSelectElement>(value, onChange);
   // The browser's own memory of an earlier visit is not a choice, so it is off.
   return (
     <select ref={control} autoComplete='off' aria-label={label} value={value} onChange={event => onChange(event.target.value)} className={`${styles.picker} ${wide ? styles.buttonWide : ''}`}>
@@ -351,7 +352,7 @@ export function Picker({ label, options, value, onChange, wide = false }: {
 export function SearchField({ label, value, onChange, placeholder = label, ...props }: {
   label: string; value: string; onChange: (value: string) => void; placeholder?: string;
 } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'placeholder' | 'type'>) {
-  const control = useEarlyChange<HTMLInputElement>(onChange);
+  const control = useEarlyChange<HTMLInputElement>(value, onChange);
   return (
     <label className={styles.search}>
       <svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' strokeWidth='2' aria-hidden='true'><circle cx='8.5' cy='8.5' r='6' /><path d='M13 13l5 5' /></svg>
