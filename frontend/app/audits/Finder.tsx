@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Box, Picker, SourceLine, shortAmount } from '@/components/kit';
+import { type KeyboardEvent, useId, useMemo, useState } from 'react';
+import { Box, Picker, SourceLine, shortAmount, useEarlyChange } from '@/components/kit';
 import CountyMap, { type MapTone } from '@/components/kit/CountyMap';
 import { GROUP_WORDS, ONE_FROM_EACH, POPULAR_REPORT, YEAR } from '@/data/pages/audits';
 import { MINISTRY_GROUPS, officeName } from '@/data/pages/ministries';
@@ -43,10 +43,8 @@ export default function Finder({ counties, national, nationalHref, onSearchAll }
   const [open, setOpen] = useState(false);
   const [on, setOn] = useState(-1);
 
-  // On a slow phone a reader can type before the page is ready, and React then empties the box. This puts the words back.
-  const early = useRef<string | null>(null);
-  if (early.current === null && typeof document !== 'undefined') early.current = document.querySelector<HTMLInputElement>(`[aria-controls="${list}"]`)?.value ?? '';
-  useEffect(() => { if (early.current) { setTyped(early.current); setOpen(true); } }, []);
+  const box = `${list}-box`;
+  useEarlyChange(box, words => { setTyped(words); setOpen(true); });
 
   const known = useMemo<Match[]>(() => [
     ...COUNTIES.map(({ name, href }) => ({ name, kind: word('county'), href })),
@@ -109,7 +107,7 @@ export default function Finder({ counties, national, nationalHref, onSearchAll }
       <div className={styles.finder} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false); }}>
         <label>
           <svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' strokeWidth='2' aria-hidden='true'><circle cx='8.5' cy='8.5' r='6' /><path d='M13 13l5 5' /></svg>
-          <input type='text' role='combobox' autoComplete='off' aria-label={word('findLabel')} aria-expanded={showing} aria-controls={list} aria-autocomplete='list'
+          <input id={box} type='text' role='combobox' autoComplete='off' aria-label={word('findLabel')} aria-expanded={showing} aria-controls={list} aria-autocomplete='list'
             aria-activedescendant={showing && on >= 0 ? option(on) : undefined} placeholder={word('findHintShort')} data-hint={word('findHint')} value={typed}
             onChange={event => { setTyped(event.target.value); setOpen(true); setOn(-1); }} onFocus={() => setOpen(true)} onKeyDown={onKeyDown} />
           {!typed && <span aria-hidden='true' className={styles.longHint}>{word('findHint')}</span>}

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
 import { Swatch, Stamp, StampedFile, type StampTone } from './pictures';
 import { TONES, type Tone } from './tones';
 import { useKitWords } from './useKitWords';
@@ -312,9 +312,11 @@ function changedEarly(id: string): string | null {
 }
 
 /** Hands on what the reader did early, once the page is ready. */
-function useEarlyChange(id: string, onChange: (value: string) => void) {
+export function useEarlyChange(id: string, onChange: (value: string) => void) {
   const early = useRef<string | null | undefined>(undefined);
   if (early.current === undefined) early.current = changedEarly(id);
+  // A slow phone can take seconds to wake the page, and the reader may type in between, so it is read again at the end.
+  useLayoutEffect(() => { early.current = changedEarly(id) ?? early.current; }, [id]);
   const change = useRef(onChange);
   useEffect(() => { change.current = onChange; });
   useEffect(() => {
