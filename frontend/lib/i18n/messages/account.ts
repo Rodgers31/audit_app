@@ -2,7 +2,7 @@ import type { Translation } from '../messages';
 
 export const ACCOUNT_MESSAGES = {
   signInTitle: { en: 'Sign in to follow counties', sw: 'Ingia ili kufuatilia kaunti', plain: 'Sign in to follow counties' },
-  signInAccount: { en: 'Sign in to see your account.', sw: 'Ingia ili uone akaunti yako.', plain: 'Sign in to see your account.' },
+  signInAccount: { en: 'Sign in to see your account', sw: 'Ingia ili uone akaunti yako', plain: 'Sign in to see your account' },
   signInFree: { en: 'You can read everything without an account.', sw: 'Unaweza kusoma kila kitu bila akaunti.', plain: 'You can read everything without an account.' },
   signInLink: { en: 'Email me a sign-in link', sw: 'Nitumie kiungo cha kuingia', plain: 'Email me a sign-in link' },
   signInNoPassword: { en: 'No password needed.', sw: 'Huhitaji nenosiri.', plain: 'No password needed.' },

@@ -14,15 +14,15 @@ for (const { route, sample } of routes.filter(entry => entry.access === 'account
     const response = await page.goto(sample);
     expect(response?.ok()).toBe(true);
     await expect(page).toHaveURL(url => url.pathname === sample);
-    await expect(page.getByRole('main').getByText('Sign in to see your account.')).toBeVisible();
+    await expect(page.getByRole('main').getByRole('heading', { name: 'Sign in to see your account' })).toBeVisible();
     await expect(page.getByRole('main').getByLabel('Email')).toBeVisible();
   });
 }
 
 test('a page that needs an account opens the sign-in panel and says why', async ({ page }) => {
   await page.goto('/?authRequired=1');
-  const panel = page.getByRole('dialog', { name: 'Sign in to follow counties' });
-  await expect(panel.getByText('Sign in to see your account.')).toBeVisible();
+  const panel = page.getByRole('dialog', { name: 'Sign in to see your account' });
+  await expect(panel).toBeVisible();
   await expect(panel.getByLabel('Email')).toBeVisible();
 });
 

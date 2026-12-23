@@ -282,7 +282,7 @@ export function StampedFile({ above, name, year, stamp, tone, label, size = 'lar
   return (
     <div role='img' aria-label={label} className={`${styles.file} ${size === 'small' ? styles.fileSmall : ''}`}>
       <div className={styles.filePage} aria-hidden='true'>
-        {above && <p>{above}</p>}
+        {above && <p className={styles.fileAbove}>{above}</p>}
         <p className={styles.fileName}>{name}</p>
         <p>{year}</p>
         <div className={styles.fileLines}><i /><i /><i /><i /><i /></div>
@@ -449,18 +449,27 @@ function wrap(words: string, width: number) {
   return lines;
 }
 
+const BLOCK_VIEWS: readonly { name: string; width: number; tall: number; stacked: boolean; words?: boolean }[] = [
+  { name: 'bare', width: 200, tall: 240, stacked: true, words: false },
+  { name: 'tiny', width: 258, tall: 620, stacked: true },
+  { name: 'phone', width: 326, tall: 620, stacked: true },
+  { name: 'small', width: 516, tall: 520, stacked: true },
+  { name: 'middle', width: 816, tall: 282, stacked: false },
+  { name: 'wide', width: 1152, tall: 282, stacked: false },
+];
+
 /** Who Kenya owes, sized by amount. Teal is at home, gold is abroad. Blocks too small for words are listed under it. */
 export function Blocks({ groups, label }: { groups: readonly BlockGroup[]; label: string }) {
   const sum = (group: BlockGroup) => group.items.reduce((total, item) => total + Math.max(0, item.value), 0);
   const shown = groups.filter(group => sum(group) > 0);
   const all = shown.reduce((total, group) => total + sum(group), 0);
-  const draw = (group: BlockGroup, W: number, H: number) => {
+  const draw = (group: BlockGroup, W: number, H: number, words: boolean) => {
     const missed: BlockGroup['items'][number][] = [];
     const body = squarify(group.items, 0, 0, W, H).map(({ item, x, y, width, height }) => {
       const big = width > 190 && height > 110 ? 34 : width > 120 && height > 80 ? 26 : 20;
       const pad = width < 104 ? 9 : 13;
       const lines = wrap(item.name, width - 2 * pad + 4);
-      const fits = Math.max(item.text.length * big * 0.45, ...lines.map(line => line.length * 7.3)) <= width - pad
+      const fits = words && Math.max(item.text.length * big * 0.45, ...lines.map(line => line.length * 7.3)) <= width - pad
         && 12 + big + 6 + lines.length * 17 <= height;
       if (!fits) missed.push(item);
       const { fill, on } = TONES[group.tone];
@@ -477,14 +486,14 @@ export function Blocks({ groups, label }: { groups: readonly BlockGroup[]; label
     });
     return { body, missed };
   };
-  const view = (small: boolean) => (
-    <div className={small ? styles.onPhone : styles.onWide} aria-hidden='true'>
-      <div className={styles.blocks} style={small ? undefined : { gridTemplateColumns: shown.map(group => `minmax(0, ${(sum(group) / all).toFixed(4)}fr)`).join(' ') }}>
+  const view = ({ name, width, tall, stacked, words = true }: typeof BLOCK_VIEWS[number]) => (
+    <div key={name} className={styles.blocksView} data-view={name} aria-hidden='true'>
+      <div className={styles.blocks} style={stacked ? undefined : { gridTemplateColumns: shown.map(group => `minmax(0, ${(sum(group) / all).toFixed(4)}fr)`).join(' ') }}>
         {shown.map(group => {
           const share = sum(group) / all;
-          const W = small ? 326 : Math.round(1152 * share);
-          const H = small ? Math.max(120, Math.round(620 * share)) : 282;
-          const { body, missed } = draw(group, W, H);
+          const W = stacked ? width : Math.round(width * share);
+          const H = stacked ? Math.max(120, Math.round(tall * share)) : tall;
+          const { body, missed } = draw(group, W, H, words);
           return (
             <div key={group.name}>
               <p className={styles.blocksHead}><Swatch tone={group.tone} />{group.name}<b>{group.text}</b></p>
@@ -497,8 +506,8 @@ export function Blocks({ groups, label }: { groups: readonly BlockGroup[]; label
     </div>
   );
   return (
-    <div>
-      {view(false)}{view(true)}
+    <div className={styles.blocksFit}>
+      {BLOCK_VIEWS.map(view)}
       <table className='sr-only'>
         <caption>{label}</caption>
         <tbody>{shown.flatMap(group => [

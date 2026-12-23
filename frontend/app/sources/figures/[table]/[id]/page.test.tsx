@@ -83,7 +83,7 @@ it('shares the published value with the exact measure publisher, period and PDF 
     value: 'KES 1,000',
     source: {
       publisher: 'Controller of Budget',
-      period: 'FY2025/26',
+      period: '2025/26',
       url: 'https://cob.go.ke/reports/#page=43',
     },
   });

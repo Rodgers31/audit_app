@@ -36,8 +36,8 @@ export default function AccountPage() {
           </SectionNavigation>
         ) : (
           <div className='w-full max-w-[596px]'>
-            <Box title={copy.signInTitle[lang]}>
-              <SignInForm next='/account' line={copy.signInAccount[lang]} onRegister={() => setRegistering(true)} />
+            <Box title={copy.signInAccount[lang]}>
+              <SignInForm next='/account' onRegister={() => setRegistering(true)} />
             </Box>
             <AuthModal isOpen={registering} initialMode='register' next='/account' onClose={() => setRegistering(false)} />
           </div>
