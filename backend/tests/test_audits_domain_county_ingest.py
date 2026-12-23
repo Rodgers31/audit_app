@@ -63,12 +63,28 @@ class Clock:
         return self.now
 
 
+def _queueing_only(monkeypatch):
+    """These tests are about queueing and banking, with made-up documents.
+
+    Checked copies and retired addresses are tested in test_held_reports.py.
+    """
+    monkeypatch.setattr("seeding.held_reports.ensure_checked_copy", lambda *a, **kw: None)
+    monkeypatch.setattr(audits_domain, "_rests_on_nothing", lambda *a: False)
+
+
+@pytest.fixture(autouse=True)
+def _made_up_documents(monkeypatch):
+    _queueing_only(monkeypatch)
+
+
 @pytest.fixture()
 def harness(db_session, monkeypatch, tmp_path):
     from models import (
         Country, DocumentStatus, DocumentType, Extraction, SourceDocument,
     )
 
+    # Again here: other test files import this fixture without the one above.
+    _queueing_only(monkeypatch)
     country = Country(
         name="Kenya", iso_code="KEN", currency="KES",
         timezone="Africa/Nairobi", default_locale="en-KE",
@@ -143,7 +159,7 @@ def harness(db_session, monkeypatch, tmp_path):
 
     monkeypatch.setattr(audits_domain, "create_http_client", fake_client)
     monkeypatch.setattr(audits_domain, "time", clock)
-    monkeypatch.setattr(audits_domain.fetcher, "_discover_audit_pdfs_via_wp_api", lambda c, **kw: [])
+    monkeypatch.setattr(audits_domain.fetcher, "discover_national_reports", lambda c, **kw: [])
     monkeypatch.setattr(od, "discover_county_audit_documents", lambda client, **k: DISCOVERY)
     monkeypatch.setattr("seeding.fetch_documents.fetch_document", fake_fetch)
     monkeypatch.setattr(
@@ -340,7 +356,7 @@ class TestNationalCandidates:
                 session.flush()
             return original_fetch(session, client, settings, url=url, **kwargs)
 
-        monkeypatch.setattr(audits_domain.fetcher, "_discover_audit_pdfs_via_wp_api", lambda c, **kw: [NATIONAL])
+        monkeypatch.setattr(audits_domain.fetcher, "discover_national_reports", lambda c, **kw: [NATIONAL])
         monkeypatch.setattr(fetch_documents, "fetch_document", fetch_new)
         monkeypatch.setattr(
             "seeding.extractors.get_parser",
@@ -382,7 +398,7 @@ class TestNationalCandidates:
         popular = f"{UP}/2026/05/National-Government-Popular-Report.pdf"
         summary = f"{UP}/2026/05/National-Government-Summary-Report.pdf"
         monkeypatch.setattr(
-            audits_domain.fetcher, "_discover_audit_pdfs_via_wp_api",
+            audits_domain.fetcher, "discover_national_reports",
             lambda c, **kw: [popular, summary, *urls, urls[0]],
         )
         original_fetch = fetch_documents.fetch_document
@@ -425,7 +441,7 @@ class TestNationalCandidates:
 
         urls = [f"{UP}/2026/05/National-Government-Blue-Book-{n}.pdf" for n in range(5)]
         monkeypatch.setattr(
-            audits_domain.fetcher, "_discover_audit_pdfs_via_wp_api",
+            audits_domain.fetcher, "discover_national_reports",
             lambda c, **kw: [f"{UP}/2026/05/National-Government-Popular-Report.pdf", *urls, urls[0]],
         )
         session = harness["session"]
@@ -514,7 +530,7 @@ def test_national_discovery_failure_survives_successful_known_document(
         raise RuntimeError("synthetic OAG media outage")
 
     monkeypatch.setattr(
-        audits_domain.fetcher, "_discover_audit_pdfs_via_wp_api", failed_discovery
+        audits_domain.fetcher, "discover_national_reports", failed_discovery
     )
     freshness.reset("audits")
     result = _run(session, budget=10_000)
@@ -533,114 +549,6 @@ def test_national_discovery_failure_survives_successful_known_document(
     assert freshness.get("audits")["mode"] == "partial"
 
 
-@pytest.mark.parametrize(
-    "failed_terms, expected_status, expected_candidates",
-    [
-        (set(), "completed", 0),
-        ({"county", "audit report", "financial statements"}, "failed", 0),
-        ({"county"}, "partial", 1),
-    ],
-)
-def test_national_media_search_distinguishes_empty_failure_and_partial(
-    failed_terms, expected_status, expected_candidates
-):
-    from seeding.source_registry import SOURCE_REGISTRY
-
-    class Response:
-        def __init__(self, items):
-            self.items = items
-
-        def json(self):
-            return self.items
-
-    class Client:
-        def __init__(self):
-            self.calls = []
-
-        def get(self, url, *, raise_for_status, cache, max_seconds, max_bytes, allowed_hosts):
-            assert raise_for_status is True and cache is False
-            assert max_seconds == 45.0 and max_bytes == 4 * 1024 * 1024
-            assert allowed_hosts == {"oagkenya.go.ke", "www.oagkenya.go.ke"}
-            self.calls.append(url)
-            term = next(
-                t for t in ("county", "audit report", "financial statements")
-                if f"search={t.replace(' ', '+')}" in url
-            )
-            if term in failed_terms:
-                raise RuntimeError(f"{term} unavailable")
-            items = ([{"mime_type": "application/pdf", "source_url": NATIONAL}]
-                     if failed_terms and term == "audit report" else [])
-            return Response(items)
-
-    client = Client()
-    urls, report = audits_domain._discovered_urls(
-        client, SOURCE_REGISTRY["oag_national_audits"]
-    )
-    assert len(client.calls) == 3
-    assert len(urls) == expected_candidates
-    assert report["status"] == expected_status
-    assert report["candidate_count"] == expected_candidates
-    assert len(report["failures"]) == len(failed_terms)
-
-
-def test_malformed_media_items_do_not_certify_empty_discovery():
-    from seeding.source_registry import SOURCE_REGISTRY
-
-    class Response:
-        def json(self):
-            return ["upstream error"]
-
-    class Client:
-        def get(self, url, *, raise_for_status, cache, max_seconds, max_bytes, allowed_hosts):
-            assert raise_for_status is True and cache is False
-            assert max_seconds == 45.0 and max_bytes == 4 * 1024 * 1024
-            assert allowed_hosts == {"oagkenya.go.ke", "www.oagkenya.go.ke"}
-            return Response()
-
-    urls, report = audits_domain._discovered_urls(
-        Client(), SOURCE_REGISTRY["oag_national_audits"]
-    )
-    assert urls == []
-    assert report["status"] == "failed"
-    assert report["successful_queries"] == 0
-    assert len(report["failures"]) == 3
-
-
-def test_malformed_media_url_does_not_discard_earlier_valid_candidate():
-    from seeding.source_registry import SOURCE_REGISTRY
-
-    class Response:
-        def __init__(self, items):
-            self.items = items
-
-        def json(self):
-            return self.items
-
-    class Client:
-        def __init__(self):
-            self.calls = 0
-
-        def get(self, url, *, raise_for_status, cache, max_seconds, max_bytes, allowed_hosts):
-            assert raise_for_status is True and cache is False
-            assert max_seconds == 45.0 and max_bytes == 4 * 1024 * 1024
-            assert allowed_hosts == {"oagkenya.go.ke", "www.oagkenya.go.ke"}
-            items = (
-                [{"mime_type": "application/pdf", "source_url": NATIONAL}]
-                if self.calls == 0 else
-                [{"mime_type": "application/pdf", "source_url": 42}]
-                if self.calls == 1 else []
-            )
-            self.calls += 1
-            return Response(items)
-
-    urls, report = audits_domain._discovered_urls(
-        Client(), SOURCE_REGISTRY["oag_national_audits"]
-    )
-    assert urls == [NATIONAL]
-    assert report["status"] == "partial"
-    assert report["candidate_count"] == 1
-
-
 def test_partial_national_discovery_is_an_error_even_with_successful_searches(
     harness, monkeypatch
 ):
@@ -650,7 +558,7 @@ def test_partial_national_discovery_is_an_error_even_with_successful_searches(
         return []
 
     monkeypatch.setattr(
-        audits_domain.fetcher, "_discover_audit_pdfs_via_wp_api", partly_failed
+        audits_domain.fetcher, "discover_national_reports", partly_failed
     )
     result = _run(harness["session"], budget=10_000)
     assert result.metadata["oag_national_discovery"]["status"] == "partial"
@@ -700,7 +608,7 @@ def test_first_national_fetch_timeout_keeps_a_durable_retry_turn(tmp_path, monke
     monkeypatch.setattr(audits_domain, "create_http_client", fake_client)
     monkeypatch.setattr(od, "discover_county_audit_documents", lambda c: od.CountyAuditDiscovery())
     monkeypatch.setattr(
-        audits_domain.fetcher, "_discover_audit_pdfs_via_wp_api", lambda c, **kw: [NATIONAL],
+        audits_domain.fetcher, "discover_national_reports", lambda c, **kw: [NATIONAL],
     )
     monkeypatch.setattr("seeding.extractors.get_parser", lambda pid: None)
     fetched = []

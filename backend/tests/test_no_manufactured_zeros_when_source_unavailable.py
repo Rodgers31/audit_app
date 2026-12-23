@@ -66,7 +66,7 @@ API_PREFIX = "/api/v1/"
 # and a fixture that accidentally matched a row would test the opposite.
 PATH_PARAM_FIXTURES: Dict[str, str] = {
     "country_id": "1", "county_id": "001", "doc_id": "1", "document_id": "1",
-    "entity_id": "1", "job_id": "1", "line_id": "1", "period_id": "1",
+    "entity_id": "1", "job_id": "1", "key": "aa72b0a512fe", "line_id": "1", "page": "1", "period_id": "1",
     "source": "cob", "table_name": "audits", "user_id": "1",
 }
 QUERY_PARAM_FIXTURES: Dict[str, str] = {

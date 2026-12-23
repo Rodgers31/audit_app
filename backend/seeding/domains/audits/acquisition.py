@@ -24,6 +24,8 @@ from services.response_receipts import (
 )
 
 KEY = 'audit_acquisition_origin_v1'
+#: The address a report was registered under went with the publisher's old site.
+PUBLISHER_ADDRESS_RETIRED = 'publisher_address_retired'
 _MAX_BYTES = 64 * 1024 * 1024
 # The downloader remains bounded by the existing setting and caller budget.
 _MAX_SECONDS = 600
@@ -115,8 +117,13 @@ def _edition(source, path, max_bytes):
     return path.read_bytes()
 
 
-def ensure_audit_origin(session, context, source_id, client, settings, *, max_seconds):
+def ensure_audit_origin(session, context, source_id, client, settings, *, max_seconds,
+                        address_retired=False):
     """Return exact current-job replay proof, or refuse without a receipt write.
+
+    ``address_retired`` means the source's address no longer exists. A stored
+    origin is still replayed. A lapsed one can't be renewed from that address,
+    so it is refused by name instead of asking a server that isn't there.
 
     No commit, source edit, source adoption or publication authority is granted.
     The caller owns the transaction and banks a negative diagnostic separately.
@@ -149,6 +156,8 @@ def ensure_audit_origin(session, context, source_id, client, settings, *, max_se
     state = 'replayed'
     # An existing proof is revalidated below. Neither sidecars nor cached local
     # receipts can enter the prospective branch as an acquisition capability.
+    if gap is not None and address_retired:
+        raise AuditOriginUnavailable(PUBLISHER_ADDRESS_RETIRED)
     if gap is not None:
         receipt = client.download_receipt(source.url) if hasattr(client, 'download_receipt') else None
         if not acquisition_is_intact(receipt):
