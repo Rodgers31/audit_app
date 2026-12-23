@@ -1,0 +1,169 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "county",
+ "county": "kirinyaga",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on county governments, county executives, 2024/25",
+   "sha256": "033e2aa26aa77351ec46f062573f25ede47d3e3a99978aeacf9a66af5ba717a5",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf"
+  },
+  {
+   "title": "Auditor-General's report on county governments, county assemblies, 2024/25",
+   "sha256": "aa72b0a512fe01ce8f40b9ed8597bd78657a9f441a8daf4963b07e661104d896",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-ASSEMBLIES-2024-2025-1.pdf"
+  }
+ ],
+ "findings": {
+  "oag:033e2aa26aa7:p207:459": {
+   "office": "County Executive of Kirinyaga",
+   "heading": "Inaccuracies in Transfers to Other Government Entities",
+   "text": "Inaccuracies in Transfers to Other Government Entities The statement of financial performance and as disclosed in Note 11 to financial statements reflects an amount of Kshs.855,601,727 in respect of transfers to other Government entities which includes an amount of Kshs.99,775,086 transferred to Kirinyaga County Climate Change Fund. However, review of the Fund’s financial statements revealed that only an amount of Kshs.64,667,859 was received resulting in an unexplained variance of Kshs.35,107,227. In the circumstances, the accuracy and completeness of transfers to other Government entities amount of Kshs.99,775,086 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p207:460": {
+   "office": "County Executive of Kirinyaga",
+   "heading": "Inaccuracies in Cash and Cash Equivalents",
+   "text": "Inaccuracies in Cash and Cash Equivalents The statement of financial position and as disclosed in Note 21 to the financial statements reflects a balance of Kshs.149,920,543 in respect of cash and cash equivalents. However, review of bank accounts revealed that an amount of Kshs.101,969,935 in one bank account was not disclosed in the financial statements. In the circumstances, the accuracy and completeness of the cash and cash equivalents balance of Kshs.149,920,543 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p207:461": {
+   "office": "County Executive of Kirinyaga",
+   "heading": "Unsupported Refundable Deposits and Prepayments",
+   "text": "Unsupported Refundable Deposits and Prepayments The statement of financial position and as disclosed in Note 33 to the financial statements reflects a balance of Kshs.70,296,409 in respect of refundable deposits. However, Management did not provide relevant supporting documents including invoices and schedules showing amount retained from payments to various suppliers to support the balance. In the circumstances, the accuracy and completeness of refundable deposits and prepayments balance of Kshs.70,296,409 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p207:462": {
+   "office": "County Executive of Kirinyaga",
+   "heading": "Lack of Land Ownership Documents",
+   "text": "Lack of Land Ownership Documents The statement of financial position and as disclosed in Note 26 to the financial statements reflects a balance of Kshs.879,898,225 in respect of property, plant and equipment. The balance includes addition to assets amounting to Kshs.548,017,450 out of which an amount of Kshs.28,400,000 relates to additions to land during the year under review. However, Management did not provide land ownership documents in respect of the land acquired. In the circumstances, the ownership, existence and completeness of property, plant and equipment balance of Kshs.28,400,000 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p208:463": {
+   "office": "County Executive of Kirinyaga",
+   "heading": "Overstatements of Property, Plant and Equipment",
+   "text": "Overstatements of Property, Plant and Equipment The statement of financial position and as disclosed in Note 26 to the financial statements reflects a balance of Kshs.879,898,225 in respect of property, plant and equipment. The balance includes additions to assets amount of Kshs.548,017,450 out of which an amount of Kshs.246,156,189 relates to additions for infrastructure assets which further includes an amount of Kshs.14,543,835 paid to a firm in respect of construction of a fire station whose contract price was Kshs.50,663,036. However, the amount of Kshs.50,663,036 was also recognized in the financial statements of Kerugoya-Kutus Municipality where the entire cost of the fire station was disclosed as the Municipality’s asset under property, plant and equipment. Management did not provide explanation why the asset was recognized by the two (2) entities in their respective financial statements. In the circumstances, the accuracy and completeness of property, plant and equipment balance of Kshs.50,663,036 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p208:464": {
+   "office": "County Executive of Kirinyaga",
+   "heading": "Non-Compliance with the International Public Sector Accounting Standards",
+   "text": "Non-Compliance with the International Public Sector Accounting Standards Reporting Requirements During the year under review, the County Executive prepared its financial statements in accordance with accrual basis of accounting under the International Public Sector Accounting Standards (IPSAS). This was a shift from cash basis of accounting. As disclosed in Note 2 to the financial statements, Management indicated that the entity had taken advantage of the transition provisions under IPSAS 33 for a three-year transition period. IPSAS 33 explicitly requires an entity that utilizes any transition exemptions to clearly disclose the transition provisions that it has applied. However, the County Executive did not disclose the specific transitional provisions and measures being taken towards full compliance with IPSAS Accrual. In the circumstances, the presentation and disclosure if the financial statements could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p208:465": {
+   "office": "County Executive of Kirinyaga",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts reflects total final revenue budget and actual on comparable basis amounts of Kshs.7,118,221,601 and Kshs.5,873,579,553 respectively, resulting in under-funding of Kshs.1,244,642,048 or 17% of the budget. Similarly, the County Executive spent an amount of Kshs.5,793,955,419 out of the actual receipts amount of Kshs.5,873,579,553 resulting in under-expenditure amount of Kshs.79,624,134 or 1% of the actual receipts. The under-funding affected the planned activities and may have impacted negatively on service delivery to the public. My opinion is not modified in respect of this matter."
+  },
+  "oag:033e2aa26aa7:p209:466": {
+   "office": "County Executive of Kirinyaga",
+   "heading": "Unresolved Prior Year Audit Issues",
+   "text": "Unresolved Prior Year Audit Issues In the prior year audit report, several issues were raised under the Report on Financial Statements, Lawfulness and Effectiveness in Use of Public Resources, and Report on Effectiveness of Internal Controls, Risk Management and Governance, respectively. Review of the status during the audit of the County Executive in 2024/2025 revealed that the following matters remained unresolved as at 30 June, 2025. No. Audit Issues for 2023/2024 1 Variances Between Financial Statements Balances and Integrated Financial Management Information System (IFMIS) Report. 2 Long Outstanding Pending Bills 3 Non-Adherence to Fiscal Responsibility Principle on Wage Bill. 4 Non-Compliance with the Law on Staff Ethnic Diversity 5 Lack of Internal Audit Reports 6 Lack of Valuation Report and Ownership Documents"
+  },
+  "oag:033e2aa26aa7:p209:468": {
+   "office": "County Executive of Kirinyaga",
+   "heading": "Non-Compliance with Fiscal Responsibility Principles on County",
+   "text": "Non-Compliance with Fiscal Responsibility Principles on County Assemblies’ Allocation Review of the County Executive budget for the financial year 2024-2025 revealed that an amount of Kshs.807,492,795 was allocated to County Assembly of Kirinyaga. The allocation was equivalent to 10% of the total County’s revenue budget for the year of Kshs.7,925,714,395. This was contrary to Regulation 25(1)(f) of the Public Finance Management (County Governments) Regulations, 2015 which provides that the approved expenditures of a County Assembly shall not exceed seven percent (7%) of the total revenues of the County Government or twice the personnel emoluments of that County Assembly, whichever is lower. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p209:469": {
+   "office": "County Executive of Kirinyaga",
+   "heading": "Incomplete Construction of Mathia Dispensary",
+   "text": "Incomplete Construction of Mathia Dispensary The construction of Mathia Dispensary had a total project cost amount of Kshs.8,871,455. During the year under review, an amount of Kshs.5,262,250, was paid to the contractor. However, physical inspection conducted in September, 2025 revealed that the dispensary was incomplete. There was no budgetary estimates provision for the balance in the FY 2025/2026 County Executive Budget. Without this allocation, the project risks stalling indefinitely. In the circumstances, value for money from the incomplete project could not confirmed."
+  },
+  "oag:033e2aa26aa7:p210:470": {
+   "office": "County Executive of Kirinyaga",
+   "heading": "Non-Compliant with Fiscal Responsibility Principles on Wages",
+   "text": "Non-Compliant with Fiscal Responsibility Principles on Wages The statement of financial performance and as disclosed in Note 9 to the financial statements reflects an amount of Kshs.2,506,567,818 in respect of employee costs which translates to forty-three percent (43%) of the total revenue of Kshs.5,873,579,553. This was contrary to Regulation 25(1)(a) and (b) of the Public Finance Management (County Governments) Regulations, 2015 which provides that the County Government’s expenditure on wages and benefits for its public officers, shall not exceed thirty-five percent (35%) of the County Government’s total revenue. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p210:471": {
+   "office": "County Executive of Kirinyaga",
+   "heading": "Non-Compliance with Law on Staff Ethnic Composition",
+   "text": "Non-Compliance with Law on Staff Ethnic Composition Review of human resource records revealed that ninety-two percent (92%) of the County Executive employees were from the dominant ethnic community in the County contrary to Section 7(2) of the National Cohesion and Integration Act, 2008 which provides that no public establishment shall have more than one third of its staff from the same ethnic community. Further, out of ninety-seven (97) staff members recruited during the year under review, eighty-five (85) or eighty-seven percent (87%) were from the dominant ethnic community. This was contrary to Section 65(1) of the County Governments Act, 2012 which provides that the County Public Service Board is required to consider, in selecting candidates for appointment, the need to ensure that at least thirty percent (30%) of the vacant posts at entry level are filled by candidates who are not from the dominant ethnic community in the County. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p210:472": {
+   "office": "County Executive of Kirinyaga",
+   "heading": "Non-Compliance with Persons with Disabilities Act, 2025",
+   "text": "Non-Compliance with Persons with Disabilities Act, 2025 Further, Management did not provide evidence that persons with disabilities were given employment opportunities contrary to Section 5(e) of the Persons with Disabilities Act, 2025 which requires that every county government shall provide the inclusion of persons with disabilities in the county public service by putting in place measures to ensure at least five per centum of the employment position are filled by persons with disabilities. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p210:473": {
+   "office": "County Executive of Kirinyaga",
+   "heading": "Unutilized Gender-Based Violence Rehabilitation Center at Kirinyaga",
+   "text": "Unutilized Gender-Based Violence Rehabilitation Center at Kirinyaga A firm was awarded a tender to convert two (2) residential houses at Kerugoya Referral Houses to a Gender-Based Violence Rehabilitation (GBVR) Center-Kirinyaga. However, physical inspection conducted in September, 2025 revealed that the houses were renovated but not labelled and were abandoned with notable broken windows and neglected background. In the circumstances, value for money on the project could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p211:474": {
+   "office": "County Executive of Kirinyaga",
+   "heading": "Non-Remittance of Capacity Building Levy",
+   "text": "Non-Remittance of Capacity Building Levy Procurement records provided for audit revealed that in the period between 1 September, 2024 and 30 June, 2025, the County Executive awarded tenders totalling Kshs.613,055,017. However, Management did not provide evidence that capacity building levy was deducted and the amount remitted to the Authority as per the Public Procurement Regulatory Authority Circular number 01/2024 (Ref: PPRA/6/5 VOL 11 (224) dated 30 August, 2024. The circular provides that procuring entities are expected to collect the capacity building levy at the rate of 0.03% of the contract sum from suppliers on all procurement contracts signed between the suppliers and procuring entity and remit to the authority through the e-citizen platform. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p211:475": {
+   "office": "County Executive of Kirinyaga",
+   "heading": "Long Outstanding Trade and Other Payables",
+   "text": "Long Outstanding Trade and Other Payables The statement of financial position and as disclosed in Note 32 to the financial statements reflects a total balance of Kshs.589,845,766 in respect of trade and other payables which includes an amount of Kshs.286,650,940 which has been outstanding from financial year 2013/2014. It was not clear why Management did not prioritize paying prior pending payables on first come first paid basis. This was contrary to Regulation 41(2) of the Public Finance Management (County Governments) Regulations, 2015 which requires that debt service payments shall be a first charge on the County Revenue Fund and the Accounting Officer shall ensure this is done to the extent possible that the County Government does not default on debt obligations. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p211:476": {
+   "office": "County Executive of Kirinyaga",
+   "heading": "Irregular Engagement of Casual Workers",
+   "text": "Irregular Engagement of Casual Workers The statement of financial performance and as disclosed in Note 9 to the financial statements reflects an amount of Kshs.2,506,567,818 in respect of employee costs which includes an amount of Kshs.80,399,461 in respect of basic wages of temporary employees paid as casual workers. Employees records revealed that during the year under review, the County Executive engaged nine hundred and twenty-eight (928) casual workers. However, requisition from respective departments to the County Public Service Board indicating the number of casuals and duration required were not provided for audit review contrary to Section 63 of the County Governments Act, 2012 which provides exclusive powers to the County Public Service Board to make appointments, promotions, and re-appointments within the County Public Service. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p212:477": {
+   "office": "County Executive of Kirinyaga",
+   "heading": "Lack of an Approved Staff Establishment",
+   "text": "Lack of an Approved Staff Establishment Review of the human resource documents revealed that the County Executive did not have an approved staff establishment in the year under review. This was contrary to Section B.2(1) of the Human Resource Policies and Procedures Manual for the Public Service, 2016 which requires every public entity to prepare Human Resource Plans based on comprehensive job analysis to support achievement of goals and objectives in their strategic plans. Further, the County Executive may not operate at optimum staffing level which may impact negatively on service delivery to the public. In the circumstances, existence of an effective human resource tool to prevent against understaffing or overstaffing to ensure optimum staff levels could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p212:478": {
+   "office": "County Executive of Kirinyaga",
+   "heading": "Weakness in the Internal Audit Unit",
+   "text": "Weakness in the Internal Audit Unit During the year under review, the Internal Audit Unit had four (4) staff members. However, the internal audit department did not produce any report to confirm that the Unit was functional. Further, there was no approved internal audit workplan for the year under review. In addition, there was no evidence that the audit committee met during the year. In the circumstances, the assurance to Management on the systems of internal controls, risk management and governance could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p212:479": {
+   "office": "County Executive of Kirinyaga",
+   "heading": "Weaknesses in Asset Management",
+   "text": "Weaknesses in Asset Management 479.1. Failure to Tag Assets During the year under review, the County Executive acquired furniture and Information Communication and Technology (ICT) equipment valued at Kshs.28,366,140 and Kshs.68,198,500, respectively. However, at the time of audit, these assets had not been tagged for ease of tracing as required under Regulation 132 of the Public Finance Management (County Governments) Regulations, 2015. 479.2. Failure to Board and Dispose Grounded Unserviceable Motor Vehicles Review of a list of motor vehicles provided for audit revealed that a total of one hundred and eight (108) motor vehicles and motor cycles were classified as grounded and unserviceable. However, Management did not provide a disposal plan as required under Section 53(4) of the Public Procurement and Asset Disposal Act, 2015. Further, there were no mechanical reports to justify classification of the grounded units as obsolete or unserviceable. In the circumstances, the effectiveness of County Executive asset management and internal controls could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p213:480": {
+   "office": "County Executive of Kirinyaga",
+   "heading": "Lack of a Risk Management Policy",
+   "text": "Lack of a Risk Management Policy The County Executive did not have in place a Risk Management Policy to provide a framework for detecting and preventing fraud during the year under review. Further, there was no formal documented process to guide in timely detection and prevention of fraud contrary to Regulation 158 of the Public Finance Management (County Governments) Regulations, 2015. In the circumstances, risk management and the internal controls built within the financial and operational systems could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p90:222": {
+   "office": "County Assembly of Kirinyaga",
+   "heading": "Expenditures Incurred After the Year End",
+   "text": "Expenditures Incurred After the Year End The statement of financial performance reflects total payments amounting to Kshs.744,026,264 out of which, an amount of Kshs.47,884,104 was paid after 30 June, 2025. The expenditure was backdated in the records as incurred on 30 June, 2025. In the circumstances, the accuracy and cut off of the expenditure amounting to Kshs.47,884,104 could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p90:223": {
+   "office": "County Assembly of Kirinyaga",
+   "heading": "Late Exchequer Releases Transfer of Fund from County Revenue Fund",
+   "text": "Late Exchequer Releases Transfer of Fund from County Revenue Fund The statement of financial performance reflects transfers from County Revenue amounting to Kshs.793,580,478. Review of revenue records provided for audit revealed that funds amounting to Kshs.27,674,467 of the Exchequer Transfer was received during the month of July, 2025. The late Transfer of fund by The County Treasury may have impacted negatively on service delivery to the public. My opinion is not modified in respect of this matter."
+  },
+  "oag:aa72b0a512fe:p90:224": {
+   "office": "County Assembly of Kirinyaga",
+   "heading": "Unresolved Prior Year Matters",
+   "text": "Unresolved Prior Year Matters In the previous year’s audit reports, the issue on non-compliance with law on ethnic diversity was raised under the Report on Lawfulness and Effectiveness in Use of Public Resources. Review of the status during audit of the County Assembly in 2024/2025 revealed that the matter remained unresolved."
+  },
+  "oag:aa72b0a512fe:p90:226": {
+   "office": "County Assembly of Kirinyaga",
+   "heading": "Irregular Payments of Subscription Fees",
+   "text": "Irregular Payments of Subscription Fees Management paid an amount of Kshs.838,000 as subscription fees to the Society of Clerks-At-The Table (SOCATT). This was contrary to Section 37 of the Intergovernmental Relations Act, 2012 which states that the operational expenses in respect of the structures and institutions established in the Act shall be provided for in the annual estimates of the revenue and expenditure of the National Government. In the circumstances, Management was in breach of law."
+  },
+  "oag:aa72b0a512fe:p91:227": {
+   "office": "County Assembly of Kirinyaga",
+   "heading": "Non-Compliance with Public Procurement Capacity Building Levy Order,",
+   "text": "Non-Compliance with Public Procurement Capacity Building Levy Order, 2023 Review of records revealed that suppliers on all procurement contracts signed, did not pay a levy at the rate of point zero three per centum (0.03%) of the value of the signed contract, exclusive of applicable taxes. Further, the Management did not remit the Levy amounts to the Authority by the 20th day of the subsequent month. In addition, the County Assembly did not file monthly returns by the 20th day of the subsequent month on all levy amounts deducted and remitted to the Authority through the Public Procurement Information portal. This was contrary to Paragraph 5 and 6 of Public Procurement Regulatory Authority Circular No.01/2024. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p91:228": {
+   "office": "County Assembly of Kirinyaga",
+   "heading": "Non-Compliance with the Law on Staff Ethnic Composition",
+   "text": "Non-Compliance with the Law on Staff Ethnic Composition The total number of employees at the County Assembly was eighty (80) out of whom seventy-eight (78) were from the dominant ethnic community in the County. This was contrary to Section 7(1) and (2) of the National Cohesion and Integration Act, 2008 which requires that all public establishments shall seek to represent the diversity of the people of Kenya in the employment of staff and no public establishment shall have more than one third of its staff from the same ethnic community. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p91:229": {
+   "office": "County Assembly of Kirinyaga",
+   "heading": "Non-Compliance with One-Third Rule on Basic Salary",
+   "text": "Non-Compliance with One-Third Rule on Basic Salary A review of the County Assembly’s payroll revealed that nineteen (19) officers drew net salaries falling below a third of their basic salary as at 30 June, 2025. This was contrary to Section 19(3) of the Employment Act, 2007 which provides that the total amount of all the deductions which under the provisions of Sub-Section (1), may be made by the employer from the wages of his employee at any one time shall not exceed two thirds of such wages or such additional or any other amount as may be prescribed by the Minister either generally or in relation to specified employer or employee or class of employers or employees or any trade or industry. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p92:230": {
+   "office": "County Assembly of Kirinyaga",
+   "heading": "Lack of an Offsite Data Recovery Centre",
+   "text": "Lack of an Offsite Data Recovery Centre Review of records revealed that County Assembly did not have an Offsite Data Recovery Center either within the County Assembly location or with an offsite vendor to enable it obtain critical data from its back up store in the event of a disaster occurring in compliance with the Disaster Recovery Policy. In the circumstances, the effectiveness of the County Assembly’s data recovery in case of unforeseen eventualities and the effect it may have on its efficiency and management of core functions could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p92:231": {
+   "office": "County Assembly of Kirinyaga",
+   "heading": "Weaknesses in Management of Assets",
+   "text": "Weaknesses in Management of Assets The financial statements reflect historical costs of assets balance of Kshs.734,623,295 as disclosed in Annex 26. However, the assets register provided for audit review was not detailed and details of reference or identification numbers, date of purchase, cost, suppliers name, source of fund, location, nature and use including current status were missing. Further, ownership documents for the lands and buildings were also not provided for audit. In the circumstances, effectiveness in the management of assets could not be confirmed."
+  }
+ }
+}
