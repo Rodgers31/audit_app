@@ -146,9 +146,9 @@ test('Home and Debt use the September Treasury receipt when it is selected', asy
   await expect(receipt.getByRole('link', { name: /First Quarterly Economic and Budgetary Review/ })).toHaveAttribute('href', corroboration.source.url + '#page=36');
   await page.keyboard.press('Escape');
   await page.goto('/debt');
-  await expect(page.getByTestId('national-debt-outstanding')).toHaveText('KES 13.53T');
-  await expect(page.getByText('KES 7.78T', { exact: true })).toBeVisible();
-  await expect(page.getByText('KES 5.75T', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: /The National Treasury.*Published public debt/ }).click();
-  await expect(page.getByRole('dialog', { name: 'Published public debt' })).toContainText('KES 13,532,780,000,000');
+  await expect(page.getByText(/KES 13\.53 trillion on 30 September 2026/)).toBeVisible();
+  const lenders = page.locator('#debt-lenders');
+  await expect(lenders.getByText('7.78T', { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(lenders.getByText('5.75T', { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.locator('#debt-share').getByRole('link', { name: 'The National Treasury, p. 1, 30 September 2026' })).toHaveAttribute('href', source.url + '#page=1');
 });

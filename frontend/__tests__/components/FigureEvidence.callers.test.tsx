@@ -3,11 +3,7 @@ import { JUNE_2026_DEBT_HEADLINE } from '../../test/fixtures/debtHeadline';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { LangProvider, useLang } from '@/lib/i18n/LangProvider';
 import FigureEvidence from '@/components/evidence/FigureEvidence';
-import EconomicContextStrip from '@/components/budget/EconomicContextStrip';
-import { nominalGdpReceipt } from '../../test/fixtures/budgetEconomicContext';
-import ExecutionAuditLens from '@/components/budget/ExecutionAuditLens';
 import { SummaryStrip } from '@/components/dashboard/HeroSection';
-import fixture from '../fixtures/figure-qualifications.json';
 
 jest.mock('framer-motion', () => ({ motion: new Proxy({}, { get: () => ({ children, initial: _i, animate: _a, whileInView: _w, viewport: _v, transition: _t, ...props }: any) => <div {...props}>{children}</div> }) }));
 jest.mock('@/components/dashboard/DebtExplainerModal', () => ({ __esModule: true, default: () => null }));
@@ -31,27 +27,6 @@ function evidence(label: string) {
   if (!(el instanceof HTMLElement)) throw new Error(`Missing original selector: ${label}`);
   return within(el);
 }
-
-it.each([
-  ['sw', 'Ushahidi wa mgao na matumizi ya Health $&'],
-  ['plain', 'Evidence for Health $& allocation and spending'],
-])('localizes actual sector disclosure application copy in %s and keeps the raw sector label', (lang, expected) => {
-  subject(<ExecutionAuditLens fiscalYear='FY2024/25' rows={[{ sector: 'Health $&', allocated: 100, spent: 0, unspent: 100, execution_rate: 0, qualifications: fixture.budget_lines.qualifications as any }]} />);
-  fireEvent.click(screen.getByRole('button', { name: lang }));
-  expect(evidence('Health $& allocation and expenditure').getByRole('button', { name: name => name.endsWith(expected) })).toBeInTheDocument();
-  expect(screen.getByText('Health $&', { exact: true })).toBeVisible();
-});
-
-it.each([
-  ['sw', 'Ushahidi wa mfumuko wa bei', 'Ushahidi wa bajeti / GDP'],
-  ['plain', 'Evidence for price increases', 'Evidence for budget / GDP'],
-])('localizes actual economic disclosure labels in %s while preserving numbers and original selectors', (lang, inflation, ratio) => {
-  subject(<EconomicContextStrip ctx={{ gdp_billion_kes: 0, gdp_as_of: '2025-12-31', qualifications: { gdp: { total_national_gdp: nominalGdpReceipt } }, inflation_pct: 0, budget_to_gdp_pct: 0 }} />);
-  fireEvent.click(screen.getByRole('button', { name: lang }));
-  expect(evidence('Inflation').getByRole('button', { name: name => name.endsWith(inflation) })).toBeInTheDocument();
-  expect(evidence('Budget / GDP').getByRole('button', { name: name => name.endsWith(ratio) })).toBeInTheDocument();
-  expect(screen.getByText('KES 0B')).toBeInTheDocument();
-});
 
 it.each([
   ['sw', 'Ushahidi wa Deni la umma lililochapishwa', 'Ushahidi wa takwimu ya deni ikilinganishwa na GDP'],

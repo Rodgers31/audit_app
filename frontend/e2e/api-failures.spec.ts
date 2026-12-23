@@ -27,6 +27,13 @@ for (const path of ['/counties', '/counties/001', '/transparency', '/sources', '
       await expect(page.getByRole('main')).not.toContainText(/KES 0(?![.\d])|NaN/);
     } else {
       await expect(page.locator('body')).toContainText(/Failed to load|unavailable|could not|error|Something went wrong|try again|retry|No data/i);
+      // The server already sent these two pages their figures. Two hours on, the browser asks again.
+      const money = path === '/budget' ? /plans to spend KES 4\.79 trillion/ : path === '/debt' ? /KES 13\.53 trillion on 30 September 2026/ : null;
+      if (money) await page.clock.setFixedTime(Date.now() + 2 * 60 * 60 * 1000);
+      if (money) {
+        // A failed read must not replace a good figure, nor turn one into a zero.
+        await expect(page.getByText(money)).toBeVisible();
+        await expect(page.getByRole('main')).not.toContainText(/KES 0(?!\.)\b|NaN/);
     }
     await expect(page.getByRole('banner')).toBeVisible();
     await expect(page.getByRole('contentinfo')).toBeVisible();

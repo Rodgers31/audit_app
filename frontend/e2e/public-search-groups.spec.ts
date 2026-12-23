@@ -93,7 +93,7 @@ test('a keyboard user can open the lender link and reaches the filtered register
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/debt\?lender=.*#loan-register$/);
   const register = page.locator('#loan-register');
-  const filter = register.getByRole('searchbox', { name: 'Search lender names' });
+  const filter = register.getByRole('searchbox', { name: 'Search for a lender' });
   await expect(filter).toHaveValue(lender);
   await expect(register.getByRole('row', { name: /Synthetic Procurement Bank/ })).toBeVisible();
   await expect(register.getByRole('row', { name: /Separate Fixture Lender/ })).toHaveCount(0);

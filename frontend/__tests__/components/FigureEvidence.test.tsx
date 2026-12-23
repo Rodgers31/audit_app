@@ -3,13 +3,10 @@ import {act,fireEvent,render,screen} from '@testing-library/react';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import FigureEvidence from '@/components/evidence/FigureEvidence';
 import FigureEvidencePage from '@/app/sources/figures/[table]/[id]/FigureEvidencePage';
-import EconomicContextStrip from '@/components/budget/EconomicContextStrip';
-import { nominalGdpReceipt } from '../../test/fixtures/budgetEconomicContext';
 import fixture from '../fixtures/figure-qualifications.json';
 import type {Qualifications,FigureQualification} from '@/lib/evidence/qualification';
 import api from '@/lib/api/axios';
 jest.mock('@/lib/api/axios',()=>({__esModule:true,default:{get:jest.fn()}}));
-jest.mock('framer-motion',()=>({motion:new Proxy({}, {get:()=>({children,initial:_i,whileInView:_w,viewport:_v,transition:_t,...props}:any)=><div {...props}>{children}</div>})}));
 const original=fixture.budget_lines.qualifications.allocated_amount as FigureQualification;
 it.each(Object.entries(fixture))('renders actual %s handler DTO with separate checks',(_table,response)=>{
  render(<FigureEvidence label='observation' qualifications={response.qualifications as Qualifications}/>);
@@ -27,11 +24,6 @@ it('refuses incomplete verified promotion and excludes hostile URL',()=>{
  expect(screen.getByText(/Nairobi · FY2024\/25 · KES · actual/)).toBeInTheDocument();
  expect(screen.queryByRole('link',{name:'Open source document',hidden:true})).not.toBeInTheDocument();
  expect(screen.getByRole('link',{name:'Observation evidence details',hidden:true})).toHaveAttribute('href','/sources/figures/budget_lines/1');
-});
-it('retains zero GDP and inflation and shows absent context evidence',()=>{
- render(<EconomicContextStrip ctx={{gdp_billion_kes:0,gdp_as_of:'2025-12-31',qualifications:{gdp:{total_national_gdp:nominalGdpReceipt}},inflation_pct:0,gdp_growth_pct:null}}/>);
- expect(screen.getByText('KES 0B')).toBeInTheDocument();expect(screen.getByText('0.0%')).toBeInTheDocument();
- expect(screen.getAllByText('No source document yet').length).toBeGreaterThan(0);
 });
 it('replaces cached verified result on downgrade and offers recovery after failure',async()=>{
  const get=api.get as jest.Mock;

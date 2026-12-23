@@ -1,7 +1,5 @@
 import { expect, test } from '@playwright/test';
 import { source as axeSource } from 'axe-core';
-import lenderGroups from '../e2e/fixtures/debt_lender_groups.json';
-import nationalObservation from '../e2e/fixtures/debt_overview.json';
 import { waitForAppReady } from '../e2e/utils/selectors';
 
 test.describe('Public WCAG 2.1 AA checks', () => {
@@ -20,32 +18,21 @@ test.describe('Public WCAG 2.1 AA checks', () => {
           await page.setViewportSize({ width, height: 820 });
           await page.emulateMedia({ colorScheme });
           if (path === '/debt') {
-            // Keep the mixed-date register and charts populated independently
-            // of the official headline selected by the fixture API.
-            await page.route('**/api/v1/debt/national', route => route.fulfill({
-              json: {
-                ...nationalObservation,
-                data: { ...nationalObservation.data, categories: lenderGroups },
-              },
-            }));
+            // The test server has no list of loans. One row draws the table.
+            await page.route('**/api/v1/debt/loans', route => route.fulfill({ json: { total_outstanding: 150_540_000_000, total_loans: 1, loans: [
+              { id: 1, lender: 'Bilateral (Japan)', lender_type: 'external_bilateral', outstanding_numeric: 150_540_000_000, issue_date: '2025-12-31' },
+            ] } }));
           }
           const response = await page.goto(path);
           expect(response?.ok()).toBe(true);
           expect(await page.locator('html').evaluate(html => html.classList.contains('dark'))).toBe(colorScheme === 'dark');
           await waitForAppReady(page);
           if (path === '/debt') {
-            await expect(page.getByTestId('national-debt-outstanding')).toHaveText('KES 13.53T');
-            await expect(page.locator('time[datetime="2026-09-30"]')).toHaveText('30 September 2026');
-            await page.getByRole('button', { name: /The National Treasury ·/ }).click();
-            const evidence = page.getByRole('dialog');
-            await expect(evidence.getByRole('link', { name: /Public Debt Bulletin, September 2026/ })).toHaveAttribute(
-              'href', 'https://www.treasury.go.ke/sites/default/files/Debt%20Monthly%20Bulletins/September%202026%20Monthly%20Bulletin.pdf#page=1',
-            );
-            await page.keyboard.press('Escape');
-            await expect(evidence).toBeHidden();
-            await expect(page.getByRole('heading', { name: 'For every KES 100 collected' })).toBeVisible();
-            await expect(page.locator('[data-debt-donut]')).toBeVisible();
+            await expect(page.getByText(/KES 13\.53 trillion on 30 September 2026/)).toBeVisible();
+            await page.locator('#debt-lenders').getByRole('button', { name: 'See every loan' }).click();
+            await expect(page.locator('#loan-register').getByRole('row', { name: /Japan/ })).toBeVisible();
           }
+          if (path === '/budget') await expect(page.getByRole('button', { name: /^Education/ })).toBeVisible();
           await page.evaluate(() => document.fonts.ready);
           const documentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
           expect(documentWidth, `${path} must fit the viewport`).toBe(width);

@@ -68,18 +68,17 @@ test('county row summary stays unique while stream promotion is pending', async 
   }
 });
 
-test('fiscal selector waits for hydration before accepting a year change', async ({ page }) => {
+test('the budget arrives before the scripts do, and its year can be changed once they have', async ({ page }) => {
   const releaseBootstrap = await holdBootstrap(page);
   try {
     await page.goto('/budget', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('heading', { name: 'KES 180B approved for FY 2025/26' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'FY2024/25', exact: true })).toBeDisabled();
+    await expect(page.getByText(/plans to spend KES 4\.79 trillion this year/)).toBeVisible();
   } finally {
     releaseBootstrap();
   }
   await page.waitForLoadState('load');
-  await page.getByRole('button', { name: 'FY2024/25', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'KES 150B approved for FY 2024/25' })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Budget year' }).selectOption('2024-25');
+  await expect(page.getByText(/The government spent KES 3\.98 trillion in 2024\/25/)).toBeVisible();
 });
 
 test('phone audit filters stay readable while bootstrap is pending', async ({ page }) => {
