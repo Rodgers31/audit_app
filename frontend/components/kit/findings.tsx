@@ -36,8 +36,9 @@ export interface Finding {
   text: string;
   plain: PlainFinding | null;
   amount: { kes: number; label: string } | null;
-  raised_before: boolean;
-  report: { title: string; page: number | null; url: string | null; copy_url: string | null; size_mb: number | null };
+  /** Null means not known, so nothing is said */
+  raised_before: boolean | null;
+  report: { title: string; page: number | null; url: string | null; url_absent_reason?: string | null; copy_url: string | null; size_mb: number | null };
 }
 
 const SECOND: Record<SecondLabel, KitWord> = {
