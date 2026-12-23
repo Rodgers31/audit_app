@@ -2,9 +2,10 @@
 
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { kesAmount, reportHref, shortAmount } from './format';
+import { wavePath } from './geometry';
 import { Button, Key, LEVELS, LevelLine, LevelSwatch, LevelTag, Picker, SearchField, SourceLine, type Level } from './parts';
 import { TornNote } from './pictures';
-import { PART_TONES, type Tone } from './tones';
+import { PART_TONES, TONES, type Tone } from './tones';
 import { useKitWords } from './useKitWords';
 import type { KitWord } from './words';
 import styles from './findings.module.css';
@@ -94,6 +95,29 @@ function PartsBar({ parts }: { parts: NonNullable<PlainFinding['parts']> }) {
   );
 }
 
+/** One amount that grew: a bar for each step, on one scale, never parts of a whole. Only the last, what is owed now, is red. */
+export function GrowingBars({ steps, label }: { steps: readonly { label: string; kes: number }[]; label: string }) {
+  const most = Math.max(...steps.map(({ kes }) => kes));
+  return (
+    <figure className={styles.growing}>
+      <figcaption className='sr-only'>{label}</figcaption>
+      <ul>
+        {steps.map((step, i) => (
+          <li key={step.label}>
+            <span>{step.label}</span>
+            <b><span className='sr-only'>KES </span>{shortAmount(step.kes)}</b>
+            <div aria-hidden='true'>
+              <i style={{ width: `${((step.kes / most) * 100).toFixed(2)}%`, background: TONES[i === steps.length - 1 ? 'red' : 'greenMid'].fill }}>
+                <svg width='800' height='26' focusable='false'><path d={wavePath(800, 26)} fill='none' stroke='#fff' strokeOpacity='.2' /></svg>
+              </i>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </figure>
+  );
+}
+
 /** The auditor's own words on the page they come from, with the button that opens it. */
 export function ReportPage({ finding, noReport }: {
   finding: Finding;
@@ -134,8 +158,10 @@ export function ReportPage({ finding, noReport }: {
   );
 }
 
-export function OpenFinding({ finding, showLevel = true, noReport, phoneTitle = true, headingId }: {
+export function OpenFinding({ finding, showLevel = true, noReport, phoneTitle = true, headingId, picture }: {
   finding: Finding; showLevel?: boolean; noReport?: ReactNode;
+  /** The page's own picture of the figures, when the finding has no parts to draw */
+  picture?: ReactNode;
   /** Off when the title and amount are already in the row above, on a phone */
   phoneTitle?: boolean;
   headingId?: string;
@@ -158,7 +184,7 @@ export function OpenFinding({ finding, showLevel = true, noReport, phoneTitle = 
         </div>
         {amount && <p className={styles.openAmount}><b>{kesAmount(amount.kes)}</b><span>{plain?.amount_label || amount.label}</span></p>}
       </div>
-      {plain?.parts && <PartsBar parts={plain.parts} />}
+      {plain?.parts ? <PartsBar parts={plain.parts} /> : picture}
       {plain && <dl className={styles.facts}>
         <div><dt>{word('whatHappened')}</dt><dd>{plain.happened}</dd></div>
         {plain.second && <div><dt>{word(SECOND[plain.second.label])}</dt><dd>{plain.second.text}</dd></div>}
@@ -228,13 +254,15 @@ export interface FindingsListProps {
   empty?: ReactNode;
   /** Added after a row's amount label */
   rowNote?: (finding: Finding) => string | null | undefined;
+  /** A picture of an open finding's figures, for one that has no parts */
+  picture?: (finding: Finding) => ReactNode;
   id?: string;
 }
 
 /** What the auditor found: the list on the left, the open finding on the right. On a phone it opens under its row. */
 export function FindingsList({
   findings, title, line, meta, group = 'level', tabs = group === 'level', search = false, years, offices,
-  open, onOpen, level = 'all', foot, noReport, rowNote, empty, id,
+  open, onOpen, level = 'all', foot, noReport, rowNote, empty, picture, id,
 }: FindingsListProps) {
   const word = useKitWords();
   const own = useId();
@@ -299,7 +327,7 @@ export function FindingsList({
           <span className={styles.rowUnder}>{under}</span>
         </button>
         {on && <div id={`${own}-open`} className={styles.detail}>
-          <div aria-live='polite'><OpenFinding finding={finding} showLevel={group === 'level'} phoneTitle={false} noReport={noReport?.(finding)} headingId={`${own}-finding`} /></div>
+          <div aria-live='polite'><OpenFinding finding={finding} showLevel={group === 'level'} phoneTitle={false} noReport={noReport?.(finding)} picture={picture?.(finding)} headingId={`${own}-finding`} /></div>
         </div>}
       </Fragment>
     );

@@ -47,6 +47,18 @@ for (const [menu, path, choice, address] of [
   });
 }
 
+test('words typed in the search box before the page is ready are kept', async ({ page }) => {
+  let release: () => void = () => {};
+  const scripts = new Promise<void>(resolve => { release = resolve; });
+  await page.route(/\/_next\/static\/chunks\/.*\.js/, async route => { await scripts; await route.continue(); });
+  try {
+    await page.goto('/audits/ministries', { waitUntil: 'commit' });
+    await page.getByRole('main').getByRole('searchbox').fill('water');
+  } finally { release(); }
+  await expect(page).toHaveURL(/[?&]q=water/);
+  await expect(page.getByRole('main').getByRole('searchbox')).toHaveValue('water');
+});
+
 test('two filters chosen in the same moment both count, and the menu’s Audits link takes them off', async ({ page }) => {
   await page.goto('/audits');
   await list(page).getByRole('combobox', { name: 'How serious' }).selectOption('note');

@@ -88,7 +88,7 @@ export const KIT_WORDS = {
   letterD: same('Needs work', 'Inahitaji kuboreshwa'),
   letterF: same('Poor', 'Duni'),
   grade: same('Grade {letter}', 'Daraja {letter}'),
-  yearBar: same('{year}: {serious} serious, {warning} warnings, {note} notes', '{year}: nzito {serious}, maonyo {warning}, madokezo {note}'),
+  yearBar: same(' in all: {serious} serious, {warning} warnings, {note} notes. ', ' kwa jumla: nzito {serious}, maonyo {warning}, madokezo {note}. '),
 } as const satisfies Record<string, Record<Lang, string>>;
 
 export type KitWord = keyof typeof KIT_WORDS;

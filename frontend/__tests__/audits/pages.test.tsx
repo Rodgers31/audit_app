@@ -145,6 +145,27 @@ describe('One ministry group', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Health');
   });
 
+  it('draws the malaria bill as one debt that grew, and only while the report still says each amount', async () => {
+    const bill = sample('s2-finding-malaria-bill');
+    const open = (text: string) => show(<MinistryGroupPage slug='health' />, {
+      '/audit-records/findings': () => ({ ...NAIROBI, scope: 'national', total: 1, pages: 1, counts: { serious: 0, warning: 0, note: 1, total: 1 }, findings: [{ ...bill, text }] }),
+    }, '/audits/ministries/health');
+    const { container, unmount } = open(bill.text);
+    const figure = await screen.findByRole('figure');
+    expect(figure.querySelector('figcaption')).toHaveTextContent('One unpaid bill, and how it grew');
+    const steps = within(figure).getAllByRole('listitem');
+    expect(steps.map(step => step.textContent)).toEqual(['The order, 1995KES 1.16B', 'Awarded in courtKES 1.86B', 'Owed, June 2025KES 15.25B']);
+    const bars = Array.from(figure.querySelectorAll('i'));
+    expect(bars.map(bar => bar.style.width)).toEqual(['7.59%', '12.21%', '100%']);
+    expect(bars.map(bar => bar.style.background.includes('red'))).toEqual([false, false, true]);
+    expect(figure.textContent).not.toMatch(/%|total|18\.27/i);
+    expect(container.querySelectorAll('figure')).toHaveLength(1);
+    unmount();
+    open(bill.text.replace('15,250,000,000', '15,350,000,000'));
+    await screen.findAllByText(/15,350,000,000/);
+    expect(screen.queryByRole('figure')).toBeNull();
+  });
+
   it('says whose accounts each lower box holds, whichever office is open', async () => {
     const [medical, publicHealth] = HEALTH.offices;
     const other = (id: string, name: string, verdict: string) => ({ ...HEALTH.projects[0], id, name, verdict, kind: 'other', counts: null, largest_finding: null });

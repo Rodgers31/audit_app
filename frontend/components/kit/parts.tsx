@@ -267,16 +267,16 @@ export function FindingYears({ years, current, onPick, height = 134 }: {
     <div className={styles.years} data-pick={onPick ? '' : undefined}>
       {years.map(year => {
         const inside = <>
-          <b>{total(year)}</b>
+          <b>{total(year)}<span className='sr-only'>{word('yearBar', { serious: year.serious, warning: year.warning, note: year.note })}</span></b>
           {LEVELS.filter(level => year[level] > 0).map(level => (
-            <i key={level} style={{ height: Math.max(3, Math.round((year[level] / most) * height)), background: TONES[LEVEL_TONE[level]].fill }} />
+            <i key={level} aria-hidden='true' style={{ height: Math.max(3, Math.round((year[level] / most) * height)), background: TONES[LEVEL_TONE[level]].fill }} />
           ))}
           <span><span className={styles.onWide}>{year.year}</span><span className={styles.onPhone}>{year.year.slice(2)}</span></span>
         </>;
-        const label = word('yearBar', { year: year.year, serious: year.serious, warning: year.warning, note: year.note });
+        // No label of its own: a reader hears what is shown, in the same order.
         return onPick
-          ? <button key={year.year} type='button' aria-label={label} aria-pressed={year.year === current} data-current={year.year === current ? '' : undefined} onClick={() => onPick(year.year)}>{inside}</button>
-          : <div key={year.year} role='img' aria-label={label} data-current={year.year === current ? '' : undefined}>{inside}</div>;
+          ? <button key={year.year} type='button' aria-pressed={year.year === current} data-current={year.year === current ? '' : undefined} onClick={() => onPick(year.year)}>{inside}</button>
+          : <div key={year.year} data-current={year.year === current ? '' : undefined}>{inside}</div>;
       })}
     </div>
   );
@@ -298,16 +298,31 @@ export function Choices<T extends string>({ options, value, onChange, label }: {
 }
 
 /**
- * What a reader chose before the page was ready. React would put the menu back
- * to its first value and lose it. The option the server marked is the one that
- * was there at the start, so anything else is the reader's own choice.
+ * What a reader chose or typed before the page was ready. React would put the
+ * control back to its first value and lose it. The server's own value is still
+ * marked on the page, so anything else is the reader's.
  */
-function chosenEarly(id: string): string | null {
+function changedEarly(id: string): string | null {
   if (typeof document === 'undefined') return null;
-  const menu = document.getElementById(id);
-  if (!(menu instanceof HTMLSelectElement)) return null;
-  const first = Array.from(menu.options).find(option => option.defaultSelected) ?? menu.options[0];
-  return first && menu.value !== first.value ? menu.value : null;
+  const control = document.getElementById(id);
+  if (control instanceof HTMLInputElement) return control.value !== control.defaultValue ? control.value : null;
+  if (!(control instanceof HTMLSelectElement)) return null;
+  const first = Array.from(control.options).find(option => option.defaultSelected) ?? control.options[0];
+  return first && control.value !== first.value ? control.value : null;
+}
+
+/** Hands on what the reader did early, once the page is ready. */
+function useEarlyChange(id: string, onChange: (value: string) => void) {
+  const early = useRef<string | null | undefined>(undefined);
+  if (early.current === undefined) early.current = changedEarly(id);
+  const change = useRef(onChange);
+  useEffect(() => { change.current = onChange; });
+  useEffect(() => {
+    if (early.current == null) return;
+    // After the page's own start, so a choice that opens another page can.
+    const wait = setTimeout(() => { change.current(early.current!); early.current = null; });
+    return () => clearTimeout(wait);
+  }, []);
 }
 
 export function Picker({ label, options, value, onChange, wide = false }: {
@@ -319,16 +334,7 @@ export function Picker({ label, options, value, onChange, wide = false }: {
   wide?: boolean;
 }) {
   const id = useId();
-  const early = useRef<string | null | undefined>(undefined);
-  if (early.current === undefined) early.current = chosenEarly(id);
-  const choose = useRef(onChange);
-  useEffect(() => { choose.current = onChange; });
-  useEffect(() => {
-    if (!early.current) return;
-    // After the page's own start, so a choice that opens another page can.
-    const wait = setTimeout(() => { choose.current(early.current!); early.current = null; });
-    return () => clearTimeout(wait);
-  }, []);
+  useEarlyChange(id, onChange);
   // The browser's own memory of an earlier visit is not a choice, so it is off.
   return (
     <select id={id} autoComplete='off' aria-label={label} value={value} onChange={event => onChange(event.target.value)} className={`${styles.picker} ${wide ? styles.buttonWide : ''}`}>
@@ -340,10 +346,13 @@ export function Picker({ label, options, value, onChange, wide = false }: {
 export function SearchField({ label, value, onChange, placeholder = label, ...props }: {
   label: string; value: string; onChange: (value: string) => void; placeholder?: string;
 } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'placeholder' | 'type'>) {
+  const own = useId();
+  const id = props.id ?? own;
+  useEarlyChange(id, onChange);
   return (
     <label className={styles.search}>
       <svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' strokeWidth='2' aria-hidden='true'><circle cx='8.5' cy='8.5' r='6' /><path d='M13 13l5 5' /></svg>
-      <input type='search' {...props} aria-label={label} placeholder={placeholder} value={value} onChange={event => onChange(event.target.value)} />
+      <input type='search' autoComplete='off' {...props} id={id} aria-label={label} placeholder={placeholder} value={value} onChange={event => onChange(event.target.value)} />
     </label>
   );
 }
