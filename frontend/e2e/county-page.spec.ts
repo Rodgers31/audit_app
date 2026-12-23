@@ -34,6 +34,20 @@ test('a tab opens by keyboard, stays after a reload, and Back leaves it', async 
   await expect(tab(page, 'Overview')).toHaveAttribute('aria-current', 'page');
 });
 
+test('a county’s tabs open every time', async ({ browser, baseURL }) => {
+  // Before lib/navigation/WakePage.tsx, about one press in ten did nothing. Each new page has its own chance to fail.
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    for (let visit = 0; visit < 6; visit++) {
+      const context = await browser.newContext({ baseURL });
+      const page = await context.newPage();
+      await openPage(page, '/counties/siaya');
+      await tab(page, 'Money').press('Enter');
+      await expect(page).toHaveURL(/tab=money/, { timeout: 5000 });
+      await context.close();
+    }
+  }));
+});
+
 test('the newest findings come first by how serious they are, with the auditor’s own words', async ({ page }) => {
   await withFindings(page);
   await openPage(page, '/counties/kiambu?tab=auditor');
