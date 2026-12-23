@@ -16,9 +16,9 @@ const refused = (status: number) => Object.assign(new Error('refused'), { isAxio
 beforeEach(() => get.mockReset());
 
 it.each([
-  [24, "Murang'a County", '/counties/Murang%27a?tab=audit'],
-  [31, 'Elgeyo Marakwet County', '/counties/elgeyo-marakwet?tab=audit'],
-  [16, 'Tharaka-Nithi County', '/counties/tharaka-nithi?tab=audit'],
+  [24, "Murang'a County", '/counties/Murang%27a?tab=auditor'],
+  [31, 'Elgeyo Marakwet County', '/counties/elgeyo-marakwet?tab=auditor'],
+  [16, 'Tharaka-Nithi County', '/counties/tharaka-nithi?tab=auditor'],
 ])('sends county %i, %s, to its own findings', async (id, name, address) => {
   answers(place(id, 'county', name));
   await expect(countyAddress(String(id))).resolves.toBe(address);

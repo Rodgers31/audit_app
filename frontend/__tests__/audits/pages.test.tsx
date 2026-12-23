@@ -57,10 +57,10 @@ describe('Audits', () => {
     const box = await screen.findByRole('combobox', { name: /find/i });
     fireEvent.change(box, { target: { value: 'tana' } });
     fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /Tana River/ }));
-    expect(push).toHaveBeenLastCalledWith('/counties/tana-river?tab=audit');
+    expect(push).toHaveBeenLastCalledWith('/counties/tana-river?tab=auditor');
     fireEvent.change(box, { target: { value: 'muranga' } });
     fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /Murang’a/ }));
-    expect(push).toHaveBeenLastCalledWith('/counties/Murang%27a?tab=audit');
+    expect(push).toHaveBeenLastCalledWith('/counties/Murang%27a?tab=auditor');
     fireEvent.change(box, { target: { value: 'health' } });
     fireEvent.keyDown(box, { key: 'Enter' });
     expect(push).toHaveBeenLastCalledWith('/audits/ministries/health');

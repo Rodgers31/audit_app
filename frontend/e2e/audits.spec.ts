@@ -14,7 +14,7 @@ test('the keyboard alone finds a county from the top of the page', async ({ page
   await expect(page.getByRole('listbox').getByRole('option').first()).toContainText('Murang’a');
   await finder(page).press('ArrowDown');
   await finder(page).press('Enter');
-  await expect(page).toHaveURL(/\/counties\/Murang%27a\?tab=audit$/);
+  await expect(page).toHaveURL(/\/counties\/Murang%27a\?tab=auditor$/);
 });
 
 test('words typed before the page is ready are kept', async ({ page }) => {
@@ -27,7 +27,7 @@ test('words typed before the page is ready are kept', async ({ page }) => {
   } finally { release(); }
   await expect(page.getByRole('listbox').getByRole('option').first()).toContainText('Kisumu');
   await finder(page).press('Enter');
-  await expect(page).toHaveURL(/\/counties\/kisumu\?tab=audit$/);
+  await expect(page).toHaveURL(/\/counties\/kisumu\?tab=auditor$/);
 });
 
 for (const [menu, path, choice, address] of [

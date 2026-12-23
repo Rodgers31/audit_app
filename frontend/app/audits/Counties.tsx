@@ -40,7 +40,7 @@ export function MostSerious({ counts, verdicts, reports }: { counts: FindingCoun
           const known = county(place.key);
           return (
             <li key={place.key}>
-              <Link href={known?.href ?? `/counties/${place.key}?tab=audit`}>{known?.name ?? place.name}</Link>
+              <Link href={known?.href ?? `/counties/${place.key}?tab=auditor`}>{known?.name ?? place.name}</Link>
               <div className={styles.seriousVerdict}>{verdict && <VerdictTag verdict={verdict} />}</div>
               <div className={styles.seriousCount}><b>{place.counts.serious}</b> {word('serious')}</div>
               <p>{example?.title}</p>

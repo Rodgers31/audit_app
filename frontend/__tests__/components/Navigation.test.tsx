@@ -72,6 +72,13 @@ describe('Navigation', () => {
     expect(screen.getByRole('link', { name: 'Audits' })).toHaveAttribute('href', '/audits');
   });
 
+  it.each([['/accountability/unaccounted-funds', 'Audits'], ['/audits/ministries/health', 'Audits'], ['/counties/nairobi', 'Counties']])(
+    'marks where the reader is on %s', (path, name) => {
+      mockPathname.mockReturnValue(path);
+      render(<Navigation />);
+      expect(screen.getAllByRole('link').filter(link => link.getAttribute('aria-current')).map(link => link.textContent)).toEqual([name]);
+    });
+
   it('renders navigation links with correct hrefs', () => {
     render(<Navigation />);
     const dashboardLinks = screen.getAllByRole('link', { name: 'AuditGava' });

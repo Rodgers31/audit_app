@@ -273,11 +273,11 @@ test('the Audits page’s Murang’a link recovers the exact county slug', async
   await page.goto('/audits');
   await page.getByRole('combobox', { name: 'Find a ministry or a county' }).fill('muranga');
   await page.getByRole('listbox').getByRole('option', { name: /Murang.a/ }).click();
-  await expect(page).toHaveURL(new URL(`${target}?tab=audit`, page.url()).href);
+  await expect(page).toHaveURL(new URL(`${target}?tab=auditor`, page.url()).href);
   const retry = page.getByRole('button', { name: 'Retry', exact: true });
   await expect(retry).toBeVisible();
   await retry.press('Enter');
-  await expect(page).toHaveURL(new URL(`${target}?tab=audit`, page.url()).href);
+  await expect(page).toHaveURL(new URL(`${target}?tab=auditor`, page.url()).href);
   await expect(page.getByRole('heading', { name: /^Murang.a County$/, level: 1 })).toBeVisible();
   await expect(page.locator('link[rel="canonical"]').first()).toHaveAttribute('href', /\/counties\/Murang%27a$/);
 });

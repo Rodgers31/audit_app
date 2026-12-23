@@ -48,7 +48,7 @@ test('audit-headline', async ({ page, request }) => {
   const finder = main.getByRole('combobox', { name: 'Find a ministry or a county' });
   await finder.fill('Kisumu');
   await finder.press('Enter');
-  await expect(page).toHaveURL(`${site}/counties/kisumu?tab=audit`);
+  await expect(page).toHaveURL(`${site}/counties/kisumu?tab=auditor`);
 });
 
 test.describe('Phone viewport', () => {

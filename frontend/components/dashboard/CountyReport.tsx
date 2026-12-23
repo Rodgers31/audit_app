@@ -52,7 +52,7 @@ function Wrote({ id, name, data }: { id: string; name: string; data: HomeData })
           : shown ? shown.map(finding => <FindingCard key={finding.key} finding={finding} action={finding.amount ? undefined : <span className={styles.small}>{say('noAmount')}</span>} />)
             : (all > 0 || !now) && <Loading height={440} width={400} />}
       </div>
-      {count && link && <div><TextLink href={`/counties/${link.slug}?tab=audit`}>{say('allFindings', { count: count.total, year: count.years[0].year })}</TextLink></div>}
+      {count && link && <div><TextLink href={`/counties/${link.slug}?tab=auditor`}>{say('allFindings', { count: count.total, year: count.years[0].year })}</TextLink></div>}
     </div>
   );
 }

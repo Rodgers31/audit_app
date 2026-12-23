@@ -51,19 +51,13 @@ export async function withFindings(page: Page) {
 
 export const wide = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-/**
- * Faults that axe finds in the page's own part, for WCAG A and AA. The shared chart of five
- * years (`data-pick`) reads out its year and counts in another order than it shows them; that
- * one rule is left to the chart's own fix.
- */
+/** Faults that axe finds in the page's own part, for WCAG A and AA. */
 export async function accessibilityFaults(page: Page) {
   await page.addScriptTag({ content: axeSource });
   return page.evaluate(async () => {
     const axe = (window as Window & { axe?: typeof import('axe-core') }).axe!;
     const result = await axe.run(document.querySelector('main') ?? document.body, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
-    const own = result.violations.map(({ id, nodes }) => ({ id, nodes: nodes.filter(node =>
-      id !== 'label-content-name-mismatch' || !document.querySelector(String(node.target[0]))?.closest('[data-pick]')) }));
-    return own.filter(({ nodes }) => nodes.length).map(({ id, nodes }) => ({ id, targets: nodes.slice(0, 5).map(node => `${node.target} ${node.failureSummary}`) }));
+    return result.violations.map(({ id, nodes }) => ({ id, targets: nodes.slice(0, 5).map(node => `${node.target} ${node.failureSummary}`) }));
   });
 }
 
