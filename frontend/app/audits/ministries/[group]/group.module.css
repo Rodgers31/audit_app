@@ -47,7 +47,7 @@ a.again { text-decoration: underline; text-underline-offset: 3px; }
   .actions .status { grid-column: 1 / -1; }
   .cards { grid-template-columns: repeat(min(2, var(--cards)), minmax(0, 1fr)); gap: 10px; }
   .card { min-height: 166px; padding: 12px 12px 16px; }
-  .cardTop { flex-direction: column; justify-content: flex-start; gap: 4px; }
+  .cardTop { flex-direction: column; justify-content: flex-start; gap: 8px; padding-bottom: 8px; }
   .cardTop b { font-size: 20px; }
   .problems { grid-template-columns: minmax(0, 1fr); }
   .problems li:nth-child(2) { border-top: 1px solid rgb(var(--c-neutral-border)); }
