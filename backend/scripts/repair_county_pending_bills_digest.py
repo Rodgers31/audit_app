@@ -144,11 +144,10 @@ def plan(session, entries: list, edition: Edition = REPORT, *, lock: bool = Fals
     county_table, records, cells = _expected(entries, edition)
     documents = session.query(SourceDocument).filter(
         SourceDocument.url == edition.url, SourceDocument.publisher == COB_PUBLISHER).all()
-    held = [d for d in documents if (d.meta or {}).get("county_payables") is not None]
-    if len(held) != 1:
-        raise RepairRefused(f"{len(held)} stored documents hold this report's county table, expected 1")
-    document = held[0]
-    if document.meta["county_payables"] != county_table:
+    held = {d.id: d for d in documents if (d.meta or {}).get("county_payables") is not None}
+    if not held:
+        raise RepairRefused("No stored document holds this report's county table")
+    if any(d.meta["county_payables"] != county_table for d in held.values()):
         raise RepairRefused("The stored list of counties that did not report differs from the report")
 
     rows = _lock_pending_rows(session, EntityType.COUNTY) if lock else (
@@ -164,6 +163,12 @@ def plan(session, entries: list, edition: Edition = REPORT, *, lock: bool = Fals
         missing, extra = sorted(set(records) - set(lenders)), sorted(set(lenders) - set(records))
         raise RepairRefused(f"Stored rows are not the report's counties. Missing: {missing}. "
                             f"Not in the report: {extra}. Stored: {len(lenders)}, printed: {len(records)}")
+
+    # The report can be stored more than once. The rows say which copy is theirs.
+    named = {row.source_document_id for row, _ in dated}
+    if len(named) != 1 or not named <= held.keys():
+        raise RepairRefused("The stored rows do not all name one stored document of this report")
+    document = held[named.pop()]
 
     problems, listed, fill, state = {}, [], [], []
     for row, entry in sorted(dated, key=lambda pair: pair[0].lender):

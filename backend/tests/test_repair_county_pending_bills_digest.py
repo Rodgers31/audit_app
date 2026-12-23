@@ -13,7 +13,7 @@ from decimal import Decimal
 from hashlib import sha256
 
 import pytest
-from models import Entity, EntityType, Loan
+from models import Entity, EntityType, Loan, SourceDocument
 from scripts import repair_county_pending_bills_digest as repair
 from seeding.domains.pending_bills import fetcher, parser, writer
 from seeding.domains.pending_bills.stock_publication import require_stock_replacement
@@ -158,6 +158,38 @@ def test_a_missing_county_stops_all_of_them(stored):
     stored.delete(_rows(stored)[0])
     stored.commit()
     with pytest.raises(repair.RepairRefused, match="Missing"):
+        repair.repair(stored, _entries(), REPORT)
+
+
+def _older_copy(session, **changes):
+    """The report was stored under more than one title before these rows."""
+    used = session.get(SourceDocument, _rows(session)[0].source_document_id)
+    copy = SourceDocument(country_id=used.country_id, publisher=used.publisher, title="Controller of Budget County BIRR FY2025/26",
+                          url=used.url, doc_type=used.doc_type, fetch_date=used.fetch_date,
+                          meta={"county_payables": {**used.meta["county_payables"], **changes}})
+    session.add(copy)
+    session.commit()
+    return used.id
+
+
+def test_older_copies_of_the_same_table_do_not_stop_it(stored):
+    used = _older_copy(stored)
+    report = repair.repair(stored, _entries(), REPORT)
+    assert (report["source_document_id"], report["rows_proven"], report["rows_to_fill"]) == (used, 46, 46)
+
+
+def test_an_older_copy_that_disagrees_stops_all_of_them(stored):
+    _older_copy(stored, not_reported=[])
+    with pytest.raises(repair.RepairRefused, match="differs from the report"):
+        repair.repair(stored, _entries(), REPORT)
+
+
+def test_rows_from_more_than_one_document_are_not_touched(stored):
+    _older_copy(stored)
+    other = stored.query(SourceDocument).order_by(SourceDocument.id.desc()).first().id
+    _rows(stored)[7].source_document_id = other
+    stored.commit()
+    with pytest.raises(repair.RepairRefused, match="do not all name one stored document"):
         repair.repair(stored, _entries(), REPORT)
 
 
