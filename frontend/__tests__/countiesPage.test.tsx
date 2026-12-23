@@ -3,6 +3,7 @@ import { join } from 'path';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import CountiesPageClient from '@/app/counties/CountiesPageClient';
+import { QuoteWords } from '@/components/county/CountyFacts';
 import { countiesCsv } from '@/app/counties/countiesCsv';
 import { countiesQueries } from '@/app/counties/countiesQueries';
 import { viewFrom, withView } from '@/app/counties/countiesView';
@@ -223,4 +224,13 @@ describe('the page', () => {
     expect(metadata.description).toMatch(/auditor’s verdict.*spent.*unpaid bills.*47 counties/);
     expect(metadata.description).not.toMatch(/estimate|debt/i);
   });
+});
+
+it('lets a narrow quote break after "Kshs.", never inside an amount', () => {
+  const quote = 'The basis for non-payment of the remaining balance of Kshs.40,303,576,480 could not be confirmed.';
+  const { container } = render(<QuoteWords year='2024/25' finding={{ level: 'warning', plain: { quote }, amount: null } as never} />);
+  const words = container.querySelector('blockquote')!;
+  expect(words).toHaveTextContent(`“${quote}”`);
+  expect(words.querySelector('wbr')?.previousSibling?.textContent).toMatch(/Kshs\.$/);
+  expect(words.querySelectorAll('wbr')).toHaveLength(1);
 });

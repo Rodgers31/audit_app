@@ -464,7 +464,8 @@ function around(text: string, pattern: RegExp): string {
 /** Every article whose title, official text or plain words use all the words, the closest first. */
 export async function articlesMentioning(query: string): Promise<Mention[]> {
   const words = straight(query).split(/\s+/).filter(Boolean)
-    .map(word => new RegExp(`(?<![a-z0-9])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+    // `\b`, not a look-behind: iPhones older than iOS 16.4 can't read one, and the search would fail.
+    .map(word => new RegExp(`${/^[a-z0-9]/.test(word) ? '\\b' : ''}${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
   if (!words.length) return [];
   const found: (Mention & { score: number })[] = [];
   for (const chapter of await loadAllChapters()) {

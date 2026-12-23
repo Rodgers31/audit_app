@@ -366,9 +366,9 @@ export function BillsBesideBudget({ bills, budget, label }: {
     const thickness = Math.min(8, 326 / Math.ceil(tallest));
     const width = W * (narrow ? 0.32 : 0.2625);
     const x2 = W * (narrow ? 0.675 : 0.6875);
-    // Beside the pile, up to the next one.
-    const beside = budget ? x2 - width - 30 : W - width - 30;
     const amount = Math.min(30, W * 0.092);
+    // Beside the pile: as far as the budget's pile and its figure, or to the edge above them.
+    const budgetTop = budget ? H - budget.billions * thickness - 16 - amount : H;
     const ink = 'rgb(var(--c-neutral-text))';
     const muted = 'rgb(var(--c-neutral-muted))';
     const parts = bills.ages?.length ? bills.ages : [{ label: '', text: '', billions: bills.billions, age: 3 as const }];
@@ -378,11 +378,11 @@ export function BillsBesideBudget({ bills, budget, label }: {
       base -= part.billions * thickness;
       const middle = (bottom + base) / 2;
       const old = part.age === 3;
-      const lines = wrap(part.label, beside + 2);
+      const lines = wrap(part.label, (budget && middle + 36 > budgetTop ? x2 : W) - width - 28, old ? 6.9 : 6.6);
       return (
         <g key={part.label || 'all'}>
           {sheets(part.billions, 6, bottom, width, thickness, part.age === null ? 'var(--kit-age-none)' : `var(--kit-age-${part.age})`, 'var(--kit-age-edge)', part.billions)}
-          {words && part.label && bottom - base > Math.max(34, lines.length * 15 + 8) && <>
+          {words && part.label && bottom - base > Math.max(34, lines.length * 15 + 20) && <>
             <path d={`M${width + 14} ${(bottom - 3).toFixed(1)}h7V${(base + 3).toFixed(1)}h-7`} fill='none' strokeWidth='1.3' style={{ stroke: ink }} />
             <Words x={width + 30} y={middle + 1} size={old ? 24 : 19} tone={old ? 'var(--kit-red-text)' : ink} anchor='start' display weight={600}>{part.text}</Words>
             {lines.map((line, i) => (
@@ -475,11 +475,11 @@ export interface BlockGroup {
   items: readonly { name: string; value: number; text: string }[];
 }
 
-function wrap(words: string, width: number) {
+function wrap(words: string, width: number, letter = 7.3) {
   const lines: string[] = [];
   for (const word of words.split(' ')) {
     const last = lines[lines.length - 1];
-    if (last !== undefined && (last.length + 1 + word.length) * 7.3 <= width) lines[lines.length - 1] = `${last} ${word}`;
+    if (last !== undefined && (last.length + 1 + word.length) * letter <= width) lines[lines.length - 1] = `${last} ${word}`;
     else lines.push(word);
   }
   return lines;

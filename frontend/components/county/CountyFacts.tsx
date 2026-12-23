@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import Link from 'next/link';
 import { LEVELS, LevelSwatch, PaperPile, TornStrip, type Level } from '@/components/kit';
 import type { AuditFinding } from '@/lib/api/auditRecords';
@@ -48,6 +48,10 @@ export function LevelLines({ county, most, href }: { county: CountyFigures; most
   );
 }
 
+/** Two counties side by side leave little room on a phone, so a line may end after "Kshs." and never inside the number. */
+const wholeAmounts = (quote: string) =>
+  quote.split(/(Kshs\.)(?=\d)/).map((part, i) => <Fragment key={i}>{part}{part === 'Kshs.' && <wbr />}</Fragment>);
+
 export function QuoteWords({ finding, year }: { finding: AuditFinding | null; year: string }) {
   const kit = useKitWords();
   const say = useSay(COUNTIES_WORDS);
@@ -55,7 +59,7 @@ export function QuoteWords({ finding, year }: { finding: AuditFinding | null; ye
   return (
     <div className={styles.quote}>
       <p data-level={finding.level}><LevelSwatch level={finding.level} />{kit(finding.level)}</p>
-      <blockquote lang='en'>“{finding.plain.quote}”</blockquote>
+      <blockquote lang='en'>“{wholeAmounts(finding.plain.quote)}”</blockquote>
       {finding.amount && <p className={styles.quoteAmount}>{finding.plain.amount_label || finding.amount.label} <b>KES {amount(finding.amount.kes)}</b></p>}
     </div>
   );
