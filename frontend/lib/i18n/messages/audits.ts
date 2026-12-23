@@ -401,7 +401,7 @@ export const AUDITS_PAGE_WORDS = {
   gapReports: same('Some of the county reports', 'Baadhi ya ripoti za kaunti'),
   gapReportsWhy: same('The Auditor-General’s website no longer has {count} of the {total} we read. We kept their words, so you can still search them here.', 'Tovuti ya Mkaguzi Mkuu haina tena {count} kati ya {total} tulizosoma. Tuliweka maneno yake, kwa hivyo bado unaweza kuyatafuta hapa.'),
   constitution: same('What the Constitution says', 'Katiba inasema nini'),
-  article: same('Article 229: what the Auditor-General must do', 'Kifungu cha 229: Mkaguzi Mkuu lazima afanye nini'),
+  article: same('Article 229: what the Auditor-General must do', 'Ibara ya 229: Mkaguzi Mkuu lazima afanye nini'),
 } as const satisfies Record<string, Translation>;
 
 /**
