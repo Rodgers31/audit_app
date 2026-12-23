@@ -197,11 +197,11 @@ def number_problems(words: str, text: str, have: set[float]) -> list[str]:
     return bad
 
 
-def name_problems(words: str, text: str, county: str = "") -> list[str]:
+def name_problems(words: str, text: str, place: str = "") -> list[str]:
     """Months, places and other names must be the auditor's."""
     bad = []
     low = text.lower().replace("'", "’")
-    allowed = KNOWN | set(county.replace("-", " ").title().split())
+    allowed = KNOWN | set(re.findall(r"[\w’]+", place)) | set(re.findall(r"[\w’]+", place.title()))
     # The B or M glued to a figure is part of the number, checked in number_problems.
     for m in re.finditer(r"(?<!\d)[A-Z][\w’-]*", words.replace("'", "’")):
         w = m[0].rstrip("’-")
@@ -214,8 +214,79 @@ def name_problems(words: str, text: str, county: str = "") -> list[str]:
     return bad
 
 
-def check(p: dict, text: str, county: str = "") -> list[str]:
-    """Every problem with one plain-words finding. An empty list passes."""
+# "In breach", "contrary to", "did not comply": the auditor says a rule was broken.
+BREACH = re.compile(
+    r"breach|contrary|contraven|violat|non-?\s?complian|not in (full )?complian|"
+    r"(not|nor|fail\w*|without) (to )?(been )?(fully )?(compl|adher|conform|follow)|irregular",
+    re.I,
+)
+SAYS_BREACH = re.compile(
+    r"\b(laws?|rules?)\b[^.]{0,20}\b(was|were|is|are)( not| never)? (\w+ )?(broken|followed|met)|"
+    r"\bbr(oke|eaks|eaking) (the |its |a )?(\w+ )?(laws?|rules?)|"
+    r"\b(not|never) follow(ed)? (the |its )?(\w+ )?(laws?|rules?)|"
+    r"\bagainst (the |its )?(\w+ )?(laws?|rules?)",
+    re.I,
+)
+# A flat "it did not", unless the sentence is about what was shown to the auditor.
+FLAT = re.compile(
+    r"\b(did|had|has|have|was|were|does|do|is|are)(n’t| not| never)\b|"
+    r"\b(never|nobody|no one|nothing|none)\b",
+    re.I,
+)
+SHOWN = re.compile(
+    r"\b(show\w*|proof|prove\w*|papers?|records?|explain\w*|say|said|give|gave|given|"
+    r"clear|possible|confirmed|list\w*|told|could)\b",
+    re.I,
+)
+# What the auditor says about missing evidence, taken out before looking for a flat "not".
+EVIDENCE = re.compile(
+    r"\b(no|not|nor|without|lack of|absence of|did not|was not|were not|not been)\b"
+    r"[^.;]{0,80}?\b(evidence\w*|provided?|availed?|demonstrat\w*|support\w*|"
+    r"documentation|confirm\w*|ascertain\w*|explanation|explain\w*|justif\w*)\b",
+    re.I,
+)
+NEGATIVE = re.compile(
+    r"\b(no|not|nor|none|never|nil|without|neither|yet|only|lack\w*|fail\w*|omit\w*|"
+    r"absence|absent|stall\w*|delay\w*|incomplete|outstanding|pending|idle|expired|"
+    r"exclud\w*|missing|vacant|contrary|long|late|below|beyond|less|under|partial\w*|"
+    r"(un|in|non)-?\w{4,}|declin\w*|zero|instead|despite|remain\w*)\b",
+    re.I,
+)
+
+
+def claim_problems(p: dict, text: str) -> list[str]:
+    """Say only what the auditor said: no invented breach, no flat "it did not"."""
+    bad = []
+    second = p["second"]
+    said = [p["title"], *re.split(r"(?<=\.) ", p["happened"])]
+    if second and second["label"] != "The rule":
+        said += re.split(r"(?<=\.) ", second["text"])
+    for s in said:
+        if SAYS_BREACH.search(s) and not BREACH.search(text):
+            bad.append(f"the text does not say a rule was broken: {s}")
+    flat = [
+        x
+        for x in re.split(r"(?<=[.;]) ", text)
+        if not x.startswith("In the circumstances")
+        and NEGATIVE.search(EVIDENCE.sub(" ", x.split("contrary to")[0]))
+    ]
+    if second and second["label"] == "What the auditor concluded":
+        said = said[: len(said) - len(re.split(r"(?<=\.) ", second["text"]))]
+    for s in said:
+        if FLAT.search(s) and not SHOWN.search(s) and not flat:
+            bad.append(f"the text only says no evidence was given: {s}")
+    if second and second["label"] == "The rule" and re.search(
+        r"could not be confirmed|was broken", second["text"]
+    ):
+        bad.append("a conclusion is labelled as the rule")
+    return bad
+
+
+def check(p: dict, text: str, place: str = "") -> list[str]:
+    """Every problem with one plain-words finding. An empty list passes.
+
+    `place` is the county, or the national office the report names above the finding.
+    """
     bad: list[str] = []
     if set(p) != FIELDS:
         return [f"fields are {sorted(p)}"]
@@ -278,11 +349,12 @@ def check(p: dict, text: str, county: str = "") -> list[str]:
             bad.append("amount_label is too long")
         said.append(p["amount_label"])
     for s in said:
-        bad += number_problems(s, text, have) + name_problems(s, text, county)
+        bad += number_problems(s, text, have) + name_problems(s, text, place)
         for m in BANNED.finditer(s):
             bad.append(f"word not allowed: {m[0]}")
         if re.search(r"\s{2}|^\s|\s$|Kshs|\bKsh\b", s):
             bad.append("untidy spacing or currency")
+    bad += claim_problems(p, text)
     if squash(p["quote"]) not in squash(text):
         bad.append("the quote is not in the text")
     if len(squash(p["quote"])) < 25:
@@ -320,9 +392,8 @@ def check_file(plain: dict, source: dict) -> list[str]:
             bad.append(f"{k}: left out with no reason")
     for k, p in written.items():
         if k in texts:
-            bad += [
-                f"{k}: {x}" for x in check(p, texts[k]["text"], plain["county"] or "")
-            ]
+            place = plain["county"] or texts[k]["office"]
+            bad += [f"{k}: {x}" for x in check(p, texts[k]["text"], place)]
     return bad
 
 

@@ -1,0 +1,260 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "national",
+ "county": null,
+ "group": "trade-economy",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on national government, 2024/25",
+   "sha256": "d8c72b4fbda2c920f30f79b3e0554f9965165735d220a810e6ae3994e2dbf899",
+   "url": "https://oagkenya.go.ke/audit-reports/auditor-general-s-report-on-national-government/view"
+  }
+ ],
+ "findings": {
+  "oag:d8c72b4fbda2:p181:532": {
+   "office": "State Department for the Arid and Semi-Arid Lands and Regional Development",
+   "heading": "Long Outstanding Trade and Other Payables",
+   "text": "Long Outstanding Trade and Other Payables The statement of financial position reflects a balance of Kshs.74,748,283 in respect of trade and other payables due to suppliers, service providers, and other third-party obligations. Out of the balance, an amount of Kshs.14,324,389 remained outstanding for more than one year. Failure to settle the payables bills during the year to which they relate distorts the financial statements and adversely affect the budgetary provisions for the subsequent year as they form a first charge."
+  },
+  "oag:d8c72b4fbda2:p181:533": {
+   "office": "State Department for the Arid and Semi-Arid Lands and Regional Development",
+   "heading": "Undisclosed Contingent Liabilities",
+   "text": "Undisclosed Contingent Liabilities Note 24 to the financial statements indicates that the State Department had contingent liabilities amounting to Kshs.2,428,746,025 as at 30 June, 2025 relating to pending bills with the Pending Bills Verification Committee. However, Annex VI to the financial statements indicates that there were twelve (12) active litigation matters which had not been determined and whose outcome and likely liabilities was uncertain. In the circumstances, the likely effect and contingent liabilities arising from the outcome of the court cases could not be confirmed. My opinion is not modified in respect of these matters."
+  },
+  "oag:d8c72b4fbda2:p182:536": {
+   "office": "State Department for the Arid and Semi-Arid Lands and Regional Development",
+   "heading": "Non-Compliance with the Law on Affirmative Action",
+   "text": "Non-Compliance with the Law on Affirmative Action Review of the payroll records as at 30 June, 2025 revealed that 21% of employees were aged below 35 years, 40% were between 36 and 49 years, while 39% were aged 50 years and above. This composition indicates uneven youth representation within the workforce compared to the national demographic profile, which is predominantly youthful. Although staff recruitment was undertaken in line with Public Service Commission procedures, the overall staffing pattern reflects an aging workforce with no deliberate framework to attract, develop, and retain young professionals. This was contrary to Article 232(1)(h) of the Constitution of Kenya, 2010 and Section B.4(1) of the Human Resource Policies and Procedures Manual for the Public Service (2016), which require fairness, inclusivity, and age diversity in public service recruitment and staffing. In the circumstances, Management was in breach of the law."
+  },
+  "oag:d8c72b4fbda2:p182:537": {
+   "office": "State Department for the Arid and Semi-Arid Lands and Regional Development",
+   "heading": "Lack of an Approved Staff Establishment",
+   "text": "Lack of an Approved Staff Establishment Review of employee records and the staffing structure revealed that the State Department did not have a current approved staff establishment. Instead, it continued to operate under the staff establishment approved in 2020, which has not been updated to reflect changes in organizational functions, growth, or staffing needs. Although a draft revised staff establishment had been prepared, it had not been approved and operationalized by the relevant authorities. This was contrary to Section B.5 of the Public Service Commission Human Resource Policies and Procedures Manual for the Public Service (2016), which requires every public service organization to maintain an approved and regularly reviewed staff establishment aligned to its mandate and strategic objectives. In the circumstances, Management was in breach of the Public Service Commission manual."
+  },
+  "oag:d8c72b4fbda2:p182:538": {
+   "office": "State Department for the Arid and Semi-Arid Lands and Regional Development",
+   "heading": "Weak Asset Management",
+   "text": "Weak Asset Management Review of fleet and asset management practices revealed weaknesses in the control and safeguarding of public assets. The State Department owns thirty-three (33) motor vehicles. However, logbooks for seventeen (17) motor vehicles were not provided for audit, while eleven (11) motor vehicles were serviceable but grounded, indicating underutilization of available transport resources. In addition, fifteen (15) computers donated by a Development Authority during the financial year 2023/2024 were not tagged for identification. Further, physical verification revealed that office furniture and fittings of undisclosed value including both newly procured and long-held items, were not tagged, making it difficult to track, verify, and account for them. This was contrary to Section 79 of the Public Finance Management Act, 2012 and Regulation 139(1) of the Public Finance Management (National Government) Regulations, 2015, which require Accounting Officers to ensure proper control, custody, and safeguarding of public assets. In the circumstance, Management was in breach of the law."
+  },
+  "oag:d8c72b4fbda2:p183:539": {
+   "office": "State Department for the Arid and Semi-Arid Lands and Regional Development",
+   "heading": "Lack of Formal Policy Framework Guiding Relief Food Operations",
+   "text": "Lack of Formal Policy Framework Guiding Relief Food Operations Review of processes at the State Department revealed that the Directorate for Special Programmes, which oversees national relief food operations, does not have a formally approved and published policy framework to guide the end-to-end management of relief food and non-food item distribution. As a result, key operational areas such as beneficiary identification and targeting, composition and mandate of distribution committees, documentation of stock movements and field returns, oversight and reporting responsibilities, training of field-level officers, and criteria for activating emergency response remain undefined. The absence of these standardized procedures has led to inconsistencies in county-level implementation, disputes over roles, weak documentation, and inadequate accountability for distributed relief items. In the circumstance, the effectiveness, transparency, and accountability of relief food operations could not be assured."
+  },
+  "oag:d8c72b4fbda2:p183:540": {
+   "office": "State Department for the Arid and Semi-Arid Lands and Regional Development",
+   "heading": "Lack of Monitoring and Evaluation Framework for Relief Food and Non-Food",
+   "text": "Lack of Monitoring and Evaluation Framework for Relief Food and Non-Food Items Review of relief distribution processes and inquiries from departmental staff revealed that the State Department lacked a structured Monitoring and Evaluation (M&E) framework to assess the impact of relief food and non-food item distribution. There were no documented Key Performance Indicators (KPIs), baseline targets, or outcome-oriented evaluation tools to determine the reach, effectiveness, or timeliness of interventions. Consequently, relief assistance was distributed without measurable objectives or mechanisms to assess whether the interventions effectively addressed food insecurity, drought vulnerability, or beneficiary needs. Further, the State Department had not developed or implemented feedback mechanisms such as post-distribution surveys, complaints handling systems, or community validation processes to gauge beneficiary satisfaction or identify targeting errors. As a result, field operations were implemented with minimal accountability to beneficiaries and limited institutional learning for future interventions. In the circumstances, the management effectiveness in the relief interventions to achieve the intended objectives could not be confirmed."
+  },
+  "oag:d8c72b4fbda2:p184:541": {
+   "office": "Kenya Development Response to Displacement Impacts Project (KDRDIP) IDA Credit No.6021-KE and Grant No.TFOA 7762-KE - Ministry of East African Community (EAC), ASALs and Regional Development",
+   "heading": "Unaccounted Project Assets",
+   "text": "Unaccounted Project Assets The statement of financial position reflects nil balances in respect of property, plant and equipment. Review of the Project’s closure report dated April, 2024 indicated that Project assets were distributed between the State Department for ASALs and Regional Development and the County Governments of Wajir, Garissa and Turkana. However, the final signed asset transfer records and related approvals were not provided for audit. Further, in a letter dated 14 January, 2024, the National Project Coordinator instructed the County Project Coordinators for the three counties to surrender the six (6) project motor vehicles to the State Department for ASALs and Regional Development, being the implementing entity. However, audit verification conducted in September, 2025 established that only two (2) motor vehicles, from the County Government of Garissa, had been surrendered to the State Department out of which one (1) did not have ownership documents. The status of the remaining four (4) vehicles could not be verified. In addition, the current location of three (3) motorcycles indicated in the handover report for County Government of Turkana could not be confirmed. In the circumstances, the existence, custody and ownership of the project assets could not be confirmed."
+  },
+  "oag:d8c72b4fbda2:p184:542": {
+   "office": "Kenya Development Response to Displacement Impacts Project (KDRDIP) IDA Credit No.6021-KE and Grant No.TFOA 7762-KE - Ministry of East African Community (EAC), ASALs and Regional Development",
+   "heading": "Unsupported Expenditure",
+   "text": "Unsupported Expenditure The statement of financial performance and as disclosed in Note 11 to the financial statements, reflects transfers to other government entities amounting to Kshs.61,203,443 in respect of funds transferred to Turkana County. However, review of records provided for audit revealed that the amount, which had been erroneously transferred from the County Integrated Project Implementation Unit (CIPIU) account to the National Project Implementation Unit (NPIU), was intended for the payment of outstanding commitments. The expenditure includes an amount of Kshs.20,400,000 paid to three contractors for the supply and delivery of biomass cooking stoves and medical equipment which exceeded the approved budget allocation of Kshs.6,000,000 resulting to an unauthorised expenditure of Kshs.14,400,000. Further, an amount of Kshs.34,292,000 was incurred on six (6) projects for which Management indicated were related to pending bills. However, the pending bills were neither reflected in the approved annual work plan and budget, nor disclosed in the previous years’ financial statements. In the circumstances, the completeness, accuracy and regularity of payments amounting to Kshs.48,692,000 incurred outside the approved project budget and work plan could not be confirmed."
+  },
+  "oag:d8c72b4fbda2:p185:544": {
+   "office": "Kenya Development Response to Displacement Impacts Project (KDRDIP) IDA Credit No.6021-KE and Grant No.TFOA 7762-KE - Ministry of East African Community (EAC), ASALs and Regional Development",
+   "heading": "Irregular Award of Drilling and Equipping Tender",
+   "text": "Irregular Award of Drilling and Equipping Tender Review of payment documents provided in respect of pending bills for Turkana County revealed that a tender for drilling and equipping of a borehole, valued at Kshs.5,500,000, was awarded to a local contractor. However, the firm was not included in the official register of Qualified Water Resource Contractors and did not possess a valid license as required under Regulation 129(1) of the Water Resources Regulations, 2021 which states that the Cabinet Secretary shall keep a register as set out in the thirteenth schedule of licences for qualified contractors issued under these Regulations. In the circumstances, Management was in breach of the law."
+  },
+  "oag:d8c72b4fbda2:p186:548": {
+   "office": "Kenya Social and Economic Inclusion Project No. P164654 IDA Credit No.63480 - KE and Grant No.TF0A9527 – National Drought Management Authority (NDMA)",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts reflects final budgeted and actual receipts on comparable basis of Kshs.319,759,822 and Kshs.262,945,603 respectively, resulting to an underfunding of Kshs.56,814,219 or 18% of the budget. Similarly, the Project spent Kshs.248,404,523 against actual receipts of Kshs.262,945,603 resulting to an under-utilization of Kshs.14,541,080. The underfunding and under-utilization may have negatively impacted on service delivery to the public. My opinion is not modified in respect of this matter."
+  },
+  "oag:d8c72b4fbda2:p186:549": {
+   "office": "Kenya Social and Economic Inclusion Project No. P164654 IDA Credit No.63480 - KE and Grant No.TF0A9527 – National Drought Management Authority (NDMA)",
+   "heading": "Undrawn Project Funds",
+   "text": "Undrawn Project Funds As disclosed in Paragraph 2.7 on funding summary, the Project duration was five (5) years from 2019 to 2023 but was later extended to 31 December, 2024. Further, the funding summary indicates that the Donor had made commitments amounting to Kshs.1,084,111,514 (USD 9,100,000) and Kshs.362,587,827 (EUR 2,600,000) for Grant and credit respectively. However, the total receipts as at 30 June, 2025 amounted to Kshs.598,552,402 (USD 5,342,800) and Kshs.257,762,797 (EUR 1,908,770) leaving undrawn balances of Kshs.485,559,112 (USD 3,757,200) and Kshs.104,825,030 (EUR 691,230) of the expected funding for the Grant and Loan respectively. Failure to draw the committed funds may have impacted negatively on achievement of project objectives. My opinion on the financial statements does not cover the Other Information and accordingly, I do not express an audit opinion or any form of assurance thereon."
+  },
+  "oag:d8c72b4fbda2:p670:2091": {
+   "office": "State Department for Co-Operatives",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amount reflects a final revenue budget and actual comparable basis of Kshs.8,338,526,641 and Kshs.8,238,222,734 respectively resulting to under-funding of Kshs.100,303,907. The under-funding affected the planned activities and may have impacted negatively on service delivery to the public. My opinion is not modified in respect of this matter."
+  },
+  "oag:d8c72b4fbda2:p670:2094": {
+   "office": "State Department for Co-Operatives",
+   "heading": "Non-Compliance with the Approved Staff Establishment",
+   "text": "Non-Compliance with the Approved Staff Establishment Review of the human resource records revealed that the State Department had an approved establishment of two hundred and eighty-nine (289) staff members across all cadres. However, the actual number in post was one hundred and ninety-one (191) staff leading to an under establishment of ninety-eight (98) staff. This was contrary to Section A.15 of the Human Resource Policies and Procedures Manual for Public Service, May 2016, which states that the functions of Ministerial Human Resource Management Advisory Committees (MHRMAC) entail making recommendations to the Authorized Officer regarding establishment and complement control. In the circumstances, the service delivery to the public may be negatively affected and Management was in breach of the law."
+  },
+  "oag:d8c72b4fbda2:p672:2097": {
+   "office": "State Department for Trade",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts reflects final receipts budget and actual on comparable basis of Kshs.5,582,322,233 and Kshs.4,432,283,155 respectively resulting to under-funding of Kshs.1,150,039,078 or 21% of the budget. Similarly, the State Department spent Kshs.4,404,767,721 against actual receipts of Kshs.4,432,283,155 resulting to under-utilization of Kshs.27,515,433 of the actual receipts. The under-funding and under-utilization affected the planned activities and may have impacted negatively on service delivery to the public. My opinion is not modified in respect of this matter."
+  },
+  "oag:d8c72b4fbda2:p673:2100": {
+   "office": "State Department for Trade",
+   "heading": "Non-Compliance with the Approved Staff Establishment",
+   "text": "Non-Compliance with the Approved Staff Establishment Review of the human resource records revealed that the State Department had an approved establishment of five hundred and twenty-nine (529) staff members across all cadres. However, the actual number in position was two hundred and ninety (290) staff leading to an under establishment of two hundred and thirty-nine (239) staff. This was contrary to Section A.15 of the Human Resource Policies and Procedures Manual for Public Service, May 2016, which states that the functions of Ministerial Human Resource Management Advisory Committees (MHRMAC) entail making recommendations to the Authorized Officer regarding establishment and complement control. In the circumstances, the service delivery to the public may be negatively affected and Management was in breach of the Policies and Procedure Manual."
+  },
+  "oag:d8c72b4fbda2:p674:2103": {
+   "office": "State Department for Industry",
+   "heading": "Non-Implementation of County Aggregation and Industrial Parks",
+   "text": "Non-Implementation of County Aggregation and Industrial Parks The statement of financial performance reflects Kshs.6,253,811,728 in respect of transfers to other Government entities as disclosed in Note 10 to the financial statements. Included in this amount is Kshs.2,899,999,989 in respect of transfers to other levels of Government – Counties. However, review of the progress report provided by the State Department revealed that in the year under review five (5) counties namely, Nyamira, Mombasa, Murang’a, Nakuru and Nandi cumulatively received an additional amount of Kshs.263,157,895 despite having challenges to start off their projects as scheduled. In the circumstances, non-implementation of activities as scheduled may have negatively affected the delivery of services to the intended beneficiaries. My opinion is not modified in respect of this matter."
+  },
+  "oag:d8c72b4fbda2:p674:2106": {
+   "office": "State Department for Industry",
+   "heading": "Long Outstanding Trade and Other Payables",
+   "text": "Long Outstanding Trade and Other Payables The statement of financial position reflects trade and other payables of Kshs.44,059,228 as disclosed in Note 14 to the financial statements. Included in the balance are payables of Kshs.37,774,900 which have remained outstanding for more than one year. This was contrary to Regulation 150(1) of the Public Procurement and Asset Disposal Regulations, 2020 which states that, subject to the availability of funds and after proper certification of the goods, services or works have been done, a procuring entity shall make prompt payments for all performed contracts including enterprises owned by youth, women or persons with disabilities and shall make payment within sixty days from the date of receipt of the invoice. In the circumstances, Management was in breach of the regulation."
+  },
+  "oag:d8c72b4fbda2:p675:2107": {
+   "office": "State Department for Industry",
+   "heading": "Shortfall in Staff Establishment",
+   "text": "Shortfall in Staff Establishment Analysis of payroll records provided for audit revealed that the State Department has a total of four hundred and seventy-eight (478) members of staff against an approved establishment of eight hundred and seventy-eight (878) resulting in staffing shortfall of four hundred (400). Further, review of the payroll records revealed eighty (80) of these employees were recruited and posted by the Public Service Commission outside the approved staff establishment. In the circumstances, the employees may be overstretched leading to poor service delivery that may negatively impact on the realization of the State Department’s goals."
+  },
+  "oag:d8c72b4fbda2:p677:2118": {
+   "office": "State Department for Micro, Small and Medium Enterprises (MSME) Development",
+   "heading": "Wasteful Expenditure - Rentals of Produced Assets",
+   "text": "Wasteful Expenditure - Rentals of Produced Assets The statement of financial performance reflects use of goods and services of Kshs.235,071,579 which includes rentals of produced assets expenditure of Kshs.39,681,477 as disclosed in Note 17 to the financial statements. As previously reported, the statement of financial performance for the years 2022/2023 and 2023/2024 reflected rentals of produced assets expenditure of Kshs.12,000,000 and Kshs.10,066,978 respectively. According to the lease agreement signed on 30 June, 2023 between a local company and the State Department, the State Department acquired the lease for a period of six (6) years. However, the audit revealed that since acquisition of the lease, the State Department occupied the premises in October 2025 despite being granted only three (3) months rent-free period starting from 1 July, 2023 to 30 September, 2023 to enable fitting out partitions, fittings and fixtures. Cumulatively, the State Department had spent an amount of Kshs.66,140,848 on leasing office space including VAT charges and electricity as at 30 June, 2025. The premises were unoccupied for twenty-four (24) months yet the State Department continued to incur expenditure. In the circumstances, the value for money on rentals of produced assets of Kshs.66,140,848 could not be confirmed."
+  },
+  "oag:d8c72b4fbda2:p678:2119": {
+   "office": "State Department for Micro, Small and Medium Enterprises (MSME) Development",
+   "heading": "Irregular Use of Request for Quotation (RFQ) and Failure to Evaluate",
+   "text": "Irregular Use of Request for Quotation (RFQ) and Failure to Evaluate Quotations for Air Tickets Procurement Review of the travel-related procurement documents for the year under review revealed that the State Department used the Request for Quotation method to procure air tickets whose cost exceeded the prescribed threshold of Kshs.3,000,000. Reference is made to the quotation documents MSME/RFQ/2023-2024 of Kshs.6,208,575 and MSME/RFQ/027/2022-2023 of Kshs.3,334,195. Further, the quotations received were not evaluated and no signed evaluation report was provided for review. This was contrary to the Public Procurement and Asset Disposal Regulations, 2020 which stipulates that the Request for Quotation (RFQ) method is applicable for low-value procurements within the threshold limits, ordinarily not exceeding Kshs.3,000,000. In the circumstances, Management was in breach of the law."
+  },
+  "oag:d8c72b4fbda2:p678:2120": {
+   "office": "State Department for Micro, Small and Medium Enterprises (MSME) Development",
+   "heading": "Non-Compliance with Government Circular on Suspension of",
+   "text": "Non-Compliance with Government Circular on Suspension of Non-Essential Foreign Travel Review of records revealed that three (3) officers from the State Department undertook foreign travel between 9 June – 4 July, 2025 to attend trainings in Arusha, Tanzania at Esami Headquarters which fall under the suspended categories incurring a cost of Kshs.4,168,440. This was contrary to Circular No. OP/CAB.308/018 issued by the Office of the President dated 2 October, 2023 on suspensions of non-essential travel which states that, Article 201(d) of the Constitution of Kenya requires prudent and responsible utilization of public resources. The National Treasury had also issued a circular suspending foreign travel in the categories of trainings and related capacity-building initiatives among others with immediate effect. In the circumstances, Management was in breach of The National Treasury guidelines."
+  },
+  "oag:d8c72b4fbda2:p678:2121": {
+   "office": "State Department for Micro, Small and Medium Enterprises (MSME) Development",
+   "heading": "Delayed Completion of Contract - Kenya Institute of Business Training (KIBT)",
+   "text": "Delayed Completion of Contract - Kenya Institute of Business Training (KIBT) Phase II The State Department for Trade handed over the above mentioned project to State Department for Micro, Small and Medium Enterprises (MSMEs) Development. However, the handing over minutes indicating the status of Project were not provided for review. Physical inspection carried out on the Project in November 2025 revealed the second basement floor was overflowing with water from underground. Management explained that the water was pumped out regularly to avoid overflows. However, Management did not explain the measures put in place to ensure the safety of the building in view of the current water leakage and moisture in the basement floor. In addition, building had not been included in the State Department for Micro, Small and Medium Enterprises Development’s fixed asset register. In the circumstances, value for money may not have been realised and the state of the building is a health hazard posing threat to the occupants of the building."
+  },
+  "oag:d8c72b4fbda2:p679:2123": {
+   "office": "Kenya Jobs and Economic Transformation Project (IDA Credit Number 7450-KE) - State Department for Micro, Small and Medium Enterprises (MSME) Development",
+   "heading": "Foreign Travel and Subsistence",
+   "text": "Foreign Travel and Subsistence The statement of financial performance reflects expenditure on use of goods and services of Kshs.10,454,685 as disclosed in Note 9 to the financial statements. The amount includes expenditure on foreign travel and subsistence of Kshs.7,371,921. Foreign travel and subsistence amount includes air tickets amounting to Kshs.5,784,357 which includes payments for three (3) officials to Washington totalling Kshs.4,027,257, while the daily subsistence allowance to the officials was not included in the expenses. Three (3) officers from the State Department participated in a high level-visit to World Bank Washington to discuss Kenya Jobs and Economic Transformation Project implementation from 17 June to 24 June, 2024. Two (2) of the officers used business class air tickets costing a total of Kshs.3,224,595 which was against the no objection issued by the Bank that allowed the use of economy class tickets only. The third officer who used economy class paid Kshs.691,950 leading to an ineligible balance of Kshs.1,840,695. In addition, their air tickets varied, one of the officers in business class costed Kshs.1,925,825 while that of the second officer costed Kshs.1,298,770 even though they were procured the same day and covered the same route resulting to an unexplained variation of Kshs.627,055. Further, as per No objection from World Bank dated 09 June, 2024 the IDA resources cover economy class yet they used business class as per the boarding passes with no justifications provided for audit. In the circumstances, the eligibility of foreign travel expenditure of Kshs.1,840,695 could not be confirmed."
+  },
+  "oag:d8c72b4fbda2:p680:2124": {
+   "office": "Kenya Jobs and Economic Transformation Project (IDA Credit Number 7450-KE) - State Department for Micro, Small and Medium Enterprises (MSME) Development",
+   "heading": "Project Performance",
+   "text": "Project Performance Review of the Project’s performance for the year under review revealed that the Project implementing unit did not adopt the activities of the work plan as earlier planned such as hiring of staff and operating costs which were partially implemented. The total amount of unimplemented activities was Kshs.162,879,712. In the circumstances, non-implementation of activities in the work plan may have negatively affected the delivery of services to the intended beneficiaries. My opinion is not modified in respect of this matter."
+  },
+  "oag:d8c72b4fbda2:p680:2126": {
+   "office": "Kenya Jobs and Economic Transformation Project (IDA Credit Number 7450-KE) - State Department for Micro, Small and Medium Enterprises (MSME) Development",
+   "heading": "Delay in Project Implementation",
+   "text": "Delay in Project Implementation The Financing Agreement for the Project was signed on 28 February, 2024 and the expected commencement date was 29 May, 2024, ninety (90) days after the signing of the agreement. The deadline for the effectiveness of the Financing Agreement was later extended to 25 July, 2024. However, the Project commenced on 1 January, 2025 which was ten (10) months after signing of the agreement. This was contrary to Paragraph 5.02 of Article V - Effectiveness; Termination of the Financing Agreement, which sets the effectiveness deadline as the date ninety (90) days after the signature date. In the circumstances, the Project Management was in breach of the provisions of the Financing Agreement."
+  },
+  "oag:d8c72b4fbda2:p681:2130": {
+   "office": "National Youth Opportunities Towards Advancement Project (Credit Number: 7355-KE Grant Number E210-KE) - State Department for Micro, Small and Medium Enterprises (MSME) Development",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts reflects final income budget and actual on comparable basis of Kshs.1,240,000,000 and Kshs.1,223,251,769 respectively, resulting with under-funding of Kshs.16,748,231. However, the Project spent Kshs.1,032,696,450 against actual receipts of Kshs.1,223,251,769 resulting to under- utilization of Kshs.190,555,319 or 16% of the receipts. Further, the statement reflects actual expenditure of use of goods and services of Nil amount against their final budget of Kshs.200,000,000 resulting to an under-utilization of Kshs.200,000,000 or 100% of the budget. The under-utilization affected the planned activities of the Project and may have impacted negatively on service delivery to the public. My opinion is not modified in respect of this matter."
+  },
+  "oag:d8c72b4fbda2:p681:2132": {
+   "office": "National Youth Opportunities Towards Advancement Project (Credit Number: 7355-KE Grant Number E210-KE) - State Department for Micro, Small and Medium Enterprises (MSME) Development",
+   "heading": "Delayed Project Implementation",
+   "text": "Delayed Project Implementation Review of the Financing Agreement between the Republic of Kenya (Recipient) and International Development Association (Association) which was signed on 6 December, 2023 indicated that the Association agreed to extend to the Recipient a credit in the amount of EUR 91,100,000 (Kshs.12,571,800,000) (Credit Number 7355- KE) and a grant in the amount of SDR 14,900,000 (Grant number E210-KE). The National Youth Opportunities Towards Advancement (NYOTA) Project was to implement component 4.2 (Strengthening Youth Policy Development and Project Management) which was allocated USD 12Million (Kshs.1,547,999,597) for setting up Catalytic funds and MSME M&E and USD 8Million (Kshs.1,031,999,732) for the activities related to impact evaluation, Tracer studies and county engagement. This was reflected in the World Bank Implementation Support Mission of 25 November to 6 December, 2024. The total amount of USD 20million (Kshs.2,579,999,329) was the loan component amount attracting maximum commitment charge rate of 0.5% per annum on the unwithdrawn financing balance which could be an avoidable cost as shown in the Article II (Financing) of the Financing Agreement. Further, the World Bank Implementation Support Mission indicated the effective date of the Project was 21 June, 2024. However, the Project had not commenced as at 30 June, 2025 and no satisfactory explanation was provided by Management for the delayed implementation. In the circumstances, the Project Management was in breach of the provisions of the Financing Agreement."
+  },
+  "oag:d8c72b4fbda2:p683:2136": {
+   "office": "Centre for Entrepreneurship (C4E) Project (Credit Number: BMZ-REF: 2018 65 245) – State Department for Micro, Small and Medium Enterprises Development",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts reflects final revenue budget and actual on comparable basis of Kshs.112,500,000 and Kshs.29,764,950 respectively resulting in under-funding of Kshs.82,735,050 or 74% of the budget. In the circumstances, the under-funding affected the planned activities of the Project and may have impacted negatively on service delivery to the public. My opinion is not modified in respect of this matter."
+  },
+  "oag:d8c72b4fbda2:p683:2138": {
+   "office": "Centre for Entrepreneurship (C4E) Project (Credit Number: BMZ-REF: 2018 65 245) – State Department for Micro, Small and Medium Enterprises Development",
+   "heading": "Delayed Project Implementation",
+   "text": "Delayed Project Implementation Review of the Loan Agreement between the Republic of Kenya and KfW which was signed on 22 December, 2022 indicated that the Donor agreed to extend to the Borrower a loan not exceeding EUR 25,900,000 (Kshs.2,978,500,000). The Borrower was to render a counterpart contribution amounting to 5% of the total project cost or EUR 1.68 million (Kshs.193,200,000). Further, the Centre for Entrepreneurship (C4E) Project was to contribute to the Government’s agenda of the improvement of employability of youthful skilled workers in Kenya. The total amount of EUR 25,900,000 (Kshs.2,978,500,000) given as loan shall attract a commitment fee of 0.25% per annum on undisbursed loan amounts. The commitment fee shall be computed for a period beginning three (3) months after the signing of the Agreement. However, besides the above aforesaid information, the Project was not implemented as at 30 June, 2025. The project continues to incur commitment fee for not drawing on the loan. In the circumstances, the Project Management was in breach of the provisions of the Financing Agreement."
+  },
+  "oag:d8c72b4fbda2:p683:2139": {
+   "office": "Centre for Entrepreneurship (C4E) Project (Credit Number: BMZ-REF: 2018 65 245) – State Department for Micro, Small and Medium Enterprises Development",
+   "heading": "Weaknesses in Imprest Management",
+   "text": "Weaknesses in Imprest Management Analysis of the imprest register reflected an amount of Kshs.9,640,450 held by officers who had not accounted for or surrendered imprest within seven (7) working days after returning to their duty station. This amount was also held as multiple imprests. In the circumstances, the effectiveness of internal controls on imprest management could not be confirmed."
+  },
+  "oag:d8c72b4fbda2:p684:2142": {
+   "office": "Kenya Jobs and Economic Transformation Project (IDA Credit No. 7450-KE) – Micro and Small Enterprises Authority",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts reflects final receipts budget and actual on comparable basis amounting to Kshs.500,000,000 against actual of Kshs.499,162,400 resulting to an under-funding of Kshs.837,600 of the budget. Similarly, the Project spent Kshs.187,482,544 against actual receipts of Kshs.499,162,400 resulting to an under-expenditure of Kshs.311,679,846 or 62% of the actual receipts. The under-utilization affected the planned activities and may have impacted negatively on service delivery to the public. My opinion is not modified in respect of this matter."
+  },
+  "oag:d8c72b4fbda2:p685:2144": {
+   "office": "Kenya Jobs and Economic Transformation Project (IDA Credit No. 7450-KE) – Micro and Small Enterprises Authority",
+   "heading": "Lack of a Subsidiary Agreement",
+   "text": "Lack of a Subsidiary Agreement The statement of comparison of budget and actual amounts reflects actual receipts and actual expenditure amounting to Kshs.499,162,400 and Kshs.187,482,544 respectively. However, Management did not provide a subsidiary agreement between Kenya Jobs and Economic Transformation (KJET) Project - MSEA and The Government of the Republic of Kenya to justify the transactions during the year under review. This was contrary to Part B of Schedule 2 of the Financing Agreement between Republic of Kenya and International Development Association, Credit No. 7450 which states that to facilitate the carrying out of each Project Implementing Entity’s respective part of the Project, the recipient shall make part of the process of the financing available to respective Project Implementing Entity under a corresponding subsidiary agreement between the recipient and the Project Implementing Entity. In the circumstances, Management was in breach of the Financing Agreement."
+  },
+  "oag:d8c72b4fbda2:p686:2148": {
+   "office": "National Youth Opportunities Towards Advancement (NYOTA) Project (IDA Credit No.7356-KE and IDA Credit No.7355-KE) – Micro and Small Enterprises Authority",
+   "heading": "Amount Withdrawn but Not Claimed",
+   "text": "Amount Withdrawn but Not Claimed Part B of the statement of Special (designated) Account No 1000740892 reconciliation for the Program reflects EUR 6,890,000 (Kshs.999,927,097), at an exchange rate of 1 EUR at Kshs.145.1273) as withdrawn but unclaimed as at 30 June, 2025. This represents cumulative funds’ transfers to the local Program bank account but whose expenditure returns had not been submitted to The National Treasury by the close of the financial year. Delays in the submission of expenditure returns distorts the reported Projects expenditures for the year."
+  },
+  "oag:d8c72b4fbda2:p686:2149": {
+   "office": "National Youth Opportunities Towards Advancement (NYOTA) Project (IDA Credit No.7356-KE and IDA Credit No.7355-KE) – Micro and Small Enterprises Authority",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts reflects final receipts budget and actual on comparable basis amounting to Kshs.1,040,000,000 against actual of Kshs.1,032,696,450 resulting to an under-funding of Kshs.7,303,550 of the budget. Similarly, the Project spent Kshs.208,668,848 against actual receipts of Kshs.1,032,696,450 resulting to an under-expenditure of Kshs.824,027,602 or 80% of the actual receipts. The under-utilization affected the planned activities and may have impacted negatively on service delivery to the public. My opinion is not modified in respect of these matters."
+  },
+  "oag:d8c72b4fbda2:p688:2155": {
+   "office": "State Department for Investment Promotion",
+   "heading": "Pending Accounts Payables",
+   "text": "Pending Accounts Payables The statement of financial position reflects trade and other payables balance of Kshs.34,993,445 which includes trade payables amount of Kshs.32,368,719 as disclosed in Note 16 to the financial statements. However, the balance was not settled during the year but instead carried forward to 2025/2026 financial year. Management explained that payables were not settled during the year due to reduced budget. Failure to settle bills during the year in which they relate distorts the financial statements and adversely affects the budgetary provisions for the subsequent year as they form a first charge. My opinion is not modified in respect of this matter."
+  },
+  "oag:d8c72b4fbda2:p689:2161": {
+   "office": "Kenya Jobs and Economic Transformation Project (IDA Credit No. 7450-KE) – State Department for Investment Promotion",
+   "heading": "Amount Withdrawn but Not Claimed",
+   "text": "Amount Withdrawn but Not Claimed Part B of the statement of special (designated) account No 1000472615 reconciliation for the Project reflects EUR 162,000.00 (Kshs.23,510,622 at an exchange rate of 1 EUR at Kshs.145.1273) as withdrawn but unclaimed as at 30 June, 2025. This represents cumulative funds’ transfers to the local Project bank account but whose expenditure returns had not been submitted to The National Treasury by the close of the financial year."
+  },
+  "oag:d8c72b4fbda2:p689:2162": {
+   "office": "Kenya Jobs and Economic Transformation Project (IDA Credit No. 7450-KE) – State Department for Investment Promotion",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts for the year reflects final receipts budget and actual on comparable basis amounting to Kshs.244,580,000 against actual of Kshs.141,504,061 resulting to an under-funding of Kshs.103,075,939 or 42% of the budget. Similarly, the Project spent Kshs.153,647,545 against actual receipts of Kshs.141,504,061 resulting to an over-expenditure of Kshs.12,143,484 of actual receipts. The under-funding and over-utilization affected the planned activities and may have impacted negatively on service delivery to the public. My opinion is not modified in respect of these matters."
+  },
+  "oag:d8c72b4fbda2:p690:2164": {
+   "office": "Kenya Jobs and Economic Transformation Project (IDA Credit No. 7450-KE) – State Department for Investment Promotion",
+   "heading": "Delay in Project Implementation",
+   "text": "Delay in Project Implementation The financing agreement for the Project was signed on 28 February, 2024 and the expected commencement date was 29 May, 2024, ninety (90) days after the signing of the agreement. However, the Project commenced on 16 May, 2025 which was fifteen (15) months after signing of the agreement. This was contrary to Paragraph 5.02 of Article V - Effectiveness; Termination of the Financing Agreement, which sets the effectiveness deadline as the date ninety (90) days after the signature date. In the circumstances, the Project Management was in breach of the provisions of the Financing Agreement."
+  },
+  "oag:d8c72b4fbda2:p725:2255": {
+   "office": "State Department for Tourism",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison and budget actual amounts reflects final budget and actual receipts and of Kshs.14,458,373,823 and Kshs.12,311,445,454 respectively resulting to underfunding of Kshs.2,146,928,369 or 15% of the budget. Similarly, the State Department spent an amount Kshs.12,281,245,233 against actual receipts of Kshs.12,311,445,454 resulting to under absorption of Kshs.30,200,211 or 0.2% of the actual receipts. The under-funding may have affected the planned activities and may have impacted negatively on service delivery to the public. My opinion is not modified in respect of this matter."
+  },
+  "oag:d8c72b4fbda2:p726:2258": {
+   "office": "State Department for Tourism",
+   "heading": "Failure to Collect and Remit Public Procurement Capacity Building Levy",
+   "text": "Failure to Collect and Remit Public Procurement Capacity Building Levy The statement of financial performance reflects Kshs.383,057,248 on use of goods and services. However, review of payments for signed contracts of Kshs.112,535,887 revealed, that Management did not collect Kshs.33,760 being procurement capacity building levy of 0.03% and remitted to the Public Procurement Regulatory Authority as required by Legal Notice No. 206 of 9 September, 2023. In the circumstances, Management was in breach of the law."
+  },
+  "oag:d8c72b4fbda2:p726:2259": {
+   "office": "State Department for Tourism",
+   "heading": "Long Outstanding Trade and Other Payables",
+   "text": "Long Outstanding Trade and Other Payables The statement of financial position and as disclosed in Note 16 to the financial statements reflects trade and other payables balance of Kshs.220,533,088. However, included in the balance are trade payables of Kshs.28,843,460 which had been outstanding for more than two (2) years. This was contrary to Section 53 (8) of the Public Procurement and Asset Disposal Act, 2015 which states that ‘an Accounting Officer shall not commence any procurement proceedings until satisfied that sufficient funds to meet the obligations of the resulting contract(s) are reflected in approved budget estimates. In the circumstances, Management was in breach of the law."
+  },
+  "oag:d8c72b4fbda2:p726:2260": {
+   "office": "State Department for Tourism",
+   "heading": "Non-Compliance with the Reporting Template",
+   "text": "Non-Compliance with the Reporting Template The financial statements presented for audit did not comply with the reporting template in that the cover page did not specifically indicate that these are transitional financial statements. Further, Note 2 to the financial statements did not indicate that these are transitional financial statements. In addition, the statement of management responsibilities did not indicate that these are transitional financial statements. In the circumstances, the financial statements did not comply with the reporting template as prescribed by the Public Sector Accounting Standards Board."
+  },
+  "oag:d8c72b4fbda2:p726:2261": {
+   "office": "State Department for Tourism",
+   "heading": "Misclassification of Expenditure on Domestic Travel",
+   "text": "Misclassification of Expenditure on Domestic Travel The statement of financial performance reflects an amount of Kshs.383,057,248 which relates to use of goods and services as detailed in Note 10 to the financial statements. The amount includes Kshs.75,822,942 on domestic travels. However, review of the domestic travel ledger revealed that an expenditure of Kshs.10,208,315 relating to foreign travel was charged under domestic travel without authority for re-allocation. The reallocated amount was more than 10% of the domestic travel vote contrary to Section 43(2)(c) of the Public Finance Management Act, 2012. In the circumstances, Management was in breach of the law."
+  },
+  "oag:d8c72b4fbda2:p727:2262": {
+   "office": "State Department for Tourism",
+   "heading": "Weakness in Management of Conflicting Staff Activities",
+   "text": "Weakness in Management of Conflicting Staff Activities The statement of financial performance reflects Kshs.393,057,248 on use of goods and services as disclosed at Note 10 to the financial statements. The amount further includes Kshs.75,822,942 relating to domestic travel and subsistence. Management facilitated ten (10) staff from Nairobi to Nakuru for 5 days to compile file index at a cost of Kshs.466,500. However, there was no programme of work for the activity that was held on the same days as the World Tourism Day which was held in Kisumu. In addition, the same staff were also said to have been in Kisumu and facilitated at a cost of Kshs.226,800. In the circumstances, the management and control of conflicting staff activities could not be confirmed."
+  },
+  "oag:d8c72b4fbda2:p727:2263": {
+   "office": "State Department for Tourism",
+   "heading": "Over and Under Staff Establishment",
+   "text": "Over and Under Staff Establishment The State Department’s approved staff establishment allows for employment of a total of one hundred and sixty-one (161) members of staff to effectively carry out its duties and obligations. Review of the approved staff establishment and comparison with payroll for January, 2025 indicated an understaffing of twenty-five (25) officers across the various cadres and over staffing of thirty (30) officers in some of the cadres as shown below. Approved In Under (Over) Department/Section/Office Establishment Post Establishment Tourism Secretary Office 4 0 4 Directorate of Tourism Research Policy 17 11 6 and Innovation Directorate of Tourism Development 30 9 21 and Promotion Directorate Tourism Investment and 11 7 6 Finance Secretary Administration 4 3 1"
+  },
+  "oag:d8c72b4fbda2:p745:2319": {
+   "office": "State Department for East African Community Affairs",
+   "heading": "Long Outstanding Trade Payables",
+   "text": "Long Outstanding Trade Payables The statement of financial position reflects a balance of Kshs.102,154,298 in respect of trade and other payables which as disclosed in Note 13 to the financial statements related to amounts due to suppliers, service providers and other third-party obligations. The payables were not settled during the year under review but were instead carried forward to the financial year 2025/2026. Failure to settle the payables during the year in which they relate adversely affects the budgetary provisions for the subsequent year as they form a first charge. My opinion is not modified in respect of this matter."
+  },
+  "oag:d8c72b4fbda2:p745:2322": {
+   "office": "State Department for East African Community Affairs",
+   "heading": "Failure to Dispose Grounded Motor Vehicles",
+   "text": "Failure to Dispose Grounded Motor Vehicles Review of the asset register and related records revealed that eleven (11) motor vehicles were classified as grounded during the year under review. However, the State Department had not prepared an Annual Assets Disposal Plan for FY 2025/2026 to include the assets. This was contrary to Regulation 176(1) of the Public Procurement and Asset Disposal Regulations, 2020, which obligates an Accounting Officer to ensure that an Annual Assets Disposal Plan is prepared of items declared as unserviceable, surplus or obsolete, obsolescence stores, asset or equipment as set out under Section 53(4) of the Act. The continued retention of the grounded motor vehicles also exposes the motor vehicles to risks of further deterioration, vandalism and unnecessary maintenance costs hence inefficient utilisation of public resources. In the circumstances, Management was in breach of the law."
+  },
+  "oag:d8c72b4fbda2:p746:2323": {
+   "office": "State Department for East African Community Affairs",
+   "heading": "Non-Remittance of Statutory Deductions",
+   "text": "Non-Remittance of Statutory Deductions The statement of financial position reflects a balance Kshs.102,154,298 in respect of trade and other payables as disclosed in Note 13 to the financial statements. The balance includes an amount of Kshs.6,672,871 relating to employee payables comprising of Kshs.2,773,080, Kshs.186,663 and Kshs.3,713,128 on account of National Social Security Fund (NSSF), National Industrial Training Authority (NITA) and Housing Levy, respectively. The amounts deducted from employees’ salaries were not remitted to the statutory bodies contrary to Section 20 of the National Social Security Fund Act, 2013, Section 5 of the Industrial Training Act (Cap. 237) and Section 4(3) of the Affordable Housing Act, 2024. In the circumstances, Management was in breach of the law."
+  }
+ }
+}
