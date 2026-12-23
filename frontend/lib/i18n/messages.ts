@@ -806,9 +806,9 @@ export const MESSAGES = {
     plain: 'What do we count as county debt?',
   },
   'counties.provenance.budget_cbirr': {
-    en: 'County budget figures are the Controller of Budget\'s own, read from the County Budget Implementation Review Report (CBIRR) — the total, development and recurrent aggregates. The per-sector split is modelled from the Commission on Revenue Allocation (CRA) equitable-share formula, not read from the CBIRR.',
-    sw: 'Takwimu za bajeti ya kaunti ni za Mdhibiti wa Bajeti mwenyewe, zilizosomwa kutoka Ripoti ya Mapitio ya Utekelezaji wa Bajeti za Kaunti (CBIRR) — jumla, maendeleo na matumizi ya kawaida. Mgawanyo wa kisekta umekadiriwa kwa fomula ya mgao sawa ya Tume ya Ugawaji wa Mapato (CRA), si kutoka CBIRR.',
-    plain: 'The county budget totals are real: the Controller of Budget published them in its County Budget Implementation Review Report. The split between sectors is our own estimate, worked out with the CRA sharing formula — that part is not from the report.',
+    en: 'County budget figures are the Controller of Budget\'s own, read from the County Budget Implementation Review Report (CBIRR) — the total, development and recurrent aggregates.',
+    sw: 'Takwimu za bajeti ya kaunti ni za Mdhibiti wa Bajeti mwenyewe, zilizosomwa kutoka Ripoti ya Mapitio ya Utekelezaji wa Bajeti za Kaunti (CBIRR) — jumla, maendeleo na matumizi ya kawaida.',
+    plain: 'The county budget totals are real: the Controller of Budget published them in its County Budget Implementation Review Report.',
   },
   'counties.provenance.budget_cra': {
     en: 'County budget allocations are a modelled estimate — not official Controller of Budget figures — using the Commission on Revenue Allocation (CRA) equitable-share formula.',
@@ -819,9 +819,9 @@ export const MESSAGES = {
   // read from the CBIRR, some still modelled. Naming only one source would be
   // wrong about half the rows, in one direction or the other.
   'counties.provenance.budget_mixed': {
-    en: 'Budget figures here come from two places. Where the Controller of Budget has published a county in its County Budget Implementation Review Report (CBIRR), the figure is theirs; the rest are a modelled estimate using the Commission on Revenue Allocation (CRA) equitable-share formula. Per-sector splits are modelled throughout.',
-    sw: 'Takwimu za bajeti hapa zinatoka vyanzo viwili. Pale Mdhibiti wa Bajeti amechapisha kaunti katika Ripoti ya Mapitio ya Utekelezaji wa Bajeti za Kaunti (CBIRR), takwimu ni zake; nyingine ni makadirio ya kielelezo kwa fomula ya mgao sawa ya Tume ya Ugawaji wa Mapato (CRA). Mgawanyo wa kisekta ni wa kukadiriwa kote.',
-    plain: 'The budget numbers here come from two places. Where the Controller of Budget has published a county, the number is theirs. For the rest it is our estimate, using the CRA sharing formula. The sector splits are estimates either way.',
+    en: 'Budget figures here come from two places. Where the Controller of Budget has published a county in its County Budget Implementation Review Report (CBIRR), the figure is theirs; the rest are a modelled estimate using the Commission on Revenue Allocation (CRA) equitable-share formula.',
+    sw: 'Takwimu za bajeti hapa zinatoka vyanzo viwili. Pale Mdhibiti wa Bajeti amechapisha kaunti katika Ripoti ya Mapitio ya Utekelezaji wa Bajeti za Kaunti (CBIRR), takwimu ni zake; nyingine ni makadirio ya kielelezo kwa fomula ya mgao sawa ya Tume ya Ugawaji wa Mapato (CRA).',
+    plain: 'The budget numbers here come from two places. Where the Controller of Budget has published a county, the number is theirs. For the rest it is our estimate, using the CRA sharing formula.',
   },
   // The other three figures on these pages, whose provenance does not vary.
   // Rendered on its own when no budget was published at all — an absent figure
