@@ -34,7 +34,6 @@ import React, { isValidElement, ReactElement, ReactNode } from 'react';
 import { unstable_cache } from 'next/cache';
 
 import { JUNE_2026_DEBT_HEADLINE } from '../test/fixtures/debtHeadline';
-import { useCompareCounties } from '@/app/counties/compare/ComparePageClient';
 import { getQueryClient } from '@/lib/react-query/getQueryClient';
 import { ISR_REVALIDATE_SECONDS, SSR_HYDRATED_STALE_TIME_MS } from '@/lib/react-query/isr';
 import {
@@ -70,7 +69,7 @@ import { useAllCountiesMoneyFlow, useNationalMoneyFlow } from '@/lib/react-query
 /* ── the network ────────────────────────────────────────────────────── */
 
 /**
- * Every fetcher in `lib/api/*` and the compare page's inline `queryFn` go
+ * Every fetcher in `lib/api/*` goes
  * through this one axios instance, so mocking it records every request the
  * hooks make without naming any fetcher.
  */
@@ -192,15 +191,6 @@ const ROUTES: Route[] = [
       },
       '["money-flow","all-counties","2024/25"]': {
         useReader: () => useAllCountiesMoneyFlow('2024/25'),
-      },
-    },
-  },
-  {
-    path: '/counties/compare',
-    load: () => import('@/app/counties/compare/page') as never,
-    readers: {
-      '["counties","all-for-compare"]': {
-        useReader: () => useCompareCounties(),
       },
     },
   },

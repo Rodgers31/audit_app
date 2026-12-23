@@ -37,8 +37,8 @@ export interface CountyFigures {
   years: readonly ({ year: string } & LevelCounts)[];
 }
 
-/** Each county's name, by its id */
-export const COUNTY_NAMES: Readonly<Record<string, string>> = Object.fromEntries(COUNTY_SHAPES.map(({ id, name }) => [id, name]));
+/** Each county's name, by its id, written the way the Controller of Budget and the auditor write it. */
+export const COUNTY_NAMES: Readonly<Record<string, string>> = Object.fromEntries(COUNTY_SHAPES.map(({ id, name }) => [id, name.replace('-', ' ')]));
 
 const LINK_BY_KEY = new Map(COUNTY_LINKS.map(link => [normalizeCountyName(link.name), link]));
 

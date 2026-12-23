@@ -1,93 +1,77 @@
-import type { Translation } from '../messages';
+import { same } from '../../counties/sameWords';
 
-export const COUNTY_COMPARE_MESSAGES = {
-  placeholder: {
-    en: 'Search county',
-    sw: 'Tafuta kaunti',
-    plain: 'Find a county',
-  },
-  add: {
-    en: 'Add a county',
-    sw: 'Ongeza kaunti',
-    plain: 'Add a county',
-  },
-  suggestions: {
-    en: 'Suggested pairs',
-    sw: 'Jozi za kaunti zinazopendekezwa',
-    plain: 'Try these counties',
-  },
-  pair: {
-    en: '{first} vs {second}',
-    sw: '{first} na {second}',
-    plain: '{first} and {second}',
-  },
-  clear: {
-    en: 'Clear county',
-    sw: 'Ondoa chaguo',
-    plain: 'Clear this county',
-  },
-  noMatches: {
-    en: 'No counties match.',
-    sw: 'Hakuna kaunti zinazolingana.',
-    plain: 'No counties found.',
-  },
-  readingNote: {
-    en: 'Tap or select a county name to open its page.',
-    sw: 'Gusa au chagua jina la kaunti ili kufungua ukurasa wake.',
-    plain: 'Tap or select a county name to open its page.',
-  },
-  subtitle: {
-    en: 'Line up counties side by side to compare budgets, spending, debt and audit findings.',
-    sw: 'Linganisha bajeti, matumizi, deni na matokeo ya ukaguzi ya kaunti mbili au tatu.',
-    plain: 'Compare what counties budgeted, what they spent, their debt and audit findings.',
-  },
-  table: { en: 'County comparison', sw: 'Ulinganisho wa kaunti', plain: 'County comparison' },
-  measure: { en: 'Measure', sw: 'Kipimo', plain: 'Measure' },
-  budget: { en: 'Budget', sw: 'Bajeti', plain: 'Budget' },
-  spentRate: { en: 'Spent (%)', sw: 'Iliyotumika (%)', plain: 'Spent (%)' },
-  findings: { en: 'Published findings', sw: 'Matokeo yaliyochapishwa', plain: 'Published findings' },
-  seriousFindings: { en: 'Serious findings', sw: 'Matokeo mazito', plain: 'Serious findings' },
-  missing: { en: 'Unavailable', sw: 'Haipatikani', plain: 'Unavailable' },
-  findingsScope: {
-    en: 'Published findings count records from the Office of the Auditor-General in the available audits. A total for serious findings is unavailable.',
-    sw: 'Jumla ya matokeo yaliyochapishwa inahesabu rekodi za Ofisi ya Mkaguzi Mkuu wa Hesabu katika ripoti za ukaguzi zinazopatikana. Jumla ya matokeo mazito haipatikani.',
-    plain: 'Published findings counts what we have from the Auditor-General. A count of serious findings is unavailable.',
-  },
-  seriousScope: {
-    en: 'Serious findings are records marked Critical in the available published audits. Audit periods are separate from the budget year.',
-    sw: 'Matokeo mazito ni rekodi zilizowekwa katika daraja la “Critical” katika ripoti za ukaguzi zilizochapishwa. Vipindi vya ukaguzi ni tofauti na mwaka wa bajeti.',
-    plain: 'We count findings marked Critical in the published audit records we have. The audit periods can differ from the budget year.',
-  },
-  auditPeriods: {
-    en: 'Audit periods: {periods}', sw: 'Vipindi vya ukaguzi: {periods}', plain: 'Audit periods: {periods}',
-  },
-  auditUnassigned: {
-    en: 'Audit period unavailable: {count}', sw: 'Kipindi cha ukaguzi hakipatikani: {count}', plain: 'Audit period unavailable: {count}',
-  },
-  auditExcluded: {
-    en: 'Excluded findings: {count}', sw: 'Matokeo yaliyoondolewa: {count}', plain: 'Excluded findings: {count}',
-  },
-  highest: { en: 'Highest', sw: 'Ya juu zaidi', plain: 'Highest' },
-  lowest: { en: 'Lowest', sw: 'Ya chini zaidi', plain: 'Lowest' },
-  moreMeasures: { en: 'More measures', sw: 'Vipimo zaidi', plain: 'More figures' },
-  debtTitle: { en: 'Debt and pending bills', sw: 'Deni na bili ambazo hazijalipwa', plain: 'Debt and unpaid bills' },
-  debtContext: {
-    en: 'County borrowing covers selected eligible instruments. Pending bills are separate trade payables as reported by county treasuries to the Controller of Budget.',
-    sw: 'Mikopo ya kaunti inahusu mikataba maalum inayokidhi masharti. Bili ambazo hazijalipwa ni madeni tofauti kwa wasambazaji ambayo hazina za kaunti ziliripoti kwa Mdhibiti wa Bajeti.',
-    plain: 'The debt row covers borrowing from specific eligible contracts. Unpaid bills are what counties said they owed suppliers and reported to the Controller of Budget.',
-  },
-  debtDate: {
-    en: 'Borrowing balance at {date}',
-    sw: 'Salio la mikopo tarehe {date}',
-    plain: 'Borrowing balance on {date}',
-  },
-  share: { en: 'Share this comparison', sw: 'Shiriki ulinganisho huu', plain: 'Share this comparison' },
-  link: { en: 'Comparison link', sw: 'Kiungo cha ulinganisho', plain: 'Comparison link' },
-  copy: { en: 'Copy link', sw: 'Nakili kiungo', plain: 'Copy link' },
-  copied: { en: 'Link copied.', sw: 'Kiungo kimenakiliwa.', plain: 'Link copied.' },
-  copyManually: {
-    en: 'Select and copy the link above.',
-    sw: 'Chagua kisha unakili kiungo kilicho hapo juu.',
-    plain: 'Select and copy the link above.',
-  },
-} as const satisfies Record<string, Translation>;
+/** Two or three counties side by side. */
+export const COUNTY_COMPARE_WORDS = {
+  counties: same('Counties', 'Kaunti'),
+  title: same('{first} and {second}, side by side', '{first} na {second}, bega kwa bega'),
+  titleThree: same('{first}, {second} and {third}, side by side', '{first}, {second} na {third}, bega kwa bega'),
+  loading: same('Loading the counties’ figures', 'Inapakia takwimu za kaunti'),
+
+  // The difference in words
+  timesAsMuch: same('{more} spent more of its budget, but owes suppliers {times} times as much.', '{more} ilitumia sehemu kubwa zaidi ya bajeti yake, lakini inadaiwa na wasambazaji mara {times} zaidi.'),
+  owesMore: same('{more} spent more of its budget, but owes suppliers more.', '{more} ilitumia sehemu kubwa zaidi ya bajeti yake, lakini inadaiwa zaidi na wasambazaji.'),
+  owesLess: same('{more} spent more of its budget and owes suppliers less.', '{more} ilitumia sehemu kubwa zaidi ya bajeti yake na inadaiwa kidogo zaidi na wasambazaji.'),
+  otherTimes: same('{more} spent more of its budget, and {other} owes suppliers {times} times as much.', '{more} ilitumia sehemu kubwa zaidi ya bajeti yake, na {other} inadaiwa na wasambazaji mara {times} zaidi.'),
+  spentSame: same('Both spent {percent} of every 100 shillings, but {other} owes suppliers more.', 'Zote zilitumia {percent} kati ya kila shilingi 100, lakini {other} inadaiwa zaidi na wasambazaji.'),
+  noBills: same('{more} spent more of its budget. {other} gave no figure for its unpaid bills.', '{more} ilitumia sehemu kubwa zaidi ya bajeti yake. {other} haikutoa takwimu za bili ambazo haijalipa.'),
+  noBillsOwn: same('{more} spent more of its budget, but gave no figure for its unpaid bills.', '{more} ilitumia sehemu kubwa zaidi ya bajeti yake, lakini haikutoa takwimu za bili ambazo haijalipa.'),
+  most: same('{more} spent the most of its budget, and {other} owes suppliers the most.', '{more} ilitumia sehemu kubwa zaidi ya bajeti yake, na {other} inadaiwa zaidi na wasambazaji.'),
+  mostBoth: same('{more} spent the most of its budget, and owes suppliers the most.', '{more} ilitumia sehemu kubwa zaidi ya bajeti yake, na inadaiwa zaidi na wasambazaji.'),
+  over: same('over {number}', 'zaidi ya {number}'),
+
+  // Picking counties
+  firstCounty: same('First county', 'Kaunti ya kwanza'),
+  secondCounty: same('Second county', 'Kaunti ya pili'),
+  thirdCounty: same('Third county', 'Kaunti ya tatu'),
+  and: same('and', 'na'),
+  addThird: same('Add a third', 'Ongeza ya tatu'),
+  pick: same('Pick a county', 'Chagua kaunti'),
+  remove: same('Remove the third', 'Ondoa ya tatu'),
+
+  // The table
+  spent: same('Budget spent', 'Bajeti iliyotumika'),
+  spentLine: same('Shillings of every 100 they were given', 'Shilingi kati ya kila 100 walizopewa'),
+  building: same('Building money spent', 'Pesa za ujenzi zilizotumika'),
+  buildingLine: same('Roads, clinics and other building', 'Barabara, zahanati na ujenzi mwingine'),
+  ofHundred: same('{percent} of 100', '{percent} kati ya 100'),
+  blocks: same('{percent} of 100 blocks built', 'Matofali {percent} kati ya 100 yamejengwa'),
+  bills: same('Unpaid bills', 'Bili ambazo hazijalipwa'),
+  billsShare: same('{percent} of a year’s budget in {county}', '{percent} ya bajeti ya mwaka katika {county}'),
+  billsNext: same('{percent} in {county}', '{percent} katika {county}'),
+  noFigure: same('No figure', 'Hakuna takwimu'),
+  cob: same('Controller of Budget', 'Mdhibiti wa Bajeti'),
+  pagesAnd: same('{first} and {last}', '{first} na {last}'),
+
+  // What the auditor says
+  unaccounted: same('The auditor names these two for the most spending not accounted for', 'Mkaguzi anazitaja hizi mbili kwa matumizi mengi zaidi yasiyo na maelezo'),
+  auditor: same('What the auditor says about each', 'Kile mkaguzi anasema kuhusu kila moja'),
+  notAccounted: same('{amount} not accounted for', '{amount} hazina maelezo'),
+  mostOf47: same('The most of 47 counties', 'Zaidi ya kaunti zote 47'),
+  secondOf47: same('Second most of 47', 'Ya pili kati ya 47'),
+  pickLine: same('Findings since {first}. Pick a line to read them.', 'Hoja tangu {first}. Chagua mstari uzisome.'),
+  since: same('Findings since {first}', 'Hoja tangu {first}'),
+  popular: same('Auditor-General, popular report', 'Mkaguzi Mkuu, ripoti ya umma'),
+
+  // The same subject on each side
+  wroteBoth: same('What the auditor wrote about both', 'Kile mkaguzi aliandika kuhusu zote mbili'),
+  wroteThree: same('What the auditor wrote about all three', 'Kile mkaguzi aliandika kuhusu zote tatu'),
+  sameSubject: same('The same subject on both sides.', 'Mada ileile pande zote mbili.'),
+  sameSubjectThree: same('The same subject for all three.', 'Mada ileile kwa zote tatu.'),
+  pause: same('Pause', 'Simamisha'),
+  play: same('Play', 'Endelea'),
+  previous: same('Previous subject', 'Mada iliyotangulia'),
+  next: same('Next subject', 'Mada inayofuata'),
+  changes: same('Changes to the next subject on its own. A finding is a question, not proof.', 'Hubadilika kwenda mada inayofuata yenyewe. Hoja ni swali, si uthibitisho.'),
+  question: same('A finding is a question, not proof.', 'Hoja ni swali, si uthibitisho.'),
+  executive: same('County Executive', 'Serikali ya Kaunti'),
+  assembly: same('County Assembly', 'Bunge la Kaunti'),
+
+  unpaidBills: same('Unpaid bills', 'Bili ambazo hazijalipwa'),
+  lawyers: same('Lawyers and court cases', 'Mawakili na kesi za mahakamani'),
+  dump: same('Dump site machines', 'Mashine za jaa la taka'),
+  pay: same('Staff pay', 'Malipo ya wafanyakazi'),
+  cancelled: same('Cancelled payments', 'Malipo yaliyofutwa'),
+  owns: same('What the county owns', 'Mali ya kaunti'),
+  projects: same('Building projects', 'Miradi ya ujenzi'),
+  travel: same('Travel', 'Safari'),
+} as const;
