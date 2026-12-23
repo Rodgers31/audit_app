@@ -34,7 +34,7 @@ export function Payments({ payments }: { payments: DebtPayments }) {
         <p style={{ margin: 0 }}>{word('borrowsAgain', { left: last.left_of_100 })}</p>
       </>}
       foot={<div className={money.foot}>
-        <p>{[...years.filter(year => year.status === 'early').map(year => word('isEarly', { year: year.year })), word('noBills', { note: payments.note.replace(/\.$/, '') })].join(' ')}</p>
+        <p>{[...years.filter(year => year.status === 'early').map(year => word('isEarly', { year: year.year })), word('noBills')].join(' ')}</p>
         <SourcePages sources={[payments.sources.table, payments.sources.revenue_and_note]} />
       </div>}>
       <Key items={[{ label: word('debtPayments'), tone: 'red' }, { label: word('leftForElse'), tone: 'green' }]} />

@@ -1,6 +1,6 @@
 'use client';
 
-import { SourcePages } from '@/components/budget/SourcePages';
+import { SourceEditions } from '@/components/budget/SourcePages';
 import money from '@/components/budget/money.module.css';
 import { Box, Key, TONES } from '@/components/kit';
 import type { DebtHistory } from '@/lib/api/debtRecords';
@@ -24,7 +24,7 @@ export function SinceThen({ history }: { history: DebtHistory }) {
   const height = (kes: number) => Math.max(1, (kes / most) * TALL);
   return (
     <Box id='debt-stock' title={history.times_first >= 1.5 ? word('history', { times: timesInWords(history.times_first, lang), year: points[0].year }) : word('historyPlain', { year: points[0].year })}
-      foot={<div className={money.foot}><p>{word('endOfJune')}</p><SourcePages sources={points.map(point => point.source)} /></div>}>
+      foot={<div className={money.foot}><p>{word('endOfJune')}</p><SourceEditions sources={points.map(point => point.source)} /></div>}>
       <Key items={[{ label: word('atHome'), tone: 'teal' }, { label: word('abroad'), tone: 'gold' }]} />
       <div className={styles.years}>
         {points.map((point, i) => (

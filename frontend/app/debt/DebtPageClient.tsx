@@ -104,10 +104,7 @@ export default function DebtPageClient() {
       {box(unpaid, 'unpaid', 110, data => <UnpaidBills unpaid={data} />, !enabled)}
       {debt && <OtherTotals debt={debt} loanTotal={loans.data?.total_kes ?? null} onSeeLoans={seeLoans} />}
       <ConstitutionLine article={214} />
-      <Gaps items={[
-        { what: word('gapRate'), why: word('gapRateWhy') },
-        ...(bonds.data?.table_date_absent_reason ? [{ what: word('gapTable'), why: lang === 'sw' ? word('gapTableWhy') : bonds.data.table_date_absent_reason }] : []),
-      ]} />
+      <Gaps items={[{ what: word('gapRate'), why: word('gapRateWhy') }]} />
     </Page>
   );
 }

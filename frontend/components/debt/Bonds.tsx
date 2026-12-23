@@ -4,9 +4,7 @@ import { SourcePages } from '@/components/budget/SourcePages';
 import money from '@/components/budget/money.module.css';
 import { Box, NoteStacks } from '@/components/kit';
 import type { DebtBonds } from '@/lib/api/debtRecords';
-import { inWords, roundAmount } from '@/lib/fiscal/say';
-import { useLang } from '@/lib/i18n/LangProvider';
-import { serverName } from '@/lib/i18n/messages/budgetPage';
+import { roundAmount } from '@/lib/fiscal/say';
 import { DEBT_PAGE } from '@/lib/i18n/messages/debtPage';
 import { usePageWords } from '@/lib/i18n/pageWords';
 
@@ -26,19 +24,15 @@ export function bondYears(bonds: Pick<DebtBonds, 'years' | 'planned_by_budget_ye
 
 /** When old bonds must be paid back, by the year of the last payment. */
 export function Bonds({ bonds }: { bonds: DebtBonds }) {
-  const { lang } = useLang();
   const word = usePageWords(DEBT_PAGE);
   const years = bondYears(bonds);
   if (years.length < 3) return null;
   const top = bonds.largest_years.slice(0, 2).sort((a, b) => a - b);
-  const moved = bonds.corrections;
-  // The same reason stands beside each bond, so it is printed once.
-  const reasons = Array.from(new Set(moved.map(({ why }) => serverName(why, lang))));
   return (
     <Box id='debt-maturity' title={top.length === 2 ? word('bonds', { first: top[0], second: top[1] }) : word('bondsPlain')} line={word('bondsLine', { each: EACH / 1e9 })}
       foot={<div className={money.foot}>
-        <p>{word('bondIs')} {moved.length > 0 && `${moved.length === 1 ? word('bondsMovedOne') : word('bondsMoved', { count: inWords(moved.length, lang).replace(/^./, letter => (lang === 'sw' ? letter : letter.toUpperCase())) })} ${reasons.join(' ')} `}{word('bondsStart', { year: years[0].year })}</p>
-        <SourcePages sources={[...bonds.sources, moved[0]?.source]} />
+        <p data-note>{word('bondIs')}</p>
+        <SourcePages sources={[...bonds.sources, bonds.corrections[0]?.source]} />
       </div>}>
       <NoteStacks each={EACH} height={180}
         label={years.map(({ year, kes }) => `${year}: ${kes ? `KES ${roundAmount(kes)}` : word('noneThatYear')}`).join('. ')}

@@ -108,15 +108,12 @@ export const DEBT_PAGE = {
   rose: same('Debt payments rose by {more} in those {count} years, from {from} to {to}.', 'Malipo ya deni yaliongezeka kwa {more} katika miaka hiyo {count}, kutoka {from} hadi {to}.'),
   borrowsAgain: same('When {left} is not enough, the government borrows again.', 'Wakati {left} hazitoshi, serikali inakopa tena.'),
   isEarly: same('{year} is an early figure.', '{year} ni takwimu ya mapema.'),
-  noBills: same('Treasury bills being paid back are not counted. Treasury’s own note says “{note}”.', 'Malipo ya hati za muda mfupi za Hazina hayajahesabiwa. Dokezo la Hazina linasema “{note}”.'),
+  noBills: same('Treasury bills being paid back are not counted.', 'Malipo ya hati za muda mfupi za Hazina hayajahesabiwa.'),
 
   bonds: same('The biggest bills for old bonds land in {first} and {second}', 'Bili kubwa zaidi za hati fungani za zamani ni za {first} na {second}'),
   bondsPlain: same('When old bonds must be paid back', 'Wakati hati fungani za zamani zinapaswa kulipwa'),
   bondsLine: same('The year each government bond must be paid back in full. One note is KES {each} billion.', 'Mwaka ambao kila hati fungani ya serikali lazima ilipwe yote. Noti moja ni KES bilioni {each}.'),
-  bondIs: same('A bond is a loan from people, banks and pension funds in Kenya.', 'Hati fungani ni mkopo kutoka kwa watu, benki na mifuko ya pensheni nchini Kenya.'),
-  bondsStart: same('The chart starts in {year}. Bonds sold after Treasury made its table are not in it.', 'Chati inaanza {year}. Hati fungani zilizouzwa baada ya Hazina kutengeneza jedwali lake hazimo.'),
-  bondsMoved: same('{count} bonds are in a different year from Treasury’s table.', 'Hati fungani {count} ziko katika mwaka tofauti na jedwali la Hazina.'),
-  bondsMovedOne: same('One bond is in a different year from Treasury’s table.', 'Hati fungani moja iko katika mwaka tofauti na jedwali la Hazina.'),
+  bondIs: same('A bond is a loan from people, banks and pension funds in Kenya. Each one stands in the year of its last payment. Bonds sold after Treasury made its list are not here.', 'Hati fungani ni mkopo kutoka kwa watu, benki na mifuko ya pensheni nchini Kenya. Kila moja iko katika mwaka wa malipo yake ya mwisho. Hati fungani zilizouzwa baada ya Hazina kutengeneza orodha yake hazimo hapa.'),
   noneThatYear: same('none', 'hakuna'),
 
   history: same('Debt is {times} what it was in {year}', 'Deni ni {times} ya lilivyokuwa mwaka wa {year}'),
@@ -140,8 +137,6 @@ export const DEBT_PAGE = {
 
   gapRate: same('Interest rate on each loan', 'Kiwango cha riba cha kila mkopo'),
   gapRateWhy: same('No official report gives one. We show the interest paid instead.', 'Hakuna ripoti rasmi inayokitoa. Tunaonyesha riba iliyolipwa badala yake.'),
-  gapTable: same('The date of Treasury’s list of bonds', 'Tarehe ya orodha ya Hazina ya hati fungani'),
-  gapTableWhy: same('Treasury’s table has no date.', 'Jedwali la Hazina halina tarehe.'),
 } as const satisfies Record<string, Record<Lang, string>>;
 
 export type DebtWord = keyof typeof DEBT_PAGE;

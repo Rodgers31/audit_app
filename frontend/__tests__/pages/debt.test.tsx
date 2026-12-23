@@ -45,7 +45,8 @@ it('compares only finished years of payments, never the plan', async () => {
   await screen.findByText('Every year, less is left after debt payments');
   expect(within(box('debt-cost')).getAllByRole('listitem').map(row => row.querySelector('b')?.textContent).filter(Boolean)).toEqual(['2022/23', '2023/24', '2024/25', '2025/26']);
   expect(box('debt-cost')).not.toHaveTextContent('2026/27');
-  expect(box('debt-cost')).toHaveTextContent('Domestic Principal excludes Treasury Bills Redemptions');
+  expect(box('debt-cost')).toHaveTextContent('2025/26 is an early figure. Treasury bills being paid back are not counted.');
+  expect(box('debt-cost')).not.toHaveTextContent('Domestic Principal');
 });
 
 it('drops the claim about every year when one year left more', async () => {
@@ -57,10 +58,12 @@ it('drops the claim about every year when one year left more', async () => {
   expect(screen.queryByText('Every year, less is left after debt payments')).not.toBeInTheDocument();
 });
 
-it('names the two years with the biggest bond bills, and why three bonds moved', async () => {
+it('names the two years with the biggest bond bills, with one short note', async () => {
   show(<DebtPageClient />);
   expect(await screen.findByText('The biggest bills for old bonds land in 2028 and 2032')).toBeVisible();
-  expect(box('debt-maturity')).toHaveTextContent('Three bonds are in a different year from Treasury’s table.');
+  const note = box('debt-maturity').querySelector('p[data-note]');
+  expect(note?.textContent).toBe('A bond is a loan from people, banks and pension funds in Kenya. Each one stands in the year of its last payment. Bonds sold after Treasury made its list are not here.');
+  expect(screen.queryByText('The date of Treasury’s list of bonds')).not.toBeInTheDocument();
 });
 
 it('says why when a report gives no sum of unpaid bills, and never adds up the counties itself', async () => {
@@ -81,11 +84,27 @@ it('leaves no English sentence from the server in Kiswahili', async () => {
     const { container } = show(<DebtPageClient />);
     await waitFor(() => expect(box('pending-bills')).toHaveTextContent('KES 475.5B'));
     await waitFor(() => expect(document.querySelector('h1')).toHaveTextContent('Kenya ina deni kiasi gani?'));
-    const text = Array.from(container.querySelectorAll('p, dd, span')).map(part => part.textContent ?? '').filter(part => !part.includes('Domestic Principal'));
+    const text = Array.from(container.querySelectorAll('p, dd, span')).map(part => part.textContent ?? '');
     expect(text.filter(part => /\b(the|this|gives|visits)\b/i.test(part))).toEqual([]);
   } finally {
     localStorage.clear();
   }
+});
+
+it('says only when a page that turned us away was last checked', async () => {
+  show(<DebtPageClient />);
+  await waitFor(() => expect(box('debt-limit')).toHaveTextContent('Last checked on 26 September 2026.'));
+  await waitFor(() => expect(box('debt-maturity')).toHaveTextContent('Last checked on 4 December 2026.'));
+  expect(document.body).not.toHaveTextContent('automated visits');
+});
+
+it('names the Central Bank once for the debt since 2013, and still opens every report', async () => {
+  show(<DebtPageClient />);
+  await waitFor(() => expect(box('debt-stock')).not.toBeNull());
+  expect(box('debt-stock')).toHaveTextContent('Central Bank of Kenya: December 2014, p. 62; December 2018, p. 52; December 2022, p. 56; June 2024, p. 56; June 2025, p. 56; June 2026, p. 56');
+  const links = within(box('debt-stock')).getAllByRole('link');
+  expect(new Set(links.map(link => link.getAttribute('href'))).size).toBe(6);
+  expect(links[0]).toHaveAccessibleName(/^Central Bank of Kenya, December 2014, p. 62/);
 });
 
 it('explains each other total', async () => {
