@@ -37,6 +37,9 @@
   "oag:033e2aa26aa7:p538:1111": {
    "Its list is missing number plates, models and places.": "lacked critical motor vehicles identification details such as"
   },
+  "oag:aa72b0a512fe:p197:533": {
+   "There were no reports, and nothing showed that it has a committee for this.": "nor were there any reports on climate matters"
+  },
   "oag:033e2aa26aa7:p358:723": {
    "Two had no letters putting them in the job.": "without official appointment letters to the acting positions"
   },
@@ -66,6 +69,10 @@
   },
   "oag:033e2aa26aa7:p76:146": {
    "273 casual workers kept for too long without a contract": "engaged two hundred and seventy-three (273) casual employees for more than three (3) months"
+  },
+  "oag:033e2aa26aa7:p78:151": {
+   "Staff hired with no yearly plan": "did not have annual recruitment plans to guide the recruitment",
+   "Its departments had no hiring plans, and nothing showed that there was money for the new staff.": "did not have annual recruitment plans to guide the recruitment"
   },
   "oag:033e2aa26aa7:p569:1182": {
    "Fuel ordered by word of mouth, with no records": "no records maintained for comparison between the supplier invoice and amount of fuel actually drawn"
@@ -232,6 +239,9 @@
    "878 pieces of land with no papers": "without title deeds or allotment letters",
    "The county has no title deeds or letters for them.": "without title deeds or allotment letters"
   },
+  "oag:033e2aa26aa7:p376:761": {
+   "Ten law firms hired without approval": "was not approved by the County Executive Committee"
+  },
   "oag:033e2aa26aa7:p428:855": {
    "Footbridges due to begin in March 2025 had no contracts": "signing of the contracts for the projects had not been done and the contractors were not mobilised to site"
   },
@@ -289,6 +299,9 @@
   "oag:d8c72b4fbda2:p399:1266": {
    "KES 26.4M paid in rent with no valid deal": "without a valid lease agreement, as the existing lease for the office space had expired in February, 2023",
    "No valid deal": "without a valid lease agreement, as the existing lease for the office space had expired in February, 2023"
+  },
+  "oag:d8c72b4fbda2:p411:1314": {
+   "There is no report on who got its property, and KES 31.6M of bills are open.": "there was no handover report for the Project’s assets"
   },
   "oag:d8c72b4fbda2:p525:1647": {
    "It uses government offices with no signed deal.": "without a lease agreement"
@@ -409,6 +422,9 @@
   "oag:d8c72b4fbda2:p152:408": {
    "No proof that a small levy on deals was paid": "there was no evidence that the entity deducted and remitted the prescribed levy rate of 0.03% to the Public Procurement Regulatory Authority"
   },
+  "oag:d8c72b4fbda2:p178:519": {
+   "The project has no list of risks and no plan for a disaster.": "lacked key risk mitigation activities, including risk registers, risk assessment reports, documented risk mitigation measures, future risk mapping and forecasts, and a disaster recovery plan"
+  },
   "oag:d8c72b4fbda2:p743:2312": {
    "Huduma Kenya has no law or policy behind it": "has no policy and no legislative framework for its existence as required by the Gazette Notice No. 2177"
   },
@@ -445,9 +461,16 @@
   "oag:033e2aa26aa7:p315:639": {
    "748 people hired with no yearly hiring plan": "did not have in place the annual recruitment plan to guide on the recruitments"
   },
+  "oag:aa72b0a512fe:p116:308": {
+   "Several files had no certificates.": "several files lacked copies of academic and professional certificates"
+  },
   "oag:aa72b0a512fe:p120:319": {
    "No plan for the assembly’s computers": "had not developed an Information and Communication Technology (ICT) Strategic Plan and had not established the requisite ICT Steering Committee and ICT Strategic Committee to provide oversight and strategic direction for ICT",
    "The assembly has no long-term plan for its systems and no committees to guide the work.": "had not developed an Information and Communication Technology (ICT) Strategic Plan and had not established the requisite ICT Steering Committee and ICT Strategic Committee to provide oversight and strategic direction for ICT"
+  },
+  "oag:033e2aa26aa7:p553:1149": {
+   "No approved plan for the county’s computers": "did not have an approved Information Commutation Technology (ICT) Strategic Plan",
+   "The county has no approved plan for its systems.": "did not have an approved Information Commutation Technology (ICT) Strategic Plan"
   },
   "oag:033e2aa26aa7:p70:132": {
    "25 projects with papers missing from their files": "had omissions in recording and filing of project documents such as site minutes, certificates of works done, payment vouchers and inspection and acceptance certificates",
@@ -483,6 +506,9 @@
   },
   "oag:aa72b0a512fe:p108:281": {
    "Its internal audit office has two of the six staff it needs, and had no work plan.": "did not prepare an Annual Work Plan as per Regulation 163 (1)(2)(a) and (b) of the Public Finance Management (County Governments) Regulations, 2015 which provides that the Internal Audit Plan shall be approved by the Accounting"
+  },
+  "oag:033e2aa26aa7:p332:677": {
+   "Private law firms hired without approval or a contest": "was not approved by the County Executive Committee Member"
   },
   "oag:033e2aa26aa7:p344:695": {
    "No proof of delivery": "there was no evidence to show delivery of the equipment"

@@ -324,26 +324,39 @@ NOT_PROVIDED = re.compile(
     re.I,
 )
 
+# "There was no evidence of a contract" does not say there was no contract.
+NO_EVIDENCE = re.compile(r"\b(no|without)\b( [\w-]+,?){0,3} evidence\b", re.I)
+# "No proof that" says the same as "no evidence", so it may stand on such a text.
+NO_PROOF = re.compile(r"\bno( \w+)? (proof|evidence)\b", re.I)
+
 
 def missing_claims(p: dict, text: str) -> list[str]:
-    """Sentences that say a paper is missing where the text says one wasn't provided.
+    """Sentences that say a paper is missing where the text may not go that far.
+
+    That is where the text says something wasn't provided, or that there was no evidence.
 
     The text may also say it doesn't exist. Only a person can tell, so each of these
     must say "not shown" or be listed in looked_at.json with the auditor's own words.
     """
-    if not NOT_PROVIDED.search(text):
+    if not (NOT_PROVIDED.search(text) or NO_EVIDENCE.search(text)):
         return []
     said = [p["title"], *re.split(r"(?<=[.;]) ", p["happened"])]
     if p["second"] and p["second"]["label"] != "The rule":
         said += re.split(r"(?<=[.;]) ", p["second"]["text"])
     said += [p["amount_label"] or "", *(x["label"] for x in p["parts"] or [])]
+    if not NOT_PROVIDED.search(text):
+        said = [s for s in said if MISSING.search(NO_PROOF.sub(" ", s))]
     return [s for s in said if MISSING.search(s) and not NOT_SHOWN.search(s)]
 
 
 def missing_problems(p: dict, text: str, looked_at: dict[str, str]) -> list[str]:
     """`looked_at` is {our sentence: the auditor's words that bear it out}."""
     claims = missing_claims(p, text)
-    bad = [f"the text may only say it was not provided: {s}" for s in claims if s not in looked_at]
+    bad = [
+        f"the text may only say it was not provided, or that there was no evidence: {s}"
+        for s in claims
+        if s not in looked_at
+    ]
     for ours, auditor in looked_at.items():
         if ours not in claims:
             bad.append(f"looked_at.json lists words that are not here: {ours}")

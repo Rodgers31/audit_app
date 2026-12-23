@@ -229,6 +229,25 @@ def test_saying_it_was_not_shown_passes(words):
     assert checks.missing_problems(p, NOT_GIVEN, {}) == []
 
 
+@pytest.mark.parametrize(
+    "words, auditor",
+    [
+        ("There was no written contract.", "there was no evidence of a written contract."),
+        ("It made no reports on the plan.", "there was no evidence of preparation of reports."),
+        ("There were no papers for it.", "there was no evidence of transfer of ownership."),
+        ("There was no record of who came.", "there was no evidence such as the minutes."),
+        ("There was no plan for it.", "it began without evidence of any work plans."),
+    ],
+)
+def test_no_evidence_may_not_become_missing(words, auditor):
+    text = "Grants The county paid grants to schools. However, " + auditor
+    assert not checks.NOT_PROVIDED.search(text)
+    p = {**copy.deepcopy(GOOD), "title": "Grant money for schools", "second": None}
+    assert checks.missing_problems({**p, "happened": words}, text, {})
+    # "No proof" says the same as "no evidence".
+    assert checks.missing_problems({**p, "happened": "There was no proof of it."}, text, {}) == []
+
+
 def test_missing_passes_once_a_person_lists_the_auditors_words():
     ours = "The county kept no list of the schools."
     p = {**copy.deepcopy(GOOD), "title": "Grant money for schools", "happened": ours}

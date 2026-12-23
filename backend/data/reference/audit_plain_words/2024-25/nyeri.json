@@ -30,7 +30,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p201:447": {
-   "title": "283 payments cancelled without telling the budget office",
+   "title": "283 payments cancelled, with no proof shown that the budget office was told",
    "happened": "Payments worth KES 230.4M were cancelled in the year. Nothing showed that the Controller of Budget was told.",
    "second": {
     "label": "What the auditor concluded",
@@ -316,8 +316,8 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p88:217": {
-   "title": "Staff details shared with a pension fund, with no contract",
-   "happened": "The assembly sends staff pension money to a fund that holds their private details. There was no written contract on how to protect them.",
+   "title": "Staff details shared with a pension fund, with no contract shown",
+   "happened": "The assembly sends staff pension money to a fund that holds their private details. No written contract on how to protect them was shown.",
    "second": {
     "label": "The rule",
     "text": "A written contract is needed before another body may handle private details."
