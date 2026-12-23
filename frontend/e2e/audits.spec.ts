@@ -170,6 +170,40 @@ test('a phone shows the marked sentence, and opens the whole paragraph in place'
   expect((await words.locator('span').last().boundingBox())!.width).toBeGreaterThan(1);
 });
 
+for (const width of [390, 1280]) test(`a very long paragraph opens on the page itself, never in a box that scrolls, at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 844 });
+  const marked = 'The amount had escalated to Kshs.15,250,000,000 as at 30 June, 2025 due to accrued interest.';
+  const long = { ...malariaBill, text: `${malariaBill.text} `.repeat(6).trim(), plain: { ...malariaBill.plain, quote: marked } };
+  await page.route(/\/audit-records\/findings\?/, route => route.fulfill({ json: {
+    scope: 'national', county: null, group: 'health', office: null, year: '2024/25', level: null, q: null, sort: 'amount', page: 1, limit: 100,
+    total: 1, pages: 1, counts: { serious: 0, warning: 0, note: 1, total: 1 }, findings: [long], absent_reason: null,
+  } }));
+  await page.goto('/audits/ministries/health');
+  const paper = page.locator('[data-brief="always"]');
+  const dots = () => paper.locator('blockquote span:has(> mark)').evaluate(words => ['::before', '::after'].map(side => getComputedStyle(words, side).content.includes('…')));
+  await expect(paper.locator('mark')).toHaveText(marked);
+  await expect.poll(dots).toEqual([true, true]);
+  const height = async () => (await paper.boundingBox())!.height;
+  const short = await height();
+  expect(short).toBeLessThan(420);
+  const button = paper.getByRole('button');
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(button).toHaveText('Show less');
+  await expect(button).toBeFocused();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  expect(await dots()).toEqual([false, false]);
+  expect(await height()).toBeGreaterThan(short * 3);
+  expect(await paper.evaluate(box => box.scrollHeight - box.clientHeight)).toBe(0);
+  await button.scrollIntoViewIfNeeded();
+  await page.keyboard.press('Enter');
+  // Closing leaves the reader at the marked words, not far below them.
+  await expect(button).toBeFocused();
+  await expect(paper.locator('mark')).toBeInViewport({ ratio: 1 });
+  await expect(button).toBeInViewport({ ratio: 1 });
+  expect(await height()).toBe(short);
+});
+
 test('a group that doesn’t exist is a missing page', async ({ page }) => {
   const response = await page.goto('/audits/ministries/nothing');
   expect(response?.status()).toBe(404);
