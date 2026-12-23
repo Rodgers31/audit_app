@@ -9,7 +9,7 @@ export const HOME_TOPICS_MESSAGES = {
   'home.topics.hero_description': {
     en: 'Budgets, debt and audits from official records.',
     sw: 'Bajeti, madeni na ukaguzi kutoka rekodi rasmi.',
-    plain: 'Official records show how Kenya spends money, what it owes and what auditors found.',
+    plain: 'Budgets, debt and audits from official records.',
   },
   'home.topics.heading': {
     en: 'What do you want to know?',
@@ -19,7 +19,7 @@ export const HOME_TOPICS_MESSAGES = {
   'home.topics.debt': {
     en: 'How much does Kenya owe?',
     sw: 'Kenya inadaiwa kiasi gani?',
-    plain: 'How much money does Kenya owe?',
+    plain: 'How much does Kenya owe?',
   },
   'home.topics.budget': {
     en: 'Where do my taxes go?',
@@ -49,7 +49,7 @@ export const HOME_TOPICS_MESSAGES = {
   'home.county_search.placeholder': {
     en: 'Type your county, e.g. Kisumu',
     sw: 'Andika jina la kaunti, k.m. Kisumu',
-    plain: 'Type your county name, for example Kisumu',
+    plain: 'Type your county, e.g. Kisumu',
   },
   'home.county_search.clear': {
     en: 'Clear county search',
@@ -59,6 +59,6 @@ export const HOME_TOPICS_MESSAGES = {
   'home.county_search.no_matches': {
     en: 'No counties found.',
     sw: 'Hakuna kaunti iliyopatikana.',
-    plain: 'No counties match that name.',
+    plain: 'No counties found.',
   },
 } satisfies Record<string, Translation>;

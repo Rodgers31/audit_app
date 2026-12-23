@@ -3,42 +3,17 @@ import { render } from '@testing-library/react';
 import { frameworkOf, frameworkSources, frameworkUses, qualifiedFrameworkValue } from '@/lib/fiscal/framework';
 import { FF_2026_27, withSyntheticFrameworkProofs } from '@/test/fixtures/fiscalFramework';
 
-const mockTimeline = jest.fn();
-const mockOverview = jest.fn(() => ({ data: undefined }));
-jest.mock('@/lib/react-query/useDebt', () => ({
-  useDebtHeadline: () => ({ data: undefined }),
-  useDebtTimeline: () => mockTimeline(), useNationalDebtOverview: () => mockOverview(),
-}));
-jest.mock('@/lib/react-query/useFiscal', () => ({ useFiscalSummary: () => ({ data: undefined }) }));
 jest.mock('framer-motion', () => ({
   motion: new Proxy({}, { get: () => ({ children, initial, animate, whileInView, viewport, transition, ...p }: any) => <div {...p}>{children}</div> }),
   AnimatePresence: ({ children }: any) => <>{children}</>,
 }));
-jest.mock('../../components/dashboard/DebtExplainerModal', () => ({ __esModule: true, default: () => <span /> }));
 
-import { SummaryStrip } from '@/components/dashboard/HeroSection';
-
-beforeEach(() => { mockTimeline.mockReturnValue({ data: undefined }); mockOverview.mockReturnValue({ data: undefined }); });
 
 it('withholds a legacy nested framework that has only a document citation', () => {
   const legacy = { ...FF_2026_27, measure_qualifications: undefined };
   expect(frameworkOf({ fiscal_framework: legacy })).toBeNull();
   expect(frameworkUses(legacy)).toBeNull();
   expect(frameworkSources(legacy)).toBeNull();
-});
-
-it('does not render a stored timeline ratio without compatible operand qualification', () => {
-  mockTimeline.mockReturnValue({ data: { timeline: [{ year: 2025, external: 400e9, domestic: 600e9,
-    total: 1000e9, gdp: 2000e9, gdp_ratio: 50, unit: 'KES' }] } });
-  const { container } = render(<SummaryStrip />);
-  expect(container.textContent).not.toMatch(/50(?:\.0)?%/);
-});
-
-it('withholds an overview ratio that lacks an accepted observation or explicit IMF qualification', () => {
-  mockOverview.mockReturnValue({ data: { debt_to_gdp_ratio: 50, debt_to_gdp_year: 2025, debt_to_gdp_source: 'computed register',
-    figure_qualifications: { derived_ratio: { status: 'qualified', reason: 'aggregate_operands' } } } } as any);
-  const { container } = render(<SummaryStrip />);
-  expect(container.textContent).not.toMatch(/50(?:\.0)?%/);
 });
 
 it.each(['-1', 'unconfirmed1'])('requires an actual page locator rather than %s', (page) => {

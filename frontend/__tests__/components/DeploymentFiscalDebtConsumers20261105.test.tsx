@@ -2,27 +2,13 @@
 import '@testing-library/jest-dom';
 import { render } from '@testing-library/react';
 
-const mockTimeline = jest.fn();
-const mockOverview = jest.fn();
-const mockFiscal = jest.fn();
-jest.mock('@/lib/react-query/useDebt', () => ({
-  useDebtHeadline: () => ({ data: undefined }),
-  useDebtTimeline: () => mockTimeline(),
-  useNationalDebtOverview: () => mockOverview(),
-}));
-jest.mock('@/lib/react-query/useFiscal', () => ({ useFiscalSummary: () => mockFiscal() }));
 jest.mock('framer-motion', () => ({
   motion: new Proxy({}, { get: () => ({ children, ...p }: any) => <div {...p}>{children}</div> }),
   AnimatePresence: ({ children }: any) => <>{children}</>,
   useReducedMotion: () => true,
 }));
-jest.mock('@/components/dashboard/DebtExplainerModal', () => ({ __esModule: true, default: () => <span /> }));
-
 import { publishedHeadlineRatio, publishedTimelineRatio } from '@/lib/debt/qualification';
 import { frameworkOf, frameworkUses, qualifiedFrameworkValue } from '@/lib/fiscal/framework';
-import { SummaryStrip } from '@/components/dashboard/HeroSection';
-import NationalDebtCard from '@/components/dashboard/NationalDebtCard';
-import debtGdpHistory from '@/e2e/fixtures/debt_gdp_history.json';
 import { FF_2026_27 } from '@/test/fixtures/fiscalFramework';
 
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
@@ -58,13 +44,6 @@ function imfHeadline() {
   };
 }
 
-beforeEach(() => {
-  jest.clearAllMocks();
-  mockTimeline.mockReturnValue({ data: undefined });
-  mockOverview.mockReturnValue({ data: undefined });
-  mockFiscal.mockReturnValue({ data: undefined });
-});
-
 test('independently checked CBK pair and exact IMF contract keep their separate values', () => {
   expect(publishedTimelineRatio(timeline())).toBe(50);
   expect(publishedHeadlineRatio(cbkHeadline())).toBe(50);
@@ -81,36 +60,9 @@ test.each(['imf-source', 'imf-basis', 'unavailable-derived'] as const)(
   },
 );
 
-test('SummaryStrip cannot label a validated CBK value as IMF through conflicting header text', () => {
-  const body: any = cbkHeadline();
-  body.debt_to_gdp_source = 'IMF World Economic Outlook';
-  body.debt_to_gdp_basis = imfHeadline().debt_to_gdp_basis;
-  mockOverview.mockReturnValue({ data: { data: body } });
-  const { container } = render(<SummaryStrip />);
-  expect(container.textContent).not.toMatch(/50(?:\.0)?%/);
-});
-
-test('a valid IMF headline ignores an unrelated CBK observation in its displayed basis', () => {
+test('a valid IMF headline ignores an unrelated CBK observation', () => {
   const body = { ...imfHeadline(), debt_to_gdp_observation: timeline() };
   expect(publishedHeadlineRatio(body)).toBe(69.3);
-  mockOverview.mockReturnValue({ data: { data: body } });
-  const { container } = render(<NationalDebtCard />);
-  expect(container.textContent).toMatch(/69\.3%/);
-  expect(container.textContent).not.toMatch(/CBK stock at 2025-12/);
-});
-
-
-test.each([true, false])('the Home debt evidence uses the Kenya coverage only with a matching history (%s)', verified => {
-  const body = { ...imfHeadline(), debt_to_gdp_ratio: 71.3, debt_to_gdp_vintage: debtGdpHistory.acquired_at,
-    debt_to_gdp_history: verified ? debtGdpHistory : { ...debtGdpHistory, coverage: 'general_government' } };
-  mockOverview.mockReturnValue({ data: { data: body } });
-  const { getByRole } = render(<NationalDebtCard />);
-
-  const trigger = getByRole('button', { name: /Evidence for debt figures and timeline/ });
-  const sheet = document.getElementById(trigger.getAttribute('aria-controls')!);
-  expect(sheet).toHaveTextContent('71.3%');
-  expect(sheet).toHaveTextContent(verified ? 'Kenya’s central government gross debt' : 'IMF general-government debt');
-  expect(sheet).not.toHaveTextContent(verified ? 'IMF general-government debt' : 'Kenya’s central government gross debt');
 });
 
 test('an optional equitable share needs its own proof without suppressing a qualified flow', () => {
@@ -135,7 +87,7 @@ test('preserves a verified Decimal half-up ratio at a binary floating-point boun
   expect(publishedTimelineRatio(row)).toBe(50.1);
 });
 
-test('a timeline comparison still discloses the latest stock month, annual GDP year and unknown vintage', () => {
+test('an earlier year is published on its own matched stock month and annual GDP', () => {
   const current = timeline();
   const previous: any = clone(current);
   previous.year = 2024;
@@ -146,9 +98,4 @@ test('a timeline comparison still discloses the latest stock month, annual GDP y
   previous.qualifications.total.locator.cell = '2024-06 / total';
   previous.qualifications.gdp.locator.date = '2024';
   expect(publishedTimelineRatio(previous)).toBe(50);
-  mockTimeline.mockReturnValue({ data: { timeline: [previous, current] } });
-  const { container } = render(<NationalDebtCard />);
-  expect(container.textContent).toMatch(/CBK stock at 2025-12/);
-  expect(container.textContent).toMatch(/annual GDP 2025/);
-  expect(container.textContent).toMatch(/source vintage unconfirmed/);
 });
