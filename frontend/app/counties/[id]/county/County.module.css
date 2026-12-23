@@ -1,4 +1,4 @@
-.big, .grade h3, .parts b, .streams strong, .travel b, .questioned > li > b, .ladder strong, .strip b, .levels b { font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-weight: 600; line-height: 1; }
+.big, .grade h3, .streams strong, .travel b, .questioned > li > b, .ladder strong, .strip b, .levels b { font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-weight: 600; line-height: 1; }
 .big { margin: 0; font-size: 34px; }
 .big[data-wrong] { color: var(--kit-red-text); }
 .small { margin: 0; font-size: 13px; color: rgb(var(--c-neutral-muted)); }
@@ -48,14 +48,6 @@
 .leader b { font-size: 16px; font-weight: 600; }
 
 /* ── Money ── */
-.inAndOut { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 48px; }
-.parts { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.parts ul { margin: 0; padding: 0; list-style: none; }
-.parts li { display: grid; grid-template-columns: 13px 44px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 34px; }
-.parts li + li { border-top: 1px solid rgb(var(--c-neutral-border)); }
-.parts b { font-size: 18px; }
-.parts strong { font-weight: 600; white-space: nowrap; }
-.parts strong i { font-style: normal; }
 .streams { margin: 0; padding: 0; list-style: none; }
 .streams li { display: grid; grid-template-columns: 136px minmax(0, 1fr) 60px 172px; align-items: center; gap: 4px 16px; min-height: 40px; padding: 6px 0; }
 .streams li + li { border-top: 1px solid rgb(var(--c-neutral-border)); }
@@ -134,13 +126,12 @@
   .streams li > span { grid-column: 1 / -1; }
 }
 @media (max-width: 860px) {
-  .verdict, .building, .fiveYears, .grades, .inAndOut, .scores, .judged, .unaccounted, .otherTop { grid-template-columns: minmax(0, 1fr); }
+  .verdict, .building, .fiveYears, .grades, .scores, .judged, .unaccounted, .otherTop { grid-template-columns: minmax(0, 1fr); }
   .judged > :first-child { justify-self: center; }
   .bands { grid-template-columns: minmax(0, 1fr); }
-  .inAndOut > * + * { padding-top: 22px; border-top: 1px solid rgb(var(--c-neutral-border)); }
 }
 @media (max-width: 700px) {
-  .onWide, .streamWide, .pdf, .parts strong i { display: none; }
+  .onWide, .streamWide, .pdf { display: none; }
   .onPhone { display: revert; }
   .end { margin-left: 0; }
   .streamPhone { display: block; }

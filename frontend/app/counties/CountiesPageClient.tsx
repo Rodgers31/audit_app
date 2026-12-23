@@ -13,6 +13,7 @@ import {
   QUESTIONS, share, SPENDING_YEAR, whole, type CountyFigures, type Question,
 } from '@/lib/counties/figures';
 import { findCountyLinks } from '@/lib/counties/lookup';
+import { pagesOf } from '@/lib/counties/pages';
 import { REGION_COUNTIES, type CountyRegion } from '@/lib/counties/regions';
 import { useSay } from '@/lib/counties/words';
 import { useLang } from '@/lib/i18n/LangProvider';
@@ -260,10 +261,7 @@ function sourceOf(question: Question | 'sides', budget: ReturnType<typeof useCou
     return pages.length ? { publisher: auditor, page: first === last ? first : say('pages', { first, last }), href: reportHref(reports[0].url, first) } : { publisher: auditor };
   }
   // The page of the counties' own lines. The line for all of them can be a page later.
-  const at = (sources: readonly BudgetSource[] = []) => {
-    const pages = Array.from(new Set(sources.flatMap(source => source.page ?? []))).sort((a, b) => a - b);
-    return { publisher: sources[0]?.publisher ?? '', pages, link: sources.find(source => source.page === pages[0])?.link ?? null };
-  };
+  const at = (sources: readonly BudgetSource[] = []) => ({ publisher: sources[0]?.publisher ?? '', ...pagesOf(sources) });
   const spending = at(budget?.counties.map(row => row.spending.source));
   const bills = at(budget?.counties.map(row => row.unpaid_bills.source));
   const list = (pages: readonly number[]) => pages.join(` ${say('and')} `);

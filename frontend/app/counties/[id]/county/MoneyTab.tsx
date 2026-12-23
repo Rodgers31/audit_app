@@ -1,9 +1,10 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
-import { Box, Button, DashedNote, Gaps, Key, NotPublished, SmallNotes, SourceLine, Swatch, TapedNote, TillSlip, TornNote, type NotePiece } from '@/components/kit';
+import { useState } from 'react';
+import { Box, Button, DashedNote, Gaps, Key, NotPublished, SmallNotes, SourceLine, TapedNote, TillSlip, TornNote, type NotePiece } from '@/components/kit';
 import { useKitWords } from '@/components/kit/useKitWords';
+import { InAndOutGrid, MoneyParts, type MoneyPart } from '@/components/county/MoneyParts';
 import type { CountyBudget } from '@/lib/api/budgetRecords';
 import { amount, billions, longDate, whole } from '@/lib/counties/figures';
 import { useLang } from '@/lib/i18n/LangProvider';
@@ -18,33 +19,21 @@ const one = (kes: number) => (kes / 1e9).toFixed(1);
 
 /* ── What came in, and what went out ── */
 
-type Part = { label: string; kes: number; tone?: NotePiece['tone'] };
-
-const Parts = ({ title, picture, parts }: { title: string; picture: ReactNode; parts: readonly Part[] }) => (
-  <div className={styles.parts}>
-    <h3 className={styles.subhead}>{title}</h3>
-    {picture}
-    <ul>{parts.map(({ label, kes, tone }) => (
-      <li key={label}><Swatch tone={tone} dashed={!tone} /><b>{one(kes)}</b><span>{label}</span><strong><i>KES </i>{billions(kes)}</strong></li>
-    ))}</ul>
-  </div>
-);
-
 function InAndOut({ money, name }: BoxProps) {
   const say = useCountySay();
   const { spending, money_in: got } = money;
   const other = [got.left_from_last_year_kes, got.grants_kes, got.other_kes].map(kes => kes ?? 0);
   const otherTotal = other.reduce((sum, kes) => sum + kes, 0);
-  const cameIn: Part[] = ([
+  const cameIn: MoneyPart[] = ([
     { label: say('national'), kes: got.from_national_kes ?? 0, tone: 'green' }, { label: say('raisedIn', { county: name }), kes: got.raised_here_kes ?? 0, tone: 'greenMid' },
     { label: say('other'), kes: otherTotal, tone: 'greenPale' }, { label: say('neverCame'), kes: got.never_came_kes ?? 0 },
-  ] satisfies Part[]).filter(part => part.kes > 0);
-  const wentOut: Part[] = ([
+  ] satisfies MoneyPart[]).filter(part => part.kes > 0);
+  const wentOut: MoneyPart[] = ([
     { label: say('salaries'), kes: spending.salaries_kes ?? 0, tone: 'green' }, { label: say('running'), kes: spending.running_costs_kes ?? 0, tone: 'greenMid' },
     { label: say('building'), kes: spending.building.spent_kes, tone: 'greenPale' }, { label: say('notSpent'), kes: spending.not_spent_kes, tone: 'left' },
-  ] satisfies Part[]).filter(part => part.kes > 0);
-  const pieces = (parts: readonly Part[]) => parts.flatMap(({ kes, tone }) => tone ? [{ share: kes, text: one(kes), tone }] : []);
-  const says = (parts: readonly Part[]) => parts.map(part => `${part.label}, KES ${billions(part.kes)}`).join('. ');
+  ] satisfies MoneyPart[]).filter(part => part.kes > 0);
+  const pieces = (parts: readonly MoneyPart[]) => parts.flatMap(({ kes, tone }) => tone ? [{ share: kes, text: one(kes), tone }] : []);
+  const says = (parts: readonly MoneyPart[]) => parts.map(part => `${part.label}, KES ${billions(part.kes)}`).join('. ');
   const never = got.never_came_kes ?? 0;
   // More came in than was planned in two counties, so their notes are not the plan's size.
   const asPlanned = got.total_kes !== null && got.total_kes + never <= spending.given_kes * 1.005;
@@ -59,11 +48,11 @@ function InAndOut({ money, name }: BoxProps) {
         <span>{joined && say('otherIs', { parts: joined })}</span>
         <End>{got.source && <CobLine source={got.source} />}<CobLine source={spending.kinds_source} /></End>
       </>}>
-      <div className={styles.inAndOut}>
-        {got.total_kes === null ? <div className={styles.parts}><h3 className={styles.subhead}>{say('cameIn')}</h3><NotPublished reason={got.absent_reason ?? say('noFigure')} /></div>
-          : <Parts title={say('cameIn')} parts={cameIn} picture={<TapedNote pieces={pieces(cameIn)} gap={never > 0 ? { share: never, text: one(never) } : undefined} label={says(cameIn)} big={38} />} />}
-        <Parts title={say('wentOut')} parts={wentOut} picture={<TornNote pieces={pieces(wentOut)} label={says(wentOut)} big={38} />} />
-      </div>
+      <InAndOutGrid>
+        {got.total_kes === null ? <MoneyParts title={say('cameIn')} parts={[]} figure={one} value={billions} picture={<NotPublished reason={got.absent_reason ?? say('noFigure')} />} />
+          : <MoneyParts title={say('cameIn')} parts={cameIn} figure={one} value={billions} picture={<TapedNote pieces={pieces(cameIn)} gap={never > 0 ? { share: never, text: one(never) } : undefined} label={says(cameIn)} big={38} />} />}
+        <MoneyParts title={say('wentOut')} parts={wentOut} figure={one} value={billions} picture={<TornNote pieces={pieces(wentOut)} label={says(wentOut)} big={38} />} />
+      </InAndOutGrid>
     </Box>
   );
 }

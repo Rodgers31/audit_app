@@ -54,7 +54,7 @@ import {
   useBudgetOverview,
   useNationalBudgetSummary,
 } from '@/lib/react-query/useBudget';
-import { useCounties, useCountyFiscalYears } from '@/lib/react-query/useCounties';
+import { useCounties, } from '@/lib/react-query/useCounties';
 import {
   useDebtHeadline,
   useDebtTimeline,
@@ -64,7 +64,6 @@ import {
   usePendingBillsSummary,
 } from '@/lib/react-query/useDebt';
 import { useFiscalSummary } from '@/lib/react-query/useFiscal';
-import { useAllCountiesMoneyFlow, useNationalMoneyFlow } from '@/lib/react-query/useMoneyFlow';
 
 /* ── the network ────────────────────────────────────────────────────── */
 
@@ -176,21 +175,6 @@ const ROUTES: Route[] = [
       },
       [hashKey(auditFindingsKey(AUDIT_FINDINGS_INITIAL_FILTERS))]: {
         useReader: () => useAuditFindings(AUDIT_FINDINGS_INITIAL_FILTERS),
-      },
-    },
-  },
-  {
-    path: '/transparency',
-    load: () => import('@/app/transparency/page') as never,
-    readers: {
-      '["counties","fiscal-years"]': {
-        useReader: () => useCountyFiscalYears({ staleTime: SSR_HYDRATED_STALE_TIME_MS }),
-      },
-      '["money-flow","national","2024/25"]': {
-        useReader: () => useNationalMoneyFlow('2024/25'),
-      },
-      '["money-flow","all-counties","2024/25"]': {
-        useReader: () => useAllCountiesMoneyFlow('2024/25'),
       },
     },
   },
