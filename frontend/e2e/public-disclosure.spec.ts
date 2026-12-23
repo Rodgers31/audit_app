@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('accessibility statement exposes reading help, test scope and a contact link', async ({ page }) => {
   await page.goto('/accessibility');
   await expect(page.getByRole('heading', { level: 1, name: 'Accessibility statement' })).toBeVisible();
-  for (const name of ['Reading charts and reports', 'What we check']) {
+  for (const name of ['Reading reports', 'What we check']) {
     await expect(page.getByRole('region', { name })).toBeVisible();
   }
   const feedback = page.getByRole('region', { name: 'Report an accessibility problem' });

@@ -8,10 +8,10 @@ export const accessibilityMessages = {
   title: same('Accessibility statement', 'Taarifa ya ufikivu'),
   intro: same('How to read the figures, and how to tell us if something is hard to use.', 'Jinsi ya kusoma takwimu, na jinsi ya kutuambia ikiwa kitu ni kigumu kutumia.'),
   updated: same('Last updated {date}', 'Ilisasishwa mwisho {date}'),
-  charts: same('Reading charts and reports', 'Kusoma chati na ripoti'),
-  alternative: same(
-    'If a chart has a “{table}” button, use it to see the numbers in a table. Some government reports are scanned pages that a screen reader may struggle to read.',
-    'Chati ikiwa na kitufe cha “{table}”, kitumie kuona nambari kwenye jedwali. Baadhi ya ripoti za serikali ni kurasa zilizochanganuliwa ambazo kisoma skrini kinaweza kushindwa kuzisoma vizuri.',
+  reports: same('Reading reports', 'Kusoma ripoti'),
+  scanned: same(
+    'Some government reports are scanned pages that a screen reader may struggle to read.',
+    'Baadhi ya ripoti za serikali ni kurasa zilizochanganuliwa ambazo kisoma skrini kinaweza kushindwa kuzisoma vizuri.',
   ),
   checks: same('What we check', 'Mambo tunayokagua'),
   testing: same(
