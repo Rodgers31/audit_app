@@ -5176,7 +5176,7 @@ async def get_source_document(doc_id: int):
                 "id": doc.id,
                 "title": doc.title,
                 "publisher": doc.publisher,
-                "url": doc.url,
+                "url": report_page_url(doc.url, None) or doc.url,
                 "md5": doc.md5,
                 "fetch_date": doc.fetch_date.isoformat() if doc.fetch_date else None,
                 "doc_type": getattr(doc.doc_type, "value", str(doc.doc_type)),
@@ -12553,7 +12553,7 @@ async def get_entity(
                 {
                     "id": doc.id,
                     "title": doc.title,
-                    "url": doc.url,
+                    "url": report_page_url(doc.url, None) or doc.url,
                     "publisher": doc.publisher,
                     "doc_type": doc.doc_type.value if doc.doc_type else None,
                     "fetch_date": (
@@ -12838,7 +12838,7 @@ async def search(
                 "type": "document",
                 "title": doc.title,
                 "publisher": doc.publisher,
-                "url": doc.url,
+                "url": report_page_url(doc.url, None) or doc.url,
                 "doc_type": doc.doc_type.value if doc.doc_type else None,
                 "fetch_date": doc.fetch_date.isoformat() if doc.fetch_date else None,
             }
