@@ -9,7 +9,9 @@
 .plate p { margin: 0; font-size: 14px; }
 .bandHead { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 12px; padding: 9px 16px; background: rgb(var(--c-surface-sunken)); text-align: center; }
 .bandHead h4 { margin: 0; font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 600; line-height: 1.2; }
-.bandHead p { margin: 0; font-size: 13px; color: rgb(var(--c-neutral-muted)); }
+/* A shade darker than other notes, as it is on a darker ground. */
+.bandHead p, .bandHead p a { color: color-mix(in srgb, rgb(var(--c-neutral-muted)) 82%, rgb(var(--c-neutral-text))); }
+.bandHead p { margin: 0; font-size: 13px; }
 .cell { min-width: 0; padding: 16px 22px 18px; background: rgb(var(--c-surface-elevated)); }
 /* The line the eye follows down between one county and the next. */
 .cell + .cell { border-left: 3px solid rgb(var(--c-neutral-text)); background: rgb(var(--c-surface-base)); }

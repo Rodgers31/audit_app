@@ -111,9 +111,9 @@ describe('the page', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Nairobi and Kiambu, side by side' })).toBeVisible();
     expect(screen.getByText('195% of a year’s budget in Nairobi, 21% in Kiambu', { exact: false })).toBeVisible();
     const bar = (name: string) => parseFloat(screen.getByRole('link', { name }).querySelector<HTMLElement>('s i')!.style.width);
-    expect(bar('242 Warnings in Kiambu')).toBe(100);
-    expect(bar('62 Serious in Nairobi')).toBeCloseTo((62 / 242) * 100, 0);
-    expect(screen.getByRole('link', { name: '12 Serious in Kiambu' })).toHaveAttribute('href', '/counties/kiambu?tab=auditor&year=all&level=serious&with=nairobi');
+    expect(bar('Warnings 242 in Kiambu')).toBe(100);
+    expect(bar('Serious 62 in Nairobi')).toBeCloseTo((62 / 242) * 100, 0);
+    expect(screen.getByRole('link', { name: 'Serious 12 in Kiambu' })).toHaveAttribute('href', '/counties/kiambu?tab=auditor&year=all&level=serious&with=nairobi');
   });
 
   it('gives the amounts not accounted for only to the two counties the auditor names', () => {

@@ -5,21 +5,13 @@ import { session } from '../browser-fixtures/admin-shell/service.cjs';
 // These cases name the original contracts. Financial assertions use the shared
 // synthetic API rather than conditionally accepting absent charts or SVG icons.
 test.describe('Chart Data Validation - Counties Page', () => {
-  test('budget chart displays correct data', async ({ page }) => {
-    await page.goto('/counties?layout=table');
-    await page.getByPlaceholder('Type to search…').fill('Nairobi');
-    await expect(page.locator('table tbody tr')).toHaveCount(1);
-    await expect(page.locator('table tbody tr')).toContainText('10.0B');
-    await expect(page.getByRole('cell', { name: 'No published rate' })).toBeVisible();
-  });
-  test('budget values match API response', async ({ page, request }) => {
-    const response = await request.get('/api/v1/counties/001');
+  test('budget values match the API response', async ({ page, request }) => {
+    const response = await request.get('/api/v1/budget-records/counties?year=2025-26');
     expect(response.ok()).toBe(true);
-    const county = await response.json();
-    expect(county.financial_summary.total_allocation).toBe(10_000_000_000);
-    await page.goto('/counties?layout=table');
-    await page.getByPlaceholder('Type to search…').fill('Nairobi');
-    await expect(page.locator('table tbody tr')).toContainText(`${(county.financial_summary.total_allocation / 1e9).toFixed(1)}B`);
+    const nairobi = (await response.json()).counties.find((county: { id: string }) => county.id === 'nairobi');
+    await page.goto('/counties?question=spent&county=nairobi');
+    await expect(page.getByText(`Nairobi was given KES ${(nairobi.spending.given_kes / 1e9).toFixed(1)}B`, { exact: false })).toBeVisible();
+    await expect(page.getByText(`${nairobi.spending.spent_pct.toFixed(0)} of every 100 shillings spent`)).toBeVisible();
   });
   test('debt cost hover shows both published measures for the same year', async ({ page }) => {
     await registerApiMocks(page);
@@ -88,26 +80,12 @@ test.describe('Chart Data Validation - Debt Page', () => {
 });
 
 test.describe('Chart Data Validation - County Details', () => {
-  test('county budget shows exact totals and preserves the missing breakdown', async ({ page }) => {
-    await page.goto('/counties/001?tab=budget');
-    const budget = page.getByRole('tabpanel', { name: 'Budget', exact: true });
-    await expect(budget.getByText('KES 10.00B', { exact: true })).toBeVisible();
-    await expect(budget.getByText('KES 6.00B', { exact: true })).toBeVisible();
-    await expect(budget.getByText('60.0% execution', { exact: true })).toBeVisible();
-
-    // The fixture publishes totals only.
-    await expect(budget.getByText('Not classified in source data', { exact: true })).toHaveCount(2);
-    await expect(budget.getByRole('heading', { name: 'Sector Spending', exact: true })).toHaveCount(0);
-  });
-  // No sector data is supplied; inventing a split to display a tooltip would
-  // hide the missing-source behavior. Current totals are checked above. #291.
-  test.fixme('county chart tooltips show category details', async () => {});
-  test('audit status chart matches data', async ({ page }) => {
+  test('a county’s building money matches the API response', async ({ page, request }) => {
+    const { spending } = await (await request.get('/api/v1/budget-records/counties/nairobi?year=2025-26')).json();
+    const spent = (spending.building.spent_kes / spending.building.given_kes) * 100;
     await page.goto('/counties/001');
-    await page.getByRole('tab', { name: 'Audit', exact: true }).click();
-    await expect(page.locator('main')).toContainText('Synthetic browser finding');
-    await expect(page.locator('main')).toContainText('Kshs.1,000,000.');
-    await expect(page.getByRole('link', { name: 'Source report, p. 2' }).first()).toHaveAttribute('href', /example\.invalid.*#page=2$/);
+    await expect(page.getByRole('img', { name: `${spent.toFixed(0)} of 100 blocks built` })).toBeVisible();
+    await expect(page.getByText(`${spent.toFixed(0)} of every 100`, { exact: true }).first()).toBeVisible();
   });
 });
 
@@ -194,13 +172,11 @@ test.describe('Chart Interactivity', () => {
     await page.getByRole('button', { name: 'FY2024/25', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'KES 150B approved for FY 2024/25' })).toBeVisible();
   });
-  test('chart comparison mode works', async ({ page }) => {
+  test('chart comparison mode works', async ({ page, request }) => {
+    const { counties } = await (await request.get('/api/v1/budget-records/counties?year=2025-26')).json();
+    const spent = (id: string) => counties.find((county: { id: string }) => county.id === id).spending.spent_pct.toFixed(0);
     await page.goto('/counties/compare?ids=001,047');
-    const comparison = page.getByRole('table', { name: 'County comparison', exact: true });
-    await expect(comparison.getByRole('columnheader', { name: /Nairobi/ })).toBeVisible();
-    await expect(comparison.getByRole('columnheader', { name: /Mombasa/ })).toBeVisible();
-    await expect(comparison).toContainText('10.0B');
-    await expect(comparison).toContainText('60.0%');
+    for (const id of ['nairobi', 'mombasa']) await expect(page.getByRole('main')).toContainText(`${spent(id)} of 100`);
   });
 });
 

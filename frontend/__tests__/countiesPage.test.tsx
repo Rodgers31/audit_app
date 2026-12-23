@@ -171,7 +171,7 @@ describe('the page', () => {
     expect(screen.getByRole('heading', { name: 'Nairobi and Siaya, side by side' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'See the full comparison' })).toHaveAttribute('href', '/counties/compare?ids=nairobi,siaya');
     // Each line opens that county's own list, at that level, in every year.
-    expect(screen.getByRole('link', { name: '62 Serious in Nairobi' })).toHaveAttribute('href', '/counties/nairobi?tab=auditor&year=all&level=serious&with=siaya');
+    expect(screen.getByRole('link', { name: 'Serious 62 in Nairobi' })).toHaveAttribute('href', '/counties/nairobi?tab=auditor&year=all&level=serious&with=siaya');
   });
 
   it('says it did not load, and never that there is no figure', () => {

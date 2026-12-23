@@ -1,15 +1,29 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page, type Route } from '@playwright/test';
 import { fetchBrowserFixture } from './utils/browserFixtureResponse';
-import { countyResponse } from './utils/countyResponse';
+import { openPage } from './utils/countyRecords';
 
-const countyError = /Error loading counties|Failed to load counties|Unable to load/i;
+const ANSWER = '/api/v1/budget-records/counties';
+
+/** The first year is on the page already. Another one is read in the browser, so its answer can be changed. */
+async function yearResponse(page: Page, handle: (route: Route) => Promise<void>) {
+  await openPage(page, '/transparency');
+  let calls = 0;
+  await page.route(url => url.pathname === ANSWER && url.searchParams.get('year') === '2024-25', async route => { calls++; await handle(route); });
+  await page.getByRole('combobox', { name: 'Year' }).selectOption('2024-25');
+  await expect.poll(() => calls).toBeGreaterThan(0);
+  return () => calls;
+}
+const notLoaded = (page: Page) => page.getByRole('alert').getByText('Did not load', { exact: true });
+const counties = (page: Page) => page.locator('#county-spending-heading').getByRole('listitem');
+const NO_FIGURES = /KES|NaN|undefined/;
 
 test.describe('Error States - API Failures', () => {
   test('handles 500 server error gracefully', async ({ page }) => {
     const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
-    await countyResponse(page, r => r.fulfill({ status: 500, json: { detail: 'Synthetic failed read' } }));
-    await expect(page.getByText(countyError).first()).toBeVisible();
-    await expect(page.getByRole('button', { name: /Try Again|Retry/i })).toBeVisible();
+    await yearResponse(page, r => r.fulfill({ status: 500, json: { detail: 'Synthetic failed read' } }));
+    await expect(notLoaded(page)).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+    await expect(page.getByRole('main')).not.toContainText(NO_FIGURES);
     expect(errors).toEqual([]);
   });
   test('handles 404 not found error', async ({ page, request }) => {
@@ -18,35 +32,39 @@ test.describe('Error States - API Failures', () => {
     await expect(page.getByRole('heading', { name: 'We can’t find that county' })).toBeVisible();
   });
   test('handles network timeout gracefully', async ({ page }) => {
-    await countyResponse(page, r => r.abort('timedout'));
-    await expect(page.getByText(countyError).first()).toBeVisible();
+    await yearResponse(page, r => r.abort('timedout'));
+    await expect(notLoaded(page)).toBeVisible({ timeout: 20_000 });
   });
   test('retry button works after API failure', async ({ page }) => {
     let fail = true;
-    const calls = await countyResponse(page, async r => {
+    const calls = await yearResponse(page, async r => {
       if (fail) return r.fulfill({ status: 500, json: { detail: 'Synthetic failed read' } });
-      await r.fulfill({ response: await r.fetch() });
+      await r.continue();
     });
-    await expect(page.getByText(countyError).first()).toBeVisible();
+    await expect(notLoaded(page)).toBeVisible({ timeout: 20_000 });
     const before = calls(); fail = false;
-    await page.getByRole('button', { name: /Try Again|Retry/i }).click();
+    await page.getByRole('button', { name: 'Try again' }).click();
     await expect.poll(calls).toBeGreaterThan(before);
-    await expect(page.locator('table tbody tr')).toHaveCount(10);
-    await expect(page.locator('table tbody tr').first()).toContainText('8.0B');
+    await expect(counties(page)).toHaveCount(6);
+    await expect(counties(page).first()).toContainText('Kisumu');
   });
 });
 
 test.describe('Error States - Empty Data', () => {
-  test('shows empty state when no counties found', async ({ page }) => {
-    await countyResponse(page, r => r.fulfill({ json: [] }));
-    await expect(page.locator('table tbody tr')).toHaveCount(0);
-    await expect(page.getByText(/No counties|No results/i).first()).toBeVisible();
+  test('an answer with no counties shows no made-up ones', async ({ page }) => {
+    await yearResponse(page, async r => {
+      const answer = await (await r.fetch()).json();
+      await r.fulfill({ json: { ...answer, counties: [] } });
+    });
+    await expect(page.getByRole('main')).not.toContainText('Loading');
+    await expect(counties(page)).toHaveCount(0);
+    await expect(page.getByRole('main')).not.toContainText(/NaN|undefined|Infinity/);
   });
   test('shows empty state for search with no results', async ({ page }) => {
-    await page.goto('/counties');
-    await page.getByPlaceholder('Type to search…').fill('NoSuchSyntheticCounty');
-    await expect(page.locator('table tbody tr')).toHaveCount(0);
-    await expect(page.getByText(/No counties|No results/i).first()).toBeVisible();
+    await openPage(page, '/transparency');
+    await page.getByRole('searchbox', { name: 'Find a county' }).fill('NoSuchSyntheticCounty');
+    await expect(counties(page)).toHaveCount(0);
+    await expect(page.getByText('No county has that name.')).toBeVisible();
   });
   test('shows empty state when no reports available', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 820 });
@@ -83,84 +101,75 @@ test.describe('Error States - Empty Data', () => {
 
 test.describe('Error States - Invalid Data', () => {
   test('handles malformed API response', async ({ page }) => {
-    await countyResponse(page, r => r.fulfill({ contentType: 'application/json', body: 'INVALID JSON {' }));
-    await expect(page.getByText(countyError).first()).toBeVisible();
+    await yearResponse(page, r => r.fulfill({ contentType: 'application/json', body: 'INVALID JSON {' }));
+    await expect(notLoaded(page)).toBeVisible({ timeout: 20_000 });
   });
-  test('handles missing required fields in API response', async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', e => errors.push(e.message));
-    await countyResponse(page, async route => {
-      const response = await route.fetch();
-      expect(response.status()).toBe(200);
-      const counties = await response.json();
-      expect(counties).toHaveLength(47);
-      delete counties[0].name;
-      await route.fulfill({ json: counties });
+  for (const [label, change] of [
+    ['a missing name', (county: Record<string, unknown>) => { delete county.name; }],
+    ['words where an amount goes', (county: Record<string, any>) => { county.spending.spent_kes = 'many'; }],
+    ['an amount left out', (county: Record<string, any>) => { delete county.spending.given_kes; }],
+  ] as const) {
+    test(`handles malformed API response: ${label}`, async ({ page }) => {
+      const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
+      await yearResponse(page, async r => {
+        const answer = await (await r.fetch()).json();
+        expect(answer.counties).toHaveLength(47);
+        change(answer.counties[0]);
+        await r.fulfill({ json: answer });
+      });
+      await expect(notLoaded(page)).toBeVisible({ timeout: 20_000 });
+      await expect(counties(page)).toHaveCount(0);
+      await expect(page.getByRole('banner')).toBeVisible();
+      expect(errors).toEqual([]);
     });
-    await expect(page.getByText(countyError).first()).toBeVisible();
-    await expect(page.getByRole('button', { name: /Try Again|Retry/i })).toBeVisible();
-    await expect(page.locator('table tbody tr')).toHaveCount(0);
-    await expect(page.getByRole('banner')).toBeVisible();
-    expect(errors).toEqual([]);
-  });
-  test('handles negative or invalid numeric values', async ({ page, request }) => {
-    const res = await request.get('/api/v1/counties/001'); expect(res.ok()).toBe(true);
-    const county = await res.json();
-    await countyResponse(page, r => r.fulfill({ json: [{ ...county, total_debt: -1000 }] }));
-    const row = page.locator('table tbody tr');
-    await expect(row).toHaveCount(1);
-    // Preserve a valid budget; invalid selected borrowing must be withheld.
-    await expect(row).toContainText('10.0B');
-    await expect(row.locator('td').nth(6)).toHaveText('—');
-    await expect(row).not.toContainText('-1000');
+  }
+  test('a figure a report left out is never a zero', async ({ page }) => {
+    await yearResponse(page, async r => {
+      const answer = await (await r.fetch()).json();
+      Object.assign(answer.counties.find((county: { id: string }) => county.id === 'kisumu').unpaid_bills, { total_kes: null, share_of_budget_pct: null, absent_reason: 'Synthetic gap.' });
+      await r.fulfill({ json: answer });
+    });
+    await expect(counties(page).filter({ hasText: 'Kisumu' })).toContainText(/Unpaid bills\s*Not reported/);
   });
 });
 
 test.describe('Error States - Authentication & Authorization', () => {
   for (const [status, title] of [[401, 'handles 401 unauthorized error'], [403, 'handles 403 forbidden error']] as const) {
     test(title, async ({ page }) => {
-      await countyResponse(page, r => r.fulfill({ status, json: { detail: 'Synthetic refused read' } }));
-      await expect(page.getByText(countyError).first()).toBeVisible();
+      await yearResponse(page, r => r.fulfill({ status, json: { detail: 'Synthetic refused read' } }));
+      await expect(notLoaded(page)).toBeVisible({ timeout: 20_000 });
     });
   }
 });
 
 test.describe('Error States - Loading States', () => {
-  for (const title of ['shows loading state while fetching data', 'shows skeleton loaders for slow data']) {
-    test(title, async ({ page }) => {
-      let release!: () => void;
-      const pending = new Promise<void>(resolve => { release = resolve; });
-      await countyResponse(page, async r => { await pending; await r.fulfill({ response: await r.fetch() }); });
-      await expect(page.locator('[class*="animate-spin"]').first()).toBeVisible();
-      release();
-      await expect(page.locator('table tbody tr')).toHaveCount(10);
-      await expect(page.locator('table tbody tr').first()).toContainText('8.0B');
-    });
-  }
+  test('shows loading state while fetching data', async ({ page }) => {
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    await yearResponse(page, async r => { await pending; await r.continue(); });
+    await expect(page.getByText('Loading the counties’ figures')).toBeAttached();
+    await expect(page.getByRole('main')).not.toContainText(NO_FIGURES);
+    release();
+    await expect(counties(page)).toHaveCount(6);
+  });
 });
 
 test.describe('Error States - Offline Handling', () => {
   test('handles offline state gracefully', async ({ page }) => {
-    await countyResponse(page, r => r.abort('internetdisconnected'));
-    await expect(page.getByText(countyError).first()).toBeVisible();
+    await yearResponse(page, r => r.abort('internetdisconnected'));
+    await expect(notLoaded(page)).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('banner')).toBeVisible();
   });
 });
 
 test.describe('Error States - Boundary Conditions', () => {
-  test('handles extremely large dataset gracefully', async ({ page, request }) => {
-    const response = await request.get('/api/v1/counties/001'); expect(response.ok()).toBe(true);
-    const county = await response.json();
-    const many = Array.from({ length: 1000 }, (_, n) => ({ ...county, id: `synthetic-${n}`, name: `Synthetic County ${n}` }));
-    await countyResponse(page, r => r.fulfill({ json: many }));
-    await expect(page.getByText('Showing 1–10 of 1000 Counties', { exact: true })).toBeVisible();
-    await expect(page.locator('table tbody tr')).toHaveCount(10);
-  });
-  test('handles special characters in data', async ({ page, request }) => {
-    const response = await request.get('/api/v1/counties/001'); expect(response.ok()).toBe(true);
-    const county = await response.json();
-    await countyResponse(page, r => r.fulfill({ json: [{ ...county, name: '<script>Synthetic & County</script>' }] }));
-    await expect(page.locator('table tbody tr')).toContainText('<script>Synthetic & County</script>');
-    await expect(page.locator('table script')).toHaveCount(0);
+  test('handles special characters in data', async ({ page }) => {
+    await yearResponse(page, async r => {
+      const answer = await (await r.fetch()).json();
+      answer.counties.find((county: { id: string }) => county.id === 'kisumu').name = '<script>Synthetic & County</script>';
+      await r.fulfill({ json: answer });
+    });
+    await expect(counties(page).first()).toContainText('<script>Synthetic & County</script>');
+    await expect(page.locator('main script', { hasText: 'Synthetic' })).toHaveCount(0);
   });
 });

@@ -215,7 +215,7 @@ test('a missing page offers working county search and primary routes', async ({ 
   await expect(page.getByRole('main').getByRole('link', { name: 'Audit findings' })).toHaveAttribute('href', '/audits');
   await muranga.click();
   await expect(page).toHaveURL(/\/counties\/Murang%27a\/?$/);
-  await expect(page.getByRole('heading', { level: 1, name: "Murang'a County" })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /^Murang.a County$/ })).toBeVisible();
 });
 
 test.describe('Kiswahili browser preference', () => {

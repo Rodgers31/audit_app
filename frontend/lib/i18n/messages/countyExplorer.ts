@@ -245,7 +245,7 @@ export const COUNTIES_WORDS = {
   bandSpentLine: same('Of every 100 shillings, {year}', 'Kati ya kila shilingi 100, {year}'),
   bandBillsLine: same('One sheet is KES 1 billion, {date}', 'Karatasi moja ni KES bilioni 1, {date}'),
   bandPersonLine: same('One note is KES 1,000', 'Noti moja ni KES 1,000'),
-  levelIn: same('{count} {level} in {county}', '{level} {count} katika {county}'),
+  levelIn: same('in {county}', 'katika {county}'),
   sheets: same('KES {amount} of unpaid bills', 'KES {amount} za bili ambazo hazijalipwa'),
   seeFindingsIn: same('See all {count} findings in {county}', 'Tazama hoja zote {count} katika {county}'),
   seeAllShort: same('See all {count}', 'Tazama zote {count}'),

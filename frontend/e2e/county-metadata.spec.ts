@@ -32,8 +32,8 @@ for (const { alias, name, slug } of [
   test(`serves ${name} metadata for /counties/${alias}`, async ({ crawlerPage: page }) => {
     const response = await page.goto(`/counties/${alias}`);
     expect(response?.ok()).toBe(true);
-    const title = `${name} County: budget, debt and audits — AuditGava`;
-    const description = `Explore ${name} County’s budget execution, debt, audit findings and accountability.`;
+    const title = `${name} County: its money, bills and audits | AuditGava`;
+    const description = `See what ${name} County was given and spent, the bills it has not paid, and what the Auditor-General found, with the page of each report.`;
     const canonical = new URL(`/counties/${slug}`, canonicalBase).href;
     const head = page.locator('head');
     const html = await response!.text();

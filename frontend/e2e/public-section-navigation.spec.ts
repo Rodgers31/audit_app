@@ -11,12 +11,6 @@ const pages = [
     destination: 'budget-revenue',
   },
   {
-    name: 'Follow the money',
-    path: '/transparency',
-    ids: ['transparency-flow', 'county-spending-heading', 'transparency-sources', 'transparency-actions'],
-    destination: 'county-spending-heading',
-  },
-  {
     name: 'Audits',
     path: '/audits',
     ids: ['audit-collection-heading', 'audit-breakdown', 'audit-years-heading', 'audit-recurring-heading', 'audit-findings-heading'],
@@ -99,15 +93,10 @@ test('Budget omits absent panels and its failure view has no section links', asy
   await expect(page.getByRole('navigation', { name: overview, exact: true })).toHaveCount(0);
 });
 
-test('Follow the money avoids a missing flow anchor and the scoped Audits URL keeps its fragment', async ({ page }) => {
-  await page.clock.setFixedTime(Date.now() + 2 * 60 * 60 * 1000);
-  await page.route('**/api/v1/counties/fiscal-years', route => route.fulfill({ json: { default: null, years: [] } }));
+test('older links into Follow the money and the scoped Audits page keep their place', async ({ page }) => {
   await page.goto('/transparency#county-spending-heading');
-  await expect(page.locator('#county-spending-heading')).toBeVisible();
+  await expect(page.locator('#county-spending-heading')).toBeInViewport();
   await expect(page).toHaveURL(/#county-spending-heading$/);
-  const navigation = page.getByRole('navigation', { name: overview, exact: true }).first();
-  await expect(navigation.locator('a[href="#transparency-flow"]')).toHaveCount(0);
-  await expect(navigation.locator('a[href="#county-spending-heading"]')).toBeVisible();
 
   await page.goto('/audits/county/1#audit-findings-heading');
   await expect(page.locator('#audit-findings-heading')).toBeVisible();

@@ -36,10 +36,10 @@ export function LevelLines({ county, most, href }: { county: CountyFigures; most
       {LEVELS.map(level => {
         const count = county.findings![level];
         return (
-          <Link key={level} href={href(level)} data-level={level} data-none={count ? undefined : ''} aria-label={say('levelIn', { count, level: kit(MANY[level]), county: county.name })}>
-            <LevelSwatch level={level} /><span>{kit(MANY[level])}</span>
+          <Link key={level} href={href(level)} data-level={level} data-none={count ? undefined : ''}>
+            <LevelSwatch level={level} /><span>{kit(MANY[level])}</span>{' '}
             <s>{count > 0 && <i style={{ width: `${((count / Math.max(1, most)) * 100).toFixed(1)}%` }} />}</s>
-            <b>{count}</b>
+            <b>{count}<span className='sr-only'> {say('levelIn', { county: county.name })}</span></b>
             <svg width='16' height='14' viewBox='0 0 16 14' fill='none' stroke='currentColor' strokeWidth='2' aria-hidden='true'><path d='M1 7h13M9 2l5 5-5 5' /></svg>
           </Link>
         );
