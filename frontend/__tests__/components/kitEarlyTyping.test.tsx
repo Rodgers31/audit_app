@@ -17,13 +17,14 @@ function Menu() {
   return <><Picker label='Year' value={year} onChange={setYear} options={[{ value: '2024', label: '2024' }, { value: '2023', label: '2023' }]} /><p>{`Year ${year}`}</p><RestOfThePage /></>;
 }
 
+/** The ids differ from the server's, as they can on a slow start. */
 async function wake(page: ReactElement, reader: (control: HTMLInputElement | HTMLSelectElement) => void) {
   whileWaking = null;
   document.body.innerHTML = `<div id='page'>${renderToString(page)}</div>`;
   const root = document.getElementById('page')!;
   const control = root.querySelector<HTMLInputElement | HTMLSelectElement>('input,select')!;
   whileWaking = () => { reader(control); whileWaking = null; };
-  await act(async () => { hydrateRoot(root, page); });
+  await act(async () => { hydrateRoot(root, page, { identifierPrefix: 'other-', onRecoverableError: () => {} }); });
   await act(async () => { await new Promise(done => setTimeout(done, 5)); });
   return { control, page: root };
 }

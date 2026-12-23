@@ -43,8 +43,7 @@ export default function Finder({ counties, national, nationalHref, onSearchAll }
   const [open, setOpen] = useState(false);
   const [on, setOn] = useState(-1);
 
-  const box = `${list}-box`;
-  useEarlyChange(box, words => { setTyped(words); setOpen(true); });
+  const box = useEarlyChange<HTMLInputElement>(words => { setTyped(words); setOpen(true); });
 
   const known = useMemo<Match[]>(() => [
     ...COUNTIES.map(({ name, href }) => ({ name, kind: word('county'), href })),
@@ -107,7 +106,7 @@ export default function Finder({ counties, national, nationalHref, onSearchAll }
       <div className={styles.finder} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false); }}>
         <label>
           <svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' strokeWidth='2' aria-hidden='true'><circle cx='8.5' cy='8.5' r='6' /><path d='M13 13l5 5' /></svg>
-          <input id={box} type='text' role='combobox' autoComplete='off' aria-label={word('findLabel')} aria-expanded={showing} aria-controls={list} aria-autocomplete='list'
+          <input ref={box} type='text' role='combobox' autoComplete='off' aria-label={word('findLabel')} aria-expanded={showing} aria-controls={list} aria-autocomplete='list'
             aria-activedescendant={showing && on >= 0 ? option(on) : undefined} placeholder={word('findHintShort')} data-hint={word('findHint')} value={typed}
             onChange={event => { setTyped(event.target.value); setOpen(true); setOn(-1); }} onFocus={() => setOpen(true)} onKeyDown={onKeyDown} />
           {!typed && <span aria-hidden='true' className={styles.longHint}>{word('findHint')}</span>}

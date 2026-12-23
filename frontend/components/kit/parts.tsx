@@ -297,34 +297,38 @@ export function Choices<T extends string>({ options, value, onChange, label }: {
   );
 }
 
+type Control = HTMLInputElement | HTMLSelectElement;
+
 /**
  * What a reader chose or typed before the page was ready. React would put the
  * control back to its first value and lose it. The server's own value is still
  * marked on the page, so anything else is the reader's.
  */
-function changedEarly(id: string): string | null {
-  if (typeof document === 'undefined') return null;
-  const control = document.getElementById(id);
+function changedEarly(control: Control): string | null {
   if (control instanceof HTMLInputElement) return control.value !== control.defaultValue ? control.value : null;
-  if (!(control instanceof HTMLSelectElement)) return null;
   const first = Array.from(control.options).find(option => option.defaultSelected) ?? control.options[0];
   return first && control.value !== first.value ? control.value : null;
 }
 
-/** Hands on what the reader did early, once the page is ready. */
-export function useEarlyChange(id: string, onChange: (value: string) => void) {
-  const early = useRef<string | null | undefined>(undefined);
-  if (early.current === undefined) early.current = changedEarly(id);
-  // A slow phone can take seconds to wake the page, and the reader may type in between, so it is read again at the end.
-  useLayoutEffect(() => { early.current = changedEarly(id) ?? early.current; }, [id]);
+/**
+ * Hands on what the reader did early, once the page is ready. Give the result to
+ * the control as its ref. It is not looked up by its id, because on a slow start
+ * React's id can differ from the one the server printed.
+ */
+export function useEarlyChange<T extends Control>(onChange: (value: string) => void) {
+  const control = useRef<T>(null);
   const change = useRef(onChange);
   useEffect(() => { change.current = onChange; });
+  const early = useRef<string | null>(null);
+  // As soon as React has the control, and before it writes its own value into it.
+  useLayoutEffect(() => { if (control.current) early.current = changedEarly(control.current); }, []);
   useEffect(() => {
-    if (early.current == null) return;
+    if (early.current === null) return;
     // After the page's own start, so a choice that opens another page can.
     const wait = setTimeout(() => { change.current(early.current!); early.current = null; });
     return () => clearTimeout(wait);
   }, []);
+  return control;
 }
 
 export function Picker({ label, options, value, onChange, wide = false }: {
@@ -335,11 +339,10 @@ export function Picker({ label, options, value, onChange, wide = false }: {
   onChange: (value: string) => void;
   wide?: boolean;
 }) {
-  const id = useId();
-  useEarlyChange(id, onChange);
+  const control = useEarlyChange<HTMLSelectElement>(onChange);
   // The browser's own memory of an earlier visit is not a choice, so it is off.
   return (
-    <select id={id} autoComplete='off' aria-label={label} value={value} onChange={event => onChange(event.target.value)} className={`${styles.picker} ${wide ? styles.buttonWide : ''}`}>
+    <select ref={control} autoComplete='off' aria-label={label} value={value} onChange={event => onChange(event.target.value)} className={`${styles.picker} ${wide ? styles.buttonWide : ''}`}>
       {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
     </select>
   );
@@ -348,13 +351,11 @@ export function Picker({ label, options, value, onChange, wide = false }: {
 export function SearchField({ label, value, onChange, placeholder = label, ...props }: {
   label: string; value: string; onChange: (value: string) => void; placeholder?: string;
 } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'placeholder' | 'type'>) {
-  const own = useId();
-  const id = props.id ?? own;
-  useEarlyChange(id, onChange);
+  const control = useEarlyChange<HTMLInputElement>(onChange);
   return (
     <label className={styles.search}>
       <svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' strokeWidth='2' aria-hidden='true'><circle cx='8.5' cy='8.5' r='6' /><path d='M13 13l5 5' /></svg>
-      <input type='search' autoComplete='off' {...props} id={id} aria-label={label} placeholder={placeholder} value={value} onChange={event => onChange(event.target.value)} />
+      <input ref={control} type='search' autoComplete='off' {...props} aria-label={label} placeholder={placeholder} value={value} onChange={event => onChange(event.target.value)} />
     </label>
   );
 }
