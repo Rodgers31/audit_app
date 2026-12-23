@@ -55,6 +55,9 @@ describe('Audits', () => {
     fireEvent.change(box, { target: { value: 'tana' } });
     fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /Tana River/ }));
     expect(push).toHaveBeenLastCalledWith('/counties/tana-river?tab=audit');
+    fireEvent.change(box, { target: { value: 'muranga' } });
+    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /Murang’a/ }));
+    expect(push).toHaveBeenLastCalledWith('/counties/Murang%27a?tab=audit');
     fireEvent.change(box, { target: { value: 'health' } });
     fireEvent.keyDown(box, { key: 'Enter' });
     expect(push).toHaveBeenLastCalledWith('/audits/ministries/health');
@@ -149,7 +152,9 @@ describe('One ministry group', () => {
       '/audit-records/findings': () => ({ ...UNREAD, absent_reason: 'report_not_read_to_the_end' }),
     }, '/audits/ministries/health');
     await waitFor(() => expect(container.textContent).toMatch(/still reading/i));
-    expect(container.textContent).not.toMatch(/\b0 findings|no findings|NaN|null|undefined/i);
+    await screen.findByRole('heading', { name: /What the auditor found in medical services/i });
+    await waitFor(() => expect(container.textContent).not.toMatch(/Loading/));
+    expect(container.textContent).not.toMatch(/raised nothing|\b0 findings|no findings|NaN|null|undefined/i);
   });
 });
 
