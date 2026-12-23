@@ -78,7 +78,7 @@ export default function ResponsiveTable({
           ``text-gov-dark/30`` measured 1.94:1, well under the 4.5:1 AA floor. */}
       {showHint && (
         <div className='md:hidden flex justify-center pt-2'>
-          <span className='text-xs text-neutral-muted font-medium'>{t('foundation.scroll_table')}</span>
+          <span className='text-audit-label text-neutral-muted font-medium'>{t('foundation.scroll_table')}</span>
         </div>
       )}
     </div>

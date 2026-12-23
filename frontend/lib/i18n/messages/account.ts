@@ -1,6 +1,23 @@
 import type { Translation } from '../messages';
 
 export const ACCOUNT_MESSAGES = {
+  signInTitle: { en: 'Sign in to follow counties', sw: 'Ingia ili kufuatilia kaunti', plain: 'Sign in to follow counties' },
+  signInAccount: { en: 'Sign in to see your account', sw: 'Ingia ili uone akaunti yako', plain: 'Sign in to see your account' },
+  signInFree: { en: 'You can read everything without an account.', sw: 'Unaweza kusoma kila kitu bila akaunti.', plain: 'You can read everything without an account.' },
+  signInLink: { en: 'Email me a sign-in link', sw: 'Nitumie kiungo cha kuingia', plain: 'Email me a sign-in link' },
+  signInNoPassword: { en: 'No password needed.', sw: 'Huhitaji nenosiri.', plain: 'No password needed.' },
+  signInLinkSent: { en: 'If {email} has an account, a sign-in link is on its way. Open it in this browser.', sw: 'Ikiwa {email} ina akaunti, kiungo cha kuingia kinatumwa. Kifungue katika kivinjari hiki.', plain: 'If {email} has an account, a sign-in link is on its way. Open it in this browser.' },
+  signInLinkError: { en: 'Could not send the sign-in link. Try again.', sw: 'Kiungo cha kuingia hakikuweza kutumwa. Jaribu tena.', plain: 'We could not send the sign-in link. Try again.' },
+  signInTooMany: { en: 'Too many tries. Wait a few minutes, then try again.', sw: 'Umejaribu mara nyingi. Subiri dakika chache, kisha ujaribu tena.', plain: 'Too many tries. Wait a few minutes, then try again.' },
+  signInWrong: { en: 'That email or password is not right.', sw: 'Barua pepe au nenosiri si sahihi.', plain: 'That email or password is not right.' },
+  signInError: { en: 'Could not sign you in. Try again.', sw: 'Hatukuweza kukuingiza. Jaribu tena.', plain: 'We could not sign you in. Try again.' },
+  signInUsePassword: { en: 'Use a password instead', sw: 'Tumia nenosiri badala yake', plain: 'Use a password instead' },
+  signInUseLink: { en: 'Email me a link instead', sw: 'Nitumie kiungo badala yake', plain: 'Email me a link instead' },
+  signInPassword: { en: 'Password', sw: 'Nenosiri', plain: 'Password' },
+  signInForgot: { en: 'Forgot your password?', sw: 'Umesahau nenosiri?', plain: 'Forgot your password?' },
+  signIn: { en: 'Sign in', sw: 'Ingia', plain: 'Sign in' },
+  signInCreate: { en: 'Create an account', sw: 'Fungua akaunti', plain: 'Create an account' },
+  signInPlaceholder: { en: 'you@example.com', sw: 'you@example.com', plain: 'you@example.com' },
   title: { en: 'Your account', sw: 'Akaunti yako', plain: 'Your account' },
   details: { en: 'Your details', sw: 'Taarifa zako', plain: 'Your details' },
   name: { en: 'Name (optional)', sw: 'Jina (si lazima)', plain: 'Name (optional)' },

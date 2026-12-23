@@ -151,7 +151,7 @@ test.describe('Chart Interactivity', () => {
 
       await trigger.click();
       await locked.click();
-      await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Sign in to follow counties' })).toBeVisible();
     }
   });
 

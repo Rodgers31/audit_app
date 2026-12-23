@@ -146,13 +146,14 @@ it('keeps sign-in and password reset independent of signup consent', async () =>
   const register = jest.fn();
   jest.mocked(useAuth).mockReturnValue({ login, resetPassword, register } as unknown as ReturnType<typeof useAuth>);
   const { container } = render(<AuthModal isOpen onClose={jest.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Use a password instead' }));
   fireEvent.change(container.querySelector('input[type=email]')!, { target: { value: 'reader@example.test' } });
   fireEvent.change(container.querySelector('input[type=password]')!, { target: { value: 'example-only' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
   await waitFor(() => expect(login).toHaveBeenCalledWith('reader@example.test', 'example-only'));
-  fireEvent.click(await screen.findByRole('button', { name: /^Reset password$/ }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Forgot your password?' }));
   expect(screen.queryByRole('checkbox')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Send Reset Link' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Send password reset link' }));
   await waitFor(() => expect(resetPassword).toHaveBeenCalledWith('reader@example.test'));
   expect(register).not.toHaveBeenCalled();
 });

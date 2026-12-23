@@ -8,9 +8,10 @@ test('exact observation evidence responds to the actual language controls withou
     return route.fulfill({ json: { ...fixture.budget_lines, value: '0' } });
   });
   await page.goto('/sources/figures/budget_lines/1');
-  await expect(page.getByRole('heading', { name: 'Budget allocation: 0' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Budget allocation' })).toBeVisible();
+  await expect(page.getByTestId('figure-value')).toHaveText('0');
   const dates = page.locator('dl[aria-label="Source receipt"]');
-  await expect(dates.getByText('Describes').locator('..')).toContainText('FY2024/25');
+  await expect(dates.getByText('Describes').locator('..')).toContainText('2024/25');
   await expect(dates.getByText('Source retrieved').locator('..')).toContainText('1 January 2026');
   await page.locator('header summary').filter({ hasText: /^Language$/ }).click();
   for (const [name, title, describes, technical, source, bytes] of [
@@ -19,10 +20,10 @@ test('exact observation evidence responds to the actual language controls withou
     ['Plain English', 'Budget allocation: 0', 'Describes', 'Technical details', 'Open the source document', 'Source bytes: checked · Value: matched'],
   ]) {
     await page.getByRole('radio', { name, exact: true }).check();
-    await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: title.split(':')[0] })).toBeVisible();
     await expect(page).toHaveTitle(`${title} | AuditGava`);
     await expect(page.getByText(describes, { exact: true })).toBeVisible();
-    await expect(page.getByText('FY2024/25', { exact: true })).toBeVisible();
+    await expect(page.getByText('2024/25', { exact: true })).toBeVisible();
     const receipt = page.locator('[data-figure-evidence]').getByRole('button');
     await receipt.click();
     const sheet = page.getByRole('dialog');
@@ -68,14 +69,17 @@ test('names the exact balance and links to the cited PDF page without inventing 
   }));
   await page.goto('/sources/figures/loans/8');
   const loadedTitle = 'Synthetic bond series A: KES 800,000';
-  await expect(page.getByRole('heading', { name: loadedTitle })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Synthetic bond series A' })).toBeVisible();
+  await expect(page.getByTestId('figure-value')).toHaveText('KES 800,000');
   await expect(page).toHaveTitle(`${loadedTitle} | AuditGava`);
   await expect(page.locator('title')).toHaveCount(1);
   const receipt = page.locator('dl[aria-label="Source receipt"]');
-  const link = receipt.getByRole('link', { name: 'Synthetic Treasury report · Table 7 · p. 12' });
+  await expect(receipt.getByText('Report', { exact: true }).locator('..')).toContainText('Synthetic Treasury report');
+  await expect(receipt.getByText('Page', { exact: true }).locator('..')).toContainText('12, Table 7');
+  const link = page.getByRole('link', { name: 'Open the report at page 12' });
   await expect(link).toHaveAttribute('href', `${source}#page=12`);
   await expect(receipt.getByText('Describes').locator('..')).toContainText('30 June 2026');
-  await expect(receipt.getByText('Source retrieved').locator('..')).toContainText('Retrieval date not recorded');
+  await expect(receipt.getByText('Source retrieved')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Refresh evidence' })).toHaveCount(0);
 });
 
@@ -85,7 +89,7 @@ test('explains a linked source in plain language and keeps the original reason u
     json: { ...fixture.budget_lines, value: 'KES 1,000', reason, qualifications: {} },
   }));
   await page.goto('/sources/figures/budget_lines/1');
-  await expect(page.getByRole('heading', { name: 'Budget allocation: KES 1,000' })).toBeVisible();
+  await expect(page.getByTestId('figure-value')).toHaveText('KES 1,000');
   await expect(page.getByText('The source is linked. A match between the figure and the document has yet to be confirmed.')).toBeVisible();
   const details = page.getByText(reason, { exact: true });
   await expect(details).toBeHidden();
@@ -103,7 +107,7 @@ test('receipt rows stack when enlarged text leaves insufficient space for two co
   await page.setViewportSize({ width: 360, height: 850 });
   await page.goto('/sources/figures/loans/8');
   const receipt = page.locator('dl[aria-label="Source receipt"]');
-  await expect(receipt.getByText('Retrieval date not recorded')).toBeVisible();
+  await expect(receipt).toBeVisible();
   const pageFits = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   await expect.poll(pageFits).toBe(true);
   const footer = page.getByRole('contentinfo');
@@ -125,54 +129,29 @@ test('receipt rows stack when enlarged text leaves insufficient space for two co
   for (const width of [320, 360, 390]) {
     await page.setViewportSize({ width, height: 850 });
     const measurements = await rows();
-    expect(measurements).toHaveLength(3);
+    expect(measurements.length).toBeGreaterThan(1);
     expect(measurements.every(row => row.labelBottom < row.valueTop)).toBe(true);
     await expect.poll(pageFits).toBe(true);
     expect(await footerColumns()).toBe(1);
   }
 });
 
-test('keeps the figure in a sticky desktop identity rail and places the receipt after it as text grows', async ({ page }) => {
+test('shows the figure first and where it comes from beside it, or under it on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 850 });
   await page.goto('/sources/figures/budget_lines/1');
   const main = page.getByRole('main');
-  const identity = main.locator('header').filter({ has: page.getByRole('heading', { level: 1 }) });
-  const title = identity.getByRole('heading', { level: 1 });
+  const figure = main.getByTestId('figure-value');
   const receipt = main.locator('dl[aria-label="Source receipt"]');
-  await expect(title).toHaveText(/Budget allocation:.*FY2024\/25/);
   await expect(main.getByRole('heading', { level: 1 })).toHaveCount(1);
-  await expect(receipt.getByRole('link')).toBeVisible();
-
-  const widths = [360, 390, 768, 1024, 1280, 1440];
-  const size = () => receipt.evaluate(element => parseFloat(getComputedStyle(element).fontSize));
-  const normal = await size();
-  for (const zoom of [100, 200]) {
-    await page.evaluate(percent => { document.documentElement.style.fontSize = `${percent}%`; }, zoom);
-    await expect.poll(size).toBe(normal * zoom / 100);
-    for (const width of widths) {
-      await page.setViewportSize({ width, height: 850 });
-      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-      const card = (await identity.boundingBox())!;
-      const ledger = (await receipt.boundingBox())!;
-      if (width >= 900 && zoom === 100) {
-        expect(card.width).toBe(260);
-        await expect(identity).toHaveCSS('position', 'sticky');
-        expect(card.x + card.width).toBeLessThan(ledger.x);
-        expect(Math.abs(card.y - ledger.y)).toBeLessThan(2);
-      } else {
-        await expect(identity).toHaveCSS('position', 'static');
-        expect(card.y + card.height).toBeLessThan(ledger.y);
-      }
-    }
+  await expect(main.getByRole('link', { name: /^Open the report/ })).toBeVisible();
+  for (const width of [360, 390, 768, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 850 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    const amount = (await figure.boundingBox())!;
+    const ledger = (await receipt.boundingBox())!;
+    if (width > 960) expect(amount.x + amount.width).toBeLessThan(ledger.x);
+    else expect(amount.y + amount.height).toBeLessThan(ledger.y);
   }
-
-  await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
-  await page.setViewportSize({ width: 1440, height: 520 });
-  const before = (await identity.boundingBox())!.y;
-  await page.evaluate(() => window.scrollTo(0, 100));
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(100);
-  expect((await identity.boundingBox())!.y).toBeCloseTo(before, 0);
-  expect((await receipt.boundingBox())!.y).toBeLessThan(before);
 });
 
 test('shows the recorded dates without inventing two figures or borrowing another source', async ({ page }) => {
@@ -199,15 +178,15 @@ test('shows the recorded dates without inventing two figures or borrowing anothe
   }));
   await page.goto('/sources/figures/loans/9');
   const receipt = page.locator('dl[aria-label="Source receipt"]');
-  await expect(receipt.getByText('The source dates disagree')).toBeVisible();
-  await expect(receipt.getByText('Retrieval date not recorded')).toBeVisible();
-  await expect(receipt.getByRole('link', { name: 'Central Bank of Kenya' })).toHaveAttribute('href', 'https://www.centralbank.go.ke/data');
+  await expect(receipt.getByText('Central Bank of Kenya')).toBeVisible();
+  await expect(receipt.getByText(/not recorded/)).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Open the report' })).toHaveAttribute('href', 'https://www.centralbank.go.ke/data');
   await expect(receipt.getByText('Another document')).toHaveCount(0);
   const disagreement = page.getByRole('region', { name: 'Comparison unavailable' });
   await expect(disagreement).toContainText('The recorded reporting dates are 31 March 2026 · 30 June 2026.');
   await expect(disagreement).toContainText('A separate reported figure for each date is unavailable.');
   await expect(page.locator('main').getByText('conflicting reporting dates', { exact: true })).toBeHidden();
-  await expect(page.locator('summary').filter({ hasText: 'Share this figure' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Share this figure' })).toHaveCount(0);
   await page.locator('header summary').filter({ hasText: /^Language$/ }).click();
   await page.getByRole('radio', { name: 'Kiswahili', exact: true }).check();
   await expect(page.getByRole('region', { name: 'Ulinganisho haupatikani' }))

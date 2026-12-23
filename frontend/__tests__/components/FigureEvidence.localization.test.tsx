@@ -9,7 +9,6 @@ import type { FigureQualification } from '@/lib/evidence/qualification';
 import api from '@/lib/api/axios';
 
 jest.mock('@/lib/api/axios', () => ({ __esModule: true, default: { get: jest.fn() } }));
-jest.mock('@/components/layout/PageShell', () => ({ __esModule: true, default: ({ children, title, subtitle }: any) => <main><h1>{title}</h1><p>{subtitle}</p>{children}</main> }));
 
 const original = fixture.budget_lines.qualifications.allocated_amount as FigureQualification;
 function LanguageControls() {
@@ -44,18 +43,19 @@ it.each([
 });
 
 it.each([
-  ['sw', 'Mgao wa bajeti: 0', 'Kipindi cha takwimu', 'Chanzo kilipatikana'],
-  ['plain', 'Budget allocation: 0', 'Describes', 'Source retrieved'],
-])('switches the exact detail page to %s and preserves zero and selector', async (lang, title, periodLabel, retrievalLabel) => {
+  ['sw', 'Mgao wa bajeti', 'Kipindi cha takwimu', 'Imelinganishwa na ukurasa'],
+  ['plain', 'Budget allocation', 'Describes', 'Checked against the page'],
+])('switches the exact detail page to %s and preserves zero and selector', async (lang, label, periodLabel, checkedLabel) => {
   (api.get as jest.Mock).mockResolvedValue({ data: { ...fixture.budget_lines, value: '0' } });
   const client = renderWithLanguage(<FigureEvidencePage table='budget_lines' id='1' />);
-  await screen.findByRole('heading', { name: 'Budget allocation: 0' });
+  await screen.findByRole('heading', { level: 1, name: /^Budget allocation/ });
   fireEvent.click(screen.getByRole('button', { name: lang }));
-  expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
-  expect(document.title).toBe(`${title} | AuditGava`);
+  expect(screen.getByRole('heading', { level: 1, name: new RegExp(`^${label}`) })).toBeInTheDocument();
+  expect(screen.getByTestId('figure-value')).toHaveTextContent(/^0$/);
+  expect(document.title).toBe(`${label}: 0 | AuditGava`);
   expect(screen.getByText(periodLabel)).toBeInTheDocument();
-  expect(screen.getByText(retrievalLabel)).toBeInTheDocument();
-  expect(screen.getByText('FY2024/25')).toBeInTheDocument();
+  expect(screen.getByText(checkedLabel)).toBeInTheDocument();
+  expect(screen.getByText('2024/25')).toBeInTheDocument();
   expect(api.get).toHaveBeenCalledTimes(1);
   expect(api.get).toHaveBeenCalledWith('/provenance/verify/budget_lines', expect.objectContaining({ params: { record_id: '1' } }));
   client.clear();
@@ -101,9 +101,9 @@ it('localizes loading, missing publication and malformed-record fallbacks withou
   expect(screen.getByRole('status')).toHaveTextContent('Inapakia ushahidi wa takwimu…');
   resolve({ data: { value: null, reason: null, qualifications: { unknown_measure: { status: 'verified', identity: null, reason: null, publisher: null, source_kind: 'unknown', document_bytes_checked: false, value_checked: false } } } });
   await screen.findByText('Haijachapishwa');
-  expect(screen.getByText('Chanzo hakijarekodiwa')).toBeInTheDocument();
-  expect(screen.getByText('Kipindi cha takwimu hakijarekodiwa')).toBeInTheDocument();
-  expect(screen.getByText('Tarehe ya kupata chanzo haijarekodiwa')).toBeInTheDocument();
+  // A row with no answer is left out, not filled with "not recorded".
+  expect(screen.queryByText(/hakijarekodiwa|haijarekodiwa/)).not.toBeInTheDocument();
+  expect(document.querySelector('dl')).toBeNull();
   expect(screen.getByText('unknown measure · Ushahidi haupatikani')).toBeInTheDocument();
   expect(screen.getByText('Utambulisho wa takwimu haupatikani')).toBeInTheDocument();
   expect(screen.getByText('Sababu ya hali ya uthibitisho haipatikani')).toBeInTheDocument();

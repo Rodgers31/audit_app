@@ -41,3 +41,9 @@
   color: rgb(var(--c-neutral-text));
   opacity: 1;
 }
+
+.changed { margin: -12px 0; padding: 0; list-style: none; }
+.changed li { padding: 12px 0; }
+.changed li + li { border-top: 1px solid rgb(var(--c-neutral-border)); }
+.changed b { font-weight: 600; }
+.changed p { color: rgb(var(--c-neutral-muted)); }

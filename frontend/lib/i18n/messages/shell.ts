@@ -75,9 +75,9 @@ export const SHELL_MESSAGES = {
     plain: 'Help keep AuditGava independent',
   },
   'shell.footer_support_message': {
-    en: 'Every coffee helps cover the domain, database hosting, and other costs of keeping AuditGava free. We plan to cover more African countries, and your support helps fund the engineering time to add their budgets and audit reports.',
-    sw: 'Kila kahawa unayoninunulia hutusaidia kulipia jina la tovuti, kuhifadhi hifadhidata na kugharamia huduma nyingine ili AuditGava iendelee kuwa ya bure. Tunapanga kuongeza nchi nyingine za Afrika. Mchango wako husaidia kulipia kazi ya wahandisi ya kuleta bajeti na ripoti za ukaguzi za nchi hizo kwenye tovuti.',
-    plain: 'Buying me a coffee helps pay for the web address, the database, and other costs of keeping AuditGava free. We plan to add budgets and audit reports from more African countries. Your support helps pay for the time it takes to build that.',
+    en: 'Every coffee helps cover the domain, database hosting, and other costs of keeping AuditGava free.',
+    sw: 'Kila kahawa unayoninunulia hutusaidia kulipia jina la tovuti, kuhifadhi hifadhidata na kugharamia huduma nyingine ili AuditGava iendelee kuwa ya bure.',
+    plain: 'Buying me a coffee helps pay for the web address, the database, and other costs of keeping AuditGava free.',
   },
   'shell.footer_support_link': { en: 'Buy me a coffee', sw: 'Ninunulie kahawa', plain: 'Buy me a coffee' },
   'shell.not_found': { en: 'We can’t find that page', sw: 'Hatuwezi kupata ukurasa huo', plain: 'We can’t find that page' },
