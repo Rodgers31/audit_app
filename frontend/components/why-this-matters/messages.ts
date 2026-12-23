@@ -11,11 +11,6 @@ export const whyMoneyMatters = {
   budgeted: { en: 'Counties budgeted', sw: 'Kaunti zilitenga', plain: 'Money set aside' },
   spent: { en: 'Share spent', sw: 'Sehemu iliyotumika', plain: 'Share of this budget spent' },
   coverage: { en: '{count} of 47 counties reporting', sw: 'Kaunti {count} kati ya 47 zilitoa taarifa', plain: '{count} of 47 counties reported figures' },
-  unavailable: {
-    en: 'Comparable county budget and spending figures are unavailable here.',
-    sw: 'Takwimu linganifu za bajeti na matumizi ya kaunti hazipatikani hapa.',
-    plain: 'We do not have county figures we can compare for this service.',
-  },
   spending: { en: 'See county spending', sw: 'Angalia matumizi ya kaunti', plain: 'See what counties spent' },
   actions: { en: 'What you can do', sw: 'Unachoweza kufanya', plain: 'What you can do' },
   readAudit: {

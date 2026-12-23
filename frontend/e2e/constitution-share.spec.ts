@@ -8,8 +8,8 @@ type ShareTestWindow = typeof window & {
 
 async function openReader(page: Page) {
   await page.goto('/learn?article=229&from=budget#constitution-book');
-  await expect(page.getByRole('heading', { name: 'Auditor-General', exact: true })).toBeVisible();
-  return page.getByRole('region', { name: 'Constitution of Kenya reader' });
+  await expect(page.getByRole('heading', { name: '229. Auditor-General', exact: true })).toBeVisible();
+  return page.getByRole('region', { name: 'The Constitution of Kenya', exact: true });
 }
 
 test('copies the active canonical article link and preserves the reader mode and history', async ({ page }) => {
@@ -22,7 +22,7 @@ test('copies the active canonical article link and preserves the reader mode and
     });
   });
   const reader = await openReader(page);
-  await reader.getByRole('radio', { name: 'Official text' }).press('Space');
+  await reader.getByRole('button', { name: 'In plain words' }).press('Space');
   const share = reader.getByRole('button', { name: 'Share', exact: true });
   const shareStatus = share.locator('..').getByRole('status');
   await share.press('Enter');
@@ -31,17 +31,17 @@ test('copies the active canonical article link and preserves the reader mode and
   expect(copied).toEqual([`${origin}/learn?article=229`]);
   await expect(share).toBeFocused();
   await expect(reader.getByRole('dialog')).toHaveCount(0);
-  await expect(reader.getByRole('radio', { name: 'Official text' })).toBeChecked();
+  await expect(reader.getByRole('button', { name: 'In plain words' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page).toHaveURL(/article=229&from=budget#constitution-book$/);
 
-  await reader.getByRole('button', { name: 'Art. 230', exact: true }).click();
+  await reader.getByRole('button', { name: /^Next, 230/ }).click();
   await expect(shareStatus).toBeEmpty();
   await share.click();
   await expect(shareStatus).toHaveText('Link copied');
   expect(copied.at(-1)).toBe(`${origin}/learn?article=230`);
   await page.goBack();
-  await expect(reader.getByRole('heading', { name: 'Auditor-General', exact: true })).toBeVisible();
-  await expect(reader.getByRole('radio', { name: 'Official text' })).toBeChecked();
+  await expect(reader.getByRole('heading', { name: '229. Auditor-General', exact: true })).toBeVisible();
+  await expect(reader.getByRole('button', { name: 'In plain words' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test.describe('touch reader sharing', () => {
@@ -118,8 +118,8 @@ test.describe('touch reader sharing', () => {
     const reader = await openReader(page);
     await reader.getByRole('button', { name: 'Share', exact: true }).tap();
     await page.waitForFunction(() => typeof (window as ShareTestWindow).failNativeArticle === 'function');
-    await reader.getByRole('button', { name: 'Art. 230', exact: true }).tap();
-    await expect(reader.getByRole('heading', { name: 'Salaries and Remuneration Commission' })).toBeVisible();
+    await reader.getByRole('button', { name: /^Next, 230/ }).tap();
+    await expect(reader.getByRole('heading', { name: /^230\./ })).toBeVisible();
     await page.evaluate(() => { (window as ShareTestWindow).failNativeArticle(); });
     await expect(reader.getByRole('dialog')).toHaveCount(0);
     await reader.getByRole('button', { name: 'Share', exact: true }).tap();

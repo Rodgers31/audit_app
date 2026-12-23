@@ -1,78 +1,60 @@
 import { expect, test } from '@playwright/test';
-import { approvedBudgetFixture } from './fixtures/budget-guide';
+import { source as axeSource } from 'axe-core';
 
-const guide = '/learn/budget-guide';
-const fiscalSummary = '**/api/v1/fiscal/summary*';
+const GUIDES = [
+  { path: '/learn/budget-guide', card: 'Follow this year’s budget', steps: ['spending', 'revenue', 'financing', 'counties', 'audit'] },
+  { path: '/learn/county-money-guide', card: 'How your county gets its money', steps: ['national-share', 'county-allocation', 'own-revenue', 'spending'] },
+  { path: '/learn/auditor-general-guide', card: 'What the auditor does', steps: ['office', 'reporting', 'opinion', 'action'] },
+] as const;
 
-test('budget guide navigates every step with the qualified amount and PDF page', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2026-11-19T12:00:00Z'));
-  await page.route(fiscalSummary, route => route.fulfill({ json: approvedBudgetFixture().response }));
-  await page.goto(guide);
-  const article = page.getByRole('article').filter({ has: page.getByRole('heading', { level: 2 }) });
-  const steps = [
-    ['What the government plans to spend', '120.5', '/budget'],
-    ['Where revenue comes from', '85.0', '/learn/glossary#term-revenue'],
-    ['How the funding gap is financed', '30.0', '/debt'],
-    ['What the budget plans for counties', '12.5', '/transparency'],
-  ];
-  for (let index = 0; index < steps.length; index += 1) {
-    const [heading, amount, target] = steps[index];
-    const step = article.getByRole('heading', { name: heading, exact: true });
-    await expect(step).toBeVisible();
-    if (index > 0) await expect(step).toBeFocused();
-    await expect(article.getByText(`Step ${index + 1} of 4`, { exact: true })).toBeVisible();
-    await expect(article.getByText('Approved fiscal framework · FY 2026/27', { exact: true })).toBeVisible();
-    await expect(article.getByText(`KES ${amount} billion`, { exact: true })).toBeVisible();
-    await expect(article.getByRole('link', { name: /Synthetic Treasury fixture/ })).toHaveAttribute(
-      'href', 'https://www.treasury.go.ke/synthetic-budget-guide.pdf#page=7',
-    );
-    await expect(article.locator(`a[href="${target}"]`)).toBeVisible();
-    if (index < steps.length - 1) await article.getByRole('link', { name: 'Next', exact: true }).click();
-  }
+for (const { path, card, steps } of GUIDES) {
+  test(`${card}: every step has its picture and its source, and old step links land on it`, async ({ page }) => {
+    await page.goto('/learn');
+    await page.getByRole('link', { name: `Start: ${card}` }).click();
+    await expect(page).toHaveURL(path);
+    for (const step of steps) {
+      const box = page.locator(`#${step}`);
+      await expect(box.getByRole('heading', { level: 2 })).toBeVisible();
+      await expect(box.locator('a[href*="#page="], a[href*="cob.go.ke"], a[href*="oagkenya"], a[href*="parliament.go.ke"]').first()).toBeVisible();
+    }
+    await page.goto(`${path}?step=${steps[steps.length - 1]}`);
+    await expect(page.locator(`#${steps[steps.length - 1]}`).getByRole('heading', { level: 2 })).toBeInViewport();
+  });
+}
 
-  await article.getByRole('link', { name: 'Previous', exact: true }).press('Enter');
-  await expect(page).toHaveURL(/step=financing$/);
-  await expect(article.getByRole('heading', { name: steps[2][0] })).toBeFocused();
-  await article.getByRole('link', { name: 'Next', exact: true }).click();
-  await article.getByRole('link', { name: 'Back to guided paths', exact: true }).click();
-  await expect(page).toHaveURL(/\/learn#guided-paths$/);
-  await expect(page.getByRole('heading', { name: 'Guided paths' })).toBeVisible();
-});
-
-test('budget guide keeps an unqualified amount and source out of the page', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2026-11-19T12:00:00Z'));
-  const { response, qualifications } = approvedBudgetFixture();
-  delete qualifications.county_transfers_billion;
-  await page.route(fiscalSummary, route => route.fulfill({ json: response }));
-  await page.goto(`${guide}?step=counties`);
-  const step = page.getByRole('article', { name: 'What the budget plans for counties' });
-  await expect(step.getByRole('status')).toHaveText('An approved figure with a verified source is unavailable for FY 2026/27.');
-  await expect(step.getByText('KES 12.5 billion')).toHaveCount(0);
-  await expect(step.getByRole('link', { name: /Synthetic Treasury fixture/ })).toHaveCount(0);
-  await step.getByRole('link', { name: 'Previous' }).click();
-  await expect(page.getByText('KES 30.0 billion', { exact: true })).toBeVisible();
-});
-
-test('government disclosures support mouse and keyboard and lead to the Constitution', async ({ page }) => {
+test('Who does what: a problem shows the office, the law and who to ask next', async ({ page }) => {
   await page.goto('/learn/government');
-  const branches = page.getByRole('region', { name: 'Three arms of government' });
-  await expect(page.getByRole('region', { name: 'Devolution', exact: true })).toBeVisible();
-  const executive = branches.getByRole('button', { name: /^Executive\b/ });
-  const judiciary = branches.getByRole('button', { name: /^Judiciary\b/ });
-  const president = branches.getByRole('heading', { name: 'President', exact: true });
-  const court = branches.getByRole('heading', { name: 'Supreme Court', exact: true });
-  await expect(executive).toHaveAttribute('aria-expanded', 'false');
-  await executive.click();
-  await expect(executive).toHaveAttribute('aria-expanded', 'true');
-  await expect(president).toBeVisible();
-  await judiciary.press('Space');
-  await expect(judiciary).toHaveAttribute('aria-expanded', 'true');
-  await expect(president).toBeHidden();
-  await expect(court).toBeVisible();
-  await judiciary.press('Enter');
-  await expect(judiciary).toHaveAttribute('aria-expanded', 'false');
-  await expect(court).toBeHidden();
-  await branches.getByRole('link', { name: 'Art. 95', exact: true }).click();
-  await expect(page).toHaveURL(/\/learn\?article=95$/);
-  await expect(page.getByRole('heading', { name: /Role of the National Assembly/i })).toBeVisible();
+  await page.getByRole('button', { name: 'My passport is late' }).press('Enter');
+  await expect(page.getByRole('heading', { name: 'This is the national government’s job' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'An envelope addressed to Department of Immigration' }).filter({ visible: true })).toHaveCount(1);
+  await page.getByRole('link', { name: 'Read Article 159' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: /^159\./ })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/learn/government');
+  await expect(page.getByRole('button', { name: 'My passport is late' })).toBeHidden();
+  await page.getByRole('button', { name: 'Show 6 more' }).click();
+  await expect(page.getByRole('button', { name: 'My passport is late' })).toBeVisible();
 });
+
+for (const path of ['/learn', '/learn?article=229', '/learn/glossary', '/learn/quiz', '/learn/government', ...GUIDES.map(guide => guide.path)]) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`${path} in ${colorScheme}: fits 390 and 1280, and passes axe`, async ({ page, browserName }) => {
+      test.skip(browserName !== 'chromium', 'One browser is enough for contrast and width.');
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(path);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        await page.addScriptTag({ content: axeSource });
+        const problems = await page.getByRole('main').evaluate(async main => {
+          const { axe } = window as Window & { axe?: typeof import('axe-core') };
+          if (!axe) throw new Error('axe-core did not load');
+          const { violations } = await axe.run(main, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
+          return violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`);
+        });
+        expect(problems).toEqual([]);
+      }
+    });
+  }
+}

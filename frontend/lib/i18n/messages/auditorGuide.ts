@@ -1,88 +1,42 @@
-import type { AuditorGuideStep } from '@/app/learn/auditor-general-guide/auditorGuideData';
-import type { Translation } from '../messages';
+import { say } from './learnHome';
 
-export const AUDITOR_GUIDE_MESSAGES = {
-  title: {
-    en: 'What the Auditor-General does',
-    sw: 'Kazi ya Mkaguzi Mkuu wa Hesabu za Serikali',
-    plain: 'What the Auditor-General does',
-  },
-  metadataDescription: {
-    en: 'Learn who audits Kenya’s public money, when the Auditor-General reports and who acts on the findings.',
-    sw: 'Jifunze nani hukagua fedha za umma nchini Kenya, ripoti hutolewa lini na nani huzishughulikia.',
-    plain: 'See who checks Kenya’s public money, when they report and who acts on the reports.',
-  },
-  progress: { en: 'Step {step} of {total}', sw: 'Hatua ya {step} kati ya {total}', plain: 'Step {step} of {total}' },
-  article: { en: 'Read Article 229', sw: 'Soma Ibara ya 229', plain: 'Read Article 229' },
-  previous: { en: 'Previous', sw: 'Iliyotangulia', plain: 'Previous' },
-  next: { en: 'Next', sw: 'Inayofuata', plain: 'Next' },
-  back: { en: 'Back to Learn', sw: 'Rudi kwenye kujifunza', plain: 'Back to Learn' },
-} as const satisfies Record<string, Translation>;
+/** "What the auditor does" */
+export const AUDITOR_GUIDE = {
+  title: say('What the auditor does', 'Kazi ya mkaguzi'),
+  line: say('Four short steps on who checks public money, and what happens next.', 'Hatua nne fupi kuhusu anayekagua fedha za umma, na kinachofuata.'),
+  metadata: 'Four short steps on who checks Kenya’s public money, when the report is due, what the four verdicts mean and who must act on them.',
 
-type StepCopy = Record<'title' | 'description' | 'measure' | 'value' | 'source' | 'destination', Translation> & {
-  period?: Translation;
-};
+  officeTitle: say('One person is put in charge of checking', 'Mtu mmoja hupewa jukumu la kukagua'),
+  officePicture: say('Eight years in the job, and no second term', 'Miaka minane kazini, na hakuna muhula wa pili'),
+  officeFigure: say('8 years, once', 'Miaka 8, mara moja'),
+  officeCaption: say('and never a second term', 'na kamwe hakuna muhula wa pili'),
+  officeText: say('The President picks the Auditor-General, and the National Assembly must agree. With no second term to win, there is less reason to please anyone.', 'Rais humteua Mkaguzi Mkuu, na Bunge la Kitaifa lazima likubali. Kwa kuwa hakuna muhula wa pili wa kutafuta, kuna sababu ndogo ya kumfurahisha mtu yeyote.'),
+  officeLink: say('Read Article 229', 'Soma Kifungu cha 229'),
 
-export const AUDITOR_GUIDE_STEP_COPY: Record<AuditorGuideStep['key'], StepCopy> = {
-  office: {
-    title: { en: 'Who does the auditing?', sw: 'Nani hukagua fedha za umma?', plain: 'Who checks public money?' },
-    description: {
-      en: 'The President appoints the Auditor-General after the National Assembly approves. Article 251 applies to the term, and the Auditor-General cannot be appointed again.',
-      sw: 'Rais humteua Mkaguzi Mkuu wa Hesabu za Serikali baada ya Bunge la Kitaifa kuidhinisha uteuzi. Ibara ya 251 inatumika kwa muhula huo, na Mkaguzi Mkuu hawezi kuteuliwa tena.',
-      plain: 'The President appoints the Auditor-General with the National Assembly’s approval. Article 251 applies, and the same person can serve only one term.',
-    },
-    measure: { en: 'Term of office', sw: 'Muda wa kuhudumu', plain: 'Time in office' },
-    value: { en: '{figure} years', sw: 'Miaka {figure}', plain: '{figure} years' },
-    source: { en: 'Constitution of Kenya · Article 229(1) and (3)', sw: 'Katiba ya Kenya · Ibara ya 229(1) na (3)', plain: 'Constitution of Kenya · Article 229(1) and (3)' },
-    destination: { en: 'See what a government audit is', sw: 'Jifunze maana ya ukaguzi wa serikali', plain: 'See what a government audit is' },
-  },
-  reporting: {
-    title: { en: 'When must the Auditor-General report?', sw: 'Mkaguzi Mkuu anapaswa kutoa ripoti lini?', plain: 'When is the audit report due?' },
-    description: {
-      en: 'The Auditor-General must audit and report on each financial year. The work covers national and county government accounts, public debt and the other accounts listed in Article 229(4).',
-      sw: 'Mkaguzi Mkuu lazima akague na kutoa ripoti kuhusu kila mwaka wa fedha. Ukaguzi unahusu hesabu za serikali ya kitaifa na za kaunti, deni la umma na hesabu nyingine zilizoorodheshwa katika Ibara ya 229(4).',
-      plain: 'The Auditor-General checks and reports on each financial year. That includes national and county accounts, public debt and other accounts listed in Article 229(4).',
-    },
-    measure: { en: 'Deadline after each financial year ends', sw: 'Makataa baada ya kila mwaka wa fedha kuisha', plain: 'Time to report after the financial year ends' },
-    value: { en: '{figure} months', sw: 'Miezi {figure}', plain: '{figure} months' },
-    source: { en: 'Constitution of Kenya · Article 229(4)', sw: 'Katiba ya Kenya · Ibara ya 229(4)', plain: 'Constitution of Kenya · Article 229(4)' },
-    destination: { en: 'See where AuditGava gets its reports', sw: 'Angalia vyanzo vya ripoti za AuditGava', plain: 'See where AuditGava gets its reports' },
-  },
-  opinion: {
-    title: { en: 'What does an audit report tell us?', sw: 'Ripoti ya ukaguzi inatuambia nini?', plain: 'What can I learn from an audit report?' },
-    description: {
-      en: 'Audit reports assess whether public money was used lawfully and effectively. A qualified opinion flags a significant problem in part of the financial statements or a significant gap in the evidence. An allegation about someone’s conduct is a separate claim.',
-      sw: 'Ripoti za ukaguzi huangalia kama fedha za umma zilitumika kwa mujibu wa sheria na kwa ufanisi. Maoni yenye masharti yanaonyesha tatizo muhimu katika sehemu ya taarifa za fedha au pengo muhimu katika ushahidi wa ukaguzi. Tuhuma kuhusu mwenendo wa mtu ni dai tofauti.',
-      plain: 'The report checks if public money was used legally and well. A qualified opinion flags a serious problem in part of the accounts or an important gap in the evidence needed to check them. A claim that a person did something wrong is a separate matter.',
-    },
-    measure: {
-      en: 'County executive financial statements with a qualified opinion',
-      sw: 'Taarifa za fedha za serikali tendaji za kaunti zilizopata maoni yenye masharti',
-      plain: 'County executive accounts with a qualified opinion',
-    },
-    value: { en: '{figure} of {total}', sw: '{figure} kati ya {total}', plain: '{figure} out of {total}' },
-    period: {
-      en: 'Financial year ended 30 June 2025',
-      sw: 'Mwaka wa fedha ulioisha tarehe 30 Juni 2025',
-      plain: 'For the year that ended on 30 June 2025',
-    },
-    source: {
-      en: 'Office of the Auditor-General · Summary Report on County Governments (PDF), table 8, p. 21',
-      sw: 'Ofisi ya Mkaguzi Mkuu wa Hesabu za Serikali · Muhtasari wa Serikali za Kaunti (PDF), jedwali la 8, uk. 21',
-      plain: 'Office of the Auditor-General · Summary Report on County Governments (PDF), table 8, page 21',
-    },
-    destination: { en: 'Read audit findings', sw: 'Soma matokeo ya ukaguzi', plain: 'Read audit findings' },
-  },
-  action: {
-    title: { en: 'Who acts on the report?', sw: 'Nani huchukua hatua baada ya kupokea ripoti?', plain: 'Who acts on the audit report?' },
-    description: {
-      en: 'The Auditor-General submits reports to Parliament or the relevant county assembly. The institution that receives the report must debate and consider it and take appropriate action.',
-      sw: 'Mkaguzi Mkuu huwasilisha ripoti kwa Bunge au bunge la kaunti husika. Taasisi inayopokea ripoti lazima iijadili, iizingatie na ichukue hatua inayofaa.',
-      plain: 'The Auditor-General sends the report to Parliament or the relevant county assembly. The body that gets it must discuss it and take appropriate action.',
-    },
-    measure: { en: 'Deadline after the report is received', sw: 'Makataa baada ya ripoti kupokewa', plain: 'Time to act after receiving the report' },
-    value: { en: '{figure} months', sw: 'Miezi {figure}', plain: '{figure} months' },
-    source: { en: 'Constitution of Kenya · Article 229(7) and (8)', sw: 'Katiba ya Kenya · Ibara ya 229(7) na (8)', plain: 'Constitution of Kenya · Article 229(7) and (8)' },
-    destination: { en: 'Open Nairobi’s audit tab', sw: 'Fungua sehemu ya ukaguzi ya Nairobi', plain: 'Open Nairobi’s audit tab' },
-  },
-};
+  reportTitle: say('The report is due in six months', 'Ripoti inatakiwa ndani ya miezi sita'),
+  reportPicture: say('July to December: six months to check and report', 'Julai hadi Desemba: miezi sita ya kukagua na kutoa ripoti'),
+  reportFigure: say('By 31 December', 'Kufikia 31 Desemba'),
+  reportCaption: say('for a year that ended on 30 June', 'kwa mwaka ulioisha 30 Juni'),
+  reportText: say('The auditor checks ministries, counties, courts, Parliament and the national debt, every year.', 'Mkaguzi hukagua wizara, kaunti, mahakama, Bunge na deni la taifa, kila mwaka.'),
+  reportLink: say('See the newest reports', 'Ona ripoti za karibuni zaidi'),
+
+  verdictTitle: say('Each set of accounts gets one of four verdicts', 'Kila hesabu hupata uamuzi mmoja kati ya minne'),
+  verdictOne: say('1 county', 'Kaunti 1'),
+  verdictMany: say('{count} counties', 'Kaunti {count}'),
+  verdictNone: say('None in 2024/25', 'Hakuna mwaka wa 2024/25'),
+  noCounty: say('No county', 'Hakuna kaunti'),
+  verdictFigure: say('Only 1 of 47', 'Moja tu kati ya 47'),
+  verdictCaption: say('counties got a clean verdict for 2024/25', 'kaunti ilipata uamuzi safi kwa 2024/25'),
+  verdictText: say('Clean does not mean nothing went wrong. It means the accounts match the records.', 'Safi haimaanishi hakuna kilichoharibika. Inamaanisha hesabu zinalingana na rekodi.'),
+  verdictLink: say('See your county’s verdict', 'Ona uamuzi wa kaunti yako'),
+
+  actTitle: say('Then leaders have three months to act', 'Kisha viongozi wana miezi mitatu ya kuchukua hatua'),
+  actPicture: say('January to March: three months to debate the report and act', 'Januari hadi Machi: miezi mitatu ya kujadili ripoti na kuchukua hatua'),
+  actFigure: say('3 months', 'Miezi 3'),
+  actCaption: say('to debate the report and do something about it', 'ya kujadili ripoti na kufanya jambo kuihusu'),
+  actText: say('National reports go to Parliament. County reports go to the county assembly. If they stay quiet, you can ask why.', 'Ripoti za kitaifa huenda Bungeni. Ripoti za kaunti huenda kwa bunge la kaunti. Wakikaa kimya, unaweza kuuliza kwa nini.'),
+  actLink: say('See who to ask', 'Ona wa kuuliza'),
+
+  finished: say('You’ve finished the guides', 'Umemaliza miongozo'),
+  quiz: say('Test what you know', 'Pima unachojua'),
+} as const;

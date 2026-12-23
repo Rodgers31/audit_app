@@ -541,7 +541,15 @@ export function loadAllChapters(): Promise<ConstitutionChapter[]> {
   if (!ALL_LOADED_PROMISE) {
     ALL_LOADED_PROMISE = Promise.all(
       CONSTITUTION_META.map((m) => loadChapter(m.number))
-    ).then((results) => results.filter((c): c is ConstitutionChapter => c !== null));
+    ).then((results) => {
+      const chapters = results.filter((c): c is ConstitutionChapter => c !== null);
+      // A search over part of the Constitution would say "nothing found" about the rest.
+      if (chapters.length < CONSTITUTION_META.length) throw new Error('The Constitution did not load in full.');
+      return chapters;
+    }).catch((error: unknown) => {
+      ALL_LOADED_PROMISE = null;
+      throw error;
+    });
   }
   return ALL_LOADED_PROMISE;
 }
