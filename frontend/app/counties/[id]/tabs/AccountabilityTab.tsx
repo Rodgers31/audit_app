@@ -338,13 +338,13 @@ export default function AccountabilityTab({ data: countyData }: { data: CountyCo
             value:
               data.total_flagged_amount != null
                 ? fmtKES(data.total_flagged_amount)
-                : 'Not yet published',
+                : 'No total',
             label: t('county.acct.kpi.total_flagged'),
             sub:
               data.total_flagged_amount == null
                 ? data.withheld?.count
                   ? t('county.acct.kpi.findings_withheld')
-                  : 'No sourced finding carries an amount'
+                  : 'We don’t add up audit amounts'
                 : data.flagged_periods?.join(', '),
             context: typeof data.flagged_pct_of_budget === 'number' && data.flagged_budget_period && data.budget_allocation != null
               ? t('county.acct.kpi.period_budget_share')
