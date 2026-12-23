@@ -33,7 +33,7 @@ it('never scrolls inside the page: a longer paragraph shows its marked words, wi
   expect(lead(container)!.textContent).toBe('The fund kept no records.');
   expect(lead(container)).toHaveAttribute('data-before');
   expect(lead(container)).toHaveAttribute('data-after');
-  // Everything is in the page once, for search and for a screen reader.
+  // Everything is in the page once, so the button only has to show it.
   expect(container.querySelector('blockquote')!.textContent).toBe(`779. ${LONG}`);
 });
 

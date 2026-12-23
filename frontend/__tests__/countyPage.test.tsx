@@ -203,6 +203,8 @@ describe('Money', () => {
   it('gives the reason for each figure Nandi has not published', async () => {
     const page = await open('nandi', '?tab=money');
     expect(page).toHaveTextContent('The report gives this county’s own income as one figure, with no list.');
+    // That one figure still gets its row, or the biggest part of the income would be missing.
+    expect(page).toHaveTextContent('Taxes, fees and charges');
     expect(box('Unpaid bills by age')).toHaveTextContent('Nandi did not report how old its unpaid bills are.');
     expect(page).not.toHaveTextContent(NO_MONEY);
   });

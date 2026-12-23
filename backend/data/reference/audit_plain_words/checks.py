@@ -440,6 +440,8 @@ def check(p: dict, text: str, place: str = "") -> list[str]:
     bad += claim_problems(p, text)
     if squash(p["quote"]) not in squash(text):
         bad.append("the quote is not in the text")
+    if re.search(r"[.;:]\s+\(?[ivx]{1,4}[.)]\s*$", p["quote"]):
+        bad.append("the quote ends with the number of the next item")
     if len(squash(p["quote"])) < 25:
         bad.append("the quote is too short to carry the point")
     return bad

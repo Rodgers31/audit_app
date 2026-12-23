@@ -76,6 +76,8 @@ function Raised({ money, name }: BoxProps) {
   const streams = list.groups.flatMap(group => group.key === 'hospital' && group.received_kes !== null && !group.absent_reason
     // Many lines make up one county's hospital fees. Readers know them as one.
     ? [{ name: say('hospital'), aim: group.aim_kes, got: group.received_kes }]
+    // Some counties give their own income as one figure, with no list under it.
+    : !group.streams.length ? [{ name: say('ownAsOne'), aim: group.aim_kes, got: group.received_kes }]
     : group.streams.map(stream => ({ name: stream.name, aim: stream.aim_kes, got: stream.received_kes })))
     .flatMap(stream => stream.got === null || (stream.got === 0 && !stream.aim) ? [] : [{ ...stream, got: stream.got }])
     .sort((a, b) => b.got - a.got);

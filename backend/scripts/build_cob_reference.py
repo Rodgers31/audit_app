@@ -600,6 +600,7 @@ PLAIN_NAMES = (
     (r"market", "Markets"),
     (r"^other\s*incomes?$", "Other income"),
     (r"^misc\S*(\s*incomes?)?$", "Miscellaneous income"),
+    (r"^administration control fees and charges \(nursery", "Nursery fees, school registration, weights"),
     (r"^a\.?i\.? services$", "Livestock breeding (AI) services"),
     (r"^libray fees$", "Library fees"),
     (r"^maise/rice cess$", "Maize/rice cess"),
@@ -607,9 +608,10 @@ PLAIN_NAMES = (
 )
 #: Names the PDF's text layer scrambles, written as the page shows them.
 SCRAMBLED_NAMES = (
-    (r"^ADMI.*NISTRATION CONTROL",
+    (r"^ADMI.*NISTRATION CONTROL.*Nursery",
      "Administration control fees and charges (nursery school fees, private school registration, "
      "weights and measures)"),
+    (r"^ADMI.*NISTRATION CONTROL", "ADMINISTRATION CONTROL FEES AND CHARGES"),
     (r"^\W*Other OSR streams", "Other streams (29 of them)"),
     (r"Kamweti", "(A-i-A) Revenue raised from the Kamweti Agricultural Training Centre"),
     (r"FinancImprovement", "Facility Improvement Financing (FIF)"),

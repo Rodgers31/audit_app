@@ -9059,7 +9059,7 @@
       "received": 1240940,
       "raised": 1240940,
       "page": 663,
-      "label": "Administration control fees and charges (nursery school fees, private school registration, weights and measures)"
+      "label": "Nursery fees, school registration, weights"
      }
     ],
     "absent_reason": null
@@ -9104,12 +9104,12 @@
     "received": 36718753,
     "streams": [
      {
-      "name": "Administration control fees and charges (nursery school fees, private school registration, weights and measures)",
+      "name": "ADMINISTRATION CONTROL FEES AND CHARGES",
       "target": 45461915,
       "received": 36718753,
       "raised": 36718753,
       "page": 663,
-      "label": "Administration control fees and charges (nursery school fees, private school registration, weights and measures)"
+      "label": "Administration control fees and charges"
      }
     ],
     "absent_reason": null

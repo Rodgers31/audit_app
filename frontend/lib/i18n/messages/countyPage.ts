@@ -175,6 +175,7 @@ export const COUNTY_PAGE_WORDS = {
   raised: same('Raised', 'Zilizokusanywa'),
   missed: same('Missed', 'Zilizokosekana'),
   hospital: same('Hospital fees', 'Ada za hospitali'),
+  ownAsOne: same('Taxes, fees and charges', 'Kodi, ada na tozo'),
   streamAimed: same('{percent} of every 100 it aimed for', '{percent} kati ya kila 100 ilizolenga'),
   streamTwice: same('More than twice its aim', 'Zaidi ya mara mbili ya lengo'),
   streamMet: same('Met its aim', 'Lengo lilifikiwa'),

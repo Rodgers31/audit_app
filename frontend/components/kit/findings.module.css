@@ -59,9 +59,9 @@
 .paperBody blockquote { max-width: 96ch; margin: 0; font-size: 15px; line-height: 1.6; white-space: pre-line; overflow-wrap: break-word; }
 .number { color: rgb(var(--c-neutral-muted)); }
 .paperBody > button { display: none; }
-/* A long paragraph shows only its marked words at first. The rest stays in the page, once, for a screen reader. It is only out of sight. */
+/* A long paragraph shows only its marked words at first, to everyone. The button says it is closed, and opens it. */
 .paperBody[data-brief] { position: relative; scroll-margin-block: 96px 24px; }
-.paperBody[data-brief='always']:not([data-open]) .rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.paperBody[data-brief='always']:not([data-open]) .rest { display: none; }
 .paperBody[data-brief='always']:not([data-open]) .lead[data-before]::before { content: '… '; content: '… ' / ''; }
 .paperBody[data-brief='always']:not([data-open]) .lead[data-after]::after { content: ' …'; content: ' …' / ''; }
 .paperBody[data-brief='always'] > button { display: inline-flex; margin-top: 12px; }
@@ -93,7 +93,7 @@
   .more { padding: 12px 16px; }
   .detail > div { padding: 14px 16px 18px; }
   .openHead { flex-direction: column; }
-  .paperBody[data-brief='phone']:not([data-open]) .rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .paperBody[data-brief='phone']:not([data-open]) .rest { display: none; }
   .paperBody[data-brief='phone']:not([data-open]) .lead[data-before]::before { content: '… '; content: '… ' / ''; }
   .paperBody[data-brief='phone']:not([data-open]) .lead[data-after]::after { content: ' …'; content: ' …' / ''; }
   .paperBody[data-brief='phone'] > button { display: inline-flex; margin-top: 12px; }
