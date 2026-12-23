@@ -9,6 +9,8 @@
 /* ── Pictures ── */
 .picture { width: 100%; min-width: 0; }
 .picture svg { display: block; width: 100%; height: auto; overflow: visible; }
+/* A drawing inside a drawing, such as the waves on a block, is cut off at its own edge. */
+.picture svg svg { overflow: hidden; }
 .picture svg.onPhone { display: none; }
 .svgFigure { font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; }
 .svgText { font-family: var(--font-audit-sans), system-ui, sans-serif; }
@@ -16,6 +18,29 @@
   .picture svg.onWide { display: none; }
   .picture svg.onPhone { display: block; }
 }
+
+/* A picture is drawn once for each width. Only the drawing that fits its space shows, so these come after the phone rules. The widths are WIDTHS in pictures.tsx. */
+.fit { container: picture / inline-size; }
+@container picture (width < 160px) { .fit svg[data-from='160'] { display: none; } }
+@container picture (width >= 160px) { .fit svg[data-to='160'] { display: none; } }
+@container picture (width < 240px) { .fit svg[data-from='240'] { display: none; } }
+@container picture (width >= 240px) { .fit svg[data-to='240'] { display: none; } }
+@container picture (width < 280px) { .fit svg[data-from='280'] { display: none; } }
+@container picture (width >= 280px) { .fit svg[data-to='280'] { display: none; } }
+@container picture (width < 320px) { .fit svg[data-from='320'] { display: none; } }
+@container picture (width >= 320px) { .fit svg[data-to='320'] { display: none; } }
+@container picture (width < 440px) { .fit svg[data-from='440'] { display: none; } }
+@container picture (width >= 440px) { .fit svg[data-to='440'] { display: none; } }
+@container picture (width < 560px) { .fit svg[data-from='560'] { display: none; } }
+@container picture (width >= 560px) { .fit svg[data-to='560'] { display: none; } }
+@container picture (width < 640px) { .fit svg[data-from='640'] { display: none; } }
+@container picture (width >= 640px) { .fit svg[data-to='640'] { display: none; } }
+@container picture (width < 800px) { .fit svg[data-from='800'] { display: none; } }
+@container picture (width >= 800px) { .fit svg[data-to='800'] { display: none; } }
+@container picture (width < 960px) { .fit svg[data-from='960'] { display: none; } }
+@container picture (width >= 960px) { .fit svg[data-to='960'] { display: none; } }
+@container picture (width < 1120px) { .fit svg[data-from='1120'] { display: none; } }
+@container picture (width >= 1120px) { .fit svg[data-to='1120'] { display: none; } }
 
 .strip { display: flex; width: 100%; min-width: 0; }
 .strip > div { position: relative; min-width: 0; overflow: hidden; font-size: 14px; font-weight: 600; line-height: 1.2; }
