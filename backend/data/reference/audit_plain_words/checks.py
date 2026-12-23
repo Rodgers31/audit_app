@@ -490,6 +490,63 @@ def load_looked_at() -> dict[str, dict[str, str]]:
     return json.loads(LOOKED_AT.read_text(encoding="utf-8"))["findings"]
 
 
+# ── the names of earlier problems ───────────────────────────────────
+ACCOUNTS = HERE.parent / "audit_accounts"
+MAX_EARLIER_CHARS = 60
+SAYS_ABSENT = re.compile(
+    r"\b(lack|fail\w*|no|not|non|without|absence|unsupported|unconfirmed|"
+    r"unapproved|unauthorized|unlicenced|incomplete)\b", re.I
+)
+SAYS_WRONG = re.compile(
+    r"\b(irregular\w*|unlawful|unprocedural|un-procedural|non-?compliance|violation|"
+    r"expired|limits?|banned|illegal\w*)\b", re.I
+)
+OURS_WRONG = re.compile(r"\bagainst the (rules|law)\b", re.I)
+
+
+def earlier_name_problems(name: str, heading: str) -> list[str]:
+    """The heading is all the auditor says here, so the name may say no more."""
+    bad = []
+    if not name or name != name.strip() or len(name) > MAX_EARLIER_CHARS:
+        bad.append(f"must be 1 to {MAX_EARLIER_CHARS} characters")
+    bad += [f"banned: {m[0]}" for m in BANNED.finditer(name)]
+    # The report prints "Muranga".
+    text = heading + (" Murang’a" if "Muranga" in heading else "")
+    bad += name_problems(name, text) + number_problems(name, text, numbers_in(text))
+    if re.search(r"\bunsupported\b", heading, re.I) and not NOT_SHOWN.search(name):
+        bad.append("the heading only says unsupported: say no papers shown")
+    if MISSING.search(name) and not SAYS_ABSENT.search(heading):
+        bad.append("says something is missing, and the heading does not")
+    if OURS_WRONG.search(name) and not SAYS_WRONG.search(heading):
+        bad.append("says a rule was broken, and the heading does not")
+    return bad
+
+
+def check_earlier(words: dict, report: dict) -> list[str]:
+    """Every heading has a name, or a reason it has none. Never both."""
+    headings = {
+        issue["title"]
+        for account in report["accounts"]
+        for note in account.get("earlier") or []
+        for issue in note["issues"]
+    }
+    names, without = words["names"], words["no_plain_name"]
+    bad = [f"no name and no reason: {h}" for h in sorted(headings - set(names) - set(without))]
+    bad += [f"both a name and a reason: {h}" for h in sorted(set(names) & set(without))]
+    bad += [f"not a heading in the report: {h}" for h in sorted((set(names) | set(without)) - headings)]
+    bad += [f"no reason given: {h}" for h, why in without.items() if not why]
+    for heading, name in names.items():
+        bad += [f"{heading}: {b}" for b in earlier_name_problems(name, heading)]
+    return bad
+
+
+def load_earlier():
+    """Each year's names, with the report they belong to."""
+    for path in sorted(HERE.glob("earlier-*.json")):
+        report = ACCOUNTS / path.name.replace("earlier-", "national-")
+        yield path, *(json.loads(p.read_text(encoding="utf-8")) for p in (path, report))
+
+
 def main() -> int:
     problems = n = out = 0
     looked_at, seen = load_looked_at(), set()
@@ -504,6 +561,11 @@ def main() -> int:
     for k in sorted(set(looked_at) - seen):
         problems += 1
         print(f"looked_at.json: {k}: no such finding")
+    for path, words, report in load_earlier():
+        print(f"{path.name}: {len(words['names'])} named, {len(words['no_plain_name'])} without a name")
+        for b in check_earlier(words, report):
+            problems += 1
+            print(f"{path.name}: {b}")
     print(f"{n} written, {out} left out, {problems} problems")
     return 1 if problems else 0
 
