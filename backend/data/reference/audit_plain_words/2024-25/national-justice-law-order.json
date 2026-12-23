@@ -1,0 +1,1610 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "national",
+ "county": null,
+ "group": "justice-law-order",
+ "written_on": "2026-12-23",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on national government, 2024/25",
+   "sha256": "d8c72b4fbda2c920f30f79b3e0554f9965165735d220a810e6ae3994e2dbf899",
+   "url": "https://oagkenya.go.ke/audit-reports/auditor-general-s-report-on-national-government/view"
+  }
+ ],
+ "findings": {
+  "oag:d8c72b4fbda2:p121:345": {
+   "title": "The prisons department carried over KES 947.8M of bills",
+   "happened": "It did not pay them in the year they were for.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "Old bills take money from the next year’s budget."
+   },
+   "answer": null,
+   "quote": "The statement of financial position reflects a balance of Kshs.947,834,761 in respect of trade and other payables which as disclosed in Note 15 to the financial statements related to amounts due to suppliers, service providers, and other third-party obligations. The payables were not settled during the year under review but were instead carried forward to the financial year 2025/2026.",
+   "amount": 947834761,
+   "amount_label": "Not paid",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p122:348": {
+   "title": "3,281 staff took home less than a third of basic pay",
+   "happened": "The auditor checked this year’s pay.",
+   "second": {
+    "label": "The rule",
+    "text": "Deductions may not take more than two thirds of basic pay."
+   },
+   "answer": null,
+   "quote": "During the year under review, three thousand two hundred eighty-one (3,281) employees received a net salary less than one-third (1/3) of their basic salary.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p122:349": {
+   "title": "Prison land is being taken over",
+   "happened": "At Malindi, people live on about 262 acres. At Nakuru, 170 of 628 acres are lost or in court. At Kitale, 2,321.09 acres are held by others.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the land is safe."
+   },
+   "answer": null,
+   "quote": "As previously reported, several parcels of land in various correctional facilities had been occupied by illegal occupants. Verification of the status of the land in the month of August, 2025 revealed additional encroachments as detailed below; 349.1.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p123:350": {
+   "title": "Prisons are in bad shape",
+   "happened": "Roofs leak, floors are broken and kitchens are run down. At Nairobi West, rats get into the food store. Some staff houses have asbestos roofs.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "As previously reported, various correctional facilities remained in deplorable conditions. Verification conducted in the months of July and August, 2025 in various correctional facilities revealed poor maintenance of various correctional facilities as detailed below;",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p131:351": {
+   "title": "Building work has stopped at 17 prisons",
+   "happened": "They include wards, kitchens, staff houses and a borehole. Some of it stopped over ten years ago.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the public got value for the money."
+   },
+   "answer": null,
+   "quote": "Physical verification carried out in the months of July and August, 2025 in various correctional facilities revealed stalled projects in seventeen (17) correctional facilities",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p134:352": {
+   "title": "Dozens of prison vehicles sit unused",
+   "happened": "27 are at the main workshop waiting to be sold. 14 more at prisons do not work.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that its property is well managed."
+   },
+   "answer": "The department did not say how it will get rid of them.",
+   "quote": "Physical verification carried out in the months of July and August, 2025 revealed a total of twenty-seven (27) motor vehicles grounded at Prisons Central Workshop and earmarked for disposal.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p135:354": {
+   "title": "The immigration department carried over KES 5.97B of bills",
+   "happened": "It did not pay them in the year they were for.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "Old bills take money from the next year’s budget."
+   },
+   "answer": null,
+   "quote": "The statement of financial position reflects a balance of Kshs.5,966,074,772 in respect of trade and other payables relating to amounts due to suppliers and service providers. The payables were not settled during the year under review but were instead carried forward to the financial year 2025/2026.",
+   "amount": 5966074772,
+   "amount_label": "Not paid",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p135:356": {
+   "title": "Six months of fees for the travel permit system not shown",
+   "happened": "The firm that runs it was paid KES 779.8M for July to December 2024. What is owed for January to June 2025 is not in the accounts.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The department may have to pay it later."
+   },
+   "answer": "It said the firm had not sent a bill.",
+   "quote": "However, an undetermined amount due for services rendered for six (6) months from January, 2025 to June, 2025, was not disclosed. Management indicated that the service provider had not issued an invoice for the services rendered, making it difficult to provide for the amounts due to the service provider.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p136:358": {
+   "title": "A small levy on deals was not paid",
+   "happened": "The department made deals worth KES 8.69B in the year.",
+   "second": {
+    "label": "The rule",
+    "text": "It must send 0.03% of each deal to the office that oversees public buying."
+   },
+   "answer": null,
+   "quote": "However, the State Department did not deduct and remit to the Public Procurement Regulatory Authority the 0.03% capacity building levy as required.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p136:359": {
+   "title": "ID and birth offices are hard for disabled people to reach",
+   "happened": "Those in Mvita, Voi, Likoni and Embu West are upstairs with no ramps or working lifts.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": "The department said it does not own the buildings.",
+   "quote": "Physical verification conducted at the National Registration Bureau offices in Mvita, Voi and Likoni and the Civil Registration Service offices in Mvita and Embu West noted that the offices are located on elevated floors in buildings that lack access ramps and functional lifts.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p136:360": {
+   "title": "56,187 passports and 417,633 ID cards not collected",
+   "happened": "No law says what to do with them. They are hard to store safely.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that they are well controlled."
+   },
+   "answer": null,
+   "quote": "Identity Cards The audit revealed that a total of 56,187 passports 417,633 national identity cards remained uncollected at various offices as at 30 June, 2025. However, the laws on immigration and registration of persons have no provision on how to handle uncollected passports and identity cards.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p137:361": {
+   "title": "No list of the department’s property",
+   "happened": "Its property also has no labels.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that its property is well managed."
+   },
+   "answer": "It did not explain how it keeps track of things.",
+   "quote": "During the year under review, the State Department did not maintain an asset register. Further, the assets owned by the State Department were not tagged with unique identification.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p137:363": {
+   "title": "The department got less money than it planned for",
+   "happened": "It planned for KES 28.3B and got KES 15.9B.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The gap affected planned work and may have hurt services."
+   },
+   "answer": null,
+   "quote": "The statement of comparison budget and actual amounts reflects final revenue budget and actual on comparable basis of Kshs.28,300,877,084 and Kshs.15,896,286,330 respectively resulting in an underperformance of Kshs.12,404,590,754 representing 44% of the budget.",
+   "amount": 12404590754,
+   "amount_label": "Not received",
+   "parts": [
+    {
+     "label": "Received",
+     "kes": 15896286330,
+     "wrong": false
+    },
+    {
+     "label": "Not received",
+     "kes": 12404590754,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:d8c72b4fbda2:p137:365": {
+   "title": "KES 927.5M in travel permit fees not handed over",
+   "happened": "A foreign company collected it from January to March 2025, when it had no valid contract.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": "The department said it held meetings to settle this, but gave no proof.",
+   "quote": "However, the company continued collecting the fees between January 2025 and March 2025 without a valid contract. As at the time of the audit, the amounts collected had not been remitted to the Revenue Account at the Central Bank of Kenya (CBK) and ultimately to the Exchequer Account as per the terms of the MoU. Further, no evidence of the Accounting Officer's effort to collect the amounts was provided.",
+   "amount": 927489739,
+   "amount_label": "Not handed over",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p138:366": {
+   "title": "KES 389.3M in birth and death fees taken in cash",
+   "happened": "The offices write receipts by hand though eCitizen can take payments. Nothing showed that the cash was checked against the bank.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that this income is well controlled."
+   },
+   "answer": null,
+   "quote": "The Service continued to use manual system in the collection and accounting for revenue although the eCitizen provides a digital platform for collection of revenue. Further, there was no evidence of reconciliation between reported revenue from regional offices and the Kenya Commercial Bank (KCB) revenue collection bank account making it difficult to confirm whether all cash collections were banked.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p138:367": {
+   "title": "No record of what each client paid for ID checks",
+   "happened": "Clients pay into a bank account before they use the service. The department does not track what each has left.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the records are well controlled."
+   },
+   "answer": null,
+   "quote": "However, the Department did not maintain a record of deposits and utilization per client to track account balances over time. It was therefore not possible to confirm the status of each client’s ledger.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p139:369": {
+   "title": "Police have KES 3.61B of bills over a year old",
+   "happened": "They owe KES 11.0B in all.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "Old bills take money from the next year’s budget."
+   },
+   "answer": null,
+   "quote": "The statement of financial position reflects a balance of Kshs.10,964,776,767 in respect of trade and other payables due to suppliers, service providers, and other third-party obligations. However, review of the ageing analysis provided for audit revealed that a balance of Kshs.3,613,208,060 representing approximately 33% of the total outstanding payables have remained unpaid for over one year.",
+   "amount": 3613208060,
+   "amount_label": "Old bills",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p140:372": {
+   "title": "5,445 police staff took home less than a third of basic pay",
+   "happened": "The auditor checked the pay for June 2025.",
+   "second": {
+    "label": "The rule",
+    "text": "Deductions may not take more than two thirds of basic pay."
+   },
+   "answer": null,
+   "quote": "Review of the Service’s payroll for June 2025 revealed that five thousand four hundred and forty-five (5,445) employees were paid net salaries below the one-third of basic pay threshold.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p140:373": {
+   "title": "Insurers have not paid police families",
+   "happened": "170 death claims worth KES 423.9M were open in November 2025. So were 907 injury claims and KES 25.2M in funeral claims.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The police did not watch the contracts closely enough."
+   },
+   "answer": null,
+   "quote": "However, as at the time of audit in November, 2025, the Insurer had not paid one hundred seventy (170) claims",
+   "amount": 423885996,
+   "amount_label": "Death claims not paid",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p141:374": {
+   "title": "A new police station can’t be used",
+   "happened": "Himaki station cost KES 30.1M and 99% has been paid. It has no power, water, gutters or septic tank. Officers work from small huts.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The public did not get value for the money."
+   },
+   "answer": null,
+   "quote": "However, physical verification of the station revealed that although the construction of the police station had been completed, the septic tank was not constructed, gutters for rainwater disposal were not installed, connection to existing power lines by Kenya Power had not been done and there was no water connection.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p142:375": {
+   "title": "A finished police hospital at Mbagathi is not in use",
+   "happened": "It was done in 2022/2023 for KES 1.23B, of which KES 833.6M is still owed. It has 70 of 150 to 180 beds and one working theatre.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The public may not have got value for the money."
+   },
+   "answer": null,
+   "quote": "Although the construction and equipping of the Hospital was completed in the financial year 2022/2023, official handing over of the hospital had not been done. Physical verification of the facility revealed some defects that had not been made good by the contractor and some rooms were being used to store items and tools for the contractor. Further, the level 4 hospital with a 150 – 180 bed capacity was partially equipped and only 70 beds were available.",
+   "amount": 833628135,
+   "amount_label": "Still owed",
+   "parts": [
+    {
+     "label": "Paid",
+     "kes": 400000000,
+     "wrong": false
+    },
+    {
+     "label": "Still owed",
+     "kes": 833628135,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:d8c72b4fbda2:p142:376": {
+   "title": "Police have title deeds for 185 of 2,460 pieces of land",
+   "happened": "68 pieces are fought over or partly taken. There is no full list of the land.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the land is safe."
+   },
+   "answer": "The police gave no plan for settling the disputes.",
+   "quote": "Inquiries from Management revealed that the National Police Service was in possession of two thousand four hundred and sixty (2,460) parcels of land across the country out of which one hundred and eight five (185) had title deeds and an additional five hundred and seventy-one (571) had allotment letters. Out of the remaining one thousand seven hundred and four (1,704) parcels, sixty-eight (68) had disputes or had been encroached on.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p142:377": {
+   "title": "Sondu Police Station is at risk of falling down",
+   "happened": "It was built in 1932. Some offices have big cracks and leaning walls.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "Officers and visitors are in danger."
+   },
+   "answer": null,
+   "quote": "Physical verification revealed that Sondu Police Station was established in 1932 and no new structures have been put up at the station except for the ongoing works at the police lines. Further, there have been no improvements or renovations on the existing offices at the station. Some of the offices had developed major cracks that have weakened the structures and resulted in leaning walls.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p143:378": {
+   "title": "94 police stations have no vehicle",
+   "happened": "The auditor found this in the counties it checked.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "This may make it hard for police to do their job."
+   },
+   "answer": null,
+   "quote": "Review of records and physical verification of the National Police Service motor vehicles fleet in sampled counties revealed that ninety-four (94) gazetted Police Stations were operating without motor vehicles. In the circumstances, the lack of motor vehicles may hinder the effective and efficient delivery of services by the National Police Service.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p143:379": {
+   "title": "No action on checks over secret security spending",
+   "happened": "The auditor says this spending has grown and had asked for clear rules on it. By November 2025 nothing had been done.",
+   "second": null,
+   "answer": null,
+   "quote": "However, as at the time of audit in November 2025, no action had been taken to implement the audit recommendations.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p143:381": {
+   "title": "KES 773.5M owed to the police for over a year",
+   "happened": "They are owed KES 1.09B in all.",
+   "second": null,
+   "answer": "They gave no proof of trying to collect it.",
+   "quote": "However, the receivables balance of Kshs.1,090,515,677 includes an amount of Kshs.773,546,329 that has been outstanding for over one year. Management did not provide evidence of efforts taken to recover the arrears of revenue.",
+   "amount": 773546329,
+   "amount_label": "Not collected",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p145:386": {
+   "title": "KES 646.7M of bills not paid for over a year",
+   "happened": "The department owes KES 3.13B in all.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "Old bills take money from the next year’s budget."
+   },
+   "answer": null,
+   "quote": "However, review of ageing analysis provided for audit revealed that a balance of Kshs.646,713,808 representing approximately 21% of the total outstanding payables have remained unpaid for over one year.",
+   "amount": 646713808,
+   "amount_label": "Old bills",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p146:389": {
+   "title": "Late payment of court awards costs the public more",
+   "happened": "KES 799.3M of this year’s awards is not paid. One order to give back two vehicles was ignored and now costs KES 747.4M.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the public got value for the money."
+   },
+   "answer": null,
+   "quote": "Review of records revealed that a balance of Kshs.799,257,132 relates to court awards issued during the year that remain unsettled. The delayed settlement of the court awards implies contempt of court and may result to unplanned expenditures in form of penalties, interest and additional litigation costs. 389.2.",
+   "amount": 799257132,
+   "amount_label": "Awards not paid",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p147:390": {
+   "title": "Most lifts at Nyayo House do not work",
+   "happened": "Three of eight worked in November 2025. The repair contract ended in August and was not replaced. Old people had to climb stairs to the 17th floor.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the lifts are well managed."
+   },
+   "answer": null,
+   "quote": "However, after expiry of the contract on 13 August, 2025, Management did not enter into a service level agreement for maintenance of the elevators to ensure continued maintenance. Physical verification carried out in November 2025 revealed that only three (3) of eight (8) elevators in Nyayo House and two (2) of three (3) in Harambee House were operational.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p148:391": {
+   "title": "No action on checks over secret security spending",
+   "happened": "The auditor says this spending has grown and had asked for clear rules on it. By November 2025 nothing had been done.",
+   "second": null,
+   "answer": null,
+   "quote": "However, as at the time of audit in November 2025, no action had been taken to implement the audit recommendations.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p149:393": {
+   "title": "The department collected KES 172.1M more than planned",
+   "happened": "It planned for KES 157.4M and got KES 329.4M.",
+   "second": null,
+   "answer": "It said some of the money belonged to other departments but was paid into its account.",
+   "quote": "The statement of comparison of budget and actual amounts reflects final revenue budget and actual on comparable basis of Kshs.157,374,800 and Kshs.329,428,034 respectively, resulting to an over-collection of Kshs.172,053,234.",
+   "amount": 172053234,
+   "amount_label": "Above the plan",
+   "parts": [
+    {
+     "label": "Planned",
+     "kes": 157374800,
+     "wrong": false
+    },
+    {
+     "label": "Above the plan",
+     "kes": 172053234,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:d8c72b4fbda2:p747:2328": {
+   "title": "40 staff took home less than a third of their basic pay",
+   "happened": "The auditor checked the pay for June 2025.",
+   "second": {
+    "label": "The rule",
+    "text": "Deductions may not take more than two thirds of basic pay."
+   },
+   "answer": null,
+   "quote": "Review of June, 2025 staff payroll revealed that forty (40) employees were earning net salaries below the recommended one-third (1/3) of their basic salary contrary to Section 19(3) of the Employment Act, 2007, and Section C.1(3) of the Public Service Commission’s Human Resource Policies and Procedures Manual, 2016, which states that all deductions made by an employer from the wages of his employee at any one time shall not exceed two-thirds of such wages or salaries.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p748:2329": {
+   "title": "No money set aside for climate work",
+   "happened": "The office planted trees but has no budget, team or senior officer for this.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "Review of records revealed that the State Law Office and Department of Justice did not allocate a specific amount in their annual budget for climate change activities, despite participating in various tree-planting initiatives.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p748:2330": {
+   "title": "Only 34 of 1,037 staff are people with disabilities",
+   "happened": "Nine of them get money for a guide. Nothing showed how the nine were chosen.",
+   "second": {
+    "label": "The rule",
+    "text": "At least 5 of every 100 jobs should go to people with disabilities."
+   },
+   "answer": null,
+   "quote": "Review of staff establishment biodata revealed that the Department had one thousand and thirty-seven (1,037) employees, out of which, only thirty-four (34) or 3.4% of the total employees are Persons with Disabilities.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p748:2331": {
+   "title": "Four bodies with KES 263.6M sent in no accounts",
+   "happened": "They include boards for victims and for complaints about lawyers. By law they should stand alone, but they are still run by this office.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "National Coroners Service 30,000,000 National Coroners Service Act, 2017 Total 263,595,180 However, despite the enabling legislation giving autonomy and legal mandate to delink and operate independently, the institutions continue to operate under the State Law Office and Department of Justice. As a result, annual reports and financial statements for the institutions were not prepared as required by Section 68 (2)(k) of the Public Finance Management Act, 2012.",
+   "amount": 263595180,
+   "amount_label": "Spent, no accounts",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p749:2332": {
+   "title": "KES 13.9M held for others since 2018/2019",
+   "happened": "The office holds KES 148.0M in all.",
+   "second": {
+    "label": "The rule",
+    "text": "Money not claimed in five years must go to the government’s main account."
+   },
+   "answer": null,
+   "quote": "The statement of financial position reflects refundable deposit balance of Kshs.148,017,055 as disclosed in Note 13 to the financial statements. The balance includes long outstanding deposits totalling Kshs.13,874,942, which have remained unpaid since the 2018/2019 financial year.",
+   "amount": 13874942,
+   "amount_label": "Held too long",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p749:2333": {
+   "title": "KES 12.3M paid in rent for empty offices",
+   "happened": "About 35% of the space at the Central Bank towers was not used. Walls had been put in for KES 144.0M.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the public got value for the money."
+   },
+   "answer": null,
+   "quote": "However, at the time of the audit, only around 65% of the spaces were occupied, leaving about 35% of rented office spaces empty, yet annual rent of approximately Kshs.12,277,440 (apportioned on a prorate basis) was paid.",
+   "amount": 12277440,
+   "amount_label": "Rent for empty space",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p749:2334": {
+   "title": "No team to lead the change to new accounting rules",
+   "happened": "The office also has no manager for it.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "The State Law Office and Department of Justice did not establish and appoint a cash-to- accrual transition committee and project manager to coordinate the transition process.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p750:2335": {
+   "title": "No plan for risk, computers or disasters",
+   "happened": "The office also has no working committee to guide its computers.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that it can deal with risks."
+   },
+   "answer": null,
+   "quote": "Committee As previously reported, the State Law Office and Department of Justice did not have an approved, operational and well-documented enterprise-wide risk management process and policies in place to effectively guide the risk management processes. Further, the entity lacks an operational Information Technology (IT) Strategic Committee and an IT Strategic Plan that guides the Information Technology operations.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p750:2336": {
+   "title": "Four government vehicles are missing",
+   "happened": "11 more are stuck at Sheria House and six in private garages, some since 2014. Some lost major parts while in garages.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that vehicles are safe and well controlled."
+   },
+   "answer": null,
+   "quote": "However, physical verification conducted in July 2025 of motor vehicles in the pool and those taken for repair in various private garages revealed that four (4) vehicles were confirmed missing as at 30 June, 2025, while the location of two (2) vehicles under investigation was not provided. Further, eleven (11) vehicles were grounded at Sheria House parking bay, while six (6) others were grounded in different private garages in Nairobi between 2014 and May, 2025 due to various mechanical defects.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p750:2337": {
+   "title": "No rules for using vehicles and fuel",
+   "happened": "The department spent KES 29.1M on fuel and KES 12.5M on repairs. The only guide is a 2021 memo.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that these are well controlled."
+   },
+   "answer": null,
+   "quote": "However, there was no Transport and Logistics Policy or Fleet and Fuel Management Policy in place. The only guidance provided was a memo issued by the Accounting Officer in the year 2021.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p751:2338": {
+   "title": "The office’s land is not fenced or fully registered",
+   "happened": "This is in Malindi, Machakos and Meru. At Malindi, the marks showing the edge of the land were moved. Property has no labels.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that its property is well managed."
+   },
+   "answer": null,
+   "quote": "Further, as previously reported, the State Law Office and Department of Justice purchased a parcel of land in Malindi for the construction of a Regional Office. However, the land was not fenced and there was no signage to indicate the ownership of the land. It was also noted that the survey beacons on the land had been tampered with.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p751:2339": {
+   "title": "The office is short of 454 staff",
+   "happened": "It has 1,038 of the 1,492 it is allowed.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It may not be able to advise the government well."
+   },
+   "answer": null,
+   "quote": "During the year under review, the State Law Office and Department of Justice had a total of one thousand and thirty-eight (1,038) employees in post, against the approved staff establishment of one thousand, four hundred and ninety-two (1,492), resulting in an understaffing by four hundred and fifty-four (454) or 30%.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p751:2340": {
+   "title": "No record of spoiled marriage certificates",
+   "happened": "Some were spoiled while being written out. The local offices did not keep a list of them.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that these papers are well controlled."
+   },
+   "answer": null,
+   "quote": "Review of various accountable documents, including the counter receipt book registers, marriage books, notice books, registrar certificates, and marriage certificate books, revealed instances of spoilage during issuance. However, Regional Offices did not maintain a register to record and track spoiled certificates, resulting in inadequate accountability.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p751:2341": {
+   "title": "Not all offices have computers",
+   "happened": "Work is still not done online as the government planned. There is no plan for a disaster.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that computer support works well."
+   },
+   "answer": null,
+   "quote": "Infrastructure As previously reported, the State Law Office and Department of Justice did not acquire ICT infrastructure in all offices, and therefore, the business processes were not automated as envisaged in the Government plan to automate services.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p752:2342": {
+   "title": "The audit committee held only two meetings",
+   "happened": "It met in May and October 2025.",
+   "second": {
+    "label": "The rule",
+    "text": "It must meet at least once every three months."
+   },
+   "answer": null,
+   "quote": "Review of the records revealed that the Audit Committee held meetings on 26 May, and 14 October, 2025 which constitutes only two (2) meetings in the financial year, which is contrary to Regulation 179(1) of the Public Finance Management (National Government) Regulations, 2015 that requires an Audit Committee to meet at least once in every three (3) months.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p753:2346": {
+   "title": "KES 265.4M collected with no official receipts",
+   "happened": "The officers who took it had no letters allowing them to. The local offices did not use eCitizen.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "eCitizen Platform Field verification in the sampled Sub-Counties revealed that Deputy County Commissioners and Assistant County Commissioners did not have appointment letters from the Receiver of Revenue authorizing them as collectors of revenue.",
+   "amount": 265360059,
+   "amount_label": "No receipts",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p753:2347": {
+   "title": "Most officers did not report on marriage fees",
+   "happened": "Only 14 of 34 sent in reports, and those did not cover the whole year. The fees came to KES 159.3M.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that all fees are collected and reported."
+   },
+   "answer": null,
+   "quote": "However, only fourteen (14) out of the thirty-four (34) gazetted Deputy County Commissioners and Assistant County Commissioners had submitted quarterly and consolidated reports on marriage fees as at 30 June, 2025. Further, the submitted returns did not cover the whole financial year as required by the Registrar-General’s guidelines.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p754:2348": {
+   "title": "People can’t register marriages in many counties",
+   "happened": "This was so in the parts the auditor visited, such as Turkana, Kitui, Garissa and Busia. Several counties did not report the fees they took.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that this income is well controlled."
+   },
+   "answer": null,
+   "quote": "failed to surrender marriage registration revenue reports and did not maintain registers of accountable books",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p755:2352": {
+   "title": "A legal aid project used only 40% of its money",
+   "happened": "Donors promised EUR 2,600,000 in 2017 and sent EUR 1,026,482. The time for the project is over.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "Its goals were not met, and people in poor areas missed out."
+   },
+   "answer": null,
+   "quote": "As indicated in the project information and overall performance, the total amount disbursed at 30 June, 2025, was EUR 1,026,482 (Kshs.133,347,502), out of the total donor commitment of EUR 2,600,000 (Kshs.289,380,780), representing 40% of the total donor commitment. Despite the completion of both the implementation and closure phases, the project did not fully utilize the committed funds nor achieve all the planned activities.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p756:2357": {
+   "title": "KES 927.3M moved to the right account late",
+   "happened": "It should take three days. It took from four to 50.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "Review of the revenue collection bank statements and supporting records revealed that revenue amounting to Kshs.927,299,025 was transferred to the collection account after the prescribed three-day window, as the delays ranged from 4 to 50 days.",
+   "amount": 927299025,
+   "amount_label": "Moved late",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p756:2358": {
+   "title": "Only one internal auditor",
+   "happened": "The other left in May 2022. The head of the unit is also at too low a grade.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that its own checks work."
+   },
+   "answer": null,
+   "quote": "As previously reported, review of the staffing levels in the Internal Audit Department revealed that the Department has only one Officer instead of two after the resignation of the systems auditor in May, 2022. The remaining member of staff is currently serving as the Head of the Internal Audit Unit and is placed at BRS Grade 4.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p756:2359": {
+   "title": "No signed terms for the firm that collects its fees",
+   "happened": "The service collects money through eCitizen. It could not show the auditor any agreement.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that this income is well controlled."
+   },
+   "answer": null,
+   "quote": "As previously reported, review of records provided revealed that revenue collection for the Business Registration Service (BRS) was being undertaken by the eCitizen platform, which was contracted by the Government Digital Payment Unit (GDPU). However, the Service Level Agreements (SLAs) intended to establish a formalized service management process between the BRS and the service providers were not provided for audit review.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p757:2360": {
+   "title": "KES 67.9M is stuck in a failed bank",
+   "happened": "Imperial Bank was taken over by the state in 2015. Of KES 4.1M sent on, only KES 1.0M reached the Public Trustee.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It is doubtful that the money will come back."
+   },
+   "answer": null,
+   "quote": "Although, the transfer was confirmed by the Kenya Deposit Insurance Corporation, only Kshs.1,018,183 out of Kshs.4,072,732 was remitted to the Public Trustee of Kenya as at 30 June, 2025, leaving a balance of Kshs.3,054,549. Therefore, the recoverability of the balance of Kshs.67,927,268 held at Imperial Bank Limited remains doubtful.",
+   "amount": 67927268,
+   "amount_label": "Stuck",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p757:2361": {
+   "title": "Cheques worth KES 21.3M not cashed",
+   "happened": "This is in one account. KES 6.2M of other cheques were not collected.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The amount could not be confirmed."
+   },
+   "answer": null,
+   "quote": "However, review of the cashbook, bank statements and other financial records held at the Headquarters and various stations revealed that uncollected National Bank of Kenya cheques amounted to Kshs.6,170,401, while unpresented cheques for Public Trustee Estates account amounted to Kshs.4,049,477 and unpresented cheques of Kshs.21,292,905 from Public Trustee Administration Account.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p758:2364": {
+   "title": "No account for money left by the dead and not claimed",
+   "happened": "The Public Trustee should keep such money there for seven years, then pass it to the government.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "The Public Trustee has not opened an Unclaimed Estates Account where funds for untraceable beneficiaries would be placed under observation for seven (7) years and if they remained unclaimed, they would be transferred to the Consolidated Fund.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p758:2365": {
+   "title": "No board to guide KES 210.4M of investments",
+   "happened": "The law calls for one.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken. It could not be confirmed that investments are well chosen."
+   },
+   "answer": null,
+   "quote": "The statement of financial position reflects investments balance of Kshs.210,413,748 as disclosed in Note 16 to the financial statements. However, it was noted that the Public Trustee has been operating without a Public Trustee Investment Board",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p759:2366": {
+   "title": "Over 50,000 records of people’s inheritance kept by hand",
+   "happened": "The books are wearing out. About KES 3.00B is paid out from them each year.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "This may lead to losses and delays."
+   },
+   "answer": null,
+   "quote": "As previously reported, review of financial records and business processes revealed that the Public Trustee of Kenya maintained its records manually with over 50,000 ledgers and an average annual disbursement of Kshs.3,000,000,000 to beneficiaries in the Headquarters and twelve (12) Regional offices. Despite reasonable precautions to guard against damage, the records have deteriorated over time and the task of updating them remains challenging.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p759:2367": {
+   "title": "KES 4.4M held for people nobody can name",
+   "happened": "The money came into the bank with no details of who it is for.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that such money is well controlled."
+   },
+   "answer": null,
+   "quote": "However, the analysis and disclosure Note indicate that the beneficiaries' fund contains unallocated funds amounting to Kshs.4,369,503 received in the bank for which the beneficiaries’ details had not been identified.",
+   "amount": 4369503,
+   "amount_label": "No names",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p759:2368": {
+   "title": "The Public Trustee lacks accountants",
+   "happened": "Head office has two of the five it needs. Kakamega, Kericho, Kisii and Meru have none.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The records may have errors."
+   },
+   "answer": null,
+   "quote": "However, review of staffing requirements revealed that the Headquarters has two (2) accountants against the required number of five (5) accountants. Further, four Regional offices of Kakamega, Kericho, Kisii and Meru did not have accountants, while in the Nakuru Regional office, the Accountant was set to retire by December, 2025 without evidence of a succession plan.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p760:2369": {
+   "title": "No plan for handling risk",
+   "happened": "The auditor had raised this before.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the office can deal with risks."
+   },
+   "answer": null,
+   "quote": "As previously reported, the audit observed that Management did not have an operational and approved Enterprise Risk Management Strategy.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p760:2370": {
+   "title": "Agents who collect fees have no letters allowing it",
+   "happened": "They also do not report regularly on what they collect or on the property they manage.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "This makes it hard to plan and follow up."
+   },
+   "answer": null,
+   "quote": "As previously reported, review of Public Trustee records revealed that fees collected by the Ex official Agents were deposited directly into the revenue collection account of the State Law Office. However, no appointment letters were issued to collectors of revenue from the Receiver of Revenue.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p761:2371": {
+   "title": "1,001 casual court workers kept on with no papers",
+   "happened": "They worked for over three months. The cost of such staff rose by 82% in a year to KES 423.0M, with nothing to back it up.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The spending could not be confirmed."
+   },
+   "answer": null,
+   "quote": "However, payroll analysis revealed that one thousand and one (1,001) casual workers were engaged for periods exceeding three (3) months, without supporting documentation, such as workload allocation, performance evaluations, approved Human Resource Plans, Human Resource Management Advisory Committee minutes and formal amendments to employment terms.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p761:2372": {
+   "title": "29 court buildings have too little money",
+   "happened": "They need KES 4.14B. This year’s budget was KES 921.5M, and KES 176.5M of it was not spent.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It may take over five years to finish them."
+   },
+   "answer": null,
+   "quote": "Non-Funded Ongoing Projects The Judiciary had twenty-nine (29) ongoing construction projects with total contract sum of Kshs.4,137,409,951, including valued works of Kshs.584,442,421 and uncertified commitments totalling Kshs.3,552,967,530. However, the approved development budget for the year was only Kshs.921,466,524, resulting to a funding shortfall of Kshs.3,215,943,427 or 78% of the committed contract sums.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p763:2375": {
+   "title": "KES 25.7M in extra pay above the approved rates",
+   "happened": "336 court officers got more for housing, travel and other things than their jobs allow.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "including house allowances, commuter allowances, among others",
+   "amount": 25683398,
+   "amount_label": "Paid at higher rates",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p763:2376": {
+   "title": "652 court staff took home less than a third of basic pay",
+   "happened": "The auditor checked the payroll.",
+   "second": {
+    "label": "The rule",
+    "text": "Deductions may not take more than two thirds of basic pay."
+   },
+   "answer": null,
+   "quote": "Review of payroll data revealed that, six hundred and fifty-two (652) employees earned a net salary of less than one-third (⅓) of their basic salary.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p763:2377": {
+   "title": "Only 154 of 6,882 court staff are people with disabilities",
+   "happened": "That is 2%.",
+   "second": {
+    "label": "The rule",
+    "text": "At least 5 of every 100 jobs should go to people with disabilities."
+   },
+   "answer": null,
+   "quote": "Review of payroll data and staff establishment revealed that The Judiciary had six thousand, eight hundred and eighty-two (6,882) staff members during the year, out of which, only one hundred and fifty-four (154) staff or 2% were Persons living with Disabilities.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p763:2378": {
+   "title": "The courts are short of judges and magistrates",
+   "happened": "They have 564 of 1,200. They have 6,882 of 10,106 staff in all.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "This may hurt services."
+   },
+   "answer": null,
+   "quote": "Review of records revealed that The Judiciary had an approved staff establishment of ten thousand one hundred and six (10,106) against an in-post of six thousand eight hundred and eighty-two (6,882), resulting in a deficit of three thousand two hundred and twenty- two (3,224) or 32%. Further, approved establishment for Magistrates and Judges was one thousand two hundred (1,200), while only five hundred and sixty-four (564) were in post, resulting in a shortage of six hundred and thirty-six (636) or 47%.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p764:2379": {
+   "title": "496 cases at Kwale have gone on for over three years",
+   "happened": "Another 905 case files don’t show the last court order, so they can’t move on. There are too few staff.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "Justice may be denied."
+   },
+   "answer": null,
+   "quote": "Examination of pending cases at The Judiciary revealed that there were four hundred and ninety-six (496) cases in court that have been ongoing for more than three (3) years",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p764:2380": {
+   "title": "A new court building in Mombasa is empty and cracked",
+   "happened": "Donors paid for it. The courts still rent another place for KES 3.9M a year.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The public may not have got value for the money."
+   },
+   "answer": null,
+   "quote": "Physical verification of the newly constructed court building at Mombasa Law Courts revealed that the facility, built under The Judiciary Improvement Performance Project (JIPP) with donor funding, remains unused. The structure was observed to have visible cracks, raising concerns about its stability and structural integrity.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p764:2381": {
+   "title": "No proof of money set aside for climate work",
+   "happened": "The courts did not show any.",
+   "second": {
+    "label": "The rule",
+    "text": "Every public body must do this and have a team for it."
+   },
+   "answer": null,
+   "quote": "Management did not provide evidence that The Judiciary allocated resources directed towards climate change activities.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p765:2382": {
+   "title": "KES 35.7M of long-term deals with too few suppliers",
+   "happened": "There should be at least seven for each type of goods. The courts used six in all and did not compare value.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "Included in this amount is Kshs.35,687,579 spent through framework agreement and contracts for the supply of goods and services from six (6) suppliers. However, review of procurement documents revealed that the agreements did not include at least seven (7) vendors per category of goods and services that were procured. Further, value for money assessments to evaluate the competitiveness of determining framework agreement terms were not carried out on the procurements.",
+   "amount": 35687579,
+   "amount_label": "Spent",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p765:2383": {
+   "title": "17 building deals have no valid guarantee",
+   "happened": "They are worth KES 1.95B and their time has run out.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "However, seventeen (17) contracts valued at Kshs.1,947,725,211 had expired contract periods and lacked valid performance bonds.",
+   "amount": 1947725211,
+   "amount_label": "No guarantee",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p765:2384": {
+   "title": "11 court building projects have stopped",
+   "happened": "They are worth KES 1.73B and their time has run out. Nothing showed that there is enough money to finish.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the public got value for the money."
+   },
+   "answer": null,
+   "quote": "Review of the project list revealed that eleven (11) construction related projects with a contract cost of Kshs.1,733,399,908, had lapsed contract periods and had stalled. Further, there was no evidence of adequate budgetary provision to complete the remaining works, which exposes The Judiciary to increased risk of avoidable expenditure resulting from potential litigation by contractors, delayed service delivery and inefficiency in access to justice by the public.",
+   "amount": 1733399908,
+   "amount_label": "Stopped projects",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p766:2385": {
+   "title": "23 tribunals run with no law to bring them together",
+   "happened": "A bill on this went to the Cabinet in 2023 but is still in Parliament.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "This makes it harder for people to get justice."
+   },
+   "answer": null,
+   "quote": "Within the Judiciary Review of the organizational structure and work plans revealed that The Judiciary currently operates twenty-three (23) operational tribunals. However, there is no enacted legislation providing a legal framework to anchor all tribunals' operations within The Judiciary. Further, the Tribunals Bill, although approved by Cabinet in 2023, remains pending in Parliament.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p766:2386": {
+   "title": "Property lists at ten courts leave out key details",
+   "happened": "They don’t show dates, costs or labels, and don’t match the main list.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that its property is well managed."
+   },
+   "answer": null,
+   "quote": "However, field inspection in ten (10) court stations in Voi, Malindi, Kilifi, Kwale, Mombasa, Marimanti, Mavoko, Githongo, Mukurweini and Meru revealed that the fixed asset registers maintained at these stations were incomplete. Information such as date acquired, cost of the asset, serial number, tag number, asset condition and net carrying values was not recorded in the asset register. Further, the asset records were inconsistent with the main register maintained at The Judiciary Headquarters.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p766:2387": {
+   "title": "No action on checks over secret security spending",
+   "happened": "The auditor says this spending has grown and had asked for clear rules on it. By November 2025 nothing had been done.",
+   "second": null,
+   "answer": null,
+   "quote": "However, as at the time of the audit in November 2025, no action had been taken to implement the audit recommendations.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p767:2391": {
+   "title": "The courts have not moved their payments to eCitizen",
+   "happened": "They still collect money through 146 bank accounts. These should have closed in 2023.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "Review of records revealed that the Judiciary had not migrated its revenue collection operations to the designated Government digital payment platform, Paybill Number 222222.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p768:2392": {
+   "title": "No internal audit reports on court income",
+   "happened": "The auditor had raised this before.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that its own checks work."
+   },
+   "answer": null,
+   "quote": "As previously reported, no internal audit reports were provided for revenue collections, a key risk area.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p768:2393": {
+   "title": "A KES 239.1M change to court deposits has no papers",
+   "happened": "There was no list of whose money it was.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The amount could not be confirmed."
+   },
+   "answer": "It said the deposits had no cash or good records behind them.",
+   "quote": "The statement of changes in net assets reflects total refunds and transfers of Kshs.5,379,630,310, which is reported net of an in-year adjustment balance of Kshs.239,148,610. Although Management stated that the adjustment related to deposit balances not backed by cash or accurate records, no detailed schedule of depositors was provided to support the adjustment.",
+   "amount": 239148610,
+   "amount_label": "No papers",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p768:2394": {
+   "title": "KES 146.6M in court deposits still lost",
+   "happened": "The report says staff took it in 2017/2018 and before, in Embu, Malindi, Molo, Nakuru and head office.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "There may not be enough to pay people back."
+   },
+   "answer": "The case went to investigators, but nothing has been recovered.",
+   "quote": "However, as previously reported, the deposits, includes deposits amounting to Kshs.146,615,252 lost through theft by staff members in Embu, Malindi, Molo, Nakuru Courts and Judiciary Headquarters in 2017/2018 and prior financial years. Although the matter was referred to the Directorate for Criminal Investigation and Assets Recovery Agency, the amounts had not been recovered as at 30 June, 2025.",
+   "amount": 146615252,
+   "amount_label": "Not recovered",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p769:2397": {
+   "title": "No monthly bank checks on court deposits",
+   "happened": "The courts also did not write reports every quarter.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "During the year under review, Management did not prepare and submit to the Auditor- General monthly bank reconciliation statements for Judiciary deposits, including the station deposits bank accounts.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p770:2398": {
+   "title": "KES 237.9M lost track of in a move to a new system",
+   "happened": "Five courts at the coast had KES 640.3M in deposits. The new system shows KES 402.4M.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the move was well controlled."
+   },
+   "answer": null,
+   "quote": "This resulted in a variance of Kshs.237,896,844 between the total deposits held before migration and those reflected in the new system for the sampled stations. Further, deposit balances pending verification in the old system were not reconciled with the cash book balances before migration.",
+   "amount": 237896844,
+   "amount_label": "Difference",
+   "parts": [
+    {
+     "label": "In the new system",
+     "kes": 402400261,
+     "wrong": false
+    },
+    {
+     "label": "Difference",
+     "kes": 237896844,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:d8c72b4fbda2:p770:2399": {
+   "title": "Title deeds and logbooks held by courts not recorded",
+   "happened": "The courts hold these for people in cases, but their records leave them out.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that they are well controlled."
+   },
+   "answer": null,
+   "quote": "However, the Judiciary’s deposit records do not reflect non-cash assets such as bonds, land title deeds, vehicle logbooks, fixed deposit certificates, travel documents and other security documents held on behalf of plaintiffs. The omission of these non-cash deposits indicates weaknesses in the existing internal control systems for identifying, recording and reporting deposits.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p771:2403": {
+   "title": "A staff loan scheme has no law behind it",
+   "happened": "Draft rules went to the Treasury but were not approved by October 2025.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the scheme is legal."
+   },
+   "answer": null,
+   "quote": "As previously reported, review of information and records provided for audit revealed that the Scheme operates without an enabling legislation formally establishing the Scheme. Although Management indicated that the draft regulations for the Scheme had been submitted to The National Treasury for approval, the process had not been completed as at the time of the audit in October, 2025.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p771:2404": {
+   "title": "The scheme had no budget",
+   "happened": "It got KES 148.5M and spent KES 140.4M.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "However, during the year, Management did not prepare an annual budget as part of the annual budget preparation process.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p772:2405": {
+   "title": "No monthly bank checks or quarterly reports",
+   "happened": "The scheme did not write them.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "During the year under review, the Scheme Management did not prepare monthly bank reconciliation statements and quarterly reports",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p772:2406": {
+   "title": "No internal audit of the scheme",
+   "happened": "None was done this year.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that its own checks work."
+   },
+   "answer": null,
+   "quote": "During the year under review, Management did not cause the carrying out of internal audits for the Scheme during the financial year under review.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p773:2408": {
+   "title": "The commission spent more than it got",
+   "happened": "It was short by KES 89.1M, up from KES 61.3M last year.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "Its future is in doubt. It has set no money aside to replace old property."
+   },
+   "answer": "It said this was mostly because its property lost value.",
+   "quote": "During the year under review, the Commission reported a deficit of Kshs.89,146,640 compared with a deficit of Kshs.61,273,032 in the 2023/2024 financial year. Management disclosed the poor financial performance under Note 38 to the financial statements, attributing the increased deficit mainly to depreciation expense amounting to Kshs.131,952,417.",
+   "amount": 89146640,
+   "amount_label": "Shortfall",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p774:2412": {
+   "title": "Clearer rules needed for secret security spending",
+   "happened": "The auditor asks who can spend this way and on what. It also wants budgets and reports after the work.",
+   "second": null,
+   "answer": null,
+   "quote": "There is need, however, to enhance accountability of confidential expenditures through review of the Regulations to clearly define entities eligible for confidential security-related expenditures and to specify what constitutes security-related operations.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p777:2424": {
+   "title": "No proof of any work on climate change",
+   "happened": "The office has no team, training or money for it.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "During the year under review, no records were provided to confirm whether the Office had implemented the environmental sustainability practices outlined in Section 2.4 of the Strategic Plan.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p778:2425": {
+   "title": "86 staff took home less than a third of their basic pay",
+   "happened": "The auditor checked the pay for June 2025.",
+   "second": {
+    "label": "The rule",
+    "text": "Deductions may not take more than two thirds of basic pay."
+   },
+   "answer": null,
+   "quote": "Review of payroll for the month of June, 2025 revealed that eighty-six (86) employees earned net salaries that were less than one-third of their basic salary.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p778:2426": {
+   "title": "Clearer rules needed for secret security spending",
+   "happened": "The auditor asks who can spend this way and on what. It also wants budgets and reports after the work.",
+   "second": null,
+   "answer": null,
+   "quote": "There is need to enhance accountability of confidential expenditures through review of the Regulations to clearly define entities eligible for confidential security-related expenditures and to specify what constitutes security-related operations.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p780:2435": {
+   "title": "Five staff took home less than a third of basic pay",
+   "happened": "The auditor checked the monthly payrolls.",
+   "second": {
+    "label": "The rule",
+    "text": "Deductions may not take more than two thirds of basic pay."
+   },
+   "answer": null,
+   "quote": "Analysis of monthly payrolls revealed that five (5) employees had committed their basic salaries beyond the allowed two-thirds (2/3).",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p780:2436": {
+   "title": "Climate change left out of the office’s plans",
+   "happened": "It has no team or senior officer for this and did not report on it.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "The Office did not develop or integrate climate change action plan into its institutional strategies, policies, or operational frameworks as required under Section 15(5)(a) of the Act; ii.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p781:2437": {
+   "title": "The office is short of 183 staff",
+   "happened": "It has 116 of the 299 it is allowed.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "This may hurt services."
+   },
+   "answer": null,
+   "quote": "Review of the organization structure revealed that the Office has an authorized staff establishment of two hundred and ninety-nine (299), against the staff members in-post of one hundred and sixteen (116), resulting in an understaffing of one hundred and eighty- three (183) or 61% of the authorized staff establishment.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p783:2444": {
+   "title": "No fund yet to pay victims of crime",
+   "happened": "The law calls for one. Draft rules went to the Treasury in 2019 and are still not approved.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "In response, Management submitted the revised Draft Regulations to The National Treasury through the Office of the Attorney General on 7 November, 2019 for approval. However, the Regulations have not been approved to date.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p783:2445": {
+   "title": "A small levy on deals was not paid",
+   "happened": "The agency bought goods worth KES 83.3M.",
+   "second": {
+    "label": "The rule",
+    "text": "It must send 0.03% of each deal to the office that oversees public buying."
+   },
+   "answer": null,
+   "quote": "During the year under review, the Agency procured various items worth Kshs.83,293,560. However, the 0.03% capacity building levy was not deducted from the contract values for remittance to the Public Procurement Regulatory Authority within the prescribed timelines.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p783:2446": {
+   "title": "KES 34.4M at the Central Bank not shown in the accounts",
+   "happened": "The accounts show nothing in that account. The agency kept no cash book for it.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": "It said the account only passes on money for pay.",
+   "quote": "The statement of financial position reflects cash and cash equivalents balance of Kshs.27,955,353 which, as disclosed in Note 15 to the financial statements, includes a nil balance in respect of a Central Bank of Kenya (CBK) Account. Review of the certificate of bank balance and the Board of Survey report for the year ending 30 June, 2025, revealed a bank balance of Kshs.34,448,915.",
+   "amount": 34448915,
+   "amount_label": "Not shown",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p824:2594": {
+   "title": "A small levy on deals was not paid",
+   "happened": "This was on KES 5.0M of spending, which includes meeting places.",
+   "second": {
+    "label": "The rule",
+    "text": "It must send 0.03% of each deal to the office that oversees public buying."
+   },
+   "answer": null,
+   "quote": "Review of expenditures in respect of use of goods and services, which includes hire of conference facilities, revealed that the required capacity building levy of 0.03% on payments totalling Kshs.5,022,575 was not withheld.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p824:2595": {
+   "title": "The commission is short of 326 staff",
+   "happened": "It has 135 of the 461 it is allowed.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "This may hurt services."
+   },
+   "answer": null,
+   "quote": "Review of the staff establishment revealed that the Commission had an approved staffing level of four hundred and sixty-one (461) positions. However, only one hundred and thirty- five (135) staff members were in post, resulting in a shortfall of three hundred and twenty- six (326) employees or 71%.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p825:2599": {
+   "title": "A small levy on deals was not paid",
+   "happened": "This was on KES 3.5M of payments.",
+   "second": {
+    "label": "The rule",
+    "text": "It must send 0.03% of each deal to the office that oversees public buying."
+   },
+   "answer": null,
+   "quote": "However, review of payments totalling Kshs.3,490,265 revealed that the mandatory 0.03% capacity building levy was not deducted and remitted to the Public Procurement Regulatory Authority.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p833:2629": {
+   "title": "The election body has no papers for 25 pieces of land",
+   "happened": "It also does not know what its land is worth. Seven vehicles sit in garages and run up storage fees.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The value of its property could not be confirmed."
+   },
+   "answer": "It said it asked counties to help, but the work had not begun.",
+   "quote": "Further, apart from the parcels of land located in Mandera and Lamu Counties, the Commission was yet to obtain ownership documents for the other twenty-five (25) parcels of land allocated to it by the National and County Governments.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p833:2630": {
+   "title": "The election body owes KES 5.23B",
+   "happened": "Its legal bills grew from KES 26.7M to KES 1.69B in a year.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could face interest and fines."
+   },
+   "answer": "It blamed late bills, long cases and a check of old bills.",
+   "quote": "I draw attention to Note 14 in the financial statements, which reflects trade and other payables balance of Kshs.5,230,946,000 as at 30 June, 2025. The payables balance comprised mainly legal fees payables, which increased from Kshs.26,652,000 in the previous year to Kshs.1,685,126,000, representing 6,222% increase in legal expenditure and goods and services payables of Kshs.3,545,820,000.",
+   "amount": 5230946000,
+   "amount_label": "Not paid",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p835:2633": {
+   "title": "Four law firms got 56% of the election body’s legal work",
+   "happened": "Their cases were worth KES 886.2M. Nothing showed that they were chosen fairly.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "The Commission awarded one hundred and eighty-five (185) legal cases totalling Kshs.1,573,006,594 to twenty-two (22) law firms, out of which, four (4) law firms were awarded cases amounting to Kshs.886,186,412 or representing 56% of the total legal expenditure. However, there was no evidence of a competitive procurement process or assurance of fairness and equity in awarding the cases to the four (4) firms.",
+   "amount": 886186412,
+   "amount_label": "No fair contest shown",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p835:2634": {
+   "title": "126 staff took home less than a third of basic pay",
+   "happened": "The auditor checked the election body’s payroll.",
+   "second": {
+    "label": "The rule",
+    "text": "Deductions may not take more than two thirds of basic pay."
+   },
+   "answer": null,
+   "quote": "Review of the Commission’s payroll as at 30 June, 2025 revealed that there were one hundred twenty-six (126) employees who were receiving net salaries that were less than a third of their basic pay",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p835:2635": {
+   "title": "32 staff are in jobs that are not on the approved list",
+   "happened": "There are nine such jobs.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": "It did not explain why they were hired.",
+   "quote": "Review of the Commission’s staff list in comparison to the approved staff establishment revealed that nine (9) designations were not included in the approved staff establishment. Further analysis showed that thirty-two (32) employees were assigned to these unapproved designations. Management did not explain the basis of the recruitment and placement of staff in these positions.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p836:2636": {
+   "title": "Computers and furniture have no labels",
+   "happened": "This was so at the offices the auditor visited, such as Mombasa, Nyeri and Kisumu.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that its property is well managed."
+   },
+   "answer": null,
+   "quote": "However, physical verification of assets at the Commission’s offices in Mombasa, Malindi, Nyeri, Meru, Kirinyaga, Machakos, Isiolo, Marsabit, Kisumu, Vihiga, Uasin Gishu and Bomet Counties revealed that movable assets such as chairs, tables, computers, scanners and printers were not tagged. In the circumstances, the existence of effective internal controls relating to the identification and safeguarding of the assets could not be confirmed.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p836:2637": {
+   "title": "No smoke alarms where gas cylinders are kept",
+   "happened": "This was at county stores of the election body, such as Mombasa, Garissa and Meru.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the stores are safe."
+   },
+   "answer": null,
+   "quote": "Field inspection at Mombasa, Tana River, Garissa, Nyeri, Kirinyaga, Kiambu (Thika), Muranga, Meru, Machakos, Makueni and Kitui County offices revealed that the County. warehouses stored several inflammable items, including gas cylinders. However, safety and firefighting appliances such as smoke and fire detectors were not installed in the warehouse",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p836:2638": {
+   "title": "Election stores are badly kept",
+   "happened": "Goods lie on the floor. Broken voter kits are mixed with good ones, and gas cylinders are not kept apart.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the stores are safe."
+   },
+   "answer": null,
+   "quote": "All items, including those susceptible to damage from dampness or insect infestation, were stored directly on the floor. Damaged and expired stores such as Biometric Voter Registration (BVR) kits, poll books and calculators awaiting condemnation were not segregated from undamaged and unexpired inventory. Further, highly inflammable and explosive items such as gas cylinders were not kept in a separate storeroom as required.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p837:2641": {
+   "title": "KES 371.8M for staff loans was hardly used",
+   "happened": "Five staff got home loans worth KES 47.3M. Nobody got a car loan.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "Staff may miss out."
+   },
+   "answer": null,
+   "quote": "Review of Scheme’s records revealed the opening balance as at 1 July, 2024 was Kshs.371,808,000, which was available for disbursement to staff under the Mortgage and Car Schemes. However, during the year, the Scheme issued mortgage loans totalling Kshs.47,250,000 to only five (5) staff members. No car loans were disbursed despite the availability of funds for both facilities.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p852:2690": {
+   "title": "No staff or commissioners with disabilities",
+   "happened": "There are 67 staff and 11 commissioners.",
+   "second": {
+    "label": "The rule",
+    "text": "At least 5 of every 100 jobs should go to people with disabilities."
+   },
+   "answer": null,
+   "quote": "Review of the Commission’s workforce revealed that it comprises sixty-seven (67) employees and eleven (11) Commissioners. However, there are no Persons with Disabilities (PWDs) among its staff or Commissioners.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p853:2691": {
+   "title": "Climate change left out of the commission’s plans",
+   "happened": "It has no team or senior officer to lead this work.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "Review of the Commission’s budget and expenditure records revealed that the Climate Change action plan was not integrated into its sectoral strategies, action plans, and other implementation projections for legislative and policy functions. Further, the Commission has not designated a unit with adequate staffing and financial resources, nor appointed a senior officer to coordinate the mainstreaming of the Climate Change action plan and other statutory Climate Change responsibilities into sectoral strategies.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p853:2692": {
+   "title": "The commission is short of 99 staff",
+   "happened": "It has 67 of the 166 it is allowed.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "This may hurt services."
+   },
+   "answer": null,
+   "quote": "As previously reported, review of human resource records revealed that, as at 30 June, 2025, the Commission had only sixty-seven (67) staff members compared to the authorized establishment of one-hundred and sixty-six (166). This represents a staffing deficit of ninety-nine (99) or 60% below the approved establishment.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p853:2693": {
+   "title": "Nobody knows what the commission’s court cases cost",
+   "happened": "It had 121 cases and gave 90 to private law firms. It had no contracts with them to show.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The total cost is not known."
+   },
+   "answer": null,
+   "quote": "However, no contracts between the Commission and the private law firms were provided for audit review. Further, the costs associated with legal representation for these litigations were neither quantified nor disclosed.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p853:2694": {
+   "title": "Land for a judges’ school may be lost",
+   "happened": "The 22.32 hectares in Ngong have no fence or set value. Someone has gone to court to claim it.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The commission risks losing the land."
+   },
+   "answer": null,
+   "quote": "However, as previously reported, records indicate that the Commission was allocated a parcel of land measuring approximately 22.32 hectares in Ngong by the National Government for the construction of the Kenya Judiciary Academy, which has neither been valued nor fenced to safeguard it against encroachment. Further, the parcel of land is subject to an ongoing court case in which a petitioner laid a claim to the property and sought judicial relief to cancel the titles issued to the Commission.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p854:2695": {
+   "title": "No action on checks over secret security spending",
+   "happened": "The auditor had asked for clear rules on who can spend this way and on what. By November 2025 nothing had been done.",
+   "second": null,
+   "answer": null,
+   "quote": "However, as at the time of the audit in November 2025, no action had been taken to implement the audit recommendations.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p879:2781": {
+   "title": "48 staff took home less than a third of their basic pay",
+   "happened": "The auditor checked the commission’s payroll.",
+   "second": {
+    "label": "The rule",
+    "text": "Deductions may not take more than two thirds of basic pay."
+   },
+   "answer": null,
+   "quote": "Review of the Commission’s payroll revealed that forty-eight (48) employees were paid net salaries below the one-third basic pay threshold during the year.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p879:2782": {
+   "title": "The commission has 271 of the 1,333 staff it is allowed",
+   "happened": "It is short of 1,062 people.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It may not be able to do its job."
+   },
+   "answer": null,
+   "quote": "The Commission’s staff establishment provide for one thousand, three hundred and thirty-three (1,333) employees. However, only two hundred and seventy-one (271) employees were in post as at the time of audit, resulting to a shortfall of one thousand and sixty-two (1,062) employees across the various staff cadres.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p886:2810": {
+   "title": "KES 16.3M paid after losing a court case",
+   "happened": "The commission dismissed its former head, who took it to court and won.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "This cost could have been avoided."
+   },
+   "answer": null,
+   "quote": "The expenditure includes an amount of Kshs.16,255,894 which was incurred by the Commission as a result of a court order after its former Chief Executive Officer contested her dismissal in court. The Commission was unsuccessful in its defense against the petitioner. Consequently, this led to a significant financial strain on the Commission which was avoidable.",
+   "amount": 16255894,
+   "amount_label": "Avoidable cost",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p887:2811": {
+   "title": "Staff are paid under two different systems",
+   "happened": "63 are on the 2013 one and 42 on the 2017 one.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that pay is well controlled."
+   },
+   "answer": null,
+   "quote": "Review of Human Resource documents revealed that the Commission continued to operate two (2) staff salary structures. An analysis of the payroll in June, 2025 revealed that sixty-three (63) staff were remunerated based on December, 2013 salary structure with a gross model where 60% forms the basic salary and 40% allowances. The remaining forty-two (42) staff were remunerated based on the December, 2017 salary structure which has the basic salary, house allowance and the commuter allowance.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  }
+ },
+ "left_out": {}
+}

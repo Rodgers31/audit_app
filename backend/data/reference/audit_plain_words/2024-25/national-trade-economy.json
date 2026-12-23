@@ -1,0 +1,774 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "national",
+ "county": null,
+ "group": "trade-economy",
+ "written_on": "2026-12-23",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on national government, 2024/25",
+   "sha256": "d8c72b4fbda2c920f30f79b3e0554f9965165735d220a810e6ae3994e2dbf899",
+   "url": "https://oagkenya.go.ke/audit-reports/auditor-general-s-report-on-national-government/view"
+  }
+ ],
+ "findings": {
+  "oag:d8c72b4fbda2:p181:532": {
+   "title": "KES 14.3M of bills not paid for over a year",
+   "happened": "The department owes KES 74.7M in all.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "Old bills take money from the next year’s budget."
+   },
+   "answer": null,
+   "quote": "The statement of financial position reflects a balance of Kshs.74,748,283 in respect of trade and other payables due to suppliers, service providers, and other third-party obligations. Out of the balance, an amount of Kshs.14,324,389 remained outstanding for more than one year.",
+   "amount": 14324389,
+   "amount_label": "Old bills",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p181:533": {
+   "title": "Court cases left out of what the department may have to pay",
+   "happened": "It shows KES 2.43B of bills still being checked. It also has 12 open court cases with no figure.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed what the cases may cost."
+   },
+   "answer": null,
+   "quote": "Note 24 to the financial statements indicates that the State Department had contingent liabilities amounting to Kshs.2,428,746,025 as at 30 June, 2025 relating to pending bills with the Pending Bills Verification Committee. However, Annex VI to the financial statements indicates that there were twelve (12) active litigation matters which had not been determined and whose outcome and likely liabilities was uncertain.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p182:536": {
+   "title": "Only 21% of the department’s staff are under 35",
+   "happened": "39% are 50 or older. There is no plan to bring in and keep young people.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "Review of the payroll records as at 30 June, 2025 revealed that 21% of employees were aged below 35 years, 40% were between 36 and 49 years, while 39% were aged 50 years and above. This composition indicates uneven youth representation within the workforce compared to the national demographic profile, which is predominantly youthful.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p182:537": {
+   "title": "The approved list of jobs is from 2020",
+   "happened": "It has not been changed to fit the department’s work today. A new draft has not been approved.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "Review of employee records and the staffing structure revealed that the State Department did not have a current approved staff establishment. Instead, it continued to operate under the staff establishment approved in 2020, which has not been updated to reflect changes in organizational functions, growth, or staffing needs.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p182:538": {
+   "title": "No ownership papers for 17 of 33 vehicles",
+   "happened": "11 vehicles that work are not being used. New furniture and 15 donated computers have no labels.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "The State Department owns thirty-three (33) motor vehicles. However, logbooks for seventeen (17) motor vehicles were not provided for audit, while eleven (11) motor vehicles were serviceable but grounded, indicating underutilization of available transport resources. In addition, fifteen (15) computers donated by a Development Authority during the financial year 2023/2024 were not tagged for identification.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p183:539": {
+   "title": "No clear rules for handing out relief food",
+   "happened": "The department has no approved policy on who gets food, who hands it out or how stock is tracked. Counties do it in different ways.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be sure that relief food is fairly and well handled."
+   },
+   "answer": null,
+   "quote": "Review of processes at the State Department revealed that the Directorate for Special Programmes, which oversees national relief food operations, does not have a formally approved and published policy framework to guide the end-to-end management of relief food and non-food item distribution.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p183:540": {
+   "title": "Nobody checks if relief food does its job",
+   "happened": "The department sets no goals and does not ask people if the food helped or went to the right homes.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the aid meets its goals."
+   },
+   "answer": null,
+   "quote": "Items Review of relief distribution processes and inquiries from departmental staff revealed that the State Department lacked a structured Monitoring and Evaluation (M&E) framework to assess the impact of relief food and non-food item distribution. There were no documented Key Performance Indicators (KPIs), baseline targets, or outcome-oriented evaluation tools to determine the reach, effectiveness, or timeliness of interventions.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p184:541": {
+   "title": "Four project vehicles can’t be found",
+   "happened": "Six should have been given back. Only two came, from Garissa. The place of three motorcycles in Turkana is also not known.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that its property is well managed."
+   },
+   "answer": null,
+   "quote": "However, audit verification conducted in September, 2025 established that only two (2) motor vehicles, from the County Government of Garissa, had been surrendered to the State Department out of which one (1) did not have ownership documents. The status of the remaining four (4) vehicles could not be verified. In addition, the current location of three (3) motorcycles indicated in the handover report for County Government of Turkana could not be confirmed.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p184:542": {
+   "title": "KES 48.7M spent outside a project’s approved plan",
+   "happened": "In Turkana, KES 20.4M went on stoves and medical equipment, against a budget of KES 6.0M. KES 34.3M went on old bills that were never listed.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The spending could not be confirmed."
+   },
+   "answer": null,
+   "quote": "The expenditure includes an amount of Kshs.20,400,000 paid to three contractors for the supply and delivery of biomass cooking stoves and medical equipment which exceeded the approved budget allocation of Kshs.6,000,000 resulting to an unauthorised expenditure of Kshs.14,400,000. Further, an amount of Kshs.34,292,000 was incurred on six (6) projects for which Management indicated were related to pending bills.",
+   "amount": 48692000,
+   "amount_label": "Outside the plan",
+   "parts": [
+    {
+     "label": "Stoves and equipment",
+     "kes": 14400000,
+     "wrong": false
+    },
+    {
+     "label": "Old bills",
+     "kes": 34292000,
+     "wrong": false
+    }
+   ]
+  },
+  "oag:d8c72b4fbda2:p185:544": {
+   "title": "A borehole job went to a firm with no licence",
+   "happened": "The KES 5.5M job was in Turkana. The firm was not on the official list.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "Review of payment documents provided in respect of pending bills for Turkana County revealed that a tender for drilling and equipping of a borehole, valued at Kshs.5,500,000, was awarded to a local contractor. However, the firm was not included in the official register of Qualified Water Resource Contractors and did not possess a valid license",
+   "amount": 5500000,
+   "amount_label": "Value of the job",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p186:548": {
+   "title": "The project got less money than it planned for",
+   "happened": "It planned for KES 319.8M and got KES 262.9M. It spent KES 248.4M of that.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The gap affected planned work and may have hurt services."
+   },
+   "answer": null,
+   "quote": "The statement of comparison of budget and actual amounts reflects final budgeted and actual receipts on comparable basis of Kshs.319,759,822 and Kshs.262,945,603 respectively, resulting to an underfunding of Kshs.56,814,219 or 18% of the budget.",
+   "amount": 56814219,
+   "amount_label": "Not received",
+   "parts": [
+    {
+     "label": "Received",
+     "kes": 262945603,
+     "wrong": false
+    },
+    {
+     "label": "Not received",
+     "kes": 56814219,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:d8c72b4fbda2:p186:549": {
+   "title": "Much of the money for a project was never used",
+   "happened": "The project ended in December 2024. KES 485.6M of a grant and KES 104.8M of a loan had not been drawn.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It may have missed some goals."
+   },
+   "answer": null,
+   "quote": "As disclosed in Paragraph 2.7 on funding summary, the Project duration was five (5) years from 2019 to 2023 but was later extended to 31 December, 2024. Further, the funding summary indicates that the Donor had made commitments amounting to Kshs.1,084,111,514 (USD 9,100,000) and Kshs.362,587,827 (EUR 2,600,000) for Grant and credit respectively.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p670:2091": {
+   "title": "The department got less money than it planned for",
+   "happened": "It planned for KES 8.34B and got KES 8.24B.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The gap affected planned work and may have hurt services."
+   },
+   "answer": null,
+   "quote": "The statement of comparison of budget and actual amount reflects a final revenue budget and actual comparable basis of Kshs.8,338,526,641 and Kshs.8,238,222,734 respectively resulting to under-funding of Kshs.100,303,907.",
+   "amount": 100303907,
+   "amount_label": "Not received",
+   "parts": [
+    {
+     "label": "Received",
+     "kes": 8238222734,
+     "wrong": false
+    },
+    {
+     "label": "Not received",
+     "kes": 100303907,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:d8c72b4fbda2:p670:2094": {
+   "title": "The department is short of 98 staff",
+   "happened": "It has 191 of the 289 it is allowed.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken. Services may suffer."
+   },
+   "answer": null,
+   "quote": "Review of the human resource records revealed that the State Department had an approved establishment of two hundred and eighty-nine (289) staff members across all cadres. However, the actual number in post was one hundred and ninety-one (191) staff leading to an under establishment of ninety-eight (98) staff.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p672:2097": {
+   "title": "The department got less money than it planned for",
+   "happened": "It planned for KES 5.58B and got KES 4.43B. It spent KES 4.40B of that.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The gap affected planned work and may have hurt services."
+   },
+   "answer": null,
+   "quote": "The statement of comparison of budget and actual amounts reflects final receipts budget and actual on comparable basis of Kshs.5,582,322,233 and Kshs.4,432,283,155 respectively resulting to under-funding of Kshs.1,150,039,078 or 21% of the budget.",
+   "amount": 1150039078,
+   "amount_label": "Not received",
+   "parts": [
+    {
+     "label": "Received",
+     "kes": 4432283155,
+     "wrong": false
+    },
+    {
+     "label": "Not received",
+     "kes": 1150039078,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:d8c72b4fbda2:p673:2100": {
+   "title": "The department is short of 239 staff",
+   "happened": "It has 290 of the 529 it is allowed.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It did not follow the staff rules. Services may suffer."
+   },
+   "answer": null,
+   "quote": "Review of the human resource records revealed that the State Department had an approved establishment of five hundred and twenty-nine (529) staff members across all cadres. However, the actual number in position was two hundred and ninety (290) staff leading to an under establishment of two hundred and thirty-nine (239) staff.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p674:2103": {
+   "title": "Five counties got money for projects that had not begun",
+   "happened": "Nyamira, Mombasa, Murang’a, Nakuru and Nandi got KES 263.2M more for industrial parks, though they had trouble starting.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "People may have missed out on services."
+   },
+   "answer": null,
+   "quote": "However, review of the progress report provided by the State Department revealed that in the year under review five (5) counties namely, Nyamira, Mombasa, Murang’a, Nakuru and Nandi cumulatively received an additional amount of Kshs.263,157,895 despite having challenges to start off their projects as scheduled.",
+   "amount": 263157895,
+   "amount_label": "Sent",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p674:2106": {
+   "title": "KES 37.8M of bills not paid for over a year",
+   "happened": "The department owes KES 44.1M in all.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "The statement of financial position reflects trade and other payables of Kshs.44,059,228 as disclosed in Note 14 to the financial statements. Included in the balance are payables of Kshs.37,774,900 which have remained outstanding for more than one year.",
+   "amount": 37774900,
+   "amount_label": "Old bills",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p675:2107": {
+   "title": "The department is short of 400 staff",
+   "happened": "It has 478 of the 878 it is allowed. 80 of them are in jobs that are not on the approved list.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "Staff may be overworked and services may suffer."
+   },
+   "answer": null,
+   "quote": "Analysis of payroll records provided for audit revealed that the State Department has a total of four hundred and seventy-eight (478) members of staff against an approved establishment of eight hundred and seventy-eight (878) resulting in staffing shortfall of four hundred (400). Further, review of the payroll records revealed eighty (80) of these employees were recruited and posted by the Public Service Commission outside the approved staff establishment.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p677:2118": {
+   "title": "KES 66.1M spent on offices left empty for 24 months",
+   "happened": "The department signed for them in June 2023 and moved in in October 2025. It had only three months free of rent.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the public got value for the money."
+   },
+   "answer": null,
+   "quote": "However, the audit revealed that since acquisition of the lease, the State Department occupied the premises in October 2025 despite being granted only three (3) months rent-free period starting from 1 July, 2023 to 30 September, 2023 to enable fitting out partitions, fittings and fixtures. Cumulatively, the State Department had spent an amount of Kshs.66,140,848 on leasing office space including VAT charges and electricity as at 30 June, 2025.",
+   "amount": 66140848,
+   "amount_label": "Spent",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p678:2119": {
+   "title": "Air tickets bought in a way meant for small deals",
+   "happened": "Deals cost KES 6.2M and KES 3.3M. The limit is KES 3.0M. The prices were not compared.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "Quotations for Air Tickets Procurement Review of the travel-related procurement documents for the year under review revealed that the State Department used the Request for Quotation method to procure air tickets whose cost exceeded the prescribed threshold of Kshs.3,000,000. Reference is made to the quotation documents MSME/RFQ/2023-2024 of Kshs.6,208,575 and MSME/RFQ/027/2022-2023 of Kshs.3,334,195. Further, the quotations received were not evaluated and no signed evaluation report was provided for review.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p678:2120": {
+   "title": "KES 4.2M spent on trips abroad that were banned",
+   "happened": "Three officers went to Tanzania for training in June 2025.",
+   "second": {
+    "label": "The rule",
+    "text": "The government had stopped trips abroad for training."
+   },
+   "answer": null,
+   "quote": "Non-Essential Foreign Travel Review of records revealed that three (3) officers from the State Department undertook foreign travel between 9 June – 4 July, 2025 to attend trainings in Arusha, Tanzania at Esami Headquarters which fall under the suspended categories incurring a cost of Kshs.4,168,440.",
+   "amount": 4168440,
+   "amount_label": "Spent",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p678:2121": {
+   "title": "Water is flooding a government building’s basement",
+   "happened": "The auditor saw this in November 2025. The building is not on the department’s property list.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It is a danger to the people in it."
+   },
+   "answer": "It said the water is pumped out, but not how the building is kept safe.",
+   "quote": "Physical inspection carried out on the Project in November 2025 revealed the second basement floor was overflowing with water from underground. Management explained that the water was pumped out regularly to avoid overflows.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p679:2123": {
+   "title": "Business class tickets the lender had not agreed to",
+   "happened": "Two of three officers flew this way to Washington. The World Bank had only agreed to economy class. Their tickets for the same trip differed by KES 627,055.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the lender’s money may pay for this."
+   },
+   "answer": null,
+   "quote": "Two (2) of the officers used business class air tickets costing a total of Kshs.3,224,595 which was against the no objection issued by the Bank that allowed the use of economy class tickets only. The third officer who used economy class paid Kshs.691,950 leading to an ineligible balance of Kshs.1,840,695.",
+   "amount": 1840695,
+   "amount_label": "Not allowed",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p680:2124": {
+   "title": "KES 162.9M of a project’s planned work was not done",
+   "happened": "This includes hiring staff.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "People may have missed out on services."
+   },
+   "answer": null,
+   "quote": "Review of the Project’s performance for the year under review revealed that the Project implementing unit did not adopt the activities of the work plan as earlier planned such as hiring of staff and operating costs which were partially implemented. The total amount of unimplemented activities was Kshs.162,879,712.",
+   "amount": 162879712,
+   "amount_label": "Work not done",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p680:2126": {
+   "title": "A jobs project began ten months after the deal",
+   "happened": "It was signed in February 2024 and should have begun by July. It began in January 2025.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The deal with the lender was broken."
+   },
+   "answer": null,
+   "quote": "The Financing Agreement for the Project was signed on 28 February, 2024 and the expected commencement date was 29 May, 2024, ninety (90) days after the signing of the agreement. The deadline for the effectiveness of the Financing Agreement was later extended to 25 July, 2024. However, the Project commenced on 1 January, 2025 which was ten (10) months after signing of the agreement.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p681:2130": {
+   "title": "The project got less money than it planned for",
+   "happened": "It planned for KES 1.24B and got KES 1.22B. It spent KES 1.03B of that.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The gap affected planned work and may have hurt services."
+   },
+   "answer": null,
+   "quote": "The statement of comparison of budget and actual amounts reflects final income budget and actual on comparable basis of Kshs.1,240,000,000 and Kshs.1,223,251,769 respectively, resulting with under-funding of Kshs.16,748,231.",
+   "amount": 16748231,
+   "amount_label": "Not received",
+   "parts": [
+    {
+     "label": "Received",
+     "kes": 1223251769,
+     "wrong": false
+    },
+    {
+     "label": "Not received",
+     "kes": 16748231,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:d8c72b4fbda2:p681:2132": {
+   "title": "A KES 2.58B youth project has not begun",
+   "happened": "It was due to begin in June 2024. By June 2025 nothing had been done. Kenya pays a fee on money it does not use.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The deal with the lender was broken."
+   },
+   "answer": "It gave no good reason.",
+   "quote": "Further, the World Bank Implementation Support Mission indicated the effective date of the Project was 21 June, 2024. However, the Project had not commenced as at 30 June, 2025 and no satisfactory explanation was provided by Management for the delayed implementation.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p683:2136": {
+   "title": "The project got less money than it planned for",
+   "happened": "It planned for KES 112.5M and got KES 29.8M.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The gap affected planned work and may have hurt services."
+   },
+   "answer": null,
+   "quote": "The statement of comparison of budget and actual amounts reflects final revenue budget and actual on comparable basis of Kshs.112,500,000 and Kshs.29,764,950 respectively resulting in under-funding of Kshs.82,735,050 or 74% of the budget.",
+   "amount": 82735050,
+   "amount_label": "Not received",
+   "parts": [
+    {
+     "label": "Received",
+     "kes": 29764950,
+     "wrong": false
+    },
+    {
+     "label": "Not received",
+     "kes": 82735050,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:d8c72b4fbda2:p683:2138": {
+   "title": "A KES 2.98B loan for young workers is not being used",
+   "happened": "The deal was signed in December 2022. By June 2025 the project had not begun, and Kenya pays a fee for this.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The deal with the lender was broken."
+   },
+   "answer": null,
+   "quote": "However, besides the above aforesaid information, the Project was not implemented as at 30 June, 2025. The project continues to incur commitment fee for not drawing on the loan.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p683:2139": {
+   "title": "KES 9.6M in cash advances not accounted for",
+   "happened": "Officers should do so within seven working days. Some held more than one advance.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that cash advances are well controlled."
+   },
+   "answer": null,
+   "quote": "Analysis of the imprest register reflected an amount of Kshs.9,640,450 held by officers who had not accounted for or surrendered imprest within seven (7) working days after returning to their duty station. This amount was also held as multiple imprests.",
+   "amount": 9640450,
+   "amount_label": "Not accounted for",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p684:2142": {
+   "title": "The project got less money than it planned for",
+   "happened": "It planned for KES 500.0M and got KES 499.2M. It spent KES 187.5M of that.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The gap affected planned work and may have hurt services."
+   },
+   "answer": null,
+   "quote": "The statement of comparison of budget and actual amounts reflects final receipts budget and actual on comparable basis amounting to Kshs.500,000,000 against actual of Kshs.499,162,400 resulting to an under-funding of Kshs.837,600 of the budget.",
+   "amount": 837600,
+   "amount_label": "Not received",
+   "parts": [
+    {
+     "label": "Received",
+     "kes": 499162400,
+     "wrong": false
+    },
+    {
+     "label": "Not received",
+     "kes": 837600,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:d8c72b4fbda2:p685:2144": {
+   "title": "No signed deal behind a project’s spending",
+   "happened": "It got KES 499.2M and spent KES 187.5M in the year. It had no agreement with the government to show.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "The statement of comparison of budget and actual amounts reflects actual receipts and actual expenditure amounting to Kshs.499,162,400 and Kshs.187,482,544 respectively. However, Management did not provide a subsidiary agreement between Kenya Jobs and Economic Transformation (KJET) Project - MSEA and The Government of the Republic of Kenya to justify the transactions during the year under review.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p686:2148": {
+   "title": "KES 999.9M drawn by a programme not accounted for",
+   "happened": "It had not shown how the money was spent by the end of the year.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "This makes the spending shown for the year wrong."
+   },
+   "answer": null,
+   "quote": "Part B of the statement of Special (designated) Account No 1000740892 reconciliation for the Program reflects EUR 6,890,000 (Kshs.999,927,097), at an exchange rate of 1 EUR at Kshs.145.1273) as withdrawn but unclaimed as at 30 June, 2025. This represents cumulative funds’ transfers to the local Program bank account but whose expenditure returns had not been submitted to The National Treasury by the close of the financial year.",
+   "amount": 999927097,
+   "amount_label": "Not accounted for",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p686:2149": {
+   "title": "The project got less money than it planned for",
+   "happened": "It planned for KES 1.04B and got KES 1.03B. It spent KES 208.7M of that.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The gap affected planned work and may have hurt services."
+   },
+   "answer": null,
+   "quote": "The statement of comparison of budget and actual amounts reflects final receipts budget and actual on comparable basis amounting to Kshs.1,040,000,000 against actual of Kshs.1,032,696,450 resulting to an under-funding of Kshs.7,303,550 of the budget.",
+   "amount": 7303550,
+   "amount_label": "Not received",
+   "parts": [
+    {
+     "label": "Received",
+     "kes": 1032696450,
+     "wrong": false
+    },
+    {
+     "label": "Not received",
+     "kes": 7303550,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:d8c72b4fbda2:p688:2155": {
+   "title": "KES 32.4M of bills carried over to next year",
+   "happened": "The department owes KES 35.0M in all.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "Old bills take money from the next year’s budget."
+   },
+   "answer": "It said its budget was cut.",
+   "quote": "The statement of financial position reflects trade and other payables balance of Kshs.34,993,445 which includes trade payables amount of Kshs.32,368,719 as disclosed in Note 16 to the financial statements. However, the balance was not settled during the year but instead carried forward to 2025/2026 financial year.",
+   "amount": 32368719,
+   "amount_label": "Not paid",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p689:2161": {
+   "title": "KES 23.5M drawn by a project not accounted for",
+   "happened": "It had not shown how the money was spent by the end of the year.",
+   "second": null,
+   "answer": null,
+   "quote": "Part B of the statement of special (designated) account No 1000472615 reconciliation for the Project reflects EUR 162,000.00 (Kshs.23,510,622 at an exchange rate of 1 EUR at Kshs.145.1273) as withdrawn but unclaimed as at 30 June, 2025. This represents cumulative funds’ transfers to the local Project bank account but whose expenditure returns had not been submitted to The National Treasury by the close of the financial year.",
+   "amount": 23510622,
+   "amount_label": "Not accounted for",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p689:2162": {
+   "title": "The project got KES 103.1M less than planned",
+   "happened": "It planned for KES 244.6M and got KES 141.5M. It spent KES 153.6M.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "This may have hurt services."
+   },
+   "answer": null,
+   "quote": "The statement of comparison of budget and actual amounts for the year reflects final receipts budget and actual on comparable basis amounting to Kshs.244,580,000 against actual of Kshs.141,504,061 resulting to an under-funding of Kshs.103,075,939 or 42% of the budget.",
+   "amount": 103075939,
+   "amount_label": "Not received",
+   "parts": [
+    {
+     "label": "Received",
+     "kes": 141504061,
+     "wrong": false
+    },
+    {
+     "label": "Not received",
+     "kes": 103075939,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:d8c72b4fbda2:p690:2164": {
+   "title": "A project began 15 months after the deal",
+   "happened": "It was signed in February 2024 and should have begun in May 2024. It began in May 2025.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The deal with the lender was broken."
+   },
+   "answer": null,
+   "quote": "The financing agreement for the Project was signed on 28 February, 2024 and the expected commencement date was 29 May, 2024, ninety (90) days after the signing of the agreement. However, the Project commenced on 16 May, 2025 which was fifteen (15) months after signing of the agreement.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p725:2255": {
+   "title": "The department got less money than it planned for",
+   "happened": "It planned for KES 14.5B and got KES 12.3B. It spent KES 12.3B of that.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The gap affected planned work and may have hurt services."
+   },
+   "answer": null,
+   "quote": "The statement of comparison and budget actual amounts reflects final budget and actual receipts and of Kshs.14,458,373,823 and Kshs.12,311,445,454 respectively resulting to underfunding of Kshs.2,146,928,369 or 15% of the budget.",
+   "amount": 2146928369,
+   "amount_label": "Not received",
+   "parts": [
+    {
+     "label": "Received",
+     "kes": 12311445454,
+     "wrong": false
+    },
+    {
+     "label": "Not received",
+     "kes": 2146928369,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:d8c72b4fbda2:p726:2258": {
+   "title": "A small levy on deals was not paid",
+   "happened": "The department should have taken KES 33,760 off deals worth KES 112.5M.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "However, review of payments for signed contracts of Kshs.112,535,887 revealed, that Management did not collect Kshs.33,760 being procurement capacity building levy of 0.03% and remitted to the Public Procurement Regulatory Authority as required by Legal Notice No. 206 of 9 September, 2023.",
+   "amount": 33760,
+   "amount_label": "Not collected",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p726:2259": {
+   "title": "KES 28.8M of bills not paid for over two years",
+   "happened": "The department owes KES 220.5M in all.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "The statement of financial position and as disclosed in Note 16 to the financial statements reflects trade and other payables balance of Kshs.220,533,088. However, included in the balance are trade payables of Kshs.28,843,460 which had been outstanding for more than two (2) years.",
+   "amount": 28843460,
+   "amount_label": "Old bills",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p726:2260": {
+   "title": "The accounts lack key labels",
+   "happened": "They don’t say that the department is changing to new accounting rules.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The official layout was not followed."
+   },
+   "answer": null,
+   "quote": "The financial statements presented for audit did not comply with the reporting template in that the cover page did not specifically indicate that these are transitional financial statements. Further, Note 2 to the financial statements did not indicate that these are transitional financial statements.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p726:2261": {
+   "title": "KES 10.2M of trips abroad shown as trips at home",
+   "happened": "The department had no approval to move the cost.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "However, review of the domestic travel ledger revealed that an expenditure of Kshs.10,208,315 relating to foreign travel was charged under domestic travel without authority for re-allocation.",
+   "amount": 10208315,
+   "amount_label": "Wrongly recorded",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p727:2262": {
+   "title": "Ten staff paid to be in Nakuru and Kisumu at one time",
+   "happened": "They got KES 466,500 to file papers in Nakuru and KES 226,800 for World Tourism Day in Kisumu.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that staff work is well controlled."
+   },
+   "answer": null,
+   "quote": "Management facilitated ten (10) staff from Nairobi to Nakuru for 5 days to compile file index at a cost of Kshs.466,500. However, there was no programme of work for the activity that was held on the same days as the World Tourism Day which was held in Kisumu. In addition, the same staff were also said to have been in Kisumu and facilitated at a cost of Kshs.226,800.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p727:2263": {
+   "title": "Too many staff in some jobs and too few in others",
+   "happened": "The department is short of 25 officers in some and has 30 too many in others. It is allowed 161.",
+   "second": null,
+   "answer": null,
+   "quote": "The State Department’s approved staff establishment allows for employment of a total of one hundred and sixty-one (161) members of staff to effectively carry out its duties and obligations. Review of the approved staff establishment and comparison with payroll for January, 2025 indicated an understaffing of twenty-five (25) officers across the various cadres and over staffing of thirty (30) officers in some of the cadres as shown below.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p745:2319": {
+   "title": "The department carried over KES 102.2M of bills",
+   "happened": "It did not pay them in the year they were for.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "Old bills take money from the next year’s budget."
+   },
+   "answer": null,
+   "quote": "The statement of financial position reflects a balance of Kshs.102,154,298 in respect of trade and other payables which as disclosed in Note 13 to the financial statements related to amounts due to suppliers, service providers and other third-party obligations. The payables were not settled during the year under review but were instead carried forward to the financial year 2025/2026.",
+   "amount": 102154298,
+   "amount_label": "Not paid",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p745:2322": {
+   "title": "11 unused vehicles with no plan to sell them",
+   "happened": "They may lose value or be damaged while they stand.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "Review of the asset register and related records revealed that eleven (11) motor vehicles were classified as grounded during the year under review. However, the State Department had not prepared an Annual Assets Disposal Plan for FY 2025/2026 to include the assets.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p746:2323": {
+   "title": "KES 6.7M taken from staff pay but not passed on",
+   "happened": "It was for pensions, training and the housing levy.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "The balance includes an amount of Kshs.6,672,871 relating to employee payables comprising of Kshs.2,773,080, Kshs.186,663 and Kshs.3,713,128 on account of National Social Security Fund (NSSF), National Industrial Training Authority (NITA) and Housing Levy, respectively. The amounts deducted from employees’ salaries were not remitted to the statutory bodies",
+   "amount": 6672871,
+   "amount_label": "Not passed on",
+   "parts": [
+    {
+     "label": "Pensions",
+     "kes": 2773080,
+     "wrong": false
+    },
+    {
+     "label": "Training",
+     "kes": 186663,
+     "wrong": false
+    },
+    {
+     "label": "Housing",
+     "kes": 3713128,
+     "wrong": false
+    }
+   ]
+  }
+ },
+ "left_out": {}
+}
