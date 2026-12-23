@@ -291,7 +291,9 @@ class SeedingSettings(BaseSettings):
     budgets_dataset_url: str = Field(
         default="file://seeding/real_data/budgets.json",
         description=(
-            "Endpoint containing county budget summaries. "
+            "Dataset to use when the Controller of Budget's report cannot be "
+            "read. The bundled file is empty on purpose: nothing stands in for "
+            "the report unless an operator configures it. "
             "Use file:// for local fixtures or https:// for production APIs "
             "(e.g., https://cob.go.ke/api/budgets or OpenData portal)."
         ),
@@ -526,9 +528,8 @@ class SeedingSettings(BaseSettings):
         default=True,
         description=(
             "When True (default), the counties_budget fetcher tries the "
-            "Controller of Budget County BIRR PDFs before falling back to "
-            "the local CRA-formula fixture at seeding/real_data/"
-            "budgets.json. When False, the fixture is used unconditionally "
+            "Controller of Budget County BIRR PDFs before any dataset set in "
+            "budgets_dataset_url. When False, only that dataset is used "
             "— useful for offline development or reproducing a known state. "
             "Independent of live_pdf_fetch_enabled: set both True for "
             "production, both False for a fully-deterministic local run."

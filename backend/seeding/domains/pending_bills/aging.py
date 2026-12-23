@@ -15,6 +15,7 @@ from pathlib import Path
 
 from models import Extraction
 from services.pending_bills_aging import EXTRACTOR, ASSEMBLY_EXTRACTOR, absent_observation
+from services.publishers import is_controller_of_budget
 from ...isolated_parser import isolated
 from .parser import require_pending_amount
 
@@ -535,7 +536,7 @@ def _require_current_source(source):
 
     artifact = source.meta.get("pdf_artifact_v1") if isinstance(source.meta, dict) else None
     if (source.status != DocumentStatus.AVAILABLE
-            or source.publisher != "Office of the Controller of Budget (OCOB)"
+            or not is_controller_of_budget(source.publisher)
             or source.country is None or source.country.id != source.country_id
             or source.country.iso_code != "KEN"
             or source.md5 is not None and source.md5 != ARTIFACT_MD5

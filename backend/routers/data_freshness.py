@@ -3,12 +3,12 @@ Data Freshness Router — reports how recent each data source is.
 
 GET /api/v1/data/freshness
 
-All three recency signals are derived from the live database (no
-hardcoded dates):
+All three recency signals describe reports the live database holds:
 
 * ``last_updated`` — the source document's PUBLICATION date (when the
-  publisher released the data), from SourceDocument provenance. This is
-  what drives the fresh/stale/outdated status, so a nightly ETL run can
+  publisher released the data), from SourceDocument provenance or, for a
+  report the database holds, from the dates read at the publisher in
+  ``data/reference/source_publication_dates.json``. This is what drives the fresh/stale/outdated status, so a nightly ETL run can
   no longer make a year-old report look "fresh".
 * ``last_checked`` — latest verified successful download with a recorded
   checksum; informational only. Registration is not a successful download.
@@ -21,10 +21,12 @@ Status is frequency-aware: "fresh" means within roughly one expected
 publication cycle for the source's update_frequency.
 """
 
+import json
 import logging
 import re
 import sys
 from datetime import date, datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 from typing import List, Optional
 from urllib.parse import urlsplit
@@ -36,8 +38,10 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
 from cache.redis_cache import cached
+from services import budget_records
 from services.audit_citations import safe_source_url
 from services.publication_gate import publishable_audit_criterion
+from services.publishers import CONTROLLER_OF_BUDGET, controller_of_budget_criterion
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
@@ -286,14 +290,9 @@ def _covers_through(db: Session, cfg: dict) -> Optional[str]:
 def _publisher_criterion(pattern: str):
     # Publisher codes must match named organisations, not arbitrary substrings
     # ("democratic" and "scraped" both contain CRA).
+    if pattern == CONTROLLER_OF_BUDGET:
+        return controller_of_budget_criterion(SourceDocument.publisher)
     aliases = {
-        "Controller of Budget": (
-            "controller of budget",
-            "office of the controller of budget",
-            "office of the controller of budget (ocob)",
-            "cob",
-            "ocob",
-        ),
         "Auditor%General": ("office of the auditor general", "auditor general", "oag"),
         "KNBS|Bureau of Statistics": ("knbs", "kenya national bureau of statistics"),
         "Treasury": (
@@ -372,6 +371,38 @@ def _source_publication_date(
         .all()
     )
     return max(_document_publication_days(db, documents).values(), default=None)
+
+
+@lru_cache(maxsize=1)
+def _reviewed_reports() -> tuple:
+    """Publication dates read from each publisher, with where each was read."""
+    path = Path(__file__).resolve().parents[1] / "data" / "reference" / "source_publication_dates.json"
+    return tuple(json.loads(path.read_text(encoding="utf-8"))["reports"])
+
+
+def _reviewed_publication_date(db: Session, cfg: dict) -> Optional[date]:
+    """The publisher's own date for a report this site holds, or None.
+
+    Few stored documents carry a date with a receipt, which left every source
+    "unknown" (#934). A reviewed date is used only while the database holds
+    that exact report, so a publisher we have nothing from stays unknown.
+    """
+    held = {
+        url for (url,) in db.query(SourceDocument.url).filter(
+            _publisher_criterion(cfg["publisher_pattern"]),
+            publisher_inventory_criterion(),
+            SourceDocument.url.isnot(None),
+        )
+    }
+    days = [
+        _publication_day(report["published"])
+        for report in _reviewed_reports()
+        if report["source"] == cfg["source"] and held.intersection(report["urls"])
+    ]
+    if cfg["source"] == "COB" and held.intersection(budget_records.report_urls()):
+        # Its newest report is served from budget-records, not from the database.
+        days.append(_publication_day(budget_records.latest_publication()["published"]))
+    return max((day for day in days if day), default=None)
 
 
 def _publication_day(raw: object) -> Optional[date]:
@@ -585,6 +616,11 @@ def get_data_freshness(db: Session = Depends(get_db)):
                 )
             last_updated_date = _source_publication_date(
                 db, cfg["publisher_pattern"], cfg["domain"]
+            )
+
+            last_updated_date = max(
+                (day for day in (last_updated_date, _reviewed_publication_date(db, cfg)) if day),
+                default=None,
             )
 
             # Derived coverage (stays truthful as the DB grows).

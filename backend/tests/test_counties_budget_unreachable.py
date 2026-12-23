@@ -41,7 +41,7 @@ class _Client:
 def _reasons_for(exc):
     """Run the fetch with every HTTP call raising ``exc``; capture the mark."""
     marks = []
-    with patch.object(F, "mark_fixture", lambda d, **k: marks.append(k)), patch.object(
+    with patch.object(F, "mark_refused", lambda d, **k: marks.append(k)), patch.object(
         F, "load_json_resource", lambda **k: []
     ):
         F.fetch_budget_payload(_Client(exc), _Settings())
@@ -101,7 +101,7 @@ class TestTheParserIsNotAccused:
         """The reason survives — for the case it actually describes: the page
         loaded, a PDF was found, and extraction produced no records."""
         marks = []
-        with patch.object(F, "mark_fixture", lambda d, **k: marks.append(k)), patch.object(
+        with patch.object(F, "mark_refused", lambda d, **k: marks.append(k)), patch.object(
             F, "load_json_resource", lambda **k: []
         ), patch.object(F, "_fetch_from_cob_county_pdf", lambda *a, **k: []):
             F.fetch_budget_payload(_Client(Exception("unused")), _Settings())

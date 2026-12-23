@@ -55,8 +55,16 @@ def reviewed_fixture(tmp_path, monkeypatch):
     return path, pdf, html, acquire_post
 
 
+@pytest.fixture()
+def only_stored_receipts(monkeypatch):
+    """The reviewed dates (#934) also know this report. Leave them out here."""
+    from routers import data_freshness
+
+    monkeypatch.setattr(data_freshness, "_reviewed_publication_date", lambda _db, _cfg: None)
+
+
 def test_qualified_wpdm_proof_exposes_exact_edition_in_mounted_reader(
-    client, db_session, seed_country, seed_entity, seed_fiscal_period, reviewed_fixture,
+    only_stored_receipts, client, db_session, seed_country, seed_entity, seed_fiscal_period, reviewed_fixture,
 ):
     path, pdf, _, post = reviewed_fixture
     assert publication.capture_publication_date(path, pdf) == (None, 'publication_date_missing_or_ambiguous')
@@ -174,7 +182,7 @@ def test_budget_binding_accepts_legacy_pdf_and_refuses_unrelated_parser(
 
 
 def test_reviewed_annual_keeps_direct_cover_authority_without_loading_post(
-    reviewed_fixture, monkeypatch, client, db_session, seed_country, seed_entity, seed_fiscal_period,
+    only_stored_receipts, reviewed_fixture, monkeypatch, client, db_session, seed_country, seed_entity, seed_fiscal_period,
 ):
     path, _, _, _ = reviewed_fixture
     body = pdf_bytes()

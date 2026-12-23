@@ -26,6 +26,8 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Optional
 
+from .publishers import published_name
+
 _ANNUAL_LABEL_RE = re.compile(r"^FY\d{4}/\d{2}$")
 
 
@@ -146,7 +148,7 @@ def execution_by_sector(db, fiscal_year: Optional[str] = None) -> Dict[str, Any]
         doc = db.query(SourceDocument).filter(SourceDocument.id == doc_id).first()
         if doc is not None:
             source = {
-                "publisher": doc.publisher,
+                "publisher": published_name(doc.publisher),
                 "title": doc.title,
                 "url": f"{doc.url}#page={headline['locator']['page']}"
                 if headline and headline.get("locator") else doc.url,

@@ -1,0 +1,165 @@
+"""The figures the approved Counties and Budget pages draw (#1324).
+
+Every table is held to the total the report itself prints, and every figure to
+the PDF page it was read on.
+"""
+
+from __future__ import annotations
+
+import pytest
+from seeding.cob_report_tables import (
+    ReportTableError,
+    TableSpec,
+    column_differences,
+    read_county_table,
+)
+from services import budget_records as records
+
+BASE = "/api/v1/budget-records"
+QUARTER = "year=2026-27&part=first-3-months"
+
+
+def _get(client, path):
+    response = client.get(BASE + path)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+# ── The report's own totals ─────────────────────────────────────────────────
+
+def test_every_table_adds_up_to_the_total_the_report_prints():
+    from seeding.nightly_checks.check_tables_add_up import reviewed_tables
+
+    assert reviewed_tables() == []
+
+
+@pytest.mark.parametrize("key,table", [(k, t) for k in records.COUNTY_REPORTS for t in records.load(k)["tables"]])
+def test_every_table_names_all_47_counties_and_the_page_of_each(key, table):
+    entry = records.load(key)["tables"][table]
+    assert len(entry["rows"]) == 47
+    assert all(row["page"] in entry["pages"] for row in entry["rows"].values())
+
+
+def test_the_2025_26_totals_are_the_ones_in_the_brief(client):
+    everyone = _get(client, "/counties?year=2025-26")["all_counties"]
+    assert everyone["spending"]["given_kes"] == 648_234_410_000
+    assert everyone["spending"]["spent_kes"] == 496_578_370_000
+    assert everyone["spending"]["spent_pct"] == 76.6
+    assert everyone["unpaid_bills"]["total_kes"] == 172_526_690_000
+    nairobi = _get(client, "/counties/nairobi?year=2025-26")
+    assert round(nairobi["unpaid_bills"]["total_kes"] / 1e9, 2) == 86.90
+
+
+def test_ministry_groups_add_up_to_the_national_total(client):
+    for query in ("year=2025-26", "year=2024-25", QUARTER):
+        answer = _get(client, f"/national?{query}")
+        for side in ("given_kes", "spent_kes"):
+            assert abs(sum(g[side] for g in answer["groups"]) - answer["ministries"][side]) <= len(answer["groups"])
+            for group in answer["groups"]:
+                gap = sum(o[side] for o in group["offices"]) - group[side]
+                assert gap == group["offices_minus_group"][side], (query, group["name"])
+
+
+# ── What a reader can be told ───────────────────────────────────────────────
+
+def test_all_47_spending_rates_come_with_their_page(client):
+    rows = _get(client, "/counties?year=2025-26")["counties"]
+    assert len(rows) == 47
+    assert all(row["spending"]["spent_pct"] is not None for row in rows)
+    assert all(row["spending"]["source"]["link"].endswith(f"#page={row['spending']['source']['page']}") for row in rows)
+
+
+def test_a_part_of_a_year_is_never_sent_as_a_year(client):
+    assert client.get(f"{BASE}/counties?year=2026-27").status_code == 404
+    assert client.get(f"{BASE}/national?year=2026-27").status_code == 404
+    quarter = _get(client, f"/counties?{QUARTER}")
+    assert quarter["period"]["label"] == "2026/27, first 3 months"
+    assert quarter["period"]["is_full_year"] is False
+    assert quarter["spending_mark"]["applies"] is False and quarter["spending_mark"]["counties_below"] is None
+
+
+def test_the_70_mark_is_ours_and_says_so(client):
+    mark = _get(client, "/counties?year=2025-26")["spending_mark"]
+    assert (mark["value"], mark["set_by"], mark["is_legal_target"]) == (70, "AuditGava", False)
+
+
+def test_a_missing_figure_is_null_with_a_reason(client):
+    nandi = _get(client, "/counties/nandi?year=2025-26")["unpaid_bills"]
+    assert nandi["total_kes"] is None and nandi["absent_reason"]
+
+
+def test_an_unknown_county_or_year_is_not_found(client):
+    assert client.get(f"{BASE}/counties/atlantis?year=2025-26").status_code == 404
+    assert client.get(f"{BASE}/counties?year=1999-00").status_code == 404
+
+
+# ── Reading a table ─────────────────────────────────────────────────────────
+
+def test_a_wrong_cell_shows_up_as_a_gap_with_the_total():
+    """The check behind every table above does notice one shilling cell gone wrong."""
+    import copy
+
+    from seeding.nightly_checks import check_tables_add_up as check
+
+    good = records.load("county_2025_26")
+    bad = copy.deepcopy(good)
+    bad["tables"]["budget"]["rows"]["baringo"]["budget"] += 300_000
+    original = records.load
+    try:
+        records.load = lambda key: bad if key == "county_2025_26" else original(key)
+        found = check.reviewed_tables()
+    finally:
+        records.load = original
+    assert len(found) == 1 and "Table 2.5" in found[0] and "budget" in found[0]
+
+
+SPEC = TableSpec(name="demo", number="Table 9.9", pages=(4, 5), header="Budget Estimates",
+                 columns=("budget", "spent"), additive=("budget", "spent"))
+
+
+def _pages(*, drop=None, twice=None, total=True):
+    from seeding.cob_report_tables import COUNTY_SLUGS
+
+    lines = [[slug.replace("-", " ").title(), "1,000.50", "-" if slug == "nandi" else "900"]
+             for slug in COUNTY_SLUGS if slug != drop]
+    lines += [[twice, "1", "1"]] if twice else []
+    lines += [["Total", "47,023.50", "41,400"]] if total else []
+    heading = ["County", "Budget Estimates (Kshs. Million)", "Expenditure"]
+    return {4: [[heading, *lines[:20]]], 5: [[heading, *lines[20:]]]}
+
+
+def test_a_table_is_read_across_pages_in_whole_shillings():
+    table = read_county_table(_pages(), SPEC)
+    assert len(table.rows) == 47 and table.rows["baringo"]["budget"] == 1_000_500_000
+    assert (table.rows["baringo"]["page"], table.rows["west-pokot"]["page"]) == (4, 5)
+    assert column_differences(table) == {}
+
+
+@pytest.mark.parametrize("pages,words", [
+    (_pages(drop="kisumu"), "no row for kisumu"),
+    (_pages(twice="Baringo"), "printed twice"),
+    (_pages(total=False), "no total row"),
+])
+def test_a_partly_read_table_is_refused(pages, words):
+    with pytest.raises(ReportTableError, match=words):
+        read_county_table(pages, SPEC)
+
+
+def test_a_reader_is_told_when_the_ages_add_up_to_more_than_the_bills():
+    """Narok: bills of 4,245.69M (p. 52), but its executive alone ages 4,381.96M (p. 54)."""
+    told = {c["id"]: [n for n in c["notes"] if n["about"] == "unpaid_bills_by_age"]
+            for c in records.counties("2025-26")["counties"]}
+    assert "136.3M more than its unpaid bills" in told["narok"][0]["text"]
+    assert told["narok"][0]["source"]["page"] == 54
+    assert sorted(slug for slug, notes in told.items() if notes) == ["kiambu", "narok", "tharaka-nithi"]
+
+
+def test_the_counties_a_sentence_names_are_read_from_the_sentence():
+    from scripts.build_cob_reference import NOT_REPORTED, named_in
+
+    named = {(key, rule["table"], rule["page"]): len(named_in(rule["quote"]))
+             for key, rules in NOT_REPORTED.items() for rule in rules}
+    assert named[("county_2025_26", "owed_to_county", 39)] == 12
+    assert named[("county_2025_26", "bill_ages_assembly", 53)] == 9
+    with pytest.raises(ReportTableError, match="names no county"):
+        named_in("did not report revenue arrears")

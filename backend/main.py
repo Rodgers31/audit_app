@@ -2089,6 +2089,9 @@ except Exception as e:
 from routers.public_reports import router as public_reports_router
 app.include_router(public_reports_router)
 
+from routers.budget_records import router as budget_records_router
+app.include_router(budget_records_router)
+
 
 # Cross-worker cache invalidation (issue #231). The nightly's signed call
 # lands on one gunicorn worker and bumps a marker file; every other worker
