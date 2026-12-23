@@ -10100,8 +10100,10 @@ def _loan_date_fields(loan, qualifications, cbk_aggregate_ids) -> Dict[str, Any]
     if loan.id in cbk_aggregate_ids:
         reported = loan_reporting_date(loan, qualifications.get("outstanding", {}))
         return {"reporting_date": reported, "issue_date": "", "maturity_date": "", "status": None}
+    balance_date = world_bank_balance_date(qualifications.get("outstanding", {}))
     return {
-        "reporting_date": world_bank_balance_date(qualifications.get("outstanding", {})),
+        # Absent, not null, for a single bond: it has an issue date instead.
+        **({"reporting_date": balance_date} if balance_date else {}),
         "issue_date": loan.issue_date.date().isoformat() if loan.issue_date else "",
         "maturity_date": loan.maturity_date.date().isoformat() if loan.maturity_date else "",
         "status": _loan_status(loan),

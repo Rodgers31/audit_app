@@ -50,6 +50,8 @@ def test_each_loan_names_its_side_and_balance_date(client, register):
     assert loans["Other Domestic Debt"]["side"] == "domestic"
     assert loans["Bilateral (China)"]["side"] == "external"
     assert loans["Bilateral (China)"]["reporting_date"] == "2025-12-31"
+    # A loan whose source gives no balance date says nothing about one.
+    assert "reporting_date" not in loans["Domestic Treasury Bonds"]
 
 
 def test_an_unknown_lender_is_not_given_a_side():
