@@ -1,6 +1,10 @@
 import type { Lang } from '@/lib/i18n/messages';
 
 const messages = {
+  pageTitle: { en: 'Corrections', sw: 'Masahihisho', plain: 'Corrections' },
+  changed: { en: 'Figures we have changed', sw: 'Takwimu tulizobadilisha', plain: 'Figures we have changed' },
+  noneYet: { en: 'No corrections yet. Tell us if a figure is wrong.', sw: 'Bado hakuna masahihisho. Tuambie ikiwa takwimu si sahihi.', plain: 'No corrections yet. Tell us if a figure is wrong.' },
+  reportFigure: { en: 'Report a wrong figure', sw: 'Ripoti takwimu isiyo sahihi', plain: 'Report a wrong figure' },
   title: { en: 'Corrections and right of reply', sw: 'Masahihisho na haki ya kujibu', plain: 'Corrections and replies' },
   subtitle: { en: 'Report an error or reply on behalf of a body named in an audit finding.', sw: 'Ripoti kosa au jibu kwa niaba ya taasisi iliyotajwa katika hoja ya ukaguzi.', plain: 'Tell us about a mistake or reply for an organisation named in an audit finding.' },
   report: { en: 'Report an error or reply', sw: 'Ripoti kosa au toa jibu', plain: 'Report a mistake or reply' },

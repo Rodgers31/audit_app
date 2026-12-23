@@ -1,0 +1,91 @@
+import type { Lang } from '@/lib/i18n/messages';
+
+/**
+ * The words that are the same wherever a part is used. Everything a page says
+ * for itself comes in as props. `plain` is the English (decision 6). The
+ * Kiswahili is a draft until a fluent reader has checked it.
+ */
+const same = (en: string, sw: string): Record<Lang, string> => ({ en, sw, plain: en });
+
+export const KIT_WORDS = {
+  serious: same('Serious', 'Nzito'),
+  warning: same('Warning', 'Onyo'),
+  note: same('Note', 'Dokezo'),
+  seriousMany: same('Serious', 'Nzito'),
+  warningMany: same('Warnings', 'Maonyo'),
+  noteMany: same('Notes', 'Madokezo'),
+  seriousWhy: same('Why the auditor did not accept the accounts.', 'Sababu ya mkaguzi kutokubali hesabu.'),
+  warningWhy: same('A rule broken, money not proved, or weak checks.', 'Sheria iliyovunjwa, pesa zisizothibitishwa, au udhibiti dhaifu.'),
+  noteWhy: same('A remark, not a reason for the verdict.', 'Maoni tu, si sababu ya uamuzi.'),
+  seriousOne: same('One reason the auditor did not accept the accounts.', 'Sababu moja ya mkaguzi kutokubali hesabu.'),
+  clean: same('Clean', 'Safi'),
+  parts: same('Problems in parts', 'Matatizo katika baadhi ya sehemu'),
+  wrong: same('Accounts are wrong', 'Hesabu si sahihi'),
+  unjudged: same('Could not be judged', 'Haikuweza kuamuliwa'),
+  cleanWhy: same('The accounts match the records.', 'Hesabu zinalingana na rekodi.'),
+  partsWhy: same('Mostly right, with some parts wrong or not proved.', 'Ni sahihi kwa kiasi kikubwa, lakini baadhi ya sehemu si sahihi au hazijathibitishwa.'),
+  wrongWhy: same('Big errors all through them.', 'Makosa makubwa kote.'),
+  unjudgedWhy: same('Too few records to tell.', 'Rekodi ni chache mno kuamua.'),
+  cleanStamp: same('Clean\nreport', 'Ripoti\nsafi'),
+  partsStamp: same('Problems\nin parts', 'Matatizo\nsehemu'),
+  wrongStamp: same('Accounts\nare wrong', 'Hesabu\nsi sahihi'),
+  unjudgedStamp: same('Could not\nbe judged', 'Haikuweza\nkuamuliwa'),
+  all: same('All', 'Zote'),
+  howSerious: same('How serious', 'Uzito wa hoja'),
+  year: same('Year', 'Mwaka'),
+  office: same('Office', 'Ofisi'),
+  search: same('Search {count} findings', 'Tafuta katika hoja {count}'),
+  pickOne: same('Biggest amounts first. Pick one to see what happened.', 'Kiasi kikubwa kwanza. Chagua moja uone kilichotokea.'),
+  noMatch: same('No finding has that word.', 'Hakuna hoja yenye neno hilo.'),
+  seeAllSerious: same('See all {count} serious findings', 'Tazama hoja zote {count} nzito'),
+  seeAllWarnings: same('See all {count} warnings', 'Tazama maonyo yote {count}'),
+  seeAllNotes: same('See all {count} notes', 'Tazama madokezo yote {count}'),
+  showMore: same('Show {count} more', 'Onyesha {count} zaidi'),
+  amountInQuestion: same('Amount in question', 'Kiasi kinachohojiwa'),
+  noAmount: same('No single amount', 'Hakuna kiasi kimoja'),
+  assembly: same('assembly', 'bunge la kaunti'),
+  alsoLastYear: same('also last year', 'pia mwaka uliopita'),
+  raisedLastYear: same('Also raised last year', 'Ilihojiwa pia mwaka uliopita'),
+  whatHappened: same('What happened', 'Kilichotokea'),
+  ruleLabel: same('The rule', 'Sheria'),
+  concludedLabel: same('What the auditor concluded', 'Mkaguzi aliamua nini'),
+  alsoLabel: same('Also in this finding', 'Pia katika hoja hii'),
+  countyAnswer: same('The county’s answer', 'Jibu la kaunti'),
+  ministryAnswer: same('The ministry’s answer', 'Jibu la wizara'),
+  noCountyAnswer: same('The report gives no answer from the county.', 'Ripoti haina jibu kutoka kwa kaunti.'),
+  noMinistryAnswer: same('The report gives no answer from the ministry.', 'Ripoti haina jibu kutoka kwa wizara.'),
+  auditorReport: same('Auditor-General’s report, {year}', 'Ripoti ya Mkaguzi Mkuu, {year}'),
+  page: same('Page {page}', 'Ukurasa wa {page}'),
+  openPage: same('Open page {page} of the report', 'Fungua ukurasa wa {page} wa ripoti'),
+  pdf: same('PDF, {size} MB', 'PDF, MB {size}'),
+  pageShort: same('p. {page}', 'uk. {page}'),
+  newTab: same('opens the report in a new tab', 'hufungua ripoti katika kichupo kipya'),
+  auditor: same('Auditor-General', 'Mkaguzi Mkuu'),
+  crumbs: same('Breadcrumb', 'Njia ya ukurasa'),
+  loading: same('Loading', 'Inapakia'),
+  didNotLoad: same('Did not load', 'Haikupakia'),
+  ourSide: same('The problem is on our side. The figure exists.', 'Tatizo ni letu. Takwimu ipo.'),
+  tryAgain: same('Try again', 'Jaribu tena'),
+  noFigure: same('No figure', 'Hakuna takwimu'),
+  nothingFor: same('Nothing found for “{words}”', 'Hakuna kilichopatikana kwa “{words}”'),
+  didYouMean: same('Did you mean', 'Je, ulimaanisha'),
+  mentions: same('{count} findings mention it.', 'Hoja {count} zinalitaja.'),
+  searchFor: same('Search {words}', 'Tafuta {words}'),
+  clear: same('Clear', 'Futa'),
+  corrected: same('Corrected', 'Imesahihishwa'),
+  seeCorrection: same('See the correction', 'Tazama sahihisho'),
+  missing: same('What we don’t have yet', 'Ambacho bado hatuna'),
+  letterA: same('Strong', 'Imara'),
+  letterB: same('Good', 'Nzuri'),
+  letterC: same('Fair', 'Wastani'),
+  letterD: same('Needs work', 'Inahitaji kuboreshwa'),
+  letterF: same('Poor', 'Duni'),
+  grade: same('Grade {letter}', 'Daraja {letter}'),
+  yearBar: same('{year}: {serious} serious, {warning} warnings, {note} notes', '{year}: nzito {serious}, maonyo {warning}, madokezo {note}'),
+} as const satisfies Record<string, Record<Lang, string>>;
+
+export type KitWord = keyof typeof KIT_WORDS;
+
+export function kitWord(lang: Lang, word: KitWord, values: Record<string, string | number> = {}) {
+  return KIT_WORDS[word][lang].replace(/\{(\w+)\}/g, (token, name: string) => String(values[name] ?? token));
+}

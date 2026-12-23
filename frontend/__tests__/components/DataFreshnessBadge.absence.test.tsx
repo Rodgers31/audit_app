@@ -113,7 +113,7 @@ describe.each(VARIANTS)('DataFreshnessBadge (%s) with a measured fresh source', 
     expect(container.innerHTML).toMatch(/up to date/i);
     expect(container).toHaveTextContent('Controller of Budget');
     const message = screen.getByText('Up to date').closest('p');
-    expect(message).toHaveClass('text-neutral-muted', variant === 'banner' ? 'text-sm' : 'text-xs');
+    expect(message).toHaveClass('text-neutral-muted', variant === 'banner' ? 'text-sm' : 'text-audit-label');
     if (variant === 'banner') expect(message).toHaveClass('audit-panel');
     expect(get).not.toHaveBeenCalled();
   });

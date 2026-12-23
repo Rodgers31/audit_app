@@ -63,9 +63,8 @@ test('enlarged text keeps the header within the viewport and the drawer operable
   await menu.click();
   const drawer = page.getByRole('dialog', { name: 'Mobile navigation' });
   await expect(drawer).toBeVisible();
-  for (const heading of await drawer.getByRole('navigation').getByRole('heading', { level: 2 }).all()) {
-    await expect(heading).toHaveCSS('font-size', '36px');
-  }
+  await expect(drawer.getByRole('navigation').getByText('Follow the money', { exact: true })).toHaveCSS('font-size', '40px');
+  expect(await drawer.evaluate(node => node.scrollWidth - node.clientWidth)).toBe(0);
   await page.keyboard.press('Escape');
   await expect(drawer).toBeHidden();
   await expect(menu).toBeFocused();
@@ -141,30 +140,20 @@ for (const [lang, choice] of Object.entries(choices)) {
       const menu = page.getByRole('dialog', { name: /Mobile navigation|Urambazaji wa simu/ });
       await expect(menu).toBeVisible();
       const navigation = menu.getByRole('navigation');
-      const headings = navigation.getByRole('heading', { level: 2 });
-      const locale = lang as keyof typeof choices;
-      await expect(headings).toHaveText([
-        SHELL_MESSAGES['shell.explore'][locale],
-        SHELL_MESSAGES['shell.understand'][locale],
-        SHELL_MESSAGES['shell.about_data'][locale],
-      ]);
-      for (const heading of await headings.all()) {
-        await expect(heading).toHaveCSS('font-size', '18px');
-        await expect(heading).toHaveCSS('font-weight', '700');
-      }
       const links = navigation.getByRole('link');
-      await expect(links).toHaveCount(9);
+      await expect(links).toHaveCount(7);
+      await expect(navigation.locator('[aria-current]')).toHaveCount(1);
       for (const link of await links.all()) {
         await link.scrollIntoViewIfNeeded();
         await expectOwnedHitTarget(link);
       }
       if (viewport.width === 320) {
-        // A mouse user must be able to scroll the drawer itself, with the
-        // underlying page still locked, to reach its language/auth controls.
+        // A mouse user must be able to scroll the menu itself, with the
+        // underlying page still locked, to reach its language control.
         const bounds = (await menu.boundingBox())!;
         await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
         await page.mouse.wheel(0, viewport.height);
-        await expect(menu.getByRole('button', { name: /^(Sign in|Ingia)$/ })).toBeInViewport();
+        await expect(menu.getByRole('radio', { name: choice, exact: true })).toBeInViewport();
       }
       const active = menu.getByRole('radio', { name: choice, exact: true });
       await active.scrollIntoViewIfNeeded();
@@ -223,9 +212,9 @@ test('wrapped desktop navigation retains keyboard order and control actions', as
   await page.keyboard.press(tab);
   await expect(header.getByRole('button', { name: 'Sign in', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: 'Welcome back', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in to follow counties', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('heading', { name: 'Welcome back', exact: true })).not.toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in to follow counties', exact: true })).not.toBeVisible();
 });
 
 test('public search works from the desktop header and inside the mobile drawer', async ({ page }) => {
@@ -250,11 +239,10 @@ test('public search works from the desktop header and inside the mobile drawer',
   const menuButton = header.getByRole('button', { name: 'Open navigation menu' });
   await menuButton.click();
   const drawer = page.getByRole('dialog', { name: 'Mobile navigation' });
-  await page.keyboard.press('Tab');
   const drawerSearch = drawer.getByRole('searchbox');
-  await expect(drawerSearch).toBeFocused();
+  await drawerSearch.click();
   await drawerSearch.fill('214');
-  const result = drawer.getByRole('link', { name: 'Article 214 Public debt' });
+  const result = drawer.getByRole('link', { name: 'Public debt Article 214' });
   await expect(result).toHaveAttribute('href', '/learn?article=214');
   await result.click();
   await expect(drawer).toBeHidden();

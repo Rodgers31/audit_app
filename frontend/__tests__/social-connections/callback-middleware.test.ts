@@ -27,3 +27,8 @@ test.each(['/admin/social/accounts', '/admin/social/accounts/callback-evil', '/a
   expect(location.pathname).toBe('/');
   expect(location.searchParams.get('authRequired')).toBe('1');
 });
+
+test('the account page answers a signed-out reader itself, so the address stays /account', async () => {
+  const response = await updateSession(new NextRequest('https://auditgava.test/account'));
+  expect(response.headers.get('location')).toBeNull();
+});

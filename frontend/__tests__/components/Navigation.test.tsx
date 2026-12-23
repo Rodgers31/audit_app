@@ -139,4 +139,68 @@ describe('Navigation', () => {
     view.rerender(<Navigation />);
     expect(screen.getByRole('button', { name: 'Open navigation menu' })).toHaveAttribute('aria-expanded', 'false');
   });
+
+  describe('the phone menu', () => {
+    const openMenu = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Open navigation menu' }));
+      return screen.getByRole('dialog', { name: 'Mobile navigation' });
+    };
+
+    it('lists the seven pages and four smaller links, with Home and Corrections among them', async () => {
+      render(<Navigation />);
+      const menu = openMenu();
+      const pages = await within(menu).findByRole('navigation', { name: 'Pages' });
+      expect(within(pages).getAllByRole('link').map(link => link.getAttribute('href')))
+        .toEqual(['/', '/debt', '/budget', '/counties', '/transparency', '/audits', '/learn']);
+      expect(within(menu).getByRole('link', { name: 'Corrections' })).toHaveAttribute('href', '/corrections');
+      expect(within(menu).getByRole('link', { name: 'Words made simple' })).toHaveAttribute('href', '/learn/glossary');
+    });
+
+    it.each([
+      ['/', 'Home'], ['/counties/nairobi', 'Counties'], ['/audits/ministry/12', 'Audits'],
+      ['/accountability/unaccounted-funds', 'Audits'], ['/learn/government', 'Learn'], ['/debt', 'National debt'],
+    ])('marks where the reader is at %s', async (path, name) => {
+      mockPathname.mockReturnValue(path);
+      render(<Navigation />);
+      const pages = await within(openMenu()).findByRole('navigation', { name: 'Pages' });
+      const marked = within(pages).getAllByRole('link').filter(link => link.hasAttribute('aria-current'));
+      expect(marked).toHaveLength(1);
+      expect(marked[0]).toHaveTextContent(`${name}You’re here`);
+    });
+
+    it('marks nothing on a page outside the seven', async () => {
+      mockPathname.mockReturnValue('/sources');
+      render(<Navigation />);
+      const pages = await within(openMenu()).findByRole('navigation', { name: 'Pages' });
+      expect(pages.querySelector('[aria-current]')).toBeNull();
+    });
+
+    it('closes on the phone’s back button and gives focus back', () => {
+      render(<Navigation />);
+      openMenu();
+      expect(window.history.state).toMatchObject({ auditgavaMenu: true });
+      fireEvent.popState(window);
+      expect(screen.queryByRole('dialog', { name: 'Mobile navigation' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Open navigation menu' })).toHaveFocus();
+    });
+
+    it('finds a page and a county from two letters, and Escape clears the search before it closes the menu', async () => {
+      render(<Navigation />);
+      const menu = openMenu();
+      const field = await within(menu).findByRole('searchbox', { name: 'Search AuditGava' });
+      field.focus();
+      fireEvent.change(field, { target: { value: 'b' } });
+      expect(within(menu).getByRole('navigation', { name: 'Pages' })).toBeInTheDocument();
+      fireEvent.change(field, { target: { value: 'bu' } });
+      expect(within(menu).queryByRole('navigation', { name: 'Pages' })).not.toBeInTheDocument();
+      expect(within(menu).getByRole('link', { name: 'Budget Page' })).toHaveAttribute('href', '/budget');
+      expect(within(menu).getByRole('link', { name: 'Bungoma County' })).toHaveAttribute('href', '/counties/bungoma');
+      fireEvent.keyDown(field, { key: 'Escape' });
+      expect(field).toHaveValue('');
+      expect(menu).toBeInTheDocument();
+      expect(within(menu).getByRole('navigation', { name: 'Pages' })).toBeInTheDocument();
+      fireEvent.keyDown(field, { key: 'Escape' });
+      expect(menu).not.toBeInTheDocument();
+    });
+  });
 });

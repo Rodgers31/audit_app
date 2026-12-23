@@ -19,11 +19,13 @@ export default function SectionNavigation({ sections, children }: { sections: re
 
   useEffect(() => {
     let frame = 0;
+    const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--public-header-height')) || 4.25;
+    const headerHeight = header * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
     const update = () => {
       frame = 0;
       // Give the 120px anchor inset one CSS pixel for fractional layout.
       const edge = 121;
-      setSticky(Boolean(overview.current && overview.current.getBoundingClientRect().bottom <= 64));
+      setSticky(Boolean(overview.current && overview.current.getBoundingClientRect().bottom <= headerHeight));
       const lastReached = lastMatchingIndex(sections, ({ id }) => {
         const target = document.getElementById(id);
         return target !== null && target.getBoundingClientRect().top <= edge;
@@ -94,7 +96,7 @@ export default function SectionNavigation({ sections, children }: { sections: re
             onClick={event => followLink(event, id)}
             className='flex min-h-11 flex-col justify-center border-b border-neutral-border px-2 py-1.5 text-sm hover:bg-surface-sunken aria-[current=location]:font-semibold aria-[current=location]:text-signal-good'>
             <span>{label}</span>
-            {includeHint && hint && <span className='text-xs font-normal text-neutral-muted'>{hint}</span>}
+            {includeHint && hint && <span className='text-audit-label font-normal text-neutral-muted'>{hint}</span>}
           </a>
         </li>
       ))}
@@ -112,7 +114,7 @@ export default function SectionNavigation({ sections, children }: { sections: re
           <a href={previous ? `#${previous.id}` : undefined} aria-disabled={!previous}
             onClick={previous ? event => followLink(event, previous.id) : undefined}
             aria-label={t('foundation.previous_section')} className='audit-control min-w-11 px-0 aria-disabled:opacity-40'><ChevronLeft aria-hidden='true' size={18} /></a>
-          <p className='min-w-0 text-xs'><span>{location}</span><strong className='ml-1'>{sections[current]?.label}</strong></p>
+          <p className='min-w-0 text-audit-label'><span>{location}</span><strong className='ml-1'>{sections[current]?.label}</strong></p>
           <a href={next ? `#${next.id}` : undefined} aria-disabled={!next}
             onClick={next ? event => followLink(event, next.id) : undefined}
             aria-label={t('foundation.next_section')} className='audit-control min-w-11 px-0 aria-disabled:opacity-40'><ChevronRight aria-hidden='true' size={18} /></a>

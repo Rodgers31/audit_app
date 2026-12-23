@@ -9,7 +9,6 @@ import fixture from '../fixtures/figure-qualifications.json';
 import type {Qualifications,FigureQualification} from '@/lib/evidence/qualification';
 import api from '@/lib/api/axios';
 jest.mock('@/lib/api/axios',()=>({__esModule:true,default:{get:jest.fn()}}));
-jest.mock('@/components/layout/PageShell',()=>({__esModule:true,default:({children,title}:any)=><main><h1>{title}</h1>{children}</main>}));
 jest.mock('framer-motion',()=>({motion:new Proxy({}, {get:()=>({children,initial:_i,whileInView:_w,viewport:_v,transition:_t,...props}:any)=><div {...props}>{children}</div>})}));
 const original=fixture.budget_lines.qualifications.allocated_amount as FigureQualification;
 it.each(Object.entries(fixture))('renders actual %s handler DTO with separate checks',(_table,response)=>{
@@ -42,14 +41,14 @@ it('replaces cached verified result on downgrade and offers recovery after failu
    .mockResolvedValueOnce({data:{...fixture.budget_lines,value:'0'}});
  const client=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}});
  render(<QueryClientProvider client={client}><FigureEvidencePage table='budget_lines' id='1'/></QueryClientProvider>);
- await screen.findByRole('heading',{name:'Budget allocation: 0'});expect(screen.getAllByText(/Verified observation/).length).toBeGreaterThan(0);
+ await screen.findByRole('heading',{level:1,name:/^Budget allocation/});expect(await screen.findByTestId('figure-value')).toHaveTextContent(/^0$/);expect(screen.getAllByText(/Verified observation/).length).toBeGreaterThan(0);
  expect(screen.queryByRole('button',{name:'Refresh evidence'})).not.toBeInTheDocument();
  await act(() => client.invalidateQueries({queryKey:['figure-evidence','budget_lines','1']}));
  await screen.findByText('Not published');expect(screen.queryByText(/Verified observation/)).not.toBeInTheDocument();
  await act(() => client.invalidateQueries({queryKey:['figure-evidence','budget_lines','1']}));
  await screen.findByRole('alert');expect(screen.queryByRole('heading',{name:/Budget allocation/})).not.toBeInTheDocument();
  fireEvent.click(screen.getByRole('button',{name:'Try again'}));
- await screen.findByRole('heading',{name:'Budget allocation: 0'});
+ await screen.findByRole('heading',{level:1,name:/^Budget allocation/});expect(await screen.findByTestId('figure-value')).toHaveTextContent(/^0$/);
  expect(get).toHaveBeenCalledTimes(4);
  client.clear();
 });
