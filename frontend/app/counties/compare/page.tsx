@@ -1,56 +1,37 @@
 /**
- * Side-by-side county comparison — Server Component wrapper.
- *
- * Prefetches the counties list used as the picker source so the first
- * paint renders selectors and placeholders with no network waterfall.
- * The actual picker logic stays a client component (uses useSearchParams,
- * useRouter, local state, Suspense).
+ * Two or three counties side by side. The counties are in the address, so a link
+ * opens the same ones, and the server reads their figures before the page is sent.
  */
-import { Metadata } from 'next';
-import { getCountyList } from '@/lib/api/counties';
-import { getQueryClient } from '@/lib/react-query/getQueryClient';
-import { prefetchWithTimeout } from '@/lib/react-query/prefetchWithTimeout';
-import { compareCountiesKey } from '@/lib/react-query/useCounties';
-import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
+import type { Metadata } from 'next';
+import { HydrationBoundary } from '@tanstack/react-query';
+import { AUDIT_YEAR, COUNTY_NAMES } from '@/lib/counties/figures';
+import { countySnapshot } from '@/lib/counties/snapshot';
+import { countyQueries } from '../[id]/countyQueries';
+import { firstQueries } from '../countiesQueries';
 import ComparePageClient from './ComparePageClient';
+import { idsFrom } from './compareView';
 
-export const metadata: Metadata = {
-  title: 'Compare Counties — AuditGava',
-  description:
-    'Compare Kenyan counties side by side by budget, spending, borrowing, pending bills and published audit findings.',
+type Props = { searchParams: Promise<{ ids?: string | string[] }> };
+const asked = async (searchParams: Props['searchParams']) => {
+  const { ids } = await searchParams;
+  return Array.isArray(ids) ? ids[0] : ids;
 };
 
-const SSR_TIMEOUT_MS = 5000;
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const ids = await asked(searchParams);
+  const names = idsFrom(ids).map(id => COUNTY_NAMES[id]);
+  const title = ids ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}, side by side` : 'Compare Kenya’s counties, side by side';
+  const description = 'Put two or three of Kenya’s 47 counties beside each other: the budget spent, the building money spent, the unpaid bills, and what the Auditor-General wrote about each.';
+  return {
+    title: { absolute: `${title} | AuditGava` }, description,
+    alternates: { canonical: '/counties/compare' },
+    openGraph: { title, description, url: '/counties/compare' }, twitter: { title, description },
+  };
+}
 
-/**
- * Regenerate the prefetched county list at most once an hour. The
- * comparison hook uses the same stale time for the hydrated inventory.
- */
-export const revalidate = 3600;
+const readSnapshot = countySnapshot('compare', (...ids) => [...firstQueries(), ...ids.map(id => countyQueries.findings(id, AUDIT_YEAR))]);
 
-export default async function ComparePage() {
-  const queryClient = getQueryClient();
-
-  try {
-    await prefetchWithTimeout(
-      queryClient,
-      Promise.allSettled([
-        queryClient.prefetchQuery({
-          // Shared factory, not a literal: the client hook and the Suspense
-          // fallback that reserves its space both read this exact key.
-          queryKey: compareCountiesKey(),
-          queryFn: ({ signal }) => getCountyList({ limit: 50, includeGcp: true, includePoverty: true }, signal),
-        }),
-      ]),
-      SSR_TIMEOUT_MS
-    );
-  } catch {
-    // Timeout or SSR error — client React Query will handle it
-  }
-
-  return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
-      <ComparePageClient />
-    </HydrationBoundary>
-  );
+export default async function ComparePage({ searchParams }: Props) {
+  const state = await readSnapshot(...idsFrom(await asked(searchParams)));
+  return <HydrationBoundary state={state}><ComparePageClient /></HydrationBoundary>;
 }

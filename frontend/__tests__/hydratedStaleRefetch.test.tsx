@@ -34,7 +34,6 @@ import React, { isValidElement, ReactElement, ReactNode } from 'react';
 import { unstable_cache } from 'next/cache';
 
 import { JUNE_2026_DEBT_HEADLINE } from '../test/fixtures/debtHeadline';
-import { useCompareCounties } from '@/app/counties/compare/ComparePageClient';
 import { getQueryClient } from '@/lib/react-query/getQueryClient';
 import { ISR_REVALIDATE_SECONDS, SSR_HYDRATED_STALE_TIME_MS } from '@/lib/react-query/isr';
 import {
@@ -55,7 +54,7 @@ import {
   useBudgetOverview,
   useNationalBudgetSummary,
 } from '@/lib/react-query/useBudget';
-import { useCounties, useCountyFiscalYears } from '@/lib/react-query/useCounties';
+import { useCounties, } from '@/lib/react-query/useCounties';
 import {
   useDebtHeadline,
   useDebtTimeline,
@@ -65,12 +64,11 @@ import {
   usePendingBillsSummary,
 } from '@/lib/react-query/useDebt';
 import { useFiscalSummary } from '@/lib/react-query/useFiscal';
-import { useAllCountiesMoneyFlow, useNationalMoneyFlow } from '@/lib/react-query/useMoneyFlow';
 
 /* ── the network ────────────────────────────────────────────────────── */
 
 /**
- * Every fetcher in `lib/api/*` and the compare page's inline `queryFn` go
+ * Every fetcher in `lib/api/*` goes
  * through this one axios instance, so mocking it records every request the
  * hooks make without naming any fetcher.
  */
@@ -165,18 +163,6 @@ const ROUTES: Route[] = [
     },
   },
   {
-    path: '/counties',
-    load: () => import('@/app/counties/page') as never,
-    snapshotRevalidate: () => jest.mocked(unstable_cache).mock.calls.find(
-      ([, key]) => key?.[0] === 'county-explorer-snapshot'
-    )?.[2]?.revalidate,
-    readers: {
-      '["counties","filtered",null]': {
-        useReader: () => useCounties({ fiscalYear: undefined }),
-      },
-    },
-  },
-  {
     path: '/audits',
     load: () => import('@/app/audits/page') as never,
     readers: {
@@ -189,30 +175,6 @@ const ROUTES: Route[] = [
       },
       [hashKey(auditFindingsKey(AUDIT_FINDINGS_INITIAL_FILTERS))]: {
         useReader: () => useAuditFindings(AUDIT_FINDINGS_INITIAL_FILTERS),
-      },
-    },
-  },
-  {
-    path: '/transparency',
-    load: () => import('@/app/transparency/page') as never,
-    readers: {
-      '["counties","fiscal-years"]': {
-        useReader: () => useCountyFiscalYears({ staleTime: SSR_HYDRATED_STALE_TIME_MS }),
-      },
-      '["money-flow","national","2024/25"]': {
-        useReader: () => useNationalMoneyFlow('2024/25'),
-      },
-      '["money-flow","all-counties","2024/25"]': {
-        useReader: () => useAllCountiesMoneyFlow('2024/25'),
-      },
-    },
-  },
-  {
-    path: '/counties/compare',
-    load: () => import('@/app/counties/compare/page') as never,
-    readers: {
-      '["counties","all-for-compare"]': {
-        useReader: () => useCompareCounties(),
       },
     },
   },

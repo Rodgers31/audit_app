@@ -1,0 +1,8 @@
+.findings { position: relative; width: 100%; height: 12px; }
+.findings i { position: absolute; inset: 0 auto 0 0; min-width: 0; border-radius: 1.5px; background: var(--kit-left); }
+.findings i[data-serious] { background: var(--kit-red); }
+.marks { display: grid; grid-template-columns: repeat(40, minmax(0, 1fr)); gap: 1.2px; width: 100%; height: 14px; }
+.marks i { border-radius: .8px; background: var(--kit-grey); }
+.marks[data-tone='red'] i { background: var(--kit-red); }
+.marks[data-tone='amber'] i { background: var(--kit-amber); }
+.outline { flex: none; display: block; width: var(--size); height: var(--size); }
