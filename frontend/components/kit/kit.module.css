@@ -9,6 +9,8 @@
 /* ── Pictures ── */
 .picture { width: 100%; min-width: 0; }
 .picture svg { display: block; width: 100%; height: auto; overflow: visible; }
+/* A drawing inside a drawing, such as the waves on a block, is cut off at its own edge. */
+.picture svg svg { overflow: hidden; }
 .picture svg.onPhone { display: none; }
 .svgFigure { font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; }
 .svgText { font-family: var(--font-audit-sans), system-ui, sans-serif; }

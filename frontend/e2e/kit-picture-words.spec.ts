@@ -26,7 +26,7 @@ function load(file: string): Record<string, any> {
   return loaded.exports;
 }
 
-const { TornNote, NoteStacks, BillsBesideBudget } = load(join(kit, 'pictures.tsx'));
+const { Blocks, TornNote, NoteStacks, BillsBesideBudget } = load(join(kit, 'pictures.tsx'));
 const pieces = [
   { share: 48, text: '48', lines: ['salaries and', 'running costs'], tone: 'green' }, { share: 30, text: '30', lines: ['debt'], tone: 'red' },
   { share: 14, text: '14', tone: 'greenMid' }, { share: 8, text: '8', tone: 'greenPale' },
@@ -71,3 +71,13 @@ for (const [name, parts] of Object.entries(pictures)) {
     }
   });
 }
+
+test('the waves in Blocks stop at the edge of each block', async ({ page }) => {
+  const blocks = createElement(Blocks, { label: 'Who Kenya owes', groups: [
+    { name: 'At home', text: '6.95T', tone: 'teal', items: [{ name: 'Banks', value: 3, text: '3.0T' }, { name: 'Others', value: 3.95, text: '3.95T' }] },
+  ] });
+  await page.setContent(`<!DOCTYPE html><style>body{margin:0;padding:0 32px}${css}</style>${renderToStaticMarkup(blocks)}`);
+  const inner = await page.locator('svg svg').evaluateAll(all => all.map(svg => getComputedStyle(svg).overflow));
+  expect(inner.length).toBeGreaterThan(0);
+  expect(new Set(inner)).toEqual(new Set(['hidden']));
+});
