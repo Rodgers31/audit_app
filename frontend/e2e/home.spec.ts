@@ -85,7 +85,7 @@ test('Home county search navigates a list and opens the selected county with the
     .toHaveAttribute('href', '/counties/Murang%27a');
   await search.press('Enter');
   await expect(page).toHaveURL(/\/counties\/Murang%27a\/?$/);
-  await expect(page.getByRole('heading', { level: 1, name: "Murang'a County" })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Murang’a County' })).toBeVisible();
 });
 
 test.describe('Home county search on touch screens', () => {

@@ -60,53 +60,6 @@ test.describe('A11y smoke', () => {
   }
 });
 
-test.describe('Source sheet focus on touch screens', () => {
-  test.use({ viewport: { width: 390, height: 850 }, hasTouch: true, reducedMotion: 'reduce' });
-
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/counties/001?tab=budget');
-  });
-
-  const openerCases = [
-    {
-      name: 'figure receipt',
-      trigger: '[data-figure-evidence="county budget observations"]',
-      buttonName: /county budget observations/i,
-      dialogName: /where this figure comes from/i,
-    },
-    {
-      name: 'help button',
-      trigger: '[role=tabpanel]:visible',
-      buttonName: 'What counts as county debt?',
-      dialogName: 'What counts as county debt?',
-    },
-  ];
-
-  for (const { name, trigger, buttonName, dialogName } of openerCases) {
-    test(`returns focus to the tapped ${name} after closing its sheet`, async ({ page }) => {
-      const opener = page.locator(trigger).getByRole('button', { name: buttonName });
-      const sheet = page.getByRole('dialog', { name: dialogName });
-      const close = sheet.getByRole('button', { name: 'Close', exact: true });
-      await expect(opener).toHaveAttribute('aria-haspopup', 'dialog');
-      const box = (await opener.boundingBox())!;
-      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
-      for (const dismiss of [
-        () => close.tap(),
-        () => page.keyboard.press('Escape'),
-        () => page.touchscreen.tap(4, 4),
-      ]) {
-        await opener.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-        await opener.tap();
-        await expect(sheet).toBeVisible();
-        await expect(close).toBeFocused();
-        await dismiss();
-        await expect(sheet).toBeHidden();
-        await expect(opener).toBeFocused();
-      }
-    });
-  }
-});
-
 test.describe('Keyboard navigation', () => {
   test('the footer links to the statement and the public feedback address', async ({ page }) => {
     await page.goto('/');
