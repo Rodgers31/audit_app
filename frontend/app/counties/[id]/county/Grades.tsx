@@ -47,10 +47,11 @@ export function AuditSlip({ grade }: { grade: AuditGrade }) {
 }
 
 /** The one thing worth saying about a money score, in the order a reader would want it. */
-export function moneyReason(say: ReturnType<typeof useCountySay>, county: string, grade: MoneyGrade, billsShare: number | null, verdict: AuditVerdict | undefined): string {
+export function moneyReason(say: ReturnType<typeof useCountySay>, county: string, grade: MoneyGrade, billsShare: number | null, verdict: AuditVerdict | undefined): string | null {
   const bills = grade.parts.find(part => part.name === 'pending_bills');
   if (scoresFindings(grade, verdict)) return say('cleanButWarnings');
-  if (!bills) return say('noBills', { county });
+  // Only a county whose report has no figure "gave no figure".
+  if (!bills) return billsShare === null && grade.parts.length === 3 ? say('noBills', { county }) : null;
   if (bills.score === 0 && billsShare !== null) return say('zeroBills', { county, percent: share(billsShare) });
-  return say('howMoney');
+  return grade.parts.length === 4 ? say('howMoney') : null;
 }

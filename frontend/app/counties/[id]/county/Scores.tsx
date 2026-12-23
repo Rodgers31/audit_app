@@ -66,7 +66,7 @@ function ScoreBox({ title, short, letter, score, letters, own, slip, why }: {
         <div><h3>{say('outOf', { score: score.toFixed(0) })}</h3><p className={styles.small}>{say(better === 0 ? 'betterNone' : better === 1 ? 'betterOne' : 'better', { count: better })}</p></div>
       </div>
       {slip}
-      <p>{why}</p>
+      {why && <p>{why}</p>}
       <div><h3 className={styles.subhead}>{say('all47')}</h3><Ladder letters={letters} own={own} /></div>
     </Box>
   );

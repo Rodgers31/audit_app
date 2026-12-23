@@ -242,6 +242,16 @@ describe('What the auditor found', () => {
 });
 
 describe('Scores', () => {
+  it('never says a county gave no figure for its bills when the report has one', async () => {
+    serve({ 'nairobi/comprehensive': answer => {
+      answer.financial_health.components = answer.financial_health.components.filter((part: { name: string }) => part.name !== 'pending_bills');
+      return answer;
+    } });
+    await open('nairobi', '?tab=scores');
+    expect(await screen.findByText('Money, out of 100')).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/gave no figure|share the other half/);
+  });
+
   it('says how many counties do better, and that tied counties share a grade', async () => {
     await open('nairobi', '?tab=scores');
     const money = box('Money management: D, needs work');
