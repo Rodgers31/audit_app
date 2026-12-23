@@ -515,6 +515,8 @@ def load_blue_book_extractions(
             reference = f"OAG-CV-{fy}-{role}{payload.get('chapter_no')}-P{para}"
         else:
             reference = f"OAG-BB-{fy}-V{vote}-P{para}"
+            if payload.get("number_used_again"):
+                reference += "b"
         page_ref = f"p.{payload.get('pdf_page')}"
         # The one sum the auditor disputes, or none. It used to be the
         # paragraph's only sum, which is usually a balance or a year's total.

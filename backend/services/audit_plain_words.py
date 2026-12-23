@@ -27,7 +27,8 @@ FOLDER = Path(__file__).resolve().parents[1] / "data" / "reference" / "audit_pla
 AMOUNT_LABEL = "Amount in question"
 
 _PAGE = re.compile(r"(\d+)")
-_PARAGRAPH = re.compile(r"-P(\d+)$")
+#: "b" marks the second paragraph with a number the auditor used twice.
+_PARAGRAPH = re.compile(r"-P((\d+)b?)$")
 
 
 def page_number(page_ref: object) -> Optional[int]:
@@ -37,13 +38,19 @@ def page_number(page_ref: object) -> Optional[int]:
 
 def paragraph_number(external_reference: object) -> Optional[int]:
     found = _PARAGRAPH.search(str(external_reference or ""))
-    return int(found.group(1)) if found else None
+    return int(found.group(2)) if found else None
+
+
+def paragraph_label(external_reference: object) -> Optional[str]:
+    """The paragraph as a key writes it: "2081", or "2081b" for its second use."""
+    found = _PARAGRAPH.search(str(external_reference or ""))
+    return str(int(found.group(2))) + found.group(1)[len(found.group(2)):] if found else None
 
 
 def finding_key(url: Optional[str], page_ref: object, external_reference: object) -> Optional[str]:
     """``oag:<report>:p<PDF page>:<paragraph>``, or None if any part is unknown."""
     report = report_for_url(url)
-    page, paragraph = page_number(page_ref), paragraph_number(external_reference)
+    page, paragraph = page_number(page_ref), paragraph_label(external_reference)
     if report is None or page is None or paragraph is None:
         return None
     return f"oag:{report['key']}:p{page}:{paragraph}"

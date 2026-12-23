@@ -217,6 +217,38 @@ _APPENDIX_RE = re.compile(
 # An ALL-CAPS line inside a chapter marks a sub-entity (Consolidated Fund
 # Services, donor-funded projects, …). Recorded for provenance fidelity.
 _SUBSECTION_RE = re.compile(r"^[A-Z][A-Z0-9 ,'’:&()/.–-]{11,}$")
+# A row of a table whose first cell is in capitals: "HRM&D 8 11 (3)",
+# "CWWDA 86,282,849 135,033,049 (48,750,200)". It ends in two or more columns
+# of numbers. So does "... LOAN NO. BMZ NO. 2016 67 211", which names a project.
+_CAPITALS_TABLE_ROW_RE = re.compile(
+    r"^(?!.*\b(?:NO|NOS|NUMBER)\b).*?(?:\s+(?:-\s?)?\(?\d{1,3}(?:,\d{3})*\)?){2,}$"
+)
+# Marks with no words, printed alone on a line: "[", "] ]]]", "\\".
+_STRAY_MARKS_RE = re.compile(r"^[\[\]\\\s]+$")
+#: Headings the national report sometimes prints with a space inside a word:
+#: "Other M atter", "Conclu sion", "REPOR T ON LAWFULNESS AND ...".
+_PRINTED_HEADINGS = {
+    re.sub(r"\s", "", heading): heading for heading in (
+        "Unmodified Opinion", "Unqualified Opinion", "Qualified Opinion", "Adverse Opinion",
+        "Disclaimer of Opinion", "Basis for Qualified Opinion", "Basis for Adverse Opinion",
+        "Basis for Disclaimer of Opinion", "Basis for Conclusion", "Basis for Qualified Conclusion",
+        "Basis for Adverse Conclusion", "Basis for Disclaimer of Conclusion", "Emphasis of Matter",
+        "Other Matter", "Other Information", "Conclusion", "Unqualified Conclusion",
+        "Qualified Conclusion", "Adverse Conclusion",
+        "REPORT ON THE FINANCIAL STATEMENTS",
+        "REPORT ON EFFECTIVENESS OF INTERNAL CONTROLS, RISK MANAGEMENT",
+        "REPORT ON LAWFULNESS AND EFFECTIVENESS IN USE OF PUBLIC",
+        "REPORT ON LAWFULNESS AND EFFECTIVENESS IN THE USE OF PUBLIC",
+    )
+}
+
+
+def _national_lines(lines: List[Tuple[int, str, str]]) -> List[Tuple[int, str, str]]:
+    """Headings without their stray spaces, and no line that has only marks."""
+    return [
+        (page, _PRINTED_HEADINGS.get(re.sub(r"\s", "", line), line), method)
+        for page, line, method in lines if not _STRAY_MARKS_RE.match(line)
+    ]
 
 # Kenya FY span in the source URL/filename: "…-2024-2025.pdf"
 _FY_SPAN_RE = re.compile(r"(20\d{2})\s*[/_–-]\s*(20\d{2}|\d{2})")
@@ -251,6 +283,9 @@ class BlueBookFinding:
     method: str = "pdfplumber"
     report_kind: Optional[str] = None  # complete heading, unlike wrapped source label
     layout_qualifications: List[dict] = field(default_factory=list)
+    #: The auditor gave an earlier paragraph this number too (FY2024/25, 2080
+    #: and 2081). Without this the two would share one reference and one key.
+    number_used_again: bool = False
 
 
 @dataclass
@@ -296,7 +331,10 @@ _REPORTING_STATEMENT_RE = re.compile(
     r"|.*\brequires that,? I report on the legal or regulatory requirements\b"
     r"|(?:Conclusion )?I do not express a conclusion on\b"
     r"|(?:Conclusion )?Because of the significance of the matter\S* described in the Basis for\b"
-    r"|(?:Other Information )?There were no (?:material )?issues\b)",
+    r"|(?:Other Information )?There were no (?:material )?issues\b"
+    # Paragraph 1441 names an office and a balance, and leaves the problems to
+    # 1442 onward.
+    r"|.*\bThe following observations were made\s*[;:]$)",
     re.IGNORECASE,
 )
 _DID_NOT_OBTAIN_RE = re.compile(r"\bdid not obtain\b", re.IGNORECASE)
@@ -451,6 +489,7 @@ def segment_chapter(
     max_number_step: int = MAX_NUMBER_STEP,
     skip_prior_issue_tables: bool = True,
     clean_statements: Optional[List[BlueBookFinding]] = None,
+    national: bool = False,
 ) -> Tuple[List[BlueBookFinding], int]:
     """Findings for one vote's chapter. Returns (findings, rejected_cid).
 
@@ -488,8 +527,20 @@ def segment_chapter(
       an unmarked low number is withheld because it could still be a row.
       This guards the low-numbered chapters where continuity alone cannot
       tell a table row from a paragraph.
+    * ``national``: a table row in capitals does not end a paragraph, and a
+      heading printed with a stray space is still a heading. Off for the county
+      volumes: their findings are stored, and must be read as they were. So is
+      a paragraph after a heading whose number the auditor had just used.
     """
     finding_start_re = finding_start_re or _FINDING_START_RE
+
+    def starts_subsection(line: str) -> bool:
+        return bool(
+            _SUBSECTION_RE.match(line) and len(line.split()) >= 3
+            and not line.upper().startswith("REPORT ON ")
+            and not (national and _CAPITALS_TABLE_ROW_RE.match(line))
+        )
+
     lines: List[Tuple[int, str, str]] = []  # (pdf_page_1based, line, method)
     for printed in range(start_printed, end_printed + 1):
         idx = offset + printed - 1
@@ -503,6 +554,8 @@ def segment_chapter(
             page_lines = page_lines[:-1]  # printed page number footer
         for l in page_lines:
             lines.append((idx + 1, l.strip(), page.method))
+    if national:
+        lines = _national_lines(lines)
 
     # Resolve complete standalone report headings before walking state. A
     # prefix is insufficient: wrapped narrative cites these same reports.
@@ -558,6 +611,7 @@ def segment_chapter(
     last_subsection_index = -2
     cur: Optional[dict] = None
     prev_no: Optional[int] = None
+    seen_numbers: set = set()
     table_next: Optional[int] = None  # next row number while inside a table
     detached_prior_list = False  # historical document scope, not a finding
     detached_rows = 0
@@ -615,6 +669,7 @@ def segment_chapter(
                 sub_section=cur_out["sub_section"],
                 amounts=amounts,
                 method=cur_out["method"],
+                number_used_again=cur_out["used_again"],
                 report_kind=cur_out["report_kind"],
                 layout_qualifications=[dict(q) for page in sorted(cur_out["body_pages"])
                     for q in page_layout.get(page, [])
@@ -712,8 +767,15 @@ def segment_chapter(
             # list items inside a finding body masquerading as findings.
             is_next = prev_no is not None and prev_no < no <= prev_no + max_number_step
             is_first = prev_no is None
-            if (is_next or is_first) and title and not title[0].islower():
+            # The auditor's own numbering slips back once: 2079, 2080, 2081,
+            # then 2080 and 2081 again. Straight after a heading, that is a new
+            # paragraph. Inside a paragraph, it is a list.
+            is_repeat = (national and cur is None and prev_no is not None
+                         and prev_no - max_number_step < no <= prev_no)
+            if (is_next or is_first or is_repeat) and title and not title[0].islower():
                 flush()
+                used_again = no in seen_numbers
+                seen_numbers.add(no)
                 if _OPINION_RE.fullmatch(title):
                     opinion = title
                 cur = {
@@ -729,12 +791,12 @@ def segment_chapter(
                     "lines": [title],
                     "body_pages": {pdf_page},
                     "method": method,
+                    "used_again": used_again,
                 }
                 prev_no = no
                 continue
         if cur is not None:
-            if (_SUBSECTION_RE.match(line) and len(line.split()) >= 3
-                    and not line.upper().startswith("REPORT ON ")):
+            if starts_subsection(line):
                 flush()
                 sub_section = line
                 scope_context = line
@@ -744,8 +806,7 @@ def segment_chapter(
             append_line(line, pdf_page)
             if method == "ocr":
                 cur["method"] = "ocr"
-        elif (_SUBSECTION_RE.match(line) and len(line.split()) >= 3
-                and not line.upper().startswith("REPORT ON ")):
+        elif starts_subsection(line):
             sub_section = line
             scope_context = (scope_context + " " + line
                              if last_subsection_index == line_index - 1 else line)
@@ -776,6 +837,8 @@ def parse_blue_book(pages: List[PageText], source_url: str) -> BlueBookResult:
 
     # Chapter page ranges: this entry's printed start to the next entry's
     # start - 1 (TOC order is document order).
+    # County volumes number their chapters 1 to 47 and are read as before.
+    national = toc[0][0] >= 1000
     all_findings: List[BlueBookFinding] = []
     rejected = 0
     skipped_votes = []
@@ -813,15 +876,14 @@ def parse_blue_book(pages: List[PageText], source_url: str) -> BlueBookResult:
             continue
         findings, rej = segment_chapter(
             pages, vote, entity, start_printed, end_printed, offset,
-            clean_statements=clean_statements,
+            clean_statements=clean_statements, national=national,
         )
         all_findings.extend(findings)
         rejected += rej
 
     ocr_pages = sum(1 for p in pages if p.method == "ocr")
     result = BlueBookResult(fy, all_findings, len(toc), rejected, ocr_pages, skipped_votes, clean_statements)
-    # County volumes number their chapters 1 to 47 and are read as before.
-    if toc[0][0] >= 1000:
+    if national:
         result.prior_year_notes = [f for f in all_findings if is_prior_year_note(f)]
         rest = [f for f in all_findings if not is_prior_year_note(f)]
         result.statements = [f for f in rest if is_reporting_statement(f)]
@@ -1277,6 +1339,8 @@ def finding_to_extracted_json(f: BlueBookFinding, fy: Optional[str]) -> dict:
     }
     if f.layout_qualifications:
         payload["layout_qualifications"] = [dict(q) for q in f.layout_qualifications]
+    if f.number_used_again:
+        payload["number_used_again"] = True
     if f.report_kind == "statutory_reporting":
         # Statutory reporting observations are retained verbatim and labelled
         # neutral. An earlier subreport's adverse opinion cannot leak here.

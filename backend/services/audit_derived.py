@@ -96,7 +96,7 @@ def modified_opinion_from_heading(heading: Any) -> Optional[str]:
 
 
 def _vote_number(external_reference: Any) -> Optional[str]:
-    found = re.search(r"-V(\d+)-P\d+$", str(external_reference or ""))
+    found = re.search(r"-V(\d+)-P\d+b?$", str(external_reference or ""))
     return found.group(1) if found else None
 
 

@@ -2,7 +2,7 @@
  "source_sha256": "d8c72b4fbda2c920f30f79b3e0554f9965165735d220a810e6ae3994e2dbf899",
  "reason": "The first reading stopped at paragraph 999 of 2819. It is replaced by all 1434 findings in the report; the 813 published rows it can touch are listed by the digest of their words.",
  "candidate_count": 1434,
- "candidate_sha256": "a85c2e86698ab92087493f8f7f776304a0b411cceaa90254f44a3f206ebe12b5",
+ "candidate_sha256": "b89bcb439bbb151611570b50422b8c19bc7d69ff4b0d9189dde435ec00e68bb4",
  "reviewed_old_rows": [
   "0034007ba84c7b8052fc4b0f1b853c050ad993a8b10478e94f82d881499b4731",
   "00ab5105e9d7c8ebdc444f7c28ffc1d9334d47172b113dd84191bd8226ff5ad4",

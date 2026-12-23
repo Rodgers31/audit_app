@@ -157,7 +157,7 @@ def _rows(db, *, scope: str, entity_ids=None, year=None, votes=None, office=None
         report = audit_accounts.report_for_url(row.url)
         if report is None or row.page is None or row.paragraph is None:
             continue
-        row.key = f"oag:{report['key']}:p{row.page}:{row.paragraph}"
+        row.key = f"oag:{report['key']}:p{row.page}:{audit_plain_words.paragraph_label(row.reference)}"
         if scope == "national":
             row.account = audit_accounts.account_of_paragraph(row.year, row.paragraph)
         kept.append(row)

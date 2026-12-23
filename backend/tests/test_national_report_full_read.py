@@ -212,3 +212,139 @@ def test_the_gate_itself_uses_the_review_and_nothing_wider(
     db_session.commit()
     assert sorted(e.extracted_json["paragraph_no"] for e in db_session.query(Extraction)) == [1, 1000]
     assert doc.meta["last_reconciliation_review"]["review_id"] == rp.NATIONAL_FULL_READ
+
+
+# ── a finding holds the whole paragraph, and nothing after it ────────
+def _chapter(*lines, vote=1109):
+    """One vote's chapter, read as the real report is."""
+    contents = page(1, f"{vote} State Department for Water ........ 1\n1")
+    return bb.parse_blue_book(
+        [contents, page(2, "\n".join([f"STATE DEPARTMENT FOR WATER - VOTE {vote}",
+                                      "REPORT ON THE FINANCIAL STATEMENTS", "Basis for Qualified Opinion",
+                                      *lines, "1"]))], "")
+
+
+@pytest.mark.parametrize("before, row, after", [
+    ("Kwale County 100,539,475 94,033,049 (6,506,426)", "CWWDA 86,282,849 135,033,049 (48,750,200)",
+     "Kilifi County 1,551,659,373 7,039 (1,551,652,334)"),
+    ("Swedish Government (SIDA) 3,600,000,000 4,250,225,103 -650,225,103",
+     "GOK- MOAL&D 800,000,000 664,158,243 135,841,757", "Total 5,692,500,000 6,286,308,397"),
+    ("Secretary Administration 4 3 1", "HRM&D 8 11 (3)", "Finance 3 5 (2)"),
+])
+def test_a_table_row_in_capitals_does_not_end_the_finding(before, row, after):
+    """Paragraphs 1430, 2038 and 2263 stopped in the middle of their tables."""
+    end = "In the circumstances, the balance could not be confirmed."
+    result = _chapter("1430. Unexplained Variances", "The table shows:", before, row, after, end,
+                      "1431. Late Payments", "Payments were late.")
+    first, second = result.findings
+    assert first.finding_text == " ".join(["Unexplained Variances The table shows:", before, row, after, end])
+    # The reader also forgot which section it was in, so the next one lost its level.
+    assert (second.heading, second.sub_section) == ("Basis for Qualified Opinion", first.sub_section)
+
+
+@pytest.mark.parametrize("heading", [
+    "DONOR FUNDED PROJECT", "SUPPORT TO TVET LOAN NO. BMZ NO. 2016 67 211",
+    "GLOBAL FUND HIV/AIDS PROJECT GRANT NUMBER KEN-H-TNT-2065"])
+def test_a_projects_name_still_ends_the_finding(heading):
+    result = _chapter("5. Late Payments", "Payments were late.", heading, "REPORT ON THE FINANCIAL STATEMENTS",
+                      "Basis for Qualified Opinion", "6. Unsupported Payments", "No receipts.")
+    assert [f.finding_text for f in result.findings] == [
+        "Late Payments Payments were late.", "Unsupported Payments No receipts."]
+    assert result.findings[1].sub_section == heading
+
+
+@pytest.mark.parametrize("printed, meant", [
+    ("Other M atter", "Other Matter"), ("Oth er Matter", "Other Matter"),
+    ("Oth er Information", "Other Information"), ("E mphasis of Matter", "Emphasis of Matter")])
+def test_a_heading_printed_with_a_stray_space_is_still_a_heading(printed, meant):
+    result = _chapter("5. Late Payments", "Payments were late.", printed, "6. Dormant Loans", "No movement.")
+    assert result.findings[0].finding_text == "Late Payments Payments were late."
+    after = result.findings[1]
+    assert (after.heading, bb.severity_for(after.heading, after.opinion)) == (meant, "INFO")
+
+
+def test_a_report_title_printed_with_a_stray_space_is_not_a_projects_name():
+    result = _chapter("5. Late Payments", "Payments were late.",
+                      "REPOR T ON LAWFULNESS AND EFFECTIVENESS IN THE USE OF PUBLIC", "RESOURCES",
+                      "Conclu sion", "6. Unsupported Payments", "No receipts.")
+    assert result.findings[0].finding_text == "Late Payments Payments were late."
+    assert result.findings[1].sub_section == result.findings[0].sub_section
+    assert result.findings[1].subreport == "REPORT ON LAWFULNESS AND EFFECTIVENESS IN THE USE OF PUBLIC"
+
+
+def test_a_lone_bracket_is_not_the_auditors_word():
+    result = _chapter("5. Late Payments", "Payments were late.", "[", "Other Matter", "6. Loans", "No movement.")
+    assert result.findings[0].finding_text == "Late Payments Payments were late."
+
+
+def test_a_line_that_only_opens_the_next_paragraphs_is_not_a_finding():
+    result = _chapter("1441. Voi Water Company", "The statement reflects a balance of Kshs.14,450,491,834.",
+                      "The following observations were made;", "1442. Broken Pump",
+                      "The following observations were made; it was broken.")
+    assert [f.paragraph_no for f in result.findings] == [1442]
+    assert [f.paragraph_no for f in result.statements] == [1441]
+
+
+def test_a_number_the_auditor_used_twice_is_two_paragraphs():
+    """The report goes 2079, 2080, 2081, 2080, 2081, 2082. The second 2081 was lost."""
+    result = _chapter(
+        "2080. Late Request", "It was late.", "2081. Budgetary Control", "Funds were not used.",
+        "Other Information", "2080. There were no material issues relating to Other Information",
+        "REPORT ON LAWFULNESS AND EFFECTIVENESS IN THE USE OF PUBLIC", "RESOURCES", "Basis for Conclusion",
+        "2081. Delayed Approval", "The plan was approved late:", "1. in July", "2. in August",
+        "2082. Late Bills", "Bills were late.")
+    assert [(f.paragraph_no, f.number_used_again, f.title) for f in result.findings] == [
+        (2080, False, "Late Request"), (2081, False, "Budgetary Control"),
+        (2081, True, "Delayed Approval"), (2082, False, "Late Bills")]
+    assert result.findings[2].finding_text == "Delayed Approval The plan was approved late: 1. in July 2. in August"
+    first, second = (bb.finding_to_extracted_json(f, "2024/2025") for f in result.findings[1:3])
+    assert "number_used_again" not in first and second["number_used_again"] is True
+
+
+def test_a_number_used_twice_gets_its_own_key(db_session, seed_country, tmp_path):
+    from models import Audit
+    from seeding.config import SeedingSettings
+    from seeding.domains.audits.loader import load_blue_book_extractions
+    from seeding.types import DomainRunContext
+    from services.audit_derived import _vote_number
+    from services.audit_plain_words import finding_key, paragraph_number
+
+    doc, _ = _document(db_session, seed_country, tmp_path)
+    rows = [_extraction(doc, 2081, "Funds were not used."), _extraction(doc, 2081, "The plan was late.")]
+    rows[1].extracted_json = {**rows[1].extracted_json, "title": "Delayed Approval", "number_used_again": True}
+    db_session.add_all(rows)
+    db_session.flush()
+    load_blue_book_extractions(db_session, doc, SeedingSettings(), DomainRunContext(since=None, dry_run=False))
+    references = [a.external_reference for a in db_session.query(Audit).order_by(Audit.extraction_id)]
+    assert [r.rsplit("-", 1)[1] for r in references] == ["P2081", "P2081b"]
+    assert [paragraph_number(r) for r in references] == [2081, 2081]
+    assert _vote_number(references[0]) == _vote_number(references[1]) is not None
+    url = "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-NATIONAL-GOVERNMENT-2024-2025.pdf"
+    assert [finding_key(url, "p.667", r).split(":", 2)[2] for r in references] == ["p667:2081", "p667:2081b"]
+
+
+def test_the_review_is_not_built_from_texts_that_stop_early_or_run_on():
+    """The check reads the raw lines itself, so a fault in the reader shows."""
+    from scripts.build_national_read_review import wrong_ends
+
+    pages = [page(1, "1109 State Department for Water ........ 1\n1"), page(2, "\n".join([
+        "STATE DEPARTMENT FOR WATER - VOTE 1109", "REPORT ON THE FINANCIAL STATEMENTS",
+        "Basis for Qualified Opinion", "1. Variances", "The table shows:", "HRM&D 8 11 (3)", "Finance 3 5 (2)",
+        "Oth er Matter", "2. Loans", "No movement.", "1"]))]
+    result = bb.parse_blue_book(pages, "")
+    assert wrong_ends(pages, result) == []
+    whole = result.findings[0].finding_text
+    for text, after in ((whole.replace(" HRM&D 8 11 (3) Finance 3 5 (2)", ""), "HRM&D 8 11 (3)"),
+                        (whole.replace(" Finance 3 5 (2)", ""), "Finance 3 5 (2)"),
+                        (whole + " Oth er Matter", "Oth er Matter"),
+                        (whole.replace(" HRM&D 8 11 (3)", ""), "HRM&D 8 11 (3)")):
+        result.findings[0].finding_text = text
+        assert wrong_ends(pages, result) == [(2, 1, after)]
+
+
+def test_a_county_volume_is_read_exactly_as_before():
+    """Its findings are already stored, and this change must not replace them."""
+    lines = [page(1, "\n".join(["Basis for Qualified Opinion", "5. Variances", "The table shows:",
+                                 "HRM&D 8 11 (3)", "Finance 3 5 (2)", "Other M atter", "1"]))]
+    findings, _ = bb.segment_chapter(lines, 1, "County Executive of Kwale", 1, 1, 0)
+    assert findings[0].finding_text == "Variances The table shows:"
