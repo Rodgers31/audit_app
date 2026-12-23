@@ -205,19 +205,21 @@ class TestExpenditureControl:
         db_session.commit()
         return county
 
-    def test_classified_irregular_expenditure_publishes(self, client, seed_classified):
+    def test_classified_irregular_expenditure_is_counted_not_added_up(self, client, seed_classified):
         figure = client.get("/api/v1/audit/summary").json()[
             "total_irregular_expenditure"
         ]
-        assert _published(figure) == 80_000_000
-        assert _reason(figure) is None
+        assert _published(figure) is None
+        assert "not added up" in _reason(figure)
+        assert figure["amount_coverage"]["findings_with_amount"] == 2
 
-    def test_classified_unsupported_expenditure_publishes(self, client, seed_classified):
+    def test_classified_unsupported_expenditure_is_counted_not_added_up(self, client, seed_classified):
         figure = client.get("/api/v1/audit/summary").json()[
             "total_unsupported_expenditure"
         ]
-        assert _published(figure) == 12_500_000
-        assert _reason(figure) is None
+        assert _published(figure) is None
+        assert "not added up" in _reason(figure)
+        assert figure["amount_coverage"]["findings_with_amount"] == 1
 
     def test_classified_but_amountless_is_absent_not_zero(
         self, client, db_session, seed_country, seed_source_doc, audit_period
@@ -248,7 +250,7 @@ class TestExpenditureControl:
             "total_irregular_expenditure"
         ]
         assert _published(figure) is None
-        assert "none records an amount" in _reason(figure)
+        assert figure["amount_coverage"]["findings_with_amount"] == 0
 
 
 # ── 3. The county ranking ────────────────────────────────────────────────
@@ -371,14 +373,12 @@ class TestWorstCountiesIsWithheld:
         self, client, seed_mixed_entities
     ):
         """The control. Withdrawing the RANKING must not withdraw the data —
-        every finding, its entity and its own stated amount stay available,
-        each attached to the document it came from, which is the form the
-        Auditor-General actually supports."""
+        every finding and its entity stay available, each attached to the
+        document it came from. A stored amount the finding's own words do not
+        dispute is not shown."""
         items = client.get("/api/v1/audit/findings").json()["items"]
         assert len(items) == 3
-        amounts = {i["amount"] for i in items}
-        assert 21_624_772_127 in amounts
-        assert 25_197_083_648 in amounts
+        assert {i["amount"] for i in items} == {None}
         assert all(i["source_document_url"] for i in items)
 
 

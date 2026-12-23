@@ -93,6 +93,45 @@ def parse_listing(html: str) -> List[CbirrEdition]:
     return sorted(seen.values(), key=lambda e: e.wpdmdl, reverse=True)
 
 
+#: Words that say a report covers part of a year. Every full-year edition on
+#: the listing has none of them: "for-the-financial-year-2025-26",
+#: "fy-2024-25", "annual-...-fy-2020-21".
+_PART_OF_A_YEAR_RE = re.compile(r"quarter|half|months", re.IGNORECASE)
+
+
+def covers_part_of_a_year(name: str) -> bool:
+    """Whether a report's slug or title says it stops before 30 June."""
+    return _PART_OF_A_YEAR_RE.search(name or "") is not None
+
+
+def full_year_links(html: str) -> List[str]:
+    """Full-year county CBIRR download links on a COB listing, newest year first.
+
+    The year named in the slug decides; upload numbers only break ties. A
+    quarter posted later is not a newer year, and an old year uploaded again
+    is not a new one. Callers still check the period on the report's cover.
+    """
+    from .cob_discovery import _WPDM_RE
+
+    found: Dict[str, int] = {}
+    for m in _WPDM_RE.finditer(html or ""):
+        url = m.group("url")
+        slug = url.lower().split("?")[0]
+        if "budget-implementation-review" not in slug or "county" not in slug:
+            continue
+        if covers_part_of_a_year(slug):
+            continue
+        found[url] = max(found.get(url, 0), int(m.group("id")))
+
+    def edition(item):
+        match = re.search(
+            r"(?:fy-|financial-year-)(20\d{2})-(\d{2}|20\d{2})(?:/|[-?])", item[0].lower()
+        )
+        return (int(match.group(1)) if match else -1, item[1])
+
+    return [url for url, _id in sorted(found.items(), key=edition, reverse=True)]
+
+
 def list_cbirr_editions(
     client: SeedingHttpClient, settings: SeedingSettings
 ) -> Tuple[str, List[CbirrEdition]]:
@@ -172,6 +211,8 @@ __all__ = [
     "LISTING_URL",
     "download_cbirr",
     "list_cbirr_editions",
+    "covers_part_of_a_year",
+    "full_year_links",
     "parse_listing",
     "server_fingerprint",
 ]

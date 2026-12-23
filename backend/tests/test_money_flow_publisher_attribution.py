@@ -174,5 +174,5 @@ def test_county_surfaces_attribute_the_same_selected_document(
         code = body.get("budget_source")
     assert len(sources) == 1
     assert sources[0]["url"] == doc.url
-    assert sources[0]["publisher"] == doc.publisher
+    assert sources[0]["publisher"] == ("Controller of Budget" if cob else doc.publisher)
     assert (code == "cob_cbirr") is cob

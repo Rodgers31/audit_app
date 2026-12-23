@@ -1023,26 +1023,19 @@ jobs:
         if: env.SEED_PLAN_DRY_RUN != 'true' && env.SEED_PLAN_REACQUIRE_PENDING_BILLS_PDF != 'true' && env.SEED_PLAN_AUDITS_SOURCE_ACCEPTANCE == '' && contains(fromJSON(needs.source_plan.outputs.domains), 'audits')
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          # Says WHERE the private archive is. The link itself lapses after
+          # seven days, so each run signs its own with the storage login below.
+          # What the archive can't supply is read from the private store by
+          # fingerprint. See backend/seeding/county_archive.py.
           SEED_OAG_COUNTY_ARCHIVE_URL: ${{ secrets.SEED_OAG_COUNTY_ARCHIVE_URL }}
+          RECEIPT_R2_ACCESS_KEY_ID: ${{ secrets.RECEIPT_R2_ACCESS_KEY_ID }}
+          RECEIPT_R2_SECRET_ACCESS_KEY: ${{ secrets.RECEIPT_R2_SECRET_ACCESS_KEY }}
+          RECEIPT_R2_CONTROL_TOKEN: ${{ secrets.RECEIPT_R2_CONTROL_TOKEN }}
         run: |
-          if [[ -z "$SEED_OAG_COUNTY_ARCHIVE_URL" ]]; then
-            echo 'County archive unconfigured'
-            echo 'shared_cache_safe=true' >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
           cd backend
-          receipt="$RUNNER_TEMP/retained-source-cache-seeding.json"
           python -m seeding.source_cache \
             --database-url-env DATABASE_URL --profile county --county-archive \
-            --receipt "$receipt"
-          python - "$receipt" >> "$GITHUB_OUTPUT" <<'PY'
-          import json
-          import sys
-          with open(sys.argv[1], encoding="utf-8") as receipt:
-              status = json.load(receipt)["county_archive"]
-          if status in {"not_needed", "unavailable"}:
-              print("shared_cache_safe=true")
-          PY
+            --receipt "$RUNNER_TEMP/retained-source-cache-seeding.json"
 
       - name: Capture the native run's job boundary
         id: native_boundary
@@ -1128,12 +1121,17 @@ jobs:
       # the shell sees it, which is the same seam that broke every nightly from
       # 2026-09-03 — and it makes test_workflow_inline_scripts.py skip the step
       # instead of checking it.
+      #
+      # The first command takes out copies read from private storage: other
+      # workflow runs in this public repository can read the shared cache. If it
+      # fails, the step fails and nothing is saved.
       - name: Fingerprint the PDF cache
         if: always() && steps.dependencies.outcome == 'success'
         id: pdf_cache_state
         env:
           PDF_CACHE_PERIOD: ${{ steps.pdf_cache_period.outputs.period }}
         run: |
+          python3 .github/scripts/drop_private_pdf_copies.py backend/data/seeding/cache/pdfs
           python3 .github/scripts/pdf_cache_fingerprint.py \
             backend/data/seeding/cache/pdfs \
             "seed-pdf-cache-${PDF_CACHE_PERIOD}-"
@@ -1156,8 +1154,8 @@ jobs:
         id: save_pdfs
         # Keep the ordinary all-source cache bank intact after a one-source
         # qualification; do not replace its latest snapshot with one PDF.
-        # A run that imported private archive bytes must never save this directory.
-        if: always() && steps.dependencies.outcome == 'success' && env.SEED_PLAN_REACQUIRE_PENDING_BILLS_PDF != 'true' && env.SEED_PLAN_AUDITS_SOURCE_ACCEPTANCE == '' && (steps.county_archive.outcome == 'skipped' || steps.county_archive.outputs.shared_cache_safe == 'true') && steps.pdf_cache_state.outputs.files != '0' && steps.pdf_cache_state.outputs.key != steps.restore_pdfs.outputs.cache-matched-key
+        # Nothing is saved unless the step above took our private copies out.
+        if: always() && steps.dependencies.outcome == 'success' && env.SEED_PLAN_REACQUIRE_PENDING_BILLS_PDF != 'true' && env.SEED_PLAN_AUDITS_SOURCE_ACCEPTANCE == '' && steps.pdf_cache_state.outcome == 'success' && steps.pdf_cache_state.outputs.files != '0' && steps.pdf_cache_state.outputs.key != steps.restore_pdfs.outputs.cache-matched-key
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: backend/data/seeding/cache/pdfs
@@ -1364,8 +1362,11 @@ jobs:
   validate:
     name: Validate Data Integrity
     needs: [migrate, seed, bootstrap]
+    outputs:
+      nightly_checks: ${{ steps.nightly_checks.outcome }}
+      nightly_problems: ${{ steps.nightly_checks.outputs.problems }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       AUDIT_GITHUB_DATABASE_TLS: '1'
     # Runs even when seeding failed. The freshness gates report on the state of
@@ -1417,6 +1418,15 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SEED_OAG_COUNTY_ARCHIVE_URL: ${{ secrets.SEED_OAG_COUNTY_ARCHIVE_URL }}
+          SEED_RECEIPT_STORAGE_BACKEND: ${{ vars.SEED_RECEIPT_STORAGE_BACKEND || 'local' }}
+          SEED_RECEIPT_R2_ACCOUNT_ID: ${{ vars.SEED_RECEIPT_R2_ACCOUNT_ID }}
+          SEED_RECEIPT_R2_BUCKET: ${{ vars.SEED_RECEIPT_R2_BUCKET }}
+          SEED_RECEIPT_R2_JURISDICTION: ${{ vars.SEED_RECEIPT_R2_JURISDICTION || 'default' }}
+          SEED_RECEIPT_MAX_BYTES: ${{ vars.SEED_RECEIPT_MAX_BYTES }}
+          SEED_RECEIPT_STORAGE_TIMEOUT_SECONDS: ${{ vars.SEED_RECEIPT_STORAGE_TIMEOUT_SECONDS || '30' }}
+          RECEIPT_R2_ACCESS_KEY_ID: ${{ secrets.RECEIPT_R2_ACCESS_KEY_ID }}
+          RECEIPT_R2_SECRET_ACCESS_KEY: ${{ secrets.RECEIPT_R2_SECRET_ACCESS_KEY }}
+          RECEIPT_R2_CONTROL_TOKEN: ${{ secrets.RECEIPT_R2_CONTROL_TOKEN }}
         run: |
           cd backend
           python -m seeding.source_cache \
@@ -1611,6 +1621,20 @@ jobs:
                   print(f'  - {w}')
           print('Data validation passed.')
           "
+
+      # One file per check in backend/seeding/nightly_checks/. Add a file there,
+      # not a step here. A problem makes the run red in the last job, after the
+      # pages are refreshed: one dead link must not hold back tonight's data.
+      - name: Run the nightly checks
+        id: nightly_checks
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          cd backend
+          python -m seeding.nightly_checks
 
   # ══════════════════════════════════════════════════════════════════
   # Step 5: Freshness loop (Layer 8): clear the API cache, then the pages
@@ -1861,7 +1885,7 @@ jobs:
               `| Site | Old Pattern | New Pattern |`,
               `|------|------------|-------------|`,
               `| COB | \`cob.go.ke/reports/\` | \`cob.go.ke/publications/\` |`,
-              `| OAG | \`oagkenya.go.ke/reports/\` | \`oagkenya.go.ke/\` (root) |`,
+              `| OAG | \`www.oagkenya.go.ke/wp-content/uploads/*.pdf\` | \`oagkenya.go.ke/audit-reports/<name>/view\` |`,
               `| Treasury | \`newsite.treasury.go.ke/\` | \`www.treasury.go.ke/\` |`,
               ``,
               `> \`newsite.treasury.go.ke\` is the LEGACY host. It survives only in`,
@@ -1968,3 +1992,16 @@ jobs:
           script: |
             const {report} = require('./.github/scripts/seed_notifications.cjs');
             await report({github, context, core});
+
+      # Last, so it can't stop the summary or the issues above.
+      - name: Fail when a nightly check found a problem
+        if: always() && needs.validate.outputs.nightly_checks == 'failure'
+        env:
+          NIGHTLY_PROBLEMS: ${{ needs.validate.outputs.nightly_problems }}
+        run: |
+          {
+            echo '## Nightly checks found a problem'
+            jq -r '.[] | "- " + .' <<< "$NIGHTLY_PROBLEMS" ||
+              echo '- The checks stopped before they could say what is wrong.'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 1

@@ -19,6 +19,9 @@ function load(file: string): Record<string, any> {
   const fromHere = createRequire(file);
   const own = (name: string) => {
     if (name.endsWith('.css')) return { __esModule: true, default: new Proxy({}, { get: (_, key) => String(key) }) };
+    // The words come from the reader's language, which needs the whole app. English is enough here.
+    if (name === './useKitWords') return { useKitWords: () => (word: string) => load(join(kit, 'words.ts')).KIT_WORDS[word].en };
+    if (name.startsWith('@/')) return load(join(kit, '../..', `${name.slice(2)}.ts`));
     return name.startsWith('.') ? load(join(dirname(file), `${name}.ts`)) : fromHere(name);
   };
   const loaded = { exports: {} as Record<string, any> };
@@ -80,4 +83,55 @@ test('the waves in Blocks stop at the edge of each block', async ({ page }) => {
   const inner = await page.locator('svg svg').evaluateAll(all => all.map(svg => getComputedStyle(svg).overflow));
   expect(inner.length).toBeGreaterThan(0);
   expect(new Set(inner)).toEqual(new Set(['hidden']));
+});
+
+const CountyMap = load(join(kit, 'CountyMap.tsx')).default;
+const { COUNTY_SHAPES } = load(join(kit, 'countyShapes.ts'));
+const mapCss = readFileSync(join(kit, 'CountyMap.module.css'), 'utf8');
+const drawMap = (more = {}) => renderToStaticMarkup(createElement(CountyMap, {
+  label: 'Verdicts', counties: [], legend: [{ tone: 'red', label: 'Accounts are wrong', value: '2' }], onChoose: () => undefined, ...more,
+}));
+const mapPage = (body: string) => `<!DOCTYPE html><style>body{margin:0;padding:0 32px;font-family:Arial,sans-serif}${mapCss}</style>${body}`;
+
+test('names on the county map are never under 13px, never on top of each other, and never cut off', async ({ page }) => {
+  await page.setContent(mapPage([{}, { maxWidth: 405 }, { region: 'western' }, { region: 'nairobi' }].map(drawMap).join('')));
+  for (const width of [320, 390, 768, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const maps = await page.locator('.map').evaluateAll(all => all.map(map => {
+      const names = Array.from(map.querySelectorAll<HTMLElement>('.names > span')).filter(name => name.getClientRects().length > 0).map(name => ({ name: name.textContent, box: name.getBoundingClientRect(), size: parseFloat(getComputedStyle(name).fontSize) }));
+      const edge = map.getBoundingClientRect();
+      return {
+        count: names.length, small: names.filter(({ size }) => size < 13).map(({ name }) => name),
+        outside: names.filter(({ box }) => box.left < edge.left - 1 || box.right > edge.right + 1).map(({ name }) => name),
+        onTop: names.flatMap(({ name, box }, i) => names.slice(i + 1).filter(other => Math.min(box.right, other.box.right) - Math.max(box.left, other.box.left) > 1
+          && Math.min(box.bottom, other.box.bottom) - Math.max(box.top, other.box.top) > 1).map(other => `${name} and ${other.name}`)),
+      };
+    }));
+    expect(maps.map(({ small, outside, onTop }) => ({ small, outside, onTop })), `at ${width}`).toEqual(maps.map(() => ({ small: [], outside: [], onTop: [] })));
+    // Home and Counties each show all 19 names on their drawing, and the 6 around the edge.
+    if (width >= 768) expect(maps.slice(0, 2).map(({ count }) => count), `names at ${width}`).toEqual([25, 25]);
+    // On a phone the whole country has no names, as drawn. A region still has them.
+    expect(maps[0].count > 20, `names at ${width}`).toBe(width > 700);
+    expect(maps[2].count, `names in a region at ${width}`).toBeGreaterThan(1);
+  }
+});
+
+test('every county can be tapped at 390 wide', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.setContent(mapPage(drawMap()));
+  const hard = await page.evaluate(shapes => {
+    const svg = document.querySelector('svg')!;
+    const at = svg.getScreenCTM()!;
+    return shapes.map(({ id, middle }: { id: string; middle: [number, number] }) => {
+      const [x, y] = [middle[0] * at.a + at.e, middle[1] * at.d + at.f];
+      const owns = (dx: number, dy: number) => {
+        const hit = document.elementFromPoint(x + dx, y + dy)?.closest('[data-county],[data-spot]');
+        return (hit?.getAttribute('data-spot') ?? hit?.getAttribute('data-county')) === id;
+      };
+      let size = 0;
+      for (let dx = -30; dx <= 30; dx += 1) for (let dy = -30; dy <= 30; dy += 1) if (owns(dx, dy)) size += 1;
+      return { id, middle: owns(0, 0), size };
+    }).filter(({ middle, size }: { middle: boolean; size: number }) => !middle || size < 100);
+  }, COUNTY_SHAPES);
+  expect(hard).toEqual([]);
 });

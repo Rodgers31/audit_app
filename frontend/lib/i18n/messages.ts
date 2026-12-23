@@ -198,9 +198,9 @@ export const MESSAGES = {
     plain: 'Amounts recorded in county audits',
   },
   'transparency.overview.not_audited': { en: 'Not yet audited', sw: 'Bado haijakaguliwa', plain: 'Audit figures not available yet' },
-  'transparency.overview.not_published': { en: 'Amount unavailable', sw: 'Kiasi hakipatikani', plain: 'Audit amounts unavailable' },
+  'transparency.overview.not_published': { en: 'No total', sw: 'Hakuna jumla', plain: 'No total' },
   'transparency.overview.audit_pending': { en: 'Audit findings appear when sourced reports become available', sw: 'Matokeo ya ukaguzi huonekana ripoti zenye vyanzo zinapopatikana', plain: 'Audit findings appear when we have a report to support them' },
-  'transparency.overview.audit_unavailable': { en: 'No finite cited finding amounts are available for this period. This does not establish whether a report has been published.', sw: 'Hakuna kiasi halali katika matokeo yenye marejeo kinachopatikana kwa kipindi hiki. Hii haithibitishi kama ripoti imechapishwa.', plain: 'No valid audit amounts are available for this period. This does not tell us whether the report was published.' },
+  'transparency.overview.audit_unavailable': { en: 'We don’t add up audit amounts. Read the findings one by one.', sw: 'Hatujumlishi kiasi cha ukaguzi. Soma matokeo moja baada ya jingine.', plain: 'We don’t add up audit amounts. Read the findings one by one.' },
   'transparency.overview.audit_positive': { en: 'Amounts recorded in cited findings may include balances discussed — not proven loss or theft.', sw: 'Kiasi kilichorekodiwa kinaweza kujumuisha salio lililojadiliwa — si hasara au wizi uliothibitishwa.', plain: 'These amounts may be balances the auditor discussed. They do not prove money was lost or stolen.' },
   'transparency.overview.audit_zero': { en: 'The finite recorded finding amounts sum to zero for this period', sw: 'Jumla ya kiasi halali kilichorekodiwa katika matokeo ni sifuri kwa kipindi hiki', plain: 'The recorded finding amounts add up to zero for this period' },
   // ══════════════════════════════════════════════════
@@ -470,11 +470,7 @@ export const MESSAGES = {
     sw: 'Haipatikani hadi ithibitishwe',
     plain: 'Unavailable pending verification',
   },
-  'home.audits.amount_not_recorded': {
-    en: 'No amount recorded',
-    sw: 'Hakuna kiasi kilichorekodiwa',
-    plain: 'No amount recorded',
-  },
+  'home.audits.amount_not_recorded': { en: 'No single amount', sw: 'Hakuna kiasi kimoja', plain: 'No single amount' },
   'home.audits.action_prefix': { en: 'Action:', sw: 'Hatua:', plain: 'Action:' },
   'home.audits.sev_critical': { en: 'Critical', sw: 'Muhimu Sana', plain: 'Serious' },
   'home.audits.sev_significant': { en: 'Significant', sw: 'Kubwa', plain: 'Significant' },
@@ -806,9 +802,9 @@ export const MESSAGES = {
     plain: 'What do we count as county debt?',
   },
   'counties.provenance.budget_cbirr': {
-    en: 'County budget figures are the Controller of Budget\'s own, read from the County Budget Implementation Review Report (CBIRR) — the total, development and recurrent aggregates. The per-sector split is modelled from the Commission on Revenue Allocation (CRA) equitable-share formula, not read from the CBIRR.',
-    sw: 'Takwimu za bajeti ya kaunti ni za Mdhibiti wa Bajeti mwenyewe, zilizosomwa kutoka Ripoti ya Mapitio ya Utekelezaji wa Bajeti za Kaunti (CBIRR) — jumla, maendeleo na matumizi ya kawaida. Mgawanyo wa kisekta umekadiriwa kwa fomula ya mgao sawa ya Tume ya Ugawaji wa Mapato (CRA), si kutoka CBIRR.',
-    plain: 'The county budget totals are real: the Controller of Budget published them in its County Budget Implementation Review Report. The split between sectors is our own estimate, worked out with the CRA sharing formula — that part is not from the report.',
+    en: 'County budget figures are the Controller of Budget\'s own, read from the County Budget Implementation Review Report (CBIRR) — the total, development and recurrent aggregates.',
+    sw: 'Takwimu za bajeti ya kaunti ni za Mdhibiti wa Bajeti mwenyewe, zilizosomwa kutoka Ripoti ya Mapitio ya Utekelezaji wa Bajeti za Kaunti (CBIRR) — jumla, maendeleo na matumizi ya kawaida.',
+    plain: 'The county budget totals are real: the Controller of Budget published them in its County Budget Implementation Review Report.',
   },
   'counties.provenance.budget_cra': {
     en: 'County budget allocations are a modelled estimate — not official Controller of Budget figures — using the Commission on Revenue Allocation (CRA) equitable-share formula.',
@@ -819,9 +815,9 @@ export const MESSAGES = {
   // read from the CBIRR, some still modelled. Naming only one source would be
   // wrong about half the rows, in one direction or the other.
   'counties.provenance.budget_mixed': {
-    en: 'Budget figures here come from two places. Where the Controller of Budget has published a county in its County Budget Implementation Review Report (CBIRR), the figure is theirs; the rest are a modelled estimate using the Commission on Revenue Allocation (CRA) equitable-share formula. Per-sector splits are modelled throughout.',
-    sw: 'Takwimu za bajeti hapa zinatoka vyanzo viwili. Pale Mdhibiti wa Bajeti amechapisha kaunti katika Ripoti ya Mapitio ya Utekelezaji wa Bajeti za Kaunti (CBIRR), takwimu ni zake; nyingine ni makadirio ya kielelezo kwa fomula ya mgao sawa ya Tume ya Ugawaji wa Mapato (CRA). Mgawanyo wa kisekta ni wa kukadiriwa kote.',
-    plain: 'The budget numbers here come from two places. Where the Controller of Budget has published a county, the number is theirs. For the rest it is our estimate, using the CRA sharing formula. The sector splits are estimates either way.',
+    en: 'Budget figures here come from two places. Where the Controller of Budget has published a county in its County Budget Implementation Review Report (CBIRR), the figure is theirs; the rest are a modelled estimate using the Commission on Revenue Allocation (CRA) equitable-share formula.',
+    sw: 'Takwimu za bajeti hapa zinatoka vyanzo viwili. Pale Mdhibiti wa Bajeti amechapisha kaunti katika Ripoti ya Mapitio ya Utekelezaji wa Bajeti za Kaunti (CBIRR), takwimu ni zake; nyingine ni makadirio ya kielelezo kwa fomula ya mgao sawa ya Tume ya Ugawaji wa Mapato (CRA).',
+    plain: 'The budget numbers here come from two places. Where the Controller of Budget has published a county, the number is theirs. For the rest it is our estimate, using the CRA sharing formula.',
   },
   // The other three figures on these pages, whose provenance does not vary.
   // Rendered on its own when no budget was published at all — an absent figure
@@ -1510,13 +1506,13 @@ export const MESSAGES = {
     plain: 'From {count} of {total} published findings',
   },
   'county.audit.intro_body': {
-    en: 'The Office of the Auditor-General checks how your county spends public money and reports problems as audit findings. The total adds up the amounts recorded for the published findings below. The findings do not tell us whether a problem has since been resolved.',
-    sw: 'Ofisi ya Mkaguzi Mkuu hukagua matumizi ya pesa za umma katika kaunti na kuripoti matatizo kama matokeo ya ukaguzi. Jumla inajumuisha kiasi kilichorekodiwa katika matokeo yaliyochapishwa hapa chini. Matokeo haya hayaelezi ikiwa tatizo limetatuliwa tangu wakati huo.',
-    plain: 'The Auditor-General checks how your county spends public money. The total adds up the amounts recorded for the findings below. The findings do not tell us whether a problem has been fixed.',
+    en: 'The Office of the Auditor-General checks how your county spends public money and reports problems as audit findings. The findings do not tell us whether a problem has since been resolved.',
+    sw: 'Ofisi ya Mkaguzi Mkuu hukagua matumizi ya pesa za umma katika kaunti na kuripoti matatizo kama matokeo ya ukaguzi. Matokeo haya hayaelezi ikiwa tatizo limetatuliwa tangu wakati huo.',
+    plain: 'The Auditor-General checks how your county spends public money. The findings do not tell us whether a problem has been fixed.',
   },
   'county.audit.no_published_findings': { en: 'No published audit findings are available for this county.', sw: 'Hakuna matokeo ya ukaguzi yaliyochapishwa yanayopatikana kwa kaunti hii.', plain: 'No published audit findings are available for this county.' },
   'county.audit.count_unavailable': { en: 'Count unavailable', sw: 'Idadi haipatikani', plain: 'Count unavailable' },
-  'county.audit.amount_unavailable': { en: 'Amount unavailable', sw: 'Kiasi hakipatikani', plain: 'Amount unavailable' },
+  'county.audit.amount_unavailable': { en: 'We don’t add up audit amounts', sw: 'Hatujumlishi kiasi cha ukaguzi', plain: 'We don’t add up audit amounts' },
   'county.audit.status_unavailable': { en: 'Status unavailable', sw: 'Hali haipatikani', plain: 'Status unavailable' },
   'county.audit.kpi_total_findings': { en: 'Total Findings', sw: 'Jumla ya Matokeo', plain: 'Total Findings' },
   'county.audit.kpi_money_questioned': { en: 'Amounts stated in findings', sw: 'Kiasi kilichotajwa katika matokeo', plain: 'Amounts in findings' },
@@ -1660,6 +1656,7 @@ export const MESSAGES = {
   'county.acct.peer.below': { en: 'Below peer average', sw: 'Chini ya wastani wa wenzao', plain: 'Below average' },
   'county.acct.peer.above_bracket': { en: 'Above bracket average', sw: 'Juu ya wastani wa kundi', plain: 'Above group average' },
   'county.acct.peer.below_bracket': { en: 'Below bracket average', sw: 'Chini ya wastani wa kundi', plain: 'Below group average' },
+  'county.acct.peer.no_total': { en: 'We don’t add up audit amounts, so there is nothing to compare', sw: 'Hatujumlishi kiasi cha ukaguzi, kwa hivyo hakuna cha kulinganisha', plain: 'We don’t add up audit amounts, so there is nothing to compare' },
   'county.acct.peer.this_county': { en: 'This county', sw: 'Kaunti hii', plain: 'This county' },
   'county.acct.peer.region_avg': { en: 'Region avg', sw: 'Wastani wa eneo', plain: 'Region average' },
   'county.acct.peer.region_avg_grade': { en: 'Region avg grade', sw: 'Alama ya wastani ya eneo', plain: 'Region average grade' },

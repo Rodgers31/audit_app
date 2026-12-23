@@ -1,17 +1,22 @@
-"""OAG county audit discovery: listing -> year pages -> volumes, plus sitemap.
+"""Finding the Auditor-General's reports.
 
-Every fixture string here is a shape observed on www.oagkenya.go.ke on
-2026-09-26. Discovery used to be the WordPress media API, which counted 783
-county PDFs and returned 154, the newest from 2023-11. The nightly logged
-"5 known + 0 newly discovered" while OAG had published four more years.
+The old site's listing and year-page strings are shapes seen on
+www.oagkenya.go.ke on 2026-09-26. Those readers stay for the pinned edition
+checks. The new site's shapes were seen on oagkenya.go.ke on 2026-12-22, with
+267 reports, three of them ours.
 """
 
 from __future__ import annotations
+
+import threading
+import time
+from types import SimpleNamespace
 
 import httpx
 import pytest
 
 from seeding import oag_discovery as od
+from services.audit_report_links import reports as our_reports
 
 LISTING_HTML = """
 <a href="/2016-2017-county-government-audit-reports">2016/17</a>
@@ -61,15 +66,16 @@ def test_county_and_national_discovery_record_only_official_503_as_unavailable(s
             return httpx.Response(status, request=request).raise_for_status()
 
     client = Publisher()
+    client.head = client.get
     result = od.discover_county_audit_documents(client)
     assert len(result.errors) == 2
     assert result.documents == []
     assert result.unavailable_errors == (result.errors if unavailable else [])
 
     diagnostics = {"attempted_queries": 0, "successful_queries": 0, "failures": []}
-    assert fetcher._discover_audit_pdfs_via_wp_api(client, diagnostics=diagnostics) == []
+    assert fetcher.discover_national_reports(client, diagnostics=diagnostics) == []
     assert diagnostics["successful_queries"] == 0
-    assert len(diagnostics["failures"]) == diagnostics["attempted_queries"] > 0
+    assert diagnostics["attempted_queries"] == 1 and diagnostics["failures"] == result.errors
     assert diagnostics.get("unavailable_errors", []) == (diagnostics["failures"] if unavailable else [])
 
 
@@ -195,133 +201,211 @@ class TestUrlsAndYears:
         assert od.fiscal_year_in_name(name) == fy
 
 
-class TestSitemap:
-    def test_schools_are_counted_not_registered_and_unplaced_are_counted(self):
-        locs = [
-            "/wp-content/uploads/2024/06/Muhoho-High-School-Kiambu-County.pdf",
-            "/wp-content/uploads/2023/11/County-Assembly-of-Kitui-2021-2022.pdf#new_tab",
-            "/wp-content/uploads/2025/02/GREEN-BOOK-EXECUTIVES-2024-FINAL-5.3.2025-SIGNED.pdf",
-            "http://]/wp-content/uploads/2022/02/Muranga-University-of-Technology-2019-2020.pdf",
-        ]
-        docs, unplaced, other = od.documents_from_sitemap(locs, "sm")
-        assert [d.kind for d in docs] == ["single_entity", "executives"]
-        assert docs[0].fiscal_year == "2021/2022"
-        assert docs[1].fiscal_year is None
-        assert (unplaced, other) == (1, 1)
-
-    def test_the_year_page_places_what_the_sitemap_cannot(self):
-        page_docs, _ = od.parse_year_page(FY2324_HTML, FY2324)
-        sm_docs, _, _ = od.documents_from_sitemap(
-            ["/wp-content/uploads/2025/02/GREEN-BOOK-EXECUTIVES-2024-FINAL-5.3.2025-SIGNED.pdf"],
-            "sm",
-        )
-        merged = {d.url: d for d in od.merge(page_docs, sm_docs)}
-        exe = merged[
-            "https://www.oagkenya.go.ke/wp-content/uploads/2025/02/"
-            "GREEN-BOOK-EXECUTIVES-2024-FINAL-5.3.2025-SIGNED.pdf"
-        ]
-        assert (exe.fiscal_year, exe.found_on) == ("2023/2024", "year_page")
+# ── the new site ──────────────────────────────────────────────────────────
+OURS = {r.key: r for r in our_reports()}
+EXECUTIVES_2425 = OURS["033e2aa26aa7"]
+EXECUTIVES_2122 = OURS["0cc278f2ac0c"]
+NATIONAL_2425 = OURS["d8c72b4fbda2"]
 
 
-class _Resp:
-    def __init__(self, text):
-        self.text = text
+def entry(slug, title, *, sha="0" * 64, section="County Government", category="County Executives",
+          year="2024/2025", size="1.0 MB"):
+    return SimpleNamespace(path=f"/audit-reports/{slug}/view", title=title, sha=sha,
+                           section=section, category=category, year=year, size=size)
 
 
-class FakeClient:
-    """Serves a URL->text map. A missing URL raises, like a 404 would."""
-
-    def __init__(self, pages):
-        self.pages = pages
-        self.calls = []
-
-    def get(self, url, raise_for_status=True):
-        self.calls.append(url)
-        if url not in self.pages:
-            raise RuntimeError(f"404 {url}")
-        body = self.pages[url]
-        if isinstance(body, Exception):
-            raise body
-        return _Resp(body)
+def ours_online(report, title, **kw):
+    return entry(report.site_path.split("/")[2], title, sha=report.sha256,
+                 size=f"{report.size_bytes / 1024 ** 2:.1f} MB", **kw)
 
 
-def _site(**overrides):
-    base = {
-        od.LISTING_URL: LISTING_HTML,
-        "https://www.oagkenya.go.ke/2021-2022-county-government-audit-reports/": FY2122_HTML,
-        "https://www.oagkenya.go.ke/2023-2024-county-government-audit-reports/": FY2324_HTML,
-        "https://www.oagkenya.go.ke/2024-2025-county-government-audit-reports/": (
-            '<a href="/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-'
-            'GOVERNMENTS-COUNTY-ASSEMBLIES-2024-2025-1.pdf">A</a>'
-            '<a href="/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-'
-            'GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf">E</a>'
-        ),
-        od.SITEMAP_INDEX_URL: (
-            "<sitemapindex><sitemap><loc>https://www.oagkenya.go.ke/"
-            "wp-sitemap-posts-dlp_document-1.xml</loc></sitemap></sitemapindex>"
-        ),
-        "https://www.oagkenya.go.ke/wp-sitemap-posts-dlp_document-1.xml": (
-            "<urlset>"
-            "<url><loc>http://]/wp-content/uploads/2022/02/Bad-2019-2020.pdf</loc></url>"
-            "<url><loc>/wp-content/uploads/2023/11/County-Assembly-of-Kitui-2021-2022.pdf#new_tab</loc></url>"
-            "<url><loc>/wp-content/uploads/2021/09/County-Assembly-of-Kisumu-2018-2019.pdf</loc></url>"
-            "</urlset>"
-        ),
-    }
-    base.update(overrides)
-    return base
+def standard():
+    return [
+        ours_online(EXECUTIVES_2425, "AUDITOR GENERAL&#x27;S REPORT ON COUNTY GOVERNMENTS - COUNTY EXECUTIVES"),
+        ours_online(EXECUTIVES_2122, "REPORT OF THE AUDITOR-GENERAL ON THE COUNTY GOVERNMENTS",
+                    category="County Executives", year="2021/2022"),
+        ours_online(NATIONAL_2425, "Auditor-General&#x27;s Report on National Government",
+                    section="National Government", category="Ministries"),
+        entry("county-executive-of-baringo", "REPORT OF THE AUDITOR-GENERAL ON COUNTY EXECUTIVE OF BARINGO"),
+        entry("a-school", "REPORT OF THE AUDITOR-GENERAL ON A SCHOOL", section=None, category=None, year=None),
+    ]
 
 
-class TestDiscoverPass:
-    def test_the_whole_pass(self):
-        result = od.discover_county_audit_documents(FakeClient(_site()))
-        assert result.errors == []
-        # The full listing is reported, including years before the floor.
-        assert result.listing_fiscal_years[0] == "2016/2017"
-        assert result.listing_fiscal_years[-1] == "2024/2025"
-        # Newest fiscal year first, executives before assemblies.
-        assert [(v.fiscal_year, v.kind) for v in result.volumes()] == [
-            ("2024/2025", "executives"),
-            ("2024/2025", "assemblies"),
-            ("2023/2024", "executives"),
-            ("2023/2024", "assemblies"),
-            ("2021/2022", "executives"),
-            ("2021/2022", "assemblies"),
-        ]
-        urls = {d.url for d in result.documents}
-        # The sitemap adds what the year pages lack (Kitui), one bad entry does
-        # not abort it, and pre-floor documents (Kisumu 2018/19) are not
-        # returned.
-        assert any("Assembly-of-Kitui-2021-2022" in u for u in urls)
-        assert not any("2018-2019" in u for u in urls)
+class NewSite:
+    """The new site's sitemap, listing pages (two a page) and PDF headers."""
 
-    def test_pre_floor_year_pages_are_not_fetched(self):
-        client = FakeClient(_site())
-        od.discover_county_audit_documents(client)
-        assert not any("2016-2017" in c or "2020-2021" in c for c in client.calls)
+    def __init__(self, entries, broken=()):
+        self.entries, self.broken, self.asked = entries, broken, []
+        self.busy = self.most_at_once = 0
+        self.lock = threading.Lock()
 
-    def test_an_unreachable_listing_is_an_error_not_an_empty_year_list(self):
-        site = _site()
-        del site[od.LISTING_URL]
-        result = od.discover_county_audit_documents(FakeClient(site))
-        assert result.listing_fiscal_years == []
-        assert any("listing unreachable" in e for e in result.errors)
+    def _begin(self, method, url):
+        with self.lock:
+            self.asked.append((method, url))
+            self.busy += 1
+            self.most_at_once = max(self.most_at_once, self.busy)
+        time.sleep(0.002)
+        with self.lock:
+            self.busy -= 1
+        if url in self.broken:
+            raise RuntimeError("connection reset")
 
-    def test_a_challenge_page_served_as_200_is_an_error(self):
-        """OAG has answered GitHub runners with HTTP 200 and an HTML page."""
-        site = _site(**{od.LISTING_URL: "<html><title>Just a moment...</title></html>"})
-        result = od.discover_county_audit_documents(FakeClient(site))
-        assert result.listing_fiscal_years == []
-        assert any("linked no" in e for e in result.errors)
+    def get(self, url):
+        self._begin("GET", url)
+        if url.endswith("/sitemap.xml"):
+            locs = "".join(f"<url><loc>https://www.oagkenya.go.ke{e.path}</loc></url>" for e in self.entries)
+            return httpx.Response(200, text=f"<urlset><url><loc>https://www.oagkenya.go.ke/about</loc></url>{locs}</urlset>")
+        page = int(url.partition("?page=")[2] or 1)
+        shown = self.entries[2 * page - 2: 2 * page]
+        rows = "".join(
+            f'<h3 id="report-{n}" class="x"><a href="{e.path}">{e.title}</a></h3><dl>'
+            + (f"<dt>Section:</dt> <dd>{e.section}</dd>" if e.section else "")
+            + (f"<dt>Category:</dt> <dd>{e.category}</dd>" if e.category else "")
+            + (f"<dt>Financial year:</dt> <dd>FY {e.year}</dd>" if e.year else "")
+            + f"<dt>Published:</dt> <dd>22 May 2026</dd><dt>PDF Size:</dt> <dd>{e.size}</dd></dl>"
+            for n, e in enumerate(shown))
+        return httpx.Response(200, text=(
+            f"<main>{rows}<p>Showing <!-- -->{2 * page - 1}<!-- -->\u2013<!-- -->{2 * page - 2 + len(shown)}"
+            f"<!-- --> of <!-- -->{len(self.entries)}<!-- --> reports</p></main>"))
 
-    def test_a_year_page_with_no_pdf_is_an_error(self):
-        site = _site(
-            **{"https://www.oagkenya.go.ke/2023-2024-county-government-audit-reports/": "<html></html>"}
-        )
-        result = od.discover_county_audit_documents(FakeClient(site))
-        assert any("2023/2024 linked no PDF" in e for e in result.errors)
+    def head(self, url):
+        self._begin("HEAD", url)
+        found = next(e for e in self.entries if url.endswith(e.path))
+        return httpx.Response(200, headers={"content-type": "application/pdf", "etag": f'"{found.sha}"'})
 
-    def test_as_meta_is_what_the_gate_reads(self):
-        meta = od.discover_county_audit_documents(FakeClient(_site())).as_meta()
-        assert meta["listing_fiscal_years"][-1] == "2024/2025"
-        assert set(meta["volumes_by_fiscal_year"]) == {"2021/2022", "2023/2024", "2024/2025"}
+
+class TestNewSite:
+    def test_every_report_is_found_and_ours_are_told_by_fingerprint(self):
+        site = NewSite(standard())
+        reading = od.read_site(site, every_fingerprint=True)
+        assert reading.errors == [] and len(reading.reports) == 5
+        online = reading.by_fingerprint()
+        assert {k for k, r in OURS.items() if r.sha256 in online} == {
+            EXECUTIVES_2425.key, EXECUTIVES_2122.key, NATIONAL_2425.key}
+        assert online[EXECUTIVES_2425.sha256].url == EXECUTIVES_2425.site_url
+        school = reading.reports["/audit-reports/a-school/view"]
+        assert (school.section, school.fiscal_year) == (None, None)
+
+    def test_the_same_title_with_other_bytes_is_not_our_report(self):
+        entries = standard()
+        entries[0].sha = "9" * 64
+        found = od.discover_county_audit_documents(NewSite(entries))
+        held = {h["key"]: h["url"] for h in found.site["held"]}
+        assert held[EXECUTIVES_2425.key] is None
+        assert [n["sha256"] for n in found.site["not_held"]] == ["9" * 64]
+
+    def test_the_same_bytes_under_another_title_and_address_are_our_report(self):
+        entries = standard()
+        entries[0].path, entries[0].title = "/audit-reports/renamed-7/view", "SOMETHING ELSE"
+        found = od.discover_county_audit_documents(NewSite(entries))
+        held = {h["key"]: h["url"] for h in found.site["held"]}
+        assert held[EXECUTIVES_2425.key] == "https://oagkenya.go.ke/audit-reports/renamed-7/view"
+        assert found.documents == []
+
+    def test_a_volume_we_do_not_hold_is_queued_with_its_year_and_kind(self):
+        entries = standard() + [entry(
+            "county-governments-county-assemblies-2025-2026", "REPORT ON COUNTY GOVERNMENTS: COUNTY ASSEMBLIES",
+            sha="7" * 64, category="County Assemblies", year="2025/2026", size="9.0 MB")]
+        found = od.discover_county_audit_documents(NewSite(entries))
+        assert [(d.fiscal_year, d.kind, d.url) for d in found.volumes()] == [(
+            "2025/2026", "assemblies",
+            "https://oagkenya.go.ke/audit-reports/county-governments-county-assemblies-2025-2026/view")]
+        assert found.listing_fiscal_years[-1] == "2025/2026"
+
+    def test_a_one_county_report_and_a_summary_are_not_volumes(self):
+        entries = standard() + [entry("s", "SUMMARY REPORT ON COUNTY GOVERNMENTS COUNTY EXECUTIVES", sha="6" * 64)]
+        assert od.discover_county_audit_documents(NewSite(entries)).documents == []
+
+    def test_the_run_records_the_volumes_we_hold_under_their_registered_address(self):
+        meta = od.discover_county_audit_documents(NewSite(standard())).as_meta()
+        assert meta["listing_fiscal_years"] == ["2021/2022", "2022/2023", "2023/2024", "2024/2025"]
+        assert meta["volumes_by_fiscal_year"]["2021/2022"][0] == EXECUTIVES_2122.old_url
+        assert all(len(v) == 2 for v in meta["volumes_by_fiscal_year"].values())
+
+    def test_a_volume_we_hold_carries_the_facts_the_reviewed_edition_was_pinned_with(self):
+        from services.audit_report_coverage import reviewed_inventory
+        held = {d.url: d for d in od.discover_county_audit_documents(NewSite(standard())).held}
+        reviewed = [r for reports in reviewed_inventory().values() for r in reports if r.url in held]
+        assert len(held) == len(reviewed) == 8
+        for r in reviewed:
+            assert (held[r.url].fiscal_year, held[r.url].kind) == (r.fiscal_year, r.kind)
+
+    def test_a_national_report_we_do_not_hold_is_named_not_read_in(self):
+        from seeding.domains.audits import fetcher
+        entries = standard() + [entry(
+            "auditor-general-s-report-on-the-national-government", "Auditor-General&#x27;s Report on the National Government",
+            sha="5" * 64, section="National Government", category="Ministries", year="2023/2024", size="20.0 MB")]
+        diagnostics = {"attempted_queries": 0, "successful_queries": 0, "failures": []}
+        assert fetcher.discover_national_reports(NewSite(entries), diagnostics=diagnostics) == [NATIONAL_2425.old_url]
+        assert [(n["fiscal_year"], n["sha256"]) for n in diagnostics["not_held"]] == [("2023/2024", "5" * 64)]
+        assert diagnostics["failures"] == [] and diagnostics["successful_queries"] == 1
+
+    def test_never_more_than_four_requests_at_once(self):
+        site = NewSite(standard() + [entry(f"r-{n}", f"REPORT {n}") for n in range(40)])
+        od.read_site(site, every_fingerprint=True)
+        assert 1 < site.most_at_once <= 4
+
+    def test_the_nightly_pass_asks_only_for_fingerprints_that_could_be_ours(self):
+        site = NewSite(standard())
+        od.discover_county_audit_documents(site)
+        assert not any("baringo" in url for method, url in site.asked if method == "HEAD")
+
+    def test_both_steps_share_one_pass(self):
+        from seeding.domains.audits import fetcher
+        site = NewSite(standard())
+        od.discover_county_audit_documents(site)
+        before = len(site.asked)
+        fetcher.discover_national_reports(site)
+        assert len(site.asked) == before
+
+    def test_www_is_tried_when_the_bare_address_fails(self):
+        site = NewSite(standard(), broken={"https://oagkenya.go.ke/sitemap.xml"})
+        reading = od.read_site(site)
+        assert (reading.host, reading.errors) == ("https://www.oagkenya.go.ke", [])
+
+    def test_a_web_page_answering_200_is_an_error_not_an_empty_list(self):
+        """What www answered on 23 December: 200, and a page for every address."""
+        class Page:
+            def get(self, url):
+                return httpx.Response(200, text="<html><title>Just a moment</title></html>")
+            head = get
+        found = od.discover_county_audit_documents(Page())
+        assert found.listing_fiscal_years == [] and len(found.errors) == 2
+
+    @pytest.mark.parametrize("broken", [
+        "https://oagkenya.go.ke/audit-reports", "https://oagkenya.go.ke/audit-reports?page=2",
+        EXECUTIVES_2425.site_url])
+    def test_a_part_that_did_not_answer_is_an_error(self, broken):
+        found = od.discover_county_audit_documents(NewSite(standard(), broken={broken}))
+        assert len(found.errors) == 1 and "connection reset" in found.errors[0]
+
+    def test_a_report_answered_as_a_web_page_has_no_fingerprint(self):
+        with pytest.raises(od.SiteNotRead):
+            od.fingerprint_of(httpx.Response(200, headers={"content-type": "text/html", "etag": f'"{"a" * 64}"'}))
+
+
+def test_site_client_retries_a_busy_answer_then_gives_up(monkeypatch):
+    from seeding.domains.audits import transport
+    monkeypatch.setattr(transport.time, "sleep", lambda s: None)
+    answers = [503, 503, 200, 404]
+    def answer(request):
+        return httpx.Response(answers.pop(0), text="ok")
+    with httpx.Client(transport=httpx.MockTransport(answer)) as http:
+        client = transport.OfficialSiteClient(SimpleNamespace(_client_for=lambda url: http))
+        assert client.get("https://oagkenya.go.ke/sitemap.xml").text == "ok"
+        with pytest.raises(httpx.HTTPStatusError):
+            client.get("https://oagkenya.go.ke/gone")
+        assert answers == []
+
+
+def test_site_client_never_follows_a_redirect_off_the_auditor_generals_hosts():
+    from seeding.domains.audits import transport
+    asked = []
+    def answer(request):
+        asked.append(request.url.host)
+        return httpx.Response(302, headers={"location": "https://elsewhere.example/x"})
+    with httpx.Client(transport=httpx.MockTransport(answer)) as http:
+        client = transport.OfficialSiteClient(SimpleNamespace(_client_for=lambda url: http))
+        with pytest.raises(ValueError):
+            client.get("https://oagkenya.go.ke/sitemap.xml")
+    assert asked == ["oagkenya.go.ke"]

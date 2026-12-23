@@ -273,7 +273,7 @@ class TestSerialisationFailureIsReportable:
 #: parameter name fails the sweep until someone decides what it should be.
 #: ``047`` is COUNTY_MAPPING's code for Mombasa, the county
 #: ``representative_rows`` seeds under its production name.
-_SWEEP_PATH_PARAMS = {"county_id": "047", "country_id": "1"}
+_SWEEP_PATH_PARAMS = {"county_id": "047", "country_id": "1", "group": "education"}
 
 #: Query strings a route needs to get past validation to its handler body.
 _SWEEP_QUERY = {
@@ -332,6 +332,9 @@ def representative_rows(db_session, seed_entity, seed_fiscal_period, seed_source
     monkeypatch.setattr(database, "SessionLocal", factory)
     monkeypatch.setattr(database, "RequestSessionLocal", factory)
     from models import (
+        DocumentStatus,
+        DocumentType,
+        SourceDocument,
         Audit,
         BudgetLine,
         DebtCategory,
@@ -599,6 +602,29 @@ def representative_rows(db_session, seed_entity, seed_fiscal_period, seed_source
             ),
         ]
     )
+    # ── the audit records routes read findings by the report they came from,
+    # so theirs cite two real volumes ──
+    base = "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-"
+    for name, entity, reference, page in (
+        ("COUNTY-GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf", county,
+         "OAG-CV-2024/2025-E47-P1286", 624),
+        ("NATIONAL-GOVERNMENT-2024-2025.pdf", ministry, "OAG-BB-2024/2025-V1066-P716", 245),
+    ):
+        report = SourceDocument(
+            country_id=seed_source_doc.country_id, publisher="Office of the Auditor-General", title=name,
+            url=base + name, fetch_date=seed_source_doc.fetch_date,
+            doc_type=DocumentType.AUDIT, status=DocumentStatus.AVAILABLE,
+            meta={"extraction_stats": {"last_paragraph": 2819, "missing_paragraphs": 0}},
+        )
+        db_session.add(report)
+        db_session.flush()
+        db_session.add(Audit(
+            entity_id=entity.id, period_id=period_id, source_document_id=report.id,
+            finding_text="Bills Unsupported payments amounting to Kshs.7,000,000 were made.",
+            severity=Severity.WARNING, audit_year=2025, publishable=True, page_ref=f"p.{page}",
+            external_reference=reference,
+            provenance=[{"title": "Bills", "auditee": "County Executive of Nairobi City"}],
+        ))
     # ── an extracted "Unaccounted …" finding. Since the audit-headline work
     # (#233), /accountability/missing-funds lists the findings the
     # Auditor-General titled "Unaccounted …"/"Loss of Funds", read through their

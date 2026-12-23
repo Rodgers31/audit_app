@@ -66,10 +66,8 @@ def test_federal_headline_is_not_the_naive_sum_of_findings(client, seeded_federa
     """
     d = client.get("/api/v1/audits/federal").json()
 
-    naive_sum = seeded_federal["naive_sum"]
-    assert d["total_amount_in_findings"] == pytest.approx(naive_sum), (
-        "the raw sum should still be exposed for transparency"
-    )
+    assert d["total_amount_in_findings"] is None
+    assert d["total_amount_in_findings_reason"] == "audit_amounts_are_not_added_up"
     assert d["total_amount_questioned"] is None
     assert d["total_amount_questioned_reason"] == "not_extracted"
     # The label was a second copy of the figure that the page fell back to.

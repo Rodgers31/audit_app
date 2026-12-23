@@ -116,9 +116,17 @@ def test_exact_acquisition_withholds_changed_origin_older_or_incomplete_receipt(
     assert not exact_acquisition(wrong_request, MONTHLY)
 
 
+@pytest.fixture()
+def only_stored_receipts(monkeypatch):
+    """The reviewed dates (#934) also know this report. Leave them out here."""
+    from routers import data_freshness
+
+    monkeypatch.setattr(data_freshness, "_reviewed_publication_date", lambda _db, _cfg: None)
+
+
 @pytest.mark.parametrize("condition", ["reviewed-pair", "missing-quarterly", "changed-corroboration", "existing-timeline"])
 def test_freshness_reports_accepted_treasury_stock_without_a_publication_day(
-    client, db_session, seed_country, monthly_text, quarterly_text, condition,
+    only_stored_receipts, client, db_session, seed_country, monthly_text, quarterly_text, condition,
 ):
     monthly = parse_monthly(*monthly_text)
     quarterly = parse_quarterly(*quarterly_text, monthly)

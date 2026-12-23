@@ -21,6 +21,9 @@ from models import (
 )
 
 
+DISPUTED = ". Unsupported payments amounting to Kshs.1,000."
+
+
 @pytest.fixture()
 def audit_query_data(db_session, seed_country, seed_source_doc):
     withheld_doc = SourceDocument(
@@ -104,10 +107,10 @@ def audit_query_data(db_session, seed_country, seed_source_doc):
     add_audit(ministry, text="federal zero " + "q" * 4000,
               created=datetime(2024, 1, 1), amount=Decimal("0"),
               provenance=[{"amount_involved": "KES 0"}])
-    add_audit(ministry, text="federal amount " + "q" * 4000,
+    add_audit(ministry, text="federal amount " + "q" * 4000 + DISPUTED,
               created=datetime(2023, 1, 1), amount=Decimal("100"),
               provenance=[{"amount_involved": "KES 100"}])
-    add_audit(ministry, text="federal tied amount " + "q" * 4000,
+    add_audit(ministry, text="federal tied amount " + "q" * 4000 + DISPUTED,
               created=datetime(2026, 1, 1), period=budget_period,
               amount=Decimal("100"),
               provenance=[{"amount_involved": "KES 100"}])
@@ -247,7 +250,7 @@ def test_comparison_serious_count_uses_all_accepted_official_county_findings(
     }
 
 
-def test_peer_comparison_reads_only_metrics_and_preserves_zero(
+def test_peer_comparison_reads_no_other_countys_findings(
     client, audit_query_data, select_statements
 ):
     response = client.get("/api/v1/counties/047/accountability")
@@ -255,17 +258,14 @@ def test_peer_comparison_reads_only_metrics_and_preserves_zero(
     peer = response.json()["peer_comparison"]
     assert peer == {
         "region": "Coast",
-        "region_avg_flagged_amount": 1000.0,
-        "region_avg_grade": "D",
+        "region_avg_flagged_amount": None,
+        "region_avg_grade": None,
         "population_bracket": "500k-1M",
-        "population_bracket_avg": 1000.0,
+        "population_bracket_avg": None,
+        "absent_reason": "audit_amounts_are_not_added_up",
     }
     peer_reads = [s for s in select_statements if "FROM audits" in s and "audits.entity_id IN" in s]
-    assert len(peer_reads) == 1
-    selected = peer_reads[0].split("FROM audits", 1)[0]
-    assert "audits.finding_text" not in selected
-    assert "audits.provenance" not in selected
-    assert "audits.management_response" not in selected
+    assert peer_reads == []
 
 
 def test_county_list_does_not_infer_executive_identity_from_county_association(
@@ -291,8 +291,8 @@ def test_federal_full_and_top_contract_without_unused_audit_columns(
     full = full_response.json()
     assert full["total_findings"] == 4
     assert full["withheld_findings"] == 1
-    assert full["findings_with_amount"] == 3
-    assert full["total_amount_in_findings"] == 200.0
+    assert full["findings_with_amount"] == 2
+    assert full["total_amount_in_findings"] is None
     assert full["fiscal_years_covered"] == ["FY2024/25", "FY2022/23"]
     assert [f["finding"].split(" q")[0] for f in full["findings"]] == [
         "federal tied amount", "federal missing", "federal zero", "federal amount"
@@ -311,4 +311,3 @@ def test_federal_full_and_top_contract_without_unused_audit_columns(
     assert len(broad_reads) == 1
     assert "audits.management_response" not in broad_reads[0]
     assert "entities.metadata" not in broad_reads[0]
-    assert "audits.external_reference" not in broad_reads[0]

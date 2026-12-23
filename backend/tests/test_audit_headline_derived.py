@@ -472,7 +472,8 @@ def test_headline_reads_only_used_finding_and_source_fields(db_session, national
     assert headline["source_document"] == {"id": doc_id, "title": "NG-2024-2025.pdf", "url": REPORT_URL}
     assert headline["entities_with_findings"] == 6 and headline["excluded_table_rows"] == 2
     assert headline["recurring_prior_year"]["source_url"] == REPORT_URL + "#page=24"
-    assert len(reads) == 3
+    # Two reads of the document: is it a report whose length we know, and its title.
+    assert len(reads) == 4
     assert sum(read["bytes"] for read in reads) < 10_000, reads
     assert all("audits_management_response" not in read["columns"] for read in reads)
     assert all("extractions_extracted_json" not in read["columns"] for read in reads)

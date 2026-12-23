@@ -55,7 +55,7 @@ def test_county_coverage_uses_entity_country_and_type(
         [{"entity_id": entity_id, "county": "Mombasa", "critical_count": 1}] if expected else []
     )
     assert body["_meta"]["entity_scope"] == "all"
-    assert body["total_amount_flagged"] == 0
+    assert body["total_amount_flagged"] is None
     assert body["findings_with_amount"] == 1
 
 
@@ -90,7 +90,7 @@ def test_mixed_scope_preserves_all_findings_money_missing_and_withheld(
     body = statistics(client)
     assert body["counties_audited"] == 1
     assert body["total_findings"] == 4
-    assert body["total_amount_flagged"] == 600
+    assert body["total_amount_flagged"] is None
     assert body["findings_with_amount"] == 4
     assert body["withheld_findings"] == 1
     assert body["withheld_findings_by_reason"]["no_page_reference"] == 1
@@ -103,7 +103,7 @@ def test_mixed_scope_preserves_all_findings_money_missing_and_withheld(
     body = statistics(client)
     assert body["counties_audited"] == 1
     assert body["total_findings"] == 5
-    assert body["total_amount_flagged"] == 600
+    assert body["total_amount_flagged"] is None
     assert body["findings_without_amount"] == 1
     assert body["findings_with_invalid_amount"] == 0
 

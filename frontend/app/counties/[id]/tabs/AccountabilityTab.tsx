@@ -338,13 +338,11 @@ export default function AccountabilityTab({ data: countyData }: { data: CountyCo
             value:
               data.total_flagged_amount != null
                 ? fmtKES(data.total_flagged_amount)
-                : 'Not yet published',
+                : t('transparency.overview.not_published'),
             label: t('county.acct.kpi.total_flagged'),
             sub:
               data.total_flagged_amount == null
-                ? data.withheld?.count
-                  ? t('county.acct.kpi.findings_withheld')
-                  : 'No sourced finding carries an amount'
+                ? t('county.audit.amount_unavailable')
                 : data.flagged_periods?.join(', '),
             context: typeof data.flagged_pct_of_budget === 'number' && data.flagged_budget_period && data.budget_allocation != null
               ? t('county.acct.kpi.period_budget_share')
@@ -511,7 +509,7 @@ export default function AccountabilityTab({ data: countyData }: { data: CountyCo
                       : 'text-emerald-700'
                 }`}>
                 {isBelowRegion == null
-                  ? 'Not enough sourced data to compare'
+                  ? t('county.acct.peer.no_total')
                   : isBelowRegion
                     ? t('county.acct.peer.above')
                     : t('county.acct.peer.below')}
@@ -562,7 +560,7 @@ export default function AccountabilityTab({ data: countyData }: { data: CountyCo
                       : 'text-emerald-700'
                 }`}>
                 {isBelowBracket == null
-                  ? 'Not enough sourced data to compare'
+                  ? t('county.acct.peer.no_total')
                   : isBelowBracket
                     ? t('county.acct.peer.above_bracket')
                     : t('county.acct.peer.below_bracket')}

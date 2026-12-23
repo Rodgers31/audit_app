@@ -8,6 +8,10 @@ import {
   Sources, Stamp, TapedNote, Tag, TextLink, TillSlip, TornNote, TornStrip, VERDICTS, VerdictFile, VerdictGuide, VerdictStamp, VerdictTag,
   type Letter,
 } from '@/components/kit';
+import CountyMap, { type MapCounty, type MapTone } from '@/components/kit/CountyMap';
+import { COUNTY_SHAPES } from '@/components/kit/countyShapes';
+import { REGION_COUNTIES, type CountyRegion } from '@/lib/counties/regions';
+import { MAP_SAMPLE } from './mapSample';
 import { COUNTY_SAMPLE, MINISTRY_SAMPLE } from './samples';
 
 const TABS = [
@@ -28,6 +32,34 @@ const YEARS = [
 ];
 const grid = (least: number) => ({ display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${least}px), 1fr))`, gap: 24 });
 const noop = () => undefined;
+
+type Step = { tone: MapTone; label: string };
+const QUESTIONS: Record<string, { label: string; steps: Step[]; step: (row: typeof MAP_SAMPLE[number]) => number }> = {
+  verdict: { label: 'Auditor’s verdict', step: row => ['wrong', 'parts', 'clean'].indexOf(row[1]), steps: [{ tone: 'red', label: 'Accounts are wrong' }, { tone: 'amberPale', label: 'Problems in parts' }, { tone: 'clean', label: 'Clean report' }] },
+  spent: { label: 'Budget spent', step: ([, , spent]) => spent < 65 ? 0 : spent < 70 ? 1 : spent < 80 ? 2 : 3, steps: [{ tone: 'red', label: 'Below 65' }, { tone: 'amber', label: '65 to 69' }, { tone: 'greenPale', label: '70 to 79' }, { tone: 'greenMid', label: '80 or more' }] },
+  bills: { label: 'Unpaid bills', step: ([, , , bills]) => bills === null ? 4 : bills > 25 ? 0 : bills >= 10 ? 1 : bills >= 5 ? 2 : 3, steps: [{ tone: 'red', label: 'Above 25%' }, { tone: 'amber', label: '10 to 25%' }, { tone: 'amberPale', label: '5 to 10%' }, { tone: 'sand', label: 'Under 5%' }, { tone: 'none', label: 'Not reported' }] },
+  person: { label: 'Budget per person', step: ([, , , , person]) => person < 12000 ? 0 : person < 16000 ? 1 : person < 20000 ? 2 : 3, steps: [{ tone: 'green1', label: 'Under 12,000' }, { tone: 'green2', label: '12,000 to 15,999' }, { tone: 'green3', label: '16,000 to 19,999' }, { tone: 'green4', label: '20,000 or more' }] },
+};
+
+function MapSample() {
+  const [question, setQuestion] = useState('verdict');
+  const [region, setRegion] = useState('all');
+  const [chosen, setChosen] = useState('west-pokot');
+  const { label, steps, step } = QUESTIONS[question];
+  const counties: MapCounty[] = MAP_SAMPLE.map(row => ({ id: row[0], tone: steps[step(row)].tone, says: `${steps[step(row)].label}.` }));
+  const legend = steps.map((item, i) => ({ ...item, value: String(MAP_SAMPLE.filter(row => step(row) === i).length) }));
+  const map = { label: `${label}, by county`, counties, legend, chosen, onChoose: setChosen, region: region === 'all' ? null : region as CountyRegion };
+  return (
+    <Box title='The map of counties' line='Home draws it 520 wide and Counties 405.'>
+      <div style={grid(260)}>
+        <Choices label='Question' value={question} onChange={setQuestion} options={Object.entries(QUESTIONS).map(([value, item]) => ({ value, label: item.label }))} />
+        <Picker label='Region' value={region} onChange={setRegion} options={[{ value: 'all', label: 'All of Kenya' }, ...Object.keys(REGION_COUNTIES).map(value => ({ value, label: value }))]} />
+      </div>
+      <p>Chosen: <b>{COUNTY_SHAPES.find(county => county.id === chosen)?.name}</b></p>
+      <div style={grid(480)}><CountyMap {...map} /><CountyMap {...map} chosen={null} maxWidth={405} /></div>
+    </Box>
+  );
+}
 
 export default function Preview() {
   const [choice, setChoice] = useState('all');
@@ -65,6 +97,7 @@ export default function Preview() {
           <div><SmallNotes value={44.6} each={1} unspent={11.5} label='44.6 billion planned, 11.5 billion not spent' /><DashedNote amount='KES 21.0M' note='Garissa' share={0.2} align='start' /><DashedNote amount='KES 107.9M' note='Nairobi' share={1} align='start' /></div>
         </div>
       </Box>
+      <MapSample />
       <Box title='One meaning for each color'><div style={grid(130)}>{COLORS.map(([name, token, means]) => <div key={name}><div style={{ height: 62, borderRadius: 4, background: `var(${token})` }} /><b>{name}</b><p>{means}</p></div>)}</div></Box>
       <Box title='One set of letters, for money and for audits'><div style={grid(150)}>{LETTERS.map(([letter, range]) => <div key={letter} style={{ display: 'flex', gap: 12, alignItems: 'center' }}><GradeLetter letter={letter} /><b>{range}</b></div>)}</div></Box>
       <Box title='The same parts on every page' meta='2024/25' side={<><VerdictStamp verdict='clean' /><VerdictStamp verdict='parts' size='normal' /><VerdictStamp verdict='wrong' size='large' /><Stamp text={'Could not\nbe judged'} tone='black' /></>}>

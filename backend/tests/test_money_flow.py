@@ -111,7 +111,7 @@ class TestCountyMoneyFlow:
         # Amounts
         assert stages[0]["amount"] == 15_000_000.0  # 10M + 5M
         assert stages[1]["amount"] == 11_500_000.0  # 7M + 4.5M
-        assert stages[2]["amount"] == 1_200_000.0
+        assert stages[2]["amount"] is None  # audit amounts are not added up
 
         # Gap is now Allocated → Spent directly.
         assert stages[1]["gap_from_prev"] == 3_500_000.0  # 15M - 11.5M
@@ -120,7 +120,7 @@ class TestCountyMoneyFlow:
         assert data["commitment_status"] == "withheld"
 
         # Derived
-        assert data["total_waste_estimate"] == 1_200_000.0
+        assert data["total_waste_estimate"] is None
         # efficiency = 11.5M / 15M * 100 = 76.67
         assert data["efficiency_score"] == pytest.approx(76.67, abs=0.01)
 

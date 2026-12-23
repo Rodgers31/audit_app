@@ -254,35 +254,11 @@ class TestAbsenceIsNotZero:
         assert "RETIRED_UNREADABLE_AMOUNT" not in response.text
 
 
-    def test_a_peer_with_no_amount_does_not_pull_the_region_average_down(self):
-        """RED before the fix: ``float(pa.amount or 0)`` summed an unknown as
-        0 and appended unconditionally, so peers about which nothing is known
-        were averaged in as if they had flagged nothing."""
+    def test_no_peer_average_is_worked_out_at_all(self):
+        """The averages these two rules guarded were of added-up amounts, and of
+        letters taken from single findings. Both are gone."""
         src = _main_source()
-        assert "float(pa.amount or 0) for pa in peer_audits" not in src, (
-            "the region path still coerces an unknown peer amount to 0"
-        )
-        assert (
-            "_peer_amounts = [float(pa.amount) for pa in peer_audits "
-            "if pa.amount is not None]" in src
-        )
-
-    def test_a_peer_with_no_opinion_is_not_graded_a(self):
-        """RED before the fix: ``region_grades.append(pg)`` sat OUTSIDE the
-        ``if peer_opinions:`` guard, so the scan's starting value "A" was
-        recorded as a verdict for a peer with no audit opinions at all."""
-        import re as _re
-
-        src = _main_source()
-        at = src.index("region_grades.append(pg)")
-        block = src[max(0, at - 700) : at + 40]
-        guard = _re.search(r"\n( *)if peer_opinions:", block)
-        append = _re.search(r"\n( *)region_grades\.append", block)
-        assert guard and append, "could not locate the guard/append pair"
-        assert len(append.group(1)) > len(guard.group(1)), (
-            "region_grades.append is outside the `if peer_opinions:` guard, so "
-            "a peer with no opinion is still graded A"
-        )
+        assert "_peer_amounts" not in src and "region_grades" not in src
 
 
 # ── G8: the outage sweep must actually reach a dead database ─────────

@@ -34,9 +34,9 @@ export const ABOUT_MESSAGES = {
     plain: 'Estimates have a label',
   },
   modelledDetail: {
-    en: 'Look for the “modelled” label on estimates such as some county budget breakdowns.',
-    sw: 'Tafuta alama ya “imekadiriwa” kwenye makadirio kama vile baadhi ya migawanyo ya bajeti za kaunti.',
-    plain: 'Some figures, such as parts of county budgets, are estimates. Look for the “modelled” label.',
+    en: 'When we estimate a figure ourselves, such as yearly interest on Treasury bonds, we label it “modelled”.',
+    sw: 'Tunapokadiria takwimu wenyewe, kama vile riba ya mwaka ya hati fungani za Serikali, tunaiwekea alama ya “imekadiriwa”.',
+    plain: 'Sometimes we estimate a figure ourselves, such as a year’s interest on government bonds. We give it a label.',
   },
   corrections: {
     en: 'Published corrections are dated',

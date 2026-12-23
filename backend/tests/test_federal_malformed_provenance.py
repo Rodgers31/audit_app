@@ -29,7 +29,10 @@ def test_oversized_stored_numeric_string_is_invalid_without_crashing():
     )
 
 
-def test_stored_amount_controls_display_when_legacy_metadata_disagrees(
+DISPUTED = "Unsupported payments amounting to Kshs.5,250."
+
+
+def test_the_findings_own_words_control_the_amount(
     client, db_session, seed_country, seed_fiscal_period
 ):
     ministry = Entity(
@@ -49,9 +52,10 @@ def test_stored_amount_controls_display_when_legacy_metadata_disagrees(
     )
     db_session.add_all([ministry, linked])
     db_session.flush()
+    disputed = "Unsupported payments amounting to Kshs.5,250."
     for label, stored_amount, metadata_amount, page in (
         ("stored zero", 0, "KES 123", "p. 7"),
-        ("stored positive", 5.25, "KES 999", "p. 8"),
+        (disputed, 5250, "KES 999", "p. 8"),
     ):
         db_session.add(
             Audit(
@@ -76,13 +80,14 @@ def test_stored_amount_controls_display_when_legacy_metadata_disagrees(
     assert response.status_code == 200, response.text
     payload = response.json()
     rows = {row["finding"]: row for row in payload["findings"]}
-    assert payload["total_amount_in_findings"] == 5.25
-    assert payload["findings_with_amount"] == 2
-    assert rows["stored zero"]["amount_numeric"] == 0
-    assert rows["stored zero"]["amount_involved"] == "KES 0"
-    assert rows["stored positive"]["amount_numeric"] == 5.25
-    assert rows["stored positive"]["amount_involved"] == "KES 5.25"
-    for row, page in ((rows["stored zero"], 7), (rows["stored positive"], 8)):
+    assert payload["total_amount_in_findings"] is None
+    assert payload["findings_with_amount"] == 1
+    assert rows["stored zero"]["amount_numeric"] is None
+    assert rows["stored zero"]["amount_involved"] == ""
+    assert rows["stored zero"]["amount_unavailable_reason"] == "no_single_sum_in_question"
+    assert rows[disputed]["amount_numeric"] == 5250
+    assert rows[disputed]["amount_involved"] == "KES 5,250"
+    for row, page in ((rows["stored zero"], 7), (rows[disputed], 8)):
         assert row["provenance_metadata_status"] == "valid"
         assert row["source_url"] == "https://example.invalid/linked.pdf"
         assert (
@@ -115,7 +120,7 @@ def test_nonfinite_stored_amount_withholds_only_its_figure(
     cases = [("stored nonfinite", None, "KES 999"), ("unstated", None, None)]
     if include_valid:
         cases.extend(
-            [("stored zero", 0, "KES 123"), ("stored positive", 5.25, "KES 777")]
+            [("stored zero", 0, "KES 123"), (DISPUTED, 5250, "KES 777")]
         )
     for label, amount, metadata_amount in cases:
         db_session.add(
@@ -156,12 +161,10 @@ def test_nonfinite_stored_amount_withholds_only_its_figure(
     assert set(rows) == {case[0] for case in cases}
     assert payload["total_findings"] == len(cases)
     assert payload["by_severity"] == {"WARNING": len(cases)}
-    assert payload["findings_with_amount"] == (2 if include_valid else 0)
+    assert payload["findings_with_amount"] == (1 if include_valid else 0)
     assert payload["findings_with_invalid_amount"] == 1
-    assert payload["total_amount_in_findings"] == (5.25 if include_valid else None)
-    assert payload["total_amount_in_findings_reason"] == (
-        None if include_valid else "invalid_stored_amount"
-    )
+    assert payload["total_amount_in_findings"] is None
+    assert payload["total_amount_in_findings_reason"] == "audit_amounts_are_not_added_up"
     invalid = rows["stored nonfinite"]
     assert invalid["amount_numeric"] is None
     assert invalid["amount_involved"] == ""
@@ -169,15 +172,15 @@ def test_nonfinite_stored_amount_withholds_only_its_figure(
     assert invalid["provenance_metadata_status"] == "valid"
     assert invalid["source_page_url"] == "https://example.invalid/linked.pdf#page=7"
     if include_valid:
-        assert rows["stored zero"]["amount_numeric"] == 0
-        assert rows["stored positive"]["amount_numeric"] == 5.25
+        assert rows["stored zero"]["amount_numeric"] is None
+        assert rows[DISPUTED]["amount_numeric"] == 5250
     assert rows["unstated"]["amount_numeric"] is None
     assert rows["unstated"]["amount_unavailable_reason"] is None
 
     top = client.get("/api/v1/audits/federal?top_findings=2")
     assert top.status_code == 200, top.text
     assert [row["finding"] for row in top.json()["findings"]] == (
-        ["stored positive"] if include_valid else [payload["findings"][0]["finding"]]
+        [DISPUTED] if include_valid else [payload["findings"][0]["finding"]]
     )
     assert top.json()["total_findings"] == len(cases)
     assert top.json()["findings_with_invalid_amount"] == 1
@@ -295,8 +298,8 @@ def test_federal_endpoint_handles_malformed_provenance_with_valid_rows(
         ),
         ("impossible date", [{"date_raised": "2025-99-99"}], None, "invalid", None),
         ("valid date", [{"date_raised": "2025-01-01"}], None, "valid", None),
-        ("stored zero", ["bad"], 0, "invalid", 0),
-        ("stored amount", ["bad"], 8, "invalid", 8),
+        ("stored zero", ["bad"], 0, "invalid", None),
+        (DISPUTED, ["bad"], 5250, "invalid", 5250),
     ]
     for name, provenance, amount, _status, _number in cases:
         db_session.add(
@@ -343,8 +346,8 @@ def test_federal_endpoint_handles_malformed_provenance_with_valid_rows(
     assert payload["total_findings"] == len(cases)
     assert payload["withheld_findings"] == 1
     assert payload["total_amount_questioned"] is None
-    assert payload["total_amount_in_findings"] == 20
-    assert payload["findings_with_amount"] == 4
+    assert payload["total_amount_in_findings"] is None
+    assert payload["findings_with_amount"] == 3
     for name, _provenance, _amount, status, number in cases:
         row = rows[name]
         assert row["provenance_metadata_status"] == status
@@ -357,7 +360,7 @@ def test_federal_endpoint_handles_malformed_provenance_with_valid_rows(
             assert row["date_raised"] == ""
     assert rows["valid list"]["title"] == "Real title"
     assert rows["valid object"]["title"] == "Object title"
-    assert rows["stored zero"]["amount_involved"] == "KES 0"
+    assert rows["stored zero"]["amount_involved"] == ""
     assert rows["null"]["amount_involved"] == ""
     assert len(statements) < 20
     finding_queries = [
@@ -371,4 +374,3 @@ def test_federal_endpoint_handles_malformed_provenance_with_valid_rows(
     selected = finding_queries[0].split("FROM audits", 1)[0]
     assert "audits.provenance" in selected
     assert "audits.management_response" not in selected
-    assert "audits.external_reference" not in selected

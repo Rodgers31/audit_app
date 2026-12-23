@@ -31,8 +31,16 @@ def _years(value):
 
 def _discovered_volume_labels(discovery):
     """Resolve the listing's exact volume URLs to fiscal year and institution."""
+    from services.audit_report_links import is_site_report
     from .oag_discovery import classify_document, fiscal_years_in_name, normalise_oag_url
 
+    # A volume on the new site has no year or kind in its address. The run
+    # recorded both when it read the publisher's own description.
+    described = {
+        found.get("url"): (found.get("fiscal_year"), found.get("kind"))
+        for found in _mapping(discovery.get("site")).get("not_held") or []
+        if isinstance(found, dict)
+    }
     volumes = discovery.get("volumes_by_fiscal_year")
     if not isinstance(volumes, dict) or not volumes:
         return None
@@ -43,6 +51,12 @@ def _discovered_volume_labels(discovery):
         for url in urls:
             if not isinstance(url, str) or normalise_oag_url(url) != url:
                 return None
+            if is_site_report(url):
+                year, kind = described.get(url, (None, None))
+                if year != fy or kind not in ROLES:
+                    return None
+                labels.append((fy, kind))
+                continue
             path = urlsplit(url).path
             if not path.lower().endswith(".pdf"):
                 return None

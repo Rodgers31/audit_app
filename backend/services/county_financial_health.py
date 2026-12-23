@@ -15,6 +15,7 @@ from types import SimpleNamespace
 from services.audit_citations import (
     audited_institution,
     extraction_json_type,
+    report_page_url,
     string_extraction_payloads,
 )
 from services.audit_derived import is_unmodified_label, modified_opinion_from_heading
@@ -133,6 +134,11 @@ def _opinion_code(label):
     }.get(label)
 
 
+def _readable(url):
+    """The address that opens the report. The stored one may be dead, and still names it."""
+    return report_page_url(url, None) or url
+
+
 def _published_executive_opinion(rows, period):
     """Require a single explicit opinion in the cited executive report material."""
     by_opinion = defaultdict(set)
@@ -158,7 +164,7 @@ def _published_executive_opinion(rows, period):
     if len(by_opinion) != 1:
         return None
     code, urls = next(iter(by_opinion.items()))
-    return {"code": code, "fiscal_period": period, "sources": sorted(urls)}
+    return {"code": code, "fiscal_period": period, "sources": sorted(map(_readable, urls))}
 
 
 def select_audit_signal(rows, county_name):
@@ -239,9 +245,9 @@ def select_audit_signal(rows, county_name):
     sources = {(r.source_document_id, r.url, r.page_ref) for r, _, _ in chosen}
     urls = {url for _, url, _ in sources}
     result.update(
-        source_url=next(iter(urls)) if len(urls) == 1 else None,
+        source_url=_readable(next(iter(urls))) if len(urls) == 1 else None,
         sources=[
-            {"source_document_id": sid, "url": url, "page_ref": page}
+            {"source_document_id": sid, "url": _readable(url), "page_ref": page}
             for sid, url, page in sorted(
                 sources, key=lambda item: tuple(str(v or "") for v in item)
             )[:20]

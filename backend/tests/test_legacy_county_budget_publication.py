@@ -138,6 +138,7 @@ def test_generated_estimates_stay_archival_across_real_writer_and_all_readers(
     legacy_client,
     mandera,
     tmp_path,
+    monkeypatch,
 ):
     rows = json.loads(
         (
@@ -148,6 +149,14 @@ def test_generated_estimates_stay_archival_across_real_writer_and_all_readers(
         len(rows) == 10
         and sum(row["allocated_amount"] for row in rows) == 8922097199.58
     )
+    # The writer refuses these rows now (#1324). A database seeded before that
+    # still holds them until its next run, so the readers must still withhold them.
+    refused = persist_budget_records(
+        legacy_db, parse_budget_payload(rows), SeedingSettings(_env_file=None, cache_path=tmp_path),
+        DomainRunContext(since=None, dry_run=False),
+    )
+    assert refused.created == 0 and "split by a fixed formula" in refused.errors[0]
+    monkeypatch.setattr("seeding.domains.counties_budget.writer.refuse_formula_records", lambda _records: None)
     assert _write(legacy_db, tmp_path, rows).created == 10
     stored = legacy_db.query(BudgetLine).all()
     assert all(budget_line_is_unreported(row) for row in stored)

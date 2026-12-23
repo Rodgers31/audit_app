@@ -125,14 +125,14 @@ def test_retired_marker_cannot_publish_sourced_zero_through_real_consumers(origi
     expected = 0 if retired else 1
     stats = read("/api/v1/audits/statistics")
     assert stats["total_findings"] == stats["counties_audited"] == expected
-    assert stats["total_amount_flagged"] == (None if retired else 0)
+    assert stats["total_amount_flagged"] == None
     assert db.query(Audit).filter(retired_audit_fixture_criterion()).count() == int(retired)
     assert db.query(Audit).filter(publishable_audit_criterion()).count() == expected
     assert read("/api/v1/audit/findings")["total"] == expected
     assert read("/api/v1/audit/summary")["total_findings"] == expected
     trends = read("/api/v1/audit/trends")
     assert trends["findings_per_year"] == ({"2024": 1} if not retired else {})
-    assert trends["amount_per_year"].get("2024") == (None if retired else 0)
+    assert trends["amount_per_year"].get("2024") == None
     for path in (
         f"/api/v1/counties/{entity.id}/money-flow?year=FY2024%2F25",
         "/api/v1/money-flow/all-counties?year=FY2024%2F25",
@@ -142,7 +142,7 @@ def test_retired_marker_cannot_publish_sourced_zero_through_real_consumers(origi
         if isinstance(body, list):
             body = next(row for row in body if row["county_id"] == entity.id)
         flagged = next(stage for stage in body["stages"] if stage["stage"] == "Flagged")
-        assert flagged["amount"] == (None if retired else 0)
+        assert flagged["amount"] == None
         assert body["audit_amount_coverage"]["total_findings"] == expected
     assert count_withheld_audits(db) == 0
     assert sum(count_withheld_by_reason(db).values()) == 0
@@ -161,7 +161,7 @@ def test_metadata_shape_is_not_a_retired_identity(origin_case, meta):
     doc.meta = meta
     db.commit()
     assert db.query(Audit).filter(retired_audit_fixture_criterion()).count() == 0
-    assert read("/api/v1/audits/statistics")["total_amount_flagged"] == 0
+    assert read("/api/v1/audits/statistics")["findings_with_amount"] == 1
 
 
 def test_real_extraction_on_retired_origin_preserves_citation_positive_and_zero(origin_case):
@@ -178,7 +178,7 @@ def test_real_extraction_on_retired_origin_preserves_citation_positive_and_zero(
     db.commit()
     data = read("/api/v1/audits/statistics")
     assert data["total_findings"] == 3
-    assert data["total_amount_flagged"] == 5.25
+    assert data["total_amount_flagged"] is None
     assert data["findings_with_amount"] == 2
     assert data["findings_without_amount"] == 1
     items = read("/api/v1/audit/findings")["items"]
