@@ -16,7 +16,7 @@ from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 from typing import Dict, Iterable, List, Optional, Sequence
 
-from sqlalchemy import Text, cast, or_
+from sqlalchemy import or_
 
 from models import Audit, Country, Entity, EntityType, SourceDocument
 from seeding.extractors.oag_accounts import same_issue
@@ -135,12 +135,12 @@ def _rows(db, *, scope: str, entity_ids=None, year=None, votes=None, office=None
     if scope == "county":
         query = query.filter(Audit.entity_id.in_(entity_ids))
         if office:
-            letter, word = ("E", "County Executive") if office == "executive" else ("A", "Assembly")
+            letter, word = ("E", "executive") if office == "executive" else ("A", "assembly")
             query = query.filter(or_(
                 Audit.external_reference.like(f"OAG-CV-%-{letter}%"),
                 # The 2020/21 volume numbers its counties like ministries.
                 Audit.external_reference.like("OAG-BB-2020/2021-%")
-                & cast(Audit.provenance, Text).like(f"%{word}%"),
+                & Audit.provenance[0]["auditee"].as_string().icontains(word),
             ))
     else:
         national = [f"OAG-BB-{long}-" for long in _national_long_years(year)]

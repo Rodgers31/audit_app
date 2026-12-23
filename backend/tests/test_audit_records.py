@@ -41,7 +41,7 @@ def records(db_session, seed_country, tmp_path, monkeypatch):
                                 slug=name.lower().replace(" ", "-"))
     periods = {y: FiscalPeriod(country_id=seed_country.id, label=f"FY{y-1}/{y%100}",
                                start_date=datetime(y - 1, 7, 1), end_date=datetime(y, 6, 30))
-               for y in (2024, 2025)}
+               for y in (2021, 2024, 2025)}
     db_session.add_all([*entities.values(), *periods.values()])
     db_session.flush()
 
@@ -143,6 +143,17 @@ def test_office_picks_executive_assembly_or_account(client, records):
     assert _get(client, "/findings?office=executive")["total"] == 4
     body = _get(client, "/findings?scope=national&office=1066-3")
     assert body["total"] == 1 and body["findings"][0]["account"] == "1066-3"
+
+
+def test_an_executives_finding_that_names_the_assembly_is_not_the_assemblys(client, records):
+    """Nairobi showed 92 assembly findings and has 91: one is the Executive's, about bills it owes the Assembly."""
+    records["add"]("Nairobi City County", "before", "OAG-BB-2020/2021-V47-P5", 5, "Bills owed to the County Assembly",
+                   "Late.", year=2021, auditee="County Executive of Nairobi City")
+    records["add"]("Nairobi City County", "before", "OAG-BB-2020/2021-V47-P6", 6, "Bills", "Late.", year=2021,
+                   auditee="County Assembly of Nairobi City")
+    for office, heading in (("assembly", "Bills"), ("executive", "Bills owed to the County Assembly")):
+        found = _get(client, f"/findings?county=nairobi&year=2020/21&office={office}")["findings"]
+        assert [f["heading"] for f in found] == [heading]
 
 
 def test_unknown_places_are_404_and_an_unread_year_is_null_not_zero(client, records):
