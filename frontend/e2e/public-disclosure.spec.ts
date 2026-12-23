@@ -68,7 +68,7 @@ for (const mode of [
     await expect(title).toBeVisible();
     expect(await title.evaluate(heading => heading.closest('[lang]')?.getAttribute('lang'))).toBe('en');
     await expect(archive.getByText('This copy includes the Sentry disclosure added after 22 October 2026.')).toBeVisible();
-    await expect(archive.locator('time[datetime="2026-10-22"]').filter({ hasText: '22 October 2026' })).toBeVisible();
+    await expect(archive.locator('time[datetime="2026-10-22"]').filter({ hasText: '22 October 2026' })).toHaveCount(2);
     await expect(archive.getByRole('article', { name: 'Full Privacy Policy' })
       .getByText(/We use Sentry to receive technical error reports/)).toBeVisible();
 

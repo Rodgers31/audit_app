@@ -11,6 +11,7 @@ for (const path of ['/counties', '/counties/001', '/transparency', '/sources', '
       '/transparency': 'Where did the counties’ money go?',
       '/budget': /plans to spend KES 4\.79 trillion/, '/debt': /KES 13\.53 trillion on 30 September 2026/,
       '/accountability/unaccounted-funds': 'Amounts are not added up.',
+      '/sources': '3 months to 30 September 2026',
     }[path];
     if (sent) await page.clock.setFixedTime(new Date(Date.now() + 2 * 60 * 60 * 1000));
     await page.route('**/api/v1/**', route => {

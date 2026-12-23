@@ -1,34 +1,25 @@
 'use client';
 
-import PageShell from '@/components/layout/PageShell';
+import { Box, Page, PageHeader, TextLink } from '@/components/kit';
+import { fullDate } from '@/lib/fiscal/say';
 import { useLang } from '@/lib/i18n/LangProvider';
-import { accessibilityMessages } from './messages';
+import { usePageWords } from '@/lib/i18n/pageWords';
+import { accessibilityMessages, STATEMENT_DATE } from './messages';
 
 const contact = 'auditgava@gmail.com';
 
 export default function AccessibilityStatement() {
   const { lang, t } = useLang();
-  const copy = (key: keyof typeof accessibilityMessages) => accessibilityMessages[key][lang];
+  const word = usePageWords(accessibilityMessages);
   return (
-    <PageShell title={copy('title')} subtitle={copy('intro')}>
-      <article className='max-w-[70ch] space-y-6 leading-relaxed text-neutral-text'>
-        <p className='text-sm font-semibold text-neutral-muted'>{copy('draft')}</p>
-        <section className='space-y-2' aria-labelledby='accessibility-reading'>
-          <h2 id='accessibility-reading' className='font-display text-xl font-semibold'>{copy('charts')}</h2>
-          <p>{copy('alternative').replace('{table}', t('foundation.chart_table'))}</p>
-        </section>
-        <section className='space-y-2' aria-labelledby='accessibility-checks'>
-          <h2 id='accessibility-checks' className='font-display text-xl font-semibold'>{copy('checks')}</h2>
-          <p>{copy('testing')}</p>
-        </section>
-        <section className='space-y-2' aria-labelledby='accessibility-feedback'>
-          <h2 id='accessibility-feedback' className='font-display text-xl font-semibold'>{copy('report')}</h2>
-          <p>{copy('details')}</p>
-          <a href={`mailto:${contact}`} className='inline-flex min-h-11 items-center underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2'>
-            {contact}
-          </a>
-        </section>
-      </article>
-    </PageShell>
+    <Page header={<PageHeader title={word('title')} line={word('intro')} />}>
+      <Box id='accessibility-reading' title={word('charts')}><p>{word('alternative', { table: t('foundation.chart_table') })}</p></Box>
+      <Box id='accessibility-checks' title={word('checks')}><p>{word('testing')}</p></Box>
+      <Box id='accessibility-feedback' title={word('report')}
+        foot={<p><time dateTime={STATEMENT_DATE}>{word('updated', { date: fullDate(STATEMENT_DATE, lang) })}</time></p>}>
+        <p>{word('details')}</p>
+        <p><TextLink href={`mailto:${contact}`}>{contact}</TextLink></p>
+      </Box>
+    </Page>
   );
 }
