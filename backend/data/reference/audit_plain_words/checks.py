@@ -392,7 +392,8 @@ def check_file(plain: dict, source: dict) -> list[str]:
         bad.append(f"unaccounted: {sorted(set(texts) ^ (set(written) | set(left)))}")
     shas = {r["sha256"][:12] for r in plain["source_reports"]}
     for k in texts:
-        if not re.fullmatch(r"oag:[0-9a-f]{12}:p\d+:\d+", k) or k.split(":")[1] not in shas:
+        # The auditor used some paragraph numbers twice: the second ends in "b".
+        if not re.fullmatch(r"oag:[0-9a-f]{12}:p\d+:\d+[a-z]?", k) or k.split(":")[1] not in shas:
             bad.append(f"{k}: not a key of these reports")
     for k, why in left.items():
         if not why.strip():

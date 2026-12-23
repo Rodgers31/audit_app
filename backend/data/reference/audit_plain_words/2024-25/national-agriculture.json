@@ -1422,25 +1422,17 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p654:2038": {
-   "title": "A donor’s money does not match what it promised",
-   "happened": "Sweden promised KES 3.60B. The accounts show KES 4.25B received.",
-   "second": null,
-   "answer": "The project did not explain this.",
-   "quote": "The funding summary disclosed on page vi, Section 2.7A of the financial statements revealed unexplained variances between committed and received funds as analyzed below: Donor Amount Received Commitment to Date Variances Source of Funds (Kshs.) (Kshs.) (Kshs.) Swedish Government (SIDA) 3,600,000,000 4,250,225,103 -650,225,103",
-   "amount": 650225103,
-   "amount_label": "Difference",
-   "parts": [
-    {
-     "label": "Promised",
-     "kes": 3600000000,
-     "wrong": false
-    },
-    {
-     "label": "Difference",
-     "kes": 650225103,
-     "wrong": true
-    }
-   ]
+   "title": "A farm programme shows more money than it was promised",
+   "happened": "It was promised KES 5.69B and shows KES 6.29B received. Sweden and the counties are shown giving more than they promised, and the national government less. The gaps are not explained.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The totals could not be confirmed."
+   },
+   "answer": null,
+   "quote": "the accuracy and completeness of the total donor commitments totalling Kshs.5,692,500,000 against the total amount received as at 30 June, 2025 of Kshs.6,286,308,397 disclosed in the financial statements could not be confirmed.",
+   "amount": 6286308397,
+   "amount_label": "Received, not confirmed",
+   "parts": null
   },
   "oag:d8c72b4fbda2:p655:2039": {
    "title": "The project left KES 7.1M unspent",
@@ -1890,6 +1882,19 @@
      "wrong": true
     }
    ]
+  },
+  "oag:d8c72b4fbda2:p667:2081b": {
+   "title": "The year’s plan was approved long after its deadline",
+   "happened": "It was due by 28 February and approved on 23 July 2024. This held up the project’s work.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The deal with the lender was broken."
+   },
+   "answer": null,
+   "quote": "The Annual Work Plan and Budget (AWPB) for the financial year 2024/2025 provided for audit was approved by the Principal Secretary, State Department for Agriculture on 23 July, 2024, which is significantly later than the 28 February deadline, delaying the implementation of the Project.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
   },
   "oag:d8c72b4fbda2:p668:2084": {
    "title": "The project got KES 139.4M less than planned",

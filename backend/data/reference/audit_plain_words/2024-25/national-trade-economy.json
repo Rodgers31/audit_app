@@ -706,10 +706,13 @@
   },
   "oag:d8c72b4fbda2:p727:2263": {
    "title": "Too many staff in some jobs and too few in others",
-   "happened": "The department is short of 25 officers in some and has 30 too many in others. It is allowed 161.",
-   "second": null,
+   "happened": "The department has 141 of the 161 staff it is allowed. Some jobs have 30 people too many in all. Others have gaps: the team that develops tourism has 9 of 30.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "Not filling the approved jobs may hurt services."
+   },
    "answer": null,
-   "quote": "The State Department’s approved staff establishment allows for employment of a total of one hundred and sixty-one (161) members of staff to effectively carry out its duties and obligations. Review of the approved staff establishment and comparison with payroll for January, 2025 indicated an understaffing of twenty-five (25) officers across the various cadres and over staffing of thirty (30) officers in some of the cadres as shown below.",
+   "quote": "Review of the approved staff establishment and comparison with payroll for January, 2025 indicated an understaffing of twenty-five (25) officers across the various cadres and over staffing of thirty (30) officers in some of the cadres as shown below.",
    "amount": null,
    "amount_label": null,
    "parts": null

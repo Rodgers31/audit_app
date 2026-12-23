@@ -20,9 +20,9 @@ COUNTY_FILES = 47
 COUNTY_FINDINGS_2024_25 = 1851
 NATIONAL_FINDINGS_2024_25 = {
     "public-administration": 297,
-    "environment-water": 262,
+    "environment-water": 261,
     "energy-roads-ict": 240,
-    "agriculture": 145,
+    "agriculture": 146,
     "health": 135,
     "education": 123,
     "justice-law-order": 121,
@@ -127,6 +127,15 @@ def test_parts_must_add_up_to_a_number_in_the_text():
 def test_no_answer_may_be_claimed_when_the_report_is_silent():
     silent = TEXT.replace("Management did not provide an explanation.", "")
     assert any("no reason was given" in x for x in checks.check(GOOD, silent))
+
+
+def test_the_second_use_of_a_paragraph_number_has_its_own_key():
+    _, plain, source = next(
+        x for x in checks.load(ROOT / "2024-25") if x[0].stem == "national-agriculture"
+    )
+    first, second_use = "oag:d8c72b4fbda2:p667:2081", "oag:d8c72b4fbda2:p667:2081b"
+    assert plain["findings"][first]["title"] != plain["findings"][second_use]["title"]
+    assert source["findings"][second_use]["text"].startswith("Delayed Approval")
 
 
 def second(text, label="What the auditor concluded"):

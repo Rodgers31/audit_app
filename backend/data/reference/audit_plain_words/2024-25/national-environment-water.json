@@ -955,25 +955,17 @@
    ]
   },
   "oag:d8c72b4fbda2:p460:1430": {
-   "title": "KES 717.4M shown for Kwale is not in the project account",
-   "happened": "The accounts say KES 717.5M. The project account held KES 16,705.",
-   "second": null,
+   "title": "Big gaps between a water project’s books and its bank accounts",
+   "happened": "For Kilifi the project reports KES 1.55B, but the account shows KES 7,039. For Kwale it reports KES 717.5M, against KES 16,705. Garissa, Taita Taveta and other bodies have gaps too.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The cash balance could not be confirmed."
+   },
    "answer": null,
-   "quote": "In addition, the submitted bank reconciliation statements from the implementing agencies revealed the following variances between the reported balances and the balances in the project account; Reported Reconciled Balance Balance Variance Details (Kshs.) (Kshs.) (Kshs.) Kwale County 717,452,627 16,705 717,435,922",
-   "amount": 717435922,
-   "amount_label": "Difference",
-   "parts": [
-    {
-     "label": "In the project account",
-     "kes": 16705,
-     "wrong": false
-    },
-    {
-     "label": "Difference",
-     "kes": 717435922,
-     "wrong": true
-    }
-   ]
+   "quote": "the submitted bank reconciliation statements from the implementing agencies revealed the following variances between the reported balances and the balances in the project account",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
   },
   "oag:d8c72b4fbda2:p460:1431": {
    "title": "The project got less money than it planned for",
@@ -3952,7 +3944,5 @@
    "parts": null
   }
  },
- "left_out": {
-  "oag:d8c72b4fbda2:p465:1441": "The list holds only the opening words of this finding, \"The following observations were made\", and none of the observations."
- }
+ "left_out": {}
 }
