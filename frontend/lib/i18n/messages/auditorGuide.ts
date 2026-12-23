@@ -11,7 +11,7 @@ export const AUDITOR_GUIDE = {
   officeFigure: say('8 years, once', 'Miaka 8, mara moja'),
   officeCaption: say('and never a second term', 'na kamwe hakuna muhula wa pili'),
   officeText: say('The President picks the Auditor-General, and the National Assembly must agree. With no second term to win, there is less reason to please anyone.', 'Rais humteua Mkaguzi Mkuu, na Bunge la Kitaifa lazima likubali. Kwa kuwa hakuna muhula wa pili wa kutafuta, kuna sababu ndogo ya kumfurahisha mtu yeyote.'),
-  officeLink: say('Read Article 229', 'Soma Kifungu cha 229'),
+  officeLink: say('Read Article 229', 'Soma Ibara ya 229'),
 
   reportTitle: say('The report is due in six months', 'Ripoti inatakiwa ndani ya miezi sita'),
   reportPicture: say('July to December: six months to check and report', 'Julai hadi Desemba: miezi sita ya kukagua na kutoa ripoti'),
