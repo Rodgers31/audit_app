@@ -7,7 +7,10 @@ from datetime import datetime
 
 import main
 import pytest
-from models import BudgetLine, DocumentStatus, DocumentType, Entity, EntityType, FiscalPeriod, SourceDocument
+from models import (
+    Audit, BudgetLine, DocumentStatus, DocumentType, Entity, EntityType, FiscalPeriod, Severity, SourceDocument,
+)
+from routers import data_provenance
 from services.audit_citations import report_page_url
 
 DEAD = "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/A-REPORT.pdf"
@@ -22,8 +25,9 @@ OTHERS = [
 
 @pytest.fixture()
 def answers(client, db_session, seed_country, monkeypatch):
-    monkeypatch.setattr(main, "report_page_url", lambda url, page, **kw: (
-        WORKS if url == DEAD else report_page_url(url, page, **kw)))
+    for module in (main, data_provenance):
+        monkeypatch.setattr(module, "report_page_url", lambda url, page, **kw: (
+            WORKS if url == DEAD else report_page_url(url, page, **kw)), raising=False)
     office = Entity(country_id=seed_country.id, type=EntityType.MINISTRY,
                     canonical_name="State Department for Tests", slug="tests")
     period = FiscalPeriod(country_id=seed_country.id, label="FY2024/25",
@@ -41,6 +45,9 @@ def answers(client, db_session, seed_country, monkeypatch):
         doc_id = doc.id
         db_session.add(BudgetLine(entity_id=office_id, period_id=period_id, source_document_id=doc_id,
                                   category="Total Budget", allocated_amount=1_000_000, currency="KES"))
+        db_session.add(Audit(entity_id=office_id, period_id=period_id, source_document_id=doc_id,
+                             finding_text="Records were not kept.", severity=Severity.WARNING,
+                             page_ref="p.4", publishable=True, status="published_report"))
         db_session.commit()
 
         def get(path):
@@ -50,18 +57,26 @@ def answers(client, db_session, seed_country, monkeypatch):
 
         documents = {
             "source document": get(f"/source-documents/{doc_id}"),
+            "document": get(f"/documents/{doc_id}")["document"],
             "entity": get(f"/entities/{office_id}")["source_documents"][0],
             "search": get("/search?q=zebra")["results"]["documents"][0],
         }
         assert {d["id"] for d in documents.values()} == {doc_id}
-        return {name: d["url"] for name, d in documents.items()}
+        found = {name: d["url"] for name, d in documents.items()}
+        checked = get("/provenance/verify/audits")
+        if checked["reason"] != "no_publishable_row":  # it never shows a finding without a usable address
+            found["verify audits"] = checked["source_url"]
+        return found
     return ask
 
 
 def test_a_dead_report_address_is_swapped(answers):
-    assert answers(DEAD) == {"source document": WORKS, "entity": WORKS, "search": WORKS}
+    assert answers(DEAD) == dict.fromkeys(
+        ("source document", "document", "entity", "search", "verify audits"), WORKS)
 
 
 @pytest.mark.parametrize("url", OTHERS)
 def test_every_other_address_comes_back_unchanged(answers, url):
-    assert set(answers(url).values()) == {url}
+    found = answers(url)
+    assert set(found.values()) == {url}
+    assert ("verify audits" in found) == (url in OTHERS[:2])

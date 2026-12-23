@@ -12690,7 +12690,7 @@ async def get_document(document_id: int, db: Session = Depends(get_db)):
         document_payload = {
             "id": document.id,
             "title": document.title,
-            "url": document.url,
+            "url": report_page_url(document.url, None) or document.url,
             "publisher": document.publisher,
             "doc_type": document.doc_type.value if document.doc_type else None,
             "fetch_date": (
