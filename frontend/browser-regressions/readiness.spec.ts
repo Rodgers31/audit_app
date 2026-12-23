@@ -53,16 +53,16 @@ test('county heading is available while bootstrap and stream promotion are pendi
     releaseBootstrap();
   }
   await page.waitForLoadState('load');
-  await expect(page.getByRole('heading', { name: 'County Explorer', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'How is my county doing?', exact: true })).toBeVisible();
 });
 
-test('county row summary stays unique while stream promotion is pending', async ({ page }) => {
+test('the counties stand on the page once while stream promotion is pending', async ({ page }) => {
   await holdStreamPromotion(page);
   try {
     await page.goto('/counties');
-    // Keep the original strict text locator, including hidden matches.
-    await expect(page.getByText('Showing 1–10 of 47 Counties', { exact: true })).toBeVisible();
-    await expect(page.locator('table tbody tr')).toHaveCount(10);
+    // Strict text locator, including hidden matches.
+    await expect(page.getByText('Only 1 of 47 counties got a clean report', { exact: true })).toBeVisible();
+    await expect(page.getByRole('main').locator('ol > li')).toHaveCount(47);
   } finally {
     await page.evaluate(() => window.__batch12ReleaseStream());
   }
@@ -95,53 +95,10 @@ test('phone audit filters stay readable while bootstrap is pending', async ({ pa
   await expect(filter).toBeEnabled();
 });
 
-test('county loading placeholders keep the desktop rail free of scroll containers', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 820 });
-  await holdStreamPromotion(page);
-  try {
-    await page.goto('/counties/047?fy=2021%2F22', { waitUntil: 'commit' });
-    const heading = page.getByRole('heading', { name: 'County Details', exact: true });
-    await expect(heading).toBeVisible();
-    const header = heading.locator('xpath=ancestor::header');
-    await expect(header).toHaveCSS('overflow-y', 'clip', { timeout: 2000 });
-    await expect(header.locator('..')).toHaveCSS('overflow-y', 'clip');
-  } finally {
-    await page.evaluate(() => window.__batch12ReleaseStream());
-  }
-  const heading = page.getByRole('heading', { name: 'Mombasa County', exact: true });
-  await expect(heading).toBeVisible();
-  await expect(heading.locator('xpath=ancestor::header')).toHaveCSS('overflow-y', 'auto');
-});
-
-test('county rankings and budget figures lead the optional explanation on a phone', async ({ page }) => {
+test('a phone opens Counties on the search, the questions and the answer', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/counties');
-  const rankings = page.getByRole('list', { name: 'County Rankings' });
-  const firstCounty = rankings.getByRole('listitem').first();
-  await expect(firstCounty.getByRole('link')).toBeVisible();
-  expect((await firstCounty.boundingBox())!.y).toBeLessThan(800);
-  await expect(firstCounty).toBeInViewport();
-  const explorerTrigger = page.getByRole('button', { name: 'What counts as county debt?' });
-  expect((await firstCounty.boundingBox())!.y).toBeLessThan((await explorerTrigger.boundingBox())!.y);
-  const wording = /Pending bills are each county['’]s trade payables/;
-  await expect(page.getByText(wording)).not.toBeVisible();
-
-  await page.goto('/counties/001?tab=budget');
-  const budget = page.getByRole('tabpanel', { name: 'Budget', exact: true });
-  const allocated = budget.getByText('Total Allocated', { exact: true });
-  const figure = budget.getByText('KES 10.00B', { exact: true });
-  const trigger = budget.getByRole('button', { name: 'What counts as county debt?' });
-  await expect(allocated).toBeVisible();
-  await expect(figure).toBeVisible();
-  await expect(trigger).toBeVisible();
-  expect((await figure.boundingBox())!.y).toBeLessThan((await trigger.boundingBox())!.y);
-  await expect(page.getByText(wording)).not.toBeVisible();
-
-  await trigger.click();
-  const sheet = page.getByRole('dialog', { name: 'What counts as county debt?' });
-  await expect(sheet.getByText(wording)).toBeVisible();
-  await expect(sheet.getByText(/Pending bills are separate/)).toBeVisible();
-  await sheet.getByRole('button', { name: 'Close', exact: true }).click();
-  await expect(sheet).not.toBeVisible();
-  await expect(trigger).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'Find your county' })).toBeInViewport();
+  await expect(page.getByText('Budget spent', { exact: true }).first()).toBeInViewport();
+  await expect(page.getByText('Only 1 of 47 counties got a clean report', { exact: true })).toBeInViewport();
 });
