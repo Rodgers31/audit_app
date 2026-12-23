@@ -44,7 +44,7 @@ export const quizCategories: QuizCategory[] = [
         options: ['2005', '2008', '2010', '2013'],
         correctIndex: 2,
         explanation:
-          'The Constitution of Kenya 2010 was promulgated on 27 August 2010, replacing the 1963 independence constitution after a national referendum.',
+          'The Constitution of Kenya 2010 was promulgated on 27 August 2010, after a national referendum. It replaced the constitution then in force.',
         difficulty: 'easy',
       },
       {
@@ -474,7 +474,7 @@ export const quizCategories: QuizCategory[] = [
         options: ['Tax revenue and imports', 'Interest and exports', 'Public debt and the size of the economy', 'Spending and population'],
         correctIndex: 2,
         explanation:
-          'The ratio shows debt as a percentage of gross domestic product. The IMF publishes a Kenya series using its general government gross debt measure.',
+          'The ratio shows debt as a percentage of gross domestic product. The National Treasury put it at 70.4% for 2025/26, using its own total for public debt.',
         difficulty: 'medium',
       },
       {
@@ -757,7 +757,7 @@ export const quizCategories: QuizCategory[] = [
         ],
         correctIndex: 1,
         explanation:
-          'Section 8 of the Commission on Administrative Justice Act gives the Ombudsman powers to investigate complaints about public administration, including abuse of power and unfair treatment.',
+          'The Ombudsman tackles poor administration in the public sector. It investigates complaints of delay, abuse of power, unfair treatment, manifest injustice or discourtesy.',
         difficulty: 'medium',
       },
       {

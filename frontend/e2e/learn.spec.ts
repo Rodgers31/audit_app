@@ -258,7 +258,7 @@ test.describe('Learn Page', () => {
     await expect(official).toBeChecked();
     await expect(reader.getByRole('link', { name: /Authoritative text from Kenya Law/ })).toBeVisible();
     await expect(page).toHaveURL(/article=229/);
-    await reader.getByRole('button', { name: 'Article 251', exact: true }).click();
+    await reader.getByRole('link', { name: 'Article 251', exact: true }).click();
     await expect(page).toHaveURL(/article=251/);
     await reader.getByRole('button', { name: 'Back to Article 229', exact: true }).click();
     await expect(reader.getByRole('heading', { name: 'Auditor-General', exact: true })).toBeVisible();

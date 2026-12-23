@@ -38,7 +38,7 @@ export const quizReferences = new Map<string, readonly QuizReference[]>([
   ['fin-1', [{ href: 'https://www.kra.go.ke/about-kra?lang=en', label: 'Kenya Revenue Authority · Mandate' }]],
   ['fin-2', [{ article: 228, clause: '(4)–(5)' }]],
   ['fin-3', [{ href: 'https://www.kra.go.ke/individual/filing-paying/types-of-taxes/value-added-tax', label: 'Kenya Revenue Authority · VAT' }]],
-  ['fin-4', [{ href: 'https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO/KEN', label: 'IMF World Economic Outlook · Kenya' }]],
+  ['fin-4', [{ href: 'https://www.treasury.go.ke/sites/default/files/Annual%20borrowing/Annual%20Public%20Debt%20Report%202025-2026.pdf#page=32', label: 'National Treasury, Annual Public Debt Report 2025/26, p. 32' }]],
   ['fin-5', [{ article: 229, clause: '(4), (7)' }]],
   ['fin-6', [{ article: 206, clause: '(1)' }]],
   ['fin-7', [{ article: 209, clause: '(1), (3)(a)' }]],
@@ -59,7 +59,7 @@ export const quizReferences = new Map<string, readonly QuizReference[]>([
   ['acc-2', [{ article: 79 }, { href: 'https://eacc.go.ke/default/about-us/', label: 'Ethics and Anti-Corruption Commission · Mandate' }]],
   ['acc-3', [{ article: 104, clause: '(1)–(2)' }]],
   ['acc-4', [{ href: 'https://www.ombudsman.go.ke/mandate', label: 'Commission on Administrative Justice · Mandate' }]],
-  ['acc-5', [{ href: 'https://www.issai.org/wp-content/uploads/2020/12/ISSAI-200-English.pdf', label: 'INTOSAI · Financial Audit Principles, paragraph 60' }]],
+  ['acc-5', [{ href: 'https://www.issai.org/wp-content/uploads/2020/12/ISSAI-200-English.pdf#page=20', label: 'INTOSAI, Financial Audit Principles, p. 20, paragraph 60' }]],
   ['acc-6', [
     { article: 118, clause: '(1)(b)' },
     { article: 196, clause: '(1)(b)' },

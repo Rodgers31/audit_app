@@ -181,7 +181,7 @@ export const glossaryTerms: GlossaryTerm[] = [
     examples: [
       'PAYE: Pay-As-You-Earn deducted from your salary.',
       'VAT added to the price of most goods and services.',
-      'Corporate tax charged on business profits at 30% (15% for listed firms in year one).',
+      'Corporate tax charged on business profits.',
     ],
     relatedArticle: {
       chapter: 12,
@@ -236,14 +236,15 @@ export const glossaryTerms: GlossaryTerm[] = [
     longDef:
       'Public debt covers obligations from national government loans and securities, including guarantees. The Constitution charges it to the Consolidated Fund unless Parliament provides for another public fund.',
     examples: [
-      {
-        figure: 'public_debt',
-        template: "Kenya's public debt stood at about KES {value} (as of {period}).",
-        fallback: "By mid-2024, Kenya's public debt had surpassed KES 10 trillion.",
-      },
+      // The Treasury's own total. Adding up the loan register gives less.
+      'Kenya’s public debt was KES 13.53 trillion on 30 September 2026.',
       'Loans borrowed to build the Standard Gauge Railway sit inside this total.',
       'Debt-service payments are the first legal charge on the Consolidated Fund.',
     ],
+    definitionSource: {
+      href: 'https://www.treasury.go.ke/sites/default/files/Debt%20Monthly%20Bulletins/September%202026%20Monthly%20Bulletin.pdf#page=1',
+      label: 'National Treasury, Public Debt Bulletin, September 2026, p. 1',
+    },
     relatedArticle: {
       chapter: 12,
       article: 214,
@@ -366,7 +367,9 @@ export const glossaryTerms: GlossaryTerm[] = [
     longDef:
       'When a ministry, agency, or county buys anything — pencils, ambulances, bridges — it has to follow the Public Procurement and Asset Disposal Act: open tendering, transparent evaluation, published awards. These rules are what make audits possible later.',
     examples: [
-      'Tenders above KES 5M must be advertised publicly.',
+      // Procurement Regulations 2020, Second Schedule (threshold matrix), PDF pp. 97 to 99.
+      'For small purchases, officials may ask for quotations: up to KES 3 million for goods or services, and KES 5 million for works.',
+      'They may invite only some suppliers for up to KES 30 million of goods or works, or KES 20 million of services. Above that, the tender must be open to all.',
       'Contract awards and signed contracts are uploaded to the PPIP portal.',
       'Breaches trigger investigations by EACC and sanctions by PPRA.',
     ],
