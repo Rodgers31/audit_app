@@ -180,7 +180,7 @@
    "title": "KES 253.7M for climate work, with no way to tell if it helps",
    "happened": "The county had no study of costs and benefits and no system to track results. Five of its 16 climate projects had no licence from the environment agency.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -191,7 +191,7 @@
   },
   "oag:033e2aa26aa7:p501:1026": {
    "title": "A hospital block still not finished a year after its deadline",
-   "happened": "The county has paid for KES 223.3M of work on a KES 395.2M contract. The contract ran out in May 2024 and was not renewed. The builder was still on site.",
+   "happened": "The county has paid for KES 223.3M of work on a KES 395.2M contract. The contract ran out in May 2024 and nothing showed that it was renewed. The builder was still on site.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the public got value for the money."
@@ -232,7 +232,7 @@
    "title": "Roads made too narrow",
    "happened": "The auditor found access roads 3.0 to 3.5 metres wide. The building authority says they should be 4.5 metres. The county’s plans did not say how wide to make them.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -245,7 +245,7 @@
    "title": "Trucks hired for road works, with no record of the loads",
    "happened": "The county has paid KES 11.3M to hire trucks and machines. It kept no lists of the murram picked up or dropped off, so nobody can tell where it all went.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -337,7 +337,7 @@
    "happened": "The assembly is moving to new accounting rules. It did not list what its accounts leave out for now, or how it will finish the change.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "However, Management did not indicate the elements of the financial statements that have not been recognized and the steps being taken towards full compliance with IPSAS Accrual.",

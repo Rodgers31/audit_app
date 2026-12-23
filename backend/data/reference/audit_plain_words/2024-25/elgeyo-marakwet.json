@@ -82,7 +82,7 @@
    "happened": "The county returned KES 17.8M to its main account. Its own accounts don’t mention it.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "The statement of financial performance of the County Executive did not disclose returns to County Revenue Fund. However, the statement of performance of the County Revenue Fund and Note 9 to the financial statements reflect returns from County Executive balance of Kshs.17,775,994.",
@@ -193,7 +193,7 @@
    "title": "12 people paid who were not on the staff list",
    "happened": "They were paid KES 4.0M in the year. The county also hired 15 people with no yearly plan and no proof that it had the money.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -219,7 +219,7 @@
    "title": "A special check of the payroll found many problems",
    "happened": "70 staff got KES 15.5M in back pay they should not have had. One person worked for two counties at once. 17 were paid too much hardship allowance.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -282,9 +282,9 @@
   },
   "oag:033e2aa26aa7:p362:732": {
    "title": "All flights ordered from one firm that was not on the approved list",
-   "happened": "The county spent KES 5.3M on foreign travel. Other firms could have sold it tickets. It did not check market prices or ask them to compete.",
+   "happened": "The county spent KES 5.3M on foreign travel. Other firms could have sold it tickets. Nothing showed that it checked prices or asked them to compete.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -478,7 +478,7 @@
    "happened": "The assembly is moving to new accounting rules. It did not list what its accounts leave out for now, or how it will finish the change.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "However, Management did not disclose in Note 2 to the financial statements the specific transitional provisions applied, nor steps being taken towards full compliance with IPSAS Accrual.",
@@ -578,7 +578,7 @@
    "title": "No papers for the cost of the assembly’s service board",
    "happened": "The assembly did not show the board’s budget or what its meetings cost. It also has not set up the fund that the law asks for.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,

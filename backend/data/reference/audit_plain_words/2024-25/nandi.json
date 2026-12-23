@@ -21,7 +21,7 @@
    "happened": "The accounts say the county spent KES 3.37B on staff, but the payroll adds up to KES 2.83B. Money from the main account and unpaid bills also differ.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "Variances Between Employees’ Cost and Payroll Amount The statement of financial performance reflects employees’ costs amount of Kshs.3,372,701,751 as disclosed in Note 9 to the financial statements. However, re- casting of payroll records revealed total employee costs of Kshs.2,833,070,772 resulting in an unreconciled variance of Kshs.539,630,979.",
@@ -158,7 +158,7 @@
    "title": "Three staff paid too long for filling in",
    "happened": "They got KES 1.3M in extra pay for doing a higher job for more than six months.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -262,7 +262,7 @@
    "title": "KES 19.0M of boreholes with key papers missing",
    "happened": "The county had no water tests, designs or permits. It also had no papers for the land.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -327,7 +327,7 @@
    "title": "Motorcycles bought without an open contest",
    "happened": "The county bought ten for KES 4.8M by asking a few sellers for prices. That is only allowed up to KES 3.0M.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -340,7 +340,7 @@
    "title": "A youth service set up by law in 2019 has not begun",
    "happened": "It should train young people and give them county work. In November 2025 it was still not running.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": "It gave no reason.",
@@ -498,7 +498,7 @@
    "happened": "A note shows money received for later use. The page that lists what the assembly owns and owes does not show it.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "Note 36 to the financial statements reflects deferred income of Kshs.56,027,772 which was not disclosed in the statement of financial position contrary to Paragraph 27 of the International Public Sector Accounting Standards (IPSAS 1) which stipulates that the financial statements shall present fairly the financial position, financial performance, and cash flows of an entity.",

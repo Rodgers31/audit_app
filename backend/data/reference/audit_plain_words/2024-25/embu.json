@@ -167,7 +167,7 @@
    "title": "KES 3.0M paid on a contract that had run out",
    "happened": "The contract was for a system to collect county money. It ended in April 2023 and was not properly extended. The county was already buying a new system for KES 37.1M.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -181,7 +181,7 @@
    "happened": "Eight centres offered 18 courses without approval. One centre was not registered at all. 26 managers were chosen without adverts or interviews.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "It could not be confirmed that the public got value for the money."
+    "text": "It could not be confirmed that people get the full benefit."
    },
    "answer": null,
    "quote": "Review of the courses offered at Vocational Technical Centres (VTC) revealed that eight (8) VTCs were offering eighteen (18) more courses than those formally approved by the relevant accrediting bodies, such as the TVET Authority and the Curriculum Development Assessment and Certification Council (CDACC).",
@@ -383,7 +383,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p169:366": {
-   "title": "A levy on public buying was not paid",
+   "title": "No proof that a levy on public buying was paid",
    "happened": "The county signed contracts but could not show that it took off the levy and passed it on.",
    "second": {
     "label": "The rule",
@@ -575,7 +575,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p68:159": {
-   "title": "A levy on public buying was not paid",
+   "title": "No proof that a levy on public buying was paid",
    "happened": "The assembly signed contracts but could not show that it took off the levy and passed it on.",
    "second": {
     "label": "The rule",

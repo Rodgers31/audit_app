@@ -353,7 +353,7 @@
    "title": "216 drivers for 149 vehicles",
    "happened": "The county has 67 more drivers than vehicles and machines that work. It may be paying for work it does not need.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -633,7 +633,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p41:84": {
-   "title": "Nobody is leading the move to new accounting rules",
+   "title": "No proof that anyone is leading the move to new accounting rules",
    "happened": "The assembly could not show that it set up a committee or chose a manager for the work.",
    "second": {
     "label": "The rule",

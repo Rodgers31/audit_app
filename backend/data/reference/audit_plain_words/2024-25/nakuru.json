@@ -21,7 +21,7 @@
    "happened": "The county recorded 338 payments worth KES 725.9M this way. It also changed its starting figures by KES 794.4M with no papers.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "However, review of the Integrated Financial Management Information System (IFMIS) payment details revealed that three hundred and thirty-eight (338) transfer payments amounting to Kshs.725,862,918 were irregularly charged to transfers/grants to other Government agencies, instead of payments to suppliers or individuals. The transfers/grants to other Government agencies accounts are supposed to transfer funds from one Government agency to another and not to suppliers or individuals.",
@@ -193,7 +193,7 @@
    "title": "KES 1.48B of bills are over a year old",
    "happened": "The county owes KES 6.49B. It may have to pay interest and fines on late bills.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -363,7 +363,7 @@
    "happened": "The assembly is moving to new accounting rules. It did not list what its accounts leave out for now, or how it will finish the change.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "However, Management has not indicated the elements of the financial statements that have not been recognized and the steps being taken towards full compliance with IPSAS Accrual.",

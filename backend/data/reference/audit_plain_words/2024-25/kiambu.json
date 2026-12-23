@@ -321,7 +321,7 @@
    "title": "A supplier is keeping five ambulances’ papers over a debt",
    "happened": "The county owes KES 9.8M for an ambulance. The supplier kept the logbooks in 2019 until it is paid. The county also bought three vehicles for KES 28.5M with no checks on file.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -451,7 +451,7 @@
    "title": "No plan for selling old property",
    "happened": "The county did not write a yearly plan for things it no longer uses. It also has no committee to sell them.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -464,7 +464,7 @@
    "title": "Machines hired for a dump with doubtful time sheets",
    "happened": "The county paid KES 4.5M for work at Kang’oki. The records say the machines ran eight hours a day for 63 days with no stop for fuel. They don’t show which machines were used.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -490,7 +490,7 @@
    "title": "More street lights given out than were put up",
    "happened": "The county gave out 3,860 solar lights, but contracts were for putting up 3,685. It also could not show that KES 119.8M of poles had come.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -644,7 +644,7 @@
   },
   "oag:033e2aa26aa7:p274:551": {
    "title": "County buildings and 99 vehicles have no insurance",
-   "happened": "Ten motorcycles and 24 generators are not covered either. The county also has 215 vehicles that can’t be used and had not begun to sell them.",
+   "happened": "Ten motorcycles and 24 generators are not covered either. The county also has 215 vehicles that can’t be used. Nothing showed that it had begun to sell them.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that its property is well managed."
@@ -886,7 +886,7 @@
    "title": "Office costs for 26 members above the limit",
    "happened": "The assembly spent KES 574,881 on each nominated member in the year. The limit is KES 327,684.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,

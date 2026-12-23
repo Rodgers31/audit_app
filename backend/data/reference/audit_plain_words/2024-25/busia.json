@@ -21,7 +21,7 @@
    "happened": "Pages in the accounts differ by KES 911.5M on what the county is worth. Its records also don’t match those of its education, cooperative and climate funds.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": "It did not explain well why some amounts were included.",
    "quote": "Further, the statement reflects net assets negative balance of Kshs.151,303,261 as at 30 June, 2025, while the statement of changes in net assets reflects negative balance of Kshs.1,062,805,841 resulting in unreconciled variance of Kshs.911,502,508. 1075.2.",
@@ -398,7 +398,7 @@
    "title": "Staff kept on trial or casual terms for too long",
    "happened": "17 workers have been on trial terms for up to 179 months. 2,357 casual workers worked over three months without a contract. 58% of staff are from one community.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -726,7 +726,7 @@
    "parts": null
   },
   "oag:aa72b0a512fe:p198:537": {
-   "title": "The assembly has not registered to handle private details",
+   "title": "No proof the assembly registered to handle private details",
    "happened": "The assembly keeps staff ID numbers, birth dates and bank details. It has not shown that it registered with the data protection office.",
    "second": {
     "label": "The rule",

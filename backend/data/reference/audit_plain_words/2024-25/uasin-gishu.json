@@ -221,7 +221,7 @@
    "title": "The assembly got KES 196.1M more than the law allows",
    "happened": "The county set aside KES 1.00B for its assembly. The limit is twice what the assembly pays its staff, which is KES 806.2M.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -256,7 +256,7 @@
   },
   "oag:033e2aa26aa7:p335:682": {
    "title": "KES 13.6M of chicks with no list of farmers",
-   "happened": "The county did not show who got the chicks, how it chose them or if they were trained. Nobody checked how the project went.",
+   "happened": "The county did not show who got the chicks, how it chose them or if they were trained. Nothing showed that anyone checked how it went.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the public got value for the money."
@@ -360,7 +360,7 @@
   },
   "oag:033e2aa26aa7:p339:690": {
    "title": "Eldoret’s stadium is years late",
-   "happened": "The KES 1.16B upgrade was due in August 2022. In October 2025 no builder was there and the work was going bad. KES 363.4M of changes had not been approved.",
+   "happened": "The KES 1.16B upgrade was due in August 2022. In October 2025 no builder was there and the work was going bad. Nothing showed that KES 363.4M of changes were approved.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the public got value for the money."
@@ -389,7 +389,7 @@
    "happened": "The county paid the full KES 62.6M for the project. 600 meters had not been fitted, and KES 10.6M for extra work had no papers. The bill also paid for laptops and chairs.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "It could not be confirmed that the public got value for the money."
+    "text": "The public may not have got full value for the money."
    },
    "answer": null,
    "quote": "(iv) Bill No.6 on repairs on Nabkoi – Kondoo - Burnt Forest water pipeline amounting to Kshs.13,469,500 had not been supported by an inspection report confirming the repairs and six hundred (600) units of water meters purchased under this component had not been installed.",
@@ -454,7 +454,7 @@
    "happened": "The KES 172.8M centre at Chebolol was due in December 2023. A neighbour disputes the land. The builder is claiming KES 77.3M from the county.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "It could not be confirmed that the public got value for the money."
+    "text": "The county may not get value for the money."
    },
    "answer": "It said work stopped for lack of money and the land dispute.",
    "quote": "(iv) Review of the progress report dated 15 May, 2025 revealed that the project was at 13% completion level.",
@@ -464,7 +464,7 @@
   },
   "oag:033e2aa26aa7:p346:698": {
    "title": "A bridge paid for in full but not fully built",
-   "happened": "The county paid KES 36.0M for the Koisagat bridge. KES 10.7M of the work was not all done. KES 10.9M of changes had not been approved.",
+   "happened": "The county paid KES 36.0M for the Koisagat bridge. KES 10.7M of the work was not all done. Nothing showed that KES 10.9M of changes were approved.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the public got value for the money."
@@ -544,7 +544,7 @@
    "title": "KES 436.7M of bills go back as far as 2019/2020",
    "happened": "The county owes KES 1.44B. It also agreed to KES 424.9M of spending in June 2025 with no approval, after the year’s cut-off.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": "It gave no reason for not paying.",
@@ -675,7 +675,7 @@
    "happened": "The assembly counted KES 13.2M of computer parts and KES 1.0M of furniture as everyday costs, not as property.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "The following amounts were charged to the wrong items of expenditure accounts",

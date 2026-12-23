@@ -104,7 +104,7 @@
    "title": "KES 17.0M of pay went outside the payroll system",
    "happened": "The county paid some staff from a spreadsheet. It had too few papers to show that they are real workers.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -169,7 +169,7 @@
    "title": "KES 303.8M spent on roads that are not the county’s job",
    "happened": "The county built and repaired three roads that belong to national road agencies. It had no written agreement with them.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -183,7 +183,7 @@
    "happened": "The county has not turned to solar power for water and street lights. It did not report the gases that warm the planet. It was slow to pay out climate money.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The law was broken."
+    "text": "The law was not fully followed."
    },
    "answer": "It blamed low awareness and tight budgets.",
    "quote": "Review of County Executive’s processes and operations in regards to compliance with the Environment and Climate Change Amendment Act, 2023 revealed that the County Executive had not fully implemented the laws, regulations and policies on climate change.",
@@ -234,7 +234,7 @@
    "title": "KES 11.0M sent from the Mara account to private bodies",
    "happened": "The county made four payments. They went to organizations that are not part of government.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -247,7 +247,7 @@
    "title": "KES 8.0M paid to a regional group outside the budget",
    "happened": "The county sent the money to the Narok Kajiado Economic Block. It had no agreement with it, and the budget did not include it.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -298,7 +298,7 @@
    "happened": "Eight machines don’t work. Six concrete mixers and two others sit unused in the yard. The firm gets over KES 300.0M a year and pays no rent for its county office.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "It could not be confirmed that the public got value for the money."
+    "text": "The county may not get value for the money."
    },
    "answer": "It did not explain why it bought the mixers.",
    "quote": "During physical inspection of machinery in the custody of a contracted service provider, it was observed that despite significant expenditure by the County Executive for maintenance and servicing, eight (8) equipment were not in use and were grounded. Management did not provide mechanical engineers’ reports to confirm the current condition of the machines.",
@@ -376,7 +376,7 @@
    "happened": "One page shows savings of KES 17.9M. Another shows KES 19.3M. Figures for the surplus also differ.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "The statement of financial position reflects reserves balances of Kshs.17,913,548 and Kshs.1,383,590 in respect of reserves and accumulated surplus respectively. However, the statement of changes in net assets reflects a reserve balance of Kshs.19,309,110 and an accumulated surplus debit balance of Kshs.11,972, resulting in an unexplained net variance of Kshs.1,395,562 and Kshs.1,325,562 respectively.",
@@ -472,7 +472,7 @@
    "title": "Travel allowances paid with no approval",
    "happened": "The assembly paid members KES 20,000 each and staff KES 10,000 each. The pay commission had not approved this.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,

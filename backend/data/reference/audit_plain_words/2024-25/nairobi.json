@@ -492,7 +492,7 @@
    "title": "A governor’s house at KES 235.3M, where the limit is KES 45.0M",
    "happened": "The county has paid for KES 89.5M of the work. It was due in February 2025 and is not finished. It could not show who owns the land.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -505,7 +505,7 @@
    "title": "A new tax body and the old office both doing the job",
    "happened": "A board was named in January 2023 to run the county’s revenue authority. The old revenue office was not closed. The authority also spent more than its KES 100.0M budget.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -608,7 +608,7 @@
    "happened": "Unpaid bills at the start of the year were KES 63.1M in last year’s accounts. This year’s say KES 513.9M. Figures for property and cash also differ between pages.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "Trade and Other Payables 513,919,253 63,131,482 450,787,771",

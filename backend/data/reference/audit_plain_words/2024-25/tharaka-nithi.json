@@ -203,7 +203,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p156:332": {
-   "title": "Four officers got extra pay with no approval",
+   "title": "Four officers got extra pay with no proof of approval",
    "happened": "They were paid KES 1.3M on top of their basic pay.",
    "second": {
     "label": "The rule",
@@ -420,7 +420,7 @@
   },
   "oag:aa72b0a512fe:p63:147": {
    "title": "Private lawyers hired when the county has its own",
-   "happened": "The assembly owes private lawyers KES 30.5M. It had no approval for hiring them.",
+   "happened": "The assembly owes private lawyers KES 30.5M. Nothing showed that hiring them was approved.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the public got value for the money."
@@ -433,7 +433,7 @@
   },
   "oag:aa72b0a512fe:p63:148": {
    "title": "More work done on the new chambers than was agreed",
-   "happened": "The contract is for KES 172.1M. In the first part, KES 1.7M of work was agreed and KES 7.6M was done. Nobody had asked for or approved the change.",
+   "happened": "The contract is for KES 172.1M. In the first part, KES 1.7M of work was agreed and KES 7.6M was done. Nothing showed that the change was asked for or approved.",
    "second": {
     "label": "The rule",
     "text": "Extra work may not go over 15%."

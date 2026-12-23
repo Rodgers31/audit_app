@@ -337,7 +337,7 @@
   },
   "oag:033e2aa26aa7:p470:965": {
    "title": "658 officers promoted with no proof they earned it",
-   "happened": "The county did not show that there were jobs to fill. It had no adverts, interview notes, budget or reviews of their work.",
+   "happened": "The county did not show that there were jobs to fill. It showed no adverts, interview notes, budget or reviews of their work.",
    "second": null,
    "answer": "It said the promotions were long overdue.",
    "quote": "Review of the payroll records revealed that six hundred and fifty-eight (658) officers were promoted to higher job grades during the year under review. However, the number of vacancies, date of occurrence and other relevant details were not declared.",
@@ -427,7 +427,7 @@
    "title": "No emergency fund, and emergency money with no papers",
    "happened": "The county spent KES 1.8M on emergencies. Nothing showed who asked for help or why it was urgent. The county has no fund for this.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -697,7 +697,7 @@
    "happened": "One page says it bought KES 201.2M of property. Another says KES 230.3M. The starting figure is KES 8.2M higher than last year’s accounts.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "However, the amount differs with the purchase of property, plant and equipment amounting to Kshs.230,274,832 reflected in the statement of cash flows, resulting in an unexplained variance of Kshs.29,043,690.",

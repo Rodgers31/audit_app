@@ -180,7 +180,7 @@
    "title": "A health centre for mothers is late",
    "happened": "The county has paid KES 55.5M of a KES 100.0M contract at Kisii’s mother and child hospital. It was due in November 2024. In May 2025 it was 65% done.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -389,7 +389,7 @@
    "happened": "The assembly is moving to new accounting rules. It did not list what its accounts leave out for now, or how it will finish the change.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "However, Management did not indicate the elements of the financial statements that have not been recognized and the steps being taken towards full compliance with IPSAS Accrual.",
@@ -402,7 +402,7 @@
    "happened": "Staff costs, cash and bills all differ. Cash is KES 6.1M in the accounts and KES 6.87B in the system.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": "It said the system is not set up for the new way of reporting.",
    "quote": "Management has explained that IFMIS system is not configured to conform with the accrual method of reporting",

@@ -372,7 +372,7 @@
    "happened": "Seventeen figures differ. Staff costs are KES 476.5M in the accounts and KES 150.8M in the system.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "The financial statements reflect seventeen (17) components which differ with corresponding balances in the Integrated Financial Management Information System (IFMIS)",
@@ -546,7 +546,7 @@
    "title": "Trips made without approval first",
    "happened": "The assembly spent KES 335.2M on travel. Some trips had no approval before they began, and most claims lacked the right form.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -559,7 +559,7 @@
    "title": "Catering work was not shared out fairly",
    "happened": "The assembly spent KES 45.1M on catering. Five of 17 firms got KES 16.1M. It also paid KES 2.2M to a firm and a person not on its approved list.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,

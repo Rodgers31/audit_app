@@ -60,7 +60,7 @@
    "happened": "KES 14.3M went to clinics and KES 33.3M to officers with papers missing. Community health workers were meant to get KES 46.1M but KES 36.7M did not reach them.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "The amount could not be confirmed."
    },
    "answer": null,
    "quote": "Further, review of the disbursement of conditional allocation from the National Government share of revenue for the financial year 2024/2025 revealed that the County Executive received an amount of Kshs.46,140,000 for community health promoters resulting in a variance amounting to Kshs.36,727,000 which was not transferred to the intended beneficiaries. 603.2.",
@@ -84,7 +84,7 @@
    "happened": "The county got this for a programme that helps counties run better. Its accounts don’t show the money or how it was used.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "The amount could not be confirmed."
    },
    "answer": null,
    "quote": "However, review of the disbursement of conditional allocation to the County Executive from the National Government share of Revenue for the financial year 2024/2025 revealed that the County Executive received an amount of Kshs.37,500,000 for transfers to IDA (WB) KDSP II which were not disclosed in the financial statements or accounted for.",
@@ -466,7 +466,7 @@
    "title": "No money sent to Maralal town’s own council",
    "happened": "The county had set aside KES 35.0M for running costs and KES 25.4M for projects. Nothing showed that any of it was sent.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -558,7 +558,7 @@
    "happened": "The main page says the assembly owes KES 133,628. The note says KES 16.6M. Figures for cash and the budget also differ.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "Further, the statement of financial position reflects trade and other payables balance of Kshs.133,628 while the disclosure Note 32 to the financial statements reflects a balance of Kshs.16,644,512, resulting in an unreconciled variance of Kshs.16,510,884.",
@@ -695,7 +695,7 @@
    "title": "Six staff paid extra with no reason shown",
    "happened": "The assembly paid them KES 650,010 as special salary. It did not show how it worked out the amounts.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,

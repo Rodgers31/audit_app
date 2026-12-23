@@ -328,7 +328,7 @@
    "title": "Nine water projects with no work begun",
    "happened": "The county gave out the contracts in late 2024. In May 2025 no work had been approved and no builders were there. The contracts were also signed too early.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -341,7 +341,7 @@
    "title": "Seeds bought with no reason shown for giving them away",
    "happened": "The county spent KES 66.4M on seeds and farm supplies. It did not show who approved giving them out free, or why.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -380,7 +380,7 @@
    "title": "58 projects that were not in the county’s yearly plan",
    "happened": "The projects were to cost KES 819.1M. They were in the buying plan but not in the development plan.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -472,7 +472,7 @@
    "happened": "The assembly is moving to new accounting rules. It did not list what its accounts leave out for now, or how it will finish the change.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "However, Management did not disclose in Note 2 to the financial statements the specific transitional provisions applied, and the steps being taken towards full compliance with IPSAS Accrual",
@@ -485,7 +485,7 @@
    "happened": "This year’s accounts show KES 711.0M. Last year’s ended with KES 481,810. The page also leaves out what the assembly is worth in total.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "Further, the statement reflects comparative balance of Kshs.710,982,594 in respect to accumulated surplus. However, the balance varies with the audited fund balance brought forward of Kshs.481,810, resulting to an unreconciled variance of Kshs.710,500,784.",
@@ -666,7 +666,7 @@
   },
   "oag:aa72b0a512fe:p22:28": {
    "title": "No approved list of how many staff the assembly needs",
-   "happened": "The auditor raised this before. The assembly has not studied which jobs it needs.",
+   "happened": "The auditor raised this before. Nothing showed that the assembly had studied which jobs it needs.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It may not know if it has the right number of staff."

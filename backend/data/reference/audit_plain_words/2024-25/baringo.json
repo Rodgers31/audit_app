@@ -21,7 +21,7 @@
    "happened": "The county is moving to new accounting rules. It did not list what its accounts leave out for now, or how it will finish the change.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "However, Management has not indicated the elements of the financial statements that have not been recognized and the steps being taken towards full compliance with IPSAS Accrual.",
@@ -215,7 +215,7 @@
    "title": "91 officers not promised their end-of-contract pay",
    "happened": "They should get a payment when their contracts end. The contracts they signed don’t mention it.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -398,7 +398,7 @@
    "happened": "The assembly is moving to new accounting rules. It did not list what its accounts leave out for now, or how it will finish the change.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "However, Management has not indicated the elements of the financial statements that have not been recognized and the steps being taken towards full compliance with IPSAS Accrual.",
@@ -450,7 +450,7 @@
    "happened": "The assembly did not lower the value of KES 27.0M of furniture and computers to allow for wear. Its cash report also has a figure that was not worked out as required.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "However, depreciation for the year was not charged on these amounts despite the plant, property and equipment schedule showing depreciation rates of 12.5% and 33.3% for furniture and fittings and computers and ICT equipment respectively.",

@@ -41,7 +41,7 @@
    ]
   },
   "oag:033e2aa26aa7:p542:1114": {
-   "title": "KES 99.7M of late pay with no approval",
+   "title": "KES 99.7M of late pay with no proof of approval",
    "happened": "The county paid this to staff in various departments. It did not show who approved it or which months it was for.",
    "second": {
     "label": "What the auditor concluded",
@@ -97,7 +97,7 @@
    "happened": "The county is moving to new accounting rules. It did not list what its accounts leave out for now, or how it will finish the change.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "However, Management has not indicated the elements of the financial statements that have not been recognized and the steps being taken towards full compliance with IPSAS Accrual.",
@@ -263,8 +263,8 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p546:1130": {
-   "title": "A KES 20.5M computer contract never checked for value",
-   "happened": "The county signed a long-term deal for computers for its income system. It did not check each year that the prices were still good.",
+   "title": "No proof that a KES 20.5M computer contract was checked for value",
+   "happened": "The county signed a long-term deal for computers for its income system. Nothing showed that it checked each year that the prices were still good.",
    "second": {
     "label": "The rule",
     "text": "Deals longer than a year need this check every year."
@@ -302,7 +302,7 @@
    "parts": null
   },
   "oag:033e2aa26aa7:p548:1133": {
-   "title": "The price of nursery classrooms went up with no approval",
+   "title": "The price of nursery classrooms went up with no proof of approval",
    "happened": "The county added KES 265,542 to a KES 3.0M contract at Nyandheho school. Nothing showed that anyone checked or approved this.",
    "second": {
     "label": "The rule",
@@ -357,7 +357,7 @@
    "title": "Staff paid too much in allowances",
    "happened": "Several officers got KES 22.3M more in house allowance than their grade allows. Medical staff also got call allowances above the set rate.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -420,7 +420,7 @@
   },
   "oag:033e2aa26aa7:p551:1142": {
    "title": "A nursery centre in Bondo not built as agreed",
-   "happened": "The county paid KES 10.9M ahead. The builder used nails in place of proper bolts and put roof beams 4.4 metres apart, not 2 metres. Nobody approved this in writing.",
+   "happened": "The county paid KES 10.9M ahead. The builder used nails in place of proper bolts and put roof beams 4.4 metres apart, not 2 metres. Nothing showed that this was approved.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the public got value for the money."
@@ -435,7 +435,7 @@
    "title": "A mortuary cold room is over a year late",
    "happened": "The KES 54.7M cold room at Bondo hospital was due in June 2024. In October 2025 it was not installed.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -498,7 +498,7 @@
   },
   "oag:033e2aa26aa7:p553:1149": {
    "title": "No plan to protect the county’s computers",
-   "happened": "The county has no approved plan for its systems and no copies of its data kept safely elsewhere. It has not tested what to do in an emergency.",
+   "happened": "The county has no approved plan for its systems. Nothing showed that it keeps copies of its data safely elsewhere or has tested what to do in an emergency.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that its computers are well controlled."
@@ -566,7 +566,7 @@
    "happened": "The assembly is moving to new accounting rules. It did not list what its accounts leave out for now, or how it will finish the change.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "However, Management had not indicated the elements of the financial statements that have not been recognized and the steps being taken towards full compliance with IPSAS Accrual.",

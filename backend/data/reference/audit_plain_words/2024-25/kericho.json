@@ -599,7 +599,7 @@
   },
   "oag:033e2aa26aa7:p455:926": {
    "title": "Water projects in the budget were never done",
-   "happened": "The county set aside KES 210.0M for water and sewer works in rural areas. None was done in the year. Nobody told the officer in charge in time.",
+   "happened": "The county set aside KES 210.0M for water and sewer works in rural areas. None was done in the year. Nothing showed that the officer in charge was told in time.",
    "second": {
     "label": "The rule",
     "text": "If a project can’t go ahead, the officer must be told by 15 February."
@@ -627,7 +627,7 @@
    "title": "KES 234.0M set aside with no list of projects",
    "happened": "The county’s budget had this for \"strategic intervention\". The papers the assembly approved don’t say what the money was for.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -714,7 +714,7 @@
    "title": "Goods to help people earn, bought outside the budget",
    "happened": "The county spent KES 8.0M on them. It had no list of who got them. One officer both received and gave out all the goods.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -895,7 +895,7 @@
    "happened": "The assembly is moving to new accounting rules. It did not list what its accounts leave out for now, or how it will finish the change.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "However, Management has not indicated the elements of the financial statements that have not been recognized and the steps being taken towards full compliance with IPSAS Accrual.",

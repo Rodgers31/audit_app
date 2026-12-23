@@ -47,7 +47,7 @@
    "happened": "It shows KES 895.5M paid for goods and services. The auditor worked it out as KES 1.59B. The final cash figure is also wrong by KES 251.0M.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "The statement further reflects use of goods and services payments amount of Kshs.895,537,171. However, re-computation resulted in an amount of Kshs.1,593,193,133 leading to unexplained and unreconciled variance of Kshs.697,655,962.",
@@ -340,7 +340,7 @@
    "title": "Staff moved up with no papers to explain it",
    "happened": "A driver, a nurse and others changed job grade with nothing on file to show why. One officer got a director’s job with no proof that it was advertised.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,

@@ -21,7 +21,7 @@
    "happened": "The county is moving to new accounting rules. It did not list what its accounts leave out for now, or how it will finish the change.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "Reporting Requirements Management did not disclose in Note 2 to the financial statements on statement of Compliance and Basis of Preparation of the specific transitional provisions applied or steps taken towards full compliance with International Public Sector Accounting Standards (IPSAS) accrual. Further, Management did not indicate the elements of the financial statements that had not been recognized as a result of taking advantage of the transitional provisions outlined in IPSAS 33.",
@@ -34,7 +34,7 @@
    "happened": "The county says it got KES 9.10B. The main account’s own books say KES 9.29B.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "The statement of financial performance reflects an amount of Kshs.9,100,755,678 in respect of transfers from the County Revenue Fund (CRF), while the CRF financial statements reflects an amount of Kshs.9,290,898,968 resulting in unreconciled and unexplained variance of Kshs.190,143,290.",
@@ -178,7 +178,7 @@
    "title": "Road contracts for firms that did not qualify",
    "happened": "One firm got 16 marks where the most allowed was 13. Another used someone else’s business permit. A road at Nyamasaria has potholes and cracked culverts after a year.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -265,7 +265,7 @@
   },
   "oag:033e2aa26aa7:p562:1168": {
    "title": "KES 23.8M for casual workers with no records",
-   "happened": "The county did not show how they were hired, what they did or if they came to work. Its service board had not approved them.",
+   "happened": "The county did not show how they were hired, what they did or if they came to work. Nothing showed that its service board agreed.",
    "second": {
     "label": "What the auditor concluded",
     "text": "It could not be confirmed that the public got value for the money."
@@ -335,7 +335,7 @@
    "title": "The county spent money for bodies that should run their own",
    "happened": "It paid KES 206.6M of costs for Kisumu city and KES 29.9M for a lakefront company, instead of sending them the money.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -453,7 +453,7 @@
    "happened": "The assembly is moving to new accounting rules. It did not list what its accounts leave out for now, or how it will finish the change.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "However, Management has not indicated the elements of the financial statements that have not been recognized and the steps being taken towards full compliance with IPSAS Accrual.",
@@ -603,7 +603,7 @@
    "title": "A bank overdraft with no proof of approval",
    "happened": "The assembly signed with a bank so that salaries could be paid on time. It did not show the approval, a limit or reports on the borrowing.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,

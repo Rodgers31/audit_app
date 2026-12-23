@@ -217,7 +217,7 @@
    "title": "Isiolo town still can’t run its own services",
    "happened": "The town got its charter in 2019. The county still controls its budget and does its work, such as rubbish, street lights and markets. It did not pass on KES 145.6M meant for the town.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -256,7 +256,7 @@
    "title": "Contracts not all made public",
    "happened": "The county did not put all its contracts on the public website. It also did not report on contracts given to young people, women and people with disabilities.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -280,9 +280,9 @@
   },
   "oag:033e2aa26aa7:p126:272": {
    "title": "13 advisers, where only four are allowed",
-   "happened": "The county also kept 33 staff past the age of 60 and paid some allowances with no approval. It hired 86 people without showing adverts or minutes.",
+   "happened": "The county also kept 33 staff past the age of 60 and paid KES 8.7M in allowances that no official rule covers. It hired 86 people without showing adverts or minutes.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -606,7 +606,7 @@
    "happened": "The assembly had no papers to show what the money was for or who got it.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": "It did not explain how it recorded the payments.",
    "quote": "Review of IFMIS payment records revealed that the County Assembly processed payments totalling Kshs.106,693,211 to its own accounts, comprising of an amount of Kshs.33,032,500 to the County Assembly of Isiolo account and an amount of Kshs.5,300,000 to the Isiolo County Assembly Development account. However, no supporting documentation, including invoices, approvals, schedules, or expenditure breakdowns, was provided to show the activities undertaken or the beneficiaries of the payments.",
@@ -704,7 +704,7 @@
    "title": "The assembly sent in its accounts late",
    "happened": "They were due on 31 August 2025. The auditor got them on 23 October.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,

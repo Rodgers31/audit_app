@@ -385,7 +385,7 @@
   },
   "oag:aa72b0a512fe:p153:412": {
    "title": "Orders placed too late in the year",
-   "happened": "The assembly signed for KES 12.8M of goods and services after 31 May 2025. Its head had not approved this in writing.",
+   "happened": "The assembly signed for KES 12.8M of goods and services after 31 May 2025. Nothing showed that its head approved this in writing.",
    "second": {
     "label": "The rule",
     "text": "No orders may be placed after 31 May each year."
@@ -500,7 +500,7 @@
   },
   "oag:aa72b0a512fe:p156:420": {
    "title": "No approved list of how many staff the assembly needs",
-   "happened": "The assembly has not studied how many people it needs in each job.",
+   "happened": "Nothing showed that the assembly had studied how many people it needs in each job.",
    "second": {
     "label": "The rule",
     "text": "New jobs may only be opened if they are on the approved list."

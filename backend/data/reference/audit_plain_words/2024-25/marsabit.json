@@ -21,7 +21,7 @@
    "happened": "The accounts say the county faces no possible costs. Its legal office lists these open cases, but the county did not say what they could cost.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The accounts did not follow the official rules."
+    "text": "It could not be confirmed that the accounts are right and complete."
    },
    "answer": null,
    "quote": "However, review of the legal status update by the Legal Department revealed that during the year under review, the County Executive had thirty-three (33) active court cases. Management did not disclose any potential financial exposure or contingent liabilities relating to these cases.",
@@ -236,7 +236,7 @@
    "title": "Emergency money spent by departments, not through the fund",
    "happened": "The county spent KES 195.8M on emergency relief and help for refugees. It has an emergency fund but did not use it.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
@@ -249,7 +249,7 @@
    "title": "Buying rules not followed for hospital goods and events",
    "happened": "Requests did not say what was needed or how many. Winning sellers did not accept in writing. A KES 2.8M order for Sololo hospital had no signed contract.",
    "second": {
-    "label": "The rule",
+    "label": "What the auditor concluded",
     "text": "The law was broken."
    },
    "answer": null,
