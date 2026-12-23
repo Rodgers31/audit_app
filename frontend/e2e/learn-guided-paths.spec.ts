@@ -38,10 +38,10 @@ test('Who does what: a problem shows the office, the law and who to ask next', a
 
 for (const path of ['/learn', '/learn?article=229', '/learn/glossary', '/learn/quiz', '/learn/government', ...GUIDES.map(guide => guide.path)]) {
   for (const colorScheme of ['light', 'dark'] as const) {
-    test(`${path} in ${colorScheme}: fits 390 and 1280, and passes axe`, async ({ page, browserName }) => {
+    test(`${path} in ${colorScheme}: fits 320, 390 and 1280, and passes axe`, async ({ page, browserName }) => {
       test.skip(browserName !== 'chromium', 'One browser is enough for contrast and width.');
       await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-      for (const width of [1280, 390]) {
+      for (const width of [1280, 390, 320]) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

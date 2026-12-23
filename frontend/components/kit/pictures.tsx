@@ -544,13 +544,16 @@ export function Blocks({ groups, label }: { groups: readonly BlockGroup[]; label
   return (
     <div className={styles.blocksFit}>
       {BLOCK_VIEWS.map(view)}
-      <table className='sr-only'>
-        <caption>{label}</caption>
-        <tbody>{shown.flatMap(group => [
-          <tr key={group.name}><th scope='row'>{group.name}</th><td>{group.text}</td></tr>,
-          ...group.items.map(item => <tr key={`${group.name}-${item.name}`}><th scope='row'>{item.name}</th><td>{item.text}</td></tr>),
-        ])}</tbody>
-      </table>
+      {/* The table sits in a hidden box, because a table ignores a width and would push a phone's page sideways. */}
+      <div className='sr-only'>
+        <table>
+          <caption>{label}</caption>
+          <tbody>{shown.flatMap(group => [
+            <tr key={group.name}><th scope='row'>{group.name}</th><td>{group.text}</td></tr>,
+            ...group.items.map(item => <tr key={`${group.name}-${item.name}`}><th scope='row'>{item.name}</th><td>{item.text}</td></tr>),
+          ])}</tbody>
+        </table>
+      </div>
     </div>
   );
 }

@@ -82,7 +82,7 @@ test.describe('on a phone', () => {
     await withLoans(page);
     await page.goto('/debt#loan-register');
     await expect(page.locator('#loan-register').getByText('World Bank-IDA')).toBeVisible();
-    for (const width of [360, 390, 768]) {
+    for (const width of [320, 360, 390, 768]) {
       await page.setViewportSize({ width, height: 844 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     }
