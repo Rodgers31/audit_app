@@ -104,7 +104,7 @@ def test_manifest_restricts_real_handler_not_only_cli(harness, monkeypatch):
         od, "discover_county_audit_documents", lambda c: broad_discovery()
     )
     monkeypatch.setattr(
-        audits.fetcher, "_discover_audit_pdfs_via_wp_api", lambda c, **kw: [NATIONAL]
+        audits.fetcher, "discover_national_reports", lambda c, **kw: [NATIONAL]
     )
     allow_controlled_bytes(monkeypatch, harness)
     result = audits.run(

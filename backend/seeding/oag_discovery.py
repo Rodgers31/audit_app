@@ -1,43 +1,34 @@
-"""Which OAG county audit reports exist, for which fiscal year, of which kind.
+"""Which reports the Auditor-General publishes, and which file each one is.
 
-WHY THIS EXISTS
----------------
-The audits domain used to discover OAG documents through the WordPress media
-API, one page of 100 per search term. That API is a dead end. Measured
-2026-09-26::
+The Auditor-General replaced their website in December 2026. Everything this
+module used to read is gone for good: the county listing and its year pages,
+the ``dlp_document`` sitemaps, ``wp-json`` and every
+``/wp-content/uploads/*.pdf``. Checked on 22 December 2026, the new site has:
 
-    /wp-json/wp/v2/media?mime_type=application/pdf&search=county&per_page=100
-    X-WP-Total: 783  X-WP-TotalPages: 8  -> page 1 returns 2 items, newest 2023-11-25
-    /wp-json/wp/v2/media?search=green+book -> X-WP-Total: 6, 0 items returned
+* ``/sitemap.xml``: every report's address, 267 of them, written with ``www``;
+* ``/audit-reports?page=N``: title, section, category, financial year, size;
+* ``/audit-reports/<slug>/view``: the PDF. A HEAD request answers with an
+  ``ETag`` that is the file's SHA-256. The site ignores ``Range``, so only HEAD
+  asks "which file is this?" without downloading it.
 
-So every county report OAG published after November 2023 (FY2021/22 onwards)
-was counted by the API and never returned. The nightly logged "5 known + 0
-newly discovered" and went green, while every county finding on the site
-stayed FY2020/21.
+A REPORT IS MATCHED BY ITS FINGERPRINT, NEVER BY ITS TITLE. Titles repeat (98 of
+the 267 share a title with another) and slugs carry suffixes such as ``-2``.
+The title and category only describe a report we do NOT hold.
 
-WHERE THE REPORTS ACTUALLY ARE
-------------------------------
-1. ``/county-executives-assemblies-reports/`` is plain HTML and links one
-   page per fiscal year: ``/2024-2025-county-government-audit-reports/``.
-2. Each year page links that year's combined volumes directly: one for all 47
-   county executives and one for all 47 county assemblies, sometimes a
-   summary, and for some years one PDF per county as well.
-3. ``/wp-sitemap.xml`` -> ``wp-sitemap-posts-dlp_document-N.xml`` (Document
-   Library Pro) enumerates the per-county PDFs and anything the year pages do
-   not link. ``dlp_document`` is not exposed by the REST API.
+``https://oagkenya.go.ke`` is the new site. ``https://www.oagkenya.go.ke`` was
+still the old server when this was written, answering 503, or worse, 200 with a
+maintenance page. The new sitemap already uses ``www``, so both are tried and
+an address on either is treated as the same place.
 
-THE FISCAL YEAR COMES FROM THE YEAR PAGE, NOT THE FILENAME
-----------------------------------------------------------
-``GREEN-BOOK-EXECUTIVES-2024-FINAL-5.3.2025-SIGNED.pdf`` is the FY2023/24
-executives volume, and its name contains no fiscal-year span. OAG files it on
-``/2023-2024-county-government-audit-reports/``, and that page is the
-publisher's own statement of which year it covers. A filename span that
-CONTRADICTS the page is a conflict, and the document is left without a year
-rather than filed under a guess.
+The county volumes we already hold keep the address they were registered under.
+That address identifies the row, the reviewed manifests and the evidence
+receipts. ``services/audit_report_links.py`` says where a reader opens them.
 
-This module does no database work. It is imported by the audits domain and
-is meant to be importable by anything else that needs "which OAG county
-documents exist" (the stalled-projects corroboration, for one).
+The helpers for the old site's year pages stay because stored job records and
+the reviewed-edition check (``domains/audits/observation.py``) are still read
+with them. Nothing here requests those pages any more.
+
+This module does no database work.
 """
 
 from __future__ import annotations
@@ -45,17 +36,27 @@ from __future__ import annotations
 import html as _html
 import logging
 import re
-from dataclasses import dataclass, field
-from typing import Dict, Iterable, List, Optional, Tuple
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field, replace
+from typing import Dict, List, Optional, Tuple
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import httpx
 
 logger = logging.getLogger("seeding.oag_discovery")
 
+#: The new site, and the reads the nightly makes of it.
+OAG_SITE = "https://oagkenya.go.ke"
+SITE_HOSTS = (OAG_SITE, "https://www.oagkenya.go.ke")
+SITEMAP_PATH = "/sitemap.xml"
+REPORTS_PATH = "/audit-reports"
+#: Polite: never more than this many requests to the publisher at once.
+MAX_AT_ONCE = 4
+
+#: The old server. Registered county volumes are identified by its addresses.
 OAG_ORIGIN = "https://www.oagkenya.go.ke"
+#: The old county listing, named in stored job records. Not requested any more.
 LISTING_URL = f"{OAG_ORIGIN}/county-executives-assemblies-reports/"
-SITEMAP_INDEX_URL = f"{OAG_ORIGIN}/wp-sitemap.xml"
 
 
 def is_oag_service_unavailable(exc: Exception) -> bool:
@@ -83,7 +84,7 @@ KIND_OTHER = "other"
 VOLUME_KINDS = (KIND_EXECUTIVES, KIND_ASSEMBLIES)
 
 FOUND_ON_YEAR_PAGE = "year_page"
-FOUND_IN_SITEMAP = "dlp_sitemap"
+FOUND_ON_SITE = "site_listing"
 
 _OAG_HOSTS = {"oagkenya.go.ke", "www.oagkenya.go.ke", "new01.oagkenya.go.ke"}
 
@@ -93,6 +94,8 @@ _YEAR_PAGE_RE = re.compile(
 )
 _HREF_RE = re.compile(r"""href\s*=\s*["']([^"']+)["']""", re.I)
 _LOC_RE = re.compile(r"<loc>\s*([^<\s]+)\s*</loc>", re.I)
+_VIEW_PATH_RE = re.compile(r"/audit-reports/[a-z0-9]+(?:-[a-z0-9]+)*/view")
+_FINGERPRINT_RE = re.compile(r'(?:W/)?"([0-9a-f]{64})"')
 #: A fiscal-year span in a filename: 2021-2022, 2021_2022, 2021-22.
 _FY_SPAN_RE = re.compile(r"(?<!\d)(20\d{2})\s*[/_–-]\s*(20\d{2}|\d{2})(?!\d)")
 #: ``/wp-content/uploads/2026/05/`` — the month the file was uploaded.
@@ -122,7 +125,7 @@ class OagDocument:
     url: str
     fiscal_year: Optional[str]  # "2024/2025"; None when it cannot be placed
     kind: str  # one of the KIND_* constants
-    found_on: str  # FOUND_ON_YEAR_PAGE | FOUND_IN_SITEMAP
+    found_on: str  # FOUND_ON_YEAR_PAGE | FOUND_ON_SITE
     listed_at: str  # the page or sitemap that linked it
     entity: Optional[str] = None  # "Garissa" for a single-entity report
     note: Optional[str] = None  # why fiscal_year is None, when it is
@@ -153,15 +156,12 @@ class CountyAuditDiscovery:
     year_pages: List[YearPage] = field(default_factory=list)
     documents: List[OagDocument] = field(default_factory=list)
     errors: List[str] = field(default_factory=list)
-    #: Sitemap entries that looked like county documents but carried no
-    #: fiscal year in their name and were not on any year page, so could not
-    #: be placed. Counted, not silently dropped.
-    sitemap_unplaced: int = 0
-    #: Sitemap PDFs whose name mentions a county but which are not a county
-    #: government's audit (schools, municipalities, revenue funds). Counted,
-    #: not registered.
-    sitemap_not_county_audit: int = 0
     unavailable_errors: List[str] = field(default_factory=list)
+    listing_url: str = LISTING_URL
+    #: The county volumes we already hold, under their registered address.
+    held: List[OagDocument] = field(default_factory=list)
+    #: What the new site answered, for the job record.
+    site: Optional[dict] = None
 
     def record_request_failure(self, label: str, exc: Exception) -> None:
         message = f"{label} unreachable: {type(exc).__name__}: {exc}"[:300]
@@ -187,21 +187,24 @@ class CountyAuditDiscovery:
 
     def volumes_by_fiscal_year(self) -> Dict[str, List[str]]:
         out: Dict[str, List[str]] = {}
+        for held in self.held:
+            out.setdefault(held.fiscal_year, []).append(held.url)
         for d in self.volumes():
             out.setdefault(d.fiscal_year, []).append(d.url)
         return out
 
     def as_meta(self) -> dict:
         """What the ingestion job records — read by the freshness gate."""
-        return {
-            "listing_url": LISTING_URL,
+        meta = {
+            "listing_url": self.listing_url,
             "listing_fiscal_years": list(self.listing_fiscal_years),
             "volumes_by_fiscal_year": self.volumes_by_fiscal_year(),
             "documents_discovered": len(self.documents),
-            "sitemap_unplaced": self.sitemap_unplaced,
-            "sitemap_not_county_audit": self.sitemap_not_county_audit,
             "errors": list(self.errors),
         }
+        if self.site is not None:
+            meta["site"] = self.site
+        return meta
 
 
 # ── pure helpers ─────────────────────────────────────────────────────────
@@ -245,12 +248,11 @@ def upload_month(url: str) -> Optional[Tuple[int, int]]:
 
 
 def normalise_oag_url(href: str, base: str = OAG_ORIGIN) -> Optional[str]:
-    """An absolute ``https://www.oagkenya.go.ke/...`` URL, or None if off-site.
+    """One spelling of an Auditor-General address, or None if off-site.
 
-    The sitemap writes the same document three ways: relative
-    (``/wp-content/uploads/...``), with a ``#new_tab`` fragment, and on a
-    retired staging host (``http://new01.oagkenya.go.ke/...``). Left as-is,
-    one PDF would register as three documents.
+    A report on the new site is written with the bare host, whichever host the
+    page used. Anything else keeps ``www``, the host our registered documents
+    are identified by. Left as-is, one PDF would register as two documents.
     """
     if not href:
         return None
@@ -267,6 +269,8 @@ def normalise_oag_url(href: str, base: str = OAG_ORIGIN) -> Optional[str]:
         return None
     if host not in _OAG_HOSTS:
         return None
+    if _VIEW_PATH_RE.fullmatch(parts.path):
+        return OAG_SITE + parts.path
     return urlunsplit(("https", "www.oagkenya.go.ke", parts.path, parts.query, ""))
 
 
@@ -291,6 +295,12 @@ def classify_document(url: str) -> Tuple[str, Optional[str]]:
     if re.search(r"assembl", low):
         return KIND_ASSEMBLIES, None
     return KIND_OTHER, None
+
+
+def document_name(url: str) -> str:
+    """The name to file a report under: its file name, or its slug on the new site."""
+    parts = urlsplit(url).path.rstrip("/").split("/")
+    return parts[-2] if len(parts) > 2 and parts[-1] == "view" else parts[-1]
 
 
 def _is_pdf(url: str) -> bool:
@@ -350,176 +360,315 @@ def parse_year_page(html_text: str, page: YearPage) -> Tuple[List[OagDocument], 
     return list(docs.values()), conflicts
 
 
-def parse_sitemap_index(xml_text: str) -> List[str]:
-    """The ``dlp_document`` sitemaps named by ``/wp-sitemap.xml``."""
-    out = []
-    for loc in _LOC_RE.findall(xml_text or ""):
-        if "dlp_document" in loc:
-            url = normalise_oag_url(loc)
-            if url and url not in out:
-                out.append(url)
-    return out
-
-
-def parse_sitemap_locs(xml_text: str) -> List[str]:
-    return [_html.unescape(loc) for loc in _LOC_RE.findall(xml_text or "")]
-
-
-def _is_county_document(url: str) -> bool:
-    name = url.rsplit("/", 1)[-1].lower()
-    return "county" in name or "green-book" in name
-
-
-def documents_from_sitemap(
-    locs: Iterable[str], sitemap_url: str
-) -> Tuple[List[OagDocument], int, int]:
-    """County audit PDFs the sitemap lists, placed by the fiscal year in their name.
-
-    Returns ``(documents, unplaced, not_county_audit)``. A county PDF with no
-    fiscal year in its name cannot be placed from the sitemap alone. It is
-    counted in ``unplaced`` and not guessed at. If a year page links it, the
-    year page places it instead (see :func:`merge`). A PDF that only
-    MENTIONS a county ("Muhoho-High-School-Kiambu-County.pdf") is counted in
-    ``not_county_audit`` and not returned.
-    """
-    docs: Dict[str, OagDocument] = {}
-    unplaced = 0
-    not_county_audit = 0
-    for loc in locs:
-        url = normalise_oag_url(loc)
-        if not url or not _is_pdf(url) or not _is_county_document(url):
-            continue
-        if url in docs:
-            continue
-        kind, entity = classify_document(url)
-        if kind == KIND_OTHER:
-            not_county_audit += 1
-            continue
-        fy = fiscal_year_in_name(url.rsplit("/", 1)[-1])
-        if fy is None:
-            unplaced += 1
-        docs[url] = OagDocument(
-            url=url,
-            fiscal_year=fy,
-            kind=kind,
-            found_on=FOUND_IN_SITEMAP,
-            listed_at=sitemap_url,
-            entity=entity,
-            note=None if fy else "no fiscal year in the filename",
-        )
-    return list(docs.values()), unplaced, not_county_audit
-
-
-def merge(
-    year_page_docs: Iterable[OagDocument], sitemap_docs: Iterable[OagDocument]
-) -> List[OagDocument]:
-    """One entry per URL. The year page wins, since it is where OAG files the document."""
-    out: Dict[str, OagDocument] = {}
-    for d in year_page_docs:
-        out.setdefault(d.url, d)
-    for d in sitemap_docs:
-        out.setdefault(d.url, d)
-    return list(out.values())
-
-
 def in_ingest_window(doc: OagDocument, first: str = FIRST_INGESTED_FISCAL_YEAR) -> bool:
     return doc.fiscal_year is not None and fy_start(doc.fiscal_year) >= fy_start(first)
 
 
-# ── the network pass ─────────────────────────────────────────────────────
+# ── the new site ─────────────────────────────────────────────────────────
+class SiteNotRead(ValueError):
+    """The publisher answered, but not with what we asked for."""
+
+
+@dataclass(frozen=True)
+class SiteReport:
+    """One report on the new site. ``sha256`` is None when it wasn't asked for."""
+
+    path: str
+    title: Optional[str] = None
+    section: Optional[str] = None
+    category: Optional[str] = None
+    fiscal_year: Optional[str] = None  # "2024/2025"
+    listed_size: Optional[Tuple[int, int]] = None  # (smallest, largest) bytes the label allows
+    sha256: Optional[str] = None
+
+    @property
+    def url(self) -> str:
+        return OAG_SITE + self.path
+
+    @property
+    def volume_kind(self) -> Optional[str]:
+        """Executives or assemblies, for a volume covering every county."""
+        title = (self.title or "").upper()
+        if self.section != "County Government" or "COUNTY GOVERNMENTS" not in title or "SUMMARY" in title:
+            return None
+        named = [k for k, word in ((KIND_EXECUTIVES, "EXECUTIVES"), (KIND_ASSEMBLIES, "ASSEMBL")) if word in title]
+        return named[0] if len(named) == 1 else None
+
+    @property
+    def is_national_volume(self) -> bool:
+        title = (self.title or "").upper()
+        return (self.section == "National Government"
+                and re.search(r"REPORT ON (?:THE )?NATIONAL GOVERNMENT\b(?! FUNDS)", title) is not None
+                and not re.search(r"SUMMARY|SIMPLIFIED|POPULAR", title))
+
+
+@dataclass
+class SiteReading:
+    """One pass over the new site, including what went wrong."""
+
+    host: Optional[str] = None
+    reports: Dict[str, SiteReport] = field(default_factory=dict)
+    errors: List[str] = field(default_factory=list)
+    unavailable_errors: List[str] = field(default_factory=list)
+
+    def failed(self, label: str, exc: Exception) -> None:
+        message = f"{label}: {type(exc).__name__}: {exc}"[:300]
+        self.errors.append(message)
+        if is_oag_service_unavailable(exc):
+            self.unavailable_errors.append(message)
+
+    def by_fingerprint(self) -> Dict[str, SiteReport]:
+        return {r.sha256: r for r in self.reports.values() if r.sha256}
+
+
+def _long_year(label: str) -> str:
+    """``"2024/25"`` -> ``"2024/2025"``."""
+    return f"{label[:4]}/{int(label[:4]) + 1}"
+
+
+def parse_site_sitemap(xml_text: str) -> List[str]:
+    """The path of every report the sitemap names, in its own order."""
+    if "<urlset" not in (xml_text or ""):
+        raise SiteNotRead("the site answered with something that isn't its list of reports")
+    paths = []
+    for loc in _LOC_RE.findall(xml_text):
+        url = normalise_oag_url(loc)
+        path = urlsplit(url).path if url else ""
+        if _VIEW_PATH_RE.fullmatch(path) and path not in paths:
+            paths.append(path)
+    if not paths:
+        raise SiteNotRead("the site's sitemap names no report")
+    return paths
+
+
+_ITEM_RE = re.compile(r'<h3 id="report-\d+"[^>]*>(.*?)</h3>(.*?)(?=<h3 id="report-|Showing\s|</main>|\Z)', re.S)
+_UNITS = {"KB": 1024, "MB": 1024 ** 2, "GB": 1024 ** 3}
+
+
+def _listed_size(label: Optional[str]) -> Optional[Tuple[int, int]]:
+    match = re.fullmatch(r"([\d.]+) (KB|MB|GB)", label or "")
+    if not match:
+        return None
+    value, unit = float(match[1]), _UNITS[match[2]]
+    # Printed to one decimal. Allow the whole range that could round to it.
+    return int((value - 0.06) * unit), int((value + 0.06) * unit) + 1
+
+
+def parse_site_listing(html_text: str) -> Tuple[List[SiteReport], Optional[int]]:
+    """The reports on one listing page, and how many the site says it has."""
+    text = re.sub(r"<!--.*?-->", "", html_text or "", flags=re.S)
+    found = []
+    for heading, rest in _ITEM_RE.findall(text):
+        link = _HREF_RE.search(heading)
+        url = normalise_oag_url(link[1]) if link else None
+        path = urlsplit(url).path if url else ""
+        if not _VIEW_PATH_RE.fullmatch(path):
+            continue
+        plain = " ".join(_html.unescape(re.sub(r"<[^>]+>", " ", rest)).split())
+
+        def value(label, pattern):
+            match = re.search(rf"{label}: {pattern}", plain)
+            return match[1] if match else None
+
+        year = value("Financial year", r"FY (20\d{2}/20\d{2})")
+        found.append(SiteReport(
+            path=path,
+            title=" ".join(_html.unescape(re.sub(r"<[^>]+>", "", heading)).split()),
+            section=value("Section", r"(.+?)(?= Category:| Financial year:| Published:)"),
+            category=value("Category", r"(.+?)(?= Financial year:| Published:)"),
+            fiscal_year=year if year and fiscal_year_label(int(year[:4]), int(year[5:])) else None,
+            listed_size=_listed_size(value("Size", r"([\d.]+ (?:KB|MB|GB))")),
+        ))
+    total = re.search(r"Showing \d+\D+\d+ of (\d+) reports", " ".join(re.sub(r"<[^>]+>", " ", text).split()))
+    return found, int(total[1]) if total else None
+
+
+def fingerprint_of(response) -> str:
+    """The SHA-256 the site gives for the PDF it would send."""
+    if "application/pdf" not in response.headers.get("content-type", "").lower():
+        raise SiteNotRead("the address didn't answer with a PDF")
+    match = _FINGERPRINT_RE.fullmatch(response.headers.get("etag", "").strip())
+    if match is None:
+        raise SiteNotRead("the site gave no fingerprint for the PDF")
+    return match[1]
+
+
+def _at_once(task, items):
+    """``[(item, result or exception)]``, at most MAX_AT_ONCE requests at a time."""
+    def attempt(item):
+        try:
+            return item, task(item)
+        except Exception as exc:  # recorded by the caller, against its item
+            return item, exc
+    items = list(items)
+    if not items:
+        return []
+    pool = ThreadPoolExecutor(MAX_AT_ONCE)
+    try:
+        return list(pool.map(attempt, items))
+    finally:
+        # A domain timeout must not wait for requests that haven't started.
+        pool.shutdown(wait=False, cancel_futures=True)
+
+
+def read_site(client, *, every_fingerprint: bool = False) -> SiteReading:
+    """Read what the new site publishes. Never raises for a network failure.
+
+    A file with the fingerprint we're looking for must also have its size, so
+    unless ``every_fingerprint`` is set we ask only for reports whose listed
+    size fits one of ours, plus any volume we don't hold.
+    """
+    from services.audit_report_links import reports as our_reports
+
+    reading = SiteReading()
+    paths, failures = None, []
+    for host in SITE_HOSTS:
+        try:
+            paths = parse_site_sitemap(client.get(host + SITEMAP_PATH).text)
+            reading.host = host
+            break
+        except Exception as exc:
+            failures.append((f"{host} list of reports", exc))
+    if paths is None:
+        for label, exc in failures:
+            reading.failed(label, exc)
+        return reading
+
+    listed: Dict[str, SiteReport] = {}
+    try:
+        first, total = parse_site_listing(client.get(reading.host + REPORTS_PATH).text)
+        if not first or not total:
+            raise SiteNotRead("the reports page shows no report")
+        listed.update((r.path, r) for r in first)
+        pages = range(2, -(-total // len(first)) + 1)
+        for page, answer in _at_once(
+            lambda n: parse_site_listing(client.get(f"{reading.host}{REPORTS_PATH}?page={n}").text)[0], pages
+        ):
+            if isinstance(answer, Exception) or not answer:
+                reading.failed(f"reports page {page}", answer or SiteNotRead("the page shows no report"))
+            else:
+                listed.update((r.path, r) for r in answer)
+    except Exception as exc:
+        reading.failed("reports page 1", exc)
+
+    reading.reports = {path: listed.get(path) or SiteReport(path=path) for path in paths}
+    reading.reports.update((path, r) for path, r in listed.items() if path not in reading.reports)
+
+    ours = our_reports()
+    known_paths = {r.site_path for r in ours}
+
+    def worth_asking(report: SiteReport) -> bool:
+        return (every_fingerprint or report.path in known_paths or report.listed_size is None
+                or report.volume_kind is not None or report.is_national_volume
+                or any(report.listed_size[0] <= r.size_bytes <= report.listed_size[1] for r in ours))
+
+    for path, answer in _at_once(
+        lambda p: fingerprint_of(client.head(reading.host + p)),
+        [p for p, r in reading.reports.items() if worth_asking(r)],
+    ):
+        if isinstance(answer, Exception):
+            reading.failed(f"report {path}", answer)
+        else:
+            reading.reports[path] = replace(reading.reports[path], sha256=answer)
+    return reading
+
+
+def site_reading(client) -> SiteReading:
+    """One pass per client: the county and national steps share it."""
+    reading = getattr(client, "site_reading", None)
+    if reading is None:
+        reading = read_site(client)
+        try:
+            client.site_reading = reading
+        except AttributeError:
+            pass
+    return reading
+
+
+def not_held(reading: SiteReading) -> List[SiteReport]:
+    """Whole-government volumes on the site whose file isn't one of ours."""
+    from services.audit_report_links import reports as our_reports
+
+    ours = {r.sha256 for r in our_reports()}
+    return [r for r in reading.reports.values()
+            if r.sha256 not in ours and (r.volume_kind is not None or r.is_national_volume)]
+
+
 def discover_county_audit_documents(
     client, *, first_fiscal_year: str = FIRST_INGESTED_FISCAL_YEAR
 ) -> CountyAuditDiscovery:
-    """Listing -> year pages -> documents, then the dlp sitemap.
+    """The county volumes to read tonight, and the state of the ones we hold.
 
-    Never raises for a network or parse failure. Each one is recorded in
-    ``errors``, and the caller decides what an incomplete pass means. An empty
-    ``listing_fiscal_years`` means the listing was not read. It must never be
-    read as "OAG has published nothing".
+    ``documents`` has only volumes we DON'T hold: a new year's report, found by
+    its description and told apart by its fingerprint. The ones we hold are in
+    ``held`` under their registered address, with the page of the old site that
+    listed them: the facts they were first registered with.
 
-    Only documents in or after ``first_fiscal_year`` are returned. The
-    listing's full span of years is reported regardless.
+    Never raises for a network or parse failure. Each is in ``errors``. An empty
+    ``listing_fiscal_years`` means the site wasn't read. It must never be read
+    as "nothing published".
     """
-    result = CountyAuditDiscovery()
+    from services.audit_report_links import reports as our_reports
 
-    try:
-        listing = client.get(LISTING_URL, raise_for_status=True).text
-    except Exception as exc:
-        result.record_request_failure("listing", exc)
-        listing = ""
-    pages = parse_listing(listing)
-    if listing and not pages:
-        # A 200 that links no year page is not an empty listing. It is a WAF
-        # challenge or a redesign, and must not read as "nothing published".
-        result.errors.append(
-            f"listing returned {len(listing)} bytes but linked no "
-            "'<yyyy>-<yyyy>-county-government-audit-reports' page"
-        )
-    result.year_pages = pages
-    result.listing_fiscal_years = [p.fiscal_year for p in pages]
-
-    page_docs: List[OagDocument] = []
-    for page in pages:
-        if fy_start(page.fiscal_year) < fy_start(first_fiscal_year):
-            continue
-        try:
-            body = client.get(page.url, raise_for_status=True).text
-        except Exception as exc:
-            result.record_request_failure(f"year page {page.fiscal_year}", exc)
-            continue
-        docs, conflicts = parse_year_page(body, page)
-        if not docs:
-            result.errors.append(
-                f"year page {page.fiscal_year} linked no PDF ({page.url})"
-            )
-        result.errors.extend(f"fiscal-year conflict: {c}" for c in conflicts)
-        page_docs.extend(docs)
-
-    sitemap_docs: List[OagDocument] = []
-    try:
-        index = client.get(SITEMAP_INDEX_URL, raise_for_status=True).text
-        sitemaps = parse_sitemap_index(index)
-        if not sitemaps:
-            result.errors.append("sitemap index names no dlp_document sitemap")
-        for sm in sitemaps:
-            try:
-                locs = parse_sitemap_locs(client.get(sm, raise_for_status=True).text)
-            except Exception as exc:
-                result.record_request_failure(f"sitemap {sm}", exc)
-                continue
-            docs, unplaced, other = documents_from_sitemap(locs, sm)
-            sitemap_docs.extend(docs)
-            result.sitemap_unplaced += unplaced
-            result.sitemap_not_county_audit += other
-    except Exception as exc:
-        result.record_request_failure("sitemap index", exc)
-
-    merged = merge(page_docs, sitemap_docs)
-    placed_by_page = {d.url for d in page_docs}
-    # An unplaced sitemap entry that a year page DID place is not unplaced.
-    result.sitemap_unplaced -= sum(
-        1 for d in sitemap_docs if d.fiscal_year is None and d.url in placed_by_page
+    reading = site_reading(client)
+    result = CountyAuditDiscovery(
+        listing_url=OAG_SITE + REPORTS_PATH,
+        errors=list(reading.errors),
+        unavailable_errors=list(reading.unavailable_errors),
     )
-    result.documents = [d for d in merged if in_ingest_window(d, first_fiscal_year)]
+    online = reading.by_fingerprint()
+    result.site = {
+        "host": reading.host,
+        "reports": len(reading.reports),
+        "fingerprints_checked": len(online),
+        "held": [
+            {"key": r.key, "title": r.title, "url": online[r.sha256].url if r.sha256 in online else None}
+            for r in our_reports()
+        ],
+        "not_held": [
+            {"url": r.url, "title": r.title, "fiscal_year": r.fiscal_year,
+             "kind": r.volume_kind or "national", "sha256": r.sha256}
+            for r in not_held(reading)
+        ],
+    }
+    if reading.host is None:
+        return result
+
+    for ours in our_reports():
+        year = _long_year(ours.year)
+        if ours.scope == "county" and fy_start(year) >= fy_start(first_fiscal_year):
+            result.held.append(OagDocument(
+                url=ours.old_url, fiscal_year=year, kind=ours.kind, found_on=FOUND_ON_YEAR_PAGE,
+                listed_at=f"{OAG_ORIGIN}/{year.replace('/', '-')}-county-government-audit-reports/",
+            ))
+    years = {held.fiscal_year for held in result.held}
+    for found in not_held(reading):
+        if found.volume_kind is None or found.fiscal_year is None:
+            continue
+        document = OagDocument(
+            url=found.url, fiscal_year=found.fiscal_year, kind=found.volume_kind,
+            found_on=FOUND_ON_SITE, listed_at=result.listing_url,
+        )
+        years.add(found.fiscal_year)
+        if in_ingest_window(document, first_fiscal_year):
+            result.documents.append(document)
+    result.listing_fiscal_years = sorted(years, key=fy_start)
 
     logger.info(
-        "OAG county discovery: listing years %s; %d document(s) from %s on; "
-        "%d volume(s); %d sitemap entr(ies) unplaced; %d error(s)",
-        ", ".join(result.listing_fiscal_years) or "NONE",
-        len(result.documents),
-        first_fiscal_year,
-        len(result.volumes()),
-        result.sitemap_unplaced,
-        len(result.errors),
+        "Auditor-General's site: %d report(s) on %s; %d of our %d volume(s) online; "
+        "%d county volume(s) we don't hold; %d error(s)",
+        len(reading.reports), reading.host,
+        sum(1 for r in result.site["held"] if r["url"]), len(result.site["held"]),
+        len(result.documents), len(result.errors),
     )
     for err in result.errors:
-        logger.warning("OAG county discovery: %s", err)
+        logger.warning("Auditor-General's site: %s", err)
     return result
 
 
 __all__ = [
     "FIRST_INGESTED_FISCAL_YEAR",
-    "FOUND_IN_SITEMAP",
+    "FOUND_ON_SITE",
     "FOUND_ON_YEAR_PAGE",
     "KIND_ASSEMBLIES",
     "KIND_EXECUTIVES",
@@ -527,23 +676,29 @@ __all__ = [
     "KIND_SINGLE_ENTITY",
     "KIND_SUMMARY",
     "LISTING_URL",
-    "SITEMAP_INDEX_URL",
+    "OAG_SITE",
     "VOLUME_KINDS",
     "CountyAuditDiscovery",
     "OagDocument",
+    "SiteNotRead",
+    "SiteReading",
+    "SiteReport",
     "YearPage",
     "classify_document",
     "discover_county_audit_documents",
-    "documents_from_sitemap",
+    "document_name",
+    "fingerprint_of",
     "fiscal_year_in_name",
     "fiscal_year_label",
     "fy_start",
     "in_ingest_window",
-    "merge",
     "normalise_oag_url",
+    "not_held",
     "parse_listing",
-    "parse_sitemap_index",
-    "parse_sitemap_locs",
+    "parse_site_listing",
+    "parse_site_sitemap",
     "parse_year_page",
+    "read_site",
+    "site_reading",
     "upload_month",
 ]

@@ -14,6 +14,8 @@ from seeding.domains.audits.scope import AuditSourceScopeError
 from seeding.extractors.oag_blue_book import extraction_is_current
 from seeding.pdf_artifact import ARTIFACT_KEY, BINDING_KEY, artifact_matches_document
 from seeding.source_cache import SourceCacheRefused, reviewed_sources
+from services.audit_citations import report_page_url
+from services.audit_report_links import finding_report
 from services.publication_gate import publishable_audit_criterion
 
 
@@ -22,6 +24,11 @@ class AuditReportEdition(BaseModel):
     url: str
     sha256: str
     fiscal_year: str
+    #: ``url`` identifies the edition and is no longer an address that works.
+    #: This one opens the report, or our page saying it isn't online.
+    open_url: str | None = None
+    #: Why the publisher's own file can't be opened. None when it can.
+    url_absent_reason: str | None = None
 
 
 class AuditReportCoverage(BaseModel):
@@ -246,6 +253,8 @@ def audit_report_coverage(
             sources.add(doc.id)
             receipts.append(AuditReportEdition(
                 title=doc.title, url=report.url, fiscal_year=report.fiscal_year, sha256=report.sha256,
+                open_url=report_page_url(report.url, None),
+                url_absent_reason=(finding_report(report.url, None) or {}).get("url_absent_reason"),
             ))
         if len(receipts) != len(expected):
             if key in result:

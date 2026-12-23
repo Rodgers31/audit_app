@@ -12,7 +12,7 @@ from pathlib import Path
 import subprocess
 import sys
 from datetime import date
-from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode, quote_plus
+from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 
 from .cbk_catalogue import CBK_CATALOGUE_URL, cbk_catalogue_uses_widget, cbk_document_url
 from .registries import _BUILTIN_DOMAIN_PACKAGES
@@ -45,8 +45,7 @@ _SOURCE_LITERALS = {
     'domains/revenue_by_source/kra_discovery.py': {'KRA_BASE':str, 'ANNUAL_SLUG':str},
     'domains/revenue_by_source/fetcher.py': {'_WB_BASE':str, '_WB_REVENUE_INDICATORS':dict},
     'kra_report_catalogue.py': {'CATALOGUE_URL':str},
-    'domains/audits/fetcher.py': {'_WP_MEDIA_SEARCHES':tuple},
-    'oag_discovery.py': {'OAG_ORIGIN':str},
+    'oag_discovery.py': {'OAG_SITE':str, 'SITEMAP_PATH':str, 'REPORTS_PATH':str},
     'domains/counties_budget/fetcher.py': {'_COB_COUNTY_BIRR_URLS':list},
     'cob_cbirr.py': {'REPORTS_LISTING_URL':str},
     'domains/national_budget/fetcher.py': {'NATIONAL_REPORTS_LISTING_URL':str},
@@ -372,12 +371,10 @@ def health_source_lines(plan, settings=None):
         ('county fallback '+str(i),url,False) for i,url in enumerate(county_urls[1:],2)
                         if url != settings.counties_budget_cob_reports_url]
     if live:
-        oag = literals('oag_discovery.py')['OAG_ORIGIN']
-        searches = literals('domains/audits/fetcher.py')['_WP_MEDIA_SEARCHES']
+        oag = literals('oag_discovery.py')
         mapping.update({
-            'audits': [('county catalogue',oag+'/county-executives-assemblies-reports/'),
-                       ('sitemap index',oag+'/wp-sitemap.xml')]+[
-                       ('media '+term,oag+'/wp-json/wp/v2/media?per_page=100&search='+quote_plus(term)) for term in searches],
+            'audits': [('list of reports',oag['OAG_SITE']+oag['SITEMAP_PATH']),
+                       ('reports page',oag['OAG_SITE']+oag['REPORTS_PATH'])],
             'counties_budget': [('media',cob)]+[(label,url,False) for label,url,*_ in county_listings],
             'national_budget': [('national listing',settings.cob_birr_page_url)],
             'stalled_projects': county_catalogues,

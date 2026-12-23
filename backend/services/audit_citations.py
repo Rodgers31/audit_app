@@ -5,6 +5,8 @@ from urllib.parse import parse_qsl, unquote_plus, urlencode, urlsplit, urlunspli
 
 from sqlalchemy import func
 
+from .audit_report_links import is_site_report, open_url, report_for_url
+
 
 # These patterns are also used by the audit publication query. Keep them in
 # the common Python/PostgreSQL/SQLite regular-expression subset: SQLAlchemy
@@ -111,6 +113,11 @@ def citation_page(value):
 
 
 def report_page_url(url, page_ref, *, clear_stale_page=False):
+    """The address a reader opens for one finding, at its PDF page.
+
+    A stored Auditor-General address is turned into one that works: the same
+    file on their new site, or our page saying it isn't online there.
+    """
     if not safe_source_url(url):
         return None
     try:
@@ -120,7 +127,13 @@ def report_page_url(url, page_ref, *, clear_stale_page=False):
     except ValueError:
         return None
     page = page_number(page_ref)
-    if page is None or not parts.path.lower().endswith(".pdf"):
+    report = report_for_url(url)
+    if report is not None:
+        if page is None and not clear_stale_page:
+            inherited = [v for k, v in parse_qsl(parts.fragment) if k.lower() == "page"]
+            page = page_number(inherited[0]) if len(inherited) == 1 else None
+        return open_url(report, page)
+    if page is None or not (parts.path.lower().endswith(".pdf") or is_site_report(url)):
         if clear_stale_page:
             # Keep unrelated fragment settings verbatim. An inherited #page=N
             # is not evidence of a page for this finding.

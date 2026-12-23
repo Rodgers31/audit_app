@@ -2088,6 +2088,8 @@ except Exception as e:
 
 from routers.public_reports import router as public_reports_router
 app.include_router(public_reports_router)
+from routers.audit_reports import router as audit_reports_router
+app.include_router(audit_reports_router)
 
 
 # Cross-worker cache invalidation (issue #231). The nightly's signed call

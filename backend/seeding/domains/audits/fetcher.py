@@ -1,37 +1,13 @@
-"""Audit domain fetcher with live OAG report integration.
+"""National report discovery, and the older text helpers for one report's PDF.
 
-Strategy (in order):
-1. If live_pdf_fetch_enabled, try to discover the latest audit report
-   PDFs from the OAG (Office of the Auditor General) website.
-2. Fall back to the static fixture / configured URL.
+Discovery reads the Auditor-General's new website once per run, through
+``seeding/oag_discovery.py``. The ways this module used to look for reports
+(``wp-json``, links on the old home page and ``/reports/``) went with the old
+site in December 2026, and so did the fixture path that depended on them.
 
-Known limitation: OAG report PDFs are scanned images
------------------------------------------------------
-Most published OAG audit reports are scanned (raster) PDFs with no
-embedded text, so pdfplumber's ``extract_text`` returns empty and
-the live path produces zero findings. Probed 2026-04-26: the home
-page links one matching "performance-audit" PDF (32 MB, scanned)
-plus an Annual Corporate Report (text but doesn't match the audit
-keyword filter); the per-category listings
-(/national-government-audit-reports/, /county-governments-reports/,
-/financial-audit-reports/) are JS-rendered and don't expose PDFs in
-raw HTML.
-
-Both solutions to that are now implemented here:
-
-* OCR (PDFium + Tesseract, page-capped via
-  ``audits_ocr_max_pages``) behind ``SEED_AUDITS_OCR_ENABLED`` —
-  the seed workflow installs the OCR dependencies and
-  enables it; local runs default off.
-* PDF discovery via the OAG WordPress REST API
-  (/wp-json/wp/v2/media — plain JSON, no JS rendering needed),
-  with the homepage href-scrape as fallback.
-
-The fixture fallback is intentionally EMPTY: the previous
-512-record fixture was template-generated ("Ghost workers detected
-- KES …") while labelled official — fabricated findings must never
-seed a transparency site. Until OCR extraction lands real
-opinions, the audits domain seeding nothing is the honest state.
+What remains below reads one PDF: embedded text first, then OCR (PDFium and
+Tesseract, page-capped by ``audits_ocr_max_pages``) when
+``SEED_AUDITS_OCR_ENABLED`` is on, and the fiscal-year helpers.
 """
 
 from __future__ import annotations
@@ -42,259 +18,44 @@ import tempfile
 from importlib.util import find_spec
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
-from urllib.parse import quote_plus, urljoin
 
 from ...config import SeedingSettings
 from ...http_client import SeedingHttpClient
 from ...isolated_parser import isolated
-from ...oag_discovery import is_oag_service_unavailable
-from ...utils import load_json_resource, slugify_entity
-from ...freshness import mark_fixture, mark_live
+from ...oag_discovery import not_held, site_reading
+from ...utils import slugify_entity
+from services import audit_report_links
 from .transport import PDF_MAX_BYTES, get_official_body
 
 logger = logging.getLogger("seeding.audits.fetcher")
 
-# OAG migrated from /reports/ to root page with direct PDF links (2025)
-_OAG_REPORTS_URLS = [
-    "https://www.oagkenya.go.ke/",
-    "https://www.oagkenya.go.ke/reports/",  # legacy fallback
-]
 
+def discover_national_reports(client, *, diagnostics: Optional[Dict[str, Any]] = None) -> List[str]:
+    """The national reports we hold, so a new database gets them too.
 
-def fetch_audit_payload(
-    client: SeedingHttpClient, settings: SeedingSettings
-) -> Any:
-    """Fetch audit findings, trying live OAG reports first.
-
-    Strategy:
-    1. Try live PDF fetch from OAG reports page (if enabled).
-    2. Fall back to configured fixture/API URL.
+    A report we DON'T hold is named in ``diagnostics`` and the log instead of
+    being read in: the national reader takes the year and layout from the old
+    file names, which the new site doesn't have, so a person decides.
     """
-    # Strategy 1: Live PDF fetch from OAG.
-    # Empty results are EXPECTED on the live path while OAG continues
-    # to publish scanned-image PDFs (see module docstring) — the
-    # "fall back to fixture" log is INFO not WARNING so we don't
-    # noise up every nightly run. Real exceptions still WARN because
-    # they signal a NEW failure (e.g. OAG site reorganisation,
-    # network outage, pdfplumber regression).
-    if settings.live_pdf_fetch_enabled:
-        try:
-            payload = _fetch_from_oag(client, settings)
-            if payload and _count_findings(payload) > 0:
-                logger.info(
-                    "Successfully fetched audit data from OAG (%d findings)",
-                    _count_findings(payload),
-                )
-                mark_live(
-                    "audits",
-                    detail=f"OAG live fetch, {_count_findings(payload)} findings",
-                )
-                return payload
-            else:
-                logger.info(
-                    "OAG live fetch produced no findings (expected: "
-                    "OAG PDFs are scanned images); falling back to fixture"
-                )
-                mark_fixture("audits", reason="parser_returned_nothing")
-        except Exception as exc:
-            logger.warning(
-                "OAG fetch failed, falling back to fixture: %s", exc
-            )
-            mark_fixture(
-                "audits", reason="live_fetch_failed", detail=str(exc)[:200]
-            )
-    else:
-        mark_fixture("audits", reason="live_pdf_fetch_disabled")
-
-    # Strategy 2: Fixture fallback
-    logger.info("Using fixture/configured URL for audit data")
-    return load_json_resource(
-        url=settings.audits_dataset_url,
-        client=client,
-        logger=logger,
-        label="audits",
-    )
-
-
-def _count_findings(payload: Any) -> int:
-    """Count audit findings in a payload regardless of format."""
-    if isinstance(payload, list):
-        return len(payload)
-    if isinstance(payload, dict):
-        records = payload.get("records", payload.get("findings", []))
-        if isinstance(records, list):
-            return len(records)
-    return 0
-
-
-def _fetch_from_oag(
-    client: SeedingHttpClient, settings: SeedingSettings
-) -> Optional[Any]:
-    """Try to discover and parse audit reports from OAG website.
-
-    The OAG website lists PDF reports. We look for county and national
-    audit report PDFs, download, and attempt to extract findings.
-    """
-    # Strategy 1a: the OAG site is WordPress and exposes the WP REST API
-    # (probed 2026-07-07: /wp-json/wp/v2/media answers 200). Unlike the
-    # JS-rendered per-category listing pages, the media API returns
-    # attachment records — including PDFs — in plain JSON, so report
-    # discovery doesn't depend on scraping rendered HTML.
-    pdf_urls = _discover_audit_pdfs_via_wp_api(client)
-
-    # Strategy 1b: fall back to regex-scraping the homepage / legacy
-    # reports page for direct PDF hrefs.
-    if not pdf_urls:
-        html = None
-        page_url = _OAG_REPORTS_URLS[0]
-        for url in _OAG_REPORTS_URLS:
-            try:
-                logger.info("Fetching OAG reports page: %s", url)
-                response = get_official_body(client, url)
-                html = response.text
-                page_url = url
-                break
-            except Exception as exc:
-                logger.warning("Could not reach OAG at %s: %s", url, exc)
-
-        if not html:
-            logger.warning("Could not reach OAG website at any known URL")
-            return None
-
-        pdf_urls = _discover_audit_pdfs(html, page_url)
-
-    if not pdf_urls:
-        logger.warning("No audit report PDFs found on OAG website")
-        return None
-
-    # Try to parse the most recent report(s)
-    all_findings: List[Dict[str, Any]] = []
-    for pdf_url in pdf_urls[:3]:  # try up to 3 reports
-        try:
-            findings = _download_and_parse_audit_pdf(client, pdf_url, settings)
-            if findings:
-                all_findings.extend(findings)
-        except Exception as exc:
-            logger.warning(
-                "Failed to parse OAG PDF %s: %s", pdf_url, exc
-            )
-
-    if all_findings:
-        return all_findings
-
-    return None
-
-
-# WP media search terms tried in order; each targets a naming pattern the
-# OAG uses for uploaded report PDFs. Results are merged + de-duplicated.
-_WP_MEDIA_SEARCHES = ("county", "audit report", "financial statements")
-
-
-def _discover_audit_pdfs_via_wp_api(
-    client: SeedingHttpClient,
-    *,
-    diagnostics: Optional[Dict[str, Any]] = None,
-) -> List[str]:
-    """Discover audit-report PDF URLs via the OAG WordPress media API.
-
-    Best-effort for the legacy fetch path. Domain runs pass ``diagnostics``
-    so a failed search is distinguishable from a successful empty search.
-    """
-    discovered: List[str] = []
-    seen: set = set()
-    for term in _WP_MEDIA_SEARCHES:
-        if diagnostics is not None:
-            diagnostics["attempted_queries"] += 1
-        api_url = (
-            "https://www.oagkenya.go.ke/wp-json/wp/v2/media"
-            f"?per_page=100&search={quote_plus(term)}"
-        )
-        try:
-            response = get_official_body(client, api_url)
-            items = response.json()
-        except Exception as exc:
-            logger.info("OAG WP media API query failed (%s): %s", term, exc)
-            if diagnostics is not None:
-                message = f"{term}: {type(exc).__name__}: {str(exc)[:160]}"
-                diagnostics["failures"].append(message)
-                if is_oag_service_unavailable(exc):
-                    diagnostics.setdefault("unavailable_errors", []).append(message)
-            continue
-        if not isinstance(items, list):
-            if diagnostics is not None:
-                diagnostics["failures"].append(
-                    f"{term}: unexpected {type(items).__name__} response"
-                )
-            continue
-        valid_items = [
-            item for item in items
-            if isinstance(item, dict)
-            and isinstance(item.get("mime_type"), str)
-            and isinstance(item.get("source_url"), str)
-            and item["source_url"].strip()
-        ]
-        malformed_count = len(items) - len(valid_items)
-        if malformed_count and diagnostics is not None:
-            diagnostics["failures"].append(
-                f"{term}: {malformed_count} malformed media item(s)"
-            )
-        if diagnostics is not None and (not items or valid_items):
+    reading = site_reading(client)
+    found = [r for r in not_held(reading) if r.is_national_volume]
+    if diagnostics is not None:
+        diagnostics["attempted_queries"] += 1
+        diagnostics["failures"].extend(reading.errors)
+        if reading.unavailable_errors:
+            diagnostics["unavailable_errors"] = list(reading.unavailable_errors)
+        if not reading.errors:
             diagnostics["successful_queries"] += 1
-        for item in valid_items:
-            if item.get("mime_type") != "application/pdf":
-                continue
-            url = item["source_url"]
-            if url in seen:
-                continue
-            seen.add(url)
-            discovered.append(url)
-    if discovered:
-        logger.info(
-            "OAG WP media API discovered %d audit-candidate PDFs",
-            len(discovered),
-        )
-        # Keep the audit-keyword filter consistent with the HTML path.
-        filtered = [
-            u
-            for u in discovered
-            if any(kw in u.lower() for kw in ("audit", "county", "financial"))
+        diagnostics["not_held"] = [
+            {"title": r.title, "fiscal_year": r.fiscal_year, "url": r.url, "sha256": r.sha256}
+            for r in found
         ]
-        return filtered or discovered
-    return []
-
-
-def _discover_audit_pdfs(html: str, base_url: str) -> List[str]:
-    """Extract audit report PDF URLs from OAG reports page."""
-    pdf_pattern = re.compile(
-        r'href=["\']([^"\']*\.pdf)["\']',
-        re.IGNORECASE,
-    )
-    all_pdfs = pdf_pattern.findall(html)
-
-    if not all_pdfs:
+    for report in found:
+        logger.info("National report we don't hold: %s, %s: %s",
+                    report.title, report.fiscal_year, report.url)
+    if reading.host is None:
         return []
-
-    # Filter for audit-related PDFs
-    audit_keywords = [
-        "audit", "county", "national-government",
-        "financial-statement", "special-audit",
-        "performance-audit", "forensic",
-    ]
-    audit_pdfs = [
-        url for url in all_pdfs
-        if any(kw in url.lower() for kw in audit_keywords)
-    ]
-
-    candidates = audit_pdfs if audit_pdfs else all_pdfs[:5]
-
-    # Make absolute URLs
-    result = []
-    for url in candidates:
-        if not url.startswith(("http://", "https://")):
-            url = urljoin(base_url, url)
-        result.append(url)
-
-    return result
+    return [r.old_url for r in audit_report_links.reports() if r.scope == "national"]
 
 
 def _download_and_parse_audit_pdf(
@@ -600,4 +361,4 @@ def _extract_findings_from_text(
     return findings
 
 
-__all__ = ["fetch_audit_payload"]
+__all__ = ["discover_national_reports"]
