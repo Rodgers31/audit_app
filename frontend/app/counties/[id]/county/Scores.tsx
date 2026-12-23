@@ -12,7 +12,7 @@ import { countyQueries } from '../countyQueries';
 import { viewQuery } from '../countyView';
 import styles from './County.module.css';
 import { AuditSlip, moneyReason, MoneySlip } from './Grades';
-import { End, judged, LETTER_WORDS, useCountySay, waiting, type TabProps } from './shared';
+import { End, LETTER_WORDS, useCountySay, waiting, type TabProps } from './shared';
 
 /** Counties with one letter, this one first and the rest by name. */
 function withLetter(letters: CountyLetters, letter: Letter, own: string) {
@@ -79,18 +79,16 @@ export default function Scores({ id, name }: TabProps) {
   const kit = useKitWords();
   const about = useQuery(countyQueries.about(id));
   const audit = useQuery(countyQueries.auditGrade(id));
-  const verdicts = useQuery(countyQueries.verdicts());
   const budget = useQuery(countyQueries.budget(id));
   const moneyLetters = useQuery(countyQueries.moneyLetters());
   const auditLetters = useQuery(countyQueries.auditLetters());
   const loading = say('loading', { county: name });
-  const verdict = judged(verdicts.data, id)?.is;
   const money = about.data?.grade;
   return <>
     <div className={styles.scores}>
-      {waiting([about, verdicts, budget, moneyLetters], say('moneyTitle'), loading) ?? (money
+      {waiting([about, budget, moneyLetters], say('moneyTitle'), loading) ?? (money
         ? <ScoreBox title={say('moneyLetter', { letter: money.letter, word: say(LETTER_WORDS[money.letter]) })} short={say('moneyTitle')} letter={money.letter} score={money.score} letters={moneyLetters.data!} own={id}
-          slip={<MoneySlip grade={money} verdict={verdict} />} why={moneyReason(say, name, money, budget.data!.unpaid_bills.share_of_budget_pct, verdict)} />
+          slip={<MoneySlip grade={money} />} why={moneyReason(say, name, money, budget.data!.unpaid_bills.share_of_budget_pct)} />
         : <NotPublished title={say('moneyTitle')} reason={say('noGrade')} />)}
       {waiting([audit, auditLetters], say('auditTitle'), loading) ?? (audit.data
         ? <ScoreBox title={say('auditLetter', { letter: audit.data.letter, word: say(LETTER_WORDS[audit.data.letter]) })} short={say('auditTitle')} letter={audit.data.letter} score={audit.data.score} letters={auditLetters.data!} own={id}

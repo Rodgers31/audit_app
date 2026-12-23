@@ -1,7 +1,8 @@
-"""Evidence selection for the site's severity-derived county health signal.
+"""What the audit half of a county's money score goes by.
 
-No opinion is inferred from finding severity. Legacy status names remain only
-as compatibility inputs to the unchanged site score's numeric mapping.
+The auditor's own verdict on the county executive, for the newest audited year.
+``county_audit_signals`` describes the findings themselves. Its status names say
+how serious those are, and no opinion is inferred from them.
 """
 import re
 from collections import defaultdict
@@ -12,6 +13,7 @@ from sqlalchemy import case, func
 
 from models import Audit, Extraction, FiscalPeriod, SourceDocument
 from types import SimpleNamespace
+from services.audit_accounts import newest_county_verdict, reports
 from services.audit_citations import (
     audited_institution,
     extraction_json_type,
@@ -113,6 +115,41 @@ def county_audit_signals(db, entity_ids, *, display_grade):
         if display_grade(row):
             grouped[row.entity_id].append(row)
     return {eid: select_audit_signal(grouped[eid], names[eid]) for eid in entity_ids}
+
+
+#: The score's word for each of the auditor's verdicts.
+_VERDICT_STATUS = {
+    "clean": "clean",
+    "parts": "qualified",
+    "wrong": "adverse",
+    "unjudged": "disclaimer",
+}
+
+
+def scored_audit(signal, county_name):
+    """The verdict to score, with its year and report.
+
+    It used to be read from the most serious finding, so Makueni lost points
+    although its accounts were the only clean ones. A county missing from the
+    newest list still goes by its findings.
+    """
+    verdict = newest_county_verdict(county_name)
+    if verdict is None:
+        return {
+            "status": signal["status"],
+            "measurement_basis": signal["measurement_basis"],
+            "source_period": signal["source_period"],
+            "source_url": signal["source_url"],
+            "absent_reason": signal["absent_reason"],
+        }
+    report = next((r for r in reports() if r["sha256"] == verdict["report"]["sha256"]), None)
+    return {
+        "status": _VERDICT_STATUS[verdict["verdict"]],
+        "measurement_basis": "auditor_verdict",
+        "source_period": f"FY{verdict['year']}",
+        "source_url": report_page_url(report["url"], verdict["page"]) if report else None,
+        "absent_reason": None,
+    }
 
 
 def _opinion_code(label):

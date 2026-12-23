@@ -161,9 +161,8 @@ function TwoGrades({ id, name }: TabProps) {
   const say = useCountySay();
   const about = useQuery(countyQueries.about(id));
   const audit = useQuery(countyQueries.auditGrade(id));
-  const verdicts = useQuery(countyQueries.verdicts());
   const title = say('addUp', { county: name });
-  const wait = waiting([about, audit, verdicts], title, say('loading', { county: name }));
+  const wait = waiting([about, audit], title, say('loading', { county: name }));
   if (wait) return wait;
   const money = about.data!.grade;
   return (
@@ -172,7 +171,7 @@ function TwoGrades({ id, name }: TabProps) {
         <div className={styles.stack}>
           {money ? <>
             <div className={styles.grade}><GradeLetter letter={money.letter} /><h3>{say('moneyIs', { word: say(LETTER_WORDS[money.letter]) })}</h3></div>
-            <MoneySlip grade={money} verdict={judged(verdicts.data, id)?.is} />
+            <MoneySlip grade={money} />
           </> : <><h3 className={styles.subhead}>{say('moneyTitle')}</h3><NotPublished reason={say('noGrade')} /></>}
         </div>
         <div className={styles.stack}>

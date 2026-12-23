@@ -32,7 +32,7 @@ export function firstQueries(id: string, tab: CountyTab, year: string): RecordQu
   const all = [countyQueries.budget(id), countyQueries.about(id)];
   if (tab === 'overview') return [...all, countyQueries.verdicts(), countyQueries.counts(id), countyQueries.executive(id), countyQueries.biggest(id), countyQueries.auditGrade(id)];
   if (tab === 'auditor') return [...all, countyQueries.verdicts(), countyQueries.counts(id), ...yearsAsked(year).map(one => countyQueries.findings(id, one))];
-  if (tab === 'scores') return [...all, countyQueries.verdicts(), countyQueries.auditGrade(id), countyQueries.moneyLetters(), countyQueries.auditLetters()];
+  if (tab === 'scores') return [...all, countyQueries.auditGrade(id), countyQueries.moneyLetters(), countyQueries.auditLetters()];
   return all;
 }
 

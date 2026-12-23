@@ -79,7 +79,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from services.entity_publication import public_entity_metadata
 from sqlalchemy import or_, text
 from sqlalchemy.exc import SQLAlchemyError
-from services.county_financial_health import county_audit_signals
+from services.county_financial_health import county_audit_signals, scored_audit
 from sqlalchemy.orm import Session, joinedload, load_only, selectinload
 from starlette.responses import JSONResponse, Response
 
@@ -1000,9 +1000,8 @@ _HEALTH_GRADE_BANDS = ((85, "A"), (70, "B+"), (55, "B"), (40, "B-"), (0, "C"))
 #: invoices is the point at which the component stops discriminating.
 _PENDING_BILLS_SEVERE_SHARE = 25.0
 
-#: Site-chosen mapping of an audit status onto 0-100. County detail derives
-#: that status from the latest executive fiscal period maximum finding severity;
-#: it is not an official Auditor-General rating.
+#: Site-chosen points for the auditor's verdict on the county executive. The
+#: verdict is the Auditor-General's; the points are ours.
 _AUDIT_OPINION_SCORES = {
     "clean": 100.0,
     "qualified": 60.0,
@@ -1070,10 +1069,9 @@ def county_financial_health(
     ``own_source_revenue`` amount vs target from the same CBIRR table. Capped at
         100 so a lowballed target cannot buy a high score.
     ``pending_bills``      pending bills as a share of budget, inverted.
-    ``audit_opinion``      audit status supplied by the caller. The county
-        detail currently maps its latest executive fiscal period maximum finding
-        severity to this status; the label is retained for compatibility,
-        not an OAG rating.
+    ``audit_opinion``      the auditor's verdict on the county executive for
+        the newest audited year, from ``scored_audit``. A county missing from
+        that list goes by its most serious finding instead.
 
     The audit signal carries as much weight as the other three combined —
     see ``_HEALTH_COMPONENT_WEIGHTS`` for why, and note that the ratio is a
@@ -1133,7 +1131,11 @@ def county_financial_health(
                 "name": "audit_opinion",
                 "score": opinion_score,
                 "observed": audit_status,
-                "basis": "audit status supplied by caller; severity-derived site signal, not an official OAG opinion; latest executive fiscal period maximum finding severity",
+                "basis": (
+                    "the Auditor-General's verdict on the county executive for the "
+                    "newest audited year, or its most serious finding if it has "
+                    "none; the points are this site's"
+                ),
             }
         )
 
@@ -3554,7 +3556,7 @@ async def get_counties(fiscal_year: Optional[str] = None, include_gcp: bool = Fa
                         budget_currency=_published_budget["currency"],
                     )
                     else None,
-                    audit_status=audit_status,
+                    audit_status=scored_audit(_audit_signal, e.canonical_name)["status"],
                     own_source_target=county_own_source_target(budget_lines),
                     own_source_actual=county_own_source_revenue(budget_lines),
                 )
@@ -3976,7 +3978,7 @@ async def get_county_details(county_id: str, fiscal_year: Optional[str] = None):
                         budget_currency=_published_budget["currency"],
                     )
                     else None,
-                    audit_status=audit_status,
+                    audit_status=scored_audit(_audit_signal, e.canonical_name)["status"],
                     own_source_target=county_own_source_target(budget_lines),
                     own_source_actual=county_own_source_revenue(budget_lines),
                 )
@@ -4474,6 +4476,7 @@ async def get_county_comprehensive(
                 db, [entity.id], display_grade=_audit_is_display_grade
             )[entity.id]
             audit_status = _audit_signal["status"]
+            _scored_audit = scored_audit(_audit_signal, entity.canonical_name)
 
             # Financial health — one disclosed composite, shared with the
             # /counties list endpoint so the listing's Health column and this
@@ -4500,7 +4503,7 @@ async def get_county_comprehensive(
                     budget_currency=_published_budget["currency"],
                 )
                 else None,
-                audit_status=audit_status,
+                audit_status=_scored_audit["status"],
                 own_source_target=_health_revenue["own_source_target"],
                 own_source_actual=_health_revenue["local_revenue"],
             )
@@ -4527,7 +4530,7 @@ async def get_county_comprehensive(
                     _published_budget["fiscal_period"],
                     budget_currency=_published_budget["currency"],
                 ),
-                "audit_opinion": audit_status in _AUDIT_OPINION_SCORES,
+                "audit_opinion": _scored_audit["status"] in _AUDIT_OPINION_SCORES,
             }
             _unavailable_reasons = {
                 "budget_absorption": (
@@ -4555,7 +4558,7 @@ async def get_county_comprehensive(
                     )
                     or "pending_bills_not_reported"
                 ),
-                "audit_opinion": _audit_signal["absent_reason"],
+                "audit_opinion": _scored_audit["absent_reason"],
             }
             _unavailable = [
                 {"name": name, "reason": _unavailable_reasons[name]}
@@ -4614,8 +4617,8 @@ async def get_county_comprehensive(
                     _pending_details.get("as_at") if not _pending_warning else None,
                 ),
                 "audit_opinion": (
-                    _audit_signal["source_period"],
-                    _audit_signal["source_url"],
+                    _scored_audit["source_period"],
+                    _scored_audit["source_url"],
                     None,
                 ),
             }
@@ -4628,7 +4631,7 @@ async def get_county_comprehensive(
                     "measurement_basis": (
                         _health_revenue["local_revenue_basis"]
                         if component["name"] == "own_source_revenue"
-                        else "finding_severity"
+                        else _scored_audit["measurement_basis"]
                         if component["name"] == "audit_opinion"
                         else None
                     ),

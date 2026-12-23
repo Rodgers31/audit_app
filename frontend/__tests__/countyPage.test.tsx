@@ -271,17 +271,17 @@ describe('Scores', () => {
     const money = box('Money management: D, needs work');
     expect(money).toHaveTextContent('38 of 47 counties have a better grade.');
     expect(money).toHaveTextContent('Bills above 25% of a year’s budget score zero, and Nairobi’s are 195%.');
-    expect(within(money).getAllByRole('listitem').map(item => item.lastElementChild!.textContent)).toEqual(['0', '11', '27', '8', '1']);
+    expect(within(money).getAllByRole('listitem').map(item => item.lastElementChild!.textContent)).toEqual(['1', '10', '27', '8', '1']);
     expect(within(box('Audit record: D, needs work')).getAllByRole('listitem').map(item => item.lastElementChild!.textContent)).toEqual(['0', '1', '25', '19', '2']);
     await press(within(money).getByRole('button', { name: 'See every county’s grade' }));
     expect(within(await screen.findByRole('dialog')).getAllByRole('link')).toHaveLength(47);
   });
 
-  it('does not call Makueni’s points a verdict, because its verdict is clean', async () => {
+  it('gives Makueni every audit point, because its verdict is clean', async () => {
     await open('makueni', '?tab=scores');
-    const money = box('Money management: B, good');
-    expect(money).toHaveTextContent('Audit findings, of 50');
-    expect(money).not.toHaveTextContent('Auditor’s verdict, of 50');
+    const money = box('Money management: A, strong');
+    expect(money).toHaveTextContent('Auditor’s verdict, of 5050.0');
+    expect(money).toHaveTextContent('Half of the score comes from the audit.');
   });
 
   it.each(['nairobi', 'makueni', 'tana-river', 'kericho', 'nandi', 'west-pokot'])('adds up to the score for %s', async id => {
