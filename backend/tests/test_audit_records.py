@@ -14,6 +14,7 @@ EXECUTIVES_BEFORE = "https://www.oagkenya.go.ke/wp-content/uploads/2025/02/GREEN
 NATIONAL = "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-NATIONAL-GOVERNMENT-2024-2025.pdf"
 WHOLE = {"last_paragraph": 2819, "missing_paragraphs": 0}
 ROUTE = "/api/v1/audit-records"
+WORDS = audit_plain_words.FOLDER
 
 
 @pytest.fixture()
@@ -21,6 +22,7 @@ def records(db_session, seed_country, tmp_path, monkeypatch):
     """A few findings from three real volumes, and an empty words folder."""
     monkeypatch.setattr(audit_plain_words, "FOLDER", tmp_path)
     audit_plain_words._entries.cache_clear()
+    audit_records._earlier_names.cache_clear()
 
     def doc(url, meta=None):
         row = SourceDocument(country_id=seed_country.id, publisher="OAG", title="Report", url=url,
@@ -67,6 +69,7 @@ def records(db_session, seed_country, tmp_path, monkeypatch):
         "Bank Records", "The records did not agree.", Severity.INFO)
     yield {"docs": docs, "entities": entities, "add": add, "words": tmp_path}
     audit_plain_words._entries.cache_clear()
+    audit_records._earlier_names.cache_clear()
 
 
 def _get(client, path):
@@ -204,6 +207,20 @@ def test_the_ten_ministry_groups(client, records):
     assert {p["kind"] for p in education["projects"]} == {"project"}
     unfixed = next(n for n in education["not_yet_fixed"] if n["account"] == "1066")
     assert unfixed["count"] == 8 and unfixed["report"]["page"] == 247
+    # No names file in this folder: the auditor's headings still come through.
+    assert unfixed["issues"][0]["title"] and {i["plain"] for i in unfixed["issues"]} == {None}
+
+
+def test_earlier_problems_carry_their_plain_names(client, records, monkeypatch):
+    monkeypatch.setattr(audit_plain_words, "FOLDER", WORDS)
+    audit_records._earlier_names.cache_clear()
+    education = _get(client, "/ministries/education")
+    unfixed = next(n for n in education["not_yet_fixed"] if n["account"] == "1066")
+    plain = {i["title"]: i["plain"] for i in unfixed["issues"]}
+    assert plain["Budgetary Control and Performance"] == "Spending that did not match the budget"
+    assert None not in plain.values()
+    treasury = _get(client, "/ministries/public-administration")["not_yet_fixed"]
+    assert {i["title"]: i["plain"] for n in treasury for i in n["issues"]}["System"] is None
 
 
 def _entry(quote, amount=20_000_000):
