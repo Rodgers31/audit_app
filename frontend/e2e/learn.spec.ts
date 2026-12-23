@@ -75,7 +75,7 @@ test('a dotted word explains itself and gives the focus back', async ({ page }) 
   const term = book(page).getByRole('button', { name: 'public debt', exact: true }).first();
   await term.press('Enter');
   const sheet = page.getByRole('dialog', { name: 'National Debt' });
-  await expect(sheet.getByRole('link', { name: 'Open the glossary' })).toHaveAttribute('href', '/learn/glossary#term-debt');
+  await expect(sheet.getByRole('link', { name: 'See words made simple' })).toHaveAttribute('href', '/learn/glossary#term-debt');
   await page.keyboard.press('Escape');
   await expect(term).toBeFocused();
 });
@@ -160,6 +160,27 @@ test('Why this matters opens with what a reader can do', async ({ page }) => {
   await expect(actions.getByRole('link', { name: /Article 201/ })).toHaveAttribute('href', '/learn?article=201#constitution-book');
   await expect(page.getByText(/figures are unavailable here/)).toHaveCount(0);
 });
+
+for (const lang of ['en', 'sw']) {
+  test(`the words stamped on the notes in Who does what are never under 13px (${lang})`, async ({ page }) => {
+    await page.addInitScript(value => localStorage.setItem('auditgava-lang', value), lang);
+    await page.goto('/learn/government');
+    const steps = page.getByRole('region', { name: lang === 'en' ? 'How 100 shillings get from plan to spending' : 'Jinsi shilingi 100' });
+    await expect(steps.getByText(lang === 'en' ? 'APPROVED' : 'IMEIDHINISHWA')).toBeVisible();
+    for (const width of [320, 390, 700, 768, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      const small = await steps.locator('svg text').evaluateAll(words => words.filter(word => word.getClientRects().length > 0).flatMap(word => {
+        const matrix = (word as SVGTextElement).getScreenCTM()!;
+        const size = parseFloat(getComputedStyle(word).fontSize) * Math.hypot(matrix.a, matrix.b);
+        const box = word.parentElement!.querySelector('rect')!.getBBox();
+        const { width: long } = (word as SVGTextElement).getBBox();
+        return size < 13 || long > box.width ? [{ word: word.textContent, size: Math.round(size * 10) / 10, long, room: box.width }] : [];
+      }));
+      expect(small, `at ${width}`).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `sideways at ${width}`).toBeLessThanOrEqual(0);
+    }
+  });
+}
 
 test('the skip link moves the focus to the page', async ({ page, browserName }) => {
   await page.goto('/learn');

@@ -204,10 +204,11 @@
 @media (max-width: 960px) {
   .quizPage { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .path { grid-template-columns: minmax(0, 1fr); gap: 0; margin-block: -14px; }
-  .path li { flex-direction: row; align-items: center; gap: 18px; padding: 14px 0; }
+  .path li { flex-direction: row; align-items: center; gap: 8px; padding: 14px 0; }
   .path li + li { border-top: 1px solid rgb(var(--c-neutral-border)); }
-  .path li > div:first-child { flex: none; width: 92px; height: auto; }
+  .path li > div:first-child { flex: none; width: 110px; height: auto; }
   .path li > div:last-child { gap: 3px; }
+  .path a { white-space: nowrap; }
 }
 @media (max-width: 700px) {
   .problems li[data-later] { display: none; }

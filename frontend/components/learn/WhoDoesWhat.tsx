@@ -33,8 +33,8 @@ function StepPicture({ step, approved, checked }: { step: number; approved: stri
         <rect x='5' y='17' width='140' height='58' rx='3' fill='var(--kit-green-pale)' />
         <rect x='10' y='22' width='130' height='48' rx='2' fill='none' stroke='#fff' strokeOpacity='.5' />
         <g transform='rotate(-8 75 46)'>
-          <rect x='24' y='30' width='102' height='32' rx='3' fill='#FFFEFA' stroke='#174A34' strokeWidth='2.4' />
-          <text x='75' y='53' textAnchor='middle' fill='#174A34' style={{ ...DISPLAY, fontSize: approved.length > 10 ? 16 : 21 }}>{approved}</text>
+          <rect x='19' y='30' width='112' height='32' rx='3' fill='#FFFEFA' stroke='#174A34' strokeWidth='2.4' />
+          <text x='75' y='53' textAnchor='middle' fill='#174A34' style={{ ...DISPLAY, fontSize: approved.length > 10 ? 18 : 21 }}>{approved}</text>
         </g>
       </>}
       {step === 2 && <Hundred fill='var(--kit-green)' />}
@@ -42,9 +42,10 @@ function StepPicture({ step, approved, checked }: { step: number; approved: stri
         <rect x='40' y='4' width='62' height='76' rx='2' fill='var(--kit-paper-back)' stroke='var(--kit-paper-line)' transform='rotate(4 75 44)' />
         <rect x='42' y='4' width='62' height='76' rx='2' fill='var(--kit-paper)' stroke='var(--kit-paper-line)' />
         <path d='M50 16h44M50 24h36M50 32h46' stroke='var(--kit-paper-line)' strokeWidth='4' />
-        <g transform='rotate(-8 73 58)'>
-          <rect x='47' y='46' width='54' height='22' rx='2' fill='#FFFEFA' stroke='#174A34' strokeWidth='2' />
-          <text x='74' y='62' textAnchor='middle' fill='#174A34' style={{ ...DISPLAY, fontSize: checked.length > 8 ? 11 : 14 }}>{checked}</text>
+        {/* Wider than the paper, so the word stays readable on a phone. */}
+        <g transform='rotate(-8 73 57)'>
+          <rect x={checked.length > 8 ? 23 : 36} y='43' width={checked.length > 8 ? 100 : 74} height='27' rx='2' fill='#FFFEFA' stroke='#174A34' strokeWidth='2' />
+          <text x='73' y='63' textAnchor='middle' fill='#174A34' style={{ ...DISPLAY, fontSize: 18 }}>{checked}</text>
         </g>
       </>}
     </svg>
