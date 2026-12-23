@@ -1,4 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
+import { MESSAGES } from '@/lib/i18n/messages';
+import { ABOUT_MESSAGES } from './messages';
 import AboutPage from './page';
 
 let mockLanguage = 'en';
@@ -68,4 +70,15 @@ it('renders the About copy in Kiswahili', () => {
   expect(screen.getByRole('heading', { level: 1, name: 'Kuhusu AuditGava' })).toBeInTheDocument();
   expect(screen.getByRole('region', { name: 'Jinsi tunavyofanya kazi' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Tazama vyanzo vyote' })).toHaveAttribute('href', '/sources');
+});
+
+it('gives an estimate that is ours as the example, and quotes the label readers see', () => {
+  const { en, sw, plain } = ABOUT_MESSAGES.modelledDetail;
+  // No report-backed county budget is an estimate, and the formula rows are gone (#1324).
+  expect(`${en} ${plain}`).not.toMatch(/count(y|ies)|budget/i);
+  expect(sw).not.toMatch(/kaunti|bajeti/i);
+
+  const label = MESSAGES['debt.register.modelled'];
+  expect(en).toContain(`“${label.en.toLowerCase()}”`);
+  expect(sw).toContain(`“${label.sw.toLowerCase()}”`);
 });

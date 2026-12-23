@@ -8,10 +8,11 @@ COB_PERIOD_DESCRIPTORS = (
     ('FIRST SIX MONTHS', 'H1', 12),
     ('FIRST HALF', 'H1', 12),
     ('FIRST QUARTER', 'Q1', 9),
+    ('FIRST THREE MONTHS', 'Q1', 9),
     ('HALF YEAR', 'H1', 12),
 )
 _SUBPERIOD = re.compile(r'\b(?:'+ '|'.join(re.escape(item[0]) for item in COB_PERIOD_DESCRIPTORS)
-    + r'|FIRST THREE MONTHS|(?:SECOND|THIRD|FOURTH) QUARTER|QUARTER\s*[1-4]|Q[1-4])\b', re.I)
+    + r'|(?:SECOND|THIRD|FOURTH) QUARTER|QUARTER\s*[1-4]|Q[1-4])\b', re.I)
 
 
 def has_subperiod_scope(text):

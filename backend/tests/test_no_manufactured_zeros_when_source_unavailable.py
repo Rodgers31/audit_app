@@ -24,6 +24,7 @@ must come from the database" directly above a hardcoded block of zeros.
 
 from __future__ import annotations
 
+import json
 import re
 from typing import Any, Dict, List
 from unittest.mock import patch
@@ -96,6 +97,21 @@ HISTORICALLY_SWEPT: List[str] = [
     "/api/v1/counties/{county_id}/accountability",
     "/api/v1/pending-bills/summary",
 ]
+
+
+# The one exclusion, with its reason. These routes never read the database:
+# they serve figures copied from published reports and committed with the PDF
+# page and checksum, where the report prints a real nil (a county with no bills
+# over three years old). A dead database can't turn those into zeros.
+# ``test_the_excluded_routes_never_touch_the_database`` proves the reason, and
+# fails for any route added under this prefix that does read it.
+SERVED_FROM_COMMITTED_REPORTS = "/api/v1/budget-records/"
+COMMITTED_REPORT_URLS = (
+    "/api/v1/budget-records/periods",
+    "/api/v1/budget-records/counties?year=2025-26",
+    "/api/v1/budget-records/counties/nairobi?year=2025-26",
+    "/api/v1/budget-records/national?year=2025-26",
+)
 
 
 def _derived_routes() -> List[str]:
@@ -292,12 +308,38 @@ def test_no_public_endpoint_manufactures_a_zero_from_an_outage(dead_db_client):
 
     offenders = []
     for route, body in exercised.items():
+        if route.startswith(SERVED_FROM_COMMITTED_REPORTS):
+            continue
         for field in _zeroed_money(body):
             offenders.append(f"{route}{field}")
     assert not offenders, (
         "endpoints returning 2xx with a manufactured zero while the data "
         "source is unreachable:\n  " + "\n  ".join(offenders)
     )
+
+
+def test_the_excluded_routes_never_touch_the_database(dead_db_client, monkeypatch):
+    """Why they may print a zero in an outage: the zero is in the report."""
+    import database
+    from services import budget_records
+
+    touched: List[str] = []
+
+    def _tripwire(*_a, **_kw):
+        touched.append("database")
+        raise OperationalError("SELECT 1", {}, Exception("tripwire"))
+
+    monkeypatch.setitem(app.dependency_overrides, get_db, lambda: _tripwire())
+    for name in ("SessionLocal", "RequestSessionLocal"):
+        monkeypatch.setattr(database, name, _tripwire)
+    monkeypatch.setattr("main.get_db", _tripwire)
+
+    served = {r for r in _derived_routes() if r.startswith(SERVED_FROM_COMMITTED_REPORTS)}
+    assert {url.split("?")[0].replace("nairobi", "{county}") for url in COMMITTED_REPORT_URLS} == served
+    bodies = {url: dead_db_client.get(url) for url in COMMITTED_REPORT_URLS}
+    assert {url: r.status_code for url, r in bodies.items()} == dict.fromkeys(COMMITTED_REPORT_URLS, 200)
+    assert not touched
+    assert bodies[COMMITTED_REPORT_URLS[1]].json() == json.loads(json.dumps(budget_records.counties("2025-26")))
 
 
 def test_positive_control_a_real_figure_still_publishes(

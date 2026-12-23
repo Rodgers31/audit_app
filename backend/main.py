@@ -2108,6 +2108,9 @@ app.include_router(audit_reports_router)
 from routers.audit_records import router as audit_records_router
 app.include_router(audit_records_router)
 
+from routers.budget_records import router as budget_records_router
+app.include_router(budget_records_router)
+
 
 # Cross-worker cache invalidation (issue #231). The nightly's signed call
 # lands on one gunicorn worker and bumps a marker file; every other worker

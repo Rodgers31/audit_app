@@ -1,6 +1,6 @@
 {
   "backend/main.py": {
-    "ast_sha256": "303ab5bb84c0fbb30e2b8647ec8c408234fd0c8f9113f2c5ab2e2309db08746a",
+    "ast_sha256": "37ff1b6614da7446386b5e5c976c5673ccc55e0c71f2db91607af3844b84c143",
     "sites": [
       {
         "signature": "'_MAX_COUNTY_BUDGET_KES' is published from typed-in numbers [50000000000]. Nothing measured it. Serve a sourced figure or serve nothing.",
@@ -66,7 +66,7 @@
     ]
   },
   "backend/seeding/config.py": {
-    "ast_sha256": "74356abe9131311b8d1e7439dc03149e621d9d77b3b15dae3a5368e3e0068372",
+    "ast_sha256": "8e89e9b813efdf6f3abb6fce39dfad3cb6aa8cbb02009c4cbc8ff6ab6d0beb5b",
     "sites": [
       {
         "signature": "'audits_county_start_budget_seconds' is published from typed-in numbers [240]. Nothing measured it. Serve a sourced figure or serve nothing.",

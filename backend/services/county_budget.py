@@ -15,6 +15,8 @@ from __future__ import annotations
 
 from typing import Dict, Optional
 
+from .publishers import published_name
+
 CLASSIFICATION_CATEGORIES = {"total", "development", "recurrent"}
 
 #: Categories that are neither an economic classification NOR a spending
@@ -112,7 +114,7 @@ def county_cash_refusal(budget_lines):
             "id": source.id,
             "url": source.url,
             "pages": pages,
-            "publisher": source.publisher,
+            "publisher": published_name(source.publisher),
             "title": source.title,
             "basis": coverage["basis"],
             "unit": "KES",
@@ -210,15 +212,21 @@ def budget_provenance(class_by_cat, total_allocated) -> Optional[str]:
 BUDGET_PROVENANCE_LABELS = {
     BUDGET_SOURCE_COB_CBIRR: (
         "Controller of Budget — County Budget Implementation Review "
-        "Report (Total / Development / Recurrent aggregates). The "
-        "per-sector split below is modelled from the CRA "
-        "equitable-share formula, not read from the CBIRR."
+        "Report (Total / Development / Recurrent aggregates)."
     ),
     BUDGET_SOURCE_CRA_MODEL: (
         "Modelled from the CRA equitable-share formula — NOT "
         "read from Controller of Budget CBIRR tables"
     ),
 }
+
+
+#: Added only while a response still carries a sector split. No report prints
+#: one: every split in the database is formula-made, and the nightly deletes it.
+MODELLED_SECTOR_SPLIT_NOTE = (
+    " The per-sector split below is modelled from the CRA "
+    "equitable-share formula, not read from the CBIRR."
+)
 
 
 #: A pooled figure spanning counties whose budgets came from DIFFERENT kinds of

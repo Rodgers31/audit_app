@@ -147,8 +147,8 @@ export const SOURCES_MESSAGES = {
     plain: 'We read figures from official PDFs and spreadsheets. An audit finding can link to the report page, and a national debt record can link to its source. The source links available depend on the dataset.',
   },
   countyMethod: {
-    en: 'Where available, county budget and spending totals come from Controller of Budget implementation reviews. Sector splits and figures for future periods can be modelled using the Commission on Revenue Allocation’s equitable-share formula. Pages label modelled figures.',
-    sw: 'Zinapopatikana, jumla za bajeti na matumizi ya kaunti hutoka kwenye ripoti za utekelezaji za Mdhibiti wa Bajeti. Mgawanyo kwa sekta na takwimu za vipindi vijavyo zinaweza kukadiriwa kwa kutumia kanuni ya mgao sawa ya Tume ya Ugawaji wa Mapato. Kurasa huonyesha takwimu zilizokadiriwa.',
-    plain: 'When we have them, we use Controller of Budget reports for county budget and spending totals. We may use the Commission on Revenue Allocation’s formula to estimate how much goes to each sector or to a future period. The page labels those estimates.',
+    en: 'Where available, county budget and spending totals come from Controller of Budget implementation reviews.',
+    sw: 'Zinapopatikana, jumla za bajeti na matumizi ya kaunti hutoka kwenye ripoti za utekelezaji za Mdhibiti wa Bajeti.',
+    plain: 'When we have them, we use Controller of Budget reports for county budget and spending totals.',
   },
 } satisfies Record<string, Translation>;

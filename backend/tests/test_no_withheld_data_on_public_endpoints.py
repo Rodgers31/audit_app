@@ -349,6 +349,8 @@ def test_public_sweep_withholds_only_what_it_should(client, db_session, sentinel
     file_leaks = []
     for amount in sorted(_static_file_amounts()):
         for path, body in bodies.items():
+            if amount in _PRINTED_INCOME_TARGETS.get(path, ()):
+                continue
             if hit := _body_contains(body, amount):
                 file_leaks.append(f"{path} served {hit!r} (from a hardcoded OAG file)")
     assert not file_leaks, (
@@ -505,6 +507,17 @@ _RETIRED_FILE_AMOUNTS = (
     "1170000000000.0",
     "1200000000000.0",
 )
+
+
+#: Round amounts the retired files also held, which the Controller of Budget
+#: really prints as counties' income targets for 2025/26 (county report, PDF pages
+#: 36 and 37): Garissa 450M, Kajiado 1,400M, Marsabit's hospitals 120M, Nyamira's
+#: hospitals 650M, Nyeri 800M. Any other match on this route still fails.
+_PRINTED_INCOME_TARGETS = {
+    "/api/v1/budget-records/counties": {
+        Decimal(millions) * 1_000_000 for millions in (120, 450, 650, 800, 1_400)
+    },
+}
 
 
 def _static_file_amounts():
