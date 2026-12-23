@@ -43,8 +43,6 @@ import { homeQueries } from '@/components/dashboard/homeQueries';
 import { homeRecords } from '../test/fixtures/homeRecords';
 import { getQueryClient } from '@/lib/react-query/getQueryClient';
 import { ISR_REVALIDATE_SECONDS, SSR_HYDRATED_STALE_TIME_MS } from '@/lib/react-query/isr';
-import {
-} from '@/lib/react-query/useAudits';
 import { auditRecordQueries, useAuditReportList, useCountyVerdicts, useFindingCounts, useMinistryGroups, useNationalVerdicts } from '@/lib/react-query/useAuditRecords';
 import { useNationalBudgetSummary } from '@/lib/react-query/useBudget';
 import { useBudgetPeriods, useNationalBudget } from '@/lib/react-query/useBudgetRecords';
@@ -107,9 +105,8 @@ const record = (url: string) => {
 };
 
 /** Server phase: answer everything, so every prefetch lands in the state. */
-function serveEverything(route: Route) {
-  if (route.answers) { mockGet.mockImplementation(answering()); return; }
 function serveEverything(answers?: Route['answers']) {
+  if (answers === 'money') { mockGet.mockImplementation(answering()); return; }
   mockGet.mockImplementation((url: string, config?: { params?: Record<string, unknown> }) => {
     if (answers) return Promise.resolve({ data: answers(url, config?.params) });
     const known = record(url);
@@ -154,16 +151,14 @@ interface Route {
     revalidate?: number;
   }>;
   snapshotRevalidate?: () => number | false | undefined;
-  /** The page checks the shape of its answers, so it is given the ones the server really sent. */
-  answers?: boolean;
   /**
    * The hooks the page's client tree calls on first render, keyed by the
    * serialised query key each one reads. A dehydrated key with no entry here
    * fails the coverage test below rather than being silently skipped.
    */
   readers: Record<string, Reader>;
-  /** Real answers, for a page whose readers check the shape of what they get. */
-  answers?: (url: string, params?: Record<string, unknown>) => unknown;
+  /** Real answers, for a page whose readers check the shape of what they get. 'money' is Budget and Debt's own set. */
+  answers?: 'money' | ((url: string, params?: Record<string, unknown>) => unknown);
   /** Dehydrated keys no client component reads. Each needs a reason. */
   unread?: Record<string, string>;
 }
@@ -207,7 +202,7 @@ const ROUTES: Route[] = [
     path: '/debt',
     load: () => import('@/app/debt/page') as never,
     snapshotRevalidate: () => snapshotWindow('debt-page'),
-    answers: true,
+    answers: 'money',
     readers: {
       '["debt","records","overview"]': { useReader: useDebtOverview },
       '["debt","records","lenders"]': { useReader: useDebtLenders },
@@ -225,7 +220,7 @@ const ROUTES: Route[] = [
       return { default: () => page({ searchParams: Promise.resolve({ year: '2025-26' }) }) } as never;
     },
     snapshotRevalidate: () => snapshotWindow('budget-page-2025-26'),
-    answers: true,
+    answers: 'money',
     readers: {
       '["fiscal","years"]': { useReader: useFiscalYears },
       '["fiscal","years","2025-26"]': { useReader: () => useFiscalYear('2025-26') },
@@ -251,7 +246,6 @@ function findHydrationState(node: ReactNode): DehydratedState | undefined {
 
 async function renderServerState(route: Route) {
   getQueryClient().clear();
-  serveEverything(route);
   serveEverything(route.answers);
   const mod = await route.load();
   const state = findHydrationState(await mod.default());

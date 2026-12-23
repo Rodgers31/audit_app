@@ -1,9 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { createHmac } from 'node:crypto';
 
-// The Debt page reads the dated reports shipped with the server, so only Home follows this changing headline.
-test('Home refreshes its dated stock after signed revalidation, and Debt keeps the reported total throughout', async ({ browser, baseURL, request }) => {
-test('Debt refreshes dated stock after signed revalidation without retaining stale client data', async ({ browser, baseURL, request }) => {
+// Home and Debt read the dated reports shipped with the server, so neither follows this changing headline.
+test('Debt keeps the reported total through a signed revalidation, and Home still leads to it', async ({ browser, baseURL, request }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, userAgent: 'Twitterbot/1.0' });
   const page = await context.newPage();
   const total = page.getByText('KES 13.53 trillion on 30 September 2026. That is KES 235,000 for every person in Kenya.');

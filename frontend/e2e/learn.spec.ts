@@ -96,7 +96,6 @@ test('saved articles stay on this browser, and a refused save says so', async ({
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
-  const article = page.getByRole('main').getByRole('link', { name: /^Article 201/ });
 
   test('six chapters first, articles drop down, and nothing slides sideways', async ({ page }) => {
     await page.goto('/learn');
