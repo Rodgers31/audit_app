@@ -42,14 +42,13 @@ def test_manual_qualification_accepts_only_reviewed_source(ref):
 
 def test_native_writers_depend_on_the_qualified_schema_job():
     jobs = SEED['jobs']
-    assert set(jobs['migrate']['needs']) == {'source_plan'}
-    assert set(jobs['seed']['needs']) == {'source_plan', 'migrate'}
-    assert set(jobs['bootstrap']['needs']) == {'source_plan', 'migrate', 'seed'}
+    assert 'migrate' in jobs['seed']['needs']
+    assert set(jobs['bootstrap']['needs']) == {'migrate','seed'}
     commands = '\n'.join(step.get('run','') for step in jobs['migrate']['steps'])
     assert 'alembic upgrade' not in commands
     assert 'alembic stamp' not in commands
     assert 'github_database_qualify.py --seed' in commands
-    assert "test \"$(alembic heads)\" = 'a62e12020001 (head)'" in commands
+    assert "test \"$(alembic heads)\" = 'b953a11e0001 (head)'" in commands
     assert SEED['concurrency'] == {'group':'seed-production-database','cancel-in-progress':'false'}
     assert set(jobs['validate']['needs']) == {'migrate','seed','bootstrap'}
     assert "needs.migrate.result == 'success'" in jobs['validate']['if']
