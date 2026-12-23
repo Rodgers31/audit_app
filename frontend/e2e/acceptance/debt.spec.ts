@@ -82,12 +82,10 @@ test('a published zero remains zero without a risk band', async ({ page }) => {
   await expect(page.getByText('Not assessed', { exact: true })).toBeVisible();
 });
 
-test('Home and Debt refresh dated stock after signed revalidation without retaining stale client data', async ({ browser, baseURL, request }) => {
+test('Debt refreshes dated stock after signed revalidation without retaining stale client data', async ({ browser, baseURL, request }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, userAgent: 'Twitterbot/1.0' });
   const page = await context.newPage();
   const headline = page.getByTestId('national-debt-outstanding');
-  const home = await context.newPage();
-  const homeSummary = home.locator('[data-summary-debt]');
   const hydratedPage = await browser.newPage({ baseURL });
   async function setSource(state: 'unavailable' | 'no-data' | 'initial' | 'updated' | 'zero') {
     expect((await request.post(`http://127.0.0.1:8125/__fixture/debt/${state}`)).ok()).toBeTruthy();
@@ -126,24 +124,15 @@ test('Home and Debt refresh dated stock after signed revalidation without retain
     await page.reload();
     await expect(headline).toHaveText('KES 13.10T');
     await revalidatePages(['/']);
-    await home.goto('/');
-    await expect(homeSummary).toContainText('KES 13.10T');
-    await expect(homeSummary).toContainText('30 June 2026');
     await hydratedPage.goto('/');
-    await expect(hydratedPage.locator('[data-summary-debt]')).toContainText('KES 13.10T');
 
     await setSource('updated');
     expect((await proxyHeadline()).observation).toMatchObject({ as_of: '2026-09-30', total_debt_kes: 13_532_780_000_000 });
     await page.reload();
     await expect(headline).toHaveText('KES 13.10T');
-    await home.reload();
-    await expect(homeSummary).toContainText('KES 13.10T');
     await revalidatePages();
     await page.reload();
     await expect(headline).toHaveText('KES 13.53T');
-    await home.reload();
-    await expect(homeSummary).toContainText('KES 13.53T');
-    await expect(homeSummary).toContainText('30 September 2026');
     await hydratedPage.locator('main a[href="/debt"]').first().click();
     await expect(hydratedPage).toHaveURL(/\/debt$/);
     await expect(hydratedPage.getByTestId('national-debt-outstanding')).toHaveText('KES 13.53T');

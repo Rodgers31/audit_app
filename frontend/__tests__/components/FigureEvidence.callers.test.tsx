@@ -1,5 +1,4 @@
 import React from 'react';
-import { JUNE_2026_DEBT_HEADLINE } from '../../test/fixtures/debtHeadline';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { LangProvider, useLang } from '@/lib/i18n/LangProvider';
 import FigureEvidence from '@/components/evidence/FigureEvidence';
@@ -7,25 +6,11 @@ import OverviewTab from '@/app/counties/[id]/tabs/OverviewTab';
 import EconomicContextStrip from '@/components/budget/EconomicContextStrip';
 import { nominalGdpReceipt } from '../../test/fixtures/budgetEconomicContext';
 import ExecutionAuditLens from '@/components/budget/ExecutionAuditLens';
-import { SummaryStrip } from '@/components/dashboard/HeroSection';
 import profile from '../fixtures/figure-profile.json';
 import fixture from '../fixtures/figure-qualifications.json';
 import type { CountyComprehensive } from '@/types';
 
 jest.mock('framer-motion', () => ({ motion: new Proxy({}, { get: () => ({ children, initial: _i, animate: _a, whileInView: _w, viewport: _v, transition: _t, ...props }: any) => <div {...props}>{children}</div> }) }));
-jest.mock('@/components/dashboard/DebtExplainerModal', () => ({ __esModule: true, default: () => null }));
-jest.mock('@/lib/react-query/useDebt', () => ({
-  useDebtHeadline: () => ({ data: {
-    ...JUNE_2026_DEBT_HEADLINE, observation: { ...JUNE_2026_DEBT_HEADLINE.observation, total_debt_kes: 0 },
-  } }),
-  useDebtTimeline: () => ({ data: undefined }),
-  useNationalDebtOverview: () => ({ data: { status: 'success', data: { total_outstanding: 0, gdp: 0, debt_to_gdp_ratio: 0,
-    reconciliation: { primary_source: 'loans_table', primary_value_kes: 0 },
-    debt_to_gdp_year: 2025, debt_to_gdp_source: 'IMF World Economic Outlook',
-    debt_to_gdp_basis: 'IMF General Government Gross Debt, % of GDP (GGXWDG_NGDP)',
-    categories: {}, figure_qualifications: { loans: {}, gdp_data: {}, derived_ratio: { status: 'qualified', reason: 'published_imf_ratio_outside_seven_table_contract' } } } } }),
-}));
-jest.mock('@/lib/react-query/useFiscal', () => ({ useFiscalSummary: () => ({ data: undefined }) }));
 function Controls() { const { setLang } = useLang(); return <>{(['en', 'sw', 'plain'] as const).map(lang => <button key={lang} onClick={() => setLang(lang)}>{lang}</button>)}</>; }
 function subject(children: React.ReactNode) { render(<LangProvider><Controls />{children}</LangProvider>); }
 beforeEach(() => localStorage.clear());
@@ -69,20 +54,6 @@ it.each([
   expect(evidence('Inflation').getByRole('button', { name: name => name.endsWith(inflation) })).toBeInTheDocument();
   expect(evidence('Budget / GDP').getByRole('button', { name: name => name.endsWith(ratio) })).toBeInTheDocument();
   expect(screen.getByText('KES 0B')).toBeInTheDocument();
-});
-
-it.each([
-  ['sw', 'Ushahidi wa Deni la umma lililochapishwa', 'Ushahidi wa takwimu ya deni ikilinganishwa na GDP'],
-  ['plain', 'Evidence for Published government debt', 'Evidence for debt compared with GDP'],
-])('localizes the Home debt and ratio source labels in %s and retains published zero', (lang, loans, ratio) => {
-  subject(<SummaryStrip />);
-  fireEvent.click(screen.getByRole('button', { name: lang }));
-  expect(evidence('published public debt').getByRole('button', { name: name => name.endsWith(loans) })).toBeInTheDocument();
-  expect(evidence('debt-to-GDP observation').getByRole('button', { name: name => name.endsWith(ratio) })).toBeInTheDocument();
-  expect(screen.getByText('0.0%')).toBeInTheDocument();
-  expect(screen.getByText('KES 0')).toBeInTheDocument();
-  expect(evidence('debt-to-GDP observation').getByText(/IMF/, { selector: 'dialog a' }))
-    .toHaveAttribute('href', 'https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO/KEN');
 });
 
 it.each([

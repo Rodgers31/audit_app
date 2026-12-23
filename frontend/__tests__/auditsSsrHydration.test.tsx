@@ -288,11 +288,11 @@ describe('audit dashboard cache keys', () => {
  * equal — the same coincidence that stopped holding on `/counties` (#222).
  * Since #221 finding #4 the homepage ships a TRIMMED summary under its own
  * key, and the page and the hook both build the query from
- * `federalAuditsHomeSummaryQuery()` (see homeAuditsPayload.test.tsx for the
- * trim itself).
+ * `federalAuditsHomeSummaryQuery()` (see federalTopStatedFindings.test.ts for
+ * the trim itself).
  */
 describe('homepage federal audits prefetch', () => {
-  it('serves the SSR-prefetched federal summary to AuditReportsSection — no loading state', async () => {
+  it('serves the SSR-prefetched federal summary to its hook — no loading state', async () => {
     const server = new QueryClient();
     await server.prefetchQuery(federalAuditsHomeSummaryQuery());
     const state = dehydrate(server);
@@ -309,9 +309,8 @@ describe('homepage federal audits prefetch', () => {
 
     const { result } = renderHook(() => useFederalAuditsHomeSummary(), { wrapper });
 
-    // `AuditReportsSection` gates on this. If the homepage prefetch key ever
-    // drifts from the hook's, the summary sits unread in the document and the
-    // component re-fetches the full ~886KB response over the network.
+    // If the key ever drifts from the hook's, the summary sits unread in the
+    // document and the full ~886KB response is fetched again.
     expect(result.current.isLoading).toBe(false);
     expect(result.current.data).toEqual(FEDERAL);
     expect(getFederalAudits).not.toHaveBeenCalled();

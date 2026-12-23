@@ -29,11 +29,14 @@ import {
   hashKey,
   HydrationBoundary,
   QueryClientProvider,
+  useQuery,
 } from '@tanstack/react-query';
 import React, { isValidElement, ReactElement, ReactNode } from 'react';
 import { unstable_cache } from 'next/cache';
 
 import { JUNE_2026_DEBT_HEADLINE } from '../test/fixtures/debtHeadline';
+import { homeQueries } from '@/components/dashboard/homeQueries';
+import { homeRecords } from '../test/fixtures/homeRecords';
 import { useCompareCounties } from '@/app/counties/compare/ComparePageClient';
 import { getQueryClient } from '@/lib/react-query/getQueryClient';
 import { ISR_REVALIDATE_SECONDS, SSR_HYDRATED_STALE_TIME_MS } from '@/lib/react-query/isr';
@@ -43,17 +46,14 @@ import {
   auditFindingsKey,
   auditRecurringFindingsKey,
   auditTrendsKey,
-  federalAuditsHomeSummaryKey,
   useAuditDashboardSummary,
   useAuditFindings,
   useAuditTrends,
-  useFederalAuditsHomeSummary,
   useRecurringFindings,
 } from '@/lib/react-query/useAudits';
 import {
   useBudgetEnhanced,
   useBudgetOverview,
-  useNationalBudgetSummary,
 } from '@/lib/react-query/useBudget';
 import { useCounties, useCountyFiscalYears } from '@/lib/react-query/useCounties';
 import {
@@ -96,8 +96,9 @@ jest.mock('next/cache', () => ({ unstable_cache: jest.fn((read: () => Promise<De
 const FY = 'FY 2024/25';
 
 /** Server phase: answer everything, so every prefetch lands in the state. */
-function serveEverything() {
-  mockGet.mockImplementation((url: string) => {
+function serveEverything(answers?: Route['answers']) {
+  mockGet.mockImplementation((url: string, config?: { params?: Record<string, unknown> }) => {
+    if (answers) return Promise.resolve({ data: answers(url, config?.params) });
     if (url === '/debt/headline') return Promise.resolve({ data: JUNE_2026_DEBT_HEADLINE });
     if (url === '/debt/national') {
       return Promise.resolve({ data: { status: 'success', data: { total_outstanding: 12_000_000_000_000 } } });
@@ -114,9 +115,10 @@ function serveEverything() {
 }
 
 /** Client phase: record, never answer — we only care whether it was asked. */
-function recordOnly() {
+function recordOnly(refuse = false) {
   mockGet.mockReset();
-  mockGet.mockImplementation(() => new Promise(() => {}));
+  // Home reads five at a time, so a read has to end before the sixth can be asked.
+  mockGet.mockImplementation(() => refuse ? Promise.reject(new Error('refused by the test')) : new Promise(() => {}));
 }
 
 const requested = () => mockGet.mock.calls.map((c) => String(c[0]));
@@ -141,6 +143,8 @@ interface Route {
    * fails the coverage test below rather than being silently skipped.
    */
   readers: Record<string, Reader>;
+  /** Real answers, for a page whose readers check the shape of what they get. */
+  answers?: (url: string, params?: Record<string, unknown>) => unknown;
   /** Dehydrated keys no client component reads. Each needs a reason. */
   unread?: Record<string, string>;
 }
@@ -149,20 +153,13 @@ const ROUTES: Route[] = [
   {
     path: '/',
     load: () => import('@/app/page') as never,
-    readers: {
-      [hashKey(federalAuditsHomeSummaryKey())]: {
-        useReader: () => useFederalAuditsHomeSummary(),
-      },
-      '["budget","national",null]': {
-        useReader: () => useNationalBudgetSummary(),
-      },
-      '["counties","filtered",null]': { useReader: () => useCounties() },
-      '["debt","headline"]': { useReader: useDebtHeadline },
-      '["debt","national"]': { useReader: () => useNationalDebtOverview() },
-      '["debt","national-loans"]': { useReader: () => useNationalLoans() },
-      '["debt","national-timeline"]': { useReader: () => useDebtTimeline() },
-      '["fiscal","summary"]': { useReader: () => useFiscalSummary() },
-    },
+    // The page's sections call `useQuery` with these same objects.
+    readers: Object.fromEntries([
+      homeQueries.debt(), homeQueries.lenders(), homeQueries.payments(), homeQueries.history(), homeQueries.plan(),
+      homeQueries.verdicts(), homeQueries.counts(), homeQueries.budgets(), homeQueries.national(),
+      homeQueries.auditLetters(), homeQueries.moneyLetters(), homeQueries.county('nairobi', '2024/25', 'warning'),
+    ].map(query => [hashKey(query.queryKey), { useReader: () => useQuery(query as never) }])),
+    answers: homeRecords,
   },
   {
     path: '/counties',
@@ -270,7 +267,7 @@ function findHydrationState(node: ReactNode): DehydratedState | undefined {
 }
 
 async function renderServerState(route: Route) {
-  serveEverything();
+  serveEverything(route.answers);
   const mod = await route.load();
   const state = findHydrationState(await mod.default());
   if (!state) throw new Error(`${route.path}: no HydrationBoundary state`);
@@ -292,7 +289,7 @@ function aged(state: DehydratedState, ageMs: number): DehydratedState {
 async function refetchesOnMount(route: Route, state: DehydratedState): Promise<string[]> {
   const client = getQueryClient();
   client.clear();
-  recordOnly();
+  recordOnly(!!route.answers);
 
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>
@@ -304,7 +301,7 @@ async function refetchesOnMount(route: Route, state: DehydratedState): Promise<s
     wrapper,
   });
   await act(async () => {
-    await Promise.resolve();
+    await new Promise(resolve => setTimeout(resolve, 0));
   });
   unmount();
   client.clear();
