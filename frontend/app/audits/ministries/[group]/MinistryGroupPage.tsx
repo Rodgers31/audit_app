@@ -2,7 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import {
   Box, Button, DidNotLoad, FindingsList, GrowingBars, Loading, Page, PageHeader, Picker, SourceLine, TextLink, VerdictStamp, VerdictTag, kesAmount, reportHref,
 } from '@/components/kit';
@@ -14,6 +14,7 @@ import { useLang } from '@/lib/i18n/LangProvider';
 import type { Lang } from '@/lib/i18n/messages';
 import { MINISTRY_AUDIT_WORDS } from '@/lib/i18n/messages/audits';
 import { auditRecordQueries, useEveryFinding, useMinistryGroup } from '@/lib/react-query/useAuditRecords';
+import { biggestPieceFirst } from '../../pieces';
 import { saveFindings } from '../../saveCsv';
 import { useWords, yearEnds } from '../../words';
 import { FIRST, chosenAccount, firstRows, namedOffice, officeCards, worstFirst } from './accounts';
@@ -109,14 +110,15 @@ function NotFixed({ group, account, findings, onFinding }: {
   );
 }
 
-function Accounts({ group, accounts, title, line, onPick, chosen }: {
+function Accounts({ group, accounts, title, line, onPick, chosen, first = firstRows(accounts) }: {
   group: MinistryGroup; accounts: readonly AuditAccount[]; title: string; line: string; onPick: (id: string) => void; chosen: string;
+  /** Rows before the button */
+  first?: number;
 }) {
   const word = useWords(MINISTRY_AUDIT_WORDS);
   const { lang } = useLang();
   const [all, setAll] = useState(false);
   if (!accounts.length) return null;
-  const first = firstRows(accounts);
   const shown = all ? accounts : accounts.slice(0, first);
   return (
     <Box title={title} line={line}>
@@ -186,6 +188,17 @@ function Growing({ finding }: { finding: Pick<AuditFinding, 'key' | 'text'> }) {
   return <GrowingBars label={debt.about[own]} steps={debt.steps.map(({ label, kes }) => ({ label: label[own], kes }))} />;
 }
 
+/** How many projects went wrong, so the ones behind the button aren't missed. Says nothing when a verdict isn't known. */
+function useProjectsLine(projects: readonly AuditAccount[]) {
+  const word = useWords(MINISTRY_AUDIT_WORDS);
+  const count = projects.length;
+  const bad = projects.filter(({ verdict }) => verdict && verdict !== 'clean').length;
+  const known = projects.every(({ verdict }) => verdict);
+  const verdicts = bad ? (count === 1 ? word('projectNotClean') : word('projectsNotClean', { bad, count }))
+    : known ? (count === 1 ? word('projectClean') : word('projectsClean', { count })) : '';
+  return [verdicts, word('projectsLine')].filter(Boolean).join(' ');
+}
+
 function Findings({ group, account, finding, onFinding }: {
   group: MinistryGroup; account: AuditAccount; finding: string | null; onFinding: (key: string | null) => void;
 }) {
@@ -194,6 +207,8 @@ function Findings({ group, account, finding, onFinding }: {
   const { lang } = useLang();
   const { year } = group;
   const read = useEveryFinding({ scope: 'national', group: group.slug, office: account.id, year });
+  // The same list each time, or the open finding would be lost.
+  const shown = useMemo(() => read.data?.findings.map(biggestPieceFirst) ?? [], [read.data]);
   const title = word('found', { office: PROJECT_FACTS[account.id]?.name ?? officeWithin(account, lang) });
   if (!read.data) {
     return read.isError
@@ -202,7 +217,7 @@ function Findings({ group, account, finding, onFinding }: {
   }
   const empty = read.data.total === null ? absent(read.data.absent_reason, year) : word('foundNothing', { year });
   return (
-    <FindingsList key={account.id} group='none' title={title} meta={`${account.name}, ${year}`} findings={read.data.findings} open={finding ?? undefined} onOpen={onFinding}
+    <FindingsList key={account.id} group='none' title={title} meta={`${account.name}, ${year}`} findings={shown} briefOnPhone open={finding ?? undefined} onOpen={onFinding}
       noReport={({ report }) => report.url_absent_reason} empty={empty}
       picture={item => GROWING_DEBTS[item.key] && <Growing finding={item} />} />
   );
@@ -246,13 +261,15 @@ export default function MinistryGroupPage({ slug }: { slug: string }) {
       </div>} />
   );
 
+  const projects = worstFirst(group?.projects ?? []);
+  const projectsLine = useProjectsLine(projects);
+
   if (!group || !account) {
     return <Page header={header}>{read.isError
       ? <DidNotLoad title={word('groupTitle', { group: name })} onRetry={() => read.refetch()} retrying={read.isFetching} />
       : <Loading title={word('groupTitle', { group: name })} label={word('loading', { what: name })} height={420} width={1200} />}</Page>;
   }
 
-  const projects = worstFirst(group.projects);
   const fixed = group.not_yet_fixed.some(item => item.account === account.id);
   return (
     <Page header={header}>
@@ -264,7 +281,7 @@ export default function MinistryGroupPage({ slug }: { slug: string }) {
       </div>
       {(fixed || projects.length > 0) && <div className={styles.pair} data-one={fixed && projects.length ? undefined : ''}>
         <NotFixed key={account.id} group={group} account={account} findings={findings} onFinding={key => go(account.id, key, true)} />
-        <Accounts key={`${slug}-projects`} group={group} accounts={projects} title={word('projects')} line={word('projectsLine', { group: name })} chosen={account.id} onPick={id => go(id, undefined, true)} />
+        <Accounts key={`${slug}-projects`} group={group} accounts={projects} first={FIRST} title={word('projects')} line={projectsLine} chosen={account.id} onPick={id => go(id, undefined, true)} />
       </div>}
       <Accounts key={`${slug}-others`} group={group} accounts={worstFirst(group.others)} title={word('others', { whose: whose(name, lang) })} line={word('othersLine')} chosen={account.id} onPick={id => go(id, undefined, true)} />
       <div className={styles.last}><p>{word('notProof')}</p><TextLink href='/budget'>{word('budget', { whose: whose(name, lang) })}</TextLink></div>

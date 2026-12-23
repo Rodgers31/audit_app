@@ -119,16 +119,20 @@ export function GrowingBars({ steps, label }: { steps: readonly { label: string;
 }
 
 /** The auditor's own words on the page they come from, with the button that opens it. */
-export function ReportPage({ finding, noReport }: {
+export function ReportPage({ finding, noReport, briefOnPhone = false }: {
   finding: Finding;
   /** Said when there is no address for the report */
   noReport?: ReactNode;
+  /** On a phone, shows the marked words first, with a button for the rest. Off, the whole paragraph shows. */
+  briefOnPhone?: boolean;
 }) {
   const word = useKitWords();
   const { page, size_mb: megabytes } = finding.report;
   const href = reportHref(finding.report.copy_url ?? finding.report.url, page);
   const number = paragraphNumber(finding);
   const quote = markQuote(finding.text, finding.plain?.quote);
+  const [all, setAll] = useState(false);
+  const brief = briefOnPhone && !!quote && /[a-z0-9]/i.test(quote.before + quote.after);
   const long = finding.text.length > 1500;
   const numbered = number && !finding.text.trimStart().startsWith(number);
   return (
@@ -137,12 +141,13 @@ export function ReportPage({ finding, noReport }: {
         <span>{word('auditorReport', { year: finding.year })}</span>
         {page != null && <span>{word('page', { page })}</span>}
       </div>
-      <div className={`${styles.paperBody} ${long ? styles.long : ''}`} {...(long ? { tabIndex: 0, role: 'region', 'aria-label': word('auditorReport', { year: finding.year }) } : {})}>
+      <div className={`${styles.paperBody} ${long ? styles.long : ''}`} data-brief={brief ? (all ? 'all' : 'marked') : undefined} {...(long ? { tabIndex: 0, role: 'region', 'aria-label': word('auditorReport', { year: finding.year }) } : {})}>
         <p><b>{finding.office}</b></p>
         <blockquote lang='en'>
           {numbered && <span className={styles.number}>{number}. </span>}
-          {quote ? <>{quote.before}<mark>{quote.marked}</mark>{quote.after}</> : finding.text}
+          {quote ? <><span>{quote.before}</span><mark>{quote.marked}</mark><span>{quote.after}</span></> : finding.text}
         </blockquote>
+        {brief && <Button aria-expanded={all} onClick={() => setAll(!all)}>{word(all ? 'lessParagraph' : 'wholeParagraph')}</Button>}
       </div>
       {(href || noReport) && <div className={styles.paperFoot}>
         {href ? <>
@@ -158,10 +163,12 @@ export function ReportPage({ finding, noReport }: {
   );
 }
 
-export function OpenFinding({ finding, showLevel = true, noReport, phoneTitle = true, headingId, picture }: {
+export function OpenFinding({ finding, showLevel = true, noReport, phoneTitle = true, headingId, picture, briefOnPhone }: {
   finding: Finding; showLevel?: boolean; noReport?: ReactNode;
   /** The page's own picture of the figures, when the finding has no parts to draw */
   picture?: ReactNode;
+  /** On a phone, the auditor's marked words first, with a button for the whole paragraph */
+  briefOnPhone?: boolean;
   /** Off when the title and amount are already in the row above, on a phone */
   phoneTitle?: boolean;
   headingId?: string;
@@ -190,7 +197,7 @@ export function OpenFinding({ finding, showLevel = true, noReport, phoneTitle = 
         {plain.second && <div><dt>{word(SECOND[plain.second.label])}</dt><dd>{plain.second.text}</dd></div>}
         <div><dt>{word(county ? 'countyAnswer' : 'ministryAnswer')}</dt><dd>{plain.answer || word(county ? 'noCountyAnswer' : 'noMinistryAnswer')}</dd></div>
       </dl>}
-      <ReportPage finding={finding} noReport={noReport} />
+      <ReportPage finding={finding} noReport={noReport} briefOnPhone={briefOnPhone} />
     </article>
   );
 }
@@ -256,13 +263,15 @@ export interface FindingsListProps {
   rowNote?: (finding: Finding) => string | null | undefined;
   /** A picture of an open finding's figures, for one that has no parts */
   picture?: (finding: Finding) => ReactNode;
+  /** On a phone, the auditor's marked words first, with a button for the whole paragraph */
+  briefOnPhone?: boolean;
   id?: string;
 }
 
 /** What the auditor found: the list on the left, the open finding on the right. On a phone it opens under its row. */
 export function FindingsList({
   findings, title, line, meta, group = 'level', tabs = group === 'level', search = false, years, offices,
-  open, onOpen, level = 'all', foot, noReport, rowNote, empty, picture, id,
+  open, onOpen, level = 'all', foot, noReport, rowNote, empty, picture, briefOnPhone, id,
 }: FindingsListProps) {
   const word = useKitWords();
   const own = useId();
@@ -327,7 +336,7 @@ export function FindingsList({
           <span className={styles.rowUnder}>{under}</span>
         </button>
         {on && <div id={`${own}-open`} className={styles.detail}>
-          <div aria-live='polite'><OpenFinding finding={finding} showLevel={group === 'level'} phoneTitle={false} noReport={noReport?.(finding)} picture={picture?.(finding)} headingId={`${own}-finding`} /></div>
+          <div aria-live='polite'><OpenFinding finding={finding} showLevel={group === 'level'} phoneTitle={false} noReport={noReport?.(finding)} picture={picture?.(finding)} briefOnPhone={briefOnPhone} headingId={`${own}-finding`} /></div>
         </div>}
       </Fragment>
     );

@@ -182,9 +182,10 @@ export const OFFICE_NAMES: Record<string, OfficeName> = {
   '1192-2': { name: 'Money collected from mining', within: 'the money collected from mining', sw: 'Pesa zilizokusanywa kutoka madini' },
 };
 
-/** The order drawn for Education. Other groups start with the worst verdict, then the most findings. */
+/** The orders that were drawn. Other groups start with the worst verdict, then the biggest amount. */
 export const OFFICE_ORDER: Partial<Record<MinistryGroupSlug, readonly string[]>> = {
   education: ['1066', '2091', '1065', '1064'],
+  health: ['1082', '1083'],
 };
 
 /** The office an account belongs to: `1066` for its project `1066-3`. */

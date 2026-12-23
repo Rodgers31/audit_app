@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import malariaBill from '../__tests__/fixtures/records/s2-finding-malaria-bill.json';
 import { auditRecords } from '../test/fixtures/auditPageRecords';
 
 const noSidewaysScroll = async (page: Page, width: number) =>
@@ -141,6 +142,32 @@ test('a ministry group opens on its offices, and a chosen office is in the addre
   await expect(offices.locator('[aria-current="true"]')).toContainText('Public health');
   await page.goBack();
   await expect(page).toHaveURL(/\/audits\/ministries\/health$/);
+});
+
+test('a phone shows the marked sentence, and opens the whole paragraph in place', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // The saved list has no marked words, so this one finding stands in for it.
+  await page.route(/\/audit-records\/findings\?/, route => route.fulfill({ json: {
+    scope: 'national', county: null, group: 'health', office: null, year: '2024/25', level: null, q: null, sort: 'amount', page: 1, limit: 100,
+    total: 1, pages: 1, counts: { serious: 0, warning: 0, note: 1, total: 1 }, findings: [malariaBill], absent_reason: null,
+  } }));
+  await page.goto('/audits/ministries/health');
+  const words = page.locator('blockquote');
+  const whole = page.getByRole('button', { name: 'Show the whole paragraph' });
+  await expect(whole).toBeVisible();
+  const short = (await words.boundingBox())!.height;
+  // Nothing is taken out for a screen reader: the paragraph is there once, in order.
+  const text = await words.textContent();
+  await whole.click();
+  const less = page.getByRole('button', { name: 'Show less' });
+  await expect(less).toBeFocused();
+  expect((await words.boundingBox())!.height).toBeGreaterThan(short + 40);
+  expect(await words.textContent()).toBe(text);
+  await less.click();
+  expect((await words.boundingBox())!.height).toBe(short);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(whole).toBeHidden();
+  expect((await words.locator('span').last().boundingBox())!.width).toBeGreaterThan(1);
 });
 
 test('a group that doesn’t exist is a missing page', async ({ page }) => {
