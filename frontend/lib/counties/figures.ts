@@ -37,6 +37,9 @@ export interface CountyFigures {
   years: readonly ({ year: string } & LevelCounts)[];
 }
 
+/** Each county's name, by its id */
+export const COUNTY_NAMES: Readonly<Record<string, string>> = Object.fromEntries(COUNTY_SHAPES.map(({ id, name }) => [id, name]));
+
 const LINK_BY_KEY = new Map(COUNTY_LINKS.map(link => [normalizeCountyName(link.name), link]));
 
 /** `nairobi`, `Tana River`, `Murang%27a` or `muranga`: the same county, or null. */
@@ -143,6 +146,9 @@ export const largest = (values: readonly (number | null | undefined)[]) =>
 
 /* ── Words and amounts ── */
 
+/** 86.90B, and 672M under ten million, where billions would print as 0.00: for an amount beside its own picture. */
+export const billions = (kes: number) => kes >= 1e7 ? `${(kes / 1e9).toFixed(2)}B` : amount(kes)!;
+
 /** 86.9B, 5.80B, 672M: shorter than the kit's amounts, for figures set large or beside a picture. */
 export function amount(kes: number | null | undefined): string | null {
   if (typeof kes !== 'number' || !Number.isFinite(kes)) return null;
@@ -182,10 +188,10 @@ export function quoteAsked(row: Pick<CountyFigures, 'id' | 'newest'>): FindingsA
 }
 
 /** Long passages are hard to read in half a phone's width, so the biggest amount with a short quote comes first. */
-const SHORT = 200;
+export const SHORT_QUOTE = 200;
 
 export function quoteFrom(findings: readonly AuditFinding[] | undefined): AuditFinding | null {
   const quoted = findings?.filter(item => item.plain?.quote) ?? [];
   const sized = quoted.filter(item => item.amount);
-  return sized.find(item => item.plain!.quote!.length <= SHORT) ?? sized[0] ?? quoted[0] ?? null;
+  return sized.find(item => item.plain!.quote!.length <= SHORT_QUOTE) ?? sized[0] ?? quoted[0] ?? null;
 }

@@ -1,14 +1,19 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useLayoutEffect, useRef } from 'react';
-import CountyDetailSkeleton from './CountyDetailSkeleton';
+import { Loading, Page, PageHeader } from '@/components/kit';
+import { countyIdOf, COUNTY_NAMES } from '@/lib/counties/figures';
+import { resolveCountyMetadataRoute } from './countyMetadata';
+import { useCountySay } from './county/shared';
 
 const loadingStateKey = '__auditgavaCountyLoading';
 
-/** Stream a data-free shell while the existing bounded SSR read is pending. */
-export default function CountyDetailLoading() {
+/** What a reader sees while the county's figures are read. It names the county and gives no figure. */
+export default function CountyLoading() {
+  const say = useCountySay();
   const router = useRouter();
+  const route = useParams<{ id: string }>()?.id;
   const marked = useRef(false);
 
   useLayoutEffect(() => {
@@ -27,5 +32,12 @@ export default function CountyDetailLoading() {
     }
   }, [router]);
 
-  return <CountyDetailSkeleton />;
+  const id = countyIdOf(resolveCountyMetadataRoute(route ?? '')?.name ?? '');
+  const name = id && COUNTY_NAMES[id];
+  const label = name ? say('loading', { county: name }) : say('loadingCounty');
+  return (
+    <Page header={<PageHeader title={name ? say('title', { county: name }) : say('county')} line={' '} crumbs={[{ label: say('counties'), href: '/counties' }]} />}>
+      <Loading title={name ? say('title', { county: name }) : say('county')} label={label} height={420} width={1200} />
+    </Page>
+  );
 }

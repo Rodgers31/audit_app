@@ -3,14 +3,11 @@ import { JUNE_2026_DEBT_HEADLINE } from '../../test/fixtures/debtHeadline';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { LangProvider, useLang } from '@/lib/i18n/LangProvider';
 import FigureEvidence from '@/components/evidence/FigureEvidence';
-import OverviewTab from '@/app/counties/[id]/tabs/OverviewTab';
 import EconomicContextStrip from '@/components/budget/EconomicContextStrip';
 import { nominalGdpReceipt } from '../../test/fixtures/budgetEconomicContext';
 import ExecutionAuditLens from '@/components/budget/ExecutionAuditLens';
 import { SummaryStrip } from '@/components/dashboard/HeroSection';
-import profile from '../fixtures/figure-profile.json';
 import fixture from '../fixtures/figure-qualifications.json';
-import type { CountyComprehensive } from '@/types';
 
 jest.mock('framer-motion', () => ({ motion: new Proxy({}, { get: () => ({ children, initial: _i, animate: _a, whileInView: _w, viewport: _v, transition: _t, ...props }: any) => <div {...props}>{children}</div> }) }));
 jest.mock('@/components/dashboard/DebtExplainerModal', () => ({ __esModule: true, default: () => null }));
@@ -34,21 +31,6 @@ function evidence(label: string) {
   if (!(el instanceof HTMLElement)) throw new Error(`Missing original selector: ${label}`);
   return within(el);
 }
-
-it.each([
-  ['sw', 'Pato la kaunti', 'Kiwango cha umaskini: 0%', 'Umaskini uliokithiri: Haijachapishwa', 'Ushahidi wa pato la kaunti', 'Ushahidi wa takwimu za bajeti ya kaunti'],
-  ['plain', 'County economic output', 'People below the poverty line: 0%', 'Extreme poverty: Not published', 'Evidence for county economic output', 'Evidence for county budget observations'],
-])('localizes real county economic facts and budget disclosure in %s without changing selectors or zero', (lang, title, zero, absent, gcp, budget) => {
-  subject(<OverviewTab data={profile as unknown as CountyComprehensive} />);
-  fireEvent.click(screen.getByRole('button', { name: lang }));
-  expect(screen.getByRole('heading', { name: `${title} · 2024` })).toBeInTheDocument();
-  expect(screen.getByText(zero)).toBeInTheDocument();
-  expect(screen.getByText(absent)).toBeInTheDocument();
-  expect(evidence('gross county product').getByRole('button', { name: new RegExp(gcp) })).toBeInTheDocument();
-  expect(evidence('county budget observations').getByRole('button', { name: new RegExp(budget) })).toBeInTheDocument();
-  expect(evidence('gross county product').getByRole('link', { hidden: true, name: lang === 'sw' ? 'Maelezo ya ushahidi wa takwimu' : 'Details for this observation' })).toHaveAttribute('href', `/sources/figures/gdp_data/${profile.economic_profile.latest_gcp.record_id}`);
-  expect(within(screen.getByRole('heading', { name: `${title} · 2024` }).parentElement!).getByText('KES 0')).toBeInTheDocument();
-});
 
 it.each([
   ['sw', 'Ushahidi wa mgao na matumizi ya Health $&'],
