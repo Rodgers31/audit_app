@@ -123,7 +123,8 @@ for (const { name, leaveDuringRecovery } of [
 
     const onBudget = async () => {
       await expect(page).toHaveURL(/\/budget$/);
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      // Its own heading: the address changes first, while the county's heading is still up.
+      await expect(page.getByRole('heading', { name: /where do my taxes go/i, level: 1 })).toBeVisible();
     };
     const { link, href } = await countyLink(page, 'Nairobi');
     await link.scrollIntoViewIfNeeded();

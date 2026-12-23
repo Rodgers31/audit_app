@@ -6,7 +6,7 @@ test.use({ viewport: { width: 1128, height: 906 } });
 // restoration, including a forward transition interrupted by another Back.
 test('rapid county history returns retain the saved place on the page', async ({ page }) => {
   await page.goto('/counties?question=bills');
-  const seeAll = page.getByRole('link', { name: 'See all 50 findings in Nairobi' });
+  const seeAll = page.getByRole('link', { name: /^See all .*findings in Nairobi$/ });
   await expect(seeAll).toBeVisible();
   await seeAll.evaluate(link => {
     const top = window.scrollY + link.getBoundingClientRect().top;
