@@ -37,7 +37,7 @@ export default function CountyMoneyGuide({ step }: { step?: string }) {
   ] as const;
 
   return (
-    <Guide title={word('title')} line={word('line')} open={step === 'additional' ? 'own-revenue' : step} next={{ above: BUDGET_GUIDE.next[lang], title: AUDITOR_GUIDE.title[lang], href: '/learn/auditor-general-guide' }}
+    <Guide href='/learn/county-money-guide' title={word('title')} line={word('line')} open={step === 'additional' ? 'own-revenue' : step} next={{ above: BUDGET_GUIDE.next[lang], title: AUDITOR_GUIDE.title[lang], href: '/learn/auditor-general-guide' }}
       steps={[
         {
           id: 'national-share', title: word('shareTitle'), figure: word('shareFigure'), caption: word('shareCaption'), text: [word('shareText')],

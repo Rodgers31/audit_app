@@ -12,7 +12,7 @@ async function fits(page: Page, width: number) {
 test('Learn opens with the Constitution, and keeps its headings in every language', async ({ page }) => {
   await page.goto('/learn');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your rights and your money');
-  await expect(book(page).getByRole('link', { name: /^Chapter \d+,/ })).toHaveCount(18);
+  await expect(book(page).getByRole('link', { name: /^Chapter \d+ \D/ })).toHaveCount(18);
   for (const name of ['The Constitution of Kenya', 'Three short guides', 'More to learn', 'Questions people ask']) {
     await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
   }
@@ -32,7 +32,7 @@ test('old addresses keep working', async ({ page }) => {
 
 test('a keyboard alone opens a chapter, follows a mention, comes back and turns the page', async ({ page }) => {
   await page.goto('/learn');
-  await book(page).getByRole('link', { name: /^Chapter 12,/ }).press('Enter');
+  await book(page).getByRole('link', { name: /^Chapter 12 / }).press('Enter');
   await expect(title(page, '201. Principles of public finance')).toBeFocused();
   await expect(book(page).getByRole('button', { name: 'Official text' })).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('ArrowRight');
@@ -100,14 +100,14 @@ test.describe('on a phone', () => {
   test('six chapters first, articles drop down, and nothing slides sideways', async ({ page }) => {
     await page.goto('/learn');
     await fits(page, 390);
-    await expect(book(page).getByRole('button', { name: /^Chapter \d+,/ })).toHaveCount(6);
+    await expect(book(page).getByRole('button', { name: /^Chapter \d+ \D/ })).toHaveCount(6);
     await book(page).getByRole('button', { name: 'Show all 18 chapters' }).tap();
-    await book(page).getByRole('button', { name: /^Chapter 12,/ }).tap();
+    await book(page).getByRole('button', { name: /^Chapter 12 / }).tap();
     await book(page).getByRole('link', { name: /^229/ }).tap();
     await expect(title(page, '229. Auditor-General')).toBeVisible();
     await fits(page, 390);
     await book(page).getByRole('button', { name: 'Chapter 12', exact: true }).tap();
-    await expect(book(page).getByRole('button', { name: /^Chapter 12,/ })).toBeFocused();
+    await expect(book(page).getByRole('button', { name: /^Chapter 12 / })).toBeFocused();
   });
 });
 

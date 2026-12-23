@@ -10,7 +10,7 @@ const GUIDES = [
 for (const { path, card, steps } of GUIDES) {
   test(`${card}: every step has its picture and its source, and old step links land on it`, async ({ page }) => {
     await page.goto('/learn');
-    await page.getByRole('link', { name: `Start: ${card}` }).click();
+    await page.getByRole('link', { name: new RegExp(`^Start ?: ${card}$`) }).click();
     await expect(page).toHaveURL(path);
     for (const step of steps) {
       const box = page.locator(`#${step}`);

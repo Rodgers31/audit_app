@@ -14,7 +14,7 @@ const HOME = {
   clickChapter: say('Click a chapter to read it', 'Bofya sura ili uisome'),
   tapChapter: say('Tap a chapter to see its articles', 'Gusa sura ili uone vifungu vyake'),
   showChapters: say('Show all 18 chapters', 'Onyesha sura zote 18'),
-  chapterButton: say('Chapter {chapter}, {title}, articles {first} to {last}', 'Sura ya {chapter}, {title}, kifungu cha {first} hadi {last}'),
+  chapterButton: say('Chapter {chapter} {title}, articles {first} to {last}', 'Sura ya {chapter} {title}, kifungu cha {first} hadi {last}'),
   chapterName: say('Chapter {chapter}: {title}', 'Sura ya {chapter}: {title}'),
   chapterShort: say('Chapter {chapter}', 'Sura ya {chapter}'),
 

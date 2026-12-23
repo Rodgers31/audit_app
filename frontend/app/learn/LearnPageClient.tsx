@@ -9,7 +9,8 @@ import { useLang } from '@/lib/i18n/LangProvider';
 import { learnHome, type LearnHomeWord } from '@/lib/i18n/messages/learnHome';
 import type { ReactNode } from 'react';
 
-const NOTE = { wide: { width: 330, height: 66 } };
+const NOTE = { wide: { width: 330, height: 66 }, phone: { width: 326, height: 62 } };
+const THICK = { wide: { width: 274, height: 96 }, phone: { width: 274, height: 96 } };
 
 const MORE = [
   { title: 'whoseJob', line: 'whoseJobLine', link: 'findWho', href: '/learn/government' },
@@ -46,7 +47,7 @@ export default function LearnPageClient() {
     },
     {
       id: 'county-path', href: '/learn/county-money-guide', title: 'countyCard', line: 'countyCardLine', steps: 4,
-      picture: <div className={styles.notes}><TapedNote label={word('countyPicture')} wide={{ width: 274, height: 96 }} pieces={[
+      picture: <div className={`${styles.notes} ${styles.oneNote}`}><TapedNote label={word('countyPicture')} {...THICK} pieces={[
         { share: NAIROBI.equitableShare, tone: 'green' }, { share: NAIROBI.raised, tone: 'greenMid' }, { share: NAIROBI.leftOver, tone: 'greenPale' },
       ]} /></div>,
     },

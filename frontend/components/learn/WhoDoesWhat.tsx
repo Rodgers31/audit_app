@@ -21,8 +21,8 @@ const Hundred = ({ fill }: { fill: string }) => <>
 
 /** The note at each step: planned, approved, released, torn up to spend, and checked. */
 function StepPicture({ step, approved, checked }: { step: number; approved: string; checked: string }) {
-  if (step === 3) return <TornNote label='' wide={{ width: 156, height: 56 }} phone={{ width: 156, height: 56 }}
-    pieces={[{ share: 25, tone: 'green' }, { share: 48, tone: 'green' }, { share: 27, tone: 'green' }]} />;
+  if (step === 3) return <div aria-hidden='true'><TornNote label='' wide={{ width: 156, height: 56 }} phone={{ width: 156, height: 56 }}
+    pieces={[{ share: 25, tone: 'green' }, { share: 48, tone: 'green' }, { share: 27, tone: 'green' }]} /></div>;
   return (
     <svg viewBox='0 0 150 84' aria-hidden='true'>
       {step === 0 && <>
@@ -103,7 +103,7 @@ export default function WhoDoesWhat() {
   const { lang } = useLang();
   const word = (key: WhoWord) => whoWord(lang, key);
   return (
-    <Page header={<PageHeader title={word('title')} line={word('line')} crumbs={[{ label: lang === 'sw' ? 'Jifunze' : 'Learn', href: '/learn' }]} />}>
+    <Page header={<PageHeader title={word('title')} line={word('line')} crumbs={[{ label: lang === 'sw' ? 'Jifunze' : 'Learn', href: '/learn' }, { label: word('title'), href: '/learn/government' }]} />}>
       <WhoseJob />
 
       <Box title={word('path')} line={word('pathLine')}>

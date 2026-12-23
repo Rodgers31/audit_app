@@ -21,9 +21,11 @@ export interface GuideStep {
 const isSource = (item: SourceProps | ReactNode): item is SourceProps => typeof item === 'object' && item !== null && 'publisher' in item;
 
 /** A guide: every step on one page, each with its picture, its figure and where the figure comes from. */
-export default function Guide({ title, line, steps, next, open }: {
+export default function Guide({ title, line, steps, href, next, open }: {
   title: string;
   line: string;
+  /** This guide's own address, for the line above the title */
+  href: string;
   steps: readonly GuideStep[];
   next: { above: string; title: string; href: string };
   /** The step an older link asks for, such as ?step=financing */
@@ -35,7 +37,7 @@ export default function Guide({ title, line, steps, next, open }: {
   }, [open]);
 
   return (
-    <Page header={<PageHeader title={title} line={line} crumbs={[{ label: lang === 'sw' ? 'Jifunze' : 'Learn', href: '/learn' }]} />}>
+    <Page header={<PageHeader title={title} line={line} crumbs={[{ label: lang === 'sw' ? 'Jifunze' : 'Learn', href: '/learn' }, { label: title, href: href }]} />}>
       {steps.map((step, at) => (
         <div key={step.id} className={styles.step}>
           <Box id={step.id} title={<><i className={styles.number}>{at + 1}</i>{step.title}</>}

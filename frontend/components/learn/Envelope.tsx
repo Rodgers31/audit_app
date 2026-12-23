@@ -36,13 +36,13 @@ export default function Envelope({ to, lines, label, prefix, stamp, national }: 
           <path d={KENYA} transform={`translate(${map[0]} ${map[1]}) scale(${map[2]})`} fill='none' stroke='#fff' strokeWidth={1.6 / map[2]} />
           <text x={x} y={word[0]} textAnchor='middle' fill='#fff' style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: word[1] }}>{stamp}</text>
         </g>
-        <g fill='none' stroke='#101B14' strokeOpacity='.38' strokeWidth='1.6'>
+        <g fill='none' stroke='rgb(var(--c-neutral-text))' strokeOpacity='.38' strokeWidth='1.6'>
           <circle cx={cx} cy={cy} r={r} /><circle cx={cx} cy={cy} r={r * 2 / 3} />
           {[-9, -1, 7].map(step => <path key={step} d={`M${waves} ${cy + step}q10 -5 20 0t20 0t20 0`} />)}
         </g>
-        <text x={left} y={toY} fill='#54626A' style={{ fontFamily: 'var(--font-audit-sans), system-ui, sans-serif', fontSize: 14 }}>{prefix}</text>
+        <text x={left} y={toY} fill='rgb(var(--c-neutral-muted))' style={{ fontFamily: 'var(--font-audit-sans), system-ui, sans-serif', fontSize: 14 }}>{prefix}</text>
         {rows.map((row, index) => (
-          <text key={row} x={left} y={row} fill='#101B14' style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: size }}>{kind === 'wide' ? to : lines[index]}</text>
+          <text key={row} x={left} y={row} fill='rgb(var(--c-neutral-text))' style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: size }}>{kind === 'wide' ? to : lines[index]}</text>
         ))}
         <path d={`M${left} ${rule[0]}H${rule[1]}`} stroke='var(--kit-paper-line)' />
       </svg>

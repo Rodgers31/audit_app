@@ -39,7 +39,7 @@ export default function BudgetGuide({ step }: { step?: string }) {
   ] satisfies { word: Word; share: number; tone: Tone }[];
 
   return (
-    <Guide title={word('title')} line={word('line')} open={step} next={{ above: word('next'), title: COUNTY_GUIDE.title[lang], href: '/learn/county-money-guide' }}
+    <Guide href='/learn/budget-guide' title={word('title')} line={word('line')} open={step} next={{ above: word('next'), title: COUNTY_GUIDE.title[lang], href: '/learn/county-money-guide' }}
       steps={[
         {
           id: 'spending', title: word('spendTitle'), figure: word('spendFigure'), caption: word('spendCaption'), text: [word('spendText')],

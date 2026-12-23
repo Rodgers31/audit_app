@@ -138,7 +138,7 @@ export default function Quiz({ liveQuestion }: { liveQuestion?: QuizDebtQuestion
   }
 
   return (
-    <Page header={<PageHeader title={word('title')} line={word('line')} crumbs={[{ label: lang === 'sw' ? 'Jifunze' : 'Learn', href: '/learn' }]} />}>
+    <Page header={<PageHeader title={word('title')} line={word('line')} crumbs={[{ label: lang === 'sw' ? 'Jifunze' : 'Learn', href: '/learn' }, { label: word('title'), href: '/learn/quiz' }]} />}>
       <div className={styles.quizPage}>
         <Box title={word(round?.topic ?? 'today')} meta={round?.topic ? word(`${round.topic}Line`) : word('daily')}
           foot={<div className={styles.quizFoot}>

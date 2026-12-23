@@ -23,7 +23,7 @@ export default function AuditorGuide({ step }: { step?: string }) {
   const howMany = (count: number) => count === 0 ? word('verdictNone') : count === 1 ? word('verdictOne') : word('verdictMany').replace('{count}', String(count));
 
   return (
-    <Guide title={word('title')} line={word('line')} open={step} next={{ above: word('finished'), title: word('quiz'), href: '/learn/quiz' }}
+    <Guide href='/learn/auditor-general-guide' title={word('title')} line={word('line')} open={step} next={{ above: word('finished'), title: word('quiz'), href: '/learn/quiz' }}
       steps={[
         {
           id: 'office', title: word('officeTitle'), figure: word('officeFigure'), caption: word('officeCaption'), text: [word('officeText')],

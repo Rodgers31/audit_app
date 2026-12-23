@@ -64,13 +64,16 @@ export default function ClosedBook({ wide, words, onSearch, onSearchFocus, onCha
           {CONSTITUTION_META.map(({ number, articleRange: [first, last] }) => {
             const title = CHAPTER_NAMES[number]![lang];
             const open = !wide && dropped.includes(number);
-            const label = learnHome(lang, 'chapterButton', { chapter: number, title, first, last });
-            const inside = <><b>{number}</b><span>{title}</span><Chevron /></>;
+            // The spoken name is the words on screen, with "Chapter" before them and the articles after.
+            const [before, after] = learnHome(lang, 'chapterButton', { chapter: number, title, first, last }).split(`${number} ${title}`);
+            const inside = <>
+              <span className='sr-only'>{before}</span><b>{number}</b><span>{title}</span><span className='sr-only'>{after}</span><Chevron />
+            </>;
             return (
               <li key={number}>
                 {wide
-                  ? <a href={articleHref(first)} aria-label={label} data-chapter={number} onClick={followHere(() => onChapter(number))}>{inside}</a>
-                  : <button type='button' aria-label={label} aria-expanded={open} data-chapter={number} onClick={() => onDrop(number)}>{inside}</button>}
+                  ? <a href={articleHref(first)} data-chapter={number} onClick={followHere(() => onChapter(number))}>{inside}</a>
+                  : <button type='button' aria-expanded={open} data-chapter={number} onClick={() => onDrop(number)}>{inside}</button>}
                 {open && <ArticleRows chapter={number} onPick={onArticle} />}
               </li>
             );

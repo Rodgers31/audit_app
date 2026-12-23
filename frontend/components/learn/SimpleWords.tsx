@@ -45,7 +45,7 @@ export default function SimpleWords() {
   const count = groups.reduce((sum, group) => sum + group.words.length, 0);
 
   return (
-    <Page header={<PageHeader title={word(PAGE.title)} line={word(PAGE.line).replace('{count}', String(COUNT))} crumbs={[{ label: lang === 'sw' ? 'Jifunze' : 'Learn', href: '/learn' }]}
+    <Page header={<PageHeader title={word(PAGE.title)} line={word(PAGE.line).replace('{count}', String(COUNT))} crumbs={[{ label: lang === 'sw' ? 'Jifunze' : 'Learn', href: '/learn' }, { label: word(PAGE.title), href: '/learn/glossary' }]}
       actions={<div className={styles.find}><SearchField label={word(PAGE.find)} value={words} onChange={setWords} autoComplete='off' /></div>} />}>
       <p role='status' className='sr-only'>{query && count > 0 ? word(count === 1 ? PAGE.foundOne : PAGE.found).replace('{count}', String(count)) : ''}</p>
       {groups.map(group => (

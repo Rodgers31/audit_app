@@ -17,6 +17,7 @@
 .guides article { display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgb(var(--c-neutral-border)); border-radius: 5px; background: rgb(var(--c-surface-base)); scroll-margin-top: calc(var(--public-header-height, 4.25rem) + 16px); }
 .cardPicture { display: grid; place-items: center; min-height: 236px; padding: 20px 16px; background: rgb(var(--c-surface-sunken)); }
 .notes { width: 100%; max-width: 338px; }
+.oneNote { max-width: 270px; }
 .notes > div:not([role]) { display: flex; flex-direction: column; gap: 10px; }
 .cardFiles, .files { display: flex; justify-content: center; gap: 10px; min-width: 0; }
 .cardWords { display: flex; flex: 1; flex-direction: column; gap: 8px; padding: 18px 22px 22px; }
@@ -42,7 +43,7 @@
 
 /* ── The guides ── */
 .step > section { scroll-margin-top: calc(var(--public-header-height, 4.25rem) + 16px); }
-.step h2 { display: flex; align-items: center; gap: 14px; }
+.step h2 { text-wrap: balance; display: flex; align-items: center; gap: 14px; }
 .number { display: grid; flex: none; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--kit-green); color: var(--kit-on-dark); font-size: 27px; font-style: normal; font-weight: 700; }
 .stepBody { display: grid; grid-template-columns: minmax(0, 712px) minmax(0, 1fr); gap: 40px; align-items: center; }
 .stepBody > div { min-width: 0; }
@@ -50,11 +51,11 @@
 .figure { font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 29px; font-weight: 600; line-height: 1; }
 .stepBody .caption { margin-top: 4px; font-size: 13px; color: rgb(var(--c-neutral-muted)); }
 .stepFoot { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; }
-.stepFoot > div { display: flex; flex-wrap: wrap; gap: 4px 22px; }
+.stepFoot > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; }
 .picture { display: flex; flex-direction: column; gap: 10px; }
 .next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; padding: 24px 32px; border-radius: 5px; background: var(--kit-green); color: var(--kit-on-dark); }
 .next h2 { margin-top: 2px; font-size: 21px; }
-.next p { margin: 0; font-size: 13px; opacity: .85; }
+.next p { margin: 0; font-size: 13px; }
 .next a { display: grid; place-items: center; min-height: 46px; padding: 10px 22px; border-radius: 4px; background: color-mix(in srgb, var(--kit-amber) 72%, #fff); color: var(--kit-on-light); font-weight: 600; }
 .next a:hover { background: color-mix(in srgb, var(--kit-amber) 50%, #fff); }
 .next a:focus-visible { outline: 3px solid var(--kit-on-dark); outline-offset: 2px; }
@@ -64,7 +65,7 @@
 .nine i { background: var(--kit-green); color: var(--kit-on-dark); font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 30px; font-style: normal; font-weight: 700; }
 .nine s { border: 1.6px dashed var(--kit-dash); text-decoration: none; }
 .nine s svg { width: 28px; }
-.nine b { position: relative; padding-top: 16px; border: 1px solid var(--kit-paper-line); background: rgb(var(--c-surface-sunken)); color: rgb(var(--c-neutral-muted)); font-size: 18px; font-weight: 600; margin-top: 8px; }
+.nine b { position: relative; padding-top: 16px; border: 1px solid var(--kit-paper-line); background: rgb(var(--c-surface-sunken)); color: color-mix(in srgb, rgb(var(--c-neutral-muted)) 88%, rgb(var(--c-neutral-text))); font-size: 18px; font-weight: 600; margin-top: 8px; }
 /* The band across the top of each month, and its two rings */
 .nine b::before { content: ''; position: absolute; inset: -1px -1px auto; height: 16px; border-radius: 3px 3px 0 0; background: var(--kit-left); }
 .nine b::after { content: ''; position: absolute; left: 30%; right: 30%; top: -6px; height: 10px; border: solid rgb(var(--c-neutral-text)); border-width: 0 2px; }
@@ -83,6 +84,7 @@
 .shares [data-most] rect { fill: var(--kit-green); }
 .shares text { fill: var(--kit-on-light); font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 15px; font-weight: 600; }
 .shares [data-most] text { fill: var(--kit-on-dark); }
+.shares text[data-tight] { font-size: 13.5px; }
 .shares text[data-amount] { font-family: var(--font-audit-sans), system-ui, sans-serif; font-size: 13px; font-weight: 400; }
 
 @media (max-width: 960px) {
@@ -110,7 +112,7 @@
 @media (prefers-reduced-motion: reduce) { .questions summary svg { transition: none; } }
 
 /* ── Words made simple ── */
-.find { width: 340px; max-width: 100%; }
+.find { width: min(340px, 100vw - 32px); }
 .words { margin: 0; }
 .words > div { display: grid; grid-template-columns: 230px minmax(0, 1fr) 250px; gap: 24px; align-items: baseline; padding: 12px 32px; scroll-margin-top: calc(var(--public-header-height, 4.25rem) + 16px); }
 .words > div + div { border-top: 1px solid rgb(var(--c-neutral-border)); }
@@ -121,7 +123,9 @@
 .words dd:last-child { font-size: 13px; color: rgb(var(--c-neutral-muted)); }
 @media (max-width: 960px) { .words > div { grid-template-columns: 160px minmax(0, 1fr) 170px; padding-inline: 24px; } }
 @media (max-width: 700px) {
-  .find { width: 100%; }
+  .find { width: calc(100vw - 32px); }
+  .cardPicture { min-height: 0; }
+  .cardWords { padding: 16px 16px 18px; }
   .words > div { display: block; padding: 10px 16px; }
 }
 
@@ -169,11 +173,12 @@
 .answer h3, .path h3, .actions h3 { margin: 0; font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 20px; font-weight: 600; line-height: 1.08; }
 .answer svg { width: 100%; height: auto; }
 @media (min-width: 901px) {
-  .problems { min-height: 540px; }
-  .problems::before { content: ''; position: absolute; top: 0; bottom: 0; left: 400px; border-left: 1px solid rgb(var(--c-neutral-border)); }
-  .problems li > button { width: 400px; }
-  .problems li + li > button { border-top: 1px solid rgb(var(--c-neutral-border)); }
-  .problems li > div:not([hidden]) { position: absolute; top: 0; right: 0; left: 401px; padding: 26px 32px; }
+  /* The list on the left and the open answer beside all of it. A longer answer only stretches the last, empty row. */
+  .problems { display: grid; grid-template: repeat(12, auto) 1fr / 400px minmax(0, 1fr); }
+  .problems li:not(.phoneOnly) { display: contents; }
+  .problems li > button[aria-expanded] { grid-column: 1; }
+  .problems li + li > button[aria-expanded] { border-top: 1px solid rgb(var(--c-neutral-border)); }
+  .problems li > div:not([hidden]) { grid-area: 1 / 2 / -1 / 3; padding: 26px 32px; border-left: 1px solid rgb(var(--c-neutral-border)); }
 }
 @media (max-width: 900px) {
   .problems li + li { border-top: 1px solid rgb(var(--c-neutral-border)); }

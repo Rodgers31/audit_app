@@ -66,7 +66,7 @@ test('a mention opens the article it names, and Back returns to the one before',
 
 test('a keyboard alone reads a chapter: open it, turn its pages, close the book', async () => {
   render(<ConstitutionBook />);
-  const chapter = screen.getByRole('link', { name: /^Chapter 12, Public money, articles 201 to 231/ });
+  const chapter = screen.getByRole('link', { name: /^Chapter 12 Public money ?, articles 201 to 231/ });
   chapter.focus();
   fireEvent.click(chapter);
   expect(await title('201. Principles of public finance')).toHaveFocus();
