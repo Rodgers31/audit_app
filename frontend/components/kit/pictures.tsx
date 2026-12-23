@@ -14,26 +14,51 @@ function usePictureId() {
   return `kit${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
 }
 
-/** Draws once for a full screen and once for a phone, so words in a picture never shrink below 13px. */
-function Picture({ label, wide, phone, draw, className = '' }: {
+/** The widths a picture is drawn at. kit.module.css has one rule for each. */
+const WIDTHS = [160, 240, 280, 320, 440, 560, 640, 800, 960, 1120] as const;
+/** From this width up a picture has its full layout. Below it, the phone's. */
+const FULL = 440;
+const PHONE_WIDTHS = [160, 240, 280, 320] as const;
+
+interface Space { width: number; height: number; /** The phone's layout */ small: boolean; /** False only when the space is too narrow for any words */ words: boolean; id: string }
+
+/**
+ * Draws once for each width, and the stylesheet shows the one that fits the space the picture has.
+ * A drawing is only ever scaled up, so words set at 13px or more stay that size or larger.
+ */
+function Picture({ label, wide, phone, draw, widths = WIDTHS }: {
   label: string;
   wide: Size;
-  phone?: Size;
-  draw: (size: Size, small: boolean, id: string) => { width: number; height: number; body: ReactNode };
-  className?: string;
+  phone: Size;
+  draw: (space: Space) => { width: number; height: number; body: ReactNode };
+  widths?: readonly number[];
 }) {
   const id = usePictureId();
-  const one = (size: Size, small: boolean) => {
-    const { width, height, body } = draw(size, small, `${id}${small ? 'p' : 'w'}`);
-    return <svg viewBox={`0 0 ${width} ${height}`} aria-hidden='true' focusable='false' className={phone ? (small ? styles.onPhone : styles.onWide) : undefined}>{body}</svg>;
-  };
+  const family = (steps: readonly number[], name: string, only?: string) => [0, ...steps].map((step, i, all) => {
+    const small = name === 'p' && step < FULL;
+    const drawnAt = step || 120;
+    const height = small ? phone.height : Math.max(Math.min(wide.height, phone.height), (wide.height * drawnAt) / wide.width);
+    const { width, height: tall, body } = draw({ width: drawnAt, height, small, words: step > 0, id: `${id}${name}${step}` });
+    return <svg key={`${name}${step}`} viewBox={`0 0 ${width} ${tall.toFixed(1)}`} aria-hidden='true' focusable='false' className={only}
+      data-from={step || undefined} data-to={all[i + 1]}>{body}</svg>;
+  });
+  const full = widths.filter(width => width <= wide.width);
+  const narrow = widths.filter(width => width < FULL && width <= Math.max(phone.width, PHONE_WIDTHS[0]));
   return (
-    <div role='img' aria-label={label} className={`${styles.picture} ${className}`}>
-      {one(wide, false)}
-      {phone && one(phone, true)}
+    <div role='img' aria-label={label} className={`${styles.picture} ${styles.fit}`}>
+      {wide.width >= FULL
+        ? family([...narrow, ...full.filter(width => width >= FULL)], 'p')
+        // A picture made for a small space has its own shape there, and the phone's shape on a phone.
+        : <>{family(full.length ? full : [PHONE_WIDTHS[0]], 'w', styles.onWide)}{family(narrow, 'p', styles.onPhone)}</>}
     </div>
   );
 }
+
+/** Keeps a centered word inside the picture. */
+const within = (x: number, words: string, letter: number, width: number) => {
+  const half = Math.min(width / 2, (words.length * letter) / 2);
+  return Math.min(width - half, Math.max(half, x));
+};
 
 function Words({ x, y, size, tone, anchor = 'middle', display = false, children, weight }: {
   x: number; y: number; size: number; tone: string; anchor?: 'start' | 'middle' | 'end';
@@ -84,7 +109,7 @@ function pieceWords(piece: NotePiece, left: number, right: number, height: numbe
   const small = 14;
   if (piece.lines?.length) {
     const words = Math.max(...piece.lines.map(line => line.length)) * small * 0.54;
-    if (width > figure + words + 34) {
+    if (width > figure + words + 44) {
       const start = left + Math.max(16, (width - figure - 10 - words) / 2);
       return <>
         <Words x={start} y={height / 2 + size * 0.35} size={size} tone={on} anchor='start' display>{piece.text}</Words>
@@ -103,11 +128,11 @@ export function TornNote({ pieces, label, wide = { width: 560, height: 84 }, pho
   pieces: readonly NotePiece[]; label: string; wide?: Size; phone?: Size; big?: number; rosettes?: boolean;
 }) {
   const shown = pieces.filter(piece => piece.share > 0);
-  return <Picture label={label} wide={wide} phone={phone} draw={({ width: W, height: H }, small, id) => {
+  return <Picture label={label} wide={wide} phone={phone} draw={({ width: W, height: H, small, words, id }) => {
     const gap = small ? 7 : 9;
     const E = edges(shown, W - gap * Math.max(0, shown.length - 1) - 8);
     const span = E[E.length - 1];
-    const size = small ? Math.min(big ?? 99, H * 0.44) : big ?? H * 0.48;
+    const size = small ? Math.min(big ?? 99, H * 0.44) : big ? (big * H) / wide.height : H * 0.48;
     return { width: W, height: H + 12, body: shown.map((piece, i) => {
       const [left, right] = [E[i], E[i + 1]];
       const tilt = i === 0 ? 0 : 1.6 * (i % 2 ? 1 : -1) * (right - left > span * 0.35 ? 0.55 : 1);
@@ -119,7 +144,7 @@ export function TornNote({ pieces, label, wide = { width: 560, height: 84 }, pho
             <Waves width={span} height={H} />
             {rosettes && E.slice(1, -1).map(edge => <Rosette key={edge} x={edge} y={H / 2} r={H * 0.33} />)}
             <rect x='6.5' y='6.5' width={Math.max(0, span - 13).toFixed(1)} height={H - 13} rx='3' fill='none' stroke='#fff' strokeOpacity='.5' />
-            {pieceWords(piece, left, right, H, size)}
+            {words && pieceWords(piece, left, right, H, size)}
           </g>
         </g>
       );
@@ -167,10 +192,10 @@ export function TapedNote({ pieces, gap, label, wide = { width: 560, height: 84 
   pieces: readonly NotePiece[]; gap?: { share: number; text?: string }; label: string; wide?: Size; phone?: Size; big?: number;
 }) {
   const shown = pieces.filter(piece => piece.share > 0);
-  return <Picture label={label} wide={wide} phone={phone} draw={({ width: W, height: H }, small, id) => {
+  return <Picture label={label} wide={wide} phone={phone} draw={({ width: W, height: H, small, words, id }) => {
     const all = [...shown, ...(gap && gap.share > 0 ? [{ share: gap.share }] : [])];
     const E = edges(all, W - 14);
-    const size = small ? Math.min(big ?? 99, H * 0.44) : big ?? H * 0.48;
+    const size = small ? Math.min(big ?? 99, H * 0.44) : big ? (big * H) / wide.height : H * 0.48;
     const scale = Math.max(0.62, H / 128);
     const tape = (x: number, y: number, turn: number) => (
       <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${turn}) scale(${scale.toFixed(2)})`}>
@@ -191,14 +216,14 @@ export function TapedNote({ pieces, gap, label, wide = { width: 560, height: 84 
               <Waves width={W} height={H} />
               {E.slice(1, shown.length).map(edge => <Rosette key={edge} x={edge} y={H / 2} r={H * 0.33} />)}
               <rect x='6.5' y='6.5' width={Math.max(0, last - 13).toFixed(1)} height={H - 13} rx='3' fill='none' stroke='#fff' strokeOpacity='.5' />
-              {pieceWords(piece, left, right, H, size)}
+              {words && pieceWords(piece, left, right, H, size)}
             </g>
           </g>
         );
       })}
       {gap && gap.share > 0 && <>
         <rect x={(last + 8).toFixed(1)} y='4' width={Math.max(4, E[E.length - 1] - last - 8).toFixed(1)} height={H - 8} rx='3' fill='none' strokeWidth='1.8' strokeDasharray='7 6' style={{ stroke: 'var(--kit-dash)' }} />
-        {gap.text && pieceWords({ share: 1, text: gap.text, tone: 'left' }, last + 8, E[E.length - 1], H, size)}
+        {words && gap.text && pieceWords({ share: 1, text: gap.text, tone: 'left' }, last + 8, E[E.length - 1], H, size)}
       </>}
       {shown.slice(1).map((_, i) => {
         const x = E[i + 1] + (i + 1) * 1.5;
@@ -335,10 +360,15 @@ export function BillsBesideBudget({ bills, budget, label }: {
   budget?: { text: string; caption: string; billions: number };
   label: string;
 }) {
-  return <Picture label={label} wide={{ width: 640, height: 372 }} phone={{ width: 326, height: 372 }} draw={({ width: W, height: H }, small) => {
+  return <Picture label={label} wide={{ width: 640, height: 372 }} phone={{ width: 326, height: 372 }} widths={[240, 280, 320, 440, 560, 640]} draw={({ width: W, height: H, words }) => {
+    const narrow = W < FULL;
     const tallest = Math.max(bills.billions, budget?.billions ?? 0, 1);
     const thickness = Math.min(8, 326 / Math.ceil(tallest));
-    const width = small ? 104 : 168;
+    const width = W * (narrow ? 0.32 : 0.2625);
+    const x2 = W * (narrow ? 0.675 : 0.6875);
+    // Beside the pile, up to the next one.
+    const beside = budget ? x2 - width - 30 : W - width - 30;
+    const amount = Math.min(30, W * 0.092);
     const ink = 'rgb(var(--c-neutral-text))';
     const muted = 'rgb(var(--c-neutral-muted))';
     const parts = bills.ages?.length ? bills.ages : [{ label: '', text: '', billions: bills.billions, age: 3 as const }];
@@ -348,29 +378,35 @@ export function BillsBesideBudget({ bills, budget, label }: {
       base -= part.billions * thickness;
       const middle = (bottom + base) / 2;
       const old = part.age === 3;
+      const lines = wrap(part.label, beside + 2);
       return (
         <g key={part.label || 'all'}>
           {sheets(part.billions, 6, bottom, width, thickness, part.age === null ? 'var(--kit-age-none)' : `var(--kit-age-${part.age})`, 'var(--kit-age-edge)', part.billions)}
-          {part.label && bottom - base > 34 && <>
+          {words && part.label && bottom - base > Math.max(34, lines.length * 15 + 8) && <>
             <path d={`M${width + 14} ${(bottom - 3).toFixed(1)}h7V${(base + 3).toFixed(1)}h-7`} fill='none' strokeWidth='1.3' style={{ stroke: ink }} />
             <Words x={width + 30} y={middle + 1} size={old ? 24 : 19} tone={old ? 'var(--kit-red-text)' : ink} anchor='start' display weight={600}>{part.text}</Words>
-            {(small ? wrap(part.label, 86) : [part.label]).map((line, i) => (
+            {lines.map((line, i) => (
               <Words key={line} x={width + 30} y={middle + 17 + i * 15} size={13} tone={old ? ink : muted} anchor='start' weight={old ? 600 : 400}>{line}</Words>
             ))}
           </>}
         </g>
       );
     });
-    const x2 = small ? 220 : 440;
-    const width2 = small ? 100 : 168;
+    const width2 = W * (narrow ? 0.307 : 0.2625);
+    const middleOf = (x: number, text: string, letter: number) => within(x, text, letter, W);
+    const caption = narrow ? 13 : 15;
     return { width: W, height: H + 30, body: <>
       {drawn}
-      <Words x={6 + width / 2} y={base - 12} size={30} tone='var(--kit-red-text)' display>{bills.text}</Words>
-      <Words x={6 + width / 2} y={H + 22} size={15} tone={ink}>{bills.caption}</Words>
+      {words && <>
+        <Words x={middleOf(6 + width / 2, bills.text, amount * 0.43)} y={base - 12} size={amount} tone='var(--kit-red-text)' display>{bills.text}</Words>
+        <Words x={middleOf(6 + width / 2, bills.caption, caption * 0.53)} y={H + 22} size={caption} tone={ink}>{bills.caption}</Words>
+      </>}
       {budget && <>
         {sheets(budget.billions, x2, H, width2, thickness, ...NOTES, 3)}
-        <Words x={x2 + width2 / 2} y={H - budget.billions * thickness - 12} size={30} tone='var(--kit-green-text)' display>{budget.text}</Words>
-        <Words x={x2 + width2 / 2} y={H + 22} size={15} tone={ink}>{budget.caption}</Words>
+        {words && <>
+          <Words x={middleOf(x2 + width2 / 2, budget.text, amount * 0.43)} y={H - budget.billions * thickness - 12} size={amount} tone='var(--kit-green-text)' display>{budget.text}</Words>
+          <Words x={middleOf(x2 + width2 / 2, budget.caption, caption * 0.53)} y={H + 22} size={caption} tone={ink}>{budget.caption}</Words>
+        </>}
       </>}
       <path d={`M0 ${H + 1}H${W}`} strokeWidth='2' style={{ stroke: ink }} />
     </> };
@@ -548,16 +584,27 @@ export function SmallNotes({ value, each, unspent = 0, tone = 'green', perRow = 
   );
 }
 
+/** One note with slightly round corners, as a path, so a pile of them is one shape. */
+function note(x: number, y: number, width: number, height: number) {
+  const r = Math.min(1.2, height / 2, width / 2);
+  const corner = (dx: number, dy: number) => `a${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${dx.toFixed(1)} ${dy.toFixed(1)}`;
+  const [across, down] = [(width - 2 * r).toFixed(1), (height - 2 * r).toFixed(1)];
+  return `M${(x + r).toFixed(1)} ${y.toFixed(1)}h${across}${corner(r, r)}v${down}${corner(-r, r)}h-${across}${corner(-r, -r)}v-${down}${corner(r, -r)}z`;
+}
+
 /** Standing piles of notes, one pile for each year. One note is `each`. */
 export function NoteStacks({ data, each, label, tone = 'teal', height = 200 }: {
   data: readonly { year: string; value: number; text?: string; /** A year the page talks about, drawn darker */ strong?: boolean }[]; each: number; label: string; tone?: Tone; height?: number;
 }) {
   const most = Math.max(1, ...data.map(point => point.value / each));
-  return <Picture label={label} wide={{ width: 1140, height }} phone={{ width: 326, height }} draw={({ width: W, height: H }, small) => {
+  return <Picture label={label} wide={{ width: 1140, height }} phone={{ width: 326, height }} draw={({ width: W, height: H, small, words }) => {
     const column = W / Math.max(1, data.length);
     const width = column * (small ? 0.74 : 0.66);
     const tall = (H - 34) / Math.ceil(most);
-    const every = small ? Math.ceil(data.length / 7) : 1;
+    // Two figures of each year on a phone, all four elsewhere. A year with no room is left out.
+    const every = small ? Math.ceil(Math.max(data.length / 7, 24 / column)) : Math.ceil(36 / column);
+    const letter = 8.8;
+    const allFit = !small && data.every(point => (point.text?.length ?? 0) * letter + 4 <= column);
     const ink = 'rgb(var(--c-neutral-text))';
     return { width: W, height: H + 26, body: <>
       {data.map((point, i) => {
@@ -565,13 +612,11 @@ export function NoteStacks({ data, each, label, tone = 'teal', height = 200 }: {
         const x = i * column + (column - width) / 2;
         return (
           <g key={point.year}>
-            {Array.from({ length: count }, (_, j) => (
-              <rect key={j} x={(x + Math.sin(j * 2.3 + i) * (small ? 0.8 : 1.8)).toFixed(1)} y={(H - (j + 1) * tall).toFixed(1)}
-                width={Math.max(2, width).toFixed(1)} height={Math.max(0.8, tall - 1.4).toFixed(1)} rx='1.2'
-                style={{ fill: point.strong ? `color-mix(in srgb, ${TONES[tone].fill} 72%, var(--kit-strong))` : TONES[tone].fill }} />
-            ))}
-            {point.text && (!small || point.strong) && <Words x={i * column + column / 2} y={H - count * tall - 8} size={15} tone={ink}>{point.text}</Words>}
-            {i % every === 0 && <Words x={i * column + column / 2} y={H + 20} size={13} weight={point.strong ? 600 : 400}
+            {count > 0 && <path d={Array.from({ length: count }, (_, j) => note(
+              x + Math.sin(j * 2.3 + i) * (small ? 0.8 : 1.8), H - (j + 1) * tall, Math.max(2, width), Math.max(0.8, tall - 1.4))).join('')}
+              style={{ fill: point.strong ? `color-mix(in srgb, ${TONES[tone].fill} 72%, var(--kit-strong))` : TONES[tone].fill }} />}
+            {words && point.text && (allFit || point.strong) && <Words x={within(i * column + column / 2, point.text, letter, W)} y={H - count * tall - 8} size={15} tone={ink}>{point.text}</Words>}
+            {words && i % every === 0 && <Words x={i * column + column / 2} y={H + 20} size={13} weight={point.strong ? 600 : 400}
               tone={point.strong ? ink : 'rgb(var(--c-neutral-muted))'}>{small ? point.year.slice(-2) : point.year}</Words>}
           </g>
         );
