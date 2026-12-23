@@ -1,0 +1,104 @@
+"""A finding's key, its plain words, and the amount it puts in question.
+
+People write the plain words, one file per county or ministry group, under
+``data/reference/audit_plain_words/<year>/``. A finding with no entry has
+``plain: null``; nothing is written for it by a program.
+
+The amount follows the same order: what a person wrote for the finding, and
+otherwise the rule in ``services/audit_disputed_amount.py``.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+from decimal import Decimal
+from functools import lru_cache
+from pathlib import Path
+from typing import Dict, Optional
+
+from services.audit_accounts import report_for_url
+from services.audit_disputed_amount import disputed_amount
+
+logger = logging.getLogger(__name__)
+
+FOLDER = Path(__file__).resolve().parents[1] / "data" / "reference" / "audit_plain_words"
+AMOUNT_LABEL = "Amount in question"
+
+_PAGE = re.compile(r"(\d+)")
+_PARAGRAPH = re.compile(r"-P(\d+)$")
+
+
+def page_number(page_ref: object) -> Optional[int]:
+    found = _PAGE.search(str(page_ref or ""))
+    return int(found.group(1)) if found else None
+
+
+def paragraph_number(external_reference: object) -> Optional[int]:
+    found = _PARAGRAPH.search(str(external_reference or ""))
+    return int(found.group(1)) if found else None
+
+
+def finding_key(url: Optional[str], page_ref: object, external_reference: object) -> Optional[str]:
+    """``oag:<report>:p<PDF page>:<paragraph>``, or None if any part is unknown."""
+    report = report_for_url(url)
+    page, paragraph = page_number(page_ref), paragraph_number(external_reference)
+    if report is None or page is None or paragraph is None:
+        return None
+    return f"oag:{report['key']}:p{page}:{paragraph}"
+
+
+@lru_cache(maxsize=1)
+def _entries() -> Dict[str, dict]:
+    """Every entry held. A broken file loses its own words, not the page."""
+    entries: Dict[str, dict] = {}
+    for path in sorted(FOLDER.glob("*/*.json")):
+        try:
+            findings = json.loads(path.read_text(encoding="utf-8"))["findings"]
+            entries.update({key: entry for key, entry in findings.items() if isinstance(entry, dict)})
+        except (OSError, ValueError, KeyError, AttributeError):
+            logger.exception("Plain words file can't be read: %s", path.name)
+    return entries
+
+
+def plain_entry(key: Optional[str]) -> Optional[dict]:
+    return _entries().get(key) if key else None
+
+
+def finding_amount(
+    title: Optional[str], text: Optional[str], *, county: bool, key: Optional[str] = None
+) -> Optional[Decimal]:
+    """The one sum in question. A person's entry wins, also when it says none."""
+    entry = plain_entry(key)
+    if entry is not None and "amount" in entry:
+        value = entry["amount"]
+        return None if value is None or isinstance(value, bool) else Decimal(str(value))
+    return disputed_amount(title, text, county=county)
+
+
+def split_heading(text: Optional[str], title: Optional[str]) -> str:
+    """The finding without the heading the report prints in front of it."""
+    text = " ".join((text or "").split())
+    title = " ".join((title or "").split())
+    if title and text.lower().startswith(title.lower()) and len(text) > len(title):
+        return text[len(title) :].strip()
+    return text
+
+
+def stored_finding_amount(audit, url: Optional[str], *, county: bool) -> Optional[float]:
+    """The amount to show for a stored finding.
+
+    ``audits.amount`` is not trusted on its own: rows read before the rule
+    existed hold the paragraph's only sum, which is usually background.
+    """
+    provenance = audit.provenance
+    first = provenance[0] if isinstance(provenance, list) and provenance else provenance
+    title = first.get("title") if isinstance(first, dict) else None
+    value = finding_amount(
+        title if isinstance(title, str) else None,
+        audit.finding_text,
+        county=county,
+        key=finding_key(url, audit.page_ref, audit.external_reference),
+    )
+    return None if value is None else float(value)
