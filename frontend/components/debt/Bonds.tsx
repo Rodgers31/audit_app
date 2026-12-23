@@ -6,6 +6,7 @@ import { Box, NoteStacks } from '@/components/kit';
 import type { DebtBonds } from '@/lib/api/debtRecords';
 import { inWords, roundAmount } from '@/lib/fiscal/say';
 import { useLang } from '@/lib/i18n/LangProvider';
+import { serverName } from '@/lib/i18n/messages/budgetPage';
 import { DEBT_PAGE } from '@/lib/i18n/messages/debtPage';
 import { usePageWords } from '@/lib/i18n/pageWords';
 
@@ -32,7 +33,7 @@ export function Bonds({ bonds }: { bonds: DebtBonds }) {
   const top = bonds.largest_years.slice(0, 2).sort((a, b) => a - b);
   const moved = bonds.corrections;
   // The same reason stands beside each bond, so it is printed once.
-  const reasons = Array.from(new Set(moved.map(({ why }) => why)));
+  const reasons = Array.from(new Set(moved.map(({ why }) => serverName(why, lang))));
   return (
     <Box id='debt-maturity' title={top.length === 2 ? word('bonds', { first: top[0], second: top[1] }) : word('bondsPlain')} line={word('bondsLine', { each: EACH / 1e9 })}
       foot={<div className={money.foot}>

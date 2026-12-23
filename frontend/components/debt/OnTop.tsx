@@ -6,6 +6,7 @@ import type { DebtOverview } from '@/lib/api/debtRecords';
 import type { Unpaid, UnpaidBills as UnpaidBillsSide } from '@/lib/debt/pageQueries';
 import { fullDate, roundAmount } from '@/lib/fiscal/say';
 import { useLang } from '@/lib/i18n/LangProvider';
+import { serverName } from '@/lib/i18n/messages/budgetPage';
 import { DEBT_PAGE, type DebtWord } from '@/lib/i18n/messages/debtPage';
 import { usePageWords } from '@/lib/i18n/pageWords';
 import styles from './debt.module.css';
@@ -20,7 +21,7 @@ export function UnpaidBills({ unpaid }: { unpaid: Unpaid }) {
     <div>
       <h3 className={styles.muted} style={{ margin: 0 }}>{word(name)}</h3>
       <span className={styles.figure}>{kes === null ? word('notPublished') : `KES ${roundAmount(kes, 1)}`}</span>
-      <p>{kes === null ? why : more}</p>
+      <p>{kes === null ? why && serverName(why, lang) : more}</p>
       <SourcePages sources={[source]} detail={as_of ? fullDate(as_of, lang) : undefined} />
     </div>
   );

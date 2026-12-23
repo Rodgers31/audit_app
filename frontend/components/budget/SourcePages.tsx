@@ -5,6 +5,7 @@ import { useKitWords } from '@/components/kit/useKitWords';
 import { groupSources, type ReportSource, type SourceGroup } from '@/lib/fiscal/sources';
 import { fullDate } from '@/lib/fiscal/say';
 import { useLang } from '@/lib/i18n/LangProvider';
+import { serverName } from '@/lib/i18n/messages/budgetPage';
 import { usePageWords } from '@/lib/i18n/pageWords';
 import { same } from '@/lib/i18n/words';
 import styles from './money.module.css';
@@ -51,7 +52,7 @@ export function SourcePages({ sources, detail }: { sources: readonly (ReportSour
   return (
     <div className={styles.sources}>
       {groupSources(sources, lang, detail).map(group => <Line key={group.href} {...group} />)}
-      {kept?.kept_because && <span className={styles.small}>{kept.kept_because}{kept.last_read_on && ` ${word('lastRead', { date: fullDate(kept.last_read_on, lang) })}`}</span>}
+      {kept?.kept_because && <span className={styles.small}>{serverName(kept.kept_because, lang)}{kept.last_read_on && ` ${word('lastRead', { date: fullDate(kept.last_read_on, lang) })}`}</span>}
     </div>
   );
 }

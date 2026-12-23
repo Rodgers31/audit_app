@@ -75,6 +75,19 @@ it('says why when a report gives no sum of unpaid bills, and never adds up the c
   expect(box('pending-bills')).not.toHaveTextContent('is owed by');
 });
 
+it('leaves no English sentence from the server in Kiswahili', async () => {
+  localStorage.setItem('auditgava-lang', 'sw');
+  try {
+    const { container } = show(<DebtPageClient />);
+    await waitFor(() => expect(box('pending-bills')).toHaveTextContent('KES 475.5B'));
+    await waitFor(() => expect(document.querySelector('h1')).toHaveTextContent('Kenya ina deni kiasi gani?'));
+    const text = Array.from(container.querySelectorAll('p, dd, span')).map(part => part.textContent ?? '').filter(part => !part.includes('Domestic Principal'));
+    expect(text.filter(part => /\b(the|this|gives|visits)\b/i.test(part))).toEqual([]);
+  } finally {
+    localStorage.clear();
+  }
+});
+
 it('explains each other total', async () => {
   show(<DebtPageClient />);
   await waitFor(() => expect(box('debt-totals')).toHaveTextContent('2.30T'));
