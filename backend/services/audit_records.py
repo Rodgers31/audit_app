@@ -114,7 +114,7 @@ class _Row:
     """One stored finding, without its text until a page needs it."""
 
     __slots__ = ("id", "entity_id", "reference", "page", "paragraph", "level", "year",
-                 "document_id", "url", "key", "account", "text", "title", "auditee", "amount")
+                 "document_id", "url", "key", "account", "assembly", "text", "title", "auditee", "amount")
 
     def __init__(self, raw):
         self.id, self.entity_id, self.reference = raw.id, raw.entity_id, raw.external_reference
@@ -123,7 +123,7 @@ class _Row:
         self.level = LEVEL_OF[getattr(raw.severity, "value", raw.severity)]
         self.year = year_label(raw.audit_year)
         self.document_id = raw.source_document_id
-        self.key = self.account = self.text = self.title = self.auditee = self.amount = None
+        self.key = self.account = self.assembly = self.text = self.title = self.auditee = self.amount = None
 
 
 def _rows(db, *, scope: str, entity_ids=None, year=None, votes=None, office=None) -> List[_Row]:
@@ -135,12 +135,11 @@ def _rows(db, *, scope: str, entity_ids=None, year=None, votes=None, office=None
     if scope == "county":
         query = query.filter(Audit.entity_id.in_(entity_ids))
         if office:
-            letter, word = ("E", "executive") if office == "executive" else ("A", "assembly")
+            letter = "A" if office == "assembly" else "E"
             query = query.filter(or_(
                 Audit.external_reference.like(f"OAG-CV-%-{letter}%"),
-                # The 2020/21 volume numbers its counties like ministries.
-                Audit.external_reference.like("OAG-BB-2020/2021-%")
-                & Audit.provenance[0]["auditee"].as_string().icontains(word),
+                # The 2020/21 volumes number their counties like ministries. Sorted below.
+                Audit.external_reference.like("OAG-BB-2020/2021-%"),
             ))
     else:
         national = [f"OAG-BB-{long}-" for long in _national_long_years(year)]
@@ -162,6 +161,10 @@ def _rows(db, *, scope: str, entity_ids=None, year=None, votes=None, office=None
         report = audit_accounts.report_for_url(row.url)
         if report is None or row.page is None or row.paragraph is None:
             continue
+        if scope == "county":
+            row.assembly = _is_assembly(row.reference, report)
+            if office and row.assembly != (office == "assembly"):
+                continue
         row.key = f"oag:{report['key']}:p{row.page}:{audit_plain_words.paragraph_label(row.reference)}"
         if scope == "national":
             row.account = audit_accounts.account_of_paragraph(row.year, row.paragraph)
@@ -257,18 +260,17 @@ def _raised_the_year_before(db, rows: List[_Row]) -> set:
     years = {audit_year_of(row.year) - 1 for row in rows}
     before = set()
     for raw in db.query(
-        Audit.entity_id, Audit.audit_year,
+        Audit.entity_id, Audit.audit_year, Audit.external_reference, SourceDocument.url,
         Audit.provenance[0]["title"].as_string().label("title"),
-        Audit.provenance[0]["auditee"].as_string().label("auditee"),
-    ).filter(
+    ).join(SourceDocument, SourceDocument.id == Audit.source_document_id).filter(
         publishable_audit_criterion(),
         Audit.entity_id.in_({row.entity_id for row in rows}), Audit.audit_year.in_(years),
     ):
-        before.add((raw.entity_id, raw.audit_year, _is_assembly(raw.auditee), _flat(raw.title)))
+        assembly = _is_assembly(raw.external_reference, audit_accounts.report_for_url(raw.url))
+        before.add((raw.entity_id, raw.audit_year, assembly, _flat(raw.title)))
     return {
         row.id for row in rows
-        if (row.entity_id, audit_year_of(row.year) - 1, _is_assembly(row.auditee),
-            _flat(row.title)) in before
+        if (row.entity_id, audit_year_of(row.year) - 1, row.assembly, _flat(row.title)) in before
     }
 
 
@@ -276,8 +278,13 @@ def _flat(title: object) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", str(title or "").lower()))
 
 
-def _is_assembly(auditee: object) -> bool:
-    return "assembly" in str(auditee or "").lower()
+def _is_assembly(reference: Optional[str], report: Optional[dict]) -> bool:
+    """Whether a county finding is the assembly's: by its number, or by the volume that prints it.
+
+    2020/21 numbers don't say, and most stored rows of that year name no office.
+    """
+    number = re.match(r"OAG-CV-[^-]+-([AE])\d", reference or "")
+    return number[1] == "A" if number else (report or {}).get("kind") == "assemblies"
 
 
 def _raised_before(row: _Row, repeated: set) -> Optional[bool]:
@@ -303,7 +310,7 @@ def finding_json(row: _Row, *, places: Dict[int, tuple], repeated: set = frozens
     elif row.auditee:
         office = row.auditee
     else:
-        office = f"County {'Assembly' if '-A' in row.reference else 'Executive'} of {name}"
+        office = f"County {'Assembly' if row.assembly else 'Executive'} of {name}"
     return {
         "key": row.key,
         "level": row.level,
