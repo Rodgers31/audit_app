@@ -41,6 +41,8 @@ export const KIT_WORDS = {
   seeAllWarnings: same('See all {count} warnings', 'Tazama maonyo yote {count}'),
   seeAllNotes: same('See all {count} notes', 'Tazama madokezo yote {count}'),
   showMore: same('Show {count} more', 'Onyesha {count} zaidi'),
+  wholeParagraph: same('Show the whole paragraph', 'Onyesha aya nzima'),
+  lessParagraph: same('Show less', 'Onyesha kidogo'),
   amountInQuestion: same('Amount in question', 'Kiasi kinachohojiwa'),
   noAmount: same('No single amount', 'Hakuna kiasi kimoja'),
   assembly: same('assembly', 'bunge la kaunti'),
