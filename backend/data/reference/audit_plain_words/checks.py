@@ -1,0 +1,342 @@
+"""The checks every plain-words finding must pass before the site may show it.
+
+A finding that fails is left out of its file, and the site then shows the
+auditor's own words. Never loosen a check to let one through.
+
+Run it on everything:  python backend/data/reference/audit_plain_words/checks.py
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SECOND_LABELS = {"The rule", "What the auditor concluded", "Also in this finding"}
+FIELDS = {
+    "title",
+    "happened",
+    "second",
+    "answer",
+    "quote",
+    "amount",
+    "amount_label",
+    "parts",
+}
+MAX_TITLE_CHARS = 90
+MAX_HAPPENED_WORDS = 45
+MAX_SECOND_WORDS = 40
+MAX_ANSWER_WORDS = 30
+MAX_LABEL_CHARS = 40
+
+# Words that accuse someone, and office words a 14-year-old would not know.
+BANNED = re.compile(
+    r"\b(stol\w+|steal\w*|theft|thie\w+|corrupt\w*|scandal\w*|loot\w*|fraud\w*|"
+    r"embezzl\w*|crook\w*|crimin\w*|ghost\w*|cartel\w*|brib\w*|plunder\w*|"
+    r"squander\w*|siphon\w*|swindl\w*|"
+    r"variances?|expenditures?|pursuant|remit\w*|remittance|procure\w*|"
+    r"reconcil\w*|unreconciled|payables?|receivables?|accru\w*|imprests?|"
+    r"unsupported|exchequer|statutory|disburse\w*|ascertain\w*|nugatory|"
+    r"emoluments?|hitherto|thereof|therein|whereas|aforementioned|"
+    r"mr|mrs|ms|dr|hon)\b",
+    re.I,
+)
+
+UNITS = dict(
+    zip(
+        "zero one two three four five six seven eight nine ten eleven twelve thirteen "
+        "fourteen fifteen sixteen seventeen eighteen nineteen".split(),
+        range(20),
+    )
+)
+TENS = dict(
+    zip(
+        "twenty thirty forty fifty sixty seventy eighty ninety".split(),
+        range(20, 100, 10),
+    )
+)
+MONTHS = (
+    "January February March April May June July August September October "
+    "November December"
+).split()
+
+# Capital-letter words that are not places and may be used in any finding.
+KNOWN = set(
+    """KES I Auditor Auditor-General Auditor-General’s Controller Budget Treasury
+    Kenya Kenyan Kenya’s Parliament Senate Governor County Assembly""".split()
+)
+# Place names are looked for even at the start of a sentence.
+PLACES = set(
+    """Mombasa Kwale Kilifi Lamu Taita Taveta Garissa Wajir Mandera Marsabit Isiolo
+    Meru Tharaka Nithi Embu Kitui Machakos Makueni Nyandarua Nyeri Kirinyaga Murang’a
+    Muranga Kiambu Turkana Pokot Samburu Nzoia Uasin Gishu Elgeyo Marakwet Nandi
+    Baringo Laikipia Nakuru Narok Kajiado Kericho Bomet Kakamega Vihiga Bungoma Busia
+    Siaya Kisumu Homa Migori Kisii Nyamira Nairobi Eldoret Thika Naivasha Malindi
+    Kitale Dubai London China India Uganda Tanzania Rwanda Arusha Kampala""".split()
+)
+
+_NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
+
+
+def squash(s: str) -> str:
+    return re.sub(r"\s+", "", s)
+
+
+def words_to_numbers(s: str) -> set[float]:
+    """Numbers written as words: "thirty-six", "one hundred and six"."""
+    out: set[float] = set()
+    total = cur = 0
+    live = False
+    for w in re.findall(r"[a-z]+|[^\sa-z-]", s.lower()) + ["."]:
+        if w in UNITS:
+            cur += UNITS[w]
+            live = True
+            out.add(UNITS[w])
+        elif w in TENS:
+            cur += TENS[w]
+            live = True
+        elif w == "hundred" and live:
+            cur *= 100
+        elif w == "thousand" and live:
+            total += cur * 1000
+            cur = 0
+        elif w == "and" and live:
+            continue
+        else:
+            if live:
+                out.add(total + cur)
+            total = cur = 0
+            live = False
+    return out
+
+
+def numbers_in(text: str) -> set[float]:
+    """Every number the auditor's text states, in digits or in words."""
+    out: set[float] = set()
+    for m in _NUM.finditer(text):
+        try:
+            v = float(m[0].replace(",", ""))
+        except ValueError:
+            continue
+        out.add(v)
+        tail = text[m.end() : m.end() + 10].lower()
+        if re.match(r"\s*(million|m\b)", tail):
+            out.add(round(v * 1e6, 2))
+        elif re.match(r"\s*(billion|bn?\b)", tail):
+            out.add(round(v * 1e9, 2))
+    return out | words_to_numbers(text)
+
+
+def percents_in(text: str) -> set[float]:
+    """Only the numbers the text itself calls a percentage."""
+    t = re.sub(r"[()]", " ", text.lower())
+    out = {
+        float(m[1].replace(",", ""))
+        for m in re.finditer(r"(\d[\d,]*(?:\.\d+)?)\s*(?:%|per\s?cent)", t)
+    }
+    for m in re.finditer(r"((?:[a-z]+[\s-]+){1,3})(?:per\s?cent)", t):
+        out |= words_to_numbers(m[1])
+    return out
+
+
+def close(v: float, step: float, have: set[float]) -> bool:
+    """Is some number in the text equal to v once rounded to v's last digit?"""
+    tol = step / 2 * 1.0000001 if step else 0.005
+    return any(abs(h - v) <= tol for h in have)
+
+
+def number_problems(words: str, text: str, have: set[float]) -> list[str]:
+    bad = []
+    rest = words
+    # "KES 4.11B", "KES 662.0M", "KES 547,225"
+    for m in re.finditer(r"KES (\d[\d,]*(?:\.\d+)?)([BM])?", words):
+        raw = m[1].replace(",", "")
+        dec = len(raw.split(".")[1]) if "." in raw else 0
+        mult = {"B": 1e9, "M": 1e6, None: 1}[m[2]]
+        step = mult * 10**-dec
+        if not close(float(raw) * mult, step, have):
+            bad.append(f"amount not in the text: {m[0]}")
+        if m[2] is None and float(raw) >= 1e6:
+            bad.append(f"write millions and billions short: {m[0]}")
+        rest = rest.replace(m[0], " ", 1)
+    # "2024/25"
+    flat = squash(text)
+    for m in re.finditer(r"\b(20\d\d)/(\d\d)\b", rest):
+        if f"{m[1]}/20{m[2]}" not in flat and f"{m[1]}/{m[2]}" not in flat:
+            bad.append(f"year not in the text: {m[0]}")
+    rest = re.sub(r"\b20\d\d/\d\d\b", " ", rest)
+    pct = percents_in(text)
+    # "18 of every 100" may round a percentage; the 100 itself is just the scale
+    for m in re.finditer(r"\b(\d+) of every 100\b", rest):
+        if m[1] != "1" and not close(float(m[1]), 1, pct):
+            bad.append(f"share not in the text: {m[0]}")
+    rest = re.sub(r"\b\d+ of every 100\b", " ", rest)
+    for m in re.finditer(r"(\d+(?:\.\d+)?)%", rest):
+        dec = len(m[1].split(".")[1]) if "." in m[1] else 0
+        if not close(float(m[1]), 10**-dec, pct):
+            bad.append(f"percentage not in the text: {m[0]}")
+    rest = re.sub(r"\d+(?:\.\d+)?%", " ", rest)
+    for m in _NUM.finditer(rest):
+        if float(m[0].replace(",", "")) not in have:
+            bad.append(f"number not in the text: {m[0]}")
+    low = rest.lower()
+    for v in words_to_numbers(re.sub(r"\b(two|one)[ -]thirds?\b", " ", low)):
+        if v != 1 and v not in have:
+            bad.append(f"number not in the text: {v:g} (in words)")
+    t = text.lower()
+    if re.search(r"\bthirds?\b", low) and not re.search(r"third|1/3|2/3", t):
+        bad.append("a third is not in the text")
+    if re.search(r"\bhalf\b", low) and not re.search(r"half|\b50(\.0+)?\s?%", t):
+        bad.append("half is not in the text")
+    if re.search(r"\b(twice|double|quarter)\b", low) and not re.search(
+        r"twice|double|quarter", t
+    ):
+        bad.append("twice, double or quarter is not in the text")
+    return bad
+
+
+def name_problems(words: str, text: str, county: str = "") -> list[str]:
+    """Months, places and other names must be the auditor's."""
+    bad = []
+    low = text.lower().replace("'", "’")
+    allowed = KNOWN | set(county.replace("-", " ").title().split())
+    for m in re.finditer(r"[A-Z][\w’-]*", words.replace("'", "’")):
+        w = m[0].rstrip("’-")
+        w = w[:-2] if w.endswith("’s") else w
+        first = m.start() == 0 or re.search(r"[.:?] $", words[: m.start()])
+        if w in allowed or w.lower() in low:
+            continue
+        if not first or w in PLACES or (w in MONTHS and w not in ("May", "March")):
+            bad.append(f"name not in the text: {w}")
+    return bad
+
+
+def check(p: dict, text: str, county: str = "") -> list[str]:
+    """Every problem with one plain-words finding. An empty list passes."""
+    bad: list[str] = []
+    if set(p) != FIELDS:
+        return [f"fields are {sorted(p)}"]
+    for k in ("title", "happened", "quote"):
+        if not isinstance(p[k], str) or not p[k].strip():
+            return [f"{k} is empty"]
+    second = p["second"]
+    if second is not None:
+        if set(second) != {"label", "text"} or second["label"] not in SECOND_LABELS:
+            return ["second has the wrong shape or label"]
+        if len(second["text"].split()) > MAX_SECOND_WORDS:
+            bad.append("second is too long")
+    if len(p["title"]) > MAX_TITLE_CHARS:
+        bad.append(f"title is {len(p['title'])} characters")
+    if p["title"].endswith("."):
+        bad.append("title ends with a full stop")
+    n = len(p["happened"].split())
+    if n > MAX_HAPPENED_WORDS:
+        bad.append(f"happened is {n} words")
+    have = numbers_in(text)
+    said = [p["title"], p["happened"]]
+    if second:
+        said.append(second["text"])
+    if p["answer"]:
+        said.append(p["answer"])
+        if len(p["answer"].split()) > MAX_ANSWER_WORDS:
+            bad.append("answer is too long")
+        if not re.search(
+            r"management|explan|explain|provid|justif|respon|reason|submit|"
+            r"attribut|indicat|not been|evidence",
+            text,
+            re.I,
+        ):
+            bad.append("the text holds no answer")
+        if re.search(
+            r"no (good )?(reason|explanation|answer)|not (explain|say why)", p["answer"]
+        ) and not re.search(r"expla|justif|reason|satisfactor|respon", text, re.I):
+            bad.append("the text does not say that no reason was given")
+    parts = p["parts"]
+    if parts is not None:
+        if not 2 <= len(parts) <= 4:
+            bad.append("parts must be two to four")
+        for x in parts:
+            if set(x) != {"label", "kes", "wrong"} or not isinstance(x["wrong"], bool):
+                return bad + ["a part has the wrong shape"]
+            if x["kes"] <= 0 or not close(x["kes"], 0, have):
+                bad.append(f"part not in the text: {x['kes']}")
+            if len(x["label"]) > MAX_LABEL_CHARS:
+                bad.append("a part's label is too long")
+            said.append(x["label"])
+        total = sum(x["kes"] for x in parts)
+        if not any(abs(h - total) <= 2 for h in have):
+            bad.append(f"parts add up to {total:,.2f}, which is not in the text")
+    if (p["amount"] is None) != (p["amount_label"] is None):
+        bad.append("amount and amount_label go together")
+    if p["amount"] is not None:
+        if p["amount"] <= 0 or not close(p["amount"], 0, have):
+            bad.append(f"amount not in the text: {p['amount']}")
+        if len(p["amount_label"]) > MAX_LABEL_CHARS:
+            bad.append("amount_label is too long")
+        said.append(p["amount_label"])
+    for s in said:
+        bad += number_problems(s, text, have) + name_problems(s, text, county)
+        for m in BANNED.finditer(s):
+            bad.append(f"word not allowed: {m[0]}")
+        if re.search(r"\s{2}|^\s|\s$|Kshs|\bKsh\b", s):
+            bad.append("untidy spacing or currency")
+    if squash(p["quote"]) not in squash(text):
+        bad.append("the quote is not in the text")
+    if len(squash(p["quote"])) < 25:
+        bad.append("the quote is too short to carry the point")
+    return bad
+
+
+def load(year_dir: Path):
+    """Yield (file, plain-words file, source file) for each file of one year."""
+    for f in sorted(year_dir.glob("*.json")):
+        yield (
+            f,
+            json.loads(f.read_text(encoding="utf-8")),
+            json.loads((year_dir / "source" / f.name).read_text(encoding="utf-8")),
+        )
+
+
+def check_file(plain: dict, source: dict) -> list[str]:
+    """Every problem in one file, including a finding in neither list."""
+    bad = []
+    written, left = plain["findings"], plain["left_out"]
+    texts = source["findings"]
+    if plain["source_reports"] != source["source_reports"]:
+        bad.append("the two files name different reports")
+    if set(written) & set(left):
+        bad.append(f"both written and left out: {sorted(set(written) & set(left))}")
+    if set(written) | set(left) != set(texts):
+        bad.append(f"unaccounted: {sorted(set(texts) ^ (set(written) | set(left)))}")
+    shas = {r["sha256"][:12] for r in plain["source_reports"]}
+    for k in texts:
+        if not re.fullmatch(r"oag:[0-9a-f]{12}:p\d+:\d+", k) or k.split(":")[1] not in shas:
+            bad.append(f"{k}: not a key of these reports")
+    for k, why in left.items():
+        if not why.strip():
+            bad.append(f"{k}: left out with no reason")
+    for k, p in written.items():
+        if k in texts:
+            bad += [
+                f"{k}: {x}" for x in check(p, texts[k]["text"], plain["county"] or "")
+            ]
+    return bad
+
+
+def main() -> int:
+    problems = n = out = 0
+    for year in sorted(d for d in HERE.iterdir() if d.is_dir() and d.name[:2] == "20"):
+        for f, plain, source in load(year):
+            n += len(plain["findings"])
+            out += len(plain["left_out"])
+            for b in check_file(plain, source):
+                problems += 1
+                print(f"{year.name}/{f.name}: {b}")
+    print(f"{n} written, {out} left out, {problems} problems")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

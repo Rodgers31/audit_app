@@ -1,0 +1,389 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "county",
+ "county": "lamu",
+ "written_on": "2026-12-23",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on county governments, county executives, 2024/25",
+   "sha256": "033e2aa26aa77351ec46f062573f25ede47d3e3a99978aeacf9a66af5ba717a5",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf"
+  },
+  {
+   "title": "Auditor-General's report on county governments, county assemblies, 2024/25",
+   "sha256": "aa72b0a512fe01ce8f40b9ed8597bd78657a9f441a8daf4963b07e661104d896",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-ASSEMBLIES-2024-2025-1.pdf"
+  }
+ ],
+ "findings": {
+  "oag:033e2aa26aa7:p59:101": {
+   "title": "The accounts don’t say what was left out",
+   "happened": "Counties are moving to new accounting rules and may leave some things out for now. This county did not say what it left out, or how it will catch up.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The accounts did not follow the official rules."
+   },
+   "answer": null,
+   "quote": "Management having taken advantage of the transitional provisions under IPSAS 33 have not indicated the elements of the financial statements that have not been recognized and the steps being taken towards full compliance with IPSAS Accrual under Note 2 to the financial statements.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p59:102": {
+   "title": "Old bills with no invoice numbers",
+   "happened": "The county owes KES 31.5M. KES 8.7M of it is more than three years old, and the records don’t show invoice, payment or order numbers.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The amount could not be confirmed."
+   },
+   "answer": null,
+   "quote": "Included in this balance is an amount of Kshs.8,663,719 or approximately 27% relating to payables outstanding for over three (3) years. However, the supporting ledgers lacked key information such as payment voucher numbers, invoice numbers, local purchase and service orders (LPO/LSO) numbers and chargeable account in support of the accounts payables balance.",
+   "amount": 8663719,
+   "amount_label": "Not confirmed",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p59:103": {
+   "title": "Money due from the Treasury was left out of the accounts",
+   "happened": "KES 675.1M for the year came in after the year had closed. The county’s accounts say nothing was owed to it.",
+   "second": null,
+   "answer": null,
+   "quote": "However, exchequer releases totalling Kshs.675,122,501 were received after closure of the financial year resulting in misstatement of receivables from non-exchange transactions balance.",
+   "amount": 675122501,
+   "amount_label": "Not recorded",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p59:104": {
+   "title": "The county got less money than it planned for",
+   "happened": "The county planned for KES 4.42B and got KES 3.51B. It spent KES 3.38B of that.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The gap affected planned work and may have hurt services."
+   },
+   "answer": null,
+   "quote": "The statement of comparison of budget and actual amounts reflects final revenue budget and actual on a comparable basis of Kshs.4,415,440,207 and Kshs.3,506,109,354 respectively resulting in an under-funding of Kshs.909,330,853 or 21% of the budget.",
+   "amount": 909330853,
+   "amount_label": "Not received",
+   "parts": [
+    {
+     "label": "Received",
+     "kes": 3506109354,
+     "wrong": false
+    },
+    {
+     "label": "Not received",
+     "kes": 909330853,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:033e2aa26aa7:p60:105": {
+   "title": "24 problems from last year are still not fixed",
+   "happened": "They are about the county’s accounts, how it follows the law and how it is run.",
+   "second": null,
+   "answer": null,
+   "quote": "However, review of the status during the audit of the County Executive in 2024/2025 revealed that twenty-four (24) issues as listed at the end of this report remained unresolved as at 30 June, 2025.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p60:107": {
+   "title": "Staff pay takes 53% of the county’s income",
+   "happened": "The county spent KES 1.77B on staff out of KES 3.32B it received.",
+   "second": {
+    "label": "The rule",
+    "text": "Staff pay may not take more than 35% of a county’s income."
+   },
+   "answer": null,
+   "quote": "The statement of financial performance reflects expenditure amounting to Kshs.1,767,878,774 in respect of compensation of employees representing 53% of the total county revenue of Kshs.3,321,485,468 which exceeded the set limit of 35%.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p60:108": {
+   "title": "Only 24 of 1,461 staff come from groups that need support",
+   "happened": "That is 1.6% of staff. The county hired 130 people in the year, and none of them was a person with a disability.",
+   "second": {
+    "label": "The rule",
+    "text": "At least 5 of every 100 jobs should go to people with disabilities."
+   },
+   "answer": null,
+   "quote": "This number included twenty-four (24) members of staff from the special interest groups, which represents 1.6 % of the total members of staff instead of the required 5%. Further, the County Executive recruited one hundred and thirty (130) employees during the year. However, no person with disabilities was recruited.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p61:109": {
+   "title": "36.3% of staff come from one community",
+   "happened": "Of 1,461 staff, 535 are from the county’s largest community. That is just over the limit.",
+   "second": {
+    "label": "The rule",
+    "text": "No community may hold more than a third of the jobs."
+   },
+   "answer": null,
+   "quote": "Review of records provided for audit revealed that, the County Executive had one thousand, four hundred and sixty-one (1,461) employees out of whom, five hundred and thirty-five (535) staff are from the dominant ethnic community which represents (36.3%).",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p61:110": {
+   "title": "The county’s cabinet paid at the wrong year’s rates",
+   "happened": "Members of the county’s cabinet were paid at the 2023/24 rates for the whole of 2024/25.",
+   "second": {
+    "label": "The rule",
+    "text": "New pay rates applied from 1 July 2024."
+   },
+   "answer": null,
+   "quote": "Review of payroll records and payment of salaries for the year revealed that the gross salaries for the Executive Committee Members were paid at rates applicable for 2023/2024 financial year instead of the rates applicable for 2024/2025.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p61:111": {
+   "title": "Late payment of a court award cost KES 1.8M in interest",
+   "happened": "A court told the county to pay KES 3.9M by October 2021. It paid late, and interest pushed the bill to KES 5.7M.",
+   "second": {
+    "label": "Also in this finding",
+    "text": "The county also paid KES 7.2M to the widow of a worker who died in 2014. It had no insurance for injuries at work."
+   },
+   "answer": "It did not explain why it had no insurance.",
+   "quote": "resulting to overpayment occasioned by accrued interest totalling Kshs.1,811,096 for failure to settle the claim in time",
+   "amount": 1811096,
+   "amount_label": "Interest paid",
+   "parts": [
+    {
+     "label": "The court’s award",
+     "kes": 3938604,
+     "wrong": false
+    },
+    {
+     "label": "Interest",
+     "kes": 1811096,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:033e2aa26aa7:p62:112": {
+   "title": "Sports and fishing gear charged to the wrong budget",
+   "happened": "The county spent KES 9.4M on track suits, footballs, fishing nets and tools. It has separate funds for youth, fishing and disability that should have paid.",
+   "second": null,
+   "answer": null,
+   "quote": "The expenditure includes an amount of Kshs.71,723,679 in respect of specialized materials and services out of which an amount of Kshs.9,407,455 was spent on knitting of tour guides track suits, soccer ball, fishing nets and supply and delivery of jua kali tools and equipment.",
+   "amount": 9407455,
+   "amount_label": "Charged to the wrong place",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p62:113": {
+   "title": "Fuel bought by asking for price quotes instead of a tender",
+   "happened": "The county spent KES 67.6M on fuel and oil. It asked a few firms for prices instead of holding an open contest.",
+   "second": {
+    "label": "The rule",
+    "text": "There is a legal limit on how much may be bought this way."
+   },
+   "answer": null,
+   "quote": "The expenditure includes an amount of Kshs.67,560,295 in respect to fuel, oil and lubricants. Review of the procurement documents revealed that the County Executive procured fuel, oil and lubricants through request for quotations.",
+   "amount": 67560295,
+   "amount_label": "Spent on fuel",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p62:114": {
+   "title": "Fees to the Council of Governors and a regional group",
+   "happened": "The county paid KES 3.0M to the council and KES 1.0M to a council of frontier counties.",
+   "second": {
+    "label": "The rule",
+    "text": "The national government’s budget should pay for the running costs of such bodies."
+   },
+   "answer": null,
+   "quote": "Review of the documents provided for audit revealed that an amount of Kshs.3,000,000 was paid to the Council of Governors (COG) and an amount of Kshs.1,000,000 to the Frontier Counties Development Council (FCDC).",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p63:115": {
+   "title": "A former worker’s hospital bills, paid with no contract",
+   "happened": "The county paid an insurance firm KES 9.0M for a former worker’s extra medical bills. The approval was to pay Nairobi Hospital, not the firm.",
+   "second": {
+    "label": "The rule",
+    "text": "A contract must be signed by both sides."
+   },
+   "answer": null,
+   "quote": "Further, even though the payments were approved by the County Executive Committee as ex gratia payments and approval from the Controller of Budget sought to pay the same to Nairobi Hospital, the payments were instead made to the insurance service provider without a valid contract agreement",
+   "amount": 9000000,
+   "amount_label": "Paid",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p63:116": {
+   "title": "County offices and the governor’s house, years late",
+   "happened": "The headquarters at Mokowe was due in June 2021. KES 43.1M has been paid and work has stopped. The governor’s house and the Faza offices were also not finished.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The public may not get value for the money."
+   },
+   "answer": null,
+   "quote": "However, no additional works had been done since contract extension period to date and extension of the contract beyond 2 November, 2023 was not provided for verification.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p64:117": {
+   "title": "The county has no legal office",
+   "happened": "Every county must have a County Attorney and a team of lawyers. This county has not set up the office.",
+   "second": {
+    "label": "The rule",
+    "text": "The law says each county must have one."
+   },
+   "answer": null,
+   "quote": "The County Executive has not established the Office of the County Attorney.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p27:41": {
+   "title": "The accounts don’t say what was left out",
+   "happened": "The assembly is moving to new accounting rules and may leave some things out for now. It did not say what it left out, or how it will catch up.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The accounts did not follow the official rules."
+   },
+   "answer": null,
+   "quote": "However, Management having taken advantage of the transitional provisions under IPSAS 33 has not indicated the elements of the financial statements that have not been recognized and the steps being taken towards full compliance with IPSAS Accrual.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p27:42": {
+   "title": "The assembly and the county’s main fund don’t agree on money sent",
+   "happened": "The assembly says it got KES 424.1M. The fund that paid it says KES 424.0M.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The amount could not be confirmed."
+   },
+   "answer": null,
+   "quote": "However, the amount differed with the Fund’s financial statements amount of Kshs.423,978,090 resulting to an unreconciled variance of Kshs.94,884.",
+   "amount": 94884,
+   "amount_label": "Not explained",
+   "parts": [
+    {
+     "label": "In both records",
+     "kes": 423978090,
+     "wrong": false
+    },
+    {
+     "label": "Not explained",
+     "kes": 94884,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:aa72b0a512fe:p27:43": {
+   "title": "Property worth KES 607.4M left out of the accounts",
+   "happened": "The assembly’s accounts show KES 15.9M of property. They leave out what it already owned, and it had no full list or land papers.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The value could not be confirmed."
+   },
+   "answer": null,
+   "quote": "However, the balance excludes prior year historical cost balance of Kshs.607,430,275.",
+   "amount": 607430275,
+   "amount_label": "Not recorded",
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p27:44": {
+   "title": "Payment records that don’t match",
+   "happened": "The payment system shows 851 payments worth KES 480.3M that the detailed records don’t have. Another 17 payments, worth KES 11.8M, were cancelled.",
+   "second": {
+    "label": "Also in this finding",
+    "text": "17 invoices came to KES 23.3M, but the orders behind them came to KES 11.3M."
+   },
+   "answer": null,
+   "quote": "In addition, analysis of the IFMIS Payment Reports processed against the payments made revealed that there were 851 transactions amounting to Kshs.480,269,572 paid but not captured in payment details as at 30 June, 2025.",
+   "amount": 480269572,
+   "amount_label": "Not in the records",
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p28:45": {
+   "title": "The assembly got less money than it planned for",
+   "happened": "The assembly planned for KES 571.4M and got KES 426.9M. It spent almost all of it.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The gap affected planned work and may have hurt services."
+   },
+   "answer": null,
+   "quote": "The statement of comparison of budget and actual amounts reflects final receipts budget and actual on comparable basis of Kshs.571,368,427 and Kshs.426,911,860 respectively resulting to an under-funding of Kshs.144,456,567 or 25 % of the budget.",
+   "amount": 144456567,
+   "amount_label": "Not received",
+   "parts": [
+    {
+     "label": "Received",
+     "kes": 426911860,
+     "wrong": false
+    },
+    {
+     "label": "Not received",
+     "kes": 144456567,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:aa72b0a512fe:p28:46": {
+   "title": "Four problems from last year are still not fixed",
+   "happened": "They are figures that don’t match, mistakes in the accounts, no internal audit team and no ownership papers.",
+   "second": null,
+   "answer": null,
+   "quote": "However, the four (4) issues shown below had not been resolved as at 30 June, 2025.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p29:48": {
+   "title": "Budgets for 35 items cut by more than allowed",
+   "happened": "The assembly cut 35 budget items from KES 286.7M to KES 253.4M during the year.",
+   "second": {
+    "label": "The rule",
+    "text": "A budget may not be moved by more than 10%, unless the need is urgent and could not be foreseen."
+   },
+   "answer": null,
+   "quote": "The approved budget estimates provided for audit revealed that thirty-five (35) expenditure items with original budget of Kshs.286,666,390 were adjusted to an amount of Kshs.253,363,580 in the supplementary budget resulting to a decrease of Kshs.33,302,810. The adjustment made were in excess of ten (10%) percent limit on the original budget.",
+   "amount": 33302810,
+   "amount_label": "Cut",
+   "parts": [
+    {
+     "label": "New budget",
+     "kes": 253363580,
+     "wrong": false
+    },
+    {
+     "label": "Cut",
+     "kes": 33302810,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:aa72b0a512fe:p29:49": {
+   "title": "The yearly report left out things it must show",
+   "happened": "It did not list the projects done in the year or the money received from other public bodies. Some pages were in the wrong place.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The report did not follow the official format."
+   },
+   "answer": null,
+   "quote": "In addition, report on projects implemented during the year as well as the transfers from other Government entities were not included in the financial statements.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p29:50": {
+   "title": "No team to lead the move to new accounting rules",
+   "happened": "Public offices are changing how they keep their accounts. The assembly did not set up a committee to lead the change.",
+   "second": {
+    "label": "The rule",
+    "text": "The National Treasury told public offices in April 2025 to set one up."
+   },
+   "answer": null,
+   "quote": "Management did not establish Cash to Accrual Transition Committee at the County Assembly.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  }
+ },
+ "left_out": {}
+}

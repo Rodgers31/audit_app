@@ -1,0 +1,283 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "county",
+ "county": "mombasa",
+ "written_on": "2026-12-23",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on county governments, county executives, 2024/25",
+   "sha256": "033e2aa26aa77351ec46f062573f25ede47d3e3a99978aeacf9a66af5ba717a5",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf"
+  },
+  {
+   "title": "Auditor-General's report on county governments, county assemblies, 2024/25",
+   "sha256": "aa72b0a512fe01ce8f40b9ed8597bd78657a9f441a8daf4963b07e661104d896",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-ASSEMBLIES-2024-2025-1.pdf"
+  }
+ ],
+ "findings": {
+  "oag:033e2aa26aa7:p14:1": {
+   "title": "Commissions, trips and health grants with no papers",
+   "happened": "The county paid KES 158.0M in commissions to a revenue collector, with no invoices or lists of money collected. KES 34.1M for children’s health had no list of who was helped.",
+   "second": {
+    "label": "Also in this finding",
+    "text": "KES 61.0M went to the Coast General hospital with no grant agreement or spending reports."
+   },
+   "answer": null,
+   "quote": "However, the expenditure was not supported by monthly invoices, revenue collection reports and transfer certificates as required by the terms of the contract. Further, schedules indicating total revenue collected translating to payments of the commission amounting to Kshs.157,990,472 were not provided for audit.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p15:2": {
+   "title": "Old cheques and missing proof in the bank balances",
+   "happened": "The county says it had KES 112.9M in the bank. Its records count KES 78.2M of cheques that were too old to be used.",
+   "second": {
+    "label": "Also in this finding",
+    "text": "For two accounts, the books and the accounts differ by KES 64.0M."
+   },
+   "answer": "It gave no explanation.",
+   "quote": "Review of bank reconciliation statements, cash books and supporting schedules revealed the following inaccuracies: (i) The balance includes unpresented cheques totalling Kshs.78,161,607 which were outstanding for more than six (6) months and were thus stale.",
+   "amount": 112940542,
+   "amount_label": "Not confirmed",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p15:3": {
+   "title": "Land worth KES 117.0M with no title deeds",
+   "happened": "The county lists the land as its own, but had no title deeds or other papers to prove it.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the county owns the land."
+   },
+   "answer": null,
+   "quote": "The balance includes land valued at Kshs.117,000,000 which was not supported by title deeds or land ownership documents.",
+   "amount": 117000000,
+   "amount_label": "Not confirmed",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p15:4": {
+   "title": "Old legal bills with no papers",
+   "happened": "The county owes lawyers KES 158.2M, some of it for several years. KES 143.6M owed to four law firms had no fee notes or proof of work.",
+   "second": {
+    "label": "Also in this finding",
+    "text": "Not paying after court rulings has added penalties and interest."
+   },
+   "answer": null,
+   "quote": "Further, review of litigation records revealed that the long outstanding legal fees owed to four (4) law firms totalling Kshs.143,570,000 were not supported with relevant documents such as court decrees, fee notes and evidence of services rendered.",
+   "amount": 158166016,
+   "amount_label": "Not confirmed",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p16:5": {
+   "title": "The county got less money than it planned for",
+   "happened": "The county planned for KES 16.5B and got KES 13.1B. It spent almost all of it.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The gap affected planned work and may have hurt services."
+   },
+   "answer": null,
+   "quote": "The statement of comparison of budget and actual amounts reflects final receipt budget and actual on comparable basis of Kshs.16,539,154,106 and Kshs.13,061,111,499 respectively resulting in under-funding of Kshs.3,478,042,607 or 21% of the budget.",
+   "amount": 3478042607,
+   "amount_label": "Not received",
+   "parts": [
+    {
+     "label": "Received",
+     "kes": 13061111499,
+     "wrong": false
+    },
+    {
+     "label": "Not received",
+     "kes": 3478042607,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:033e2aa26aa7:p16:6": {
+   "title": "Problems from last year’s audit are listed again",
+   "happened": "Last year’s audit raised several problems with the county’s accounts and how it follows the law. The auditor lists them again this year.",
+   "second": null,
+   "answer": null,
+   "quote": "In the audit report of the previous year, several issues were raised under the Reports on Financial Statements, Lawfulness and Effectiveness in the Use of Public Resources, and",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p16:8": {
+   "title": "County money paid to the Council of Governors",
+   "happened": "The county paid KES 4.0M to the council for 2022/23 and 2023/24.",
+   "second": {
+    "label": "The rule",
+    "text": "The national government’s budget should pay for the council’s running costs."
+   },
+   "answer": null,
+   "quote": "Review of expenditure records provided for audit revealed that the County Executive paid an amount of Kshs.4,000,000 to the Council of Governors as intergovernmental contribution for the financial years 2022/2023 and 2023/2024.",
+   "amount": 4000000,
+   "amount_label": "Paid",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p17:9": {
+   "title": "The Coast General hospital sent no accounts to the auditor",
+   "happened": "The county’s referral hospital did not send its accounts for the year to June 2025.",
+   "second": {
+    "label": "The rule",
+    "text": "Accounts are due within three months of the year ending."
+   },
+   "answer": null,
+   "quote": "Referral Hospital The Coast General Teaching and Referral Hospital an entity of the County Government of Mombasa did not submit financial statements for audit for the year ended 30 June, 2025.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p17:10": {
+   "title": "Rubbish trucks bought without letting other firms compete",
+   "happened": "The county bought ten-tonne compactors for KES 95.1M from a firm it chose directly. They were not in its buying plan.",
+   "second": {
+    "label": "The rule",
+    "text": "A public office may choose a firm directly only if it is not avoiding competition."
+   },
+   "answer": "It gave no reason for buying this way.",
+   "quote": "No justification and approval by the tender committee was provided for review. In the circumstances, Management was in breach of the law.",
+   "amount": 95127712,
+   "amount_label": "Cost of the trucks",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p17:11": {
+   "title": "Staff pay takes 45% of the county’s income",
+   "happened": "The county spent KES 6.54B on staff out of KES 12.9B it received.",
+   "second": {
+    "label": "The rule",
+    "text": "Staff pay may not take more than 35% of a county’s income."
+   },
+   "answer": null,
+   "quote": "The statement of financial performance and Note 9 to the financial statements reflect an amount of Kshs.6,535,058,196 in respect of employee costs representing 45% of the total revenue of Kshs.12,882,019,063.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p17:12": {
+   "title": "41% of staff come from one community",
+   "happened": "Of 5,240 staff, 2,204 are from the county’s largest community.",
+   "second": {
+    "label": "The rule",
+    "text": "No community may hold more than a third of the jobs."
+   },
+   "answer": null,
+   "quote": "Review of human resource records provided for audit revealed that the County Executive had five thousand two hundred and forty (5,240) staff out of whom two thousand two hundred and four (2,204) representing 41% were from the dominant ethnic community in the County.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p18:13": {
+   "title": "An industrial park, nursery schools and street cameras, all late",
+   "happened": "The industrial park was due in November 2024 and got more time, which ran out. Two nursery school projects were unfinished. KES 55.6M was paid for street cameras not shown to be working.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The delays hurt services to the public."
+   },
+   "answer": null,
+   "quote": "However, as at the time of audit in June, 2025 the contract duration had lapsed and the contractor was on site without an approved extension. 13.2.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p19:14": {
+   "title": "No written rules for handling the county’s money",
+   "happened": "The county had no manual for its budgets, spending, accounts or reports.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the county controls its money well."
+   },
+   "answer": null,
+   "quote": "During the year under review, the County Executive did not have a Finance Management Policy and Procedures Manual to guide on financial management and operations. There were no standardized procedures governing key financial management processes, including budgeting, expenditure control, accounting, financial reporting, and use of the Government standard chart of accounts.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p19:15": {
+   "title": "No list of what the county owns",
+   "happened": "The county added KES 423.8M of buildings and equipment in the year. It keeps no register to record and track what it owns.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that its property is well managed."
+   },
+   "answer": null,
+   "quote": "However, the fixed assets register was not maintained to record, classify, and track assets owned by the County Executive.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p19:16": {
+   "title": "No plan or money for climate change",
+   "happened": "The county has no approved climate policy. It set aside no money for climate work in the year, and has no team to lead it.",
+   "second": null,
+   "answer": null,
+   "quote": "Governance Review of the County Executive policy and planning documents and discussions with Management revealed that the County Executive had not developed or approved a Climate Change Mitigation and Adaptation Policy to guide the planning, implementation, and monitoring of climate-related interventions. Further, no specific budgetary provisions were made during the year under review to finance climate change mitigation, adaptation, or resilience-building activities as required by national frameworks.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p20:17": {
+   "title": "No rules on how the county chooses who gets its charity help",
+   "happened": "The county has no policy for its social giving. Nothing sets out how projects or the people helped are chosen, paid for or reported.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that this giving is well checked."
+   },
+   "answer": null,
+   "quote": "Review of policy records established that the County Executive had not developed or adopted a formal policy on Corporate Social Responsibility (CSR) to guide the planning, approval, implementation, and reporting of CSR activities.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p20:18": {
+   "title": "No computer policy, no recovery plan and no antivirus",
+   "happened": "The county had no approved policy for its computers or their safety. It had not put antivirus programs on its systems.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that its computer systems are safe."
+   },
+   "answer": null,
+   "quote": "Review of policy records revealed that there was no approved Information and Communication Technology (ICT) Policy, Data Recovery Plan (DRP) and ICT Security Policy.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p14:2": {
+   "title": "Six problems from last year are still not fixed",
+   "happened": "They include cash balances with no papers, mistakes in the accounts, and staff older than 60.",
+   "second": null,
+   "answer": null,
+   "quote": "the following six (6) issues remained unresolved as at 30 June, 2025",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p14:4": {
+   "title": "46% of the assembly’s permanent staff come from one community",
+   "happened": "That is 69 people. Among staff on contracts, 80% are from the same community.",
+   "second": {
+    "label": "The rule",
+    "text": "No community may hold more than a third of the jobs."
+   },
+   "answer": null,
+   "quote": "Review of personnel records for the year under review indicated that the County Assembly had sixty-nine (69) or 46% permanent and pensionable staff from the dominant community in the County.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p15:5": {
+   "title": "A worker kept on past the retirement age",
+   "happened": "The assembly gave one employee a contract to stay on after the age of 60.",
+   "second": {
+    "label": "The rule",
+    "text": "Public officers must retire at 60. The law does not allow them to be kept on."
+   },
+   "answer": null,
+   "quote": "Review of human resource records revealed that the County Assembly had one (1) employee who had exceeded the retirement age of sixty (60) years. The officer was awarded a contract extending his term in office beyond the mandatory retirement age of sixty (60) years and was not in the category of people living with disabilities.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  }
+ },
+ "left_out": {}
+}
