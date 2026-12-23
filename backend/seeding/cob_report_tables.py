@@ -268,16 +268,17 @@ def _section(label: str) -> Optional[str]:
 def _revenue_columns(raw: Sequence[Optional[str]]) -> Dict[str, int]:
     """Which cell holds what, read from the table's own heading.
 
-    Counties print different columns: Embu gives no target, and some give no
-    "arrears" column. ``received`` is cash; ``raised`` adds what the county
-    billed and has not collected, which is the basis of the summary table.
+    Counties print different columns, and some give no "arrears" column. A
+    heading may break as "Target-ed" or lose its first letter to the cell
+    before it ("argeted"). ``received`` is cash; ``raised`` adds what the
+    county billed and has not collected, the basis of the summary table.
     """
     found: Dict[str, int] = {}
     for index, cell in enumerate(raw):
         text = re.sub(r"[^a-z]", "", (cell or "").lower())
-        if index < 2 or not text:
+        if not text or index == 0 or "stream" in text:
             continue
-        if "target" in text:
+        if "target" in text or text.startswith("argeted"):
             found.setdefault("target", index)
         elif "total" in text:
             found.setdefault("raised", index)
@@ -293,13 +294,16 @@ def _is_revenue_header(raw: Sequence[Optional[str]]) -> bool:
     return "revenuestream" in letters
 
 
-def _revenue_label(raw: Sequence[Optional[str]]) -> str:
-    first, second = (raw[0] or ""), (raw[1] or "")
+def _revenue_label(raw: Sequence[Optional[str]], columns: Dict[str, int]) -> str:
+    """The name of a line, without its number, from the cells before the first figure."""
+    first, second = (raw[0] or ""), (raw[1] or "") if min(columns.values(), default=2) > 1 else ""
+    # A long name wraps around its own line number, which then stands alone.
+    second = re.sub(r"\n\s*\d{1,2}\s*\n", "\n", second)
     if re.fullmatch(r"\s*([\divx]{1,3}|[A-Za-z])?[.)]?\s*", first):
         label = second or first
     else:
         label = first + second
-    return squash(re.sub(r"^\s*(\d{1,2}|[A-Z])\s+(?=\S)", "", label))
+    return squash(re.sub(r"^\s*(\d{1,2}|[A-Z]|[a-z](?=\s+[A-Z]))\s+(?=\S)", "", label))
 
 
 def read_revenue_streams(pages: Iterable[Tuple[int, Sequence]]) -> Dict[str, dict]:
@@ -347,7 +351,7 @@ def read_revenue_streams(pages: Iterable[Tuple[int, Sequence]]) -> Dict[str, dic
         for raw in table:
             if len(raw) < 3 or raw is header:
                 continue
-            label = _revenue_label(raw)
+            label = _revenue_label(raw, columns)
             figures = {m: _shillings(raw[columns[m]]) if columns.get(m, 99) < len(raw) else None
                        for m in measures}
             if "raised" not in columns:
@@ -365,7 +369,8 @@ def read_revenue_streams(pages: Iterable[Tuple[int, Sequence]]) -> Dict[str, dic
                         close(dict.fromkeys(measures), page)
                     current, lines = key, []
                 continue
-            if current is None or not label:
+            # A line may stand without a name, as Embu's only appropriation in aid does.
+            if current is None or (not label and not (figures["target"] or figures["received"])):
                 continue
             lines.append({"name": label, **figures, "page": page})
     return sections

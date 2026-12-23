@@ -598,6 +598,12 @@ PLAIN_NAMES = (
     (r"billboard|advert", "Billboards"),
     (r"house\s*rent|housing", "House rents"),
     (r"market", "Markets"),
+    (r"^other\s*incomes?$", "Other income"),
+    (r"^misc\S*(\s*incomes?)?$", "Miscellaneous income"),
+    (r"^a\.?i\.? services$", "Livestock breeding (AI) services"),
+    (r"^libray fees$", "Library fees"),
+    (r"^maise/rice cess$", "Maize/rice cess"),
+    (r"^land boundary\\disputes$", "Land boundary disputes"),
 )
 #: Names the PDF's text layer scrambles, written as the page shows them.
 SCRAMBLED_NAMES = (
@@ -605,7 +611,49 @@ SCRAMBLED_NAMES = (
      "Administration control fees and charges (nursery school fees, private school registration, "
      "weights and measures)"),
     (r"^\W*Other OSR streams", "Other streams (29 of them)"),
+    (r"Kamweti", "(A-i-A) Revenue raised from the Kamweti Agricultural Training Centre"),
+    (r"FinancImprovement", "Facility Improvement Financing (FIF)"),
+    (r"^SHI\W.*Medical Servic", "SHIF (Medical Services)"),
+    (r"^PARKFEES$", "PARK FEES"),
+    (r"^PHYSICAL PLANNING AND DEVEL-", "PHYSICAL PLANNING AND DEVELOPMENT"),
+    (r"^MedicalServices$", "Medical Services"),
 )
+#: Short forms that stay in capitals, and names of places.
+_SHORT_FORMS = {"SHIF", "NHIF", "FIF", "NEMA", "ICT", "ATC", "KNLS", "HMIS", "MEDIBOSS",
+                "AMS", "ATCS", "CILOR", "TOL", "MTRH"}
+_PLACES = {word.capitalize() for slug in COUNTY_SLUGS for word in slug.split("-")} | {"Kamweti", "Mabanga", "Maruba"}
+_AID = r"appropriations?\s*-?\s*in\s*-?\s*aid|\(?\ba\.?-?i\.?-?a\b\.?\)?"
+
+
+def income_label(section: str, printed: str) -> str:
+    """A line's name as a reader sees it: a plain one, or the printed one in ordinary capitals."""
+    if section == "own":
+        plain = next((name for pattern, name in PLAIN_NAMES if re.search(pattern, printed, re.I)), None)
+        if plain:
+            return plain
+    text = printed
+    if section == "aia":
+        text = squash(re.sub(_AID, " ", text, flags=re.I)).strip(" -–:,")
+    if not text:
+        return "Not named in the report"
+    shouting = text.upper() == text
+    words, in_a_name = [], False
+    for word in re.split(r"([\s/(),.&:-]+)", text):
+        letters = re.sub(r"[^A-Za-z]", "", word)
+        if not letters:
+            in_a_name = in_a_name and bool(word) and word.strip() == ""
+        elif letters.upper() in _SHORT_FORMS or (
+                letters.isupper() and not shouting and len(letters) > 1 and letters != "CESS"):
+            word = word.upper()
+        elif letters.capitalize() in _PLACES:
+            word, in_a_name = word.capitalize(), not shouting
+        elif not in_a_name or word.islower():
+            word, in_a_name = word.lower(), False
+        words.append(word)
+    text = "".join(words)
+    return text[:1].upper() + text[1:]
+
+
 SECTION_NAMES = {"own": "Taxes, fees and charges", "hospital": "Hospital fees",
                  "aia": "Money ministries keep and spend"}
 
@@ -632,8 +680,7 @@ def _income_record(first_page: int, sections: Dict[str, dict]) -> dict:
             for line in section["streams"]:
                 line = {**line, "name": next((n for p, n in SCRAMBLED_NAMES if re.search(p, line["name"])),
                                              line["name"])}
-                plain = next((n for p, n in PLAIN_NAMES if re.search(p, line["name"], re.I)), None)
-                entry["streams"].append({**line, "label": plain if key == "own" and plain else line["name"]})
+                entry["streams"].append({**line, "label": income_label(key, line["name"])})
         record[key] = entry
     return record
 
