@@ -19,7 +19,7 @@
 .share { display: grid; grid-template-columns: 515px minmax(0, 1fr); }
 .mine { container: mine / inline-size; display: flex; flex-direction: column; justify-content: center; gap: 6px; min-width: 0; padding: 24px; }
 .mine p { margin: 0; }
-.mine > .big { font-size: 22.6cqw; line-height: 1; letter-spacing: -.01em; white-space: nowrap; color: var(--kit-red-text); }
+.mine > .big { font-size: 22.6cqw; line-height: 1; letter-spacing: -.01em; color: var(--kit-red-text); }
 .household { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 13px; margin-top: 14px; padding-top: 16px; border-top: 1px solid rgb(var(--c-neutral-border)); }
 .household .figure { font-size: 29px; color: var(--kit-red-text); }
 .household svg { fill: rgb(var(--c-neutral-text)) !important; }

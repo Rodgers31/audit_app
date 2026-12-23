@@ -2,9 +2,10 @@ import { expect, test } from '@playwright/test';
 import { readFile } from 'fs/promises';
 import { accessibilityFaults, wide } from './utils/countyRecords';
 
+// The test server has no list of loans, so the World Bank has no date here. `__tests__/sources.test.tsx` covers it.
 const PUBLISHERS = [
   ['Controller of Budget', '3 months to 30 September 2026'], ['Auditor-General', '2024/25'], ['National Treasury', '30 September 2026'],
-  ['Central Bank', 'June 2026'], ['Kenya Revenue Authority', '2025/26'], ['Bureau of Statistics', 'November 2026'], ['World Bank', '2025'],
+  ['Central Bank', 'June 2026'], ['Kenya Revenue Authority', '2025/26'], ['Bureau of Statistics', 'November 2026'], ['World Bank', ''],
 ] as const;
 
 test('the server sends every publisher with the date of its newest report', async ({ request }) => {

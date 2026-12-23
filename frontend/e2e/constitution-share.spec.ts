@@ -94,7 +94,7 @@ test.describe('touch reader sharing', () => {
     await expect(link).toHaveValue(url);
     await expect(link).toHaveAttribute('readonly', '');
     await sheet.getByRole('button', { name: 'Copy link' }).tap();
-    await expect(sheet.getByRole('status')).toHaveText('Copy the selected link using your device.');
+    await expect(sheet.getByRole('status')).toHaveText('Use your device to copy the selected link.');
     await expect(link).toBeFocused();
     expect(await link.evaluate((field: HTMLInputElement) =>
       field.value.slice(field.selectionStart ?? 0, field.selectionEnd ?? 0))).toBe(url);
