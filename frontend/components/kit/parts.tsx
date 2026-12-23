@@ -301,13 +301,14 @@ type Control = HTMLInputElement | HTMLSelectElement;
 
 /**
  * What a reader chose or typed before the page was ready. React would put the
- * control back to the page's own value and lose it. A menu whose value is not in
- * its list shows the first choice, which is not the reader's either.
+ * control back to the page's own value and lose it. The reader's choice is
+ * neither that value nor the one the server marked, which can differ when the
+ * address asks for something.
  */
 function changedEarly(control: Control, value: string): string | null {
-  const listed = control instanceof HTMLInputElement || Array.from(control.options).some(option => option.value === value);
-  const own = listed ? value : (control as HTMLSelectElement).options[0]?.value;
-  return control.value !== own ? control.value : null;
+  const marked = control instanceof HTMLInputElement ? control.defaultValue
+    : (Array.from(control.options).find(option => option.defaultSelected) ?? control.options[0])?.value;
+  return control.value !== value && control.value !== marked ? control.value : null;
 }
 
 /**
