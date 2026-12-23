@@ -16,17 +16,19 @@ import { allCounties } from '@/test-support/allCounties';
 jest.mock('@/lib/api/axios', () => ({ apiClient: { get: jest.fn() } }));
 jest.mock('next/cache', () => ({ unstable_cache: (read: unknown) => read }));
 jest.mock('next/server', () => ({ connection: jest.fn() }));
-const mockRefresh = jest.fn();
+const mockReplace = jest.fn();
 jest.mock('next/navigation', () => {
   const { useSyncExternalStore } = jest.requireActual('react');
   const listen = (tell: () => void) => { window.addEventListener('address', tell); return () => window.removeEventListener('address', tell); };
   const useAddress = (part: 'search' | 'pathname'): string => useSyncExternalStore(listen, () => window.location[part], () => '');
   return {
     useSearchParams: () => new URLSearchParams(useAddress('search')), usePathname: () => useAddress('pathname'),
-    useParams: () => ({ id: useAddress('pathname').split('/')[2] }), useRouter: () => ({ refresh: mockRefresh }),
+    useParams: () => ({ id: useAddress('pathname').split('/')[2] }), useRouter: () => ({ replace: mockReplace }),
     notFound: () => { throw new Error('not found page'); },
   };
 });
+let mockArrived = false;
+jest.mock('@/lib/navigation/historyGuard', () => ({ ...jest.requireActual('@/lib/navigation/historyGuard'), takeHistoryArrival: () => { const arrived = mockArrived; mockArrived = false; return arrived; } }));
 let mockSignedIn = false;
 let mockItems: object[] = [];
 const mockAdd = jest.fn(), mockRemove = jest.fn();
@@ -73,7 +75,7 @@ beforeAll(() => { HTMLDialogElement.prototype.showModal = function () { this.set
 const press = (element: HTMLElement) => act(async () => { fireEvent.click(element); window.dispatchEvent(new Event('address')); });
 const box = (name: string | RegExp) => screen.getByRole('region', { name });
 
-beforeEach(() => { get.mockReset(); serve(); mockRefresh.mockReset(); mockAdd.mockReset(); mockRemove.mockReset(); mockSignedIn = false; mockItems = []; window.localStorage.clear(); });
+beforeEach(() => { get.mockReset(); serve(); mockReplace.mockReset(); mockArrived = false; mockAdd.mockReset(); mockRemove.mockReset(); mockSignedIn = false; mockItems = []; window.localStorage.clear(); });
 
 describe('the address', () => {
   it('keeps old links to a tab working', () => {
@@ -365,14 +367,13 @@ describe('while it loads', () => {
     expect(document.body).not.toHaveTextContent(/KES|\d{4}\/\d{2}|available/i);
   });
 
-  it('refreshes once when the loading page comes back on the same history entry', () => {
-    window.history.replaceState({ previousState: true }, '', '/counties/nairobi');
-    const first = show(<CountyLoading />);
-    expect(mockRefresh).not.toHaveBeenCalled();
-    expect(window.history.state.previousState).toBe(true);
-    first.unmount();
+  it('opens the county again only when Back or Forward brought the reader to it', () => {
+    window.history.replaceState(null, '', '/counties/nairobi');
+    show(<CountyLoading />).unmount();
+    expect(mockReplace).not.toHaveBeenCalled();
+    mockArrived = true;
     show(<CountyLoading />);
-    expect(mockRefresh).toHaveBeenCalledTimes(1);
+    expect(mockReplace.mock.calls).toEqual([[window.location.href, { scroll: false }]]);
   });
 });
 

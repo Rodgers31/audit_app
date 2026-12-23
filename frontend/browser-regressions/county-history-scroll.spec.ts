@@ -47,3 +47,29 @@ test('rapid county history returns retain the saved place on the page', async ({
   }
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(saved.height);
 });
+
+// Going Back before the county has loaded leaves its loading page in the history.
+// Coming Forward to it has to load the county without forgetting the list.
+test('a county left before it loaded opens on Forward and still leads back to the saved place', async ({ page }) => {
+  await page.route('**/*_rsc=*', async route => {
+    await new Promise(done => setTimeout(done, 200));
+    await route.continue().catch(() => {});
+  });
+  await page.goto('/counties?question=bills');
+  const seeAll = page.getByRole('link', { name: /^See all .*findings in Nairobi$/ });
+  await expect(seeAll).toBeVisible();
+  await seeAll.evaluate(link => window.scrollTo({
+    top: Math.round(window.scrollY + link.getBoundingClientRect().top - window.innerHeight / 3), behavior: 'instant',
+  }));
+  const saved = await page.evaluate(() => scrollY);
+  expect(saved).toBeGreaterThan(1000);
+  for (let visit = 0; visit < 3; visit++) {
+    if (visit) await page.goForward();
+    else await seeAll.press('Enter');
+    await expect(page).toHaveURL(/\/counties\/nairobi\?tab=auditor/);
+    if (visit) await expect(page.getByRole('heading', { name: /^Nairobi had the most spending/ })).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/question=bills/);
+    await expect.poll(() => page.evaluate(y => Math.abs(scrollY - y), saved), { timeout: 3000 }).toBeLessThan(2);
+  }
+});
