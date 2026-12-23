@@ -213,6 +213,16 @@ describe('Money', () => {
 });
 
 describe('What the auditor found', () => {
+  it.each(['auditor', 'audit'])('opens the finding that a link to ?tab=%s names', async tab => {
+    const key = 'oag:033e2aa26aa7:p51:78';
+    await open('tana-river', `?tab=${tab}&year=2024-25&finding=${encodeURIComponent(key)}`);
+    const rows = screen.getAllByRole('button', { expanded: true });
+    expect(rows).toHaveLength(1);
+    const { findings } = answers.get(same('/audit-records/findings?scope=county&county=tana-river&year=2024/25&page=1&limit=50')) as unknown as { findings: { key: string; text: string }[] };
+    const words = findings.find(finding => finding.key === key)!.text.slice(0, 60).trim().replace(/\s+/g, ' ');
+    expect(document.getElementById(rows[0].getAttribute('aria-controls')!)).toHaveTextContent(words);
+  });
+
   it('lists every finding of the newest year, serious first', async () => {
     await open('tana-river', '?tab=auditor');
     expect(screen.getByRole('heading', { name: '43 findings in the newest audit' })).toBeVisible();
