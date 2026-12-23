@@ -1,6 +1,6 @@
 import { oldProblems } from '@/data/pages/issues';
 import { namesOffice } from '@/data/pages/ministries';
-import { COMMON_PROBLEMS } from '@/data/pages/ministryFacts';
+import { COMMON_PROBLEMS_SW } from '@/data/pages/ministryFacts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { readFileSync } from 'fs';
@@ -151,7 +151,7 @@ describe('One ministry group', () => {
     const others = [other(`${medical.id}-901`, 'Staff Car Loan Scheme Fund', 'clean'), other(`${medical.id}-902`, `Receiver of Revenue – ${medical.name}`, 'wrong')];
     const clean = [1, 2, 3].map(n => other(`${publicHealth.id}-91${n}`, `Clinic Project ${n}`, 'clean'));
     const held = [...clean, ...HEALTH.projects];
-    const old = { ...HEALTH.not_yet_fixed[0], account: publicHealth.id, count: 1, issues: [{ title: 'Unsupported Expenditure', raised_again: false }] };
+    const old = { ...HEALTH.not_yet_fixed[0], account: publicHealth.id, count: 1, issues: [{ title: 'Unsupported Expenditure', plain: 'Spending with no papers shown', raised_again: false }] };
     show(<MinistryGroupPage slug='health' />, {
       '/audit-records/ministries/health': () => ({ ...HEALTH, projects: held, others, not_yet_fixed: [old] }),
     }, `/audits/ministries/health?office=${publicHealth.id}`);
@@ -238,9 +238,17 @@ it('names an account’s office only when the auditor’s own name for the accou
   expect(namesOffice('Public Trustee of Kenya', 'State Law Office and Department of Justice')).toBe(false);
 });
 
-it('prints an old problem in the server’s plain words, then ours, then the auditor’s', () => {
-  const issue = (title: string, plain?: string | null) => ({ title, raised_again: false, plain });
-  const [known] = COMMON_PROBLEMS;
-  const titles = oldProblems('none', [issue(known.headings[0], 'The server’s words'), issue(known.headings[0], null), issue('Zebra Crossing Ledger', null), issue(known.headings[0])], 'en').map(({ title }) => title);
-  expect(titles).toEqual(['The server’s words', known.en, 'Zebra Crossing Ledger', known.en]);
+it('prints an old problem in the server’s plain words, or the auditor’s, with the ones raised again first', () => {
+  const issue = (title: string, plain: string | null, raised_again: boolean | null = null) => ({ title, plain, raised_again });
+  const [{ sw, headings: [common] }] = COMMON_PROBLEMS_SW;
+  const issues = [issue('Zebra Crossing Ledger', null), issue(common, 'The server’s words'), issue('Late Bridge', 'A late bridge', true)];
+  expect(oldProblems('none', issues, 'en').map(({ title }) => title)).toEqual(['A late bridge', 'Zebra Crossing Ledger', 'The server’s words']);
+  expect(oldProblems('none', issues, 'sw').map(({ title }) => title)).toEqual(['A late bridge', 'Zebra Crossing Ledger', sw]);
+});
+
+it('keeps Public health’s 19 old problems, which the server could not read', () => {
+  const lines = oldProblems('1083', [], 'en');
+  expect(lines).toHaveLength(19);
+  expect(lines.filter(({ again }) => again)).toHaveLength(6);
+  expect(oldProblems('none', [], 'en')).toEqual([]);
 });

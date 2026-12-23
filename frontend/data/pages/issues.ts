@@ -1,5 +1,5 @@
 import type { Lang } from '@/lib/i18n/messages';
-import { COMMON_PROBLEMS, COUNTED_BY_HAND, OLD_PROBLEMS } from './ministryFacts';
+import { COMMON_PROBLEMS_SW, LISTED_BY_HAND, RAISED_BY_HAND } from './ministryFacts';
 
 /**
  * Does a finding this year name the same problem as an old heading? The same
@@ -26,25 +26,19 @@ export const mendHeading = (heading: string) => heading.replace(/\s+/g, ' ').tri
   .replace(/^\d+(?:\.\d+)*\.?\s+(?=[A-Z])/, '').replace(/^([B-HJ-Z]|I(?= n[a-z]{3})) ([a-z]{2,})/, '$1$2');
 
 const plainKey = (heading: string) => (mendHeading(heading).toLowerCase().match(/[a-z0-9]+/g) ?? []).join(' ');
-const COMMON = new Map(COMMON_PROBLEMS.flatMap(({ en, sw, headings }) => headings.map(heading => [plainKey(heading), { en, sw }] as const)));
+const IN_KISWAHILI = new Map(COMMON_PROBLEMS_SW.flatMap(({ sw, headings }) => headings.map(heading => [plainKey(heading), sw] as const)));
 
 /** One old problem, ready to print. `finding` is the paragraph that raises it again, when it was matched by hand. */
 export interface OldProblemLine { title: string; again: boolean; finding?: string; heading?: string }
 
-/** The old problems of one account, in the server's plain words, then ours, then the auditor's. The hand-checked order comes first. */
-export function oldProblems(account: string, issues: readonly { title: string; raised_again: boolean | null; plain?: string | null }[], lang: Lang): OldProblemLine[] {
-  const byHand = OLD_PROBLEMS[account] ?? [];
-  if (!issues.length) return COUNTED_BY_HAND[account] ? byHand.map(({ plain, again }) => ({ title: plain, again: !!again, finding: again })) : [];
-  const lines = issues.map(issue => {
-    const key = plainKey(issue.title);
-    const at = byHand.findIndex(({ heading }) => key.includes(plainKey(heading)));
-    const known = byHand[at];
-    const common = COMMON.get(key);
-    return {
-      at: at < 0 ? byHand.length : at,
-      title: issue.plain ?? known?.plain ?? common?.[lang === 'sw' ? 'sw' : 'en'] ?? mendHeading(issue.title),
-      again: !!known?.again || issue.raised_again === true, finding: known?.again, heading: issue.title,
-    };
+/** The old problems of one account, in the server's plain words, or the auditor's where it has none. The ones raised again come first. */
+export function oldProblems(account: string, issues: readonly { title: string; raised_again: boolean | null; plain: string | null }[], lang: Lang): OldProblemLine[] {
+  if (!issues.length) return (LISTED_BY_HAND[account] ?? []).map(({ plain, again }) => ({ title: plain, again: !!again, finding: again }));
+  const byHand = Object.entries(RAISED_BY_HAND[account] ?? {});
+  const lines = issues.map(({ title, plain, raised_again }): OldProblemLine => {
+    const key = plainKey(title);
+    const finding = byHand.find(([heading]) => key.includes(plainKey(heading)))?.[1];
+    return { title: (lang === 'sw' ? IN_KISWAHILI.get(key) : undefined) ?? plain ?? mendHeading(title), again: !!finding || raised_again === true, finding, heading: title };
   });
-  return lines.sort((a, b) => a.at - b.at).map(({ at: _at, ...line }) => line);
+  return [...lines.filter(({ again }) => again), ...lines.filter(({ again }) => !again)];
 }

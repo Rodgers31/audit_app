@@ -30,6 +30,41 @@ test('words typed before the page is ready are kept', async ({ page }) => {
   await expect(page).toHaveURL(/\/counties\/kisumu\?tab=audit$/);
 });
 
+for (const [menu, path, choice, address] of [
+  ['Choose a ministry group', '/audits/ministries/health', 'education', /\/audits\/ministries\/education$/],
+  ['Year', '/audits/ministries', '2023/24', /[?&]year=2023/],
+  ['How serious', '/audits', 'warning', /[?&]level=warning/],
+] as const) {
+  test(`a choice made in "${menu}" before the page is ready is kept`, async ({ page }) => {
+    let release: () => void = () => {};
+    const scripts = new Promise<void>(resolve => { release = resolve; });
+    await page.route(/\/_next\/static\/chunks\/.*\.js/, async route => { await scripts; await route.continue(); });
+    try {
+      await page.goto(path, { waitUntil: 'commit' });
+      await page.getByRole('main').getByRole('combobox', { name: menu, exact: true }).first().selectOption(choice);
+    } finally { release(); }
+    await expect(page).toHaveURL(address);
+  });
+}
+
+test('two filters chosen in the same moment both count, and the menu’s Audits link takes them off', async ({ page }) => {
+  await page.goto('/audits');
+  await list(page).getByRole('combobox', { name: 'How serious' }).selectOption('note');
+  await expect(page).toHaveURL(/level=note/);
+  await page.evaluate(() => {
+    const [place, , level] = Array.from(document.querySelectorAll<HTMLSelectElement>('#findings select'));
+    const pick = (menu: HTMLSelectElement, value: string) => setTimeout(() => { menu.value = value; menu.dispatchEvent(new Event('change', { bubbles: true })); });
+    pick(place, 'nairobi');
+    pick(level, 'warning');
+  });
+  await expect(page).toHaveURL(/place=nairobi/);
+  await expect(list(page).getByRole('combobox', { name: 'How serious' })).toHaveValue('warning');
+  await expect(list(page).getByRole('combobox', { name: 'County or ministry' })).toHaveValue('nairobi');
+  await page.getByRole('navigation').getByRole('link', { name: 'Audits', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/audits$/);
+  await expect(list(page).getByRole('combobox', { name: 'How serious' })).toHaveValue('');
+});
+
 test('a ministry group is one press away, and a word nobody has as a name searches every finding', async ({ page }) => {
   await page.goto('/audits');
   for (const slug of ['education', 'public-administration', 'national-security', 'trade-economy']) {
@@ -116,5 +151,9 @@ for (const path of ['/audits', '/audits/ministries', '/audits/ministries/health'
       .filter(node => { const box = node.getBoundingClientRect(); return box.width > 1 && box.height > 1 && box.height < 43.5; })
       .map(node => `${node.tagName} ${node.textContent?.slice(0, 40)}`));
     expect(small).toEqual([]);
+    // An iPhone zooms the page into any field smaller than 16px.
+    const zooms = await page.getByRole('main').locator('input:visible, select:visible').evaluateAll(nodes => nodes
+      .filter(node => parseFloat(getComputedStyle(node).fontSize) < 16).map(node => node.getAttribute('aria-label') ?? node.tagName));
+    expect(zooms).toEqual([]);
   });
 }

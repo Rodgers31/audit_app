@@ -4,81 +4,51 @@
  * `page` is the PDF page. The rest of each page comes from the server.
  */
 
-/** An old problem's heading in the report, in plain words. `again` is the paragraph that raises it again. */
-export interface OldProblem { heading: string; plain: string; again?: string }
+/**
+ * Old problems a finding this year raises again, matched by reading both: the
+ * auditor's old heading, and this year's paragraph. The server marks the rest.
+ */
+export const RAISED_BY_HAND: Record<string, Readonly<Record<string, string>>> = {
+  '1066': {
+    'Unconfirmed Capitation for Free Primary Education': '716',
+    'Budgetary Control and Performance': '720',
+    'Pending Accounts Payables': '724',
+    'Understaffing and Overstaffing': '729',
+  },
+  '2091': {
+    'Budgetary Control and Performance': '2744',
+    'Long Outstanding Accounts Payables': '2749',
+    'Failure to Prepare and Submit Separate Fund Financial Statements': '2755',
+    'Lack of Fund Governing Regulations': '2754',
+    'Failure to Surrender Unspent Funds for Re-Voting': '2750',
+    'Salary Overpayments': '2756',
+    'Unconfirmed Release of Pensioners Files': '2759',
+    'Pending Teacher Transfer Requests': '2758',
+    'Land Parcels with Allotment Letters': '2757',
+  },
+  '1065': {
+    'Misstated Appropriation-In-Aid': '662',
+    'Budgetary Control and Performance': '663',
+  },
+  '1082': {
+    'Budgetary Control and Performance': '777',
+    'Stalled Equalization Fund Projects': '786',
+    'Delayed Completion of Pediatric Emergency Centre and Burns Management': '786',
+    'Delayed Construction of Kisii Cancer Centre': '789',
+    'Budget In-Adequacy for Community Health Promoters Kits': '790',
+    'Unconfirmed Testing of Health Products': '791',
+    'Proposed Establishment of a NEURpsychiatric': '786',
+    'Non-Compliance with the One-Third Rule of Basic Salary': '793',
+    'Non-Compliance with Staffing of Persons with Disabilities': '792',
+  },
+};
 
-/** By the account's vote number. */
-export const OLD_PROBLEMS: Record<string, readonly OldProblem[]> = {
-  // Schools, p. 247
-  '1066': [
-    { heading: 'Unconfirmed Capitation for Free Primary Education', plain: 'Money for pupils, with the numbers not checked', again: '716' },
-    { heading: 'Budgetary Control and Performance', plain: 'Spending that did not match the budget', again: '720' },
-    { heading: 'Pending Accounts Payables', plain: 'Bills not paid', again: '724' },
-    { heading: 'Understaffing and Overstaffing', plain: 'Empty jobs, and too many staff in others', again: '729' },
-    { heading: 'Unsupported Imprests Balance', plain: 'Cash advances to staff with no papers' },
-    { heading: 'Unconfirmed Other Non-Financial Information', plain: 'Reported results that could not be confirmed' },
-    { heading: 'Weak Internal Controls Over Management of NEMIS', plain: 'Weak control of NEMIS, the pupil records system' },
-    { heading: 'Lack of Fixed Assets Register, Land Ownership Documents', plain: 'No land papers or list of property at public secondary schools' },
-  ],
-  // Teachers, p. 867
-  '2091': [
-    { heading: 'Budgetary Control and Performance', plain: 'Spending that did not match the budget', again: '2744' },
-    { heading: 'Long Outstanding Accounts Payables', plain: 'Old bills not paid', again: '2749' },
-    { heading: 'Failure to Prepare and Submit Separate Fund Financial Statements', plain: 'No accounts for the staff loan fund', again: '2755' },
-    { heading: 'Lack of Fund Governing Regulations', plain: 'No rules for the staff loan fund', again: '2754' },
-    { heading: 'Failure to Surrender Unspent Funds for Re-Voting', plain: 'Unspent money not given back', again: '2750' },
-    { heading: 'Salary Overpayments', plain: 'Staff paid too much', again: '2756' },
-    { heading: 'Unconfirmed Release of Pensioners Files', plain: 'Pension files not confirmed as sent', again: '2759' },
-    { heading: 'Pending Teacher Transfer Requests', plain: 'Teachers waiting for transfers', again: '2758' },
-    { heading: 'Land Parcels with Allotment Letters', plain: 'Land with no title deed', again: '2757' },
-    { heading: 'Operations of Car Loan and Mortgage Fund', plain: 'How the staff loan fund is run' },
-    { heading: 'Delays in Completion of Machakos and Kilifi County Offices', plain: 'Late county offices in Machakos and Kilifi' },
-  ],
-  // Universities, p. 227
-  '1065': [
-    { heading: 'Misstated Appropriation-In-Aid', plain: 'Money collected that did not match the accounts', again: '662' },
-    { heading: 'Budgetary Control and Performance', plain: 'Money that did not match the budget', again: '663' },
-    { heading: 'Misstated Grants and Transfers to Other Government Entities', plain: 'Grants to other public bodies recorded wrongly' },
-    { heading: 'Unconfirmed Deposits and Retentions', plain: 'Deposits that could not be confirmed' },
-    { heading: 'Staff Over and Under Establishment', plain: 'Too many staff in some jobs, too few in others' },
-    { heading: 'Unsupported Expenditure Commitments', plain: 'Promised spending with no papers' },
-    { heading: 'Stalled Project on Science & Technology Parks', plain: 'A science and technology park project that stopped' },
-  ],
-  // Colleges, p. 206
-  '1064': [
-    { heading: 'Collapse of Chepareria Technical Training Institute', plain: 'The collapse of Chepareria technical institute' },
-    { heading: 'Long Outstanding Unresolved Contract Variations', plain: 'Changes to building contracts, never settled' },
-    { heading: 'Delay in Construction of New Technical and Vocational Colleges', plain: 'New colleges finished late' },
-    { heading: 'Construction of Ngeria Technical and Vocational College', plain: 'Building work at Ngeria college' },
-    { heading: 'Construction of Mount Elgon Technical and Vocational College', plain: 'Building work at Mount Elgon college' },
-    { heading: 'Failure to Operationalise the Technical and Vocational Education and Training Fund', plain: 'A training fund that never started work' },
-  ],
-  // Medical services, p. 265
-  '1082': [
-    { heading: 'Budgetary Control and Performance', plain: 'Spending that did not match the budget', again: '777' },
-    { heading: 'Stalled Equalization Fund Projects', plain: 'Projects in poor areas that stopped', again: '786' },
-    { heading: 'Delayed Completion of Pediatric Emergency Centre and Burns Management', plain: 'The late children’s and burns centre', again: '786' },
-    { heading: 'Delayed Construction of Kisii Cancer Centre', plain: 'The late Kisii Cancer Centre', again: '789' },
-    { heading: 'Budget In-Adequacy for Community Health Promoters Kits', plain: 'Too little money for health workers’ kits', again: '790' },
-    { heading: 'Unconfirmed Testing of Health Products', plain: 'Medicines with no proof of testing', again: '791' },
-    { heading: 'Proposed Establishment of a NEURpsychiatric', plain: 'The mental health hospital that never began', again: '786' },
-    { heading: 'Non-Compliance with the One-Third Rule of Basic Salary', plain: 'Staff left with too little pay', again: '793' },
-    { heading: 'Non-Compliance with Staffing of Persons with Disabilities', plain: 'Too few staff with disabilities', again: '792' },
-    { heading: 'Stock Out of Vaccines at the Central Vaccine Store', plain: 'Vaccines that ran out at the central store' },
-    { heading: 'Inconsistencies in Vaccine Immunization Data', plain: 'Vaccine records that don’t agree' },
-    { heading: 'Inadequate Transition Planning from GAVI Vaccine Support', plain: 'No full plan for when donors stop paying for vaccines' },
-    { heading: 'Failure to Operationalize the Emergency Medical Treatment Fund', plain: 'An emergency treatment fund that never started' },
-    { heading: 'Underfunding of Maternity Programme', plain: 'Too little money for the maternity programme' },
-    { heading: 'Inadequate Patients Beds at Mathari Hospital', plain: 'Too few beds at Mathari hospital' },
-    { heading: 'Encroachment of Land at Mathari', plain: 'Mathari hospital’s land taken over' },
-    { heading: 'Delayed Installation of Medical Gases', plain: 'Medical gas systems put in late' },
-    { heading: 'Healthcare Information Technology Digitization System', plain: 'How the digital health system was bought' },
-    { heading: 'Failure to Undertake Assets Valuation', plain: 'Property that was never valued' },
-    { heading: 'Budget Credibility', plain: 'A budget that could not be relied on' },
-    { heading: 'Long Outstanding Deposits', plain: 'Deposits held too long' },
-    { heading: 'Unbudgeted Pending Bills', plain: 'Unpaid bills with no budget' },
-  ],
-  // Public health, p. 308
+/**
+ * Public health's table on p. 308 lists 21 headings over two years. The server
+ * could not read the table, so it sends none of them. Two headings are there for
+ * both years, which leaves these 19.
+ */
+export const LISTED_BY_HAND: Record<string, readonly { heading: string; plain: string; again?: string }[]> = {
   '1083': [
     { heading: 'Budgetary Control and Performance', plain: 'Money that did not match the budget, two years running', again: '910' },
     { heading: 'Pending Accounts Payable', plain: 'Old bills not paid, two years running', again: '911' },
@@ -86,7 +56,7 @@ export const OLD_PROBLEMS: Record<string, readonly OldProblem[]> = {
     { heading: 'Staff Earning Less than a third of Basic Salary', plain: 'Staff left with too little pay', again: '915' },
     { heading: 'Missed Performance Targets', plain: 'Missed targets', again: '913' },
     { heading: 'Non-Compliance with the Climate Change Regulations', plain: 'No climate change reports', again: '916' },
-    { heading: 'Unsupported Expenditure on Other Grants and Transfers', plain: 'Grants to others with no papers' },
+    { heading: 'Unsupported Expenditure on Other Grants and Transfers', plain: 'Grants to others with no papers shown' },
     { heading: 'Undisclosed Bank Balances', plain: 'Bank balances left out of the accounts' },
     { heading: 'Unconfirmed Port Health Revenue', plain: 'Border health income not confirmed' },
     { heading: 'Unconfirmed Employee Costs', plain: 'Staff costs not confirmed' },
@@ -101,13 +71,6 @@ export const OLD_PROBLEMS: Record<string, readonly OldProblem[]> = {
     { heading: 'Incomplete Assets Register', plain: 'No full list of what it owns' },
   ],
 };
-
-/**
- * Public health's table on p. 308 lists 21 headings over two years. The server
- * could not read the table, so its count is null. Two headings are there for
- * both years, which leaves the 19 above.
- */
-export const COUNTED_BY_HAND: Record<string, { page: number }> = { '1083': { page: 308 } };
 
 export interface ProjectFact { name: string; says: string; page: number; quote: string }
 
@@ -217,62 +180,62 @@ export const PROJECT_FACTS: Record<string, ProjectFact> = {
     quote: 'only Kshs.1,399,110,228 was drawn' },
 };
 
-/** Headings the auditor uses again and again, in plain words. Any other heading is printed as the auditor wrote it. */
-export const COMMON_PROBLEMS: readonly { en: string; sw: string; headings: readonly string[] }[] = [
-  { en: 'Spending that did not match the budget', sw: 'Matumizi yasiyolingana na bajeti',
+/** Headings the auditor uses again and again, in Kiswahili. The server's plain words are English only. */
+export const COMMON_PROBLEMS_SW: readonly { sw: string; headings: readonly string[] }[] = [
+  { sw: 'Matumizi yasiyolingana na bajeti',
     headings: ['Budgetary Control and Performance', 'Budgetary Control & Performance', 'Budgetary Control and Performance and Unbalanced Budget'] },
-  { en: 'Money for security work needs tighter rules', sw: 'Pesa za kazi ya usalama zinahitaji sheria kali zaidi',
+  { sw: 'Pesa za kazi ya usalama zinahitaji sheria kali zaidi',
     headings: ['Enhancement of Governance Systems for Security Related Expenditures'] },
-  { en: 'Bills not paid', sw: 'Bili ambazo hazijalipwa',
+  { sw: 'Bili ambazo hazijalipwa',
     headings: ['Pending Bills', 'Failure to Settle Pending Bills', 'Pending Accounts Payables', 'Pending Accounts Payable', 'Unpaid Pending Bills'] },
-  { en: 'Old bills not paid', sw: 'Bili za zamani ambazo hazijalipwa',
+  { sw: 'Bili za zamani ambazo hazijalipwa',
     headings: ['Long Outstanding Pending Bills', 'Long Outstanding Payables', 'Long Outstanding Accounts Payables'] },
-  { en: 'Staff left with less than a third of their basic pay', sw: 'Wafanyakazi waliobaki na chini ya theluthi ya mshahara wa msingi',
+  { sw: 'Wafanyakazi waliobaki na chini ya theluthi ya mshahara wa msingi',
     headings: ['Non-Compliance with the One-Third of Basic Salary Rule', 'Non-Compliance with One Third of Basic Salary Rule', 'Non-Compliance with One-Third Rule on Basic Salary', 'Non-Compliance with the Minimum Net Salary', 'Net Pay below One-Third Basic Pay Rule'] },
-  { en: 'Projects running late', sw: 'Miradi iliyochelewa',
+  { sw: 'Miradi iliyochelewa',
     headings: ['Delayed Project Implementation', 'Delay in Project Completion', 'Slow Implementation of the Project', 'Slow Pace of Project Implementation'] },
-  { en: 'Cash balances with no papers shown', sw: 'Salio la pesa bila nyaraka zilizoonyeshwa',
+  { sw: 'Salio la pesa bila nyaraka zilizoonyeshwa',
     headings: ['Unsupported Cash and Cash Equivalents'] },
-  { en: 'Mistakes in the accounts', sw: 'Makosa katika hesabu',
+  { sw: 'Makosa katika hesabu',
     headings: ['Inaccuracies in the Financial Statements', 'Inaccuracy in the Financial Statements'] },
-  { en: 'Project money used too slowly', sw: 'Pesa za mradi zilitumika polepole',
+  { sw: 'Pesa za mradi zilitumika polepole',
     headings: ['Slow Absorption of Project Funds', 'Under Absorption of Project Funds'] },
-  { en: 'More staff than approved', sw: 'Wafanyakazi wengi kuliko walioidhinishwa',
+  { sw: 'Wafanyakazi wengi kuliko walioidhinishwa',
     headings: ['Staff Over-Establishment'] },
-  { en: 'Different money kept in one account', sw: 'Pesa tofauti ziliwekwa katika akaunti moja',
+  { sw: 'Pesa tofauti ziliwekwa katika akaunti moja',
     headings: ['Commingling of Funds'] },
-  { en: 'No audit committee', sw: 'Hakuna kamati ya ukaguzi',
+  { sw: 'Hakuna kamati ya ukaguzi',
     headings: ['Lack of an Audit Committee'] },
-  { en: 'Interest on late payments', sw: 'Riba ya malipo yaliyochelewa',
+  { sw: 'Riba ya malipo yaliyochelewa',
     headings: ['Interest on Delayed Payments'] },
-  { en: 'How the accounts were set out', sw: 'Jinsi hesabu zilivyopangwa',
+  { sw: 'Jinsi hesabu zilivyopangwa',
     headings: ['Presentation of the Financial Statements'] },
-  { en: 'Changes to last year’s figures, with no papers shown', sw: 'Mabadiliko ya takwimu za mwaka uliopita bila nyaraka',
+  { sw: 'Mabadiliko ya takwimu za mwaka uliopita bila nyaraka',
     headings: ['Unsupported Prior Year Adjustment', 'Unsupported Prior Year Adjustments'] },
-  { en: 'No policy for handling risks', sw: 'Hakuna sera ya kushughulikia hatari',
+  { sw: 'Hakuna sera ya kushughulikia hatari',
     headings: ['Lack of a Risk Management Policy'] },
-  { en: 'No land papers', sw: 'Hakuna hati za ardhi',
+  { sw: 'Hakuna hati za ardhi',
     headings: ['Lack of Land Ownership Documents'] },
-  { en: 'Old deposits still held', sw: 'Amana za zamani bado zimeshikiliwa',
+  { sw: 'Amana za zamani bado zimeshikiliwa',
     headings: ['Long Outstanding Deposits'] },
-  { en: 'No internal audit reports', sw: 'Hakuna ripoti za ukaguzi wa ndani',
+  { sw: 'Hakuna ripoti za ukaguzi wa ndani',
     headings: ['Lack of Internal Audit Reports'] },
-  { en: 'No full list of what it owns', sw: 'Hakuna orodha kamili ya mali yake',
+  { sw: 'Hakuna orodha kamili ya mali yake',
     headings: ['Incomplete Fixed Assets Register', 'Un-updated Fixed Assets Register', 'Incomplete Assets Register'] },
-  { en: 'No list of what it owns', sw: 'Hakuna orodha ya mali yake',
+  { sw: 'Hakuna orodha ya mali yake',
     headings: ['Lack of Fixed Assets Register', 'Lack of Asset Register'] },
-  { en: 'Deductions from pay not made or not sent on', sw: 'Makato ya mshahara hayakufanywa au hayakutumwa',
+  { sw: 'Makato ya mshahara hayakufanywa au hayakutumwa',
     headings: ['Failure to Deduct and Remit Statutory Deductions'] },
-  { en: 'Staff numbers do not match the approved plan', sw: 'Idadi ya wafanyakazi hailingani na mpango ulioidhinishwa',
+  { sw: 'Idadi ya wafanyakazi hailingani na mpango ulioidhinishwa',
     headings: ['Non-Compliance with the Approved Staff Establishment'] },
-  { en: 'Possible debts', sw: 'Madeni yanayoweza kutokea',
+  { sw: 'Madeni yanayoweza kutokea',
     headings: ['Contingent Liabilities'] },
-  { en: 'No computer systems plan', sw: 'Hakuna mpango wa mifumo ya kompyuta',
+  { sw: 'Hakuna mpango wa mifumo ya kompyuta',
     headings: ['Lack of an IT Strategic Plan'] },
-  { en: 'Staff past 60 kept on', sw: 'Wafanyakazi waliozidi miaka 60 walibaki kazini',
+  { sw: 'Wafanyakazi waliozidi miaka 60 walibaki kazini',
     headings: ['Retention of Staff Above Age of 60 Years'] },
-  { en: 'Pension deductions not made as the law says', sw: 'Makato ya pensheni hayakufanywa kama sheria inavyosema',
+  { sw: 'Makato ya pensheni hayakufanywa kama sheria inavyosema',
     headings: ['Non-Compliance with National Social Security Fund (NSSF) Tier 2 Deductions', 'Non-Compliance with National Social Security Fund Tier II Deductions'] },
-  { en: 'Bank balances that do not agree', sw: 'Salio la benki lisilolingana',
+  { sw: 'Salio la benki lisilolingana',
     headings: ['Discrepancies in Bank Balances'] },
 ];
