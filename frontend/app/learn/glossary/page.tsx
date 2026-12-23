@@ -1,17 +1,11 @@
+import SimpleWords from '@/components/learn/SimpleWords';
 import type { Metadata } from 'next';
-import InteractiveGlossary from '@/components/InteractiveGlossary';
 
 export const metadata: Metadata = {
-  title: 'Glossary — AuditGava',
-  description: 'Search plain-English definitions of Kenyan budget, spending and audit terms.',
+  title: 'Words made simple',
+  description: 'What the words in Kenya’s budget, debt and audit reports mean, in everyday words.',
 };
 
-export default function GlossaryPage() {
-  return (
-    <div className='min-h-screen bg-gov-sand dark:bg-surface-sunken'>
-      <div className='mx-auto w-full max-w-screen-xl px-4 pb-8 pt-[calc(var(--public-page-top-offset)+1rem)] sm:px-6'>
-        <InteractiveGlossary />
-      </div>
-    </div>
-  );
+export default function WordsPage() {
+  return <SimpleWords />;
 }

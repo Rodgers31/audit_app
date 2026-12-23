@@ -185,7 +185,10 @@ async function getIndex(): Promise<Index> {
     }
     mini.addAll(rows);
     return { mini, byId };
-  })();
+  })().catch((error: unknown) => {
+    INDEX_PROMISE = null;
+    throw error;
+  });
   return INDEX_PROMISE;
 }
 
@@ -436,4 +439,47 @@ export async function runSearch(
 /** Reset the memoised index — used by unit tests between cases. */
 export function __resetIndex() {
   INDEX_PROMISE = null;
+}
+
+/* ───────────────────────── Every article that uses the words ───────────────────────── */
+
+export interface Mention {
+  chapter: number;
+  article: number;
+  title: string;
+  /** The official words around the first match */
+  excerpt: string;
+}
+
+const straight = (text: string) => text.replace(/[’‘]/g, "'").toLowerCase();
+
+/** The official words around `word`, cut between words. */
+function around(text: string, pattern: RegExp): string {
+  const found = Math.max(0, straight(text).search(pattern));
+  const start = found < 70 ? 0 : text.indexOf(' ', found - 60) + 1;
+  const end = text.length < start + 170 ? text.length : text.lastIndexOf(' ', start + 165);
+  return `${start ? '… ' : ''}${text.slice(start, end)}${end < text.length ? ' …' : ''}`;
+}
+
+/** Every article whose title, official text or plain words use all the words, the closest first. */
+export async function articlesMentioning(query: string): Promise<Mention[]> {
+  const words = straight(query).split(/\s+/).filter(Boolean)
+    .map(word => new RegExp(`(?<![a-z0-9])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+  if (!words.length) return [];
+  const found: (Mention & { score: number })[] = [];
+  for (const chapter of await loadAllChapters()) {
+    for (const article of chapter.articles) {
+      const official = article.paragraphs.join(' ');
+      const places = [[straight(article.title), 6], [straight(article.summary ?? ''), 2], [straight(official), 1]] as const;
+      if (!words.every(word => places.some(([text]) => word.test(text)))) continue;
+      found.push({
+        chapter: chapter.number,
+        article: article.number,
+        title: article.title,
+        excerpt: around(official, words[0]!),
+        score: words.reduce((sum, word) => sum + places.reduce((part, [text, weight]) => part + (word.test(text) ? weight : 0), 0), 0),
+      });
+    }
+  }
+  return found.sort((a, b) => b.score - a.score || a.article - b.article);
 }

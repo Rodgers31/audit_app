@@ -1,483 +1,320 @@
 /**
- * ConstitutionBook — interactive "book" reader for the Constitution of Kenya.
+ * The Constitution, as one book. Closed, it shows its 18 chapters. Open, it
+ * shows one article: the official text first, plain words one tap away.
  *
- * Responsibilities
- *   - Owns the active chapter + article state.
- *   - Lazily fetches chapter bodies through loadChapter() (cached).
- *   - Wires up keyboard arrows and mobile swipe gestures.
- *
- * Design choices
- *   - Chapters ship via a pre-computed CONSTITUTION_META array so the
- *     sidebar paints instantly; article bodies stream in per chapter.
- *   - Desktop: sidebar + viewer side-by-side. Mobile: sidebar collapses
- *     behind a drawer toggle.
+ * The article in the address (?article=229) is what the book opens at, so a
+ * shared link, the browser's Back button and a link from any page all work.
  */
 'use client';
 
+import { Button, DidNotLoad, LinkButton, Loading, SearchField } from '@/components/kit';
 import { CONSTITUTION_META, findChapterForArticle, loadChapter } from '@/data/constitution';
+import { CHAPTER_NAMES } from '@/data/constitution/plainTitles';
 import type { ConstitutionChapter } from '@/data/constitution/types';
 import { useLang } from '@/lib/i18n/LangProvider';
-import { learnCopy } from '@/lib/i18n/messages/learn';
-import { Menu, Search, X } from 'lucide-react';
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type TouchEvent } from 'react';
-
-import ArticleViewer, { type ReadingMode } from './ArticleViewer';
-import ChapterSidebar from './ChapterSidebar';
-import ReaderSearch from './ReaderSearch';
+import { learnHome } from '@/lib/i18n/messages/learnHome';
+import { ArrowLeft } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type TouchEvent } from 'react';
+import ArticlePage, { type ArticleName, type ReadingMode } from './ArticlePage';
+import ArticleRows from './ArticleRows';
+import ClosedBook, { Chevron } from './ClosedBook';
+import { followHere } from './followHere';
 import type { ReferenceTarget } from './prose';
-import { DEFAULT_READER_LOCATION, pushArticleLocation, readArticleLocation } from './readerLocation';
+import { clearArticleLocation, pushArticleLocation, readArticleLocation } from './readerLocation';
 import { toggleSavedArticle, useSavedArticles } from './savedArticles';
+import SearchResults from './SearchResults';
+import { useWide } from './useWide';
+import styles from './book.module.css';
 
-const READING_MODE_KEY = 'auditgava-constitution-reading-mode';
+const ALL: ArticleName[] = CONSTITUTION_META.flatMap(chapter => chapter.articleTitles);
+const NO_CLAUSES: readonly string[] = [];
 
-interface ConstitutionBookProps {
-  /** Initial chapter to open. Defaults to Chapter 12 (Public Finance). */
-  initialChapter?: number;
-  /** Initial article within that chapter. Defaults to first. */
-  initialArticle?: number;
-  /**
-   * Query string from the hero search — used to highlight matching
-   * text inside the currently open article.
-   */
-  seedQuery?: string;
+/** What the open book is showing. A whole chapter is only listed on a phone: a computer opens its first article. */
+interface Place {
+  article: number;
+  wholeChapter: boolean;
+  clauses: readonly string[];
 }
 
-export default function ConstitutionBook({
-  initialChapter = DEFAULT_READER_LOCATION.chapter,
-  initialArticle = DEFAULT_READER_LOCATION.article,
-  seedQuery = '',
-}: ConstitutionBookProps) {
-  /* ── State ── */
-  const [activeChapter, setActiveChapter] = useState<number>(initialChapter);
-  const [activeArticle, setActiveArticle] = useState<number | null>(initialArticle ?? null);
-  const [loadedChapter, setLoadedChapter] = useState<ConstitutionChapter | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+const chapterOf = (article: number) => findChapterForArticle(article)!.number;
+const firstOf = (chapter: number) => CONSTITUTION_META.find(item => item.number === chapter)!.articleRange[0];
+const isSearch = (words: string) => words.length > 1 || /^\d$/.test(words);
+const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true;
+
+/** Tells the book when the article in the address changes. It is on its own so the rest of the page needs no address to draw. */
+function AddressWatch({ onChange }: { onChange: () => void }) {
+  const article = useSearchParams()?.get('article');
+  const latest = useRef(onChange);
+  useEffect(() => { latest.current = onChange; });
+  useEffect(() => { latest.current(); }, [article]);
+  return null;
+}
+
+export default function ConstitutionBook() {
   const { lang } = useLang();
-  const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
-  const [mode, setMode] = useState<ReadingMode>('plain');
-  const drawerButton = useRef<HTMLButtonElement>(null);
-  const searchPanelId = useId();
-  const searchButton = useRef<HTMLButtonElement>(null);
-  const articleTitle = useRef<HTMLHeadingElement>(null);
-  const pendingArticleFocus = useRef<number | null>(null);
-  const savedArticles = useSavedArticles();
-  const [searchOpen, setSearchOpen] = useState(() => Boolean(seedQuery));
-  const [searchSelection, setSearchSelection] = useState<{ article: number; query: string; terms?: string[] } | null>(null);
-  const swipeStart = useRef<{ x: number; y: number } | null>(null);
-  // Breadcrumb of positions the reader left when they clicked a
-  // reference inside the prose. Pushed in navigateToReference(),
-  // popped in goBack(), cleared when the reader jumps via the sidebar
-  // (that's general navigation — the back-pill only makes sense when
-  // the user is following a chain of cross-references).
-  const [refHistory, setRefHistory] = useState<
-    Array<{ chapter: number; article: number }>
-  >([]);
-  // Top-level clause to flash + scroll into view after a reference
-  // click. Set in navigateToReference when the reference named a
-  // subparagraph (e.g. "Article 144(3)(c)" → "3"); cleared on every
-  // other navigation path. Plain "Article 144" refs don't set a
-  // clause, so the viewer mounts with no flash — the page switch
-  // itself is the feedback.
-  const [highlightClause, setHighlightClause] = useState<string | null>(null);
+  const wide = useWide();
+  const [place, setPlace] = useState<Place | null>(null);
+  const [trail, setTrail] = useState<(Place & { y: number })[]>([]);
+  const [words, setWords] = useState('');
+  const [marks, setMarks] = useState('');
+  const [listed, setListed] = useState<number | null>(null);
+  const [dropped, setDropped] = useState<number[]>([]);
+  const [chapter, setChapter] = useState<ConstitutionChapter | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  // Every visit starts with the official text. The choice lasts while the reader turns pages.
+  const [mode, setMode] = useState<ReadingMode>('official');
+  const [size, setSize] = useState(0);
+  const saved = useSavedArticles();
+
+  const book = useRef<HTMLElement>(null);
+  const reading = useRef<HTMLDivElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const met = useRef(false);
+  /** What to do once the new page is on the screen. `y` is where the reader was. */
+  const arriving = useRef<{ focus?: boolean; y?: number; stay?: boolean; chapter?: number } | null>(null);
+
+  const chapterNumber = place && chapterOf(place.article);
+  const article = chapter && chapter.number === chapterNumber ? chapter.articles.find(item => item.number === place?.article) : undefined;
+  const query = words.trim();
+  const searching = isSearch(query);
+  const listing = Boolean(place?.wholeChapter) && !wide;
 
   useEffect(() => {
-    const requested = readArticleLocation();
-    if (requested) {
-      setActiveChapter(requested.chapter);
-      setActiveArticle(requested.article);
-    }
-    try {
-      if (localStorage.getItem(READING_MODE_KEY) === 'official') setMode('official');
-    } catch {
-      // The current page still works if the browser restricts storage.
-    }
+    if (chapterNumber === null) return;
+    let current = true;
+    setFailed(false);
+    loadChapter(chapterNumber).then(loaded => {
+      if (!current) return;
+      if (loaded) setChapter(loaded);
+      else setFailed(true);
+    });
+    return () => { current = false; };
+  }, [chapterNumber, attempt]);
 
-    function restoreArticle() {
-      pendingArticleFocus.current = null;
-      const location = readArticleLocation() ?? DEFAULT_READER_LOCATION;
-      setActiveChapter(location.chapter);
-      setActiveArticle(location.article);
-      setRefHistory([]);
-      setHighlightClause(null);
-    }
-    window.addEventListener('popstate', restoreArticle);
-    return () => window.removeEventListener('popstate', restoreArticle);
+  const show = useCallback((next: Place, how: { focus?: boolean; y?: number; stay?: boolean } = {}) => {
+    arriving.current = how;
+    setPlace({ ...next });
+    setListed(chapterOf(next.article));
+    pushArticleLocation(next.article);
   }, []);
 
-  function changeMode(value: ReadingMode) {
-    setMode(value);
-    setHighlightClause(null);
-    try {
-      localStorage.setItem(READING_MODE_KEY, value);
-    } catch {
-      // Keep the in-memory choice if persistence isn't available.
-    }
+  const open = useCallback((number: number, stay = false) => {
+    setTrail([]);
+    setWords('');
+    setMarks('');
+    show({ article: number, wholeChapter: false, clauses: NO_CLAUSES }, { focus: !stay, stay });
+  }, [show]);
+
+  function close(chapterToDrop?: number) {
+    setTrail([]);
+    setWords('');
+    setMarks('');
+    setPlace(null);
+    setDropped(chapterToDrop ? [chapterToDrop] : []);
+    arriving.current = { chapter: chapterToDrop, focus: true };
+    clearArticleLocation();
   }
 
-  /* ── Fetch chapter body whenever the active chapter changes ── */
-  useEffect(() => {
-    let cancelled = false;
-    setIsLoading(true);
-    loadChapter(activeChapter).then((data) => {
-      if (cancelled) return;
-      setLoadedChapter(data);
-      setIsLoading(false);
-      if (data && data.articles.length > 0) {
-        setActiveArticle((prev) => {
-          // If caller preselected an article that lives in this chapter, honour it.
-          if (prev !== null && data.articles.some((a) => a.number === prev)) {
-            return prev;
-          }
-          return data.articles[0]!.number;
-        });
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [activeChapter]);
-
-  /* ── Derive current article + neighbours ── */
-  const chapter = loadedChapter?.number === activeChapter ? loadedChapter : null;
-  const articleList = chapter?.articles;
-  const currentIdx = useMemo(() => {
-    if (activeArticle === null) return -1;
-    return articleList?.findIndex((a) => a.number === activeArticle) ?? -1;
-  }, [articleList, activeArticle]);
-  const currentArticle = currentIdx >= 0 ? articleList?.[currentIdx] : null;
-  const articleSearch = searchSelection?.article === currentArticle?.number ? searchSelection : null;
-  const prevArticle = currentIdx > 0 ? articleList?.[currentIdx - 1] : null;
-  const nextArticle = currentIdx >= 0 ? articleList?.[currentIdx + 1] : null;
-
-  /* ── Navigation helpers ── */
-  const goPrev = useCallback(() => {
-    if (prevArticle) {
-      setActiveArticle(prevArticle.number);
-      setHighlightClause(null);
-      pushArticleLocation(prevArticle.number);
-    }
-  }, [prevArticle]);
-
-  const goNext = useCallback(() => {
-    if (nextArticle) {
-      setActiveArticle(nextArticle.number);
-      setHighlightClause(null);
-      pushArticleLocation(nextArticle.number);
-    }
-  }, [nextArticle]);
-
-  const selectChapter = useCallback(
-    (n: number) => {
-      if (n === activeChapter) return;
-      const first = CONSTITUTION_META.find((item) => item.number === n)?.articleTitles[0];
-      if (!first) return;
-      setActiveChapter(n);
-      setActiveArticle(first.number);
-      pushArticleLocation(first.number);
-      // Sidebar / keyboard jumps aren't "following a reference", so the
-      // back-pill would be misleading here — start fresh.
-      setRefHistory([]);
-      setHighlightClause(null);
-    },
-    [activeChapter]
-  );
-
-  /** Next chapter in reading order (or null when we're on the last one). */
-  const nextChapterMeta = useMemo(() => {
-    const idx = CONSTITUTION_META.findIndex((m) => m.number === activeChapter);
-    if (idx < 0 || idx >= CONSTITUTION_META.length - 1) return null;
-    return CONSTITUTION_META[idx + 1]!;
-  }, [activeChapter]);
-
-  const goNextChapter = useCallback(() => {
-    if (!nextChapterMeta) return;
-    selectChapter(nextChapterMeta.number);
-  }, [nextChapterMeta, selectChapter]);
-
-  const selectArticle = useCallback(
-    (chapterNumber: number, articleNumber: number) => {
-      setActiveChapter(chapterNumber);
-      setActiveArticle(articleNumber);
-      setRefHistory([]);
-      setHighlightClause(null);
-      pushArticleLocation(articleNumber);
-    },
-    []
-  );
-
-  function selectSearchResult(chapterNumber: number, articleNumber: number, query: string, terms?: string[]) {
-    pendingArticleFocus.current = articleNumber;
-    setSearchSelection({ article: articleNumber, query, terms });
-    setSearchOpen(false);
-    selectArticle(chapterNumber, articleNumber);
+  function follow(target: ReferenceTarget) {
+    if (!place) return;
+    const next: Place = target.kind === 'article'
+      ? { article: target.articleNumber, wholeChapter: false, clauses: target.clauses }
+      : { article: firstOf(target.chapterNumber), wholeChapter: true, clauses: NO_CLAUSES };
+    setTrail(steps => [...steps, { ...place, y: window.scrollY }]);
+    setMarks('');
+    show(next, { focus: true });
   }
 
-  useEffect(() => {
-    const target = pendingArticleFocus.current;
-    if (target === null) return;
-    if (activeArticle !== target) {
-      pendingArticleFocus.current = null;
-    } else if (currentArticle?.number === target) {
-      pendingArticleFocus.current = null;
-      articleTitle.current?.focus({ preventScroll: true });
-      articleTitle.current?.scrollIntoView({ block: 'nearest' });
+  function goBack() {
+    const last = trail[trail.length - 1];
+    if (!last) return;
+    const { y, ...before } = last;
+    setTrail(steps => steps.slice(0, -1));
+    show(before, { focus: true, y });
+  }
+
+  /** The address changed: a shared link, the browser's Back button, or a link elsewhere on this page. */
+  function addressChanged() {
+    const first = !met.current;
+    met.current = true;
+    const wanted = readArticleLocation()?.article ?? null;
+    if (wanted === (place?.article ?? null)) return;
+    setWords('');
+    setMarks('');
+    if (wanted === null) {
+      setPlace(null);
+      setTrail([]);
+      return;
     }
-  }, [activeArticle, currentArticle, searchSelection]);
+    const last = trail[trail.length - 1];
+    if (last?.article === wanted) {
+      const { y, ...before } = last;
+      setTrail(steps => steps.slice(0, -1));
+      show(before, { y });
+      return;
+    }
+    setTrail([]);
+    show({ article: wanted, wholeChapter: false, clauses: NO_CLAUSES }, { focus: !first });
+  }
 
-  /** Follow a cross-reference from inside the prose. Pushes the
-   * current location onto refHistory so the viewer's Back pill can
-   * rewind — possibly across several hops. Chapter refs land on the
-   * chapter's first article. No-ops when the reference points at
-   * wherever the reader already is (self-references appear in summary
-   * text often enough to matter). */
-  const navigateToReference = useCallback(
-    (target: ReferenceTarget) => {
-      const sameChapter = target.chapterNumber === activeChapter;
-      const sameArticle =
-        target.kind === 'article' && sameChapter && target.articleNumber === activeArticle;
-      const sameChapterStart = target.kind === 'chapter' && sameChapter;
-      if (sameArticle || sameChapterStart) return;
+  const ready = !place || listing || Boolean(article);
+  const isOpen = Boolean(place) || searching;
 
-      if (activeArticle !== null) {
-        setRefHistory((h) => [...h, { chapter: activeChapter, article: activeArticle }]);
-      }
-      // Only flash when the reference explicitly named a clause. A
-      // bare "Article 144" lands on the article with no highlight —
-      // the page switch is the feedback, the whole-article flash we
-      // had before was over-reaching.
-      setHighlightClause(
-        target.kind === 'article' && target.clauses.length > 0 ? target.clauses[0]! : null,
-      );
-      const next = target.kind === 'article'
-        ? target.articleNumber
-        : CONSTITUTION_META.find((item) => item.number === target.chapterNumber)?.articleTitles[0]?.number;
-      if (next == null) return;
-      setActiveChapter(target.chapterNumber);
-      setActiveArticle(next);
-      pushArticleLocation(next);
-    },
-    [activeChapter, activeArticle]
-  );
+  // Typing on the closed book opens it, and clearing the words closes it again. Either way the typing carries on.
+  const wasOpen = useRef(isOpen);
+  useLayoutEffect(() => {
+    if (wasOpen.current === isOpen) return;
+    wasOpen.current = isOpen;
+    if (searching || (!isOpen && !arriving.current)) book.current?.querySelector('input')?.focus({ preventScroll: true });
+  }, [isOpen, searching]);
 
-  const goBack = useCallback(() => {
-    const prev = refHistory[refHistory.length - 1];
-    if (!prev) return;
-    setRefHistory((history) => history.slice(0, -1));
-    setActiveChapter(prev.chapter);
-    setActiveArticle(prev.article);
-    pushArticleLocation(prev.article);
-    setHighlightClause(null);
-  }, [refHistory]);
+  useLayoutEffect(() => {
+    const how = arriving.current;
+    if (!how || !ready) return;
+    arriving.current = null;
+    if (!place) {
+      const button = how.chapter && book.current?.querySelector<HTMLElement>(`[data-chapter="${how.chapter}"]`);
+      if (button) { button.focus({ preventScroll: true }); button.scrollIntoView({ block: 'center' }); }
+      else if (how.focus) book.current?.querySelector<HTMLElement>('input')?.focus({ preventScroll: true });
+      return;
+    }
+    if (how.focus) title.current?.focus({ preventScroll: true });
+    if (how.y !== undefined) { window.scrollTo({ top: how.y, behavior: 'instant' }); return; }
+    // The article scrolls to the clause a mention named.
+    if (how.stay || book.current?.querySelector('[data-named]')) return;
+    const target = wide ? book.current : reading.current;
+    const top = target?.getBoundingClientRect().top ?? 0;
+    if (top < 0 || top > window.innerHeight * 0.6 || !wide) target?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
+  }, [place, ready, wide]);
 
-  /* ── Keyboard navigation (arrow keys) ── */
+  // The open chapter sits at the top of its list, with the open article in sight.
+  useLayoutEffect(() => {
+    const box = list.current;
+    const head = box?.querySelector<HTMLElement>('[aria-expanded="true"]');
+    if (!box || !head) return;
+    const at = (element: HTMLElement) => element.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+    const now = box.querySelector<HTMLElement>('[aria-current]');
+    const top = at(head);
+    box.scrollTop = now && at(now) - top > box.clientHeight - 90 ? at(now) - 200 : top;
+  }, [listed, place?.article, isOpen, wide]);
+
+  const at = place ? ALL.findIndex(item => item.number === place.article) : -1;
+  const before = at > 0 ? ALL[at - 1]! : null;
+  const after = at >= 0 ? ALL[at + 1] ?? null : null;
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey ||
-        (e.target as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable="true"], [data-reader-search], dialog[open]')) return;
-      if (e.key === 'ArrowRight') goNext();
-      else if (e.key === 'ArrowLeft') goPrev();
+    if (!place || searching) return;
+    const onKey = (event: KeyboardEvent) => {
+      const from = event.target as HTMLElement | null;
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
+        || from?.closest?.('input, textarea, select, summary, dialog[open], [contenteditable="true"]')) return;
+      const next = event.key === 'ArrowRight' ? after : event.key === 'ArrowLeft' ? before : null;
+      if (next) open(next.number);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [goNext, goPrev]);
+  }, [place, searching, before, after, open]);
 
-  /* ── Mobile swipe ── */
+  const swipe = useRef<{ x: number; y: number } | null>(null);
   function startSwipe({ touches, target }: TouchEvent) {
     const touch = touches.length === 1 ? touches[0] : undefined;
-    swipeStart.current = touch && target instanceof Element && !target.closest('button, a, label, summary')
-      ? { x: touch.clientX, y: touch.clientY }
-      : null;
+    swipe.current = touch && target instanceof Element && !target.closest('button, a, label') ? { x: touch.clientX, y: touch.clientY } : null;
   }
-
   function endSwipe({ changedTouches }: TouchEvent) {
-    const start = swipeStart.current;
+    const start = swipe.current;
     const touch = changedTouches[0];
-    swipeStart.current = null;
-    if (!start || !touch) return;
-    const distance = touch.clientX - start.x;
-    if (Math.abs(distance) < 80 || Math.abs(distance) <= 2 * Math.abs(touch.clientY - start.y)) return;
-    if (distance < 0) goNext();
-    else goPrev();
+    swipe.current = null;
+    if (!start || !touch || !article || searching) return;
+    const across = touch.clientX - start.x;
+    if (Math.abs(across) < 80 || Math.abs(across) <= 2 * Math.abs(touch.clientY - start.y)) return;
+    const next = across < 0 ? after : before;
+    if (next) open(next.number);
   }
 
-  const activeMeta = CONSTITUTION_META.find((m) => m.number === activeChapter);
-  const articlesLeft = (articleList?.length ?? 0) - currentIdx - 1;
-  const remaining = learnCopy(lang, articlesLeft === 1 ? 'chapterProgressOne' : 'chapterProgress', {
-    count: articlesLeft, chapter: activeChapter,
-  });
-  const closeDrawer = () => {
-    setDrawerOpen(false);
-    drawerButton.current?.focus();
-  };
+  const warm = () => { void import('@/data/constitution/semantic-search').then(({ warmSemanticIndex }) => warmSemanticIndex()); };
+  const from = trail[trail.length - 1];
+  const shownChapter = chapterNumber ?? listed;
+
+  const page = searching
+    ? <SearchResults words={query} onPick={(hit, said) => {
+      setTrail([]);
+      setWords('');
+      setMarks(said);
+      show({ article: hit.article, wholeChapter: false, clauses: NO_CLAUSES }, { focus: true });
+    }} />
+    : place && (
+      <div className={styles.reading}>
+        {from && <Button className={styles.back} onClick={goBack}><ArrowLeft size={16} aria-hidden='true' />{learnHome(lang, 'backTo', { number: from.article })}</Button>}
+        {listing ? (
+          <div className={styles.wholeChapter}>
+            <div>
+              <p>{learnHome(lang, 'chapterShort', { chapter: chapterNumber! })}</p>
+              <h2 ref={title} tabIndex={-1}>{CHAPTER_NAMES[chapterNumber!]![lang]}</h2>
+              <p>{learnHome(lang, 'pickArticle')}</p>
+            </div>
+            <ArticleRows chapter={chapterNumber!} onPick={open} />
+          </div>
+        ) : article ? (
+          <ArticlePage article={article} chapter={chapterNumber!} titleRef={title} mode={place.clauses.length ? 'official' : mode}
+            onMode={next => { setMode(next); if (place.clauses.length) setPlace({ ...place, clauses: NO_CLAUSES }); }}
+            size={size} onSize={() => setSize(step => (step + 1) % 3)}
+            saved={saved.includes(article.number)} onSave={() => toggleSavedArticle(article.number)}
+            before={before} after={after} onOpen={open} onMention={follow} clauses={place.clauses} words={marks} />
+        ) : failed ? <DidNotLoad onRetry={() => setAttempt(count => count + 1)} /> : <Loading height={260} />}
+      </div>
+    );
 
   return (
-    <section
-      id='constitution-book'
-      className='relative scroll-mt-20 overflow-hidden rounded border border-neutral-border bg-surface-base'
-      aria-label={learnCopy(lang, 'readerTitle')}>
-      {/* ── Header ── */}
-      <div className='flex flex-wrap items-center justify-between gap-3 border-b border-neutral-border px-4 py-3 sm:px-6'>
-        <h3 className='font-display text-xl font-semibold text-neutral-text sm:text-2xl'>
-          {learnCopy(lang, 'bookHeading')}
-        </h3>
-        <div className='flex flex-wrap gap-2'>
-          <button
-            ref={searchButton}
-            type='button'
-            className='audit-control bg-surface-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal-good'
-            aria-expanded={searchOpen}
-            aria-controls={searchPanelId}
-            data-reader-search
-            onClick={() => setSearchOpen((open) => !open)}>
-            <Search aria-hidden='true' size={16} />
-            {learnCopy(lang, 'readerSearch')}
-          </button>
-          <button
-            type='button'
-            ref={drawerButton}
-            className='inline-flex min-h-11 items-center gap-2 rounded border border-neutral-border bg-surface-elevated px-3 text-sm font-semibold text-neutral-text hover:bg-surface-sunken lg:hidden'
-            onClick={() => setDrawerOpen((v) => !v)}
-            onKeyDown={({ key }) => { if (key === 'Escape' && drawerOpen) closeDrawer(); }}
-            aria-expanded={drawerOpen}
-            aria-controls='constitution-drawer'>
-            {drawerOpen ? <X aria-hidden='true' size={16} /> : <Menu aria-hidden='true' size={16} />}
-            {learnCopy(lang, 'chapters')}
-          </button>
-        </div>
-      </div>
-      <ReaderSearch
-        id={searchPanelId}
-        open={searchOpen}
-        initialQuery={seedQuery}
-        onClose={() => {
-          setSearchOpen(false);
-          searchButton.current?.focus();
-        }}
-        onSelect={selectSearchResult}
-      />
-      {savedArticles.length > 0 && (
-        <details className='border-b border-neutral-border px-4 sm:px-6'>
-          <summary className='min-h-11 cursor-pointer py-3 text-sm font-semibold text-neutral-text'>
-            {learnCopy(lang, 'savedArticles')}
-          </summary>
-          <ul className='mb-3 grid gap-1 sm:grid-cols-2'>
-            {savedArticles.map(articleNumber => {
-              const chapter = findChapterForArticle(articleNumber);
-              const title = chapter?.articleTitles.find(item => item.number === articleNumber)?.title;
-              if (!chapter || !title) return null;
-              return (
-                <li key={articleNumber}>
-                  <a
-                    className='inline-flex min-h-11 items-center rounded px-2 text-sm font-semibold text-gov-sage underline-offset-4 hover:underline'
-                    href={`?article=${articleNumber}`}
-                    onClick={event => {
-                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                      event.preventDefault();
-                      if (activeArticle === articleNumber) {
-                        articleTitle.current?.focus();
-                        return;
-                      }
-                      pendingArticleFocus.current = articleNumber;
-                      setSearchSelection(null);
-                      selectArticle(chapter.number, articleNumber);
-                    }}>
-                    {learnCopy(lang, 'article', { number: articleNumber })} · <span className='ml-1' lang='en'>{title}</span>
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        </details>
-      )}
-
-      {/* ── Body ── */}
-      <div className='grid grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)]'>
-        {/* Sidebar — desktop */}
-        <aside className='hidden max-h-[640px] overflow-y-auto border-r border-neutral-border bg-surface-elevated p-3 lg:block'>
-          <ChapterSidebar
-            chapters={CONSTITUTION_META}
-            activeChapterNumber={activeChapter}
-            activeArticleNumber={activeArticle}
-            loadedChapter={chapter}
-            onSelectChapter={selectChapter}
-            onSelectArticle={selectArticle}
-          />
-        </aside>
-
-        {/* Sidebar — mobile drawer */}
-        <aside
-          id='constitution-drawer'
-          hidden={!drawerOpen}
-          onKeyDown={(event) => { if (event.key === 'Escape') closeDrawer(); }}
-          className='max-h-[60vh] overflow-y-auto border-b border-neutral-border bg-surface-elevated p-3 lg:hidden'>
-          {drawerOpen && (
-            <ChapterSidebar
-              chapters={CONSTITUTION_META}
-              activeChapterNumber={activeChapter}
-              activeArticleNumber={activeArticle}
-              loadedChapter={chapter}
-              onSelectChapter={selectChapter}
-              onSelectArticle={selectArticle}
-              onNavigate={closeDrawer}
-            />
-          )}
-        </aside>
-
-        {/* Viewer */}
-        <div
-          className='min-w-0 touch-pan-y touch-pinch-zoom'
-          onTouchStart={startSwipe}
-          onTouchEnd={endSwipe}
-          onTouchCancel={() => { swipeStart.current = null; }}>
-          <div className='bg-surface-sunken px-4 py-2 text-xs font-semibold text-neutral-text sm:px-6'>
-            <div className='flex flex-wrap justify-between gap-x-3 gap-y-1'>
-              <span>{learnCopy(lang, 'chapterTitle', { chapter: activeChapter, title: activeMeta?.title ?? '' })}</span>
-              {currentArticle && <span>{remaining}</span>}
+    <section id='constitution-book' ref={book} aria-label={learnHome(lang, 'book')} className={styles.book}>
+      <Suspense fallback={null}><AddressWatch onChange={addressChanged} /></Suspense>
+      {!isOpen ? (
+        <ClosedBook key='closed' wide={wide} words={words} onSearch={setWords} onSearchFocus={warm} onArticle={open} onChapter={number => open(firstOf(number))}
+          dropped={dropped} onDrop={number => setDropped(now => now.includes(number) ? now.filter(item => item !== number) : [...now, number])} />
+      ) : (
+        <div className={`${styles.pages} ${styles.open}`}>
+          <div className={styles.contents}>
+            <div className={styles.contentsHead}>
+              <h2>{learnHome(lang, 'book')}</h2>
+              <div>
+                <LinkButton onClick={() => close()}>{learnHome(lang, 'allChapters')}</LinkButton>
+                {!wide && !searching && shownChapter && <LinkButton onClick={() => close(shownChapter)}>{learnHome(lang, 'chapterShort', { chapter: shownChapter })}</LinkButton>}
+              </div>
+              <SearchField label={learnHome(lang, 'search')} value={words} onChange={setWords} onFocus={warm} autoComplete='off' />
+              {saved.length > 0 && (
+                <details className={styles.savedList}>
+                  <summary>{learnHome(lang, 'savedList')}<Chevron /></summary>
+                  <ul className={styles.rows} lang='en'>
+                    {ALL.filter(item => saved.includes(item.number)).map(item => (
+                      <li key={item.number}><a href={`/learn?article=${item.number}#constitution-book`} onClick={followHere(() => open(item.number))}>
+                        <b>{item.number}</b><span>{item.title}</span>
+                      </a></li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </div>
-            {currentArticle && articleList && (
-              <progress
-                className='mt-2 block h-1.5 w-full appearance-none overflow-hidden rounded bg-neutral-border [&::-moz-progress-bar]:bg-gov-sage [&::-webkit-progress-bar]:bg-neutral-border [&::-webkit-progress-value]:bg-gov-sage'
-                aria-label={remaining}
-                value={currentIdx + 1}
-                max={articleList.length}
-              />
+            {wide && (
+              <div ref={list} className={styles.list} role='region' tabIndex={0} aria-label={learnHome(lang, 'list')}>
+                {CONSTITUTION_META.map(({ number }) => (
+                  <div key={number}>
+                    <button type='button' aria-expanded={number === listed} onClick={() => setListed(number === listed ? null : number)}>
+                      <b>{number}</b><span>{CHAPTER_NAMES[number]![lang]}</span><Chevron />
+                    </button>
+                    {number === listed && <ArticleRows chapter={number} current={searching ? undefined : place?.article} onPick={number => open(number, true)} />}
+                  </div>
+                ))}
+              </div>
             )}
           </div>
-          {currentArticle ? (
-            <ArticleViewer
-              article={currentArticle}
-              saved={savedArticles.includes(currentArticle.number)}
-              onToggleSave={() => toggleSavedArticle(currentArticle.number)}
-              titleRef={articleTitle}
-              query={articleSearch?.query ?? seedQuery}
-              queryTerms={articleSearch?.terms}
-              mode={highlightClause ? 'official' : mode}
-              onModeChange={changeMode}
-              prevArticle={prevArticle?.number}
-              nextArticle={nextArticle?.number}
-              onPrev={goPrev}
-              onNext={goNext}
-              nextChapterNumber={nextChapterMeta?.number}
-              nextChapterTitle={nextChapterMeta?.title}
-              onGoNextChapter={goNextChapter}
-              onReferenceClick={navigateToReference}
-              backTarget={
-                refHistory.length > 0
-                  ? { articleNumber: refHistory[refHistory.length - 1]!.article }
-                  : null
-              }
-              onBack={goBack}
-              highlightClause={highlightClause}
-            />
-          ) : (
-            <p role='status' className='p-6 text-sm text-neutral-muted'>
-              {isLoading || (loadedChapter && !chapter)
-                ? learnCopy(lang, 'loading')
-                : learnCopy(lang, 'loadError', { chapter: activeChapter })}
-            </p>
-          )}
+          <div ref={reading} className={styles.right} onTouchStart={startSwipe} onTouchEnd={endSwipe} onTouchCancel={() => { swipe.current = null; }}>
+            {page}
+          </div>
+          <p className='sr-only' role='status'>{article && !searching && !listing ? learnHome(lang, 'opened', { number: article.number, title: article.title }) : ''}</p>
         </div>
-      </div>
+      )}
     </section>
   );
 }

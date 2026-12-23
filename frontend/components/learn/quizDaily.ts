@@ -1,6 +1,6 @@
 import { getAllQuestions } from '@/data/quizData';
 
-export const DAILY_QUIZ_COUNT = 3;
+export const DAILY_QUIZ_COUNT = 4;
 export const DAILY_QUIZ_STORAGE_KEY = 'auditgava.quiz.daily';
 
 // Keep the dated round stable for readers who already played and saved a score.
@@ -19,7 +19,7 @@ export function dailyQuizDay(now = new Date()): string {
 }
 
 export function dailyQuizQuestions(day: string) {
-  // A dated shuffle makes the three sourced questions the same for every
+  // A dated shuffle makes the day's sourced questions the same for every
   // reader and independent of API availability or this browser's history.
   const questions = [...reviewedQuestions];
   let seed = Number(day.replaceAll('-', ''));

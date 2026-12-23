@@ -3,9 +3,9 @@ import type { Page } from '@playwright/test';
 
 const routes = [
   { path: '/sources', title: 'Where the data comes from', description: /who publishes the records/i },
-  { path: '/learn/government', title: 'How Kenya is governed', description: /national and county governments/i },
+  { path: '/learn/government', title: 'Who does what', description: /must fix a problem/i },
   { path: '/learn/why-it-matters', title: 'Why public spending figures matter', description: /county reports.*follow up on public spending/i },
-  { path: '/learn/county-money-guide', title: 'How your county gets its money', description: /county funding.*transfers and local collections/i, streamed: true },
+  { path: '/learn/county-money-guide', title: 'How your county gets its money', description: /how counties share national taxes/i, streamed: true },
   { path: '/accountability/unaccounted-funds', title: 'Unaccounted funds', description: /Office of the Auditor-General/ },
 ] as const;
 
