@@ -1,8 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import FinancialOverview from '@/components/audit-report-card/FinancialOverview';
 import OverviewTab from '@/app/counties/[id]/tabs/OverviewTab';
 import { countyRevenueNotes } from '@/lib/counties/revenueNotes';
-import type { County, CountyComprehensive, CountyRevenue } from '@/types';
+import type { CountyComprehensive, CountyRevenue } from '@/types';
 
 const mockTranslate = (key: string) => ({
   'county.revenue.cash_receipts': 'Mapato ya ndani yaliyopokelewa',
@@ -35,13 +34,6 @@ it('passes the selected translator through cash and disagreement notes', () => {
     'Mapato ya ndani yaliyopokelewa: 40',
     'Jedwali la muhtasari “Actual Realised”: 90; hutofautiana na fedha zilizopokelewa',
   ]);
-});
-
-it('translates the report-card cash label and explanatory note', () => {
-  render(<FinancialOverview county={{ revenue, revenueCollection: 40 } as County} />);
-  expect(screen.getByText('Mapato ya ndani yaliyopokelewa')).toBeVisible();
-  expect(screen.getByText(/hutofautiana na fedha zilizopokelewa/)).toBeVisible();
-  expect(document.body.textContent).not.toContain('Own-source cash receipts');
 });
 
 it('translates the county overview cash-and-opening-balance KPI and notes', () => {

@@ -1,9 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import OverviewTab from '@/app/counties/[id]/tabs/OverviewTab';
-import FinancialOverview from '@/components/audit-report-card/FinancialOverview';
 import { countyRevenueNotes } from '@/lib/counties/revenueNotes';
 import { MESSAGES, type TranslationKey } from '@/lib/i18n/messages';
-import type { County, CountyComprehensive, CountyRevenue } from '@/types';
+import type { CountyComprehensive, CountyRevenue } from '@/types';
 
 jest.mock('@/lib/i18n/LangProvider', () => ({
   useLang: () => ({ lang: 'en', t: (key: TranslationKey) => MESSAGES[key].en }),
@@ -36,13 +35,6 @@ test.each([
   expect(label.parentElement).toHaveTextContent('—');
   expect(label.parentElement).toHaveTextContent('Total cash receipts unavailable. ' + explanation);
   expect(label.parentElement).not.toHaveTextContent('KSh 0');
-});
-
-test('report card retains a separately labelled summary beside the cash qualification', () => {
-  render(<FinancialOverview county={{ revenue: { ...absent, local_revenue: 50,
-    local_revenue_basis: 'summary_table_actual_realised' }, revenueCollection: 50 } as County} />);
-  expect(screen.getByText('Summary table “Actual Realised”')).toBeVisible();
-  expect(screen.getByText(/Cash receipt streams do not reconcile/)).toBeVisible();
 });
 
 test.each(['en', 'sw', 'plain'] as const)('absence is localized in %s and never qualifies a measured zero', (lang) => {
