@@ -9,6 +9,7 @@ import { useLang } from '@/lib/i18n/LangProvider';
 import { AUDITS_PAGE_WORDS } from '@/lib/i18n/messages/audits';
 import { auditRecordQueries } from '@/lib/react-query/useAuditRecords';
 import { COUNTIES, county } from './places';
+import { biggestPieceFirst } from './pieces';
 import { saveFindings } from './saveCsv';
 import type { useAddress } from './useAddress';
 import { useWords } from './words';
@@ -154,7 +155,7 @@ export default function EveryFinding({ address, years, nationalYear }: {
         : !ready ? <Loading label={word('loading')} height={220} width={1140} />
           : <div className={styles.cards} aria-busy={waiting}>{shown.map(finding => (finding.key === open
             ? <div key={finding.key} className={styles.opened}>
-              <OpenFinding finding={finding} noReport={finding.report.url_absent_reason} headingId='open-finding' />
+              <OpenFinding finding={biggestPieceFirst(finding)} noReport={finding.report.url_absent_reason} headingId='open-finding' />
               <Button onClick={() => choose({ finding: null })}>{word('close')}</Button>
             </div>
             : <FindingCard key={finding.key} finding={finding} showYear action={<LinkButton onClick={() => choose({ finding: finding.key })} aria-label={`${word('readWhole')}: ${findingTitle(finding)}`}>{word('readWhole')}</LinkButton>} />))}</div>}

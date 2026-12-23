@@ -17,10 +17,12 @@ export function worstFirst(accounts: readonly AuditAccount[]): AuditAccount[] {
     .map(({ account }) => account);
 }
 
-/** An office's findings are what a reader comes for, so Education keeps the order it was drawn in. */
+const biggest = ({ largest_finding }: AuditAccount) => largest_finding?.amount?.kes ?? -1;
+
+/** The worst verdict first, then the biggest amount, so a big sum is never behind the button. Education and Health keep the order they were drawn in. */
 export function officeCards(group: MinistryGroup): AuditAccount[] {
   const drawn = isMinistryGroup(group.slug) ? OFFICE_ORDER[group.slug] : undefined;
-  if (!drawn) return worstFirst(group.offices);
+  if (!drawn) return worstFirst(group.offices).sort((a, b) => badness(a) - badness(b) || biggest(b) - biggest(a));
   const place = ({ id }: AuditAccount) => drawn.includes(id) ? drawn.indexOf(id) : drawn.length;
   return [...group.offices].sort((a, b) => place(a) - place(b));
 }

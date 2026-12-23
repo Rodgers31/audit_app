@@ -1,3 +1,5 @@
+import { officeCards } from '@/app/audits/ministries/[group]/accounts';
+import { biggestPieceFirst } from '@/app/audits/pieces';
 import { oldProblems } from '@/data/pages/issues';
 import { namesOffice } from '@/data/pages/ministries';
 import { COMMON_PROBLEMS_SW } from '@/data/pages/ministryFacts';
@@ -11,7 +13,7 @@ import { together } from '@/app/audits/EveryFinding';
 import MinistriesPage from '@/app/audits/ministries/MinistriesPage';
 import MinistryGroupPage from '@/app/audits/ministries/[group]/MinistryGroupPage';
 import { apiClient } from '@/lib/api/axios';
-import type { AuditFinding } from '@/lib/api/auditRecords';
+import type { AuditFinding, MinistryGroup } from '@/lib/api/auditRecords';
 import { LangProvider } from '@/lib/i18n/LangProvider';
 
 jest.mock('@/lib/api/axios', () => ({ apiClient: { get: jest.fn() } }));
@@ -145,6 +147,41 @@ describe('One ministry group', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Health');
   });
 
+  it('shows four projects however many went wrong, and counts the rest above them', async () => {
+    const [{ id }] = HEALTH.offices;
+    const project = (n: number, verdict: string) => ({ ...HEALTH.projects[0], id: `${id}-9${n}`, name: `Clinic Project ${n}`, verdict });
+    const line = async (projects: unknown[]) => {
+      const { unmount } = show(<MinistryGroupPage slug='health' />, { '/audit-records/ministries/health': () => ({ ...HEALTH, projects }) }, '/audits/ministries/health');
+      const box = (await screen.findByRole('heading', { level: 2, name: 'Projects paid for by lenders and donors' })).closest('section')!;
+      const said = { rows: within(box).getAllByRole('listitem').length, text: box.textContent!, more: within(box).queryByRole('button')?.textContent };
+      unmount();
+      return said;
+    };
+    const many = await line([...[1, 2, 3].map(n => project(n, 'clean')), ...[4, 5, 6, 7, 8, 9].map(n => project(n, 'parts'))]);
+    expect(many).toMatchObject({ rows: 4, more: 'Show 5 more' });
+    expect(many.text).toContain('6 of 9 did not get a clean report.');
+    expect((await line([1, 2, 3, 4, 5].map(n => project(n, 'clean')))).text).toContain('All 5 got a clean report. The auditor checks each one separately.');
+    expect((await line([project(1, 'clean')])).text).toContain('It got a clean report.');
+    // A verdict we don't hold is never counted as clean.
+    const unknown = await line([project(1, 'clean'), { ...project(2, 'clean'), verdict: null }]);
+    expect(unknown.text).not.toMatch(/clean report|\b0 of/);
+  });
+
+  it('shows only the marked sentence on phones, with a button for the rest of the paragraph', async () => {
+    const bill = sample('s2-finding-malaria-bill');
+    const { container } = show(<MinistryGroupPage slug='health' />, {
+      '/audit-records/findings': () => ({ ...NAIROBI, scope: 'national', total: 1, pages: 1, counts: { serious: 0, warning: 0, note: 1, total: 1 }, findings: [bill] }),
+    }, '/audits/ministries/health');
+    const whole = await screen.findByRole('button', { name: 'Show the whole paragraph' });
+    const words = container.querySelector('blockquote')!;
+    // The whole paragraph is in the page once, whatever is on show.
+    expect(words.textContent).toBe(`779. ${bill.text}`);
+    expect(whole).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(whole);
+    expect(screen.getByRole('button', { name: 'Show less' })).toHaveAttribute('aria-expanded', 'true');
+    expect(container.querySelectorAll('blockquote mark')).toHaveLength(1);
+  });
+
   it('draws the malaria bill as one debt that grew, and only while the report still says each amount', async () => {
     const bill = sample('s2-finding-malaria-bill');
     const open = (text: string) => show(<MinistryGroupPage slug='health' />, {
@@ -186,11 +223,11 @@ describe('One ministry group', () => {
     expect(await box(/^1 problem from Public health’s earlier audits is still not fixed$/)).toBeVisible();
 
     const projects = await box(/^Projects paid for by lenders and donors$/);
-    expect(projects).toHaveTextContent('Every project in Health.');
     const bad = held.filter(({ verdict }: { verdict: string }) => verdict !== 'clean');
     expect(bad.some(({ id }: { id: string }) => id.startsWith(medical.id))).toBe(true);
+    expect(projects).toHaveTextContent(`${bad.length} of ${held.length} did not get a clean report. The auditor checks each one separately.`);
     const rows = within(projects).getAllByRole('listitem');
-    expect(rows).toHaveLength(Math.max(4, bad.length));
+    expect(rows).toHaveLength(4);
     rows.slice(0, bad.length).forEach(row => expect(row).toHaveTextContent(/Could not be judged|Accounts are wrong|Problems in parts/));
     expect(within(projects).getByRole('button', { name: `Show ${held.length - rows.length} more` })).toBeVisible();
   });
@@ -272,4 +309,23 @@ it('keeps Public health’s 19 old problems, which the server could not read', (
   expect(lines).toHaveLength(19);
   expect(lines.filter(({ again }) => again)).toHaveLength(6);
   expect(oldProblems('none', [], 'en')).toEqual([]);
+});
+
+it('orders the offices by verdict, then the biggest amount, then the number of findings', () => {
+  const office = (id: string, verdict: string, kes: number | null, total: number) => ({ id, name: id, verdict, counts: { total }, largest_finding: total ? { amount: kes === null ? null : { kes, label: '' } } : null });
+  const group = { slug: 'energy-roads-ict', offices: [office('none', 'clean', null, 9), office('energy', 'clean', 22e9, 13), office('few', 'clean', null, 2), office('petroleum', 'clean', 304e9, 4), office('wrong', 'parts', 1e6, 1), office('nothing', 'clean', null, 0)] };
+  expect(officeCards(group as unknown as MinistryGroup).map(({ id }) => id)).toEqual(['wrong', 'petroleum', 'energy', 'none', 'few', 'nothing']);
+  expect(officeCards({ ...HEALTH, offices: [...HEALTH.offices].reverse() }).map(({ id }) => id)).toEqual(['1082', '1083']);
+});
+
+it('puts the biggest piece of a torn note first, but leaves pairs, years and steps alone', () => {
+  const order = (...pieces: [string, number, boolean?][]) => biggestPieceFirst({ plain: { parts: pieces.map(([label, kes, wrong = false]) => ({ label, kes, wrong })) } } as unknown as AuditFinding).plain!.parts!.map(({ label }) => label);
+  expect(order(['Primary', 7.6], ['Junior school', 30.4], ['Day secondary', 54.8])).toEqual(['Day secondary', 'Junior school', 'Primary']);
+  expect(order(['New work', 4], ['Price rises', 5])).toEqual(['Price rises', 'New work']);
+  for (const [first, second, wrong] of [
+    ['Received', 'Not received', true], ['In both records', 'Not explained', true], ['Budget', 'Above the budget', true], ['Sent to the department', 'Still due'], ['Paid', 'Owed'], ['First payment', 'Second payment'],
+    ['The year before', 'This year'], ['Last year', 'Added this year'], ['Phase 1', 'Phase 2'], ['2023/24', '2024/25'],
+  ] as [string, string, boolean?][]) expect(order([first, 1], [second, 9, wrong])).toEqual([first, second]);
+  const none = { plain: null } as unknown as AuditFinding;
+  expect(biggestPieceFirst(none)).toBe(none);
 });
