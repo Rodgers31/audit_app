@@ -1,8 +1,8 @@
 """Plain words for audit findings: the same checks that decided what was kept.
 
 The files under data/reference/audit_plain_words/ are read by the site. Every
-finding in them must pass every check, and every finding of a county must be
-written or listed with the reason it isn't.
+finding in them must pass every check, and every finding of a county or a national
+office must be written or listed with the reason it isn't.
 """
 
 import copy
@@ -18,6 +18,18 @@ _spec.loader.exec_module(checks)
 
 COUNTY_FILES = 47
 COUNTY_FINDINGS_2024_25 = 1851
+NATIONAL_FINDINGS_2024_25 = {
+    "public-administration": 297,
+    "environment-water": 262,
+    "energy-roads-ict": 240,
+    "agriculture": 145,
+    "health": 135,
+    "education": 123,
+    "justice-law-order": 121,
+    "social-protection": 55,
+    "trade-economy": 49,
+    "national-security": 7,
+}
 YEARS = sorted(d for d in ROOT.iterdir() if d.is_dir() and d.name.startswith("20"))
 FILES = [f for y in YEARS for f in sorted(y.glob("*.json"))]
 
@@ -38,6 +50,16 @@ def test_every_county_finding_of_2024_25_is_accounted_for():
         sum(len(p["findings"]) + len(p["left_out"]) for p in county)
         == COUNTY_FINDINGS_2024_25
     )
+
+
+def test_every_national_finding_of_2024_25_is_accounted_for():
+    national = {
+        f.stem.removeprefix("national-"): len(p["findings"]) + len(p["left_out"])
+        for f, p, _ in checks.load(ROOT / "2024-25")
+        if p["scope"] == "national"
+    }
+    assert national == NATIONAL_FINDINGS_2024_25
+    assert sum(national.values()) == 1434
 
 
 TEXT = (
@@ -105,6 +127,71 @@ def test_parts_must_add_up_to_a_number_in_the_text():
 def test_no_answer_may_be_claimed_when_the_report_is_silent():
     silent = TEXT.replace("Management did not provide an explanation.", "")
     assert any("no reason was given" in x for x in checks.check(GOOD, silent))
+
+
+def second(text, label="What the auditor concluded"):
+    return {"label": label, "text": text}
+
+
+BROKEN = "Management was in breach of the law."
+
+
+@pytest.mark.parametrize(
+    "words, text, says",
+    [
+        # The auditor never said a rule was broken.
+        ({"second": second("The law was broken.")}, TEXT, "a rule was broken"),
+        ({"second": second("The rules were broken.")}, TEXT, "a rule was broken"),
+        # The auditor named a circular or a loan agreement, not a law.
+        (
+            {"second": second("The law was broken.")},
+            TEXT + " Management was in breach of the Financing Agreement.",
+            "not a law",
+        ),
+        # A conclusion shown as if it were the rule itself.
+        ({"second": second("The law was broken.", "The rule")}, TEXT + BROKEN, "as the rule"),
+        # "It did not" where the auditor only said no evidence was given.
+        (
+            {"happened": "The county did not pay the schools."},
+            "Grants No evidence was provided for audit to confirm payments of "
+            "Kshs.662,012,881 to schools. Management did not provide an explanation.",
+            "only says no evidence",
+        ),
+    ],
+)
+def test_the_words_may_not_go_further_than_the_auditor(words, text, says):
+    found = checks.claim_problems({**copy.deepcopy(GOOD), **words}, text)
+    assert any(says in x for x in found), found
+
+
+@pytest.mark.parametrize(
+    "words, text",
+    [
+        ({"second": second("The law was broken.")}, TEXT + " " + BROKEN),
+        (
+            {"second": second("The rules were broken.")},
+            TEXT + " Management was in breach of the Treasury Circular.",
+        ),
+        (
+            {"happened": "Nothing showed that the schools were paid."},
+            "Grants No evidence was provided for audit to confirm payments to schools.",
+        ),
+        (
+            {"happened": "The county did not pay the schools."},
+            "Grants The County Executive did not pay the schools.",
+        ),
+    ],
+)
+def test_the_same_words_pass_when_the_auditor_said_so(words, text):
+    p = {**copy.deepcopy(GOOD), "title": "Grant money for schools", **words}
+    assert checks.claim_problems(p, text) == []
+
+
+def test_the_name_of_the_office_may_be_used_but_no_other():
+    words = "The Huduma project paid the schools."
+    assert any("Huduma" in x for x in checks.name_problems(words, TEXT))
+    assert checks.name_problems(words, TEXT, "Huduma Kenya Secretariat") == []
+    assert any("Kisumu" in x for x in checks.name_problems("Kisumu paid.", TEXT, "Huduma"))
 
 
 def test_a_finding_in_neither_list_is_caught():

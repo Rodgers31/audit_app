@@ -227,6 +227,11 @@ SAYS_BREACH = re.compile(
     r"\bagainst (the |its )?(\w+ )?(laws?|rules?)",
     re.I,
 )
+SAYS_LAW = re.compile(r"\blaws?\b", re.I)
+# A circular, a manual or a loan agreement is not a law: the text must name one.
+LAW = re.compile(
+    r"\b[Ll]aws?\b|\bActs?\b|\bRegulations?\b|\bConstitution|\bLegal Notice\b|\bLevy Order\b"
+)
 # A flat "it did not", unless the sentence is about what was shown to the auditor.
 FLAT = re.compile(
     r"\b(did|had|has|have|was|were|does|do|is|are)(n’t| not| never)\b|"
@@ -264,6 +269,8 @@ def claim_problems(p: dict, text: str) -> list[str]:
     for s in said:
         if SAYS_BREACH.search(s) and not BREACH.search(text):
             bad.append(f"the text does not say a rule was broken: {s}")
+        if SAYS_BREACH.search(s) and SAYS_LAW.search(s) and not LAW.search(text):
+            bad.append(f"the text names a rule or a deal, not a law: {s}")
     flat = [
         x
         for x in re.split(r"(?<=[.;]) ", text)

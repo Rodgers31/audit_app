@@ -156,7 +156,7 @@
     "label": "What the auditor concluded",
     "text": "The law was broken. It could not be confirmed that the public got value for the money."
    },
-   "answer": "It said it wanted to keep the same firm as before.",
+   "answer": "It said it wanted the work done the same way as before.",
    "quote": "Included in the other operating expenses is Kshs.178,500,000 in respect of legal services offered by a local law firm during the bond issuance through private placement under the partnership framework between the Government of Kenya and Abu Dhabi Fund for Development as well as during issuance of international sovereign bond. Review of procurement records revealed that the direct procurement method was used and justified on the basis of continuity and standardization with previous Eurobond transactions.",
    "amount": 178500000,
    "amount_label": "Paid",
@@ -193,7 +193,7 @@
    "happened": "Two officers lent to a Treasury unit got KES 40,000 a month each on top of their own pay. The Treasury also owes other offices KES 89.0M for staff they lent it.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The law was broken."
+    "text": "The staff rules were broken."
    },
    "answer": null,
    "quote": "Further, two (2) officers from CBK and KenTrade who were on secondment to the Government Digital Payments unit were paid and continue to draw monthly extraneous allowances amounting of Kshs.40,000 per person. However, the terms of the secondment for the said officers are that their renumeration is paid from their principal employers and not The National Treasury. The payment of the allowances was therefore irregular.",
@@ -744,7 +744,7 @@
    "happened": "Six bank accounts held KES 2.12B longer than the deal with the banks allows.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The law was broken."
+    "text": "The deal for the service was broken."
    },
    "answer": null,
    "quote": "collections through the eCitizen platform were not transferred to the designated Settlement Account",
@@ -792,11 +792,11 @@
    "parts": null
   },
   "oag:d8c72b4fbda2:p49:76": {
-   "title": "eCitizen charges a flat fee, not the one set by law",
+   "title": "eCitizen charges a flat fee, not the one in the official notice",
    "happened": "People pay KES 50 or USD 1 each time. The official notice says the fee should be a share of the amount paid.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The law was broken. A flat fee is hard on cheap services."
+    "text": "The rules were broken. A flat fee is hard on cheap services."
    },
    "answer": null,
    "quote": "Instead, the Convenience Fees was charged at Ksh.50 or USD.1 per transaction contrary to the Gazette Notice.",
@@ -2882,7 +2882,7 @@
    "happened": "The project sent them on 10 November 2025. They were due by 31 August.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The law was broken."
+    "text": "The rules were broken."
    },
    "answer": null,
    "quote": "The financial statements for the year ended 30 June, 2025 were submitted on 10 November, 2025.",
@@ -3019,7 +3019,7 @@
    "happened": "The programme sent them on 18 November 2025. They were due by 31 August.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The law was broken."
+    "text": "The rules were broken."
    },
    "answer": "It gave no explanation.",
    "quote": "The Management of the Kenya Devolution Support Program II - County Government of Kirinyaga submitted the financial statements for the year ended 30 June, 2025 to the Office of the Auditor General on 18 November, 2025, instead of the given deadline of 31 August, 2025.",
@@ -3850,7 +3850,7 @@
    "happened": "It has no team or senior officer to lead this work.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The law was broken."
+    "text": "The rules were broken."
    },
    "answer": null,
    "quote": "Review of the Commission’s budget and expenditure records revealed that the climate change action plan was not integrated into its sectoral strategies, action plans, and other implementation projections for legislative and policy functions. Further, the Commission has not designated a unit with adequate staffing and financial resources, nor appointed a senior officer to coordinate the mainstreaming of the climate change action plan and other statutory climate change responsibilities into sectoral strategies.",
@@ -3950,7 +3950,7 @@
    "happened": "The National Assembly could not link its climate work to any budget or spending.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The law was broken."
+    "text": "The rules were broken."
    },
    "answer": null,
    "quote": "However, integration of climate change considerations into the National Assembly's operational activities could not be linked to any specific expenditure items or budget. Further, the Environment and Sustainability financing activities were not disclosed.",
@@ -4015,7 +4015,7 @@
    "happened": "It has no team, officer or money for this work.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The law was broken."
+    "text": "The rules were broken."
    },
    "answer": null,
    "quote": "The Parliamentary Joint Services has not incorporated climate change considerations into its sectoral strategies, legislative functions and or implementation frameworks. There is no designated unit or senior officer responsible for coordinating climate change activities, and no financial or human resources have been allocated for this purpose.",
@@ -4128,7 +4128,7 @@
    "happened": "Nothing showed that the Senate had put climate work into its budget.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The law was broken."
+    "text": "The rules were broken."
    },
    "answer": null,
    "quote": "However, no evidence was provided indicating that climate expenditure activities were integrated in any specific expenditure items or budget. Further, the Environment and Sustainability Report of the Annual Report did not disclose climate change financing activities.",

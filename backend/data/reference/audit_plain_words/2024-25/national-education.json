@@ -69,7 +69,7 @@
    "happened": "KES 288.3M of the loan had not been drawn when the project closed in December 2024. The lender charges a fee on unused money.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "It could not be confirmed that the public got value for the money."
+    "text": "The public did not get value for this money."
    },
    "answer": null,
    "quote": "Review of the funding summary under the project information and overall performance as disclosed on page xiv to the financial statements reflects Development Partner commitment and received amounts of Kshs.6,269,188,111 and Kshs.5,980,885,202, respectively, resulting to an undrawn balance of Kshs.288,302,909 at the time of project closure on 31 December, 2024.",
@@ -960,7 +960,7 @@
    "happened": "The donor ended the project in February 2025. The reports wait on KES 14.6M asked for in May 2025, which has not come.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The law was broken."
+    "text": "The terms for ending the project were not kept."
    },
    "answer": null,
    "quote": "Review of records revealed that the Project management delayed to prepare the final report that covered the entire period of the award and financial report because the funds requested for close-out had not been disbursed by the donor as at the time of the audit.",
@@ -1856,7 +1856,7 @@
    "happened": "The approved budget is KES 20.0M. The work plan says KES 53.8M.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The law was broken."
+    "text": "The deal with the lender was broken."
    },
    "answer": null,
    "quote": "Review of budget records revealed a discrepancy between the approved budget and the approved work plan amounts of Kshs.20,000,000 and Kshs.53,763,200 respectively resulting in an unexplained variance of Kshs.33,763,200.",
@@ -1904,7 +1904,7 @@
    "happened": "The approved budget is KES 171.9M. The work plan says KES 200.0M.",
    "second": {
     "label": "What the auditor concluded",
-    "text": "The law was broken."
+    "text": "The deal with the lender was broken."
    },
    "answer": null,
    "quote": "The statement of comparison of budget and actual amounts reflects a final expenditure budget of Kshs.171,894,436. However, the approved annual work plan indicates an amount of Kshs.200,000,000, resulting to an unexplained variance of Kshs.28,105,564.",
