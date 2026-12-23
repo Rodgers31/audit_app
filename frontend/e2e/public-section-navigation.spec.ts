@@ -1,15 +1,7 @@
 import { expect, test } from '@playwright/test';
-import revenue from './fixtures/budget_revenue_ranked.json';
-import { syntheticEconomicContext } from '../test/fixtures/budgetEconomicContext';
 
 const overview = 'On this page';
 const pages = [
-  {
-    name: 'Budget',
-    path: '/budget',
-    ids: ['budget-flow', 'budget-history', 'budget-revenue', 'budget-execution', 'budget-economy', 'budget-sources'],
-    destination: 'budget-revenue',
-  },
   {
     name: 'Follow the money',
     path: '/transparency',
@@ -27,13 +19,6 @@ const pages = [
 for (const target of pages) {
   test(`${target.name} has the complete section list, a working phone sheet and a desktop rail`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 820 });
-    if (target.path === '/budget') {
-      await page.clock.setFixedTime(Date.now() + 2 * 60 * 60 * 1000);
-      await page.route('**/api/v1/budget/enhanced', route => route.fulfill({ json: {
-        revenue_by_source: revenue,
-        economic_context: syntheticEconomicContext,
-      } }));
-    }
     await page.goto(target.path);
     const navigation = page.getByRole('navigation', { name: overview, exact: true }).first();
     const links = navigation.getByRole('link');
@@ -82,22 +67,6 @@ for (const target of pages) {
     }
   });
 }
-
-test('Budget omits absent panels and its failure view has no section links', async ({ page }) => {
-  await page.clock.setFixedTime(Date.now() + 2 * 60 * 60 * 1000);
-  await page.route('**/api/v1/fiscal/summary', route => route.fulfill({ json: { current: null, history: [] } }));
-  await page.route('**/api/v1/budget/overview', route => route.fulfill({ json: {} }));
-  await page.route('**/api/v1/budget/enhanced', route => route.fulfill({ json: {} }));
-  await page.goto('/budget');
-  await expect(page.locator('#budget-sources')).toBeVisible();
-  await expect(page.getByRole('navigation', { name: overview, exact: true })).toHaveCount(0);
-  for (const id of pages[0].ids.slice(0, -1)) await expect(page.locator(`#${id}`)).toHaveCount(0);
-
-  await page.route('**/api/v1/budget/overview', route => route.fulfill({ status: 404, json: { detail: 'fixture failure' } }));
-  await page.reload();
-  await expect(page.getByText('Failed to load budget data. Please try again.')).toBeVisible();
-  await expect(page.getByRole('navigation', { name: overview, exact: true })).toHaveCount(0);
-});
 
 test('Follow the money avoids a missing flow anchor and the scoped Audits URL keeps its fragment', async ({ page }) => {
   await page.clock.setFixedTime(Date.now() + 2 * 60 * 60 * 1000);

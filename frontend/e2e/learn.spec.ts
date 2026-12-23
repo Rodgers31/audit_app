@@ -93,7 +93,7 @@ test('the selected article links to its page in Uraia Trust’s Kiswahili transl
 
 test('Budget links the exact Constitution article and the reader links back', async ({ page }) => {
   await page.goto('/budget');
-  const article = page.getByRole('link', { name: 'Article 201', exact: true });
+  const article = page.getByRole('main').getByRole('link', { name: /^Article 201/ });
   await expect(article).toHaveAttribute('href', '/learn?article=201#constitution-book');
   await article.click();
   const reader = page.getByRole('region', { name: 'Constitution of Kenya reader' });

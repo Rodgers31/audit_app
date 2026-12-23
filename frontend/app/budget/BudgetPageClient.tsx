@@ -2,7 +2,8 @@
 
 import { useEffect, useSyncExternalStore } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { DidNotLoad, Loading, LoadingFigure, Page, PageHeader, Picker } from '@/components/kit';
+import { DidNotLoad, Gaps, Loading, LoadingFigure, Page, PageHeader, Picker } from '@/components/kit';
+import { BudgetChanges } from '@/components/budget/BudgetChanges';
 import { ConstitutionLine } from '@/components/budget/ConstitutionLine';
 import { HundredShillings } from '@/components/budget/HundredShillings';
 import { Ministries } from '@/components/budget/Ministries';
@@ -14,7 +15,7 @@ import styles from '@/components/budget/money.module.css';
 import { askedYear, ministryReport, yearToShow } from '@/lib/fiscal/budgetYear';
 import { amountInWords } from '@/lib/fiscal/say';
 import { useLang } from '@/lib/i18n/LangProvider';
-import { BUDGET_PAGE } from '@/lib/i18n/messages/budgetPage';
+import { BUDGET_PAGE, serverName } from '@/lib/i18n/messages/budgetPage';
 import { usePageWords } from '@/lib/i18n/pageWords';
 import { useBudgetPeriods, useNationalBudget } from '@/lib/react-query/useBudgetRecords';
 import { useFiscalYear, useFiscalYears } from '@/lib/react-query/useFiscalYears';
@@ -59,6 +60,15 @@ export default function BudgetPageClient() {
     ? <Loading title={title} height={height} width={2000} /> : null;
 
   const noReport = !!periods.data && !!path && !report;
+  const promisesGone = national.data?.groups.every(group => !group.promises.length)
+    ? national.data.groups.find(group => group.promises_absent_reason)?.promises_absent_reason : null;
+  const gaps = [
+    ...(noReport ? [
+      { what: word('gapMinistries', { year }), why: word('gapMinistriesWhy', { year }) },
+      { what: word('gapApproved', { year }), why: word('gapApprovedWhy') },
+    ] : []),
+    ...(promisesGone ? [{ what: word('gapPromises', { year }), why: serverName(promisesGone, lang) }] : []),
+  ];
 
   return (
     <Page header={
@@ -75,6 +85,7 @@ export default function BudgetPageClient() {
 
       {national.data ? <>
         <Ministries budget={national.data} year={year} chosen={address?.get('group') ?? null} onChoose={group => go({ group }, 'replaceState')} />
+        <BudgetChanges budget={national.data} year={year} />
       </> : periods.isLoading || national.isLoading ? <Loading title={word('ministries')} height={520} width={2000} />
         : !noReport && <DidNotLoad title={word('ministries')} retrying={periods.isFetching || national.isFetching}
           onRetry={() => { void periods.refetch(); if (report) void national.refetch(); }} />}
@@ -87,6 +98,7 @@ export default function BudgetPageClient() {
       </div>
       {figures.data ? <PricesAndGrowth year={figures.data} /> : stand(word('prices'), 120)}
       <ConstitutionLine article={201} />
+      <Gaps items={gaps} />
     </Page>
   );
 }
