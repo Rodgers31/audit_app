@@ -41,6 +41,8 @@ export const KIT_WORDS = {
   seeAllWarnings: same('See all {count} warnings', 'Tazama maonyo yote {count}'),
   seeAllNotes: same('See all {count} notes', 'Tazama madokezo yote {count}'),
   showMore: same('Show {count} more', 'Onyesha {count} zaidi'),
+  wholeParagraph: same('Show the whole paragraph', 'Onyesha aya nzima'),
+  lessParagraph: same('Show less', 'Onyesha kidogo'),
   amountInQuestion: same('Amount in question', 'Kiasi kinachohojiwa'),
   noAmount: same('No single amount', 'Hakuna kiasi kimoja'),
   assembly: same('assembly', 'bunge la kaunti'),
@@ -88,7 +90,7 @@ export const KIT_WORDS = {
   letterD: same('Needs work', 'Inahitaji kuboreshwa'),
   letterF: same('Poor', 'Duni'),
   grade: same('Grade {letter}', 'Daraja {letter}'),
-  yearBar: same('{year}: {serious} serious, {warning} warnings, {note} notes', '{year}: nzito {serious}, maonyo {warning}, madokezo {note}'),
+  yearBar: same(' in all: {serious} serious, {warning} warnings, {note} notes. ', ' kwa jumla: nzito {serious}, maonyo {warning}, madokezo {note}. '),
 } as const satisfies Record<string, Record<Lang, string>>;
 
 export type KitWord = keyof typeof KIT_WORDS;

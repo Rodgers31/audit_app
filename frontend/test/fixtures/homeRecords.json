@@ -1,0 +1,3695 @@
+{
+ "/debt/records": {
+  "total": {
+   "amount_kes": 13532780000000,
+   "domestic_kes": 7784628300000,
+   "external_kes": 5748155450000,
+   "domestic_pct": 57.5,
+   "external_pct": 42.5,
+   "nominal_pct_of_economy": 72.7,
+   "as_of": "2026-09-30",
+   "status": "early",
+   "source": {
+    "publisher": "The National Treasury",
+    "title": "Public Debt Bulletin, September 2026",
+    "page": 1,
+    "url": "https://www.treasury.go.ke/sites/default/files/Debt%20Monthly%20Bulletins/September%202026%20Monthly%20Bulletin.pdf",
+    "link": "https://www.treasury.go.ke/sites/default/files/Debt%20Monthly%20Bulletins/September%202026%20Monthly%20Bulletin.pdf#page=1",
+    "as_of": "2026-09-30",
+    "last_read_on": "2026-12-22",
+    "kept_because": null
+   }
+  },
+  "limit": {
+   "kenya_pct": 66.9,
+   "limit_pct": 55,
+   "limit_with_margin_pct": 60,
+   "above_limit": true,
+   "above_margin": true,
+   "basis": "present_value",
+   "as_of": "2026-09-30",
+   "status": "early",
+   "sources": {
+    "kenya": {
+     "publisher": "The National Treasury",
+     "title": "Public Debt Bulletin, September 2026",
+     "page": 1,
+     "url": "https://www.treasury.go.ke/sites/default/files/Debt%20Monthly%20Bulletins/September%202026%20Monthly%20Bulletin.pdf",
+     "link": "https://www.treasury.go.ke/sites/default/files/Debt%20Monthly%20Bulletins/September%202026%20Monthly%20Bulletin.pdf#page=1",
+     "as_of": "2026-09-30",
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    },
+    "limit": {
+     "publisher": "The National Treasury",
+     "title": "Annual Public Debt Report 2025/26",
+     "page": 22,
+     "url": "https://www.treasury.go.ke/sites/default/files/Annual%20borrowing/Annual%20Public%20Debt%20Report%202025-2026.pdf",
+     "link": "https://www.treasury.go.ke/sites/default/files/Annual%20borrowing/Annual%20Public%20Debt%20Report%202025-2026.pdf#page=22",
+     "as_of": null,
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    },
+    "margin": {
+     "publisher": "The National Treasury",
+     "title": "Budget Review and Outlook Paper 2026",
+     "page": 21,
+     "url": "https://www.treasury.go.ke/sites/default/files/BROP%20-%20Budget%20Review%20Outlook%20Paper/2026%20Budget%20Review%20and%20Outlook%20Paper....pdf",
+     "link": "https://www.treasury.go.ke/sites/default/files/BROP%20-%20Budget%20Review%20Outlook%20Paper/2026%20Budget%20Review%20and%20Outlook%20Paper....pdf#page=21",
+     "as_of": null,
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    }
+   }
+  },
+  "risk": {
+   "level": "high",
+   "assessed_on": "2024-10-18",
+   "source": {
+    "publisher": "IMF and World Bank",
+    "title": "Kenya: Seventh and Eighth Reviews Under the Extended Fund Facility and Extended Credit Facility Arrangements — Debt Sustainability Analysis",
+    "page": 132,
+    "url": "https://www.imf.org/-/media/files/publications/cr/2024/english/1kenea2024003-print-pdf.pdf",
+    "link": "https://www.imf.org/-/media/files/publications/cr/2024/english/1kenea2024003-print-pdf.pdf#page=132",
+    "as_of": "2024-10-18",
+    "last_read_on": "2026-09-26",
+    "kept_because": "The IMF's website turns automated visits away, so this is the last rating we checked."
+   }
+  },
+  "share": {
+   "per_person_kes": 235220,
+   "per_household_kes": 917357,
+   "population": 57532493,
+   "population_year": 2025,
+   "household_size": 3.9,
+   "household_size_year": 2019,
+   "sources": {
+    "people": {
+     "publisher": "World Bank",
+     "title": "Population, total, Kenya (SP.POP.TOTL)",
+     "page": null,
+     "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=KE",
+     "link": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=KE",
+     "as_of": null,
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    },
+    "household": {
+     "publisher": "Kenya National Bureau of Statistics",
+     "title": "2019 Kenya Population and Housing Census, Volume I",
+     "page": 19,
+     "url": "https://www.knbs.or.ke/wp-content/uploads/2023/09/2019-Kenya-population-and-Housing-Census-Volume-1-Population-By-County-And-Sub-County.pdf",
+     "link": "https://www.knbs.or.ke/wp-content/uploads/2023/09/2019-Kenya-population-and-Housing-Census-Volume-1-Population-By-County-And-Sub-County.pdf#page=19",
+     "as_of": null,
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    }
+   },
+   "then": {
+    "per_person_kes": 42105,
+    "as_of": "2013-06-30",
+    "population": 44986791,
+    "population_year": 2013,
+    "source": {
+     "publisher": "Central Bank of Kenya",
+     "title": "Statistical Bulletin, December 2014",
+     "page": 62,
+     "url": "https://centralbank.go.ke/wp-content/uploads/documents/1380322640_December-2014.pdf",
+     "link": "https://centralbank.go.ke/wp-content/uploads/documents/1380322640_December-2014.pdf#page=62",
+     "as_of": "2013-06-30",
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    }
+   },
+   "times_then": 5.6
+  },
+  "growth": {
+   "per_person_added_kes": 22707,
+   "from": "2025-06-30",
+   "to": "2026-06-30",
+   "per_day_kes": 2175333333,
+   "month": "2026-09",
+   "months_of_economy": 8.7,
+   "sources": {
+    "month": {
+     "publisher": "The National Treasury",
+     "title": "Public Debt Bulletin, September 2026",
+     "page": 1,
+     "url": "https://www.treasury.go.ke/sites/default/files/Debt%20Monthly%20Bulletins/September%202026%20Monthly%20Bulletin.pdf",
+     "link": "https://www.treasury.go.ke/sites/default/files/Debt%20Monthly%20Bulletins/September%202026%20Monthly%20Bulletin.pdf#page=1",
+     "as_of": "2026-09-30",
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    },
+    "year": {
+     "publisher": "The National Treasury",
+     "title": "Annual Public Debt Report 2025/26",
+     "page": 32,
+     "url": "https://www.treasury.go.ke/sites/default/files/Annual%20borrowing/Annual%20Public%20Debt%20Report%202025-2026.pdf",
+     "link": "https://www.treasury.go.ke/sites/default/files/Annual%20borrowing/Annual%20Public%20Debt%20Report%202025-2026.pdf#page=32",
+     "as_of": "2026-06-30",
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    }
+   }
+  },
+  "interest": {
+   "year": "2025/26",
+   "status": "early",
+   "bonds_kes": 754945000000,
+   "bills_kes": 98265000000,
+   "source": {
+    "publisher": "The National Treasury",
+    "title": "Annual Public Debt Report 2025/26",
+    "page": 49,
+    "url": "https://www.treasury.go.ke/sites/default/files/Annual%20borrowing/Annual%20Public%20Debt%20Report%202025-2026.pdf",
+    "link": "https://www.treasury.go.ke/sites/default/files/Annual%20borrowing/Annual%20Public%20Debt%20Report%202025-2026.pdf#page=49",
+    "as_of": "2026-06-30",
+    "last_read_on": "2026-12-22",
+    "kept_because": null
+   }
+  },
+  "other_totals": [
+   {
+    "key": "central_bank_june",
+    "amount_kes": 13097471100000,
+    "as_of": "2026-06-30",
+    "why": "Three months older, and counted by the Central Bank.",
+    "source": {
+     "publisher": "Central Bank of Kenya",
+     "title": "Statistical Bulletin, June 2026",
+     "page": 56,
+     "url": "https://centralbank.go.ke/wp-content/uploads/documents/75890805_Statistical-Bulletin-June-2026.pdf",
+     "link": "https://centralbank.go.ke/wp-content/uploads/documents/75890805_Statistical-Bulletin-June-2026.pdf#page=56",
+     "as_of": "2026-06-30",
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    }
+   },
+   {
+    "key": "loan_list",
+    "amount_kes": null,
+    "amount_kes_absent_reason": "Read total_outstanding from /api/v1/debt/loans. It moves when a loan is updated.",
+    "as_of": null,
+    "why": "The list of loans and bonds mixes dates: June 2026 for debt at home, the end of 2025 for debt abroad.",
+    "source": null
+   }
+  ]
+ },
+ "/debt/records/lenders": {
+  "total_kes": 13532783750000,
+  "as_of": "2026-09-30",
+  "status": "early",
+  "home": {
+   "total_kes": 7784628300000,
+   "groups": [
+    {
+     "key": "banks",
+     "amount_kes": 2604839340000,
+     "lenders": [
+      "banks"
+     ]
+    },
+    {
+     "key": "other_financial_firms",
+     "amount_kes": 1385902510000,
+     "lenders": [
+      "other_financial_firms"
+     ]
+    },
+    {
+     "key": "insurance_companies",
+     "amount_kes": 1070898580000,
+     "lenders": [
+      "insurance_companies"
+     ]
+    },
+    {
+     "key": "pension_funds",
+     "amount_kes": 1063559890000,
+     "lenders": [
+      "pension_funds"
+     ]
+    },
+    {
+     "key": "government_bodies",
+     "amount_kes": 537777680000,
+     "lenders": [
+      "government_bodies"
+     ]
+    },
+    {
+     "key": "households",
+     "amount_kes": 475295900000,
+     "lenders": [
+      "households"
+     ]
+    },
+    {
+     "key": "lenders_abroad",
+     "amount_kes": 349841750000,
+     "lenders": [
+      "lenders_abroad"
+     ]
+    },
+    {
+     "key": "all_others",
+     "amount_kes": 296512650000,
+     "lenders": [
+      "companies",
+      "non_profits",
+      "other_domestic"
+     ]
+    }
+   ],
+   "lenders": [
+    {
+     "key": "banks",
+     "name": "Banks",
+     "kind": "domestic",
+     "amount_kes": 2604839340000,
+     "guaranteed": false
+    },
+    {
+     "key": "other_financial_firms",
+     "name": "Other financial firms",
+     "kind": "domestic",
+     "amount_kes": 1385902510000,
+     "guaranteed": false
+    },
+    {
+     "key": "insurance_companies",
+     "name": "Insurance companies",
+     "kind": "domestic",
+     "amount_kes": 1070898580000,
+     "guaranteed": false
+    },
+    {
+     "key": "pension_funds",
+     "name": "Pension funds",
+     "kind": "domestic",
+     "amount_kes": 1063559890000,
+     "guaranteed": false
+    },
+    {
+     "key": "government_bodies",
+     "name": "Government bodies",
+     "kind": "domestic",
+     "amount_kes": 537777680000,
+     "guaranteed": false
+    },
+    {
+     "key": "households",
+     "name": "Households",
+     "kind": "domestic",
+     "amount_kes": 475295900000,
+     "guaranteed": false
+    },
+    {
+     "key": "lenders_abroad",
+     "name": "Lenders living abroad",
+     "kind": "domestic",
+     "amount_kes": 349841750000,
+     "guaranteed": false
+    },
+    {
+     "key": "companies",
+     "name": "Companies that are not banks or insurers",
+     "kind": "domestic",
+     "amount_kes": 116978190000,
+     "guaranteed": false
+    },
+    {
+     "key": "non_profits",
+     "name": "Non-profit organisations",
+     "kind": "domestic",
+     "amount_kes": 70030640000,
+     "guaranteed": false
+    },
+    {
+     "key": "other_domestic",
+     "name": "Other lenders at home",
+     "kind": "domestic",
+     "amount_kes": 109503820000,
+     "guaranteed": false
+    }
+   ]
+  },
+  "abroad": {
+   "total_kes": 5748155450000,
+   "groups": [
+    {
+     "key": "world_bank",
+     "amount_kes": 1777401180000,
+     "lenders": [
+      "world_bank"
+     ]
+    },
+    {
+     "key": "international_bonds",
+     "amount_kes": 1364479280000,
+     "lenders": [
+      "international_bonds"
+     ]
+    },
+    {
+     "key": "china",
+     "amount_kes": 601367470000,
+     "lenders": [
+      "china"
+     ]
+    },
+    {
+     "key": "african_development_bank",
+     "amount_kes": 563329710000,
+     "lenders": [
+      "african_development_bank"
+     ]
+    },
+    {
+     "key": "imf",
+     "amount_kes": 444454150000,
+     "lenders": [
+      "imf"
+     ]
+    },
+    {
+     "key": "all_others",
+     "amount_kes": 997123670000,
+     "lenders": [
+      "other_organisations",
+      "commercial_banks",
+      "france",
+      "japan",
+      "germany",
+      "italy",
+      "ifad",
+      "european_investment_bank",
+      "other_non_paris_club",
+      "belgium",
+      "spain",
+      "suppliers_credit",
+      "other_paris_club",
+      "austria",
+      "hungary",
+      "usa",
+      "denmark",
+      "japan_guaranteed",
+      "kenya_airways_guaranteed"
+     ]
+    }
+   ],
+   "lenders": [
+    {
+     "key": "world_bank",
+     "name": "World Bank (IDA)",
+     "kind": "organisation",
+     "amount_kes": 1777401180000,
+     "guaranteed": false
+    },
+    {
+     "key": "international_bonds",
+     "name": "International bonds",
+     "kind": "commercial",
+     "amount_kes": 1364479280000,
+     "guaranteed": false
+    },
+    {
+     "key": "china",
+     "name": "China",
+     "kind": "country",
+     "amount_kes": 601367470000,
+     "guaranteed": false
+    },
+    {
+     "key": "african_development_bank",
+     "name": "African Development Bank and Fund",
+     "kind": "organisation",
+     "amount_kes": 563329710000,
+     "guaranteed": false
+    },
+    {
+     "key": "imf",
+     "name": "International Monetary Fund",
+     "kind": "organisation",
+     "amount_kes": 444454150000,
+     "guaranteed": false
+    },
+    {
+     "key": "other_organisations",
+     "name": "Other international organisations",
+     "kind": "organisation",
+     "amount_kes": 324188280000,
+     "guaranteed": false
+    },
+    {
+     "key": "commercial_banks",
+     "name": "Commercial banks abroad",
+     "kind": "commercial",
+     "amount_kes": 150436570000,
+     "guaranteed": false
+    },
+    {
+     "key": "france",
+     "name": "France",
+     "kind": "country",
+     "amount_kes": 100084610000,
+     "guaranteed": false
+    },
+    {
+     "key": "japan",
+     "name": "Japan",
+     "kind": "country",
+     "amount_kes": 92662940000,
+     "guaranteed": false
+    },
+    {
+     "key": "germany",
+     "name": "Germany",
+     "kind": "country",
+     "amount_kes": 53098400000,
+     "guaranteed": false
+    },
+    {
+     "key": "italy",
+     "name": "Italy",
+     "kind": "country",
+     "amount_kes": 42410810000,
+     "guaranteed": false
+    },
+    {
+     "key": "ifad",
+     "name": "International Fund for Agricultural Development",
+     "kind": "organisation",
+     "amount_kes": 42182470000,
+     "guaranteed": false
+    },
+    {
+     "key": "european_investment_bank",
+     "name": "European Union and European Investment Bank",
+     "kind": "organisation",
+     "amount_kes": 28631010000,
+     "guaranteed": false
+    },
+    {
+     "key": "other_non_paris_club",
+     "name": "Other countries outside the Paris Club",
+     "kind": "country",
+     "amount_kes": 27507640000,
+     "guaranteed": false
+    },
+    {
+     "key": "belgium",
+     "name": "Belgium",
+     "kind": "country",
+     "amount_kes": 25026580000,
+     "guaranteed": false
+    },
+    {
+     "key": "spain",
+     "name": "Spain",
+     "kind": "country",
+     "amount_kes": 16441920000,
+     "guaranteed": false
+    },
+    {
+     "key": "suppliers_credit",
+     "name": "Suppliers' credit",
+     "kind": "commercial",
+     "amount_kes": 14126930000,
+     "guaranteed": false
+    },
+    {
+     "key": "other_paris_club",
+     "name": "Other Paris Club countries",
+     "kind": "country",
+     "amount_kes": 7578700000,
+     "guaranteed": false
+    },
+    {
+     "key": "austria",
+     "name": "Austria",
+     "kind": "country",
+     "amount_kes": 1396530000,
+     "guaranteed": false
+    },
+    {
+     "key": "hungary",
+     "name": "Hungary",
+     "kind": "country",
+     "amount_kes": 647210000,
+     "guaranteed": false
+    },
+    {
+     "key": "usa",
+     "name": "United States",
+     "kind": "country",
+     "amount_kes": 170160000,
+     "guaranteed": false
+    },
+    {
+     "key": "denmark",
+     "name": "Denmark",
+     "kind": "country",
+     "amount_kes": 30010000,
+     "guaranteed": false
+    },
+    {
+     "key": "japan_guaranteed",
+     "name": "Japan, loans Kenya has promised to cover",
+     "kind": "country",
+     "amount_kes": 60771620000,
+     "guaranteed": true
+    },
+    {
+     "key": "kenya_airways_guaranteed",
+     "name": "Kenya Airways loans Kenya has promised to cover",
+     "kind": "commercial",
+     "amount_kes": 9731280000,
+     "guaranteed": true
+    }
+   ]
+  },
+  "source": {
+   "publisher": "The National Treasury",
+   "title": "Public Debt Bulletin, September 2026",
+   "page": 4,
+   "url": "https://www.treasury.go.ke/sites/default/files/Debt%20Monthly%20Bulletins/September%202026%20Monthly%20Bulletin.pdf",
+   "link": "https://www.treasury.go.ke/sites/default/files/Debt%20Monthly%20Bulletins/September%202026%20Monthly%20Bulletin.pdf#page=4",
+   "as_of": "2026-09-30",
+   "last_read_on": "2026-12-22",
+   "kept_because": null
+  }
+ },
+ "/debt/records/payments": {
+  "years": [
+   {
+    "year": "2021/22",
+    "status": "final",
+    "total_kes": 917778000000,
+    "interest_kes": 577979000000,
+    "principal_kes": 339799000000,
+    "domestic_interest_kes": 456849000000,
+    "domestic_principal_kes": 155263000000,
+    "external_interest_kes": 121130000000,
+    "external_principal_kes": 184536000000,
+    "revenue_kes": 1917911000000,
+    "pct_of_revenue": 47.9,
+    "left_of_100": 52
+   },
+   {
+    "year": "2022/23",
+    "status": "final",
+    "total_kes": 1202075000000,
+    "interest_kes": 689327000000,
+    "principal_kes": 512749000000,
+    "domestic_interest_kes": 533098000000,
+    "domestic_principal_kes": 263973000000,
+    "external_interest_kes": 156229000000,
+    "external_principal_kes": 248776000000,
+    "revenue_kes": 2041119000000,
+    "pct_of_revenue": 58.9,
+    "left_of_100": 41
+   },
+   {
+    "year": "2023/24",
+    "status": "final",
+    "total_kes": 1580766000000,
+    "interest_kes": 843846000000,
+    "principal_kes": 736920000000,
+    "domestic_interest_kes": 622544000000,
+    "domestic_principal_kes": 184816000000,
+    "external_interest_kes": 221302000000,
+    "external_principal_kes": 552104000000,
+    "revenue_kes": 2288921000000,
+    "pct_of_revenue": 69.1,
+    "left_of_100": 31
+   },
+   {
+    "year": "2024/25",
+    "status": "final",
+    "total_kes": 1722104000000,
+    "interest_kes": 987495000000,
+    "principal_kes": 734609000000,
+    "domestic_interest_kes": 776257000000,
+    "domestic_principal_kes": 366805000000,
+    "external_interest_kes": 211238000000,
+    "external_principal_kes": 367804000000,
+    "revenue_kes": 2420174000000,
+    "pct_of_revenue": 71.2,
+    "left_of_100": 29
+   },
+   {
+    "year": "2025/26",
+    "status": "early",
+    "total_kes": 1872138000000,
+    "interest_kes": 1071589000000,
+    "principal_kes": 800549000000,
+    "domestic_interest_kes": 859829000000,
+    "domestic_principal_kes": 296205000000,
+    "external_interest_kes": 211760000000,
+    "external_principal_kes": 504344000000,
+    "revenue_kes": 2588401000000,
+    "pct_of_revenue": 72.3,
+    "left_of_100": 28
+   }
+  ],
+  "note": "Domestic Principal excludes Treasury Bills Redemptions",
+  "revenue_basis": "ordinary_revenue_same_year",
+  "sources": {
+   "table": {
+    "publisher": "The National Treasury",
+    "title": "Annual Public Debt Report 2025/26",
+    "page": 34,
+    "url": "https://www.treasury.go.ke/sites/default/files/Annual%20borrowing/Annual%20Public%20Debt%20Report%202025-2026.pdf",
+    "link": "https://www.treasury.go.ke/sites/default/files/Annual%20borrowing/Annual%20Public%20Debt%20Report%202025-2026.pdf#page=34",
+    "as_of": "2026-06-30",
+    "last_read_on": "2026-12-22",
+    "kept_because": null
+   },
+   "revenue_and_note": {
+    "publisher": "The National Treasury",
+    "title": "Annual Public Debt Report 2025/26",
+    "page": 35,
+    "url": "https://www.treasury.go.ke/sites/default/files/Annual%20borrowing/Annual%20Public%20Debt%20Report%202025-2026.pdf",
+    "link": "https://www.treasury.go.ke/sites/default/files/Annual%20borrowing/Annual%20Public%20Debt%20Report%202025-2026.pdf#page=35",
+    "as_of": "2026-06-30",
+    "last_read_on": "2026-12-22",
+    "kept_because": null
+   }
+  },
+  "planned": {
+   "year": "2026/27",
+   "status": "planned",
+   "total_kes": 2315880000000,
+   "interest_kes": 1254240000000,
+   "principal_kes": 1061650000000,
+   "comparable_with_years": false,
+   "why_not_comparable": "The plan counts KES 200 billion of Treasury bills. The yearly figures leave Treasury bills out.",
+   "sources": [
+    {
+     "publisher": "The National Treasury",
+     "title": "Programme Based Budget 2026/27 (Approved)",
+     "page": 1193,
+     "url": "https://www.treasury.go.ke/sites/default/files/Budget%20Books/Budget%20books%202026-2027/FY%202026%202027%20Programme%20Based%20Budget%20Book_Approved.pdf",
+     "link": "https://www.treasury.go.ke/sites/default/files/Budget%20Books/Budget%20books%202026-2027/FY%202026%202027%20Programme%20Based%20Budget%20Book_Approved.pdf#page=1193",
+     "as_of": null,
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    },
+    {
+     "publisher": "The National Treasury",
+     "title": "Programme Based Budget 2026/27 (Approved)",
+     "page": 1199,
+     "url": "https://www.treasury.go.ke/sites/default/files/Budget%20Books/Budget%20books%202026-2027/FY%202026%202027%20Programme%20Based%20Budget%20Book_Approved.pdf",
+     "link": "https://www.treasury.go.ke/sites/default/files/Budget%20Books/Budget%20books%202026-2027/FY%202026%202027%20Programme%20Based%20Budget%20Book_Approved.pdf#page=1199",
+     "as_of": null,
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    }
+   ]
+  }
+ },
+ "/debt/records/history": {
+  "points": [
+   {
+    "year": 2013,
+    "as_of": "2013-06-30",
+    "status": "final",
+    "domestic_kes": 1050628570000,
+    "external_kes": 843562270000,
+    "total_kes": 1894190840000,
+    "source": {
+     "publisher": "Central Bank of Kenya",
+     "title": "Statistical Bulletin, December 2014",
+     "page": 62,
+     "url": "https://centralbank.go.ke/wp-content/uploads/documents/1380322640_December-2014.pdf",
+     "link": "https://centralbank.go.ke/wp-content/uploads/documents/1380322640_December-2014.pdf#page=62",
+     "as_of": "2013-06-30",
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    }
+   },
+   {
+    "year": 2014,
+    "as_of": "2014-06-30",
+    "status": "final",
+    "domestic_kes": 1284327250000,
+    "external_kes": 1085928570000,
+    "total_kes": 2370255820000,
+    "source": {
+     "publisher": "Central Bank of Kenya",
+     "title": "Statistical Bulletin, December 2014",
+     "page": 62,
+     "url": "https://centralbank.go.ke/wp-content/uploads/documents/1380322640_December-2014.pdf",
+     "link": "https://centralbank.go.ke/wp-content/uploads/documents/1380322640_December-2014.pdf#page=62",
+     "as_of": "2014-06-30",
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    }
+   },
+   {
+    "year": 2015,
+    "as_of": "2015-06-30",
+    "status": "final",
+    "domestic_kes": 1420444400000,
+    "external_kes": 1408613600000,
+    "total_kes": 2829058000000,
+    "source": {
+     "publisher": "Central Bank of Kenya",
+     "title": "Statistical Bulletin, December 2018",
+     "page": 52,
+     "url": "https://centralbank.go.ke/wp-content/uploads/documents/2067904522_Statistical-Bulletin-Dec1-2018.pdf",
+     "link": "https://centralbank.go.ke/wp-content/uploads/documents/2067904522_Statistical-Bulletin-Dec1-2018.pdf#page=52",
+     "as_of": "2015-06-30",
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    }
+   },
+   {
+    "year": 2016,
+    "as_of": "2016-06-30",
+    "status": "final",
+    "domestic_kes": 1815133500000,
+    "external_kes": 1803256300000,
+    "total_kes": 3618389800000,
+    "source": {
+     "publisher": "Central Bank of Kenya",
+     "title": "Statistical Bulletin, December 2018",
+     "page": 52,
+     "url": "https://centralbank.go.ke/wp-content/uploads/documents/2067904522_Statistical-Bulletin-Dec1-2018.pdf",
+     "link": "https://centralbank.go.ke/wp-content/uploads/documents/2067904522_Statistical-Bulletin-Dec1-2018.pdf#page=52",
+     "as_of": "2016-06-30",
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    }
+   },
+   {
+    "year": 2017,
+    "as_of": "2017-06-30",
+    "status": "final",
+    "domestic_kes": 2111710400000,
+    "external_kes": 2294735900000,
+    "total_kes": 4406446300000,
+    "source": {
+     "publisher": "Central Bank of Kenya",
+     "title": "Statistical Bulletin, December 2018",
+     "page": 52,
+     "url": "https://centralbank.go.ke/wp-content/uploads/documents/2067904522_Statistical-Bulletin-Dec1-2018.pdf",
+     "link": "https://centralbank.go.ke/wp-content/uploads/documents/2067904522_Statistical-Bulletin-Dec1-2018.pdf#page=52",
+     "as_of": "2017-06-30",
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    }
+   },
+   {
+    "year": 2018,
+    "as_of": "2018-06-30",
+    "status": "final",
+    "domestic_kes": 2478835100000,
+    "external_kes": 2560199400000,
+    "total_kes": 5039034500000,
+    "source": {
+     "publisher": "Central Bank of Kenya",
+     "title": "Statistical Bulletin, December 2018",
+     "page": 52,
+     "url": "https://centralbank.go.ke/wp-content/uploads/documents/2067904522_Statistical-Bulletin-Dec1-2018.pdf",
+     "link": "https://centralbank.go.ke/wp-content/uploads/documents/2067904522_Statistical-Bulletin-Dec1-2018.pdf#page=52",
+     "as_of": "2018-06-30",
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    }
+   },
+   {
+    "year": 2019,
+    "as_of": "2019-06-30",
+    "status": "final",
+    "domestic_kes": 2785936100000,
+    "external_kes": 3023139500000,
+    "total_kes": 5809075600000,
+    "source": {
+     "publisher": "Central Bank of Kenya",
+     "title": "Statistical Bulletin, December 2022",
+     "page": 56,
+     "url": "https://centralbank.go.ke/wp-content/uploads/documents/42832087_December-2022-.pdf",
+     "link": "https://centralbank.go.ke/wp-content/uploads/documents/42832087_December-2022-.pdf#page=56",
+     "as_of": "2019-06-30",
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    }
+   },
+   {
+    "year": 2020,
+    "as_of": "2020-06-30",
+    "status": "final",
+    "domestic_kes": 3177525900000,
+    "external_kes": 3515810800000,
+    "total_kes": 6693336600000,
+    "source": {
+     "publisher": "Central Bank of Kenya",
+     "title": "Statistical Bulletin, December 2022",
+     "page": 56,
+     "url": "https://centralbank.go.ke/wp-content/uploads/documents/42832087_December-2022-.pdf",
+     "link": "https://centralbank.go.ke/wp-content/uploads/documents/42832087_December-2022-.pdf#page=56",
+     "as_of": "2020-06-30",
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    }
+   },
+   {
+    "year": 2021,
+    "as_of": "2021-06-30",
+    "status": "final",
+    "domestic_kes": 3697093200000,
+    "external_kes": 3999541600000,
+    "total_kes": 7696634700000,
+    "source": {
+     "publisher": "Central Bank of Kenya",
+     "title": "Statistical Bulletin, December 2022",
+     "page": 56,
+     "url": "https://centralbank.go.ke/wp-content/uploads/documents/42832087_December-2022-.pdf",
+     "link": "https://centralbank.go.ke/wp-content/uploads/documents/42832087_December-2022-.pdf#page=56",
+     "as_of": "2021-06-30",
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    }
+   },
+   {
+    "year": 2022,
+    "as_of": "2022-06-30",
+    "status": "final",
+    "domestic_kes": 4288333500000,
+    "external_kes": 4290735000000,
+    "total_kes": 8579068500000,
+    "source": {
+     "publisher": "Central Bank of Kenya",
+     "title": "Statistical Bulletin, June 2025",
+     "page": 56,
+     "url": "https://centralbank.go.ke/wp-content/uploads/documents/Statistical-Bulletin-June-2025.pdf",
+     "link": "https://centralbank.go.ke/wp-content/uploads/documents/Statistical-Bulletin-June-2025.pdf#page=56",
+     "as_of": "2022-06-30",
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    }
+   },
+   {
+    "year": 2023,
+    "as_of": "2023-06-30",
+    "status": "final",
+    "domestic_kes": 4736596500000,
+    "external_kes": 5357420100000,
+    "total_kes": 10094016600000,
+    "source": {
+     "publisher": "Central Bank of Kenya",
+     "title": "Statistical Bulletin, June 2025",
+     "page": 56,
+     "url": "https://centralbank.go.ke/wp-content/uploads/documents/Statistical-Bulletin-June-2025.pdf",
+     "link": "https://centralbank.go.ke/wp-content/uploads/documents/Statistical-Bulletin-June-2025.pdf#page=56",
+     "as_of": "2023-06-30",
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    }
+   },
+   {
+    "year": 2024,
+    "as_of": "2024-06-30",
+    "status": "early",
+    "domestic_kes": 5410300000000,
+    "external_kes": 5150839700000,
+    "total_kes": 10561139700000,
+    "source": {
+     "publisher": "Central Bank of Kenya",
+     "title": "Statistical Bulletin, June 2024",
+     "page": 56,
+     "url": "https://centralbank.go.ke/wp-content/uploads/documents/2137826397_S.Bulletin-June-2024.pdf",
+     "link": "https://centralbank.go.ke/wp-content/uploads/documents/2137826397_S.Bulletin-June-2024.pdf#page=56",
+     "as_of": "2024-06-30",
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    }
+   },
+   {
+    "year": 2025,
+    "as_of": "2025-06-30",
+    "status": "early",
+    "domestic_kes": 6325454300000,
+    "external_kes": 5484829700000,
+    "total_kes": 11810283900000,
+    "source": {
+     "publisher": "Central Bank of Kenya",
+     "title": "Statistical Bulletin, June 2026",
+     "page": 56,
+     "url": "https://centralbank.go.ke/wp-content/uploads/documents/75890805_Statistical-Bulletin-June-2026.pdf",
+     "link": "https://centralbank.go.ke/wp-content/uploads/documents/75890805_Statistical-Bulletin-June-2026.pdf#page=56",
+     "as_of": "2025-06-30",
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    }
+   },
+   {
+    "year": 2026,
+    "as_of": "2026-06-30",
+    "status": "early",
+    "domestic_kes": 7327202100000,
+    "external_kes": 5770269000000,
+    "total_kes": 13097471100000,
+    "source": {
+     "publisher": "Central Bank of Kenya",
+     "title": "Statistical Bulletin, June 2026",
+     "page": 56,
+     "url": "https://centralbank.go.ke/wp-content/uploads/documents/75890805_Statistical-Bulletin-June-2026.pdf",
+     "link": "https://centralbank.go.ke/wp-content/uploads/documents/75890805_Statistical-Bulletin-June-2026.pdf#page=56",
+     "as_of": "2026-06-30",
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    }
+   }
+  ],
+  "change": {
+   "from_year": 2025,
+   "to_year": 2026,
+   "amount_kes": 1287187200000,
+   "pct": 10.9
+  },
+  "times_first": 6.9,
+  "economy_share": {
+   "points": [
+    {
+     "year": 2013,
+     "pct": 39.8
+    },
+    {
+     "year": 2014,
+     "pct": 41.3
+    },
+    {
+     "year": 2015,
+     "pct": 45.8
+    },
+    {
+     "year": 2016,
+     "pct": 50.4
+    },
+    {
+     "year": 2017,
+     "pct": 53.9
+    },
+    {
+     "year": 2018,
+     "pct": 56.4
+    },
+    {
+     "year": 2019,
+     "pct": 59.1
+    },
+    {
+     "year": 2020,
+     "pct": 68.0
+    },
+    {
+     "year": 2021,
+     "pct": 68.2
+    },
+    {
+     "year": 2022,
+     "pct": 67.8
+    },
+    {
+     "year": 2023,
+     "pct": 73.4
+    },
+    {
+     "year": 2024,
+     "pct": 67.3
+    },
+    {
+     "year": 2025,
+     "pct": 71.3
+    }
+   ],
+   "basis": "central_government_debt_pct_of_gdp",
+   "note": "The IMF counts central government debt and averages two budget years. Treasury's 72.7% is for 30 September 2026 and also counts loans it has promised to cover. They are different measures.",
+   "source": {
+    "publisher": "International Monetary Fund",
+    "title": "World Economic Outlook, October 2026",
+    "page": null,
+    "url": "https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO/KEN",
+    "link": "https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO/KEN",
+    "as_of": "2025-12-31",
+    "last_read_on": "2026-12-22",
+    "kept_because": null
+   }
+  }
+ },
+ "/fiscal/years/2026-27": {
+  "year": "2026/27",
+  "status": "planned",
+  "spending": {
+   "amount_kes": 4785200000000,
+   "basis": "without_old_loans",
+   "target_kes": null,
+   "target_kes_absent_reason": "This is the plan itself.",
+   "below_target_kes": null,
+   "unexplained_kes": null,
+   "timing_kes": null
+  },
+  "with_old_loans": {
+   "amount_kes": 5485680832856,
+   "basis": "with_old_loans",
+   "sources": [
+    {
+     "publisher": "The National Treasury",
+     "title": "Programme Based Budget 2026/27 (Approved)",
+     "page": 11,
+     "url": "https://www.treasury.go.ke/sites/default/files/Budget%20Books/Budget%20books%202026-2027/FY%202026%202027%20Programme%20Based%20Budget%20Book_Approved.pdf",
+     "link": "https://www.treasury.go.ke/sites/default/files/Budget%20Books/Budget%20books%202026-2027/FY%202026%202027%20Programme%20Based%20Budget%20Book_Approved.pdf#page=11",
+     "as_of": null,
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    },
+    {
+     "publisher": "The National Treasury",
+     "title": "Programme Based Budget 2026/27 (Approved)",
+     "page": 1193,
+     "url": "https://www.treasury.go.ke/sites/default/files/Budget%20Books/Budget%20books%202026-2027/FY%202026%202027%20Programme%20Based%20Budget%20Book_Approved.pdf",
+     "link": "https://www.treasury.go.ke/sites/default/files/Budget%20Books/Budget%20books%202026-2027/FY%202026%202027%20Programme%20Based%20Budget%20Book_Approved.pdf#page=1193",
+     "as_of": null,
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    }
+   ]
+  },
+  "with_old_loans_absent_reason": null,
+  "comes_from": [
+   {
+    "key": "taxes",
+    "name": "Taxes",
+    "amount_kes": 2858700000000,
+    "of_100": 59.7
+   },
+   {
+    "key": "fees",
+    "name": "Fees ministries charge",
+    "amount_kes": 644000000000,
+    "of_100": 13.5
+   },
+   {
+    "key": "other",
+    "name": "Other",
+    "amount_kes": 170700000000,
+    "of_100": 3.6
+   },
+   {
+    "key": "borrowing",
+    "name": "New borrowing",
+    "amount_kes": 1111800000000,
+    "of_100": 23.2
+   }
+  ],
+  "fees_and_other_income_kes": 771100000000,
+  "grants_kes": 43600000000,
+  "goes_to": [
+   {
+    "key": "interest",
+    "name": "Interest on debt",
+    "amount_kes": 1254200000000,
+    "of_100": 26.2
+   },
+   {
+    "key": "running_costs",
+    "name": "Salaries and running costs",
+    "amount_kes": 2284500000000,
+    "of_100": 47.7
+   },
+   {
+    "key": "development",
+    "name": "Development",
+    "amount_kes": 749000000000,
+    "of_100": 15.7
+   },
+   {
+    "key": "counties",
+    "name": "Counties",
+    "amount_kes": 495500000000,
+    "of_100": 10.4
+   },
+   {
+    "key": "contingency",
+    "name": "Kept for emergencies",
+    "amount_kes": 2000000000,
+    "of_100": 0.0
+   }
+  ],
+  "borrowing": {
+   "domestic_kes": 995700000000,
+   "external_kes": 116200000000
+  },
+  "share": {
+   "per_person_kes": 83174,
+   "per_household_kes": 324378,
+   "population": 57532493,
+   "population_year": 2025,
+   "household_size": 3.9,
+   "household_size_year": 2019,
+   "sources": {
+    "people": {
+     "publisher": "World Bank",
+     "title": "Population, total, Kenya (SP.POP.TOTL)",
+     "page": null,
+     "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=KE",
+     "link": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=KE",
+     "as_of": null,
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    },
+    "household": {
+     "publisher": "Kenya National Bureau of Statistics",
+     "title": "2019 Kenya Population and Housing Census, Volume I",
+     "page": 19,
+     "url": "https://www.knbs.or.ke/wp-content/uploads/2023/09/2019-Kenya-population-and-Housing-Census-Volume-1-Population-By-County-And-Sub-County.pdf",
+     "link": "https://www.knbs.or.ke/wp-content/uploads/2023/09/2019-Kenya-population-and-Housing-Census-Volume-1-Population-By-County-And-Sub-County.pdf#page=19",
+     "as_of": null,
+     "last_read_on": "2026-12-22",
+     "kept_because": null
+    }
+   }
+  },
+  "taxes": {
+   "status": "planned",
+   "rows": [
+    {
+     "key": "income",
+     "name": "Income, people and firms",
+     "amount_kes": 1383600000000,
+     "of_100": 48.4
+    },
+    {
+     "key": "vat",
+     "name": "VAT when you shop",
+     "amount_kes": 829200000000,
+     "of_100": 29.0
+    },
+    {
+     "key": "excise",
+     "name": "Fuel, alcohol, airtime",
+     "amount_kes": 382200000000,
+     "of_100": 13.4
+    },
+    {
+     "key": "imports",
+     "name": "Goods at the border",
+     "amount_kes": 186200000000,
+     "of_100": 6.5
+    },
+    {
+     "key": "other",
+     "name": "Other taxes",
+     "amount_kes": 77400000000,
+     "of_100": 2.7
+    }
+   ],
+   "total_kes": 2858700000000,
+   "paye_kes": null,
+   "paye_kes_absent_reason": "The plan does not split income tax into pay and other income."
+  },
+  "prices": {
+   "rate_pct": 7.6,
+   "from_month": "2025-11",
+   "to_month": "2026-11",
+   "thousand_becomes": 1076,
+   "source": {
+    "publisher": "Kenya National Bureau of Statistics",
+    "title": "Consumer Price Indices and Inflation Rates, November 2026",
+    "page": 5,
+    "url": "https://www.knbs.or.ke/wp-content/uploads/2026/11/Kenya-Consumer-Price-Indices-and-Inflation-Rates-November-2026.pdf",
+    "link": "https://www.knbs.or.ke/wp-content/uploads/2026/11/Kenya-Consumer-Price-Indices-and-Inflation-Rates-November-2026.pdf#page=5",
+    "as_of": "2026-11-30",
+    "last_read_on": "2026-12-22",
+    "kept_because": null
+   }
+  },
+  "growth": {
+   "pct": 4.6,
+   "year": 2025,
+   "source": {
+    "publisher": "The National Treasury",
+    "title": "Budget Summary for the 2026/27 Budget",
+    "page": 6,
+    "url": "https://www.treasury.go.ke/sites/default/files/Budget%20summary/Budget%20Summary%20for%20the%20FY%202026_27%20Budget.pdf",
+    "link": "https://www.treasury.go.ke/sites/default/files/Budget%20summary/Budget%20Summary%20for%20the%20FY%202026_27%20Budget.pdf#page=6",
+    "as_of": null,
+    "last_read_on": "2026-12-22",
+    "kept_because": null
+   }
+  },
+  "sources": {
+   "main": {
+    "publisher": "The National Treasury",
+    "title": "Budget Summary for the 2026/27 Budget",
+    "page": 63,
+    "url": "https://www.treasury.go.ke/sites/default/files/Budget%20summary/Budget%20Summary%20for%20the%20FY%202026_27%20Budget.pdf",
+    "link": "https://www.treasury.go.ke/sites/default/files/Budget%20summary/Budget%20Summary%20for%20the%20FY%202026_27%20Budget.pdf#page=63",
+    "as_of": null,
+    "last_read_on": "2026-12-22",
+    "kept_because": null
+   }
+  }
+ },
+ "/audit-records/daily-words": {
+  "day": "2026-12-23",
+  "year": "2024/25",
+  "county": {
+   "key": "oag:033e2aa26aa7:p529:1091",
+   "level": "warning",
+   "year": "2024/25",
+   "scope": "county",
+   "county": "busia",
+   "group": null,
+   "account": null,
+   "office": "County Executive of Busia",
+   "heading": "Irregularities in the School Feeding Programme",
+   "text": "The County Executive contracted for the supply of 50,651 kilograms of branded rice at a contract sum of Kshs.12,270,821 and for the supply of 45,974 kilograms of white milled rice at a cost of Kshs.9,194,821 through contract agreements signed on 13 September, 2024. However, Management did not provide documents in support of the procurement process. The rice was intended for distribution to primary schools across five (5) Sub- Counties. However, there were no requisitions or documented requests from the beneficiary primary schools indicating the need for the rice supplies and the County Executive did not have an approved school feeding policy to guide the implementation of such programmes. In the circumstances, the regularity and value for money for the expenditure amounting to Kshs.21,465,642 could not be confirmed.",
+   "plain": {
+    "title": "Rice bought for schools that had not asked for it",
+    "happened": "The county agreed to buy KES 21.5M of rice in September 2024. It showed no papers on how the sellers were chosen. It had no policy on feeding pupils.",
+    "second": {
+     "label": "What the auditor concluded",
+     "text": "It could not be confirmed that the public got value for the money."
+    },
+    "answer": null,
+    "quote": "However, Management did not provide documents in support of the procurement process. The rice was intended for distribution to primary schools across five (5) Sub- Counties. However, there were no requisitions or documented requests from the beneficiary primary schools indicating the need for the rice supplies and the County Executive did not have an approved school feeding policy to guide the implementation of such programmes.",
+    "amount_label": "Not confirmed",
+    "parts": [
+     {
+      "label": "Branded rice",
+      "kes": 12270821,
+      "wrong": false
+     },
+     {
+      "label": "White rice",
+      "kes": 9194821,
+      "wrong": false
+     }
+    ]
+   },
+   "amount": {
+    "kes": 21465642.0,
+    "label": "Not confirmed"
+   },
+   "raised_before": null,
+   "report": {
+    "title": "Auditor-General's Report on County Governments: County Executives, 2024/25",
+    "page": 529,
+    "url": "https://oagkenya.go.ke/audit-reports/auditor-generals-report-on-county-governments-county-executives-2024-2025-1/view#page=529",
+    "url_absent_reason": null,
+    "copy_url": null,
+    "size_mb": 13.8
+   }
+  },
+  "national": {
+   "key": "oag:d8c72b4fbda2:p635:1988",
+   "level": "warning",
+   "year": "2024/25",
+   "scope": "national",
+   "county": null,
+   "group": "agriculture",
+   "account": "1169",
+   "office": "State Department for Agriculture",
+   "heading": "Unimplemented Drilling of Laare Ultra-Modern Market Borehole",
+   "text": "The State Department entered into a contract on 23 February, 2024 at a contract price of Kshs.9,865,419 for drilling of the Laare Ultra-Modern Market Borehole. The site was handed over on 7 March, 2024 and was expected to be completed by 7 July, 2024. However, physical inspection done in July, 2025 revealed that no work had been done. Discussions with the Project Implementation Team revealed that the contractor had abandoned site. The justifications for the delay including contract extension was not provided for audit. In the circumstances, the State Department did not achieve the intended objective of drilling the Laare Ultra-Modern Market Borehole and value for money on the expenditure of Kshs.9,865,419 could not be confirmed.",
+   "plain": {
+    "title": "No work done on a KES 9.9M well at Laare market",
+    "happened": "It was due in July 2024. A year later the builder had left the site.",
+    "second": {
+     "label": "What the auditor concluded",
+     "text": "It could not be confirmed that the public got value for the money."
+    },
+    "answer": null,
+    "quote": "However, physical inspection done in July, 2025 revealed that no work had been done. Discussions with the Project Implementation Team revealed that the contractor had abandoned site.",
+    "amount_label": "Cost of the deal",
+    "parts": null
+   },
+   "amount": {
+    "kes": 9865419.0,
+    "label": "Cost of the deal"
+   },
+   "raised_before": true,
+   "report": {
+    "title": "Auditor-General's Report on National Government, 2024/25",
+    "page": 635,
+    "url": "https://oagkenya.go.ke/audit-reports/auditor-general-s-report-on-national-government/view#page=635",
+    "url_absent_reason": null,
+    "copy_url": null,
+    "size_mb": 13.4
+   }
+  },
+  "absent_reason": null
+ },
+ "/budget-records/counties": {
+  "period": {
+   "year": "2025-26",
+   "part": null,
+   "label": "2025/26",
+   "covers_from": "2025-07-01",
+   "covers_to": "2026-06-30",
+   "is_full_year": true
+  },
+  "all_counties": {
+   "spending": {
+    "given_kes": 648234410000,
+    "spent_kes": 496578370000,
+    "not_spent_kes": 151656040000,
+    "spent_pct": 76.6,
+    "spent_pct_printed": 76.6,
+    "building": {
+     "given_kes": 233693820000,
+     "spent_kes": 126688570000,
+     "spent_pct": 54.2,
+     "share_of_budget_pct": 36.1
+    },
+    "salaries_and_running_costs": {
+     "given_kes": 414540580000,
+     "spent_kes": 369889800000,
+     "spent_pct": 89.2
+    },
+    "salaries_kes": 235964600000,
+    "running_costs_kes": 133923830000,
+    "source": {
+     "publisher": "Controller of Budget",
+     "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+     "table": "Table 2.5",
+     "page": 44,
+     "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+     "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=44",
+     "published_on": "2026-09-25",
+     "as_of": "2026-06-30",
+     "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+    },
+    "kinds_source": {
+     "publisher": "Controller of Budget",
+     "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+     "table": "Table 2.4",
+     "page": 42,
+     "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+     "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=42",
+     "published_on": "2026-09-25",
+     "as_of": "2026-06-30",
+     "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+    }
+   },
+   "own_income": {
+    "aim_kes": 106452020000,
+    "raised_kes": 96078050000,
+    "raised_pct": 90.3,
+    "fees_and_taxes": {
+     "aim_kes": 72773540000,
+     "raised_kes": 55678040000
+    },
+    "hospital_fees": {
+     "aim_kes": 33678480000,
+     "raised_kes": 40400010000
+    },
+    "counts_bills_sent": true,
+    "source": {
+     "publisher": "Controller of Budget",
+     "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+     "table": "Table 2.1",
+     "page": 37,
+     "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+     "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=37",
+     "published_on": "2026-09-25",
+     "as_of": "2026-06-30",
+     "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+    }
+   },
+   "unpaid_bills": {
+    "as_of": "2026-06-30",
+    "total_kes": 172526690000,
+    "executive_kes": 166151340000,
+    "assembly_kes": 6375350000,
+    "share_of_budget_pct": 26.6,
+    "absent_reason": null,
+    "assembly_absent_reason": null,
+    "source": {
+     "publisher": "Controller of Budget",
+     "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+     "table": "Table 2.10",
+     "page": 53,
+     "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+     "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=53",
+     "published_on": "2026-09-25",
+     "as_of": "2026-06-30",
+     "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+    }
+   },
+   "money_in": {
+    "from_national_kes": 415000020000,
+    "raised_here_kes": 96078050000,
+    "grants_kes": 50750810000,
+    "left_from_last_year_kes": 33475840000,
+    "other_kes": 1472700000,
+    "total_kes": 596777420000,
+    "never_came_kes": 51456990000,
+    "absent_reason": null,
+    "source": {
+     "publisher": "Controller of Budget",
+     "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+     "table": "Annex I",
+     "page": 934,
+     "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+     "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=934",
+     "published_on": "2026-09-25",
+     "as_of": "2026-06-30",
+     "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+    }
+   },
+   "stopped_projects": {
+    "projects": 189,
+    "cost_kes": 10508010000,
+    "paid_kes": 4206150000,
+    "absent_reason": null,
+    "projects_absent_reason": null,
+    "reported_by": "the counties themselves",
+    "source": {
+     "publisher": "Controller of Budget",
+     "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+     "table": "Table 2.6",
+     "page": 45,
+     "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+     "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=45",
+     "published_on": "2026-09-25",
+     "as_of": "2026-06-30",
+     "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+    }
+   },
+   "people": {
+    "people": 47564296,
+    "people_counted_in": 2019,
+    "budget_per_person_kes": 13629,
+    "source": {
+     "publisher": "Kenya National Bureau of Statistics",
+     "title": "2019 Kenya Population and Housing Census, Volume I: Population by County and Sub-County",
+     "table": "Table 2.2",
+     "page": 17,
+     "url": "https://www.knbs.or.ke/wp-content/uploads/2023/09/2019-Kenya-population-and-Housing-Census-Volume-1-Population-By-County-And-Sub-County.pdf",
+     "link": "https://www.knbs.or.ke/wp-content/uploads/2023/09/2019-Kenya-population-and-Housing-Census-Volume-1-Population-By-County-And-Sub-County.pdf#page=17",
+     "published_on": "2019-11",
+     "as_of": "2019-08-24",
+     "sha256": "740093a7e0d3a2f34bc85bebfe343c3b45e6b8401a394470f191d281b280ae4e"
+    }
+   },
+   "unpaid_bills_by_age": {
+    "under_1_year_kes": 46690090000,
+    "from_1_to_2_years_kes": 30614140000,
+    "from_2_to_3_years_kes": 22880170000,
+    "over_3_years_kes": 71637550000,
+    "aged_kes": 171821950000,
+    "no_age_given_kes": 704740000,
+    "absent_reason": null,
+    "executive": {
+     "under_1_year_kes": 44208110000,
+     "from_1_to_2_years_kes": 28834120000,
+     "from_2_to_3_years_kes": 22241100000,
+     "over_3_years_kes": 70235180000,
+     "total_kes": 165518510000,
+     "absent_reason": null,
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.11",
+      "page": 54,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=54",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "assembly": {
+     "under_1_year_kes": 2481980000,
+     "from_1_to_2_years_kes": 1780020000,
+     "from_2_to_3_years_kes": 639070000,
+     "over_3_years_kes": 1402370000,
+     "total_kes": 6321350000,
+     "absent_reason": null,
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.12",
+      "page": 55,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=55",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "executive_and_assembly_together": null
+   }
+  },
+  "counties": [
+   {
+    "id": "kericho",
+    "name": "Kericho",
+    "spending": {
+     "given_kes": 10491810000,
+     "spent_kes": 8362970000,
+     "not_spent_kes": 2128840000,
+     "spent_pct": 79.7,
+     "spent_pct_printed": 79.71,
+     "building": {
+      "given_kes": 3826830000,
+      "spent_kes": 2743970000,
+      "spent_pct": 71.7,
+      "share_of_budget_pct": 36.5
+     },
+     "salaries_and_running_costs": {
+      "given_kes": 6664980000,
+      "spent_kes": 5619000000,
+      "spent_pct": 84.3
+     },
+     "salaries_kes": 4010360000,
+     "running_costs_kes": 1608640000,
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.5",
+      "page": 43,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=43",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     },
+     "kinds_source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.4",
+      "page": 42,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=42",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "own_income": {
+     "aim_kes": 1461190000,
+     "raised_kes": 960610000,
+     "raised_pct": 65.7,
+     "fees_and_taxes": {
+      "aim_kes": 736950000,
+      "raised_kes": 369720000
+     },
+     "hospital_fees": {
+      "aim_kes": 724250000,
+      "raised_kes": 590890000
+     },
+     "counts_bills_sent": true,
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.1",
+      "page": 36,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=36",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "unpaid_bills": {
+     "as_of": "2026-06-30",
+     "total_kes": 1483040000,
+     "executive_kes": 1437190000,
+     "assembly_kes": 45850000,
+     "share_of_budget_pct": 14.1,
+     "absent_reason": null,
+     "assembly_absent_reason": null,
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.10",
+      "page": 52,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=52",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "money_in": {
+     "from_national_kes": 7178670000,
+     "raised_here_kes": 960610000,
+     "grants_kes": 1272770000,
+     "left_from_last_year_kes": 2220000,
+     "other_kes": 0,
+     "total_kes": 9414270000,
+     "never_came_kes": 1077540000,
+     "absent_reason": null,
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Annex I",
+      "page": 933,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=933",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "stopped_projects": {
+     "projects": 6,
+     "cost_kes": 280320000,
+     "paid_kes": 95390000,
+     "absent_reason": null,
+     "projects_absent_reason": null,
+     "reported_by": "the counties themselves",
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.6",
+      "page": 44,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=44",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "people": {
+     "people": 901777,
+     "people_counted_in": 2019,
+     "budget_per_person_kes": 11635,
+     "source": {
+      "publisher": "Kenya National Bureau of Statistics",
+      "title": "2019 Kenya Population and Housing Census, Volume I: Population by County and Sub-County",
+      "table": "Table 2.2",
+      "page": 17,
+      "url": "https://www.knbs.or.ke/wp-content/uploads/2023/09/2019-Kenya-population-and-Housing-Census-Volume-1-Population-By-County-And-Sub-County.pdf",
+      "link": "https://www.knbs.or.ke/wp-content/uploads/2023/09/2019-Kenya-population-and-Housing-Census-Volume-1-Population-By-County-And-Sub-County.pdf#page=17",
+      "published_on": "2019-11",
+      "as_of": "2019-08-24",
+      "sha256": "740093a7e0d3a2f34bc85bebfe343c3b45e6b8401a394470f191d281b280ae4e"
+     }
+    },
+    "unpaid_bills_by_age": {
+     "under_1_year_kes": 297580000,
+     "from_1_to_2_years_kes": 840790000,
+     "from_2_to_3_years_kes": 284670000,
+     "over_3_years_kes": 59550000,
+     "aged_kes": 1482590000,
+     "no_age_given_kes": 450000,
+     "absent_reason": null,
+     "executive": {
+      "under_1_year_kes": 252180000,
+      "from_1_to_2_years_kes": 840790000,
+      "from_2_to_3_years_kes": 284670000,
+      "over_3_years_kes": 59550000,
+      "total_kes": 1437190000,
+      "absent_reason": null,
+      "source": {
+       "publisher": "Controller of Budget",
+       "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+       "table": "Table 2.11",
+       "page": 53,
+       "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+       "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=53",
+       "published_on": "2026-09-25",
+       "as_of": "2026-06-30",
+       "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+      }
+     },
+     "assembly": {
+      "under_1_year_kes": 45400000,
+      "from_1_to_2_years_kes": 0,
+      "from_2_to_3_years_kes": 0,
+      "over_3_years_kes": 0,
+      "total_kes": 45400000,
+      "absent_reason": null,
+      "source": {
+       "publisher": "Controller of Budget",
+       "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+       "table": "Table 2.12",
+       "page": 54,
+       "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+       "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=54",
+       "published_on": "2026-09-25",
+       "as_of": "2026-06-30",
+       "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+      }
+     },
+     "executive_and_assembly_together": null
+    },
+    "notes": []
+   },
+   {
+    "id": "makueni",
+    "name": "Makueni",
+    "spending": {
+     "given_kes": 12862920000,
+     "spent_kes": 11337710000,
+     "not_spent_kes": 1525210000,
+     "spent_pct": 88.1,
+     "spent_pct_printed": 88.14,
+     "building": {
+      "given_kes": 4564060000,
+      "spent_kes": 3150520000,
+      "spent_pct": 69.0,
+      "share_of_budget_pct": 35.5
+     },
+     "salaries_and_running_costs": {
+      "given_kes": 8298860000,
+      "spent_kes": 8187190000,
+      "spent_pct": 98.7
+     },
+     "salaries_kes": 5464580000,
+     "running_costs_kes": 2722620000,
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.5",
+      "page": 43,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=43",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     },
+     "kinds_source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.4",
+      "page": 42,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=42",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "own_income": {
+     "aim_kes": 1667560000,
+     "raised_kes": 1909230000,
+     "raised_pct": 114.5,
+     "fees_and_taxes": {
+      "aim_kes": 1067560000,
+      "raised_kes": 715260000
+     },
+     "hospital_fees": {
+      "aim_kes": 600000000,
+      "raised_kes": 1193970000
+     },
+     "counts_bills_sent": true,
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.1",
+      "page": 37,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=37",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "unpaid_bills": {
+     "as_of": "2026-06-30",
+     "total_kes": 424250000,
+     "executive_kes": 273800000,
+     "assembly_kes": 150450000,
+     "share_of_budget_pct": 3.3,
+     "absent_reason": null,
+     "assembly_absent_reason": null,
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.10",
+      "page": 52,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=52",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "money_in": {
+     "from_national_kes": 8976340000,
+     "raised_here_kes": 1909230000,
+     "grants_kes": 950590000,
+     "left_from_last_year_kes": 707890000,
+     "other_kes": 16260000,
+     "total_kes": 12560310000,
+     "never_came_kes": 302610000,
+     "absent_reason": null,
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Annex I",
+      "page": 934,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=934",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "stopped_projects": {
+     "projects": 0,
+     "cost_kes": 0,
+     "paid_kes": 0,
+     "absent_reason": null,
+     "projects_absent_reason": null,
+     "reported_by": "the counties themselves",
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.6",
+      "page": 45,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=45",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "people": {
+     "people": 987653,
+     "people_counted_in": 2019,
+     "budget_per_person_kes": 13024,
+     "source": {
+      "publisher": "Kenya National Bureau of Statistics",
+      "title": "2019 Kenya Population and Housing Census, Volume I: Population by County and Sub-County",
+      "table": "Table 2.2",
+      "page": 17,
+      "url": "https://www.knbs.or.ke/wp-content/uploads/2023/09/2019-Kenya-population-and-Housing-Census-Volume-1-Population-By-County-And-Sub-County.pdf",
+      "link": "https://www.knbs.or.ke/wp-content/uploads/2023/09/2019-Kenya-population-and-Housing-Census-Volume-1-Population-By-County-And-Sub-County.pdf#page=17",
+      "published_on": "2019-11",
+      "as_of": "2019-08-24",
+      "sha256": "740093a7e0d3a2f34bc85bebfe343c3b45e6b8401a394470f191d281b280ae4e"
+     }
+    },
+    "unpaid_bills_by_age": {
+     "under_1_year_kes": 323300000,
+     "from_1_to_2_years_kes": 100100000,
+     "from_2_to_3_years_kes": 900000,
+     "over_3_years_kes": 0,
+     "aged_kes": 424300000,
+     "no_age_given_kes": 0,
+     "absent_reason": null,
+     "executive": {
+      "under_1_year_kes": 267300000,
+      "from_1_to_2_years_kes": 5600000,
+      "from_2_to_3_years_kes": 900000,
+      "over_3_years_kes": 0,
+      "total_kes": 273800000,
+      "absent_reason": null,
+      "source": {
+       "publisher": "Controller of Budget",
+       "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+       "table": "Table 2.11",
+       "page": 53,
+       "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+       "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=53",
+       "published_on": "2026-09-25",
+       "as_of": "2026-06-30",
+       "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+      }
+     },
+     "assembly": {
+      "under_1_year_kes": 56000000,
+      "from_1_to_2_years_kes": 94500000,
+      "from_2_to_3_years_kes": 0,
+      "over_3_years_kes": 0,
+      "total_kes": 150500000,
+      "absent_reason": null,
+      "source": {
+       "publisher": "Controller of Budget",
+       "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+       "table": "Table 2.12",
+       "page": 55,
+       "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+       "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=55",
+       "published_on": "2026-09-25",
+       "as_of": "2026-06-30",
+       "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+      }
+     },
+     "executive_and_assembly_together": null
+    },
+    "notes": []
+   },
+   {
+    "id": "nairobi",
+    "name": "Nairobi",
+    "spending": {
+     "given_kes": 44620890000,
+     "spent_kes": 33102830000,
+     "not_spent_kes": 11518060000,
+     "spent_pct": 74.2,
+     "spent_pct_printed": 74.19,
+     "building": {
+      "given_kes": 13417700000,
+      "spent_kes": 3819690000,
+      "spent_pct": 28.5,
+      "share_of_budget_pct": 30.1
+     },
+     "salaries_and_running_costs": {
+      "given_kes": 31203190000,
+      "spent_kes": 29283140000,
+      "spent_pct": 93.8
+     },
+     "salaries_kes": 17817000000,
+     "running_costs_kes": 11466150000,
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.5",
+      "page": 43,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=43",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     },
+     "kinds_source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.4",
+      "page": 42,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=42",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "own_income": {
+     "aim_kes": 21578050000,
+     "raised_kes": 15536970000,
+     "raised_pct": 72.0,
+     "fees_and_taxes": {
+      "aim_kes": 19942050000,
+      "raised_kes": 12340560000
+     },
+     "hospital_fees": {
+      "aim_kes": 1636000000,
+      "raised_kes": 3196410000
+     },
+     "counts_bills_sent": true,
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.1",
+      "page": 37,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=37",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "unpaid_bills": {
+     "as_of": "2026-06-30",
+     "total_kes": 86899380000,
+     "executive_kes": 85782370000,
+     "assembly_kes": 1117010000,
+     "share_of_budget_pct": 194.8,
+     "absent_reason": null,
+     "assembly_absent_reason": null,
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.10",
+      "page": 52,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=52",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "money_in": {
+     "from_national_kes": 21417130000,
+     "raised_here_kes": 15536960000,
+     "grants_kes": 223820000,
+     "left_from_last_year_kes": 737750000,
+     "other_kes": 2460000,
+     "total_kes": 37918120000,
+     "never_came_kes": 6702770000,
+     "absent_reason": null,
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Annex I",
+      "page": 934,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=934",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "stopped_projects": {
+     "projects": 57,
+     "cost_kes": 2235270000,
+     "paid_kes": 208880000,
+     "absent_reason": null,
+     "projects_absent_reason": null,
+     "reported_by": "the counties themselves",
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.6",
+      "page": 45,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=45",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "people": {
+     "people": 4397073,
+     "people_counted_in": 2019,
+     "budget_per_person_kes": 10148,
+     "source": {
+      "publisher": "Kenya National Bureau of Statistics",
+      "title": "2019 Kenya Population and Housing Census, Volume I: Population by County and Sub-County",
+      "table": "Table 2.2",
+      "page": 17,
+      "url": "https://www.knbs.or.ke/wp-content/uploads/2023/09/2019-Kenya-population-and-Housing-Census-Volume-1-Population-By-County-And-Sub-County.pdf",
+      "link": "https://www.knbs.or.ke/wp-content/uploads/2023/09/2019-Kenya-population-and-Housing-Census-Volume-1-Population-By-County-And-Sub-County.pdf#page=17",
+      "published_on": "2019-11",
+      "as_of": "2019-08-24",
+      "sha256": "740093a7e0d3a2f34bc85bebfe343c3b45e6b8401a394470f191d281b280ae4e"
+     }
+    },
+    "unpaid_bills_by_age": {
+     "under_1_year_kes": 11872370000,
+     "from_1_to_2_years_kes": 12403900000,
+     "from_2_to_3_years_kes": 13622740000,
+     "over_3_years_kes": 49001000000,
+     "aged_kes": 86900010000,
+     "no_age_given_kes": 0,
+     "absent_reason": null,
+     "executive": {
+      "under_1_year_kes": 11362000000,
+      "from_1_to_2_years_kes": 11888000000,
+      "from_2_to_3_years_kes": 13532000000,
+      "over_3_years_kes": 49001000000,
+      "total_kes": 85782370000,
+      "absent_reason": null,
+      "source": {
+       "publisher": "Controller of Budget",
+       "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+       "table": "Table 2.11",
+       "page": 54,
+       "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+       "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=54",
+       "published_on": "2026-09-25",
+       "as_of": "2026-06-30",
+       "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+      }
+     },
+     "assembly": {
+      "under_1_year_kes": 510370000,
+      "from_1_to_2_years_kes": 515900000,
+      "from_2_to_3_years_kes": 90740000,
+      "over_3_years_kes": 0,
+      "total_kes": 1117010000,
+      "absent_reason": null,
+      "source": {
+       "publisher": "Controller of Budget",
+       "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+       "table": "Table 2.12",
+       "page": 55,
+       "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+       "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=55",
+       "published_on": "2026-09-25",
+       "as_of": "2026-06-30",
+       "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+      }
+     },
+     "executive_and_assembly_together": null
+    },
+    "notes": []
+   },
+   {
+    "id": "nandi",
+    "name": "Nandi",
+    "spending": {
+     "given_kes": 11404540000,
+     "spent_kes": 8941040000,
+     "not_spent_kes": 2463500000,
+     "spent_pct": 78.4,
+     "spent_pct_printed": 78.4,
+     "building": {
+      "given_kes": 4598060000,
+      "spent_kes": 2952880000,
+      "spent_pct": 64.2,
+      "share_of_budget_pct": 40.3
+     },
+     "salaries_and_running_costs": {
+      "given_kes": 6806480000,
+      "spent_kes": 5988160000,
+      "spent_pct": 88.0
+     },
+     "salaries_kes": 3965690000,
+     "running_costs_kes": 2022480000,
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.5",
+      "page": 43,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=43",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     },
+     "kinds_source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.4",
+      "page": 42,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=42",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "own_income": {
+     "aim_kes": 1735880000,
+     "raised_kes": 1473120000,
+     "raised_pct": 84.9,
+     "fees_and_taxes": {
+      "aim_kes": 1092270000,
+      "raised_kes": 878560000
+     },
+     "hospital_fees": {
+      "aim_kes": 643610000,
+      "raised_kes": 594560000
+     },
+     "counts_bills_sent": true,
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.1",
+      "page": 37,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=37",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "unpaid_bills": {
+     "as_of": "2026-06-30",
+     "total_kes": null,
+     "executive_kes": null,
+     "assembly_kes": null,
+     "share_of_budget_pct": null,
+     "absent_reason": "Nandi did not report its unpaid bills for 30 June 2026.",
+     "assembly_absent_reason": "Nandi did not report its unpaid bills for 30 June 2026.",
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.10",
+      "page": 52,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=52",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "money_in": {
+     "from_national_kes": 7771780000,
+     "raised_here_kes": 1473120000,
+     "grants_kes": 1150280000,
+     "left_from_last_year_kes": 179800000,
+     "other_kes": 0,
+     "total_kes": 10574980000,
+     "never_came_kes": 829560000,
+     "absent_reason": null,
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Annex I",
+      "page": 934,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=934",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "stopped_projects": {
+     "projects": 6,
+     "cost_kes": 23000000,
+     "paid_kes": 4190000,
+     "absent_reason": null,
+     "projects_absent_reason": null,
+     "reported_by": "the counties themselves",
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.6",
+      "page": 45,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=45",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "people": {
+     "people": 885711,
+     "people_counted_in": 2019,
+     "budget_per_person_kes": 12876,
+     "source": {
+      "publisher": "Kenya National Bureau of Statistics",
+      "title": "2019 Kenya Population and Housing Census, Volume I: Population by County and Sub-County",
+      "table": "Table 2.2",
+      "page": 17,
+      "url": "https://www.knbs.or.ke/wp-content/uploads/2023/09/2019-Kenya-population-and-Housing-Census-Volume-1-Population-By-County-And-Sub-County.pdf",
+      "link": "https://www.knbs.or.ke/wp-content/uploads/2023/09/2019-Kenya-population-and-Housing-Census-Volume-1-Population-By-County-And-Sub-County.pdf#page=17",
+      "published_on": "2019-11",
+      "as_of": "2019-08-24",
+      "sha256": "740093a7e0d3a2f34bc85bebfe343c3b45e6b8401a394470f191d281b280ae4e"
+     }
+    },
+    "unpaid_bills_by_age": {
+     "under_1_year_kes": null,
+     "from_1_to_2_years_kes": null,
+     "from_2_to_3_years_kes": null,
+     "over_3_years_kes": null,
+     "aged_kes": null,
+     "no_age_given_kes": null,
+     "absent_reason": "Nandi did not report how old its unpaid bills are.",
+     "executive": {
+      "under_1_year_kes": null,
+      "from_1_to_2_years_kes": null,
+      "from_2_to_3_years_kes": null,
+      "over_3_years_kes": null,
+      "total_kes": null,
+      "absent_reason": "Nandi did not report how old its unpaid bills are.",
+      "source": {
+       "publisher": "Controller of Budget",
+       "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+       "table": "Table 2.11",
+       "page": 54,
+       "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+       "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=54",
+       "published_on": "2026-09-25",
+       "as_of": "2026-06-30",
+       "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+      }
+     },
+     "assembly": {
+      "under_1_year_kes": null,
+      "from_1_to_2_years_kes": null,
+      "from_2_to_3_years_kes": null,
+      "over_3_years_kes": null,
+      "total_kes": null,
+      "absent_reason": "Nandi did not report how old its unpaid bills are.",
+      "source": {
+       "publisher": "Controller of Budget",
+       "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+       "table": "Table 2.12",
+       "page": 55,
+       "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+       "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=55",
+       "published_on": "2026-09-25",
+       "as_of": "2026-06-30",
+       "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+      }
+     },
+     "executive_and_assembly_together": null
+    },
+    "notes": []
+   },
+   {
+    "id": "siaya",
+    "name": "Siaya",
+    "spending": {
+     "given_kes": 13377980000,
+     "spent_kes": 7504730000,
+     "not_spent_kes": 5873250000,
+     "spent_pct": 56.1,
+     "spent_pct_printed": 56.1,
+     "building": {
+      "given_kes": 6028210000,
+      "spent_kes": 1599040000,
+      "spent_pct": 26.5,
+      "share_of_budget_pct": 45.1
+     },
+     "salaries_and_running_costs": {
+      "given_kes": 7349770000,
+      "spent_kes": 5905690000,
+      "spent_pct": 80.4
+     },
+     "salaries_kes": 4435930000,
+     "running_costs_kes": 1469760000,
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.5",
+      "page": 43,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=43",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     },
+     "kinds_source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.4",
+      "page": 42,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=42",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "own_income": {
+     "aim_kes": 3252420000,
+     "raised_kes": 876140000,
+     "raised_pct": 26.9,
+     "fees_and_taxes": {
+      "aim_kes": 2173740000,
+      "raised_kes": 290450000
+     },
+     "hospital_fees": {
+      "aim_kes": 1078690000,
+      "raised_kes": 585690000
+     },
+     "counts_bills_sent": true,
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.1",
+      "page": 37,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=37",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "unpaid_bills": {
+     "as_of": "2026-06-30",
+     "total_kes": 1276890000,
+     "executive_kes": 1171210000,
+     "assembly_kes": 105680000,
+     "share_of_budget_pct": 9.5,
+     "absent_reason": null,
+     "assembly_absent_reason": null,
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.10",
+      "page": 52,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=52",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "money_in": {
+     "from_national_kes": 7754480000,
+     "raised_here_kes": 876140000,
+     "grants_kes": 908000000,
+     "left_from_last_year_kes": 961810000,
+     "other_kes": 0,
+     "total_kes": 10500430000,
+     "never_came_kes": 2877550000,
+     "absent_reason": null,
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Annex I",
+      "page": 934,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=934",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "stopped_projects": {
+     "projects": 1,
+     "cost_kes": 1880000,
+     "paid_kes": 3720000,
+     "absent_reason": null,
+     "projects_absent_reason": null,
+     "reported_by": "the counties themselves",
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.6",
+      "page": 45,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=45",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "people": {
+     "people": 993183,
+     "people_counted_in": 2019,
+     "budget_per_person_kes": 13470,
+     "source": {
+      "publisher": "Kenya National Bureau of Statistics",
+      "title": "2019 Kenya Population and Housing Census, Volume I: Population by County and Sub-County",
+      "table": "Table 2.2",
+      "page": 17,
+      "url": "https://www.knbs.or.ke/wp-content/uploads/2023/09/2019-Kenya-population-and-Housing-Census-Volume-1-Population-By-County-And-Sub-County.pdf",
+      "link": "https://www.knbs.or.ke/wp-content/uploads/2023/09/2019-Kenya-population-and-Housing-Census-Volume-1-Population-By-County-And-Sub-County.pdf#page=17",
+      "published_on": "2019-11",
+      "as_of": "2019-08-24",
+      "sha256": "740093a7e0d3a2f34bc85bebfe343c3b45e6b8401a394470f191d281b280ae4e"
+     }
+    },
+    "unpaid_bills_by_age": {
+     "under_1_year_kes": 1115550000,
+     "from_1_to_2_years_kes": 99430000,
+     "from_2_to_3_years_kes": 30270000,
+     "over_3_years_kes": 31630000,
+     "aged_kes": 1276880000,
+     "no_age_given_kes": 10000,
+     "absent_reason": null,
+     "executive": {
+      "under_1_year_kes": 1038490000,
+      "from_1_to_2_years_kes": 70820000,
+      "from_2_to_3_years_kes": 30270000,
+      "over_3_years_kes": 31630000,
+      "total_kes": 1171210000,
+      "absent_reason": null,
+      "source": {
+       "publisher": "Controller of Budget",
+       "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+       "table": "Table 2.11",
+       "page": 54,
+       "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+       "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=54",
+       "published_on": "2026-09-25",
+       "as_of": "2026-06-30",
+       "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+      }
+     },
+     "assembly": {
+      "under_1_year_kes": 77060000,
+      "from_1_to_2_years_kes": 28610000,
+      "from_2_to_3_years_kes": 0,
+      "over_3_years_kes": 0,
+      "total_kes": 105680000,
+      "absent_reason": null,
+      "source": {
+       "publisher": "Controller of Budget",
+       "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+       "table": "Table 2.12",
+       "page": 55,
+       "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+       "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=55",
+       "published_on": "2026-09-25",
+       "as_of": "2026-06-30",
+       "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+      }
+     },
+     "executive_and_assembly_together": null
+    },
+    "notes": [
+     {
+      "about": "stalled",
+      "text": "The report says Siaya paid more than the project’s value.",
+      "source": {
+       "publisher": "Controller of Budget",
+       "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+       "table": null,
+       "page": 45,
+       "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+       "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=45",
+       "published_on": "2026-09-25",
+       "as_of": "2026-06-30",
+       "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+      }
+     }
+    ]
+   },
+   {
+    "id": "tana-river",
+    "name": "Tana River",
+    "spending": {
+     "given_kes": 10237380000,
+     "spent_kes": 8078130000,
+     "not_spent_kes": 2159250000,
+     "spent_pct": 78.9,
+     "spent_pct_printed": 78.91,
+     "building": {
+      "given_kes": 4126160000,
+      "spent_kes": 2412150000,
+      "spent_pct": 58.5,
+      "share_of_budget_pct": 40.3
+     },
+     "salaries_and_running_costs": {
+      "given_kes": 6111220000,
+      "spent_kes": 5665980000,
+      "spent_pct": 92.7
+     },
+     "salaries_kes": 2639920000,
+     "running_costs_kes": 3026070000,
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.5",
+      "page": 44,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=44",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     },
+     "kinds_source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.4",
+      "page": 42,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=42",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "own_income": {
+     "aim_kes": 200420000,
+     "raised_kes": 121570000,
+     "raised_pct": 60.7,
+     "fees_and_taxes": {
+      "aim_kes": 196070000,
+      "raised_kes": 118550000
+     },
+     "hospital_fees": {
+      "aim_kes": 4350000,
+      "raised_kes": 3010000
+     },
+     "counts_bills_sent": true,
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.1",
+      "page": 37,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=37",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "unpaid_bills": {
+     "as_of": "2026-06-30",
+     "total_kes": 1771280000,
+     "executive_kes": 1771280000,
+     "assembly_kes": null,
+     "share_of_budget_pct": 17.3,
+     "absent_reason": null,
+     "assembly_absent_reason": "This county’s assembly did not report its unpaid bills.",
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.10",
+      "page": 52,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=52",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "money_in": {
+     "from_national_kes": 7222470000,
+     "raised_here_kes": 121560000,
+     "grants_kes": 994960000,
+     "left_from_last_year_kes": 1130450000,
+     "other_kes": 0,
+     "total_kes": 9469450000,
+     "never_came_kes": 767930000,
+     "absent_reason": null,
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Annex I",
+      "page": 934,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=934",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "stopped_projects": {
+     "projects": 0,
+     "cost_kes": 0,
+     "paid_kes": 0,
+     "absent_reason": null,
+     "projects_absent_reason": null,
+     "reported_by": "the counties themselves",
+     "source": {
+      "publisher": "Controller of Budget",
+      "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+      "table": "Table 2.6",
+      "page": 45,
+      "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+      "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=45",
+      "published_on": "2026-09-25",
+      "as_of": "2026-06-30",
+      "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+     }
+    },
+    "people": {
+     "people": 315943,
+     "people_counted_in": 2019,
+     "budget_per_person_kes": 32403,
+     "source": {
+      "publisher": "Kenya National Bureau of Statistics",
+      "title": "2019 Kenya Population and Housing Census, Volume I: Population by County and Sub-County",
+      "table": "Table 2.2",
+      "page": 17,
+      "url": "https://www.knbs.or.ke/wp-content/uploads/2023/09/2019-Kenya-population-and-Housing-Census-Volume-1-Population-By-County-And-Sub-County.pdf",
+      "link": "https://www.knbs.or.ke/wp-content/uploads/2023/09/2019-Kenya-population-and-Housing-Census-Volume-1-Population-By-County-And-Sub-County.pdf#page=17",
+      "published_on": "2019-11",
+      "as_of": "2019-08-24",
+      "sha256": "740093a7e0d3a2f34bc85bebfe343c3b45e6b8401a394470f191d281b280ae4e"
+     }
+    },
+    "unpaid_bills_by_age": {
+     "under_1_year_kes": 518500000,
+     "from_1_to_2_years_kes": 361420000,
+     "from_2_to_3_years_kes": 517380000,
+     "over_3_years_kes": 373980000,
+     "aged_kes": 1771280000,
+     "no_age_given_kes": 0,
+     "absent_reason": null,
+     "executive": {
+      "under_1_year_kes": 518500000,
+      "from_1_to_2_years_kes": 361420000,
+      "from_2_to_3_years_kes": 517380000,
+      "over_3_years_kes": 373980000,
+      "total_kes": 1771280000,
+      "absent_reason": null,
+      "source": {
+       "publisher": "Controller of Budget",
+       "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+       "table": "Table 2.11",
+       "page": 54,
+       "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+       "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=54",
+       "published_on": "2026-09-25",
+       "as_of": "2026-06-30",
+       "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+      }
+     },
+     "assembly": {
+      "under_1_year_kes": null,
+      "from_1_to_2_years_kes": null,
+      "from_2_to_3_years_kes": null,
+      "over_3_years_kes": null,
+      "total_kes": null,
+      "absent_reason": "This county’s assembly did not report its unpaid bills.",
+      "source": {
+       "publisher": "Controller of Budget",
+       "title": "County Governments Budget Implementation Review Report for FY 2025/26",
+       "table": "Table 2.12",
+       "page": 55,
+       "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482",
+       "link": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-for-the-financial-year-2025-26/?wpdmdl=16482#page=55",
+       "published_on": "2026-09-25",
+       "as_of": "2026-06-30",
+       "sha256": "919930622bc9fbc0c0b5cdcb566219e4f1432e7c9a3329dfd5bb23616cd33c20"
+      }
+     },
+     "executive_and_assembly_together": null
+    },
+    "notes": []
+   }
+  ],
+  "spending_mark": {
+   "value": 70,
+   "set_by": "AuditGava",
+   "is_legal_target": false,
+   "applies": true,
+   "why_not": null,
+   "counties_below": [
+    "busia",
+    "elgeyo-marakwet",
+    "kiambu",
+    "kisii",
+    "kisumu",
+    "kwale",
+    "laikipia",
+    "narok",
+    "siaya",
+    "uasin-gishu"
+   ]
+  },
+  "report_disagrees_with_itself": [
+   {
+    "table": "Table 2.4",
+    "column": "recurrent_spent",
+    "rows_minus_total": 1400000
+   },
+   {
+    "table": "Table 2.6",
+    "column": "projects",
+    "rows_minus_total": -1
+   },
+   {
+    "table": "Table 2.11",
+    "column": "under_1_year",
+    "rows_minus_total": 970000
+   },
+   {
+    "table": "Table 2.11",
+    "column": "from_1_to_2_years",
+    "rows_minus_total": 240000
+   },
+   {
+    "table": "Table 2.11",
+    "column": "over_3_years",
+    "rows_minus_total": -1080000
+   }
+  ]
+ },
+ "/audit-records/verdicts": {
+  "scope": "county",
+  "labels": {
+   "clean": "Clean",
+   "parts": "Problems in parts",
+   "wrong": "Accounts are wrong",
+   "unjudged": "Could not be judged"
+  },
+  "years": [
+   {
+    "year": "2024/25",
+    "counts": {
+     "clean": 1,
+     "parts": 44,
+     "wrong": 2,
+     "unjudged": 0,
+     "total": 47
+    },
+    "basis": "Read from the report's own list of all 47 county executives."
+   }
+  ],
+  "places": [
+   {
+    "key": "kericho",
+    "name": "Kericho",
+    "verdicts": [
+     {
+      "year": "2024/25",
+      "verdict": "wrong",
+      "label": "Accounts are wrong",
+      "report": {
+       "title": "Auditor-General's Report on County Governments: County Executives, 2024/25",
+       "page": 687,
+       "url": "https://oagkenya.go.ke/audit-reports/auditor-generals-report-on-county-governments-county-executives-2024-2025-1/view#page=687",
+       "url_absent_reason": null,
+       "copy_url": null,
+       "size_mb": 13.8
+      }
+     }
+    ]
+   },
+   {
+    "key": "makueni",
+    "name": "Makueni",
+    "verdicts": [
+     {
+      "year": "2024/25",
+      "verdict": "clean",
+      "label": "Clean",
+      "report": {
+       "title": "Auditor-General's Report on County Governments: County Executives, 2024/25",
+       "page": 685,
+       "url": "https://oagkenya.go.ke/audit-reports/auditor-generals-report-on-county-governments-county-executives-2024-2025-1/view#page=685",
+       "url_absent_reason": null,
+       "copy_url": null,
+       "size_mb": 13.8
+      }
+     }
+    ]
+   },
+   {
+    "key": "nairobi",
+    "name": "Nairobi",
+    "verdicts": [
+     {
+      "year": "2024/25",
+      "verdict": "parts",
+      "label": "Problems in parts",
+      "report": {
+       "title": "Auditor-General's Report on County Governments: County Executives, 2024/25",
+       "page": 687,
+       "url": "https://oagkenya.go.ke/audit-reports/auditor-generals-report-on-county-governments-county-executives-2024-2025-1/view#page=687",
+       "url_absent_reason": null,
+       "copy_url": null,
+       "size_mb": 13.8
+      }
+     }
+    ]
+   },
+   {
+    "key": "nandi",
+    "name": "Nandi",
+    "verdicts": [
+     {
+      "year": "2024/25",
+      "verdict": "parts",
+      "label": "Problems in parts",
+      "report": {
+       "title": "Auditor-General's Report on County Governments: County Executives, 2024/25",
+       "page": 686,
+       "url": "https://oagkenya.go.ke/audit-reports/auditor-generals-report-on-county-governments-county-executives-2024-2025-1/view#page=686",
+       "url_absent_reason": null,
+       "copy_url": null,
+       "size_mb": 13.8
+      }
+     }
+    ]
+   },
+   {
+    "key": "siaya",
+    "name": "Siaya",
+    "verdicts": [
+     {
+      "year": "2024/25",
+      "verdict": "parts",
+      "label": "Problems in parts",
+      "report": {
+       "title": "Auditor-General's Report on County Governments: County Executives, 2024/25",
+       "page": 686,
+       "url": "https://oagkenya.go.ke/audit-reports/auditor-generals-report-on-county-governments-county-executives-2024-2025-1/view#page=686",
+       "url_absent_reason": null,
+       "copy_url": null,
+       "size_mb": 13.8
+      }
+     }
+    ]
+   },
+   {
+    "key": "tana-river",
+    "name": "Tana River",
+    "verdicts": [
+     {
+      "year": "2024/25",
+      "verdict": "wrong",
+      "label": "Accounts are wrong",
+      "report": {
+       "title": "Auditor-General's Report on County Governments: County Executives, 2024/25",
+       "page": 687,
+       "url": "https://oagkenya.go.ke/audit-reports/auditor-generals-report-on-county-governments-county-executives-2024-2025-1/view#page=687",
+       "url_absent_reason": null,
+       "copy_url": null,
+       "size_mb": 13.8
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "/audit-records/counts": {
+  "scope": "county",
+  "county": null,
+  "group": null,
+  "year": null,
+  "counts": {
+   "serious": 371,
+   "warning": 6656,
+   "note": 1078,
+   "total": 8105
+  },
+  "years": [
+   {
+    "year": "2024/25",
+    "serious": 33,
+    "warning": 1631,
+    "note": 187,
+    "total": 1851
+   },
+   {
+    "year": "2023/24",
+    "serious": 10,
+    "warning": 1358,
+    "note": 220,
+    "total": 1588
+   },
+   {
+    "year": "2022/23",
+    "serious": 80,
+    "warning": 1242,
+    "note": 232,
+    "total": 1554
+   },
+   {
+    "year": "2021/22",
+    "serious": 119,
+    "warning": 1277,
+    "note": 218,
+    "total": 1614
+   },
+   {
+    "year": "2020/21",
+    "serious": 129,
+    "warning": 1148,
+    "note": 221,
+    "total": 1498
+   }
+  ],
+  "places": [
+   {
+    "key": "kericho",
+    "name": "Kericho",
+    "counts": {
+     "serious": 23,
+     "warning": 122,
+     "note": 27,
+     "total": 172
+    },
+    "years": [
+     {
+      "year": "2024/25",
+      "serious": 23,
+      "warning": 34,
+      "note": 6,
+      "total": 63
+     },
+     {
+      "year": "2023/24",
+      "serious": 0,
+      "warning": 24,
+      "note": 5,
+      "total": 29
+     },
+     {
+      "year": "2022/23",
+      "serious": 0,
+      "warning": 18,
+      "note": 10,
+      "total": 28
+     },
+     {
+      "year": "2021/22",
+      "serious": 0,
+      "warning": 28,
+      "note": 3,
+      "total": 31
+     },
+     {
+      "year": "2020/21",
+      "serious": 0,
+      "warning": 18,
+      "note": 3,
+      "total": 21
+     }
+    ]
+   },
+   {
+    "key": "makueni",
+    "name": "Makueni",
+    "counts": {
+     "serious": 0,
+     "warning": 98,
+     "note": 17,
+     "total": 115
+    },
+    "years": [
+     {
+      "year": "2024/25",
+      "serious": 0,
+      "warning": 11,
+      "note": 2,
+      "total": 13
+     },
+     {
+      "year": "2023/24",
+      "serious": 0,
+      "warning": 16,
+      "note": 5,
+      "total": 21
+     },
+     {
+      "year": "2022/23",
+      "serious": 0,
+      "warning": 36,
+      "note": 5,
+      "total": 41
+     },
+     {
+      "year": "2021/22",
+      "serious": 0,
+      "warning": 22,
+      "note": 3,
+      "total": 25
+     },
+     {
+      "year": "2020/21",
+      "serious": 0,
+      "warning": 13,
+      "note": 2,
+      "total": 15
+     }
+    ]
+   },
+   {
+    "key": "nairobi",
+    "name": "Nairobi",
+    "counts": {
+     "serious": 62,
+     "warning": 180,
+     "note": 30,
+     "total": 272
+    },
+    "years": [
+     {
+      "year": "2024/25",
+      "serious": 0,
+      "warning": 42,
+      "note": 8,
+      "total": 50
+     },
+     {
+      "year": "2023/24",
+      "serious": 0,
+      "warning": 49,
+      "note": 7,
+      "total": 56
+     },
+     {
+      "year": "2022/23",
+      "serious": 25,
+      "warning": 37,
+      "note": 7,
+      "total": 69
+     },
+     {
+      "year": "2021/22",
+      "serious": 19,
+      "warning": 28,
+      "note": 6,
+      "total": 53
+     },
+     {
+      "year": "2020/21",
+      "serious": 18,
+      "warning": 24,
+      "note": 2,
+      "total": 44
+     }
+    ]
+   },
+   {
+    "key": "nandi",
+    "name": "Nandi",
+    "counts": {
+     "serious": 0,
+     "warning": 148,
+     "note": 19,
+     "total": 167
+    },
+    "years": [
+     {
+      "year": "2024/25",
+      "serious": 0,
+      "warning": 40,
+      "note": 4,
+      "total": 44
+     },
+     {
+      "year": "2023/24",
+      "serious": 0,
+      "warning": 33,
+      "note": 3,
+      "total": 36
+     },
+     {
+      "year": "2022/23",
+      "serious": 0,
+      "warning": 23,
+      "note": 2,
+      "total": 25
+     },
+     {
+      "year": "2021/22",
+      "serious": 0,
+      "warning": 27,
+      "note": 3,
+      "total": 30
+     },
+     {
+      "year": "2020/21",
+      "serious": 0,
+      "warning": 25,
+      "note": 7,
+      "total": 32
+     }
+    ]
+   },
+   {
+    "key": "siaya",
+    "name": "Siaya",
+    "counts": {
+     "serious": 7,
+     "warning": 167,
+     "note": 21,
+     "total": 195
+    },
+    "years": [
+     {
+      "year": "2024/25",
+      "serious": 0,
+      "warning": 45,
+      "note": 4,
+      "total": 49
+     },
+     {
+      "year": "2023/24",
+      "serious": 0,
+      "warning": 26,
+      "note": 6,
+      "total": 32
+     },
+     {
+      "year": "2022/23",
+      "serious": 0,
+      "warning": 31,
+      "note": 4,
+      "total": 35
+     },
+     {
+      "year": "2021/22",
+      "serious": 7,
+      "warning": 33,
+      "note": 3,
+      "total": 43
+     },
+     {
+      "year": "2020/21",
+      "serious": 0,
+      "warning": 32,
+      "note": 4,
+      "total": 36
+     }
+    ]
+   },
+   {
+    "key": "tana-river",
+    "name": "Tana River",
+    "counts": {
+     "serious": 28,
+     "warning": 156,
+     "note": 19,
+     "total": 203
+    },
+    "years": [
+     {
+      "year": "2024/25",
+      "serious": 10,
+      "warning": 29,
+      "note": 4,
+      "total": 43
+     },
+     {
+      "year": "2023/24",
+      "serious": 0,
+      "warning": 42,
+      "note": 4,
+      "total": 46
+     },
+     {
+      "year": "2022/23",
+      "serious": 7,
+      "warning": 27,
+      "note": 6,
+      "total": 40
+     },
+     {
+      "year": "2021/22",
+      "serious": 11,
+      "warning": 19,
+      "note": 2,
+      "total": 32
+     },
+     {
+      "year": "2020/21",
+      "serious": 0,
+      "warning": 39,
+      "note": 3,
+      "total": 42
+     }
+    ]
+   }
+  ],
+  "absent_reason": null
+ },
+ "/counties": [
+  {
+   "id": "035",
+   "name": "Kericho",
+   "financial_health": {
+    "letter": "D"
+   }
+  },
+  {
+   "id": "017",
+   "name": "Makueni",
+   "financial_health": {
+    "letter": "B"
+   }
+  },
+  {
+   "id": "001",
+   "name": "Nairobi",
+   "financial_health": {
+    "letter": "D"
+   }
+  },
+  {
+   "id": "029",
+   "name": "Nandi",
+   "financial_health": {
+    "letter": "C"
+   }
+  },
+  {
+   "id": "041",
+   "name": "Siaya",
+   "financial_health": {
+    "letter": "D"
+   }
+  },
+  {
+   "id": "004",
+   "name": "Tana River",
+   "financial_health": {
+    "letter": "F"
+   }
+  }
+ ],
+ "/counties/accountability/comparison": {
+  "counties": [
+   {
+    "county_name": "Makueni",
+    "grade": "B"
+   },
+   {
+    "county_name": "Nandi",
+    "grade": "C"
+   },
+   {
+    "county_name": "Siaya",
+    "grade": "D"
+   },
+   {
+    "county_name": "Nairobi",
+    "grade": "D"
+   },
+   {
+    "county_name": "Tana River",
+    "grade": "F"
+   },
+   {
+    "county_name": "Kericho",
+    "grade": "F"
+   }
+  ]
+ },
+ "findings": {
+  "nairobi": {
+   "scope": "county",
+   "county": "nairobi",
+   "group": null,
+   "office": null,
+   "year": "2024/25",
+   "level": "warning",
+   "q": null,
+   "sort": "amount",
+   "page": 1,
+   "limit": 2,
+   "total": 42,
+   "pages": 21,
+   "counts": {
+    "serious": 0,
+    "warning": 42,
+    "note": 8,
+    "total": 50
+   },
+   "findings": [
+    {
+     "key": "oag:033e2aa26aa7:p624:1286",
+     "level": "warning",
+     "year": "2024/25",
+     "scope": "county",
+     "county": "nairobi",
+     "group": null,
+     "account": null,
+     "office": "County Executive of Nairobi City",
+     "heading": "Trade and Other Payables",
+     "text": "The statement of financial position and as disclosed in Note 16 of the financial statements reflects trade and other payables balance of Kshs.87,240,740,803. However, the following anomalies were noted; 1286.1. Unsupported and Long Outstanding Trade and Other Payables Trade and other payables totall",
+     "plain": {
+      "title": "Bills left unpaid with no reason",
+      "happened": "Old bills came to KES 43.73B less at the end of the year, but papers showed only KES 3.42B paid.",
+      "second": {
+       "label": "Also in this finding",
+       "text": "KES 9.0M was for painting Pumwani Maternity Hospital. The original payment paper is missing."
+      },
+      "answer": null,
+      "quote": "The basis for non-payment of the remaining balance of Kshs.40,303,576,480 could not be confirmed.",
+      "amount_label": "Not explained",
+      "parts": [
+       {
+        "label": "Shown as paid",
+        "kes": 3422835912,
+        "wrong": false
+       },
+       {
+        "label": "Not explained",
+        "kes": 40303576480,
+        "wrong": true
+       }
+      ]
+     },
+     "amount": {
+      "kes": 40303576480.0,
+      "label": "Not explained"
+     },
+     "raised_before": null,
+     "report": {
+      "title": "Auditor-General's Report on County Governments: County Executives, 2024/25",
+      "page": 624,
+      "url": "https://oagkenya.go.ke/audit-reports/auditor-generals-report-on-county-governments-county-executives-2024-2025-1/view#page=624",
+      "url_absent_reason": null,
+      "copy_url": null,
+      "size_mb": 13.8
+     }
+    },
+    {
+     "key": "oag:033e2aa26aa7:p635:1299",
+     "level": "warning",
+     "year": "2024/25",
+     "scope": "county",
+     "county": "nairobi",
+     "group": null,
+     "account": null,
+     "office": "County Executive of Nairobi City",
+     "heading": "Unsupported Pending Bills Register",
+     "text": "The statement of financial position and Note 16 to the financial statements reflects amount of Kshs.87,240,740,803 in respect of trade and other payables. However, review of records revealed that the County Executive on 28 October, 2024 through the County Executive Committee Member for Finance and E",
+     "plain": {
+      "title": "Government loans taken off the list of what it owes",
+      "happened": "In October 2024 a memo took KES 19.1B of government loans off the county’s list of unpaid bills.",
+      "second": {
+       "label": "Also in this finding",
+       "text": "A court case left KES 8.23B owed to a pension fund. It was not added to the list."
+      },
+      "answer": "It did not show that the county’s cabinet had agreed.",
+      "quote": "authorizing the suspension of Government guaranteed loans totalling Kshs.19.1 billion from the County pending bills register",
+      "amount_label": "Taken off the list",
+      "parts": null
+     },
+     "amount": {
+      "kes": 19100000000.0,
+      "label": "Taken off the list"
+     },
+     "raised_before": null,
+     "report": {
+      "title": "Auditor-General's Report on County Governments: County Executives, 2024/25",
+      "page": 635,
+      "url": "https://oagkenya.go.ke/audit-reports/auditor-generals-report-on-county-governments-county-executives-2024-2025-1/view#page=635",
+      "url_absent_reason": null,
+      "copy_url": null,
+      "size_mb": 13.8
+     }
+    }
+   ],
+   "absent_reason": null
+  },
+  "tana-river": {
+   "scope": "county",
+   "county": "tana-river",
+   "group": null,
+   "office": null,
+   "year": "2024/25",
+   "level": "serious",
+   "q": null,
+   "sort": "amount",
+   "page": 1,
+   "limit": 2,
+   "total": 10,
+   "pages": 5,
+   "counts": {
+    "serious": 10,
+    "warning": 29,
+    "note": 4,
+    "total": 43
+   },
+   "findings": [
+    {
+     "key": "oag:033e2aa26aa7:p50:75",
+     "level": "serious",
+     "year": "2024/25",
+     "scope": "county",
+     "county": "tana-river",
+     "group": null,
+     "account": null,
+     "office": "County Executive of Tana River",
+     "heading": "Inaccuracies in Trade and Other Payables",
+     "text": "The statement of financial position reflects trade and other payable balance of Kshs.4,114,800,096 as disclosed in Note 23 to the financial statements. However, the detailed movement schedule indicating opening balance, additions and payments made during the year to arrive at the closing balance was",
+     "plain": {
+      "title": "Official reports don’t agree on what it owes",
+      "happened": "The county’s accounts say it owes KES 4.11B. The Controller of Budget’s report says KES 2.35B.",
+      "second": {
+       "label": "What the auditor concluded",
+       "text": "What the county really owes could not be confirmed."
+      },
+      "answer": "It did not give the auditor the list of what was added and paid in the year.",
+      "quote": "Further, the Controller of Budget report reflects total accounts payables balance of Kshs.2,353,247,286 as at 30 June, 2025 resulting in an unreconciled variance of Kshs.1,761,552,810.",
+      "amount_label": "Not explained",
+      "parts": [
+       {
+        "label": "In both reports",
+        "kes": 2353247286,
+        "wrong": false
+       },
+       {
+        "label": "Not explained",
+        "kes": 1761552810,
+        "wrong": true
+       }
+      ]
+     },
+     "amount": {
+      "kes": 1761552810.0,
+      "label": "Not explained"
+     },
+     "raised_before": null,
+     "report": {
+      "title": "Auditor-General's Report on County Governments: County Executives, 2024/25",
+      "page": 50,
+      "url": "https://oagkenya.go.ke/audit-reports/auditor-generals-report-on-county-governments-county-executives-2024-2025-1/view#page=50",
+      "url_absent_reason": null,
+      "copy_url": null,
+      "size_mb": 13.8
+     }
+    },
+    {
+     "key": "oag:033e2aa26aa7:p50:74",
+     "level": "serious",
+     "year": "2024/25",
+     "scope": "county",
+     "county": "tana-river",
+     "group": null,
+     "account": null,
+     "office": "County Executive of Tana River",
+     "heading": "Inaccuracies in Property, Plant and Equipment",
+     "text": "The statement of financial position reflects property, plant and equipment balance of Kshs.3,381,969,160 as disclosed in Note 21 to the financial statements. However, the balance excludes the prior year summary of non-current asset register historical cost balance of Kshs.10,581,122,381. Further, th",
+     "plain": {
+      "title": "New buildings and equipment with no details shown",
+      "happened": "The county says it added KES 1.18B of buildings and equipment. Its spending records say KES 1.90B.",
+      "second": {
+       "label": "Also in this finding",
+       "text": "A vehicle worth KES 7.0M had no logbook. KES 10.58B of older property was left out."
+      },
+      "answer": null,
+      "quote": "the additions for the year of Kshs.1,181,939,674 were not supported by a detailed schedule",
+      "amount_label": "Bought this year",
+      "parts": null
+     },
+     "amount": {
+      "kes": 1181939674.0,
+      "label": "Bought this year"
+     },
+     "raised_before": null,
+     "report": {
+      "title": "Auditor-General's Report on County Governments: County Executives, 2024/25",
+      "page": 50,
+      "url": "https://oagkenya.go.ke/audit-reports/auditor-generals-report-on-county-governments-county-executives-2024-2025-1/view#page=50",
+      "url_absent_reason": null,
+      "copy_url": null,
+      "size_mb": 13.8
+     }
+    }
+   ],
+   "absent_reason": null
+  },
+  "national": {
+   "scope": "national",
+   "county": null,
+   "group": null,
+   "office": null,
+   "year": "2024/25",
+   "level": null,
+   "q": null,
+   "sort": "amount",
+   "page": 1,
+   "limit": 3,
+   "total": 1434,
+   "pages": 478,
+   "counts": {
+    "serious": 28,
+    "warning": 1038,
+    "note": 368,
+    "total": 1434
+   },
+   "findings": [
+    {
+     "key": "oag:d8c72b4fbda2:p30:37",
+     "level": "note",
+     "year": "2024/25",
+     "scope": "national",
+     "county": null,
+     "group": "public-administration",
+     "account": "1071-4",
+     "office": "Receiver of Revenue – Recurrent – The National Treasury",
+     "heading": "Doubtfu l Arrears of Revenue",
+     "text": "As previously reported, and as disclosed in Appendix 2 of the financial statements, the statement of arrears of revenue reflects arrears of tax receipts of Kshs.2,724,054,087,254 and Government Investment and Public Enterprise (GIPE) arrears of Kshs.511,443,265,844 which, as disclosed in Table 4 of ",
+     "plain": {
+      "title": "Most of the tax people owe is in doubt",
+      "happened": "The tax records show KES 2724.05B not paid. State bodies owe KES 511.4B more. The records say KES 2416.78B of this can’t be collected, is in dispute or is still being checked.",
+      "second": null,
+      "answer": "It set out steps to collect the money, but the debts remain.",
+      "quote": "Although Management provided measures to address the arrears of revenue, the outstanding arrears remained uncollected as at 30 June, 2025.",
+      "amount_label": "In doubt",
+      "parts": null
+     },
+     "amount": {
+      "kes": 2416781574017.0,
+      "label": "In doubt"
+     },
+     "raised_before": null,
+     "report": {
+      "title": "Auditor-General's Report on National Government, 2024/25",
+      "page": 30,
+      "url": "https://oagkenya.go.ke/audit-reports/auditor-general-s-report-on-national-government/view#page=30",
+      "url_absent_reason": null,
+      "copy_url": null,
+      "size_mb": 13.4
+     }
+    },
+    {
+     "key": "oag:d8c72b4fbda2:p30:38",
+     "level": "note",
+     "year": "2024/25",
+     "scope": "national",
+     "county": null,
+     "group": "public-administration",
+     "account": "1071-4",
+     "office": "Receiver of Revenue – Recurrent – The National Treasury",
+     "heading": "Long Outstanding Arrears of Revenue",
+     "text": "As reported previously, the statement of arrears of revenue reflects non-tax revenue arrears from Government Investment and Public Enterprises (GIPE) of Kshs.511,443,265,844. The balance comprises of Kshs.338,363,270,967 and Kshs.173,079,994,877 in respect of loan redemption and loan interest out of",
+     "plain": {
+      "title": "State firms and others owe KES 511.4B in old loans",
+      "happened": "KES 168.5B of the loans and KES 79.1B of interest are over three years old. Kenya Railways owes the most, KES 288.7B.",
+      "second": {
+       "label": "What the auditor concluded",
+       "text": "It is not clear why some old debts are still on the books."
+      },
+      "answer": "It gave various reasons and steps to collect the money.",
+      "quote": "As reported previously, the statement of arrears of revenue reflects non-tax revenue arrears from Government Investment and Public Enterprises (GIPE) of Kshs.511,443,265,844. The balance comprises of Kshs.338,363,270,967 and Kshs.173,079,994,877 in respect of loan redemption and loan interest out of which, as disclosed in Appendix 3(ii) to the financial statements, Kshs.168,459,830,387 and Kshs.79,079,462,463 respectively have been outstanding for more than three years.",
+      "amount_label": "Not collected",
+      "parts": [
+       {
+        "label": "Loans",
+        "kes": 338363270967,
+        "wrong": false
+       },
+       {
+        "label": "Interest",
+        "kes": 173079994877,
+        "wrong": false
+       }
+      ]
+     },
+     "amount": {
+      "kes": 511443265844.0,
+      "label": "Not collected"
+     },
+     "raised_before": null,
+     "report": {
+      "title": "Auditor-General's Report on National Government, 2024/25",
+      "page": 30,
+      "url": "https://oagkenya.go.ke/audit-reports/auditor-general-s-report-on-national-government/view#page=30",
+      "url_absent_reason": null,
+      "copy_url": null,
+      "size_mb": 13.4
+     }
+    },
+    {
+     "key": "oag:d8c72b4fbda2:p23:26",
+     "level": "warning",
+     "year": "2024/25",
+     "scope": "national",
+     "county": null,
+     "group": "public-administration",
+     "account": "1071-3",
+     "office": "Consolidated Fund Services - Public Debt - The National Treasury",
+     "heading": "Deviation from Approved 2024 Medium - Term Debt Strategy and Annual",
+     "text": "Borrowing Plan The Medium - Term Debt Strategy (MTDS) for the fiscal year 2024/2025 aims to reduce debt costs and manage risks with a financing mix of 45% from external sources and 55% from domestic sources. However, the actual borrowing as at 30 June 2025, net external sources to domestic borrowing",
+     "plain": {
+      "title": "The government borrowed KES 492.1B more than planned",
+      "happened": "It planned to borrow KES 768.6B and borrowed KES 1260.69B. It took 70% at home, not the 55% it planned.",
+      "second": {
+       "label": "What the auditor concluded",
+       "text": "The approved plan was not followed."
+      },
+      "answer": null,
+      "quote": "However, the actual borrowing as at 30 June 2025, net external sources to domestic borrowing of Kshs.374,011,588,227 and Kshs.886,681,611,541 respectively representing a ratio of 30:70 deviating from the approved strategy",
+      "amount_label": "Above the plan",
+      "parts": null
+     },
+     "amount": {
+      "kes": 492123199768.0,
+      "label": "Above the plan"
+     },
+     "raised_before": true,
+     "report": {
+      "title": "Auditor-General's Report on National Government, 2024/25",
+      "page": 23,
+      "url": "https://oagkenya.go.ke/audit-reports/auditor-general-s-report-on-national-government/view#page=23",
+      "url_absent_reason": null,
+      "copy_url": null,
+      "size_mb": 13.4
+     }
+    }
+   ],
+   "absent_reason": null
+  }
+ }
+}

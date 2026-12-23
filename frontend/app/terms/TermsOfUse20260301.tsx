@@ -44,31 +44,23 @@ export const march2026Sections: readonly PolicySection[] = [
     label: '3. Data Accuracy',
     body: (
       <>
-        <div className='bg-gov-gold/5 rounded-xl p-5 border border-gov-gold/15'>
+        <div>
           <p>
             We make every effort to present accurate, up-to-date data sourced from official
             government publications including the Office of the Auditor General, Controller of
             Budget, Kenya National Bureau of Statistics, and the National Treasury.
           </p>
-          <p className='mt-2'>
+          <p>
             However, <strong>we cannot guarantee that all data is error-free</strong>. Source data
             may contain errors from the original government publications, ETL processing delays may
             cause temporary gaps, and figures may be updated or revised by the originating agencies
             after we publish them.
           </p>
-          <p className='mt-2'>
+          <p>
             If you spot an inaccuracy, please{' '}
-            {/* <a
-              href='https://github.com/Rodgers31/audit_app/issues'
-              target='_blank'
-              rel='noopener noreferrer'
-              className='text-gov-sage hover:underline font-medium'>
-              report it on GitHub
-            </a>{' '} */}
             email{' '}
             <a
-              href='mailto:auditgava@gmail.com'
-              className='text-gov-sage hover:underline font-medium'>
+              href='mailto:auditgava@gmail.com'>
               auditgava@gmail.com
             </a>
             .
@@ -83,13 +75,12 @@ export const march2026Sections: readonly PolicySection[] = [
     body: (
       <>
         <p>You are welcome to use AuditGava to:</p>
-        <ul className='list-disc list-inside space-y-1'>
+        <ul>
           <li>Research and understand Kenya&apos;s public finances</li>
           <li>Share data, charts, and insights with proper attribution</li>
           <li>Use data for journalism, academic research, or advocacy</li>
-          {/* <li>Build upon our open-source code (see our GitHub license)</li> */}
         </ul>
-        <p className='mt-2'>
+        <p>
           We encourage the widest possible use of this data for civic purposes.
         </p>
       </>
@@ -101,7 +92,7 @@ export const march2026Sections: readonly PolicySection[] = [
     body: (
       <>
         <p>You may not:</p>
-        <ul className='list-disc list-inside space-y-1'>
+        <ul>
           <li>Misrepresent data from this platform as official government statistics</li>
           <li>Use automated scraping in a way that degrades platform performance for others</li>
           <li>Attempt to gain unauthorised access to accounts or backend systems</li>
@@ -123,7 +114,7 @@ export const march2026Sections: readonly PolicySection[] = [
         </p>
         <p>
           You may delete your account at any time by contacting{' '}
-          <a href='mailto:auditgava@gmail.com' className='text-neutral-text underline underline-offset-2'>
+          <a href='mailto:auditgava@gmail.com'>
             auditgava@gmail.com
           </a>
           . We will remove all associated personal data within 14 days.
@@ -153,14 +144,14 @@ export const march2026Sections: readonly PolicySection[] = [
     label: '8. Disclaimer of Warranties',
     body: (
       <>
-        <div className='bg-white dark:bg-surface-base rounded-xl p-5 border border-neutral-border shadow-surface'>
+        <div>
           <p>
             AuditGava is provided <strong>&quot;as is&quot;</strong> and{' '}
             <strong>&quot;as available&quot;</strong> without warranties of any kind, either express
             or implied. We do not warrant that the platform will be uninterrupted, error-free, or
             free of harmful components.
           </p>
-          <p className='mt-2'>
+          <p>
             <strong>
               Do not rely on AuditGava data as the sole basis for financial, legal, or investment
               decisions.
@@ -204,8 +195,7 @@ export const march2026Sections: readonly PolicySection[] = [
         <p>
           Questions about these terms? Email{' '}
           <a
-            href='mailto:auditgava@gmail.com'
-            className='text-gov-sage hover:underline font-medium'>
+            href='mailto:auditgava@gmail.com'>
             auditgava@gmail.com
           </a>
         </p>
@@ -219,7 +209,7 @@ export default function TermsOfUse20260301({ archived = false }: { archived?: bo
     <PublishedPolicy
       title='Terms of Use'
       subtitle='The rules of the road for using AuditGava'
-      updated={{ iso: '2026-03-01', label: 'March 1, 2026' }}
+      updated={{ iso: '2026-03-01', label: '1 March 2026' }}
       archive={{ href: '/terms/2026-03-01', dateLabel: '1 March 2026', currentHref: '/terms' }}
       archived={archived}
       summary={summary}

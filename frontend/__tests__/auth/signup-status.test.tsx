@@ -56,7 +56,7 @@ it('preserves the optional display name and closes immediately signed-in signup'
   mockRegister.mockResolvedValue({ status: 'signed_in' });
   const onClose = jest.fn();
   const { container } = render(<AuthModal isOpen onClose={onClose} initialMode='register' />);
-  fireEvent.change(screen.getByLabelText('Display name (optional)'), { target: { value: 'Reader' } });
+  fireEvent.change(screen.getByLabelText('Name to show (optional)'), { target: { value: 'Reader' } });
   await fillAndSubmit(container);
   await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   expect(mockRegister).toHaveBeenCalledWith('reader@example.test', 'example-only', 'Reader');
@@ -108,7 +108,7 @@ it('shows the exact active notice and sends only the issued intent to Supabase s
 it('withholds signup if the active offer lacks a notice in the selected language', async () => {
   consentFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ active: true, notice: null }) });
   render(<AuthModal isOpen onClose={jest.fn()} initialMode='register' />);
-  expect(await screen.findByRole('alert')).toHaveTextContent('Please try again.');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Try again.');
   expect(screen.getByRole('button', { name: 'Create an account' })).toBeDisabled();
   expect(mockRegister).not.toHaveBeenCalled();
 });

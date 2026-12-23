@@ -1,13 +1,6 @@
-import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
-import { renderAuditsDashboard } from '../../AuditsDashboard';
+import { redirect } from 'next/navigation';
+import { countyAddress } from '../../oldAddress';
 
-export const metadata: Metadata = { title: 'County audit findings' };
-
-export default async function CountyAuditsPage({ params }: { params: Promise<{ countyId: string }> }) {
-  const { countyId } = await params;
-  if (!/^[1-9][0-9]{0,9}$/.test(countyId) || Number(countyId) > 2_147_483_647) {
-    notFound();
-  }
-  return renderAuditsDashboard(Number(countyId));
+export default async function Page({ params }: { params: Promise<{ countyId: string }> }) {
+  redirect(await countyAddress((await params).countyId));
 }

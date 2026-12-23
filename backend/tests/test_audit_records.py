@@ -14,6 +14,7 @@ EXECUTIVES_BEFORE = "https://www.oagkenya.go.ke/wp-content/uploads/2025/02/GREEN
 NATIONAL = "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-NATIONAL-GOVERNMENT-2024-2025.pdf"
 WHOLE = {"last_paragraph": 2819, "missing_paragraphs": 0}
 ROUTE = "/api/v1/audit-records"
+WORDS = audit_plain_words.FOLDER
 
 
 @pytest.fixture()
@@ -21,6 +22,7 @@ def records(db_session, seed_country, tmp_path, monkeypatch):
     """A few findings from three real volumes, and an empty words folder."""
     monkeypatch.setattr(audit_plain_words, "FOLDER", tmp_path)
     audit_plain_words._entries.cache_clear()
+    audit_records._earlier_names.cache_clear()
 
     def doc(url, meta=None):
         row = SourceDocument(country_id=seed_country.id, publisher="OAG", title="Report", url=url,
@@ -39,7 +41,7 @@ def records(db_session, seed_country, tmp_path, monkeypatch):
                                 slug=name.lower().replace(" ", "-"))
     periods = {y: FiscalPeriod(country_id=seed_country.id, label=f"FY{y-1}/{y%100}",
                                start_date=datetime(y - 1, 7, 1), end_date=datetime(y, 6, 30))
-               for y in (2024, 2025)}
+               for y in (2021, 2024, 2025)}
     db_session.add_all([*entities.values(), *periods.values()])
     db_session.flush()
 
@@ -67,6 +69,7 @@ def records(db_session, seed_country, tmp_path, monkeypatch):
         "Bank Records", "The records did not agree.", Severity.INFO)
     yield {"docs": docs, "entities": entities, "add": add, "words": tmp_path}
     audit_plain_words._entries.cache_clear()
+    audit_records._earlier_names.cache_clear()
 
 
 def _get(client, path):
@@ -142,6 +145,17 @@ def test_office_picks_executive_assembly_or_account(client, records):
     assert body["total"] == 1 and body["findings"][0]["account"] == "1066-3"
 
 
+def test_an_executives_finding_that_names_the_assembly_is_not_the_assemblys(client, records):
+    """Nairobi showed 92 assembly findings and has 91: one is the Executive's, about bills it owes the Assembly."""
+    records["add"]("Nairobi City County", "before", "OAG-BB-2020/2021-V47-P5", 5, "Bills owed to the County Assembly",
+                   "Late.", year=2021, auditee="County Executive of Nairobi City")
+    records["add"]("Nairobi City County", "before", "OAG-BB-2020/2021-V47-P6", 6, "Bills", "Late.", year=2021,
+                   auditee="County Assembly of Nairobi City")
+    for office, heading in (("assembly", "Bills"), ("executive", "Bills owed to the County Assembly")):
+        found = _get(client, f"/findings?county=nairobi&year=2020/21&office={office}")["findings"]
+        assert [f["heading"] for f in found] == [heading]
+
+
 def test_unknown_places_are_404_and_an_unread_year_is_null_not_zero(client, records):
     for path in ("/findings?county=atlantis", "/findings?scope=national&group=magic",
                  "/findings?year=2024/26", "/ministries/magic", "/verdicts?year=1999/00"):
@@ -204,6 +218,20 @@ def test_the_ten_ministry_groups(client, records):
     assert {p["kind"] for p in education["projects"]} == {"project"}
     unfixed = next(n for n in education["not_yet_fixed"] if n["account"] == "1066")
     assert unfixed["count"] == 8 and unfixed["report"]["page"] == 247
+    # No names file in this folder: the auditor's headings still come through.
+    assert unfixed["issues"][0]["title"] and {i["plain"] for i in unfixed["issues"]} == {None}
+
+
+def test_earlier_problems_carry_their_plain_names(client, records, monkeypatch):
+    monkeypatch.setattr(audit_plain_words, "FOLDER", WORDS)
+    audit_records._earlier_names.cache_clear()
+    education = _get(client, "/ministries/education")
+    unfixed = next(n for n in education["not_yet_fixed"] if n["account"] == "1066")
+    plain = {i["title"]: i["plain"] for i in unfixed["issues"]}
+    assert plain["Budgetary Control and Performance"] == "Spending that did not match the budget"
+    assert None not in plain.values()
+    treasury = _get(client, "/ministries/public-administration")["not_yet_fixed"]
+    assert {i["title"]: i["plain"] for n in treasury for i in n["issues"]}["System"] is None
 
 
 def _entry(quote, amount=20_000_000):

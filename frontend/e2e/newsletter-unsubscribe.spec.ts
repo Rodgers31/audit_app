@@ -4,8 +4,8 @@ const address = 'reader@example.com';
 const route = '/newsletter/unsubscribe';
 const signedRoute = `${route}?email=${encodeURIComponent(address)}&token=${'a'.repeat(64)}`;
 const action = '**/api/v1/newsletter/';
-const genericReceipt = 'If this address is subscribed, check your inbox for an unsubscribe link.';
-const requestError = 'We couldn’t request a link right now. Please try again.';
+const genericReceipt = 'If you get the newsletter at this address, look for an unsubscribe link in your inbox.';
+const requestError = 'We couldn’t ask for a link right now. Try again.';
 
 const crossOrigin = {
   'access-control-allow-origin': '*',
@@ -25,8 +25,8 @@ test('requests a link without account credentials and shows one generic receipt'
     return intercepted.fulfill({ status: 202, headers: crossOrigin, json: { status: 'requested' } });
   });
   await page.goto(route);
-  await expect(page).toHaveTitle(/Unsubscribe from the digest/);
-  const section = page.getByRole('region', { name: 'Unsubscribe from the digest' });
+  await expect(page).toHaveTitle(/Stop getting the newsletter/);
+  const section = page.getByRole('region', { name: 'Stop getting the newsletter' });
   await expect(section.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
   await section.getByRole('textbox', { name: 'Email' }).fill(address);
   await section.getByRole('button', { name: 'Send unsubscribe link' }).press('Enter');
@@ -56,8 +56,8 @@ test('keeps the signed confirmation and recovers a rejected link to an empty ema
   await expect(page.getByRole('heading', { name: 'You’re unsubscribed' })).toBeVisible();
   await page.reload();
   await confirm.press('Enter');
-  const form = page.getByRole('region', { name: 'Unsubscribe from the digest' });
-  await expect(form.getByRole('alert')).toHaveText('This link is no longer usable. Request a fresh link below.');
+  const form = page.getByRole('region', { name: 'Stop getting the newsletter' });
+  await expect(form.getByRole('alert')).toHaveText('This link no longer works. Ask for a new one below.');
   const email = page.getByRole('textbox', { name: 'Email' });
   await expect(email).toHaveValue('');
   await expect(email).toBeFocused();
@@ -73,7 +73,7 @@ test('keeps delivery request failures generic and allows another submission', as
     return intercepted.fulfill({ ...response, headers: crossOrigin });
   });
   await page.goto(route);
-  const form = page.getByRole('region', { name: 'Unsubscribe from the digest' });
+  const form = page.getByRole('region', { name: 'Stop getting the newsletter' });
   const email = page.getByRole('textbox', { name: 'Email' });
   const send = page.getByRole('button', { name: 'Send unsubscribe link' });
   await email.fill(address);
@@ -100,7 +100,7 @@ test('times out an unanswered request and recovers without reloading', async ({ 
   });
   await page.clock.install();
   await page.goto(route);
-  const form = page.getByRole('region', { name: 'Unsubscribe from the digest' });
+  const form = page.getByRole('region', { name: 'Stop getting the newsletter' });
   await page.getByRole('textbox', { name: 'Email' }).fill(address);
   const send = page.getByRole('button', { name: 'Send unsubscribe link' });
   await send.click();

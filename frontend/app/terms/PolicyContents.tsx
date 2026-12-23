@@ -3,8 +3,9 @@
 import { useEffect, useId, useState } from 'react';
 import styles from './terms.module.css';
 
-export default function PolicyContents({ title, sections }: {
+export default function PolicyContents({ title, sections, className = styles.contents }: {
   title: string;
+  className?: string;
   sections: readonly { id: string; label: string }[];
 }) {
   const heading = useId();
@@ -19,7 +20,7 @@ export default function PolicyContents({ title, sections }: {
 
   const current = sections.find(({ id }) => id === location) ?? sections[0];
   return (
-    <nav aria-labelledby={heading} className={styles.contents}>
+    <nav aria-labelledby={heading} className={className}>
       <h2 id={heading}>{title}</h2>
       <ol lang='en'>
         {sections.map(({ id, label }) => (

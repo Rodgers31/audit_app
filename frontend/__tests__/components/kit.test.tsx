@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import {
-  Bar, biggestFirst, Box, CorrectedFigure, DidNotLoad, Field, FindingsList, GradeLetter, kesAmount, Loading, markQuote, NotPublished,
+  Bar, biggestFirst, BillsBesideBudget, Box, CorrectedFigure, DidNotLoad, Field, FindingsList, GradeLetter, kesAmount, Loading, markQuote, NotPublished,
   NothingFound, paragraphNumber, PartYear, reportHref, shortAmount, SourceLine, TornNote, VerdictTag, type Finding,
 } from '@/components/kit';
 import { COUNTY_SAMPLE } from '@/app/kit-preview/samples';
@@ -177,5 +177,29 @@ describe('small parts', () => {
     render(<SourceLine publisher='National Treasury' detail='June 2026' />);
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
     expect(screen.getByText('National Treasury, June 2026')).toBeInTheDocument();
+  });
+});
+
+describe('the pile of unpaid bills', () => {
+  const nairobi = [['Over 3 years', 49], ['2 to 3 years', 13.6], ['1 to 2 years', 12.4], ['Under 1 year', 11.9]] as const;
+  const kiswahili = [['Zaidi ya miaka 3', 49], ['Miaka 2 hadi 3', 13.6], ['Mwaka 1 hadi 2', 12.4], ['Chini ya mwaka 1', 11.9]] as const;
+  it.each([['English', nairobi], ['Kiswahili', kiswahili]])('keeps each age clear of the next one at every width, in %s', (_, rows) => {
+    const { container } = render(<BillsBesideBudget label='Bills' budget={{ text: '44.62B', caption: 'A year’s budget', billions: 44.62 }}
+      bills={{ text: '86.90B', caption: 'Unpaid bills', billions: 86.9, ages: rows.map(([label, billions], i) => ({ label, billions, text: `${billions}B`, age: (3 - i) as 0 | 1 | 2 | 3 })) }} />);
+    const drawings = Array.from(container.querySelectorAll('svg')).filter(svg => svg.querySelector('text'));
+    expect(drawings.length).toBeGreaterThan(3);
+    for (const svg of drawings) {
+      const beside = Array.from(svg.querySelectorAll('text[text-anchor="start"]')).map(text => ({ says: text.textContent, y: Number(text.getAttribute('y')), size: parseFloat((text as SVGTextElement).style.fontSize) })).sort((a, b) => a.y - b.y);
+      beside.slice(1).forEach((next, i) => {
+        const gap = next.y - next.size * 0.72 - beside[i].y;
+        expect(`${svg.getAttribute('viewBox')} ${beside[i].says} / ${next.says}: ${gap > 1 ? 'clear' : gap.toFixed(1)}`).toBe(`${svg.getAttribute('viewBox')} ${beside[i].says} / ${next.says}: clear`);
+      });
+    }
+    // On an ordinary phone every age is named
+    const phone = drawings.find(svg => svg.getAttribute('viewBox')?.startsWith('0 0 320 '))!;
+    for (const [label, billions] of rows) {
+      expect(phone.textContent).toContain(`${billions}B`);
+      expect(phone.textContent!.replace(/\s/g, '')).toContain(label.replace(/\s/g, ''));
+    }
   });
 });

@@ -284,3 +284,44 @@ def test_a_finding_in_neither_list_is_caught():
         "left_out": {},
     }
     assert any("unaccounted" in x for x in checks.check_file(plain, src))
+
+
+def test_every_earlier_problem_has_a_plain_name_or_a_reason():
+    files = list(checks.load_earlier())
+    assert [p.name for p, _, _ in files] == ["earlier-2024-25.json"]
+    for _, words, report in files:
+        assert checks.check_earlier(words, report) == []
+        issues = [i for a in report["accounts"] for n in a.get("earlier") or [] for i in n["issues"]]
+        assert len(issues) == 700
+        assert (len(words["names"]), len(words["no_plain_name"])) == (604, 4)
+
+
+def test_an_earlier_problem_in_neither_list_is_caught():
+    _, words, report = next(checks.load_earlier())
+    heading = "Pending Bills"
+    name = words["names"].pop(heading)
+    assert checks.check_earlier(words, report) == [f"no name and no reason: {heading}"]
+    words["no_plain_name"][heading] = ""
+    assert checks.check_earlier(words, report) == [f"no reason given: {heading}"]
+    words["names"][heading], words["no_plain_name"][heading] = name, "can't tell"
+    assert checks.check_earlier(words, report) == [f"both a name and a reason: {heading}"]
+    del words["no_plain_name"][heading]
+    words["names"]["Not a heading"] = "Bills"
+    assert checks.check_earlier(words, report) == ["not a heading in the report: Not a heading"]
+
+
+@pytest.mark.parametrize(
+    "name, heading, why",
+    [
+        ("Money stolen", "Cash Balances", "banned"),
+        ("Cash balances with no papers", "Unsupported Cash Balances", "only says unsupported"),
+        ("No records of cash", "Cash Balances", "missing"),
+        ("Staff hired against the rules", "Recruitment of Staff", "rule was broken"),
+        ("Late work in Kisumu", "Delayed Works", "Kisumu"),
+        ("3 late roads", "Delayed Roads", "number not in the text"),
+        ("Bills not paid " * 5, "Pending Bills", "characters"),
+    ],
+)
+def test_a_name_that_says_more_than_the_heading_is_refused(name, heading, why):
+    assert any(why in b for b in checks.earlier_name_problems(name, heading))
+    assert checks.earlier_name_problems("Cash with no papers shown", "Unsupported Cash") == []

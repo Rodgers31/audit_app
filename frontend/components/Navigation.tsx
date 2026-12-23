@@ -179,7 +179,9 @@ function PublicNavigation({ pathname }: { pathname: string }) {
     toggle.current?.focus();
   }
 
-  const active = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  // Money not accounted for keeps its old address, but it is one of the audit pages.
+  const active = (href: string) => [href, ...(href === '/audits' ? ['/accountability'] : [])]
+    .some(path => pathname === path || pathname.startsWith(`${path}/`));
   function signIn() {
     if (mobileOpen) closeMenu();
     if (language.current) language.current.open = false;

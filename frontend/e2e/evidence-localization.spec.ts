@@ -15,7 +15,7 @@ test('exact observation evidence responds to the actual language controls withou
   await expect(dates.getByText('Source retrieved').locator('..')).toContainText('1 January 2026');
   await page.locator('header summary').filter({ hasText: /^Language$/ }).click();
   for (const [name, title, describes, technical, source, bytes] of [
-    ['English', 'Budget allocation: 0', 'Describes', 'Technical details', 'Open source document', 'Source bytes: checked · Value: matched'],
+    ['English', 'Budget allocation: 0', 'Describes', 'Technical details', 'Open the source document', 'Source bytes: checked · Value: matched'],
     ['Kiswahili', 'Mgao wa bajeti: 0', 'Kipindi cha takwimu', 'Maelezo ya kiufundi', 'Fungua hati chanzo', 'Baiti za chanzo: zimekaguliwa · Thamani: imelingana'],
     ['Plain English', 'Budget allocation: 0', 'Describes', 'Technical details', 'Open the source document', 'Source bytes: checked · Value: matched'],
   ]) {
@@ -202,7 +202,7 @@ test('invalid exact references show a localized accessible refusal without a ver
   await page.goto('/sources/figures/unknown/0');
   await page.locator('header summary').filter({ hasText: /^Language$/ }).click();
   await page.getByRole('radio', { name: 'Kiswahili', exact: true }).check();
-  await expect(page.getByRole('alert').filter({ hasText: 'Rejeo hili la takwimu si halali.' })).toHaveText('Rejeo hili la takwimu si halali.');
+  await expect(page.getByRole('alert').filter({ hasText: 'Kiungo hiki hakielekezi kwenye takwimu.' })).toHaveText('Kiungo hiki hakielekezi kwenye takwimu.');
   await expect(page.getByRole('link', { name: 'Vyanzo vyote vya takwimu' })).toHaveAttribute('href', '/sources');
   expect(requests).toBe(0);
 });

@@ -75,7 +75,7 @@ test('Audit findings and browser Back work without crypto.randomUUID', async ({ 
     trackerErrors: [],
   });
   const initial = await point();
-  const auditHeading = page.getByRole('heading', { level: 1, name: /audit findings/i });
+  const auditHeading = page.getByRole('heading', { level: 1, name: 'What did the Auditor-General find?' });
   await expect(auditHeading).toBeVisible();
 
   await nav.learn(page).click();
@@ -215,7 +215,7 @@ test('a missing page offers working county search and primary routes', async ({ 
   await expect(page.getByRole('main').getByRole('link', { name: 'Audit findings' })).toHaveAttribute('href', '/audits');
   await muranga.click();
   await expect(page).toHaveURL(/\/counties\/Murang%27a\/?$/);
-  await expect(page.getByRole('heading', { level: 1, name: "Murang'a County" })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /^Murang.a County$/ })).toBeVisible();
 });
 
 test.describe('Kiswahili browser preference', () => {

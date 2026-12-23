@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
 import { Swatch, Stamp, StampedFile, type StampTone } from './pictures';
 import { TONES, type Tone } from './tones';
 import { useKitWords } from './useKitWords';
@@ -267,16 +267,16 @@ export function FindingYears({ years, current, onPick, height = 134 }: {
     <div className={styles.years} data-pick={onPick ? '' : undefined}>
       {years.map(year => {
         const inside = <>
-          <b>{total(year)}</b>
+          <b>{total(year)}<span className='sr-only'>{word('yearBar', { serious: year.serious, warning: year.warning, note: year.note })}</span></b>
           {LEVELS.filter(level => year[level] > 0).map(level => (
-            <i key={level} style={{ height: Math.max(3, Math.round((year[level] / most) * height)), background: TONES[LEVEL_TONE[level]].fill }} />
+            <i key={level} aria-hidden='true' style={{ height: Math.max(3, Math.round((year[level] / most) * height)), background: TONES[LEVEL_TONE[level]].fill }} />
           ))}
           <span><span className={styles.onWide}>{year.year}</span><span className={styles.onPhone}>{year.year.slice(2)}</span></span>
         </>;
-        const label = word('yearBar', { year: year.year, serious: year.serious, warning: year.warning, note: year.note });
+        // No label of its own: a reader hears what is shown, in the same order.
         return onPick
-          ? <button key={year.year} type='button' aria-label={label} aria-pressed={year.year === current} data-current={year.year === current ? '' : undefined} onClick={() => onPick(year.year)}>{inside}</button>
-          : <div key={year.year} role='img' aria-label={label} data-current={year.year === current ? '' : undefined}>{inside}</div>;
+          ? <button key={year.year} type='button' aria-pressed={year.year === current} data-current={year.year === current ? '' : undefined} onClick={() => onPick(year.year)}>{inside}</button>
+          : <div key={year.year} data-current={year.year === current ? '' : undefined}>{inside}</div>;
       })}
     </div>
   );
@@ -297,6 +297,42 @@ export function Choices<T extends string>({ options, value, onChange, label }: {
   );
 }
 
+type Control = HTMLInputElement | HTMLSelectElement;
+
+/**
+ * What a reader chose or typed before the page was ready. React would put the
+ * control back to the page's own value and lose it. The reader's choice is
+ * neither that value nor the one the server marked, which can differ when the
+ * address asks for something.
+ */
+function changedEarly(control: Control, value: string): string | null {
+  const marked = control instanceof HTMLInputElement ? control.defaultValue
+    : (Array.from(control.options).find(option => option.defaultSelected) ?? control.options[0])?.value;
+  return control.value !== value && control.value !== marked ? control.value : null;
+}
+
+/**
+ * Hands on what the reader did early, once the page is ready. Give the result to
+ * the control as its ref. It is not looked up by its id, because on a slow start
+ * React's id can differ from the one the server printed.
+ */
+export function useEarlyChange<T extends Control>(value: string, onChange: (value: string) => void) {
+  const control = useRef<T>(null);
+  const change = useRef(onChange);
+  useEffect(() => { change.current = onChange; });
+  const early = useRef<string | null>(null);
+  // As soon as React has the control, and before it writes its own value into it.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- only the page's first value counts
+  useLayoutEffect(() => { if (control.current) early.current = changedEarly(control.current, value); }, []);
+  useEffect(() => {
+    if (early.current === null) return;
+    // After the page's own start, so a choice that opens another page can.
+    const wait = setTimeout(() => { change.current(early.current!); early.current = null; });
+    return () => clearTimeout(wait);
+  }, []);
+  return control;
+}
+
 export function Picker({ label, options, value, onChange, wide = false }: {
   /** Read out to screen readers. The chosen option is what shows. */
   label: string;
@@ -305,8 +341,10 @@ export function Picker({ label, options, value, onChange, wide = false }: {
   onChange: (value: string) => void;
   wide?: boolean;
 }) {
+  const control = useEarlyChange<HTMLSelectElement>(value, onChange);
+  // The browser's own memory of an earlier visit is not a choice, so it is off.
   return (
-    <select aria-label={label} value={value} onChange={event => onChange(event.target.value)} className={`${styles.picker} ${wide ? styles.buttonWide : ''}`}>
+    <select ref={control} autoComplete='off' aria-label={label} value={value} onChange={event => onChange(event.target.value)} className={`${styles.picker} ${wide ? styles.buttonWide : ''}`}>
       {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
     </select>
   );
@@ -315,10 +353,11 @@ export function Picker({ label, options, value, onChange, wide = false }: {
 export function SearchField({ label, value, onChange, placeholder = label, ...props }: {
   label: string; value: string; onChange: (value: string) => void; placeholder?: string;
 } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'placeholder' | 'type'>) {
+  const control = useEarlyChange<HTMLInputElement>(value, onChange);
   return (
     <label className={styles.search}>
       <svg width='20' height='20' viewBox='0 0 20 20' fill='none' stroke='currentColor' strokeWidth='2' aria-hidden='true'><circle cx='8.5' cy='8.5' r='6' /><path d='M13 13l5 5' /></svg>
-      <input type='search' {...props} aria-label={label} placeholder={placeholder} value={value} onChange={event => onChange(event.target.value)} />
+      <input ref={control} type='search' autoComplete='off' {...props} aria-label={label} placeholder={placeholder} value={value} onChange={event => onChange(event.target.value)} />
     </label>
   );
 }

@@ -11,7 +11,7 @@ export default function TermsOfUse20261205({ archived = false }: { archived?: bo
     <PublishedPolicy
       title='Terms of Use'
       subtitle='The rules of the road for using AuditGava'
-      updated={{ iso: '2026-12-05', label: 'December 5, 2026' }}
+      updated={{ iso: '2026-12-05', label: '5 December 2026' }}
       archived={archived}
       archive={archived
         ? { href: '/terms/2026-12-05', dateLabel: '5 December 2026', currentHref: '/terms' }

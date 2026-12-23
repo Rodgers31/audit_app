@@ -4630,12 +4630,12 @@
     "received": 320283259,
     "streams": [
      {
-      "name": "Facility 1 FinancImprovement ing (FIF)",
+      "name": "Facility Improvement Financing (FIF)",
       "target": 595062330,
       "received": 320283259,
       "raised": 320283259,
       "page": 61,
-      "label": "Facility 1 FinancImprovement ing (FIF)"
+      "label": "Facility improvement financing (FIF)"
      }
     ],
     "absent_reason": null
@@ -4654,7 +4654,7 @@
       "received": 6339768,
       "raised": 6339768,
       "page": 79,
-      "label": "Administration Control fees"
+      "label": "Administration control fees"
      },
      {
       "name": "Advertisement",
@@ -4678,7 +4678,7 @@
       "received": 700600,
       "raised": 700600,
       "page": 79,
-      "label": "Conservancy Administration"
+      "label": "Conservancy administration"
      },
      {
       "name": "Hire of county assets",
@@ -4710,7 +4710,7 @@
       "received": 183770,
       "raised": 183770,
       "page": 79,
-      "label": "Other Fines, Penalties and Forfeitures"
+      "label": "Other fines, penalties and forfeitures"
      },
      {
       "name": "Other property income/Land Rates",
@@ -4742,7 +4742,7 @@
       "received": 2354098,
       "raised": 2354098,
       "page": 79,
-      "label": "Physical Planning and Development"
+      "label": "Physical planning and development"
      },
      {
       "name": "Property Income",
@@ -4750,7 +4750,7 @@
       "received": 24000,
       "raised": 24000,
       "page": 79,
-      "label": "Property Income"
+      "label": "Property income"
      },
      {
       "name": "Property Rent",
@@ -4758,7 +4758,7 @@
       "received": 289501,
       "raised": 289501,
       "page": 79,
-      "label": "Property Rent"
+      "label": "Property rent"
      },
      {
       "name": "Public Health Service fee",
@@ -4766,7 +4766,7 @@
       "received": 40001,
       "raised": 40001,
       "page": 79,
-      "label": "Public Health Service fee"
+      "label": "Public health service fee"
      },
      {
       "name": "Single Business permits",
@@ -4782,7 +4782,7 @@
       "received": 19880947,
       "raised": 19880947,
       "page": 79,
-      "label": "Miscellaneous"
+      "label": "Miscellaneous income"
      }
     ],
     "absent_reason": null
@@ -4818,7 +4818,7 @@
       "received": 164598368,
       "raised": 164598368,
       "page": 95,
-      "label": "Other Sources"
+      "label": "Other sources"
      },
      {
       "name": "Single Business Permits",
@@ -4842,7 +4842,7 @@
       "received": 66796150,
       "raised": 66796150,
       "page": 95,
-      "label": "Enclosed Bus Park Fee"
+      "label": "Enclosed bus park fee"
      },
      {
       "name": "Land Rates",
@@ -4891,7 +4891,7 @@
       "received": 1169688194,
       "raised": 1169688194,
       "page": 96,
-      "label": "Health, Water, and Sanitation"
+      "label": "Health, water, and sanitation"
      }
     ],
     "absent_reason": null
@@ -4946,7 +4946,7 @@
    "own": {
     "name": "Taxes, fees and charges",
     "page": 146,
-    "target": null,
+    "target": 712487161,
     "received": 378334825,
     "streams": [],
     "absent_reason": "The report gives this county’s own income as one figure, with no list."
@@ -4954,16 +4954,16 @@
    "hospital": {
     "name": "Hospital fees",
     "page": 146,
-    "target": null,
+    "target": 913227036,
     "received": 893240733,
     "streams": [
      {
-      "name": "SHIF913,227,036",
-      "target": null,
+      "name": "SHIF",
+      "target": 913227036,
       "received": 893240733,
       "raised": 893240733,
       "page": 146,
-      "label": "SHIF913,227,036"
+      "label": "SHIF"
      }
     ],
     "absent_reason": null
@@ -4971,16 +4971,16 @@
    "aia": {
     "name": "Money ministries keep and spend",
     "page": 146,
-    "target": null,
+    "target": 52000000,
     "received": 1148679,
     "streams": [
      {
-      "name": "52,000,000",
-      "target": null,
+      "name": "",
+      "target": 52000000,
       "received": 1148679,
       "raised": 1148679,
       "page": 146,
-      "label": "52,000,000"
+      "label": "Not named in the report"
      }
     ],
     "absent_reason": null
@@ -5015,7 +5015,7 @@
       "received": 6112300,
       "raised": 6112300,
       "page": 164,
-      "label": "Livestock Cess"
+      "label": "Livestock cess"
      },
      {
       "name": "Sales of Flowers, Plants, Firewood, Produce, etc.",
@@ -5023,7 +5023,7 @@
       "received": 187500,
       "raised": 600000,
       "page": 164,
-      "label": "Sales of Flowers, Plants, Firewood, Produce, etc."
+      "label": "Sales of flowers, plants, firewood, produce, etc."
      },
      {
       "name": "Market Entrance / Gate Fee",
@@ -5039,7 +5039,7 @@
       "received": 3200,
       "raised": 3200,
       "page": 164,
-      "label": "Produce Inspection Fee - Weight and Measure"
+      "label": "Produce inspection fee - weight and measure"
      },
      {
       "name": "Parking",
@@ -5055,7 +5055,7 @@
       "received": 9489952,
       "raised": 9489952,
       "page": 164,
-      "label": "Miraa Cess"
+      "label": "Miraa cess"
      },
      {
       "name": "Slaughtering Administration Fee",
@@ -5063,7 +5063,7 @@
       "received": 237647,
       "raised": 1800000,
       "page": 164,
-      "label": "Slaughtering Administration Fee"
+      "label": "Slaughtering administration fee"
      },
      {
       "name": "Livestock Movement permit",
@@ -5071,7 +5071,7 @@
       "received": 2063090,
       "raised": 2063090,
       "page": 164,
-      "label": "Livestock Movement permit"
+      "label": "Livestock movement permit"
      },
      {
       "name": "Environment and Natural Resources: Quarry/ mining",
@@ -5079,7 +5079,7 @@
       "received": 1196000,
       "raised": 1196000,
       "page": 164,
-      "label": "Environment and Natural Resources: Quarry/ mining"
+      "label": "Environment and natural resources: quarry/ mining"
      },
      {
       "name": "Market Stalls Rent",
@@ -5095,7 +5095,7 @@
       "received": 1006064,
       "raised": 1006064,
       "page": 164,
-      "label": "Buildings Plan Approval Fee"
+      "label": "Buildings plan approval fee"
      },
      {
       "name": "Outdoor Advertisement",
@@ -5119,7 +5119,7 @@
       "received": 1355042,
       "raised": 1355042,
       "page": 164,
-      "label": "Right-of-Way / Way-Leave Fee"
+      "label": "Right-of-way / way-leave fee"
      }
     ],
     "absent_reason": null
@@ -5136,7 +5136,7 @@
       "received": 398618450,
       "raised": 652994023,
       "page": 164,
-      "label": "SHIF/Cost Sharing"
+      "label": "SHIF/cost sharing"
      },
      {
       "name": "Public Health Fees",
@@ -5144,7 +5144,7 @@
       "received": 3734820,
       "raised": 3734820,
       "page": 164,
-      "label": "Public Health Fees"
+      "label": "Public health fees"
      }
     ],
     "absent_reason": null
@@ -5171,7 +5171,7 @@
       "received": 65324456,
       "raised": 65324456,
       "page": 183,
-      "label": "Bricks/Sand/Murram/Stones"
+      "label": "Bricks/sand/murram/stones"
      },
      {
       "name": "Bus Park Fees",
@@ -5179,7 +5179,7 @@
       "received": 41966454,
       "raised": 41966454,
       "page": 183,
-      "label": "Bus Park Fees"
+      "label": "Bus park fees"
      },
      {
       "name": "Market Dues",
@@ -5195,7 +5195,7 @@
       "received": 29896987,
       "raised": 29896987,
       "page": 183,
-      "label": "Miscellaneous Incomes"
+      "label": "Miscellaneous income"
      },
      {
       "name": "Other Cess Income",
@@ -5203,7 +5203,7 @@
       "received": 24197961,
       "raised": 24197961,
       "page": 183,
-      "label": "Other Cess Income"
+      "label": "Other cess income"
      },
      {
       "name": "Advertising /Billboard",
@@ -5219,7 +5219,7 @@
       "received": 9533003,
       "raised": 9533003,
       "page": 183,
-      "label": "Liquor Licensing"
+      "label": "Liquor licensing"
      },
      {
       "name": "Stall/Kiosk Rents",
@@ -5227,7 +5227,7 @@
       "received": 8818550,
       "raised": 8818550,
       "page": 183,
-      "label": "Stall/Kiosk Rents"
+      "label": "Stall/kiosk rents"
      },
      {
       "name": "Land Rates/Plot Rents",
@@ -5279,7 +5279,7 @@
       "received": 1668850,
       "raised": 1668850,
       "page": 200,
-      "label": "Other Land Revenue (Plot application/Transfer/Subdivision"
+      "label": "Other land revenue (plot application/transfer/subdivision"
      },
      {
       "name": "Land Rent/Rates",
@@ -5287,7 +5287,7 @@
       "received": 6028814,
       "raised": 6028814,
       "page": 200,
-      "label": "Land Rent/Rates"
+      "label": "Land rent/rates"
      },
      {
       "name": "Livestock Auction Cess",
@@ -5295,7 +5295,7 @@
       "received": 1742840,
       "raised": 1742840,
       "page": 200,
-      "label": "Livestock Auction Cess"
+      "label": "Livestock auction cess"
      },
      {
       "name": "Sand Cess",
@@ -5303,7 +5303,7 @@
       "received": 6528066,
       "raised": 6528066,
       "page": 200,
-      "label": "Sand Cess"
+      "label": "Sand cess"
      },
      {
       "name": "Barter/ Murram/ Audit/ fire charge/ hide skin Cess",
@@ -5311,7 +5311,7 @@
       "received": 298600,
       "raised": 298600,
       "page": 200,
-      "label": "Barter/ Murram/ Audit/ fire charge/ hide skin Cess"
+      "label": "Barter/ murram/ audit/ fire charge/ hide skin cess"
      },
      {
       "name": "Miraa export/cess",
@@ -5327,7 +5327,7 @@
       "received": 537700,
       "raised": 537700,
       "page": 200,
-      "label": "Miscellaneous Charges-Public Health Inspection"
+      "label": "Miscellaneous charges-public health inspection"
      },
      {
       "name": "S.B.P fees/ Promotion/ Advertisement/ Branding",
@@ -5359,7 +5359,7 @@
       "received": 124100,
       "raised": 124100,
       "page": 200,
-      "label": "Stand Premium"
+      "label": "Stand premium"
      },
      {
       "name": "Consent and clearance",
@@ -5375,7 +5375,7 @@
       "received": 96000,
       "raised": 96000,
       "page": 200,
-      "label": "Plot Transfer Approval"
+      "label": "Plot transfer approval"
      },
      {
       "name": "Lease extension",
@@ -5391,7 +5391,7 @@
       "received": null,
       "raised": 0,
       "page": 200,
-      "label": "Planning & Survey"
+      "label": "Planning & survey"
      },
      {
       "name": "Livestock Veterinary/ meat inspection",
@@ -5399,7 +5399,7 @@
       "received": 358990,
       "raised": 358990,
       "page": 200,
-      "label": "Livestock Veterinary/ meat inspection"
+      "label": "Livestock veterinary/ meat inspection"
      },
      {
       "name": "Weight and Measures",
@@ -5407,7 +5407,7 @@
       "received": 17500,
       "raised": 17500,
       "page": 200,
-      "label": "Weight and Measures"
+      "label": "Weight and measures"
      },
      {
       "name": "Tractor Hire/tourism bus/-KNLS",
@@ -5415,7 +5415,7 @@
       "received": 92040,
       "raised": 92040,
       "page": 200,
-      "label": "Tractor Hire/tourism bus/-KNLS"
+      "label": "Tractor hire/tourism bus/-KNLS"
      },
      {
       "name": "Agriculture Training Centre",
@@ -5423,7 +5423,7 @@
       "received": null,
       "raised": 0,
       "page": 200,
-      "label": "Agriculture Training Centre"
+      "label": "Agriculture training centre"
      },
      {
       "name": "Game entrance/Royalties",
@@ -5431,7 +5431,7 @@
       "received": 110142580,
       "raised": 110142580,
       "page": 200,
-      "label": "Game entrance/Royalties"
+      "label": "Game entrance/royalties"
      },
      {
       "name": "Market Stalks/Fee and Produce",
@@ -5488,7 +5488,7 @@
       "received": 28620724,
       "raised": 28620724,
       "page": 201,
-      "label": "Cash Payments - Isiolo County teaching & referral hospital"
+      "label": "Cash payments - Isiolo County teaching & referral hospital"
      },
      {
       "name": "Compassion remittance - Isiolo County Teaching & Referral Hospital",
@@ -5496,7 +5496,7 @@
       "received": 0,
       "raised": 0,
       "page": 201,
-      "label": "Compassion remittance - Isiolo County Teaching & Referral Hospital"
+      "label": "Compassion remittance - Isiolo County Teaching & referral hospital"
      }
     ],
     "absent_reason": null
@@ -5515,7 +5515,7 @@
       "received": 21099262,
       "raised": 21099262,
       "page": 219,
-      "label": "Agricultural Produce"
+      "label": "Agricultural produce"
      },
      {
       "name": "Ballast Cess",
@@ -5523,7 +5523,7 @@
       "received": 23754635,
       "raised": 23754635,
       "page": 219,
-      "label": "Ballast Cess"
+      "label": "Ballast cess"
      },
      {
       "name": "Barter Market",
@@ -5539,7 +5539,7 @@
       "received": 24869127,
       "raised": 24869127,
       "page": 219,
-      "label": "Bed Occupancy"
+      "label": "Bed occupancy"
      },
      {
       "name": "Building Plan Approval",
@@ -5555,7 +5555,7 @@
       "received": 22222912,
       "raised": 22222912,
       "page": 219,
-      "label": "Bus Park fee"
+      "label": "Bus park fee"
      },
      {
       "name": "Quarry and Mineral Extraction",
@@ -5563,7 +5563,7 @@
       "received": 23555838,
       "raised": 23555838,
       "page": 219,
-      "label": "Quarry and Mineral Extraction"
+      "label": "Quarry and mineral extraction"
      },
      {
       "name": "Impounding Fee",
@@ -5571,7 +5571,7 @@
       "received": 1240000,
       "raised": 1240000,
       "page": 219,
-      "label": "Impounding Fee"
+      "label": "Impounding fee"
      },
      {
       "name": "Land Rates",
@@ -5587,7 +5587,7 @@
       "received": 14659798,
       "raised": 14659798,
       "page": 219,
-      "label": "Livestock Cess"
+      "label": "Livestock cess"
      },
      {
       "name": "Market Stall",
@@ -5619,7 +5619,7 @@
       "received": 182836689,
       "raised": 182836689,
       "page": 219,
-      "label": "Trade Licenses"
+      "label": "Trade licenses"
      },
      {
       "name": "Sand Fees",
@@ -5627,7 +5627,7 @@
       "received": 55700000,
       "raised": 55700000,
       "page": 219,
-      "label": "Sand Fees"
+      "label": "Sand fees"
      },
      {
       "name": "Sign Post Fee & Advert Fee",
@@ -5643,7 +5643,7 @@
       "received": 1108586,
       "raised": 1108586,
       "page": 219,
-      "label": "Slaughter Fee"
+      "label": "Slaughter fee"
      },
      {
       "name": "Transit Fee",
@@ -5651,7 +5651,7 @@
       "received": 28934094,
       "raised": 28934094,
       "page": 219,
-      "label": "Transit Fee"
+      "label": "Transit fee"
      }
     ],
     "absent_reason": null
@@ -5686,7 +5686,7 @@
       "received": 89845383,
       "raised": 89845383,
       "page": 237,
-      "label": "Sugar Cess"
+      "label": "Sugar cess"
      },
      {
       "name": "Parking Fees",
@@ -5710,7 +5710,7 @@
       "received": 33701376,
       "raised": 90820152,
       "page": 237,
-      "label": "Land Rate"
+      "label": "Land rate"
      },
      {
       "name": "Physical Planning & Development",
@@ -5718,7 +5718,7 @@
       "received": 32086663,
       "raised": 32086663,
       "page": 237,
-      "label": "Physical Planning & Development"
+      "label": "Physical planning & development"
      },
      {
       "name": "Market Fees",
@@ -5734,7 +5734,7 @@
       "received": 13064074,
       "raised": 29389667,
       "page": 237,
-      "label": "Property Rent"
+      "label": "Property rent"
      },
      {
       "name": "Administration Control Fees & Charges",
@@ -5742,7 +5742,7 @@
       "received": 10172190,
       "raised": 10172190,
       "page": 237,
-      "label": "Administration Control Fees & Charges"
+      "label": "Administration control fees & charges"
      },
      {
       "name": "Miscellaneous Receipts",
@@ -5750,7 +5750,7 @@
       "received": 10088909,
       "raised": 10088909,
       "page": 237,
-      "label": "Miscellaneous Receipts"
+      "label": "Miscellaneous receipts"
      },
      {
       "name": "Proceeds from the sale of assets",
@@ -5766,7 +5766,7 @@
       "received": 2653870,
       "raised": 2653870,
       "page": 237,
-      "label": "Other Fines, Penalties, & Forfeiture Fees"
+      "label": "Other fines, penalties, & forfeiture fees"
      },
      {
       "name": "Conservancy Administration",
@@ -5774,7 +5774,7 @@
       "received": 1065397,
       "raised": 1065397,
       "page": 237,
-      "label": "Conservancy Administration"
+      "label": "Conservancy administration"
      },
      {
       "name": "Hire of County Assets",
@@ -5782,7 +5782,7 @@
       "received": 196830,
       "raised": 196830,
       "page": 237,
-      "label": "Hire of County Assets"
+      "label": "Hire of county assets"
      }
     ],
     "absent_reason": null
@@ -5799,7 +5799,7 @@
       "received": 1110149762,
       "raised": 1110149762,
       "page": 237,
-      "label": "SHIF-Medical Services"
+      "label": "SHIF-medical services"
      },
      {
       "name": "Defunct NHIF",
@@ -5815,7 +5815,7 @@
       "received": 27981920,
       "raised": 27981920,
       "page": 237,
-      "label": "Public Health Services"
+      "label": "Public health services"
      }
     ],
     "absent_reason": null
@@ -5861,7 +5861,7 @@
       "received": 1066812041,
       "raised": 1066812041,
       "page": 277,
-      "label": "Physical Planning Management Unit"
+      "label": "Physical planning management unit"
      },
      {
       "name": "Business Permit Management Unit",
@@ -5877,7 +5877,7 @@
       "received": 133650038,
       "raised": 133650038,
       "page": 277,
-      "label": "Cess Management Unit"
+      "label": "Cess management unit"
      },
      {
       "name": "Education Culture ICT & Social Services Unit",
@@ -5885,7 +5885,7 @@
       "received": 2071655,
       "raised": 2071655,
       "page": 277,
-      "label": "Education Culture ICT & Social Services Unit"
+      "label": "Education culture ICT & social services unit"
      },
      {
       "name": "Housing Management Unit",
@@ -5917,7 +5917,7 @@
       "received": 173700045,
       "raised": 173700045,
       "page": 277,
-      "label": "Roads Transport Public Works Management Unit"
+      "label": "Roads transport public works management unit"
      },
      {
       "name": "Slaughterhouse Management Unit",
@@ -5925,7 +5925,7 @@
       "received": 51547532,
       "raised": 51547532,
       "page": 277,
-      "label": "Slaughterhouse Management Unit"
+      "label": "Slaughterhouse management unit"
      },
      {
       "name": "Agriculture, Livestock & Fisheries Management Unit",
@@ -5933,7 +5933,7 @@
       "received": 36480942,
       "raised": 36480942,
       "page": 277,
-      "label": "Agriculture, Livestock & Fisheries Management Unit"
+      "label": "Agriculture, livestock & fisheries management unit"
      },
      {
       "name": "Trade Tourism Industry",
@@ -5941,7 +5941,7 @@
       "received": 8878140,
       "raised": 8878140,
       "page": 277,
-      "label": "Trade Tourism Industry"
+      "label": "Trade tourism industry"
      },
      {
       "name": "Co-operatives Unit",
@@ -5949,7 +5949,7 @@
       "received": 684350,
       "raised": 684350,
       "page": 277,
-      "label": "Co-operatives Unit"
+      "label": "Co-operatives unit"
      },
      {
       "name": "Market Management Unit",
@@ -5965,7 +5965,7 @@
       "received": 936000,
       "raised": 936000,
       "page": 277,
-      "label": "Youth and Sports"
+      "label": "Youth and sports"
      },
      {
       "name": "Vehicle Parking Management Unit",
@@ -5981,7 +5981,7 @@
       "received": 177339206,
       "raised": 177339206,
       "page": 277,
-      "label": "Water Environment & Natural Resources Mgt Unit"
+      "label": "Water environment & natural resources mgt unit"
      },
      {
       "name": "Liquor management unit",
@@ -5997,7 +5997,7 @@
       "received": 318537750,
       "raised": 318537750,
       "page": 277,
-      "label": "Public Health"
+      "label": "Public health"
      }
     ],
     "absent_reason": null
@@ -6014,7 +6014,7 @@
       "received": 689940208,
       "raised": 689940208,
       "page": 277,
-      "label": "Hospital Collections (FIF)"
+      "label": "Hospital collections (FIF)"
      },
      {
       "name": "SHIF Collections",
@@ -6022,7 +6022,7 @@
       "received": 1324354324,
       "raised": 1324354324,
       "page": 277,
-      "label": "SHIF Collections"
+      "label": "SHIF collections"
      }
     ],
     "absent_reason": null
@@ -6097,7 +6097,7 @@
       "received": 4769466,
       "raised": 4769466,
       "page": 313,
-      "label": "Rent/Stall rents"
+      "label": "Rent/stall rents"
      },
      {
       "name": "Survey fees and plot rents",
@@ -6129,7 +6129,7 @@
       "received": 16000,
       "raised": 16000,
       "page": 313,
-      "label": "Refuse Collection"
+      "label": "Refuse collection"
      },
      {
       "name": "Food Hygiene Fees",
@@ -6137,7 +6137,7 @@
       "received": 1000,
       "raised": 1000,
       "page": 313,
-      "label": "Food Hygiene Fees"
+      "label": "Food hygiene fees"
      },
      {
       "name": "Liquor Licence",
@@ -6145,7 +6145,7 @@
       "received": 19515461,
       "raised": 19515461,
       "page": 313,
-      "label": "Liquor Licence"
+      "label": "Liquor licence"
      },
      {
       "name": "AMS&ATCs",
@@ -6153,7 +6153,7 @@
       "received": null,
       "raised": 0,
       "page": 313,
-      "label": "AMS&ATCs"
+      "label": "AMS&ATCS"
      },
      {
       "name": "Leasing of Plants and Equipment",
@@ -6161,7 +6161,7 @@
       "received": null,
       "raised": 0,
       "page": 313,
-      "label": "Leasing of Plants and Equipment"
+      "label": "Leasing of plants and equipment"
      },
      {
       "name": "Slaughterhouse and Livestock Sale Yards",
@@ -6169,7 +6169,7 @@
       "received": 1100,
       "raised": 1100,
       "page": 313,
-      "label": "Slaughterhouse and Livestock Sale Yards"
+      "label": "Slaughterhouse and livestock sale yards"
      },
      {
       "name": "Others",
@@ -6233,12 +6233,12 @@
     "received": 6847440,
     "streams": [
      {
-      "name": "(A-i-A) 1 from th tural TrRevenue raised e Kamweti Agriculaining Centre",
+      "name": "(A-i-A) Revenue raised from the Kamweti Agricultural Training Centre",
       "target": 5000000,
       "received": 6847440,
       "raised": 6847440,
       "page": 297,
-      "label": "(A-i-A) 1 from th tural TrRevenue raised e Kamweti Agriculaining Centre"
+      "label": "Revenue raised from the Kamweti Agricultural Training Centre"
      }
     ],
     "absent_reason": null
@@ -6273,7 +6273,7 @@
       "received": 12803727,
       "raised": 12803727,
       "page": 331,
-      "label": "Fruits & Vegetables / Agricultural Produce Cess"
+      "label": "Fruits & vegetables / agricultural produce cess"
      },
      {
       "name": "Miscellaneous income",
@@ -6289,7 +6289,7 @@
       "received": 10536398,
       "raised": 10536398,
       "page": 331,
-      "label": "County Premises Monthly Rent"
+      "label": "County premises monthly rent"
      },
      {
       "name": "Market Entrance / Gate Fee",
@@ -6313,7 +6313,7 @@
       "received": 78047522,
       "raised": 78047522,
       "page": 332,
-      "label": "Enclosed Bus Park Fee (Matatu monthly stickers)"
+      "label": "Enclosed bus park fee (matatu monthly stickers)"
      },
      {
       "name": "Motorcycle parking stickers",
@@ -6337,7 +6337,7 @@
       "received": 100000,
       "raised": 100000,
       "page": 332,
-      "label": "Social Hall Hire"
+      "label": "Social hall hire"
      },
      {
       "name": "Stadium Hire",
@@ -6345,7 +6345,7 @@
       "received": 223401,
       "raised": 223401,
       "page": 332,
-      "label": "Stadium Hire"
+      "label": "Stadium hire"
      },
      {
       "name": "Slaughterhouse Fee",
@@ -6353,7 +6353,7 @@
       "received": 1822400,
       "raised": 1822400,
       "page": 332,
-      "label": "Slaughterhouse Fee"
+      "label": "Slaughterhouse fee"
      },
      {
       "name": "Buildings Plan Approval Fee",
@@ -6361,7 +6361,7 @@
       "received": 55923874,
       "raised": 55923874,
       "page": 332,
-      "label": "Buildings Plan Approval Fee"
+      "label": "Buildings plan approval fee"
      },
      {
       "name": "Sign Boards & Advertisement Fee",
@@ -6377,7 +6377,7 @@
       "received": 27243100,
       "raised": 27243100,
       "page": 332,
-      "label": "Fire-Compliance Fee"
+      "label": "Fire-compliance fee"
      },
      {
       "name": "Administrative fees",
@@ -6393,7 +6393,7 @@
       "received": 0,
       "raised": 0,
       "page": 332,
-      "label": "Disposal of Assets"
+      "label": "Disposal of assets"
      },
      {
       "name": "Environmental fees",
@@ -6450,7 +6450,7 @@
       "received": 500116268,
       "raised": 500116268,
       "page": 332,
-      "label": "Facility Improvement Fund (FIF)"
+      "label": "Facility improvement fund (FIF)"
      }
     ],
     "absent_reason": null
@@ -6460,7 +6460,7 @@
    "own": {
     "name": "Taxes, fees and charges",
     "page": 351,
-    "target": null,
+    "target": 865750217,
     "received": 773415328,
     "streams": [],
     "absent_reason": "The report gives this county’s own income as one figure, with no list."
@@ -6468,24 +6468,24 @@
    "hospital": {
     "name": "Hospital fees",
     "page": 351,
-    "target": null,
+    "target": 2666952862,
     "received": 693554054,
     "streams": [
      {
-      "name": "SHI 1 es)F (Medical Servic-",
-      "target": null,
+      "name": "SHIF (Medical Services)",
+      "target": 800000000,
       "received": 693554054,
       "raised": 800000000,
       "page": 351,
-      "label": "SHI 1 es)F (Medical Servic-"
+      "label": "SHIF (medical services)"
      },
      {
       "name": "SHIF Receivables (b/f)",
-      "target": null,
+      "target": 1866952862,
       "received": 0,
       "raised": 1866952862,
       "page": 351,
-      "label": "SHIF Receivables (b/f)"
+      "label": "SHIF receivables (b/f)"
      }
     ],
     "absent_reason": null
@@ -6493,16 +6493,16 @@
    "aia": {
     "name": "Money ministries keep and spend",
     "page": 351,
-    "target": null,
+    "target": 91180045,
     "received": 124070871,
     "streams": [
      {
-      "name": "Other Department 1 Revenue (AiA)",
-      "target": null,
+      "name": "Other Department Revenue (AiA)",
+      "target": 91180045,
       "received": 124070871,
       "raised": 99791147,
       "page": 351,
-      "label": "Other Department 1 Revenue (AiA)"
+      "label": "Other department revenue"
      }
     ],
     "absent_reason": null
@@ -6521,7 +6521,7 @@
       "received": 461525,
       "raised": 461525,
       "page": 368,
-      "label": "Receipts from Sale of Agricultural Goods"
+      "label": "Receipts from sale of agricultural goods"
      },
      {
       "name": "Borehole Drilling",
@@ -6529,7 +6529,7 @@
       "received": 3232000,
       "raised": 3232000,
       "page": 368,
-      "label": "Borehole Drilling"
+      "label": "Borehole drilling"
      },
      {
       "name": "Ploughing",
@@ -6545,7 +6545,7 @@
       "received": 6424126,
       "raised": 6424126,
       "page": 368,
-      "label": "Training/Learning Centre Fee"
+      "label": "Training/learning centre fee"
      },
      {
       "name": "Agricultural show",
@@ -6561,7 +6561,7 @@
       "received": 34000,
       "raised": 34000,
       "page": 368,
-      "label": "Slaughter Houses Inspection Fee"
+      "label": "Slaughter houses inspection fee"
      },
      {
       "name": "Meat Inspection/Veterinary Services",
@@ -6569,7 +6569,7 @@
       "received": 723093,
       "raised": 723093,
       "page": 368,
-      "label": "Meat Inspection/Veterinary Services"
+      "label": "Meat inspection/veterinary services"
      },
      {
       "name": "Certificate to Transport/Movement permits",
@@ -6577,7 +6577,7 @@
       "received": 253050,
       "raised": 253050,
       "page": 368,
-      "label": "Certificate to Transport/Movement permits"
+      "label": "Certificate to transport/movement permits"
      },
      {
       "name": "Dispatch Note & Flayer License",
@@ -6585,7 +6585,7 @@
       "received": 4350,
       "raised": 4350,
       "page": 368,
-      "label": "Dispatch Note & Flayer License"
+      "label": "Dispatch note & flayer license"
      },
      {
       "name": "Sand approval fee, pollution &penalties",
@@ -6601,7 +6601,7 @@
       "received": 201575,
       "raised": 201575,
       "page": 369,
-      "label": "Ministry of Tourism, Sports and Culture"
+      "label": "Ministry of tourism, sports and culture"
      },
      {
       "name": "Land rates",
@@ -6625,7 +6625,7 @@
       "received": 11166776,
       "raised": 11166776,
       "page": 369,
-      "label": "Land Administration Fees"
+      "label": "Land administration fees"
      },
      {
       "name": "Alcoholic Drinks License",
@@ -6633,7 +6633,7 @@
       "received": 28249000,
       "raised": 28249000,
       "page": 369,
-      "label": "Alcoholic Drinks License"
+      "label": "Alcoholic drinks license"
      },
      {
       "name": "Weights and measures",
@@ -6649,7 +6649,7 @@
       "received": 282898,
       "raised": 282898,
       "page": 369,
-      "label": "Cooperative Audit"
+      "label": "Cooperative audit"
      },
      {
       "name": "Single Business Permits",
@@ -6665,7 +6665,7 @@
       "received": 2057544,
       "raised": 2057544,
       "page": 369,
-      "label": "House and Stalls Rents"
+      "label": "House and stalls rents"
      },
      {
       "name": "Market Fees",
@@ -6697,7 +6697,7 @@
       "received": 16365155,
       "raised": 16365155,
       "page": 369,
-      "label": "Transportation Fees"
+      "label": "Transportation fees"
      },
      {
       "name": "Slaughter Fees",
@@ -6705,7 +6705,7 @@
       "received": 2485945,
       "raised": 2485945,
       "page": 369,
-      "label": "Slaughter Fees"
+      "label": "Slaughter fees"
      },
      {
       "name": "Burial Fees",
@@ -6713,7 +6713,7 @@
       "received": 27500,
       "raised": 27500,
       "page": 369,
-      "label": "Burial Fees"
+      "label": "Burial fees"
      },
      {
       "name": "Parking fees",
@@ -6773,7 +6773,7 @@
       "received": 69217446,
       "raised": 80056771,
       "page": 387,
-      "label": "Land/Poll Rate"
+      "label": "Land/poll rate"
      },
      {
       "name": "Single/Business Permits",
@@ -6789,7 +6789,7 @@
       "received": 5242317,
       "raised": 10711267,
       "page": 387,
-      "label": "Property Rent"
+      "label": "Property rent"
      },
      {
       "name": "Parking Fees",
@@ -6821,7 +6821,7 @@
       "received": 8448535,
       "raised": 8448535,
       "page": 387,
-      "label": "Public Health Service Fees"
+      "label": "Public health service fees"
      },
      {
       "name": "Physical Planning and Development",
@@ -6829,7 +6829,7 @@
       "received": 13423307,
       "raised": 13423307,
       "page": 387,
-      "label": "Physical Planning and Development"
+      "label": "Physical planning and development"
      },
      {
       "name": "Hire Of County Assets",
@@ -6837,7 +6837,7 @@
       "received": 1306800,
       "raised": 6582800,
       "page": 387,
-      "label": "Hire Of County Assets"
+      "label": "Hire of county assets"
      },
      {
       "name": "Conservancy Administration",
@@ -6845,7 +6845,7 @@
       "received": 4235726,
       "raised": 4385726,
       "page": 387,
-      "label": "Conservancy Administration"
+      "label": "Conservancy administration"
      },
      {
       "name": "Administration Control fees",
@@ -6853,7 +6853,7 @@
       "received": 18430435,
       "raised": 18430435,
       "page": 387,
-      "label": "Administration Control fees"
+      "label": "Administration control fees"
      },
      {
       "name": "Park Fees",
@@ -6861,7 +6861,7 @@
       "received": 740000,
       "raised": 740000,
       "page": 387,
-      "label": "Park Fees"
+      "label": "Park fees"
      },
      {
       "name": "Other Fines, Penalties, And Forfeiture Fees",
@@ -6869,7 +6869,7 @@
       "received": 209800,
       "raised": 209800,
       "page": 387,
-      "label": "Other Fines, Penalties, And Forfeiture Fees"
+      "label": "Other fines, penalties, and forfeiture fees"
      },
      {
       "name": "Miscellaneous Receipts",
@@ -6877,7 +6877,7 @@
       "received": 12287251,
       "raised": 12287251,
       "page": 387,
-      "label": "Miscellaneous Receipts"
+      "label": "Miscellaneous receipts"
      }
     ],
     "absent_reason": null
@@ -6913,7 +6913,7 @@
       "received": 95204512,
       "raised": null,
       "page": 404,
-      "label": "Land Rate"
+      "label": "Land rate"
      },
      {
       "name": "Single/Business Permits",
@@ -6937,7 +6937,7 @@
       "received": 28008718,
       "raised": null,
       "page": 404,
-      "label": "Property Rent"
+      "label": "Property rent"
      },
      {
       "name": "Parking Fees",
@@ -6969,7 +6969,7 @@
       "received": 15461500,
       "raised": null,
       "page": 405,
-      "label": "Public Health Service Fees"
+      "label": "Public health service fees"
      },
      {
       "name": "Physical Planning and Development",
@@ -6977,7 +6977,7 @@
       "received": 19105442,
       "raised": null,
       "page": 405,
-      "label": "Physical Planning and Development"
+      "label": "Physical planning and development"
      },
      {
       "name": "Hire of County Assets",
@@ -6985,7 +6985,7 @@
       "received": 326450,
       "raised": null,
       "page": 405,
-      "label": "Hire of County Assets"
+      "label": "Hire of county assets"
      },
      {
       "name": "Conservancy Administration",
@@ -6993,7 +6993,7 @@
       "received": 9749361,
       "raised": null,
       "page": 405,
-      "label": "Conservancy Administration"
+      "label": "Conservancy administration"
      },
      {
       "name": "Administration Control fees",
@@ -7001,7 +7001,7 @@
       "received": 35519608,
       "raised": null,
       "page": 405,
-      "label": "Administration Control fees"
+      "label": "Administration control fees"
      },
      {
       "name": "Proceeds from the sale of assets",
@@ -7017,7 +7017,7 @@
       "received": 15872776,
       "raised": null,
       "page": 405,
-      "label": "Park Fees"
+      "label": "Park fees"
      },
      {
       "name": "Other Fines, Penalties, and Forfeiture Fees",
@@ -7025,7 +7025,7 @@
       "received": 1738506,
       "raised": null,
       "page": 405,
-      "label": "Other Fines, Penalties, and Forfeiture Fees"
+      "label": "Other fines, penalties, and forfeiture fees"
      },
      {
       "name": "Education Fees",
@@ -7033,7 +7033,7 @@
       "received": 19171128,
       "raised": null,
       "page": 405,
-      "label": "Education Fees"
+      "label": "Education fees"
      }
     ],
     "absent_reason": null
@@ -7093,7 +7093,7 @@
       "received": 967218,
       "raised": 967218,
       "page": 421,
-      "label": "Fruits & vegetables/produce CESS"
+      "label": "Fruits & vegetables/produce cess"
      },
      {
       "name": "Meat inspection fees",
@@ -7133,7 +7133,7 @@
       "received": 25300,
       "raised": 25300,
       "page": 421,
-      "label": "Livestock CESS"
+      "label": "Livestock cess"
      },
      {
       "name": "Fish CESS",
@@ -7141,7 +7141,7 @@
       "received": 5545153,
       "raised": 5545153,
       "page": 421,
-      "label": "Fish CESS"
+      "label": "Fish cess"
      },
      {
       "name": "Street parking fee",
@@ -7165,7 +7165,7 @@
       "received": 528885,
       "raised": null,
       "page": 421,
-      "label": "Wheat & Maize CESS"
+      "label": "Wheat & maize cess"
      },
      {
       "name": "Veterinary",
@@ -7181,7 +7181,7 @@
       "received": 481225,
       "raised": 481225,
       "page": 421,
-      "label": "Forest CESS"
+      "label": "Forest cess"
      },
      {
       "name": "Metal scrap",
@@ -7321,7 +7321,7 @@
       "received": 107069173,
       "raised": 107069173,
       "page": 439,
-      "label": "Quarry Extraction Fees"
+      "label": "Quarry extraction fees"
      },
      {
       "name": "Sand Gravel",
@@ -7329,7 +7329,7 @@
       "received": 49360960,
       "raised": 49360960,
       "page": 439,
-      "label": "Sand Gravel"
+      "label": "Sand gravel"
      },
      {
       "name": "Market Fees",
@@ -7345,7 +7345,7 @@
       "received": 4568757,
       "raised": 4568757,
       "page": 439,
-      "label": "Plot/Stall Rent"
+      "label": "Plot/stall rent"
      },
      {
       "name": "Bus park",
@@ -7369,7 +7369,7 @@
       "received": 51616666,
       "raised": 51616666,
       "page": 440,
-      "label": "Refuse/Conservancy Fee"
+      "label": "Refuse/conservancy fee"
      },
      {
       "name": "Sign Board & Advertisement Fee",
@@ -7385,7 +7385,7 @@
       "received": 46730149,
       "raised": 46730149,
       "page": 440,
-      "label": "Fire Fighting & Ambulance Management Unit"
+      "label": "Fire fighting & ambulance management unit"
      },
      {
       "name": "Slaughter House & Livestock Fees",
@@ -7393,7 +7393,7 @@
       "received": 13164322,
       "raised": 13164322,
       "page": 440,
-      "label": "Slaughter House & Livestock Fees"
+      "label": "Slaughter house & livestock fees"
      },
      {
       "name": "Enforcement Management",
@@ -7401,7 +7401,7 @@
       "received": 7574448,
       "raised": 7574448,
       "page": 440,
-      "label": "Enforcement Management"
+      "label": "Enforcement management"
      },
      {
       "name": "Off-street Parking Unit",
@@ -7433,7 +7433,7 @@
       "received": 1213620,
       "raised": 1213620,
       "page": 440,
-      "label": "Social Services"
+      "label": "Social services"
      },
      {
       "name": "Water Sales (Water Bowzers, Borehole Drilling Fees)",
@@ -7441,7 +7441,7 @@
       "received": 1328400,
       "raised": 1328400,
       "page": 440,
-      "label": "Water Sales (Water Bowzers, Borehole Drilling Fees)"
+      "label": "Water sales (water bowzers, borehole drilling fees)"
      },
      {
       "name": "Machakos People’s Park/ Maruba",
@@ -7457,7 +7457,7 @@
       "received": 0,
       "raised": 0,
       "page": 440,
-      "label": "House Loan Repayment"
+      "label": "House loan repayment"
      },
      {
       "name": "Salary Refunds/Advances",
@@ -7465,7 +7465,7 @@
       "received": 547221,
       "raised": 547221,
       "page": 440,
-      "label": "Salary Refunds/Advances"
+      "label": "Salary refunds/advances"
      },
      {
       "name": "Agri Farm",
@@ -7473,7 +7473,7 @@
       "received": 0,
       "raised": 0,
       "page": 440,
-      "label": "Agri Farm"
+      "label": "Agri farm"
      },
      {
       "name": "Liquor",
@@ -7497,7 +7497,7 @@
       "received": 409642,
       "raised": 409642,
       "page": 440,
-      "label": "Interest & Penalties on Plot And Stall Rent"
+      "label": "Interest & penalties on plot and stall rent"
      },
      {
       "name": "Noise Pollution",
@@ -7505,7 +7505,7 @@
       "received": 7830550,
       "raised": 7830550,
       "page": 440,
-      "label": "Noise Pollution"
+      "label": "Noise pollution"
      },
      {
       "name": "Motor Vehicle/Cycle Registration",
@@ -7513,7 +7513,7 @@
       "received": 7618740,
       "raised": 7618740,
       "page": 440,
-      "label": "Motor Vehicle/Cycle Registration"
+      "label": "Motor vehicle/cycle registration"
      },
      {
       "name": "Weights And Measures",
@@ -7521,7 +7521,7 @@
       "received": 771500,
       "raised": 771500,
       "page": 440,
-      "label": "Weights And Measures"
+      "label": "Weights and measures"
      },
      {
       "name": "Asset Disposal",
@@ -7529,7 +7529,7 @@
       "received": 0,
       "raised": 0,
       "page": 440,
-      "label": "Asset Disposal"
+      "label": "Asset disposal"
      }
     ],
     "absent_reason": null
@@ -7546,7 +7546,7 @@
       "received": 1604988360,
       "raised": 1604988360,
       "page": 440,
-      "label": "Facility Improvement Fund/Financing (FIF)"
+      "label": "Facility improvement fund/financing (FIF)"
      }
     ],
     "absent_reason": null
@@ -7573,7 +7573,7 @@
       "received": 22247732,
       "raised": null,
       "page": 463,
-      "label": "Agricultural Cess Fees"
+      "label": "Agricultural cess fees"
      },
      {
       "name": "Building Materials cess Fees",
@@ -7581,7 +7581,7 @@
       "received": 3120900,
       "raised": null,
       "page": 463,
-      "label": "Building Materials cess Fees"
+      "label": "Building materials cess fees"
      },
      {
       "name": "Community Information Centres Fees",
@@ -7589,7 +7589,7 @@
       "received": 314610,
       "raised": null,
       "page": 463,
-      "label": "Community Information Centres Fees"
+      "label": "Community information centres fees"
      },
      {
       "name": "Conservancy Fees",
@@ -7597,7 +7597,7 @@
       "received": 4827805,
       "raised": null,
       "page": 463,
-      "label": "Conservancy Fees"
+      "label": "Conservancy fees"
      },
      {
       "name": "Co-op Audit Services Fees",
@@ -7605,7 +7605,7 @@
       "received": 214340,
       "raised": null,
       "page": 463,
-      "label": "Co-op Audit Services Fees"
+      "label": "Co-op audit services fees"
      },
      {
       "name": "Development Approvals Fees all lands development fees",
@@ -7613,7 +7613,7 @@
       "received": 15828786,
       "raised": null,
       "page": 463,
-      "label": "Development Approvals Fees all lands development fees"
+      "label": "Development approvals fees all lands development fees"
      },
      {
       "name": "Fines and Penalties Fees",
@@ -7621,7 +7621,7 @@
       "received": 328435,
       "raised": null,
       "page": 463,
-      "label": "Fines and Penalties Fees"
+      "label": "Fines and penalties fees"
      },
      {
       "name": "Fire Certificate Fees",
@@ -7629,7 +7629,7 @@
       "received": 3559100,
       "raised": null,
       "page": 463,
-      "label": "Fire Certificate Fees"
+      "label": "Fire certificate fees"
      },
      {
       "name": "Hire of County Facilities / Equipment /Gym Fees",
@@ -7637,7 +7637,7 @@
       "received": 485050,
       "raised": null,
       "page": 463,
-      "label": "Hire of County Facilities / Equipment /Gym Fees"
+      "label": "Hire of county facilities / equipment /gym fees"
      },
      {
       "name": "Liquor License Fees",
@@ -7645,7 +7645,7 @@
       "received": 48063091,
       "raised": null,
       "page": 463,
-      "label": "Liquor License Fees"
+      "label": "Liquor license fees"
      },
      {
       "name": "Market Entrance Fees",
@@ -7661,7 +7661,7 @@
       "received": 2614500,
       "raised": null,
       "page": 463,
-      "label": "Motor Veh/Cycle Reg Fees"
+      "label": "Motor veh/cycle reg fees"
      },
      {
       "name": "Parking Fees",
@@ -7677,7 +7677,7 @@
       "received": 25363221,
       "raised": null,
       "page": 463,
-      "label": "Plot Rates/Rent Fees & other dues"
+      "label": "Plot rates/rent fees & other dues"
      },
      {
       "name": "Renewal Fees(Kiosks)",
@@ -7685,7 +7685,7 @@
       "received": 5403340,
       "raised": null,
       "page": 463,
-      "label": "Renewal Fees(Kiosks)"
+      "label": "Renewal fees(kiosks)"
      },
      {
       "name": "Single Business Permits / Application Fees",
@@ -7701,7 +7701,7 @@
       "received": 6129980,
       "raised": null,
       "page": 464,
-      "label": "Stall Rent Fees"
+      "label": "Stall rent fees"
      },
      {
       "name": "Stock Market Fees",
@@ -7717,7 +7717,7 @@
       "received": 6342555,
       "raised": null,
       "page": 464,
-      "label": "Stock Movement Fees"
+      "label": "Stock movement fees"
      },
      {
       "name": "Veterinary Health Fees",
@@ -7725,7 +7725,7 @@
       "received": 12247275,
       "raised": null,
       "page": 464,
-      "label": "Veterinary Health Fees"
+      "label": "Veterinary health fees"
      },
      {
       "name": "Water & Environment Fees- Consent, NEMA, mining, penalties",
@@ -7733,7 +7733,7 @@
       "received": 905200,
       "raised": null,
       "page": 464,
-      "label": "Water & Environment Fees- Consent, NEMA, mining, penalties"
+      "label": "Water & environment fees: consent, NEMA, mining, penalties"
      },
      {
       "name": "Weights & Measures Fees",
@@ -7741,7 +7741,7 @@
       "received": 979740,
       "raised": null,
       "page": 464,
-      "label": "Weights & Measures Fees"
+      "label": "Weights & measures fees"
      },
      {
       "name": "Tetheka interest revenue",
@@ -7757,7 +7757,7 @@
       "received": 768730,
       "raised": null,
       "page": 464,
-      "label": "Agriculture- Agricultural Training Conference Fees"
+      "label": "Agriculture: agricultural training conference fees"
      },
      {
       "name": "Agriculture- Mechanisation Fees",
@@ -7765,7 +7765,7 @@
       "received": 809245,
       "raised": null,
       "page": 464,
-      "label": "Agriculture- Mechanisation Fees"
+      "label": "Agriculture: mechanisation fees"
      },
      {
       "name": "Public Health Services Fees",
@@ -7773,7 +7773,7 @@
       "received": 35851065,
       "raised": null,
       "page": 464,
-      "label": "Public Health Services Fees"
+      "label": "Public health services fees"
      },
      {
       "name": "Makueni Fruit Processing Plant Fees",
@@ -7789,7 +7789,7 @@
       "received": 41202717,
       "raised": null,
       "page": 464,
-      "label": "Sand Authority Fees"
+      "label": "Sand authority fees"
      }
     ],
     "absent_reason": null
@@ -7806,7 +7806,7 @@
       "received": 905239698,
       "raised": 905239698,
       "page": 464,
-      "label": "SHA/SHIF Reimbursement Fees"
+      "label": "SHA/SHIF reimbursement fees"
      },
      {
       "name": "Medical Health Services Fees",
@@ -7814,7 +7814,7 @@
       "received": 288718765,
       "raised": 288718765,
       "page": 464,
-      "label": "Medical Health Services Fees"
+      "label": "Medical health services fees"
      },
      {
       "name": "Universal Health Care Registration Fees",
@@ -7822,7 +7822,7 @@
       "received": 14000,
       "raised": 14000,
       "page": 464,
-      "label": "Universal Health Care Registration Fees"
+      "label": "Universal health care registration fees"
      }
     ],
     "absent_reason": null
@@ -7884,7 +7884,7 @@
       "received": 8845275,
       "raised": 8845275,
       "page": 501,
-      "label": "Livestock Charges"
+      "label": "Livestock charges"
      },
      {
       "name": "Other streams (29 of them)",
@@ -7917,7 +7917,7 @@
       "received": 6346353,
       "raised": 6346353,
       "page": 501,
-      "label": "Other (Collections through HMIS - MEDIBOSS, since July 2012)"
+      "label": "Other (collections through HMIS - MEDIBOSS, since July 2012)"
      }
     ],
     "absent_reason": null
@@ -7992,7 +7992,7 @@
       "received": 3943956,
       "raised": 3943956,
       "page": 521,
-      "label": "Plot Rent"
+      "label": "Plot rent"
      },
      {
       "name": "House rent/Stall rent",
@@ -8016,7 +8016,7 @@
       "received": 1111130,
       "raised": 1111130,
       "page": 521,
-      "label": "Meat Inspection and Veterinary Services"
+      "label": "Meat inspection and veterinary services"
      },
      {
       "name": "Impounding Fees & Fines",
@@ -8024,7 +8024,7 @@
       "received": 2710039,
       "raised": 2710039,
       "page": 521,
-      "label": "Impounding Fees & Fines"
+      "label": "Impounding fees & fines"
      },
      {
       "name": "Toilets’ fee",
@@ -8048,7 +8048,7 @@
       "received": 190500,
       "raised": 190500,
       "page": 521,
-      "label": "Income from county properties/Estates"
+      "label": "Income from county properties/estates"
      },
      {
       "name": "Fire section fee",
@@ -8072,7 +8072,7 @@
       "received": 584000,
       "raised": 584000,
       "page": 522,
-      "label": "Transfer & Subdivision fee"
+      "label": "Transfer & subdivision fee"
      },
      {
       "name": "Sale of County Documents.",
@@ -8080,7 +8080,7 @@
       "received": 92000,
       "raised": 92000,
       "page": 522,
-      "label": "Sale of County Documents."
+      "label": "Sale of county documents."
      },
      {
       "name": "Audit Fees/Sacco registration",
@@ -8088,7 +8088,7 @@
       "received": 1423313,
       "raised": 1423313,
       "page": 522,
-      "label": "Audit Fees/Sacco registration"
+      "label": "Audit fees/sacco registration"
      },
      {
       "name": "Weight and Measures",
@@ -8096,7 +8096,7 @@
       "received": 2862690,
       "raised": 2862690,
       "page": 522,
-      "label": "Weight and Measures"
+      "label": "Weight and measures"
      },
      {
       "name": "Surrender of Imprest/Salary",
@@ -8104,7 +8104,7 @@
       "received": 8776659,
       "raised": 8776659,
       "page": 522,
-      "label": "Surrender of Imprest/Salary"
+      "label": "Surrender of imprest/salary"
      },
      {
       "name": "Burial permit (MTRH)",
@@ -8120,7 +8120,7 @@
       "received": 708830,
       "raised": 708830,
       "page": 522,
-      "label": "Libray fees"
+      "label": "Library fees"
      }
     ],
     "absent_reason": null
@@ -8145,7 +8145,7 @@
       "received": 517188125,
       "raised": 517188125,
       "page": 522,
-      "label": "Other FIFs Sources"
+      "label": "Other fifs sources"
      }
     ],
     "absent_reason": null
@@ -8164,7 +8164,7 @@
       "received": 24829660,
       "raised": 24829660,
       "page": 548,
-      "label": "Bus-park Fees"
+      "label": "Bus-park fees"
      },
      {
       "name": "Motorbike",
@@ -8180,7 +8180,7 @@
       "received": 1395800,
       "raised": 1395800,
       "page": 548,
-      "label": "Entry/Exit"
+      "label": "Entry/exit"
      },
      {
       "name": "Taxi/Car parking",
@@ -8204,7 +8204,7 @@
       "received": 24514500,
       "raised": 24514500,
       "page": 548,
-      "label": "Distribution Permits"
+      "label": "Distribution permits"
      },
      {
       "name": "Market Dues",
@@ -8220,7 +8220,7 @@
       "received": 5038750,
       "raised": 5038750,
       "page": 548,
-      "label": "Kiosk Dues"
+      "label": "Kiosk dues"
      },
      {
       "name": "Sugar Cane Cess",
@@ -8228,7 +8228,7 @@
       "received": 27166964,
       "raised": 27166964,
       "page": 548,
-      "label": "Sugar Cane Cess"
+      "label": "Sugar cane cess"
      },
      {
       "name": "Tobacco Cess",
@@ -8236,7 +8236,7 @@
       "received": 6723419,
       "raised": 6723419,
       "page": 548,
-      "label": "Tobacco Cess"
+      "label": "Tobacco cess"
      },
      {
       "name": "Maise/Rice Cess",
@@ -8244,7 +8244,7 @@
       "received": 22218728,
       "raised": 22218728,
       "page": 548,
-      "label": "Maise/Rice Cess"
+      "label": "Maize/rice cess"
      },
      {
       "name": "Fish Cess",
@@ -8252,7 +8252,7 @@
       "received": 259530,
       "raised": 259530,
       "page": 548,
-      "label": "Fish Cess"
+      "label": "Fish cess"
      },
      {
       "name": "Cattle Auction/Slaughter Fees",
@@ -8260,7 +8260,7 @@
       "received": 11586950,
       "raised": 11586950,
       "page": 548,
-      "label": "Cattle Auction/Slaughter Fees"
+      "label": "Cattle auction/slaughter fees"
      },
      {
       "name": "Rent and Rates",
@@ -8268,7 +8268,7 @@
       "received": 6507086,
       "raised": 6507086,
       "page": 548,
-      "label": "Rent and Rates"
+      "label": "Rent and rates"
      },
      {
       "name": "Tailing/Synnate/Gold Cess",
@@ -8276,7 +8276,7 @@
       "received": 473210,
       "raised": 473210,
       "page": 548,
-      "label": "Tailing/Synnate/Gold Cess"
+      "label": "Tailing/synnate/gold cess"
      },
      {
       "name": "Sand/Stone Cess",
@@ -8284,7 +8284,7 @@
       "received": 9692422,
       "raised": 9692422,
       "page": 548,
-      "label": "Sand/Stone Cess"
+      "label": "Sand/stone cess"
      },
      {
       "name": "Public Works Building Plan",
@@ -8300,7 +8300,7 @@
       "received": 384000,
       "raised": 384000,
       "page": 548,
-      "label": "PW Machinery Hire"
+      "label": "PW machinery hire"
      },
      {
       "name": "Burial Permit",
@@ -8308,7 +8308,7 @@
       "received": 0,
       "raised": 0,
       "page": 548,
-      "label": "Burial Permit"
+      "label": "Burial permit"
      },
      {
       "name": "Way Leave",
@@ -8316,7 +8316,7 @@
       "received": 144200,
       "raised": 144200,
       "page": 548,
-      "label": "Way Leave"
+      "label": "Way leave"
      },
      {
       "name": "Veterinary Services",
@@ -8324,7 +8324,7 @@
       "received": 590450,
       "raised": 590450,
       "page": 548,
-      "label": "Veterinary Services"
+      "label": "Veterinary services"
      },
      {
       "name": "AMS",
@@ -8348,7 +8348,7 @@
       "received": 767500,
       "raised": 767500,
       "page": 548,
-      "label": "Building Inspection"
+      "label": "Building inspection"
      },
      {
       "name": "Lands Physical Planning",
@@ -8356,7 +8356,7 @@
       "received": 6606752,
       "raised": 6606752,
       "page": 548,
-      "label": "Lands Physical Planning"
+      "label": "Lands physical planning"
      },
      {
       "name": "Survey",
@@ -8372,7 +8372,7 @@
       "received": 4418700,
       "raised": 4418700,
       "page": 548,
-      "label": "Ground/Kiosk Rent"
+      "label": "Ground/kiosk rent"
      },
      {
       "name": "TOL",
@@ -8388,7 +8388,7 @@
       "received": 99000,
       "raised": 99000,
       "page": 548,
-      "label": "Stadium/Hall Hire/Bus Hire"
+      "label": "Stadium/hall hire/bus hire"
      },
      {
       "name": "CooP Audit",
@@ -8396,7 +8396,7 @@
       "received": 285900,
       "raised": 285900,
       "page": 548,
-      "label": "CooP Audit"
+      "label": "Coop audit"
      },
      {
       "name": "Weight and Measures",
@@ -8404,7 +8404,7 @@
       "received": 1231440,
       "raised": 1231440,
       "page": 548,
-      "label": "Weight and Measures"
+      "label": "Weight and measures"
      },
      {
       "name": "Environment",
@@ -8420,7 +8420,7 @@
       "received": 375800,
       "raised": 375800,
       "page": 548,
-      "label": "Professional Research and Library Fees"
+      "label": "Professional research and library fees"
      },
      {
       "name": "Borehole Flushing and Drilling",
@@ -8428,7 +8428,7 @@
       "received": 0,
       "raised": 0,
       "page": 548,
-      "label": "Borehole Flushing and Drilling"
+      "label": "Borehole flushing and drilling"
      },
      {
       "name": "Penalties",
@@ -8452,7 +8452,7 @@
       "received": 2363870,
       "raised": 2363870,
       "page": 549,
-      "label": "Transport on Lands"
+      "label": "Transport on lands"
      }
     ],
     "absent_reason": null
@@ -8464,12 +8464,12 @@
     "received": 542211636,
     "streams": [
      {
-      "name": "MedicalServices",
+      "name": "Medical Services",
       "target": 460000000,
       "received": 436826851,
       "raised": 436826851,
       "page": 549,
-      "label": "MedicalServices"
+      "label": "Medical services"
      },
      {
       "name": "Public Health",
@@ -8477,7 +8477,7 @@
       "received": 105384785,
       "raised": 105384785,
       "page": 549,
-      "label": "Public Health"
+      "label": "Public health"
      }
     ],
     "absent_reason": null
@@ -8494,7 +8494,7 @@
       "received": 6678008,
       "raised": 6678008,
       "page": 549,
-      "label": "Liquor Fund"
+      "label": "Liquor fund"
      }
     ],
     "absent_reason": null
@@ -8556,7 +8556,7 @@
       "received": 52058639,
       "raised": 52058639,
       "page": 583,
-      "label": "Land Rate"
+      "label": "Land rate"
      },
      {
       "name": "Cess Revenue",
@@ -8564,7 +8564,7 @@
       "received": 7942605,
       "raised": 7942605,
       "page": 583,
-      "label": "Cess Revenue"
+      "label": "Cess revenue"
      },
      {
       "name": "House Rent/Stall/Hall",
@@ -8580,7 +8580,7 @@
       "received": 41945243,
       "raised": 41945243,
       "page": 583,
-      "label": "Bus Park Fee"
+      "label": "Bus park fee"
      },
      {
       "name": "Parking Fee",
@@ -8604,7 +8604,7 @@
       "received": 285740,
       "raised": 285740,
       "page": 583,
-      "label": "Self-Help Group"
+      "label": "Self-help group"
      },
      {
       "name": "Liquor",
@@ -8620,7 +8620,7 @@
       "received": 7344424,
       "raised": 7344424,
       "page": 583,
-      "label": "Motor Bikes/Tuk Tuk"
+      "label": "Motor bikes/tuk tuk"
      },
      {
       "name": "Building Mts & Other Cess",
@@ -8628,7 +8628,7 @@
       "received": 71969410,
       "raised": 71969410,
       "page": 583,
-      "label": "Building Mts & Other Cess"
+      "label": "Building mts & other cess"
      },
      {
       "name": "Advertisement",
@@ -8644,7 +8644,7 @@
       "received": 73894572,
       "raised": 73894572,
       "page": 583,
-      "label": "Lands & Planning Revenue"
+      "label": "Lands & planning revenue"
      },
      {
       "name": "Impounding Fees",
@@ -8652,7 +8652,7 @@
       "received": 2776758,
       "raised": 2776758,
       "page": 583,
-      "label": "Impounding Fees"
+      "label": "Impounding fees"
      },
      {
       "name": "Other Revenues",
@@ -8660,7 +8660,7 @@
       "received": 2677521,
       "raised": 2677521,
       "page": 583,
-      "label": "Other Revenues"
+      "label": "Other revenues"
      },
      {
       "name": "Fire Fighting",
@@ -8668,7 +8668,7 @@
       "received": 1638500,
       "raised": 1638500,
       "page": 583,
-      "label": "Fire Fighting"
+      "label": "Fire fighting"
      },
      {
       "name": "Mariira Farm",
@@ -8676,7 +8676,7 @@
       "received": 286230,
       "raised": 286230,
       "page": 583,
-      "label": "Mariira Farm"
+      "label": "Mariira farm"
      },
      {
       "name": "Cooperatives (Audit)",
@@ -8684,7 +8684,7 @@
       "received": 80640,
       "raised": 80640,
       "page": 583,
-      "label": "Cooperatives (Audit)"
+      "label": "Cooperatives (audit)"
      },
      {
       "name": "Veterinary Services",
@@ -8692,7 +8692,7 @@
       "received": 18651523,
       "raised": 18651523,
       "page": 583,
-      "label": "Veterinary Services"
+      "label": "Veterinary services"
      },
      {
       "name": "Public Health",
@@ -8700,7 +8700,7 @@
       "received": 4526130,
       "raised": 4526130,
       "page": 583,
-      "label": "Public Health"
+      "label": "Public health"
      },
      {
       "name": "Weight & Measures",
@@ -8708,7 +8708,7 @@
       "received": 74800,
       "raised": 74800,
       "page": 583,
-      "label": "Weight & Measures"
+      "label": "Weight & measures"
      },
      {
       "name": "Land Leasing",
@@ -8716,7 +8716,7 @@
       "received": 91564549,
       "raised": 91564549,
       "page": 584,
-      "label": "Land Leasing"
+      "label": "Land leasing"
      }
     ],
     "absent_reason": null
@@ -8733,7 +8733,7 @@
       "received": 790208860,
       "raised": 957936851,
       "page": 584,
-      "label": "Hospital Revenue-SHIF"
+      "label": "Hospital revenue-SHIF"
      }
     ],
     "absent_reason": null
@@ -8800,7 +8800,7 @@
       "received": 3949900,
       "raised": 3949900,
       "page": 600,
-      "label": "Fire Inspection Certificates"
+      "label": "Fire inspection certificates"
      },
      {
       "name": "Food Handlers Certificates",
@@ -8808,7 +8808,7 @@
       "received": 221756854,
       "raised": 221756854,
       "page": 600,
-      "label": "Food Handlers Certificates"
+      "label": "Food handlers certificates"
      },
      {
       "name": "Markets",
@@ -8824,7 +8824,7 @@
       "received": 976240233,
       "raised": 976240233,
       "page": 600,
-      "label": "Other Incomes"
+      "label": "Other income"
      }
     ],
     "absent_reason": null
@@ -8841,7 +8841,7 @@
       "received": 2874784659,
       "raised": 2874784659,
       "page": 600,
-      "label": "Hospital Facilities Improvement Fund"
+      "label": "Hospital facilities improvement fund"
      }
     ],
     "absent_reason": null
@@ -8858,15 +8858,15 @@
       "received": 316369572,
       "raised": 316369572,
       "page": 600,
-      "label": "Appropriation-in-Aid (AiA) - Liquor fee"
+      "label": "Liquor fee"
      },
      {
-      "name": "Betting, Lotteries And Gaming 2 (Paybill)",
+      "name": "Betting, Lotteries And Gaming (Paybill)",
       "target": 0,
       "received": 5255000,
       "raised": 5255000,
       "page": 601,
-      "label": "Betting, Lotteries And Gaming 2 (Paybill)"
+      "label": "Betting, lotteries and gaming (paybill)"
      }
     ],
     "absent_reason": null
@@ -8915,12 +8915,12 @@
     "received": 594563826,
     "streams": [
      {
-      "name": "a SHIF",
+      "name": "SHIF",
       "target": 643611179,
       "received": 594563826,
       "raised": 594563826,
       "page": 646,
-      "label": "a SHIF"
+      "label": "SHIF"
      }
     ],
     "absent_reason": null
@@ -8939,7 +8939,7 @@
       "received": 170042130,
       "raised": 170042130,
       "page": 662,
-      "label": "CESS REVENUE"
+      "label": "Cess revenue"
      },
      {
       "name": "MARKETS & SLAUGHTER FEES",
@@ -8963,7 +8963,7 @@
       "received": 1348200,
       "raised": 1348200,
       "page": 662,
-      "label": "CONSERVANCY & SOLID WASTE DISPOSAL"
+      "label": "Conservancy & solid waste disposal"
      },
      {
       "name": "VEHICLE PARKING",
@@ -8995,7 +8995,7 @@
       "received": 599700,
       "raised": 599700,
       "page": 662,
-      "label": "PUBLIC HEALTH SERVICES"
+      "label": "Public health services"
      },
      {
       "name": "HIRE OF COUNTY ASSETS",
@@ -9003,7 +9003,7 @@
       "received": null,
       "raised": 0,
       "page": 662,
-      "label": "HIRE OF COUNTY ASSETS"
+      "label": "Hire of county assets"
      },
      {
       "name": "SINGLE BUSINESS PERMITS",
@@ -9019,7 +9019,7 @@
       "received": null,
       "raised": 0,
       "page": 662,
-      "label": "PROCEEDS FROM SALE OF ASSETS"
+      "label": "Proceeds from sale of assets"
      },
      {
       "name": "OTHER FINES, PENALTIES AND FORFEITURES",
@@ -9027,15 +9027,15 @@
       "received": null,
       "raised": 0,
       "page": 662,
-      "label": "OTHER FINES, PENALTIES AND FORFEITURES"
+      "label": "Other fines, penalties and forfeitures"
      },
      {
-      "name": "PHYSICAL PLANNING AND DEVEL- OPMENT",
+      "name": "PHYSICAL PLANNING AND DEVELOPMENT",
       "target": 54226795,
       "received": 12510852,
       "raised": 12510852,
       "page": 662,
-      "label": "PHYSICAL PLANNING AND DEVEL- OPMENT"
+      "label": "Physical planning and development"
      },
      {
       "name": "MISCELLANEOUS INCOME",
@@ -9043,15 +9043,15 @@
       "received": 11906856,
       "raised": 11906856,
       "page": 663,
-      "label": "MISCELLANEOUS INCOME"
+      "label": "Miscellaneous income"
      },
      {
-      "name": "PARKFEES",
+      "name": "PARK FEES",
       "target": 5489629570,
       "received": 3964810327,
       "raised": 3964810327,
       "page": 663,
-      "label": "PARKFEES"
+      "label": "Park fees"
      },
      {
       "name": "Administration control fees and charges (nursery school fees, private school registration, weights and measures)",
@@ -9059,7 +9059,7 @@
       "received": 1240940,
       "raised": 1240940,
       "page": 663,
-      "label": "Administration control fees and charges (nursery school fees, private school registration, weights and measures)"
+      "label": "Nursery fees, school registration, weights"
      }
     ],
     "absent_reason": null
@@ -9092,7 +9092,7 @@
       "received": 97891962,
       "raised": 97891962,
       "page": 663,
-      "label": "user fees"
+      "label": "User fees"
      }
     ],
     "absent_reason": null
@@ -9104,12 +9104,12 @@
     "received": 36718753,
     "streams": [
      {
-      "name": "Administration control fees and charges (nursery school fees, private school registration, weights and measures)",
+      "name": "ADMINISTRATION CONTROL FEES AND CHARGES",
       "target": 45461915,
       "received": 36718753,
       "raised": 36718753,
       "page": 663,
-      "label": "Administration control fees and charges (nursery school fees, private school registration, weights and measures)"
+      "label": "Administration control fees and charges"
      }
     ],
     "absent_reason": null
@@ -9203,7 +9203,7 @@
       "received": 6383425,
       "raised": 6383425,
       "page": 694,
-      "label": "AI Services"
+      "label": "Livestock breeding (AI) services"
      },
      {
       "name": "Others",
@@ -9270,7 +9270,7 @@
       "received": 10050537,
       "raised": 10050537,
       "page": 730,
-      "label": "Total Cess Receipts"
+      "label": "Total cess receipts"
      },
      {
       "name": "Game Parks/Nature Reserves Fees",
@@ -9278,7 +9278,7 @@
       "received": 269591341,
       "raised": 269591341,
       "page": 730,
-      "label": "Game Parks/Nature Reserves Fees"
+      "label": "Game parks/nature reserves fees"
      },
      {
       "name": "Markets and Slaughterhouse Fees",
@@ -9302,7 +9302,7 @@
       "received": 1331444,
       "raised": 1331444,
       "page": 730,
-      "label": "Hospital Charges"
+      "label": "Hospital charges"
      },
      {
       "name": "Liquor License",
@@ -9310,7 +9310,7 @@
       "received": 3837000,
       "raised": 3837000,
       "page": 730,
-      "label": "Liquor License"
+      "label": "Liquor license"
      },
      {
       "name": "Various Health Departments Fees",
@@ -9318,7 +9318,7 @@
       "received": 0,
       "raised": 0,
       "page": 730,
-      "label": "Various Health Departments Fees"
+      "label": "Various health departments fees"
      },
      {
       "name": "Agricultural Machinery Services",
@@ -9326,7 +9326,7 @@
       "received": 0,
       "raised": 0,
       "page": 730,
-      "label": "Agricultural Machinery Services"
+      "label": "Agricultural machinery services"
      },
      {
       "name": "Approval of plans and supervision",
@@ -9350,7 +9350,7 @@
       "received": 6555101,
       "raised": 6555101,
       "page": 730,
-      "label": "Miscellaneous Revenue"
+      "label": "Miscellaneous revenue"
      },
      {
       "name": "Advertisement",
@@ -9391,7 +9391,7 @@
       "received": 3080743,
       "raised": 3080743,
       "page": 730,
-      "label": "Grants from Donor Sere, West Gate Conservancy"
+      "label": "Grants from donor Sere, West Gate Conservancy"
      }
     ],
     "absent_reason": null
@@ -9426,7 +9426,7 @@
       "received": 0,
       "raised": 0,
       "page": 748,
-      "label": "Boda Boda"
+      "label": "Boda boda"
      },
      {
       "name": "Weights & Measures",
@@ -9434,7 +9434,7 @@
       "received": 816800,
       "raised": 816800,
       "page": 748,
-      "label": "Weights & Measures"
+      "label": "Weights & measures"
      },
      {
       "name": "Trade Income (Audit Fee)",
@@ -9442,7 +9442,7 @@
       "received": 23100,
       "raised": 23100,
       "page": 749,
-      "label": "Trade Income (Audit Fee)"
+      "label": "Trade income (audit fee)"
      },
      {
       "name": "Advertisement Charges",
@@ -9458,7 +9458,7 @@
       "received": 7336005,
       "raised": 7336005,
       "page": 749,
-      "label": "Liquor Licensing"
+      "label": "Liquor licensing"
      },
      {
       "name": "Bus Park",
@@ -9466,7 +9466,7 @@
       "received": 20149257,
       "raised": 20149257,
       "page": 749,
-      "label": "Bus Park"
+      "label": "Bus park"
      },
      {
       "name": "Plan Approval (Engineers)",
@@ -9474,7 +9474,7 @@
       "received": 6364298,
       "raised": 6364298,
       "page": 749,
-      "label": "Plan Approval (Engineers)"
+      "label": "Plan approval (engineers)"
      },
      {
       "name": "Grader",
@@ -9490,7 +9490,7 @@
       "received": 0,
       "raised": 0,
       "page": 749,
-      "label": "Fire Inspection"
+      "label": "Fire inspection"
      },
      {
       "name": "Parking",
@@ -9506,7 +9506,7 @@
       "received": 0,
       "raised": 0,
       "page": 749,
-      "label": "County Hall Hire"
+      "label": "County hall hire"
      },
      {
       "name": "Fish Cess",
@@ -9514,7 +9514,7 @@
       "received": 6334644,
       "raised": 6334644,
       "page": 749,
-      "label": "Fish Cess"
+      "label": "Fish cess"
      },
      {
       "name": "Slaughter Fees",
@@ -9522,7 +9522,7 @@
       "received": 255090,
       "raised": 255090,
       "page": 749,
-      "label": "Slaughter Fees"
+      "label": "Slaughter fees"
      },
      {
       "name": "Cilor",
@@ -9530,7 +9530,7 @@
       "received": 0,
       "raised": 0,
       "page": 749,
-      "label": "Cilor"
+      "label": "CILOR"
      },
      {
       "name": "Sugar Cess",
@@ -9538,7 +9538,7 @@
       "received": 2057780,
       "raised": 2057780,
       "page": 749,
-      "label": "Sugar Cess"
+      "label": "Sugar cess"
      },
      {
       "name": "Agriculture Income (Fisherman Licence)",
@@ -9546,7 +9546,7 @@
       "received": 793100,
       "raised": 793100,
       "page": 749,
-      "label": "Agriculture Income (Fisherman Licence)"
+      "label": "Agriculture income (fisherman licence)"
      },
      {
       "name": "Veterinary Services",
@@ -9554,7 +9554,7 @@
       "received": 3677850,
       "raised": 3677850,
       "page": 749,
-      "label": "Veterinary Services"
+      "label": "Veterinary services"
      },
      {
       "name": "Cattle Auction",
@@ -9562,7 +9562,7 @@
       "received": 3455250,
       "raised": 3455250,
       "page": 749,
-      "label": "Cattle Auction"
+      "label": "Cattle auction"
      },
      {
       "name": "Tractor Hire Services (T.H.S) Private Tractors",
@@ -9570,7 +9570,7 @@
       "received": 3301352,
       "raised": 3301352,
       "page": 749,
-      "label": "Tractor Hire Services (T.H.S) Private Tractors"
+      "label": "Tractor hire services (t.h.s) private tractors"
      },
      {
       "name": "Sales Of Seeds",
@@ -9578,7 +9578,7 @@
       "received": 3967700,
       "raised": 3967700,
       "page": 749,
-      "label": "Sales Of Seeds"
+      "label": "Sales of seeds"
      },
      {
       "name": "Sales Of Fertiliser",
@@ -9586,7 +9586,7 @@
       "received": 2329898,
       "raised": 2329898,
       "page": 749,
-      "label": "Sales Of Fertiliser"
+      "label": "Sales of fertiliser"
      },
      {
       "name": "Plan Approval (Physical Planning)",
@@ -9594,7 +9594,7 @@
       "received": 6558310,
       "raised": 6558310,
       "page": 749,
-      "label": "Plan Approval (Physical Planning)"
+      "label": "Plan approval (physical planning)"
      },
      {
       "name": "Transfer Fee",
@@ -9602,7 +9602,7 @@
       "received": 1586074,
       "raised": 1586074,
       "page": 749,
-      "label": "Transfer Fee"
+      "label": "Transfer fee"
      },
      {
       "name": "Plot Rates",
@@ -9610,7 +9610,7 @@
       "received": 5659360,
       "raised": 5659360,
       "page": 749,
-      "label": "Plot Rates"
+      "label": "Plot rates"
      },
      {
       "name": "Plot Rent",
@@ -9618,7 +9618,7 @@
       "received": 7863494,
       "raised": 7863494,
       "page": 749,
-      "label": "Plot Rent"
+      "label": "Plot rent"
      },
      {
       "name": "Ground Rent",
@@ -9626,7 +9626,7 @@
       "received": 350450,
       "raised": 350450,
       "page": 749,
-      "label": "Ground Rent"
+      "label": "Ground rent"
      },
      {
       "name": "House Rent",
@@ -9642,7 +9642,7 @@
       "received": 9934468,
       "raised": 9934468,
       "page": 749,
-      "label": "Kiosk/Stall Rent"
+      "label": "Kiosk/stall rent"
      },
      {
       "name": "Burial Fee & Signage",
@@ -9650,7 +9650,7 @@
       "received": 3000,
       "raised": 3000,
       "page": 749,
-      "label": "Burial Fee & Signage"
+      "label": "Burial fee & signage"
      },
      {
       "name": "Clearance Certificate",
@@ -9658,7 +9658,7 @@
       "received": 506000,
       "raised": 506000,
       "page": 749,
-      "label": "Clearance Certificate"
+      "label": "Clearance certificate"
      },
      {
       "name": "Site Fee",
@@ -9666,7 +9666,7 @@
       "received": 0,
       "raised": 0,
       "page": 749,
-      "label": "Site Fee"
+      "label": "Site fee"
      },
      {
       "name": "Survey Fee",
@@ -9674,7 +9674,7 @@
       "received": 624200,
       "raised": 624200,
       "page": 749,
-      "label": "Survey Fee"
+      "label": "Survey fee"
      },
      {
       "name": "Private Estate Fee",
@@ -9682,7 +9682,7 @@
       "received": 0,
       "raised": 0,
       "page": 749,
-      "label": "Private Estate Fee"
+      "label": "Private estate fee"
      },
      {
       "name": "Nema (Noise Permit)",
@@ -9690,7 +9690,7 @@
       "received": 139850,
       "raised": 139850,
       "page": 749,
-      "label": "Nema (Noise Permit)"
+      "label": "NEMA (noise permit)"
      },
      {
       "name": "Sand Cess/Quarry",
@@ -9698,7 +9698,7 @@
       "received": 10000,
       "raised": 10000,
       "page": 749,
-      "label": "Sand Cess/Quarry"
+      "label": "Sand cess/quarry"
      },
      {
       "name": "Misc.",
@@ -9706,7 +9706,7 @@
       "received": 5899019,
       "raised": 5899019,
       "page": 749,
-      "label": "Misc."
+      "label": "Miscellaneous income"
      },
      {
       "name": "School Fee",
@@ -9714,7 +9714,7 @@
       "received": 0,
       "raised": 0,
       "page": 749,
-      "label": "School Fee"
+      "label": "School fee"
      },
      {
       "name": "Impounding Fee",
@@ -9722,7 +9722,7 @@
       "received": 8000,
       "raised": 8000,
       "page": 749,
-      "label": "Impounding Fee"
+      "label": "Impounding fee"
      },
      {
       "name": "Public Health",
@@ -9730,7 +9730,7 @@
       "received": 5556107,
       "raised": 5556107,
       "page": 749,
-      "label": "Public Health"
+      "label": "Public health"
      }
     ],
     "absent_reason": null
@@ -9755,7 +9755,7 @@
       "received": 131336117,
       "raised": 131336117,
       "page": 750,
-      "label": "Hospital Revenue"
+      "label": "Hospital revenue"
      }
     ],
     "absent_reason": null
@@ -9942,7 +9942,7 @@
       "received": 61865100,
       "raised": 61865100,
       "page": 848,
-      "label": "Alcoholic Drinks Control Board (AiA)"
+      "label": "Alcoholic drinks control board"
      },
      {
       "name": "Agricultural Training Centre (AiA)",
@@ -9950,7 +9950,7 @@
       "received": 90213922,
       "raised": 90213922,
       "page": 848,
-      "label": "Agricultural Training Centre (AiA)"
+      "label": "Agricultural training centre"
      }
     ],
     "absent_reason": null
@@ -9977,7 +9977,7 @@
       "received": 38201704,
       "raised": 38201704,
       "page": 865,
-      "label": "Bus Park"
+      "label": "Bus park"
      },
      {
       "name": "Markets",
@@ -10009,7 +10009,7 @@
       "received": 6507000,
       "raised": 6507000,
       "page": 865,
-      "label": "Conservancy Fee"
+      "label": "Conservancy fee"
      },
      {
       "name": "Single Business Permit Penalty",
@@ -10025,7 +10025,7 @@
       "received": 1205200,
       "raised": 1205200,
       "page": 865,
-      "label": "Fines and Penalties"
+      "label": "Fines and penalties"
      },
      {
       "name": "Land Rates",
@@ -10041,7 +10041,7 @@
       "received": 2225500,
       "raised": 2225500,
       "page": 865,
-      "label": "Stall Rent"
+      "label": "Stall rent"
      },
      {
       "name": "House Rent",
@@ -10065,7 +10065,7 @@
       "received": 2533260,
       "raised": 2533260,
       "page": 865,
-      "label": "Sand/Murram"
+      "label": "Sand/murram"
      },
      {
       "name": "Water Administration",
@@ -10073,7 +10073,7 @@
       "received": 81500,
       "raised": 81500,
       "page": 865,
-      "label": "Water Administration"
+      "label": "Water administration"
      },
      {
       "name": "Plan Application and Approval",
@@ -10081,7 +10081,7 @@
       "received": 2933800,
       "raised": 2933800,
       "page": 865,
-      "label": "Plan Application and Approval"
+      "label": "Plan application and approval"
      },
      {
       "name": "Physical Planning",
@@ -10089,7 +10089,7 @@
       "received": 6388900,
       "raised": 6388900,
       "page": 865,
-      "label": "Physical Planning"
+      "label": "Physical planning"
      },
      {
       "name": "Ground/Site Rent",
@@ -10097,7 +10097,7 @@
       "received": 741760,
       "raised": 741760,
       "page": 865,
-      "label": "Ground/Site Rent"
+      "label": "Ground/site rent"
      },
      {
       "name": "Advertisement",
@@ -10113,7 +10113,7 @@
       "received": 14867739,
       "raised": 14867739,
       "page": 865,
-      "label": "Wall & Vehicle Branding"
+      "label": "Wall & vehicle branding"
      },
      {
       "name": "Land Boundary\\Disputes",
@@ -10121,7 +10121,7 @@
       "received": 330000,
       "raised": 330000,
       "page": 866,
-      "label": "Land Boundary\\Disputes"
+      "label": "Land boundary disputes"
      },
      {
       "name": "Slaughter Management",
@@ -10129,7 +10129,7 @@
       "received": 1370940,
       "raised": 1370940,
       "page": 866,
-      "label": "Slaughter Management"
+      "label": "Slaughter management"
      },
      {
       "name": "Stock Sales",
@@ -10137,7 +10137,7 @@
       "received": 3759130,
       "raised": 3759130,
       "page": 866,
-      "label": "Stock Sales"
+      "label": "Stock sales"
      },
      {
       "name": "Motorbike Stickers",
@@ -10145,7 +10145,7 @@
       "received": 5878400,
       "raised": 5878400,
       "page": 866,
-      "label": "Motorbike Stickers"
+      "label": "Motorbike stickers"
      },
      {
       "name": "Weights & Measures",
@@ -10153,7 +10153,7 @@
       "received": 481700,
       "raised": 481700,
       "page": 866,
-      "label": "Weights & Measures"
+      "label": "Weights & measures"
      },
      {
       "name": "Signages",
@@ -10169,7 +10169,7 @@
       "received": 1053540,
       "raised": 1053540,
       "page": 866,
-      "label": "Way Leave Application"
+      "label": "Way leave application"
      },
      {
       "name": "Veterinary & Fisheries",
@@ -10177,7 +10177,7 @@
       "received": 3349770,
       "raised": 3349770,
       "page": 866,
-      "label": "Veterinary & Fisheries"
+      "label": "Veterinary & fisheries"
      },
      {
       "name": "Search Fees",
@@ -10185,7 +10185,7 @@
       "received": 33000,
       "raised": 33000,
       "page": 866,
-      "label": "Search Fees"
+      "label": "Search fees"
      },
      {
       "name": "Renovation",
@@ -10201,7 +10201,7 @@
       "received": 1199500,
       "raised": 1199500,
       "page": 866,
-      "label": "Building Inspection Fee"
+      "label": "Building inspection fee"
      },
      {
       "name": "Hire of Machines",
@@ -10209,7 +10209,7 @@
       "received": 1246670,
       "raised": 1246670,
       "page": 866,
-      "label": "Hire of Machines"
+      "label": "Hire of machines"
      },
      {
       "name": "Fire Inspection Fee",
@@ -10217,7 +10217,7 @@
       "received": 1323500,
       "raised": 1323500,
       "page": 866,
-      "label": "Fire Inspection Fee"
+      "label": "Fire inspection fee"
      },
      {
       "name": "Scrutiny Mechanical",
@@ -10225,7 +10225,7 @@
       "received": 810000,
       "raised": 810000,
       "page": 866,
-      "label": "Scrutiny Mechanical"
+      "label": "Scrutiny mechanical"
      },
      {
       "name": "Scrutiny Electrical",
@@ -10233,7 +10233,7 @@
       "received": 778000,
       "raised": 778000,
       "page": 866,
-      "label": "Scrutiny Electrical"
+      "label": "Scrutiny electrical"
      },
      {
       "name": "Noise Pollution",
@@ -10241,7 +10241,7 @@
       "received": 444500,
       "raised": 444500,
       "page": 866,
-      "label": "Noise Pollution"
+      "label": "Noise pollution"
      },
      {
       "name": "Toilet Fees",
@@ -10249,7 +10249,7 @@
       "received": 249290,
       "raised": 249290,
       "page": 866,
-      "label": "Toilet Fees"
+      "label": "Toilet fees"
      },
      {
       "name": "Hoarding",
@@ -10265,7 +10265,7 @@
       "received": 32500,
       "raised": 32500,
       "page": 866,
-      "label": "Clearance Certificate Fee"
+      "label": "Clearance certificate fee"
      },
      {
       "name": "Change of User",
@@ -10273,7 +10273,7 @@
       "received": 297000,
       "raised": 297000,
       "page": 866,
-      "label": "Change of User"
+      "label": "Change of user"
      },
      {
       "name": "Tea CESS",
@@ -10281,7 +10281,7 @@
       "received": 1469493,
       "raised": 1469493,
       "page": 866,
-      "label": "Tea CESS"
+      "label": "Tea cess"
      },
      {
       "name": "Hire of Ground",
@@ -10289,7 +10289,7 @@
       "received": 207000,
       "raised": 207000,
       "page": 866,
-      "label": "Hire of Ground"
+      "label": "Hire of ground"
      },
      {
       "name": "Cooperatives",
@@ -10313,7 +10313,7 @@
       "received": 24970,
       "raised": 24970,
       "page": 866,
-      "label": "Disposal of County Asset"
+      "label": "Disposal of county asset"
      },
      {
       "name": "Receipts from Related Parties",
@@ -10321,7 +10321,7 @@
       "received": 8902101,
       "raised": 8902101,
       "page": 866,
-      "label": "Receipts from Related Parties"
+      "label": "Receipts from related parties"
      },
      {
       "name": "Miscellaneous",
@@ -10329,7 +10329,7 @@
       "received": 1245431,
       "raised": 1245431,
       "page": 866,
-      "label": "Miscellaneous"
+      "label": "Miscellaneous income"
      }
     ],
     "absent_reason": null
@@ -10354,7 +10354,7 @@
       "received": 5013704,
       "raised": 5013704,
       "page": 866,
-      "label": "Public Health (A.I.A)"
+      "label": "Public health"
      },
      {
       "name": "Hospitals- Cash (A.I.A)",
@@ -10362,7 +10362,7 @@
       "received": 53111567,
       "raised": 53111567,
       "page": 866,
-      "label": "Hospitals- Cash (A.I.A)"
+      "label": "Hospitals: cash"
      }
     ],
     "absent_reason": null

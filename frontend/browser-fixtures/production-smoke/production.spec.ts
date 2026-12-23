@@ -37,20 +37,18 @@ for (const { access, route, sample, heading, destination, sections } of routes) 
 
 test('audit-headline', async ({ page, request }) => {
   await open(page, '/audits');
-  const response = await request.get('/api/v1/audit/summary', { timeout: 12_000 });
-  expect(response.status(), 'Audit summary HTTP status').toBe(200);
-  const { total_findings: total } = await response.json();
-  expect(Number.isSafeInteger(total) && total >= 0, 'Public audit count is a nonnegative integer').toBe(true);
+  const response = await request.get('/api/v1/audit-records/verdicts?scope=county', { timeout: 12_000 });
+  expect(response.status(), 'County verdicts HTTP status').toBe(200);
+  const { years: [{ year, counts: { clean, total } }] } = await response.json();
+  expect(Number.isSafeInteger(clean) && clean >= 0 && total === 47, 'Every county has a verdict').toBe(true);
 
-  const headline = page.getByRole('region', { name: 'Auditor-General findings in AuditGava' });
-  await expect(headline.getByText(total.toLocaleString('en-KE'), { exact: true })).toBeVisible();
-  const source = headline.getByRole('button', { name: 'Source: Auditor-General', exact: true });
-  await source.click();
-  const dialogue = page.getByRole('dialog', { name: 'About these finding counts' });
-  await expect(dialogue.getByRole('link', { name: 'View data sources' })).toHaveAttribute('href', '/sources');
-  await page.keyboard.press('Escape');
-  await expect(dialogue).toBeHidden();
-  await expect(source).toBeFocused();
+  const main = page.getByRole('main');
+  await expect(main.getByText(`${clean} of ${total} counties got a clean report for ${year}.`)).toBeVisible();
+  await page.waitForLoadState('load');
+  const finder = main.getByRole('combobox', { name: 'Find a ministry or a county' });
+  await finder.fill('Kisumu');
+  await finder.press('Enter');
+  await expect(page).toHaveURL(`${site}/counties/kisumu?tab=auditor`);
 });
 
 test.describe('Phone viewport', () => {

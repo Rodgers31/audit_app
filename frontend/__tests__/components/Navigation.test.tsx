@@ -72,6 +72,13 @@ describe('Navigation', () => {
     expect(screen.getByRole('link', { name: 'Audits' })).toHaveAttribute('href', '/audits');
   });
 
+  it.each([['/accountability/unaccounted-funds', 'Audits'], ['/audits/ministries/health', 'Audits'], ['/counties/nairobi', 'Counties']])(
+    'marks where the reader is on %s', (path, name) => {
+      mockPathname.mockReturnValue(path);
+      render(<Navigation />);
+      expect(screen.getAllByRole('link').filter(link => link.getAttribute('aria-current')).map(link => link.textContent)).toEqual([name]);
+    });
+
   it('renders navigation links with correct hrefs', () => {
     render(<Navigation />);
     const dashboardLinks = screen.getAllByRole('link', { name: 'AuditGava' });
@@ -157,7 +164,7 @@ describe('Navigation', () => {
     });
 
     it.each([
-      ['/', 'Home'], ['/counties/nairobi', 'Counties'], ['/audits/ministry/12', 'Audits'],
+      ['/', 'Home'], ['/counties/nairobi', 'Counties'], ['/audits/ministries/health', 'Audits'],
       ['/accountability/unaccounted-funds', 'Audits'], ['/learn/government', 'Learn'], ['/debt', 'National debt'],
     ])('marks where the reader is at %s', async (path, name) => {
       mockPathname.mockReturnValue(path);

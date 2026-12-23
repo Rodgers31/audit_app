@@ -9,7 +9,7 @@ export const HOME_TOPICS_MESSAGES = {
   'home.topics.hero_description': {
     en: 'Budgets, debt and audits from official records.',
     sw: 'Bajeti, madeni na ukaguzi kutoka rekodi rasmi.',
-    plain: 'Official records show how Kenya spends money, what it owes and what auditors found.',
+    plain: 'Budgets, debt and audits from official records.',
   },
   'home.topics.heading': {
     en: 'What do you want to know?',
@@ -18,12 +18,12 @@ export const HOME_TOPICS_MESSAGES = {
   },
   'home.topics.debt': {
     en: 'How much does Kenya owe?',
-    sw: 'Kenya inadaiwa kiasi gani?',
-    plain: 'How much money does Kenya owe?',
+    sw: 'Kenya ina deni kiasi gani?',
+    plain: 'How much does Kenya owe?',
   },
   'home.topics.budget': {
     en: 'Where do my taxes go?',
-    sw: 'Kodi ninazolipa zinaenda wapi?',
+    sw: 'Kodi zangu zinaenda wapi?',
     plain: 'Where do my taxes go?',
   },
   'home.topics.counties': {
@@ -33,12 +33,12 @@ export const HOME_TOPICS_MESSAGES = {
   },
   'home.topics.audits': {
     en: 'What did the Auditor-General find?',
-    sw: 'Mkaguzi Mkuu wa Hesabu za Serikali aligundua nini?',
+    sw: 'Mkaguzi Mkuu alipata nini?',
     plain: 'What did the Auditor-General find?',
   },
   'home.topics.publishers': {
     en: 'Data from the Central Bank, Treasury, Auditor-General and Controller of Budget.',
-    sw: 'Takwimu kutoka Benki Kuu ya Kenya, Hazina ya Taifa, Mkaguzi Mkuu wa Hesabu za Serikali na Mdhibiti wa Bajeti.',
+    sw: 'Takwimu kutoka Benki Kuu, Hazina ya Taifa, Mkaguzi Mkuu na Mdhibiti wa Bajeti.',
     plain: 'Data from the Central Bank, Treasury, Auditor-General and Controller of Budget.',
   },
   'home.county_search.label': {
@@ -49,7 +49,7 @@ export const HOME_TOPICS_MESSAGES = {
   'home.county_search.placeholder': {
     en: 'Type your county, e.g. Kisumu',
     sw: 'Andika jina la kaunti, k.m. Kisumu',
-    plain: 'Type your county name, for example Kisumu',
+    plain: 'Type your county, e.g. Kisumu',
   },
   'home.county_search.clear': {
     en: 'Clear county search',
@@ -59,6 +59,6 @@ export const HOME_TOPICS_MESSAGES = {
   'home.county_search.no_matches': {
     en: 'No counties found.',
     sw: 'Hakuna kaunti iliyopatikana.',
-    plain: 'No counties match that name.',
+    plain: 'No counties found.',
   },
 } satisfies Record<string, Translation>;

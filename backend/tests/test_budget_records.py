@@ -163,3 +163,72 @@ def test_the_counties_a_sentence_names_are_read_from_the_sentence():
     assert named[("county_2025_26", "bill_ages_assembly", 53)] == 9
     with pytest.raises(ReportTableError, match="names no county"):
         named_in("did not report revenue arrears")
+
+
+# ── The names and aims of a county's own income ───────────────────
+
+HEAD = ["Total Rev-\nenues (in\naccrual basis)", "Revenue\nPerformance"]
+
+
+def test_an_aim_is_read_when_the_heading_breaks_the_word_targeted():
+    from seeding.cob_report_tables import read_revenue_streams
+
+    embu = [
+        ["Revenue Stream", "Annual Target-\ned Revenue", "Actual Receipts\n(Kshs.)", "Revenue\nArrears", *HEAD],
+        ["Facility Improvement Financing (FIF)", "", "", "", "", ""],
+        ["SHIF", "913,227,036", "893,240,733", "", "893,240,733", "98"],
+        ["Sub-Total", "913,227,036", "893,240,733", "-", "893,240,733", "98"],
+        ["Appropriations in Aid", "", "", "", "", ""],
+        ["", "52,000,000", "1,148,679", "-", "1,148,679", "2"],
+        ["Sub-Total", "52,000,000", "1,148,679", "-", "1,148,679", "2"],
+    ]
+    kisumu = [
+        ["No", "Revenue Stream T", "argeted Reve-\nnue (Kshs.)", "Actual Receipts\n(Kshs.)", "Revenue Arrears", *HEAD],
+        ["", "F Appropriations in Aid", None, None, None, None, None],
+        ["", "Other Department\n1\nRevenue (AiA)", "91,180,045", "124,070,871", "-24,279,724", "99,791,147", "109.44"],
+        ["", "Sub-Total", "91,180,045", "124,070,871", "-24,279,724", "99,791,147", "109.44"],
+    ]
+    sections = read_revenue_streams([(146, embu)])
+    assert [(s["name"], s["target"]) for s in sections["hospital"]["streams"]] == [("SHIF", 913_227_036)]
+    assert [(s["name"], s["target"]) for s in sections["aia"]["streams"]] == [("", 52_000_000)]
+    aid = read_revenue_streams([(351, kisumu)])["aia"]
+    assert aid["target"] == 91_180_045
+    assert [(s["name"], s["target"]) for s in aid["streams"]] == [("Other Department Revenue (AiA)", 91_180_045)]
+
+
+@pytest.mark.parametrize("section,printed,label", [
+    ("own", "Other Incomes", "Other income"),
+    ("own", "PARK FEES", "Park fees"),
+    ("own", "PHYSICAL PLANNING AND DEVELOPMENT", "Physical planning and development"),
+    ("own", "Miraa Cess", "Miraa cess"),
+    ("own", "Revenue from Kisii Agricultural Training Centre", "Revenue from Kisii Agricultural Training Centre"),
+    ("own", "SHIF/Cost Sharing", "SHIF/cost sharing"),
+    ("aia", "Appropriation-in-Aid (AiA) - Liquor fee", "Liquor fee"),
+    ("aia", "Other Department Revenue (AiA)", "Other department revenue"),
+    ("aia", "", "Not named in the report"),
+])
+def test_an_income_line_has_a_clean_name(section, printed, label):
+    from scripts.build_cob_reference import income_label
+
+    assert income_label(section, printed) == label
+
+
+def test_no_county_shows_a_jumbled_income_name():
+    import re
+
+    streams = [(county, key, line) for county, sections in records.load("county_2025_26")["income_streams"].items()
+               for key, section in sections.items() for line in section["streams"]]
+    assert len(streams) > 500
+    for county, key, line in streams:
+        label = line["label"]
+        assert re.match(r"[A-Z0-9]", label), (county, label)
+        assert not re.search(r"\d,\d{3}|[a-z][A-Z]|A\.?-?[iI]\.?-?A\b|[a-z]- [a-z]", label), (county, label)
+        assert not re.search(r"[A-Z]{7}", label.replace("MEDIBOSS", "")), (county, label)
+
+
+def test_a_printed_aim_never_goes_missing(client):
+    """Embu and Kisumu print their aims; the page must not say none was set."""
+    for county, aims in {"embu": {"hospital": 913_227_036, "aia": 52_000_000},
+                         "kisumu": {"hospital": 2_666_952_862, "aia": 91_180_045}}.items():
+        groups = {g["key"]: g for g in _get(client, f"/counties/{county}?year=2025-26")["income_streams"]["groups"]}
+        assert {key: groups[key]["aim_kes"] for key in aims} == aims

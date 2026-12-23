@@ -1,9 +1,9 @@
 /**
  * How old a server-prefetched query can be while its page is still fresh.
  *
- * The home, county, comparison, audits, transparency and budget routes set a
- * literal `export const revalidate = 3600`. The debt route uses this value for
- * its request-time data snapshot. `__tests__/hydratedStaleRefetch.test.tsx`
+ * The home, county, comparison, audits and transparency routes set a literal
+ * `export const revalidate = 3600`. The debt and budget routes use this value
+ * for their request-time data snapshots. `__tests__/hydratedStaleRefetch.test.tsx`
  * checks that all these routes share the same window.
  *
  * Why the hooks need it: a dehydrated query carries `dataUpdatedAt` = the

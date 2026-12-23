@@ -25,13 +25,13 @@ def test_fiscal_summary_serves_55pct_anchor_and_repealed_flag():
     assert "_latest_imf_debt_to_gdp(db)" in src
 
 
-def test_herosection_keys_off_anchor_not_repealed_ceiling():
-    src = (FRONTEND_DIR / "components" / "dashboard" / "HeroSection.tsx").read_text(
+def test_home_measures_debt_against_the_limit_not_the_repealed_ceiling():
+    """The debt card reads the limit and Kenya's share from the server."""
+    src = (FRONTEND_DIR / "components" / "dashboard" / "DebtCard.tsx").read_text(
         encoding="utf-8"
     )
-    # Uses the anchor block...
-    assert "debt_anchor" in src
-    assert "anchorLine" in src
-    # ...and no longer keys the gauge off the repealed 10T ceiling usage %.
-    assert "debt_ceiling_usage_pct" not in src
-    assert "ceilingRaw" not in src
+    assert "limit.kenya_pct" in src
+    assert "limit.limit_pct" in src
+    for page in ("app", "components"):
+        for file in (FRONTEND_DIR / page).rglob("*.tsx"):
+            assert "debt_ceiling_usage_pct" not in file.read_text(encoding="utf-8"), file

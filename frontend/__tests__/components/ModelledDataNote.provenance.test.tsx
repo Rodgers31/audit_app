@@ -2,7 +2,6 @@
 import ModelledDataNote from '@/components/ModelledDataNote';
 import { LangProvider } from '@/lib/i18n/LangProvider';
 import { MESSAGES } from '@/lib/i18n/messages';
-import { SOURCES_MESSAGES } from '@/lib/i18n/messages/sources';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 const renderNote = (props: React.ComponentProps<typeof ModelledDataNote> = {}) =>
@@ -115,17 +114,10 @@ describe('ModelledDataNote — budget provenance', () => {
   it.each([
     ['budget_cbirr', MESSAGES['counties.provenance.budget_cbirr']],
     ['budget_mixed', MESSAGES['counties.provenance.budget_mixed']],
-    ['countyMethod', SOURCES_MESSAGES.countyMethod],
   ])('%s does not speak of a sector split the site no longer has', (_key, entry) => {
     for (const lang of ['en', 'sw', 'plain'] as const) {
       expect(entry[lang]).not.toMatch(/sector|sekta/i);
     }
-  });
-
-  it('countyMethod claims no estimates for future periods either', () => {
-    expect(SOURCES_MESSAGES.countyMethod.en).not.toMatch(/modelled|future/i);
-    expect(SOURCES_MESSAGES.countyMethod.sw).not.toMatch(/kadiri|vijavyo/i);
-    expect(SOURCES_MESSAGES.countyMethod.plain).not.toMatch(/estimate|future/i);
   });
 
   // ── Translations ────────────────────────────────────────────────────────

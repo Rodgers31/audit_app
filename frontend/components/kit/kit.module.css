@@ -240,13 +240,15 @@
 .choices button { flex: 1 1 auto; min-height: 42px; padding: 4px 16px; border: 0; border-radius: 4px; background: none; color: inherit; font-size: 14px; font-weight: 600; line-height: 1.2; cursor: pointer; }
 .choices button[aria-pressed='true'] { background: var(--kit-green); color: var(--kit-on-dark); }
 .picker { max-width: 100%; height: 46px; padding: 0 38px 0 14px; border: 1px solid var(--kit-control); border-radius: 4px; appearance: none; background: var(--kit-chevron) no-repeat right 14px center / 12px 8px rgb(var(--c-surface-elevated)); color: rgb(var(--c-neutral-text)); font-size: 14px; font-weight: 600; text-overflow: ellipsis; }
+/* An iPhone zooms the page into any field or menu smaller than 16px. */
+@media (pointer: coarse), (max-width: 700px) { .picker { font-size: 16px; } }
 .search { position: relative; display: block; width: 100%; min-width: 0; }
 .search svg { position: absolute; left: 14px; top: 13px; pointer-events: none; }
-.search input { width: 100%; min-height: 46px; padding: 0 12px 0 44px; border: 1.5px solid rgb(var(--c-neutral-text)); border-radius: 4px; background: rgb(var(--c-surface-elevated)); color: inherit; font-size: 14px; }
+.search input { width: 100%; min-height: 46px; padding: 0 12px 0 44px; border: 1.5px solid rgb(var(--c-neutral-text)); border-radius: 4px; background: rgb(var(--c-surface-elevated)); color: inherit; font-size: 16px; }
 .search input::placeholder, .field input::placeholder { color: rgb(var(--c-neutral-muted)); opacity: 1; }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .field label { font-weight: 600; }
-.field input { width: 100%; min-height: 46px; padding: 0 14px; border: 1px solid var(--kit-control); border-radius: 4px; background: rgb(var(--c-surface-elevated)); color: rgb(var(--c-neutral-text)); font-size: 14px; }
+.field input { width: 100%; min-height: 46px; padding: 0 14px; border: 1px solid var(--kit-control); border-radius: 4px; background: rgb(var(--c-surface-elevated)); color: rgb(var(--c-neutral-text)); font-size: 16px; }
 .field p { margin: 0; font-size: 13px; color: rgb(var(--c-neutral-muted)); }
 .field p.text_serious { color: var(--kit-red-text); }
 .field input[aria-invalid='true'] { border-color: var(--kit-red-text); }

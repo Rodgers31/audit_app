@@ -35,7 +35,7 @@ test('uses the same nearest-shilling result as the debt page, with its source an
   expect(question).toMatchObject({
     options: ['KES 25', 'KES 50', 'KES 78', 'KES 95'],
     correctIndex: 2,
-    context: 'FY 2026/27 approved budget',
+    context: '2026/27, approved budget',
     sourceUrl: source.url,
   });
   expect(question?.explanation).toMatch(/KES 2\.32T.*KES 2\.99T/);

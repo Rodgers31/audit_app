@@ -1,169 +1,140 @@
-/**
- * Side-by-side county comparison
- *
- * Compare county budgets, spending, debt and published audit findings. The goal is to let citizens ask
- * "how does my county compare to a similar-sized neighbor?" without having
- * to click through two detail pages and hold numbers in their head.
- */
 'use client';
 
-import PageShell from '@/components/layout/PageShell';
-import { getCountyList } from '@/lib/api/counties';
+import { useQueries, useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'next/navigation';
+import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Box, Building, Button, DidNotLoad, Loading, Page, PageHeader, Picker, reportHref, SourceLine, VerdictTag } from '@/components/kit';
+import { useKitWords } from '@/components/kit/useKitWords';
+import { BillsPile, Figure, LevelLines, SpentStrip, usePeople } from '@/components/county/CountyFacts';
+import ShareLink from '@/components/county/ShareLink';
+import SideBySide from '@/components/county/SideBySide';
+import { UNACCOUNTED } from '@/data/pages/countyNairobi';
+import type { BudgetSource } from '@/lib/api/budgetRecords';
+import { amount, AUDIT_YEAR, compareHref, COUNTY_NAMES, countyFigures, countyHref, countyIdOf, FIRST_AUDIT_YEAR, largest, longDate, share, type CountyFigures } from '@/lib/counties/figures';
+import { sharedSubjects } from '@/lib/counties/subjects';
+import { useSay } from '@/lib/counties/words';
 import { useLang } from '@/lib/i18n/LangProvider';
-import { COUNTY_COMPARE_MESSAGES } from '@/lib/i18n/messages/countyCompare';
-import { compareCountiesKey } from '@/lib/react-query/useCounties';
-import { SSR_HYDRATED_STALE_TIME_MS } from '@/lib/react-query/isr';
-import { useQuery } from '@tanstack/react-query';
-import { Loader2 } from 'lucide-react';
-import { useSearchParams, useRouter } from 'next/navigation';
-import { useMemo, useState, useSyncExternalStore, Suspense } from 'react';
-import { canonicalCounty, readLastViewedCounty, readServerCounty, subscribeLastViewedCounty } from '../lastViewedCounty';
-import CompareLedger from './CompareLedger';
-import ComparePicker from './ComparePicker';
-import { comparisonHref, MAX_COMPARE_COUNTIES, type CountySummary } from './ledgerData';
+import { COUNTY_COMPARE_WORDS } from '@/lib/i18n/messages/countyCompare';
+import { End } from '../[id]/county/shared';
+import { countyQueries } from '../[id]/countyQueries';
+import { countiesQueries } from '../countiesQueries';
+import { readLastViewedCounty, readServerCounty, subscribeLastViewedCounty } from '../lastViewedCounty';
+import styles from './Compare.module.css';
+import { difference, idsFrom } from './compareView';
+import Subjects from './Subjects';
 
-/**
- * The county list, behind one key shared by `CompareContent` and
- * `CompareFallback`.
- *
- * `app/counties/compare/page.tsx` prefetches this exact key on the server, so
- * the boundary's fallback and content use the same list for suggested pairs.
- */
-export function useCompareCounties() {
-  return useQuery<CountySummary[]>({
-    queryKey: compareCountiesKey(),
-    queryFn: ({ signal }) => getCountyList<CountySummary>({ limit: 50, includeGcp: true, includePoverty: true }, signal),
-    staleTime: SSR_HYDRATED_STALE_TIME_MS, // read from SSR state; see ./isr
-  });
-}
+const EVERY = Object.entries(COUNTY_NAMES).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
 
-/** Shown until two counties are picked — static copy, no data. */
-function CompareEmptyState() {
-  const { t } = useLang();
-  return (
-    <div className='bg-white dark:bg-surface-base rounded-xl border border-gray-100 dark:border-neutral-border p-12 text-center'>
-      <div className='text-base font-semibold text-gray-700 dark:text-neutral-muted mb-1'>
-        {t('compare.empty.title')}
-      </div>
-    </div>
-  );
-}
+export default function ComparePageClient() {
+  const say = useSay(COUNTY_COMPARE_WORDS);
+  const kit = useKitWords();
+  const { lang } = useLang();
+  const people = usePeople();
+  const asked = useSearchParams().get('ids');
+  const last = useSyncExternalStore(subscribeLastViewedCounty, readLastViewedCounty, readServerCounty);
+  const ids = useMemo(() => idsFrom(asked, last && countyIdOf(last.name)), [asked, last]);
+  const [adding, setAdding] = useState(false);
 
-const EMPTY_SLOTS = ['', ''];
+  const budget = useQuery(countiesQueries.budget());
+  const verdicts = useQuery(countiesQueries.verdicts());
+  const counts = useQuery(countiesQueries.counts());
+  const lists = useQueries({ queries: ids.map(id => countyQueries.findings(id, AUDIT_YEAR)) });
+  const byId = useMemo(() => new Map(countyFigures(budget.data, verdicts.data, counts.data).map(row => [row.id, row])), [budget.data, verdicts.data, counts.data]);
+  const rows = ids.map(id => byId.get(id)!);
 
-function CompareFallback() {
-  const { data } = useCompareCounties();
-  return (
-    <div className='space-y-6'>
-      <ComparePicker all={data ?? []} selected={EMPTY_SLOTS} disabled />
-      <CompareEmptyState />
-    </div>
-  );
-}
+  const show = (next: readonly string[]) => window.history.replaceState(null, '', compareHref(next));
+  /** Picking a county that is already here swaps the two, so none is ever shown twice. */
+  function pick(place: number, id: string) {
+    const next = [...ids];
+    const already = next.indexOf(id);
+    if (already >= 0) next[already] = next[place];
+    next[place] = id;
+    setAdding(false);
+    show(next.filter(Boolean));
+  }
 
-function CompareContent() {
-  const { t } = useLang();
-  const router = useRouter();
-  const params = useSearchParams();
-  const [selection, setSelection] = useState<string[] | null>(() => {
-    const ids = params.get('ids');
-    if (ids === null) return null;
-    const uniqueIds = new Set(ids.split(',').filter(Boolean));
-    const slots = Array.from(uniqueIds).slice(0, MAX_COMPARE_COUNTIES);
-    while (slots.length < 2) slots.push('');
-    return slots;
-  });
+  const each = (cell: (row: CountyFigures) => ReactNode) => rows.map(cell);
+  const names = rows.map(row => row.name);
+  const title = names.length > 2 ? say('titleThree', { first: names[0], second: names[1], third: names[2] }) : say('title', { first: names[0], second: names[1] });
 
-  const remembered = useSyncExternalStore(subscribeLastViewedCounty, readLastViewedCounty, readServerCounty);
-  const { data: all, isLoading, error, refetch } = useCompareCounties();
-  const preferred = selection === null && remembered &&
-    all?.find(county => canonicalCounty(county.name)?.slug === remembered.slug);
-  // Explicit URL selections and any edits, including clearing the field, take priority.
-  const selected = selection ?? (preferred ? [preferred.id, ''] : EMPTY_SLOTS);
-  const byId = useMemo(() => new Map(all?.map((county) => [county.id, county])), [all]);
-  const picked = selected.flatMap((id) => {
-    const county = byId.get(id);
-    return county ? [county] : [];
-  });
+  /** One source line for a row, with each page the counties are on. */
+  const cob = (sources: readonly (BudgetSource | undefined)[], when?: string) => {
+    const known = sources.filter(source => source !== undefined);
+    const pages = Array.from(new Set(known.flatMap(source => source.page ?? []))).sort((a, b) => a - b);
+    return known.length > 0 && <span className={styles.source}><SourceLine publisher={say('cob')} detail={when} href={known[0].link}
+      page={pages.length > 1 ? say('pagesAnd', { first: pages.slice(0, -1).join(', '), last: pages[pages.length - 1] }) : pages[0]} /></span>;
+  };
+  const failed = [budget, verdicts, counts].filter(answer => answer.isError && !answer.data);
+  const year = budget.data?.period.label;
+  const mark = budget.data?.spending_mark.applies ?? true;
+  const shares = rows.flatMap(row => {
+    const percent = row.money?.unpaid_bills.share_of_budget_pct;
+    return percent == null ? [] : [{ county: row.name, percent: share(percent) }];
+  }).map((values, i) => say(i ? 'billsNext' : 'billsShare', values)).join(', ');
 
-  const updateSelected = (next: string[]) => {
-    setSelection(next);
-    router.replace(comparisonHref(next), { scroll: false });
+  const buildingCell = (row: CountyFigures) => {
+    const building = row.money?.spending.building;
+    if (!building || building.spent_pct === null) return <Figure>{say('noFigure')}</Figure>;
+    const percent = (building.spent_kes / building.given_kes) * 100;
+    const wrong = percent < 50;
+    return <><Figure wrong={wrong}>{say('ofHundred', { percent: percent.toFixed(0) })}</Figure>
+      <Building percent={percent} tone={wrong ? 'red' : 'green'} maxWidth={230} label={say('blocks', { percent: percent.toFixed(0) })} /></>;
   };
 
-  const onChange = (index: number, countyId: string) => {
-    if (countyId && (!byId.has(countyId) || selected.includes(countyId))) return;
-    updateSelected(selected.map((id, slot) => slot === index ? countyId : id));
-  };
-  const onAdd = () => setSelection(selected.length < MAX_COMPARE_COUNTIES ? [...selected, ''] : selected);
-  const onRemove = (index: number) =>
-    updateSelected(selected.filter((_, slot) => slot !== index));
+  // The report for the public names two counties. No other pair has these amounts.
+  const named = ids.length === 2 && UNACCOUNTED.counties.every(county => ids.includes(county.id));
+  const mostNamed = Math.max(...UNACCOUNTED.counties.map(county => county.kes));
+  const subjects = lists.every(list => list.data) ? sharedSubjects(lists.map(list => list.data!.findings)) : [];
+  const mostFindings = largest(rows.flatMap(row => [row.findings?.serious, row.findings?.warning, row.findings?.note]));
 
   return (
-    <div className='space-y-6'>
-      {isLoading && (
-        <div className='bg-white dark:bg-surface-base rounded-xl border border-gray-100 dark:border-neutral-border p-8 flex items-center justify-center gap-3 text-gray-500 dark:text-neutral-muted/80'>
-          <Loader2 className='animate-spin' size={18} />
-          <span>{t('compare.loading')}</span>
-        </div>
-      )}
-
-      {error && (
-        <div className='bg-white dark:bg-surface-base rounded-xl border border-gray-100 dark:border-neutral-border p-8 text-center space-y-3'>
-          <p role='alert'>{t('counties.error.title')}</p>
-          <button type='button' onClick={() => refetch()} className='rounded-lg bg-gov-forest text-white px-4 py-3'>
-            {t('counties.header.retry')}
-          </button>
-        </div>
-      )}
-
-      {!isLoading && !error && all && (
-        <>
-          <ComparePicker
-            all={all}
-            selected={selected}
-            onChange={onChange}
-            onPair={updateSelected}
-            onAdd={onAdd}
-            onRemove={onRemove}
-          />
-
-          {picked.length < 2 ? <CompareEmptyState /> : <CompareLedger counties={picked} />}
-        </>
-      )}
-    </div>
-  );
-}
-
-export default function ComparePage() {
-  return <ComparePageInner />;
-}
-
-function ComparePageInner() {
-  const { lang, t } = useLang();
-  return (
-    <PageShell
-      title={t('compare.title')}
-      subtitle={COUNTY_COMPARE_MESSAGES.subtitle[lang]}
-      back={{ href: '/counties', label: t('common.all_counties') }}>
-      {/*
-        The Suspense boundary sits HERE, not around the whole page.
-        `CompareContent` calls `useSearchParams()`, which on a statically
-        prerendered route opts its subtree out of server rendering; the
-        boundary is what scopes that bailout, so whatever it wraps is all the
-        prerendered document can contain. It used to wrap `ComparePageInner` —
-        PageShell and every heading with it — behind an 84px spinner, so the
-        served HTML was the nav, an 84px box and the footer, and the footer
-        then got shoved from y=84 to y=988 the moment the client rendered the
-        page. One layout shift, 0.269, on a 0.1 budget (#221 finding #6).
-
-        PageShell does not read the URL, so it is outside the boundary and
-        server-renders. `CompareFallback` reserves the height of the state the
-        unselected page opens in.
-      */}
-      <Suspense fallback={<CompareFallback />}>
-        <CompareContent />
-      </Suspense>
-    </PageShell>
+    <Page header={<PageHeader title={title} line={difference(say, rows) ?? ' '} crumbs={[{ label: say('counties'), href: '/counties' }]} actions={<div className={styles.picks}>
+      <Picker label={say('firstCounty')} options={EVERY} value={ids[0]} onChange={id => pick(0, id)} />
+      <span className={styles.and}>{say('and')}</span>
+      <Picker label={say('secondCounty')} options={EVERY} value={ids[1]} onChange={id => pick(1, id)} />
+      {ids[2] || adding ? <>
+        <span className={styles.and}>{say('and')}</span>
+        <Picker label={say('thirdCounty')} options={ids[2] ? EVERY : [{ value: '', label: say('pick') }, ...EVERY.filter(({ value }) => !ids.includes(value))]} value={ids[2] ?? ''} onChange={id => id && pick(2, id)} />
+        <Button onClick={() => { setAdding(false); show(ids.slice(0, 2)); }}>{say('remove')}</Button>
+      </> : <Button onClick={() => setAdding(true)}>{say('addThird')}</Button>}
+      <div className={styles.shareTop}><ShareLink /></div>
+    </div>} />}>
+      {failed.length ? <DidNotLoad title={title} retrying={failed.some(answer => answer.isFetching)} onRetry={() => failed.forEach(answer => void answer.refetch())} />
+        : !budget.data || !verdicts.data || !counts.data ? <Loading title={title} label={say('loading')} height={760} width={1200} /> : <>
+          <SideBySide counties={rows.map(row => ({ id: row.id, name: row.name, under: people(row.money?.people.people) }))} bands={[
+            { id: 'spent', title: say('spent'), line: <>{say('spentLine')} {cob(rows.map(row => row.money?.spending.source), year)}</>, cells: each(row => <SpentStrip county={row} mark={mark} />) },
+            { id: 'building', title: say('building'), line: <>{say('buildingLine')} {cob(rows.map(row => row.money?.spending.kinds_source), year)}</>, cells: each(buildingCell) },
+            { id: 'bills', title: say('bills'), line: <>{shares} {cob(rows.map(row => row.money?.unpaid_bills.source), longDate(rows[0].money?.unpaid_bills.source.as_of, lang))}</>,
+              cells: each(row => <BillsPile county={row} most={largest(rows.map(item => item.money?.unpaid_bills.total_kes)) / 1e9} />) },
+          ]} />
+          <Box title={say(named ? 'unaccounted' : 'auditor')} meta={AUDIT_YEAR} foot={<>
+            <span>{say(subjects.length > 1 ? 'changes' : 'question')}</span>
+            <End>{named ? <SourceLine publisher={say('popular')} page={UNACCOUNTED.source.page} href={reportHref(UNACCOUNTED.source.url, UNACCOUNTED.source.page)} />
+              : rows.map(row => row.verdict && <SourceLine key={row.id} publisher={kit('auditor')} page={row.verdict.report.page} detail={row.name} href={reportHref(row.verdict.report.url, row.verdict.report.page)} />)}</End>
+          </>}>
+            <div className={styles.columns} data-counties={rows.length}>{rows.map(row => {
+              const kes = named ? UNACCOUNTED.counties.find(county => county.id === row.id)!.kes : null;
+              const text = kes && `KES ${amount(kes)}`;
+              return (
+                <div key={row.id} className={styles.column}>
+                  <div className={styles.whoseHead}><h3>{row.name}</h3>{row.verdict && <VerdictTag verdict={row.verdict.is} />}</div>
+                  {kes && <>
+                    <div className={styles.missing} role='img' aria-label={say('notAccounted', { amount: text! })} data-short={kes < mostNamed ? '' : undefined}>
+                      <i style={{ width: `${((kes / mostNamed) * 100).toFixed(1)}%` }} /><b>{text}</b>
+                    </div>
+                    <p className={styles.place}>{say(kes === mostNamed ? 'mostOf47' : 'secondOf47')}</p>
+                  </>}
+                  <p className={styles.small}><span className={styles.onWide}>{say('pickLine', { first: FIRST_AUDIT_YEAR })}</span><span className={styles.onPhone}>{say('since', { first: FIRST_AUDIT_YEAR })}</span></p>
+                  <LevelLines county={row} most={mostFindings} href={level => countyHref(row.id, `?tab=auditor&year=all&level=${level}&with=${ids.find(id => id !== row.id)}`)} />
+                </div>
+              );
+            })}</div>
+            {lists.some(list => list.isError && !list.data) ? <DidNotLoad retrying={lists.some(list => list.isFetching)} onRetry={() => lists.forEach(list => { if (!list.data) void list.refetch(); })} />
+              : !lists.every(list => list.data) ? <Loading label={say('loading')} height={260} width={1150} />
+                : subjects.length > 0 && <Subjects key={ids.join()} subjects={subjects} names={names} />}
+          </Box>
+          <div className={styles.shareEnd}><ShareLink /></div>
+        </>}
+    </Page>
   );
 }

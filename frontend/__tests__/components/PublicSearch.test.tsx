@@ -70,7 +70,7 @@ test('groups results by their public sources and keeps local results when the ar
   expect(screen.getByRole('region', { name: 'Counties' })).toBeVisible();
   expect(screen.getByRole('link', { name: 'Nairobi' })).toHaveAttribute('href', '/counties/nairobi');
   await debounce();
-  expect(screen.getByRole('status')).toHaveTextContent('One result shown. Constitution article search is unavailable.');
+  expect(screen.getByRole('status')).toHaveTextContent('One result shown. We could not search the Constitution text.');
   expect(screen.getByRole('status')).not.toHaveTextContent('No matching');
 
   fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
@@ -99,7 +99,7 @@ test('ignores an earlier result that resolves after a newer query', async () => 
 
   expect(screen.getByRole('region', { name: 'Constitution articles' })).toBeVisible();
   expect(screen.getByRole('link', { name: 'Article 214 Public debt' })).toHaveAttribute('href', '/learn?article=214');
-  expect(screen.getByRole('status')).toHaveTextContent('One result shown. Some Constitution article text is unavailable.');
+  expect(screen.getByRole('status')).toHaveTextContent('One result shown. We could only search some Constitution articles.');
 });
 
 test('links only audit matches with an exact cited PDF page, even when multiple findings share that page', async () => {
@@ -121,10 +121,10 @@ test('links only audit matches with an exact cited PDF page, even when multiple 
   expect(getAuditFindings).toHaveBeenCalledWith({ q: 'road', page: 1, limit: 20 }, expect.any(AbortSignal));
   const links = within(screen.getByRole('region', { name: 'Audit findings' })).getAllByRole('link');
   expect(links).toHaveLength(2);
-  expect(links[0]).toHaveAccessibleName('Road procurement Synthetic public works office Open cited report page');
+  expect(links[0]).toHaveAccessibleName('Road procurement Synthetic public works office Read the finding on its report page');
   expect(links[1]).toHaveTextContent('Road procurement costs were unsupported.');
   for (const link of links) expect(link).toHaveAttribute('href', 'https://example.org/audit.pdf#page=17');
-  expect(screen.getByText('Shows up to five published audit findings with cited report pages.')).toBeVisible();
+  expect(screen.getByText('Shows up to five findings, each with a link to its page in the report.')).toBeVisible();
   links[0].addEventListener('click', event => event.preventDefault());
   fireEvent.click(links[0], { ctrlKey: true });
   expect(onNavigate).not.toHaveBeenCalled();
@@ -137,7 +137,7 @@ test('does not display findings from a server that has not handled the search qu
   renderSearch();
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'water intake' } });
   await debounce();
-  expect(screen.getByRole('status')).toHaveTextContent('Audit findings search is unavailable.');
+  expect(screen.getByRole('status')).toHaveTextContent('We could not search audit findings.');
   expect(screen.queryByRole('region', { name: 'Audit findings' })).not.toBeInTheDocument();
 });
 
@@ -149,17 +149,17 @@ test('updates matching over a delayed snapshot, keeping valid lender results whe
   const input = screen.getByRole('searchbox');
   fireEvent.change(input, { target: { value: 'Old bank' } });
   await debounce();
-  expect(screen.getByRole('status')).toHaveTextContent('Searching… Audit findings search is unavailable.');
+  expect(screen.getByRole('status')).toHaveTextContent('Searching… We could not search audit findings.');
 
   fireEvent.change(input, { target: { value: 'new bank water' } });
   await act(async () => resolveLoans(listLoans('Old Bank', 'New Bank (Water & Energy  )', 'New Bank (Water & Energy)')));
   await debounce();
   const links = within(screen.getByRole('region', { name: 'Lenders' })).getAllByRole('link');
   expect(links).toHaveLength(1);
-  expect(links[0]).toHaveAccessibleName('New Bank (Water & Energy) Open loan register');
+  expect(links[0]).toHaveAccessibleName('New Bank (Water & Energy) See this lender in the list of loans');
   expect(links[0]).toHaveAttribute('href', '/debt?lender=New+Bank+%28Water+%26+Energy%29#loan-register');
   expect(screen.queryByText('Old Bank')).not.toBeInTheDocument();
-  expect(screen.getByRole('status')).toHaveTextContent('One result shown. Audit findings search is unavailable.');
+  expect(screen.getByRole('status')).toHaveTextContent('One result shown. We could not search audit findings.');
   expect(getNationalLoans).toHaveBeenCalledTimes(1);
 });
 
@@ -179,7 +179,7 @@ test('a ministry label with no public destination does not create a group or res
 
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Ministry of Another Fixture' } });
   await debounce();
-  expect(screen.getByRole('status')).toHaveTextContent('No matches in the sources searched.');
+  expect(screen.getByRole('status')).toHaveTextContent('Nothing matches that.');
   expect(screen.queryByRole('link')).not.toBeInTheDocument();
 });
 
@@ -200,8 +200,8 @@ test('similarly named ministries use distinct public audit routes', async () => 
 });
 
 test.each([
-  ['sw', 'Tafuta kaunti, matokeo ya ukaguzi au istilahi', 'Matokeo ya ukaguzi', 'Wakopeshaji', 'Fungua ukurasa uliotajwa katika ripoti', 'Fungua rejesta ya mikopo'],
-  ['plain', 'Search counties, audit findings, terms', 'Audit findings', 'Lenders', 'Read the finding on the cited report page', 'View this lender in the loan register'],
+  ['sw', 'Tafuta kaunti, hoja za ukaguzi au maneno', 'Hoja za ukaguzi', 'Wakopeshaji', 'Soma hoja kwenye ukurasa wake wa ripoti', 'Tazama mkopeshaji huyu kwenye orodha ya mikopo'],
+  ['plain', 'Search counties, findings, words', 'Audit findings', 'Lenders', 'Read the finding on its report page', 'See this lender in the list of loans'],
 ])('localizes the compact field and new group actions in %s', async (lang, placeholder, audits, lenders, report, register) => {
   mockLang = lang;
   jest.mocked(getAuditFindings).mockResolvedValue(listFindings([finding(1)], 'road'));

@@ -2,11 +2,11 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
 const routes = [
-  { path: '/sources', title: 'Where the data comes from', description: /who publishes the records/i },
-  { path: '/learn/government', title: 'How Kenya is governed', description: /national and county governments/i },
+  { path: '/sources', title: 'Data and sources', description: /seven publishers/i, streamed: true },
+  { path: '/learn/government', title: 'Who does what', description: /must fix a problem/i },
   { path: '/learn/why-it-matters', title: 'Why public spending figures matter', description: /county reports.*follow up on public spending/i },
-  { path: '/learn/county-money-guide', title: 'How your county gets its money', description: /county funding.*transfers and local collections/i, streamed: true },
-  { path: '/accountability/unaccounted-funds', title: 'Unaccounted funds', description: /Office of the Auditor-General/ },
+  { path: '/learn/county-money-guide', title: 'How your county gets its money', description: /how counties share national taxes/i, streamed: true },
+  { path: '/accountability/unaccounted-funds', title: 'Money not accounted for', description: /Auditor-General was not shown/ },
 ] as const;
 
 function readHead(page: Page, rawHtml: string) {
@@ -72,30 +72,15 @@ test('Sources metadata stays separate from the figure receipt', async ({ request
   expect(figureHead.referrer).toBe(baselineHead.referrer);
 });
 
-test('Sources keeps its title when the client loads the publisher list', async ({ page }) => {
-  await page.route('**/api/v1/sources/summary', route => route.fulfill({
-    headers: { 'Access-Control-Allow-Origin': '*' },
-    json: {
-      total_documents: 1,
-      sources: [{
-        publisher: 'National Treasury',
-        website: 'https://www.treasury.go.ke/',
-        document_count: 1,
-        last_fetched: null,
-        doc_types: {},
-      }],
-    },
-  }));
-
+test('Sources keeps its title once the page is ready', async ({ page }) => {
   await page.goto('/sources');
-  await expect(page.getByRole('heading', { name: 'Where the data comes from', level: 1 })).toBeVisible();
-  await expect(page.getByText('National Treasury', { exact: true })).toBeVisible();
-  await expect(page).toHaveTitle('Where the data comes from | AuditGava');
+  await expect(page.getByRole('heading', { name: 'Data and sources', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'National Treasury', level: 3 })).toBeVisible();
+  await expect(page).toHaveTitle('Data and sources | AuditGava');
 });
 
 test('breadcrumbs name public pages and leave room for the back link on phones', async ({ page }) => {
   const trails = [
-    ['/accountability/unaccounted-funds', 'Audit findings', '/audits', 'Unaccounted funds', 'Audit findings'],
     ['/learn/why-it-matters', 'Learn', '/learn', 'Why this matters', 'Learn'],
   ] as const;
   for (const [path, parent, parentHref, title, back] of trails) {
