@@ -4,11 +4,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import {
-  Box, Button, DidNotLoad, FindingsList, Loading, Page, PageHeader, Picker, SourceLine, TextLink, VerdictStamp, VerdictTag, kesAmount, reportHref,
+  Box, Button, DidNotLoad, FindingsList, GrowingBars, Loading, Page, PageHeader, Picker, SourceLine, TextLink, VerdictStamp, VerdictTag, kesAmount, reportHref,
 } from '@/components/kit';
 import { mendHeading, oldProblems, sameIssue } from '@/data/pages/issues';
 import { MINISTRY_GROUPS, ministryGroup, namesOffice, officeName, officeOf, officeWithin } from '@/data/pages/ministries';
-import { PROJECT_FACTS } from '@/data/pages/ministryFacts';
+import { GROWING_DEBTS, PROJECT_FACTS } from '@/data/pages/ministryFacts';
 import type { AuditAccount, AuditFinding, MinistryGroup } from '@/lib/api/auditRecords';
 import { useLang } from '@/lib/i18n/LangProvider';
 import type { Lang } from '@/lib/i18n/messages';
@@ -176,6 +176,16 @@ function Download({ slug, year }: { slug: string; year: string }) {
   </>;
 }
 
+/** A debt that grew, drawn only while the report we serve still says each amount. */
+function Growing({ finding }: { finding: Pick<AuditFinding, 'key' | 'text'> }) {
+  const { lang } = useLang();
+  const debt = GROWING_DEBTS[finding.key];
+  const own = lang === 'sw' ? 'sw' : 'en';
+  const text = finding.text.replace(/\s+/g, ' ');
+  if (!debt?.steps.every(({ quote }) => text.includes(quote))) return null;
+  return <GrowingBars label={debt.about[own]} steps={debt.steps.map(({ label, kes }) => ({ label: label[own], kes }))} />;
+}
+
 function Findings({ group, account, finding, onFinding }: {
   group: MinistryGroup; account: AuditAccount; finding: string | null; onFinding: (key: string | null) => void;
 }) {
@@ -193,7 +203,8 @@ function Findings({ group, account, finding, onFinding }: {
   const empty = read.data.total === null ? absent(read.data.absent_reason, year) : word('foundNothing', { year });
   return (
     <FindingsList key={account.id} group='none' title={title} meta={`${account.name}, ${year}`} findings={read.data.findings} open={finding ?? undefined} onOpen={onFinding}
-      noReport={({ report }) => report.url_absent_reason} empty={empty} />
+      noReport={({ report }) => report.url_absent_reason} empty={empty}
+      picture={item => GROWING_DEBTS[item.key] && <Growing finding={item} />} />
   );
 }
 

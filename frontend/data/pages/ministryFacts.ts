@@ -72,6 +72,28 @@ export const LISTED_BY_HAND: Record<string, readonly { heading: string; plain: s
   ],
 };
 
+/** One debt that grew. Each step has its amount, its page and the auditor's exact words. */
+export interface GrowingDebt {
+  about: { en: string; sw: string };
+  steps: readonly { key: string; page: number; kes: number; label: { en: string; sw: string }; quote: string }[];
+}
+
+const MALARIA_BILL = 'oag:d8c72b4fbda2:p266:779';
+/** By the finding's key. The steps are the same debt at three times, so they are never added up. */
+export const GROWING_DEBTS: Record<string, GrowingDebt> = {
+  [MALARIA_BILL]: {
+    about: { en: 'One unpaid bill, and how it grew', sw: 'Bili moja ambayo haijalipwa, na jinsi ilivyokua' },
+    steps: [
+      { key: MALARIA_BILL, page: 266, kes: 1157846150, label: { en: 'The order, 1995', sw: 'Oda, 1995' },
+        quote: 'contract for the supply of anti-malaria drugs and equipment on 14 July 1995 for Kshs.1,157,846,150' },
+      { key: MALARIA_BILL, page: 266, kes: 1862302792, label: { en: 'Awarded in court', sw: 'Iliyoamuliwa na mahakama' },
+        quote: 'the contractor was awarded an amount of Kshs.1,862,302,792 for breach of contract' },
+      { key: MALARIA_BILL, page: 266, kes: 15250000000, label: { en: 'Owed, June 2025', sw: 'Inayodaiwa, Juni 2025' },
+        quote: 'The amount had escalated to Kshs.15,250,000,000 as at 30 June, 2025' },
+    ],
+  },
+};
+
 export interface ProjectFact { name: string; says: string; page: number; quote: string }
 
 /** By the account's id. */
