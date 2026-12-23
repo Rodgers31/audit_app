@@ -28,7 +28,7 @@ const NAMES: readonly [RegExp, en: string, sw: string][] = [
 ];
 const PUBLISHERS_SW: Record<string, string> = {
   'The National Treasury': 'Hazina ya Taifa',
-  'Controller of Budget': 'Msimamizi wa Bajeti',
+  'Controller of Budget': 'Mdhibiti wa Bajeti',
   'Central Bank of Kenya': 'Benki Kuu ya Kenya',
   'Kenya National Bureau of Statistics': 'Shirika la Taifa la Takwimu',
   'IMF and World Bank': 'IMF na Benki ya Dunia',

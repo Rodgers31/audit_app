@@ -15,7 +15,7 @@ it('shows the exact source, coverage and reported zero for a comparable service'
   const health = within(screen.getByRole('region', { name: 'Health' }));
   expect(health.getByText(/KES 10/)).toBeVisible();
   expect(health.getByText('0%')).toBeVisible();
-  expect(health.getByText('7 of 47 counties reporting')).toBeVisible();
+  expect(health.getByText('7 of 47 counties reported figures')).toBeVisible();
   expect(health.getByRole('link', { name: /Synthetic publisher.*FY2024\/25/ })).toHaveAttribute('href', report.source.url);
   expect(screen.queryByRole('region', { name: 'Roads' })).not.toBeInTheDocument();
 });

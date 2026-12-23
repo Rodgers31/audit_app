@@ -29,8 +29,8 @@ test('checked-source absence keeps scope and accessible provenance separate from
     status: 'not_reported_in_checked_source', complete_liability_coverage: false,
     sources: [{url: 'https://www.treasury.go.ke/report.pdf', scope: 'guarantees_only', pdf_pages: [53]}],
   }} /></LangProvider>);
-  expect(screen.getByRole('note')).toHaveTextContent('checked source scope');
-  expect(screen.getByRole('note')).toHaveTextContent('Other borrowing and liabilities may exist');
+  expect(screen.getByRole('note')).toHaveTextContent('checked part of this source');
+  expect(screen.getByRole('note')).toHaveTextContent('It does not cover everything the county may owe');
   expect(screen.getByRole('link', {name: /Checked source 1/})).toHaveAttribute('href', 'https://www.treasury.go.ke/report.pdf');
 });
 
@@ -58,7 +58,7 @@ test('checked source dates distinguish the reporting period from the scope revie
   expect(screen.getByRole('note')).toHaveTextContent('Report period ended: 2025-06-30');
   expect(screen.getByRole('note')).toHaveTextContent('Source scope reviewed: 2026-10-25');
   expect(screen.getByRole('note')).not.toHaveTextContent('Published');
-  expect(screen.getByRole('note')).not.toHaveTextContent('dated zero');
+  expect(screen.getByRole('note')).not.toHaveTextContent('reported zero balance');
 });
 
 const countyScopeReview: BorrowingCoverage['reviewed_scope'] = {
@@ -89,7 +89,7 @@ test('an unverified scope citation does not suppress existing eligible evidence'
       url: 'https://example.invalid/eligible.pdf', scope: 'eligible_instrument', pdf_pages: [5],
     }],
   }} /></LangProvider>);
-  expect(screen.getByRole('note')).toHaveTextContent('dated zero');
+  expect(screen.getByRole('note')).toHaveTextContent('reported zero balance');
   expect(screen.queryByTestId('county-borrowing-scope-review')).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Checked source 1/ })).toHaveAttribute('href', 'https://example.invalid/eligible.pdf');
 });

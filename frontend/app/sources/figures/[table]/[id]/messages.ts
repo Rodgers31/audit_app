@@ -3,12 +3,12 @@ import type { QualificationTable } from '@/lib/evidence/qualification';
 
 export const figureLabels = {
   budget_lines: { en: 'Budget allocation', sw: 'Mgao wa bajeti', plain: 'Budget allocation' },
-  loans: { en: 'Outstanding debt balance', sw: 'Salio la deni', plain: 'Debt still owed' },
-  gdp_data: { en: 'Gross domestic product', sw: 'Pato la taifa', plain: 'Economic output' },
-  economic_indicators: { en: 'Economic indicator', sw: 'Kiashiria cha uchumi', plain: 'Economic figure' },
-  poverty_indices: { en: 'Poverty rate', sw: 'Kiwango cha umaskini', plain: 'Share living in poverty' },
+  loans: { en: 'Debt still owed', sw: 'Salio la deni', plain: 'Debt still owed' },
+  gdp_data: { en: 'Economic output', sw: 'Pato la taifa', plain: 'Economic output' },
+  economic_indicators: { en: 'Economic figure', sw: 'Kiashiria cha uchumi', plain: 'Economic figure' },
+  poverty_indices: { en: 'Share living in poverty', sw: 'Kiwango cha umaskini', plain: 'Share living in poverty' },
   debt_timeline: { en: 'Total public debt', sw: 'Jumla ya deni la umma', plain: 'Total public debt' },
-  revenue_by_source: { en: 'Revenue by source', sw: 'Mapato kwa kila chanzo', plain: 'Money received by source' },
+  revenue_by_source: { en: 'Money received by source', sw: 'Mapato kwa kila chanzo', plain: 'Money received by source' },
 } satisfies Record<QualificationTable, Record<Lang, string>>;
 
 export const figureReceiptCopy = {

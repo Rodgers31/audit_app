@@ -14,7 +14,7 @@ test('reset form has its own title, readable guidance and keyboard/touch afforda
   const input = region.getByLabel('New password', { exact: true });
   const confirm = region.getByLabel('Type it again', { exact: true });
   const save = region.getByRole('button', { name: 'Save password' });
-  await expect(input).toHaveAccessibleDescription(/at least 8 characters.*uppercase.*lowercase.*number/);
+  await expect(input).toHaveAccessibleDescription(/8 or more characters.*capital letter.*small letter.*number/);
   await expect(save).toBeDisabled();
 
   await input.focus();
@@ -30,7 +30,7 @@ test('reset form has its own title, readable guidance and keyboard/touch afforda
 
   await input.fill(matching);
   await confirm.fill('InertMismatch123!');
-  await expect(confirm).toHaveAccessibleDescription('Passwords do not match.');
+  await expect(confirm).toHaveAccessibleDescription('The passwords are different.');
   await expect(save).toBeDisabled();
   await confirm.fill(matching);
   await expect(save).toBeEnabled();

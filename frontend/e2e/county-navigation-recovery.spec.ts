@@ -216,12 +216,12 @@ test('an incomplete 200 Flight response offers a county reload and preserves his
     const historyBeforeReload = documents.length;
     const href = await openCounty(page, county);
     await expect(page).toHaveURL(new URL(href, page.url()).href);
-    const heading = page.getByRole('heading', { name: 'County Details', level: 1 });
+    const heading = page.getByRole('heading', { name: 'County details', level: 1 });
     await expect(heading).toBeVisible();
-    const retry = page.getByRole('button', { name: 'Retry', exact: true });
+    const retry = page.getByRole('button', { name: 'Try again', exact: true });
     await expect(retry).toBeVisible();
-    await expect(page.getByRole('alert').getByText('Failed to load county data')).toBeVisible();
-    const allCounties = page.getByRole('link', { name: 'All Counties', exact: true });
+    await expect(page.getByRole('alert').getByText('Could not load county data')).toBeVisible();
+    const allCounties = page.getByRole('link', { name: 'All counties', exact: true });
     await expect(allCounties).toHaveAttribute('href', '/counties');
     if (county === 'Nairobi') {
       for (const width of [360, 390, 768, 1024, 1280, 1440]) {
@@ -275,7 +275,7 @@ test('the Audits page’s Murang’a link recovers the exact county slug', async
   await page.getByRole('combobox', { name: 'Find a ministry or a county' }).fill('muranga');
   await page.getByRole('listbox').getByRole('option', { name: /Murang.a/ }).click();
   await expect(page).toHaveURL(new URL(`${target}?tab=auditor`, page.url()).href);
-  const retry = page.getByRole('button', { name: 'Retry', exact: true });
+  const retry = page.getByRole('button', { name: 'Try again', exact: true });
   await expect(retry).toBeVisible();
   await retry.press('Enter');
   await expect(page).toHaveURL(new URL(`${target}?tab=auditor`, page.url()).href);

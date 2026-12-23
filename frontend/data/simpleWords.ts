@@ -19,9 +19,9 @@ export interface WordGroup { id: string; title: Translation; words: readonly Sim
 export const WORD_GROUPS: readonly WordGroup[] = [
   {
     id: 'audits', title: say('On the audit pages', 'Kwenye kurasa za ukaguzi'), words: [
-      { id: 'amount-in-question', word: say('Amount in question', 'Kiasi chenye maswali'), meaning: say('Money the auditor could not confirm was spent properly. It is not proof of theft.', 'Pesa ambazo mkaguzi hakuweza kuthibitisha zilitumika ipasavyo. Si ushahidi wa wizi.'), official: 'ours' },
+      { id: 'amount-in-question', word: say('Amount in question', 'Kiasi kinachohojiwa'), meaning: say('Money the auditor could not confirm was spent properly. It is not proof of theft.', 'Pesa ambazo mkaguzi hakuweza kuthibitisha zilitumika ipasavyo. Si ushahidi wa wizi.'), official: 'ours' },
       { id: 'audit-clean', word: say('Clean', 'Safi'), meaning: say('The accounts match the records. Money may still have been used badly.', 'Hesabu zinalingana na rekodi. Bado pesa zinaweza kuwa zilitumika vibaya.'), official: 'unmodified or unqualified opinion' },
-      { id: 'audit-qualified', word: say('Problems in parts', 'Matatizo katika sehemu'), meaning: say('Most of the accounts hold up, but some parts are wrong or can’t be checked.', 'Sehemu kubwa ya hesabu ni sahihi, lakini baadhi si sahihi au haziwezi kukaguliwa.'), official: 'qualified opinion' },
+      { id: 'audit-qualified', word: say('Problems in parts', 'Matatizo katika baadhi ya sehemu'), meaning: say('Most of the accounts hold up, but some parts are wrong or can’t be checked.', 'Sehemu kubwa ya hesabu ni sahihi, lakini baadhi si sahihi au haziwezi kukaguliwa.'), official: 'qualified opinion' },
       { id: 'audit-wrong', word: say('Accounts are wrong', 'Hesabu si sahihi'), meaning: say('Big errors all through the accounts, so they can’t be relied on.', 'Makosa makubwa katika hesabu zote, kwa hivyo haziwezi kutegemewa.'), official: 'adverse opinion' },
       { id: 'audit-unjudged', word: say('Could not be judged', 'Haikuweza kuamuliwa'), meaning: say('The auditor did not get enough proof to say either way.', 'Mkaguzi hakupata ushahidi wa kutosha kusema lolote.'), official: 'disclaimer of opinion' },
     ],
@@ -33,7 +33,7 @@ export const WORD_GROUPS: readonly WordGroup[] = [
       { id: 'own-money', word: say('The county’s own money', 'Pesa za kaunti yenyewe'), meaning: say('Rates, parking, permits and other charges it collects.', 'Kodi za ardhi, maegesho, vibali na ada nyingine inazokusanya.'), official: 'own-source revenue' },
       { id: 'budget-execution', word: say('Spent of every 100', 'Zilizotumika kati ya kila 100'), meaning: say('How much of the year’s budget was used.', 'Kiasi cha bajeti ya mwaka kilichotumika.'), official: 'absorption rate' },
       { id: 'pending-bills', word: say('Unpaid bills', 'Bili ambazo hazijalipwa'), meaning: say('Money owed to people who already did the work.', 'Pesa wanazodai watu ambao tayari walifanya kazi.'), official: 'pending bills' },
-      { id: 'financial-health', word: say('County grade', 'Alama ya kaunti'), meaning: say('Our own grade, made from four official figures. It is not a government rating.', 'Alama yetu wenyewe, inayotokana na takwimu nne rasmi. Si ukadiriaji wa serikali.'), official: 'ours' },
+      { id: 'financial-health', word: say('County grade', 'Daraja la kaunti'), meaning: say('Our own grade, made from four official figures. It is not a government rating.', 'Daraja letu wenyewe, linalotokana na takwimu nne rasmi. Si ukadiriaji wa serikali.'), official: 'ours' },
     ],
   },
   {
@@ -56,7 +56,7 @@ export const WORD_GROUPS: readonly WordGroup[] = [
       { id: 'debt-service', word: say('Debt payments', 'Malipo ya deni'), meaning: say('Interest plus the loans paid back in a year.', 'Riba pamoja na mikopo iliyolipwa kwa mwaka.'), official: 'debt service' },
       { id: 'gdp', also: ['debt-to-gdp'], word: say('The economy', 'Uchumi'), meaning: say('Everything Kenya produces in a year.', 'Kila kitu ambacho Kenya huzalisha kwa mwaka.'), official: 'gross domestic product, or GDP' },
       { id: 'outstanding', also: ['debt'], word: say('Still owed', 'Bado linadaiwa'), meaning: say('What is left to pay on a loan.', 'Kinachobaki kulipwa kwa mkopo.'), official: 'outstanding balance' },
-      { id: 'eurobond', word: say('Bond sold abroad', 'Hatifungani inayouzwa nje'), meaning: say('A loan from investors in other countries.', 'Mkopo kutoka kwa wawekezaji wa nchi nyingine.'), official: 'Eurobond' },
+      { id: 'eurobond', word: say('Bond sold abroad', 'Hati fungani inayouzwa nje'), meaning: say('A loan from investors in other countries.', 'Mkopo kutoka kwa wawekezaji wa nchi nyingine.'), official: 'Eurobond' },
       { id: 'bilateral', word: say('Other governments', 'Serikali nyingine'), meaning: say('Countries that lend to Kenya, such as China.', 'Nchi zinazoikopesha Kenya, kama China.'), official: 'bilateral lenders' },
       { id: 'multilateral', word: say('World Bank and others', 'Benki ya Dunia na nyinginezo'), meaning: say('Banks owned by many countries together.', 'Benki zinazomilikiwa na nchi nyingi kwa pamoja.'), official: 'multilateral lenders' },
       { id: 'commercial', word: say('Foreign banks and investors', 'Benki na wawekezaji wa kigeni'), meaning: say('They lend to make a profit.', 'Hukopesha ili kupata faida.'), official: 'commercial lenders' },

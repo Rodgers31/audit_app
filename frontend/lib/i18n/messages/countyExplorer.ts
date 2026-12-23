@@ -70,7 +70,7 @@ export const COUNTIES_WORDS = {
 
   // Unpaid bills
   owesMost: same('{county} owes more than the other 46 counties put together', '{county} inadaiwa zaidi ya kaunti nyingine 46 zikijumlishwa'),
-  owesSome: same('{county} owes the most, {percent} of a year’s budget', '{county} inadaiwa zaidi, {percent} ya bajeti ya mwaka'),
+  owesSome: same('{county} owes the most, {percent} of a year’s budget', '{county} inadaiwa kuliko zote, {percent} ya bajeti ya mwaka'),
   billsLine: same('Unpaid bills on {date}, against a year’s budget.', 'Bili ambazo hazijalipwa tarehe {date}, zikilinganishwa na bajeti ya mwaka.'),
   billsMap: same('Unpaid bills as a share of each county’s budget', 'Bili ambazo hazijalipwa kama sehemu ya bajeti ya kila kaunti'),
   billsList: same('Share of a year’s budget', 'Sehemu ya bajeti ya mwaka'),
@@ -91,7 +91,7 @@ export const COUNTIES_WORDS = {
   personLine: same('A county’s {year} budget divided by its people. It is not money each person receives.', 'Bajeti ya kaunti ya {year} ikigawanywa kwa watu wake. Si pesa ambazo kila mtu hupokea.'),
   personMap: same('Each county’s budget divided by its people', 'Bajeti ya kila kaunti ikigawanywa kwa watu wake'),
   personList: same('KES for each person', 'KES kwa kila mtu'),
-  leastFirst: same('Least first', 'Kidogo zaidi kwanza'),
+  leastFirst: same('Least first', 'Kidogo kwanza'),
   mostFirst: same('Most first', 'Nyingi zaidi kwanza'),
   under12: same('Under 12,000', 'Chini ya 12,000'),
   to16: same('12,000 to 15,999', '12,000 hadi 15,999'),
@@ -138,11 +138,11 @@ export const COUNTIES_WORDS = {
   // Four that stand out
   standOut: same('Four counties that stand out', 'Kaunti nne zinazojitokeza'),
   tapOne: same('Tap one to see it on the map.', 'Gusa moja uione kwenye ramani.'),
-  spentLeast: same('Spent the least', 'Ilitumia kidogo zaidi'),
+  spentLeast: same('Spent the least', 'Ilitumia kidogo kuliko zote'),
   spentLeastSays: same('{percent} of every 100 shillings.', '{percent} kati ya kila shilingi 100.'),
   shortSpent: same('{percent} spent', '{percent} zilitumika'),
   shortNot: same('{percent} not', '{percent} hazikutumika'),
-  owesTheMost: same('Owes the most', 'Inadaiwa zaidi'),
+  owesTheMost: same('Owes the most', 'Inadaiwa kuliko zote'),
   almostTwice: same('KES {amount}, almost twice a year’s budget.', 'KES {amount}, karibu mara mbili ya bajeti ya mwaka.'),
   owesShare: same('KES {amount}, {percent} of a year’s budget.', 'KES {amount}, {percent} ya bajeti ya mwaka.'),
   worstVerdict: same('Worst verdict', 'Uamuzi mbaya zaidi'),

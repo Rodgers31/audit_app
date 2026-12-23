@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import styles from './learn.module.css';
 
 const PAGE = {
-  title: say('Words made simple', 'Maneno yaliyorahisishwa'),
+  title: say('Words made simple', 'Maneno kwa lugha rahisi'),
   line: say('{count} words you will meet on this site, and what official reports call them.', 'Maneno {count} utakayokutana nayo kwenye tovuti hii, na jinsi ripoti rasmi zinavyoyaita.'),
   find: say('Find a word', 'Tafuta neno'),
   official: say('What official reports call it', 'Jinsi ripoti rasmi zinavyoliita'),

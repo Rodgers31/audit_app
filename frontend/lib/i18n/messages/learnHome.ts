@@ -58,7 +58,7 @@ const HOME = {
   linkMoney: say('See where the money goes', 'Ona pesa zinakoenda'),
   linkTaxes: say('See which taxes bring in the most', 'Ona kodi zinazoleta pesa nyingi zaidi'),
   linkDebt: say('See what Kenya owes', 'Ona deni la Kenya'),
-  linkUnaccounted: say('See money not accounted for', 'Ona pesa zisizojulikana zilikoenda'),
+  linkUnaccounted: say('See money not accounted for', 'Ona pesa zisizoelezwa'),
   linkSpent: say('See what has been spent', 'Ona kilichotumika'),
 
   guides: say('Three short guides', 'Miongozo mitatu mifupi'),
@@ -78,7 +78,7 @@ const HOME = {
   whoseJob: say('Whose job is it?', 'Ni kazi ya nani?'),
   whoseJobLine: say('Dry taps, potholes or no medicine: find who must fix it.', 'Mifereji mikavu, mashimo barabarani au ukosefu wa dawa: jua nani anapaswa kurekebisha.'),
   findWho: say('Find out who', 'Jua ni nani'),
-  words: say('Words made simple', 'Maneno yaliyorahisishwa'),
+  words: say('Words made simple', 'Maneno kwa lugha rahisi'),
   wordsLine: say('What budget and audit reports mean, in everyday words.', 'Maana ya ripoti za bajeti na ukaguzi, kwa maneno ya kila siku.'),
   seeWords: say('See the words', 'Ona maneno'),
   quiz: say('Quiz', 'Maswali'),

@@ -10,7 +10,7 @@ export const COUNTY_COMPARE_WORDS = {
   // The difference in words
   timesAsMuch: same('{more} spent more of its budget, but owes suppliers {times} times as much.', '{more} ilitumia sehemu kubwa zaidi ya bajeti yake, lakini inadaiwa na wasambazaji mara {times} zaidi.'),
   owesMore: same('{more} spent more of its budget, but owes suppliers more.', '{more} ilitumia sehemu kubwa zaidi ya bajeti yake, lakini inadaiwa zaidi na wasambazaji.'),
-  owesLess: same('{more} spent more of its budget and owes suppliers less.', '{more} ilitumia sehemu kubwa zaidi ya bajeti yake na inadaiwa kidogo zaidi na wasambazaji.'),
+  owesLess: same('{more} spent more of its budget and owes suppliers less.', '{more} ilitumia sehemu kubwa zaidi ya bajeti yake, na deni lake kwa wasambazaji ni dogo zaidi.'),
   otherTimes: same('{more} spent more of its budget, and {other} owes suppliers {times} times as much.', '{more} ilitumia sehemu kubwa zaidi ya bajeti yake, na {other} inadaiwa na wasambazaji mara {times} zaidi.'),
   spentSame: same('Both spent {percent} of every 100 shillings, but {other} owes suppliers more.', 'Zote zilitumia {percent} kati ya kila shilingi 100, lakini {other} inadaiwa zaidi na wasambazaji.'),
   noBills: same('{more} spent more of its budget. {other} gave no figure for its unpaid bills.', '{more} ilitumia sehemu kubwa zaidi ya bajeti yake. {other} haikutoa takwimu za bili ambazo haijalipa.'),
@@ -32,7 +32,7 @@ export const COUNTY_COMPARE_WORDS = {
   spent: same('Budget spent', 'Bajeti iliyotumika'),
   spentLine: same('Shillings of every 100 they were given', 'Shilingi kati ya kila 100 walizopewa'),
   building: same('Building money spent', 'Pesa za ujenzi zilizotumika'),
-  buildingLine: same('Roads, clinics and other building', 'Barabara, zahanati na ujenzi mwingine'),
+  buildingLine: same('Roads, clinics and other building', 'Barabara, kliniki na ujenzi mwingine'),
   ofHundred: same('{percent} of 100', '{percent} kati ya 100'),
   blocks: same('{percent} of 100 blocks built', 'Matofali {percent} kati ya 100 yamejengwa'),
   bills: same('Unpaid bills', 'Bili ambazo hazijalipwa'),
@@ -43,14 +43,14 @@ export const COUNTY_COMPARE_WORDS = {
   pagesAnd: same('{first} and {last}', '{first} na {last}'),
 
   // What the auditor says
-  unaccounted: same('The auditor names these two for the most spending not accounted for', 'Mkaguzi anazitaja hizi mbili kwa matumizi mengi zaidi yasiyo na maelezo'),
+  unaccounted: same('The auditor names these two for the most spending not accounted for', 'Mkaguzi anazitaja hizi mbili kwa matumizi mengi zaidi yasiyoelezwa'),
   auditor: same('What the auditor says about each', 'Kile mkaguzi anasema kuhusu kila moja'),
-  notAccounted: same('{amount} not accounted for', '{amount} hazina maelezo'),
-  mostOf47: same('The most of 47 counties', 'Zaidi ya kaunti zote 47'),
+  notAccounted: same('{amount} not accounted for', '{amount} hazijaelezwa'),
+  mostOf47: same('The most of 47 counties', 'Kiasi kikubwa zaidi kati ya kaunti 47'),
   secondOf47: same('Second most of 47', 'Ya pili kati ya 47'),
   pickLine: same('Findings since {first}. Pick a line to read them.', 'Hoja tangu {first}. Chagua mstari uzisome.'),
   since: same('Findings since {first}', 'Hoja tangu {first}'),
-  popular: same('Auditor-General, popular report', 'Mkaguzi Mkuu, ripoti ya umma'),
+  popular: same('Auditor-General, popular report', 'Mkaguzi Mkuu, ripoti ya wananchi'),
 
   // The same subject on each side
   wroteBoth: same('What the auditor wrote about both', 'Kile mkaguzi aliandika kuhusu zote mbili'),

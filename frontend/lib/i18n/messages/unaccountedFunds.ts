@@ -40,14 +40,14 @@ export const UNACCOUNTED_WORDS = {
 
 /** Card titles and what was not shown, in Kiswahili. The English is in `data/pages/unaccounted.ts`. */
 export const UNACCOUNTED_FACTS_SW: Record<string, string> = {
-  'Sent to another fund': 'Zilitumwa kwa hazina nyingine', Grants: 'Ruzuku', 'Paper and cleaning supplies': 'Karatasi na vifaa vya usafi', 'Medicine for clinics': 'Dawa za zahanati',
+  'Sent to another fund': 'Zilitumwa kwa hazina nyingine', Grants: 'Ruzuku', 'Paper and cleaning supplies': 'Karatasi na vifaa vya usafi', 'Medicine for clinics': 'Dawa za kliniki',
   'Seeds and animals for farmers': 'Mbegu na mifugo kwa wakulima', 'Seeds and fertilizer': 'Mbegu na mbolea', 'Pay for health volunteers': 'Malipo ya wahudumu wa afya wa kujitolea', Fuel: 'Mafuta',
   'Loans for small traders': 'Mikopo kwa wafanyabiashara wadogo', 'Fuel from a closed station': 'Mafuta kutoka kituo kilichofungwa', 'A contract ended early': 'Mkataba uliokatizwa mapema',
   'Emergency fund and polytechnics': 'Hazina ya dharura na vyuo vya ufundi', 'Money for town projects': 'Pesa za miradi ya mji', 'Car loans and mortgages': 'Mikopo ya magari na nyumba',
   'What the assembly owns': 'Mali ya bunge la kaunti', 'Money held back from builders': 'Pesa za wajenzi zilizozuiliwa', 'Building plan fees': 'Ada za ramani za ujenzi', Vehicles: 'Magari',
   'A government car': 'Gari la serikali', 'Cash advances to staff': 'Pesa za mapema kwa wafanyakazi', 'Covid-19 meetings': 'Mikutano ya Covid-19', Seeds: 'Mbegu', 'Fuel from one company': 'Mafuta kutoka kampuni moja',
   'A bus station': 'Kituo cha mabasi', 'Internet for county offices': 'Intaneti ya ofisi za kaunti', 'Irrigation equipment and seeds': 'Vifaa vya umwagiliaji na mbegu', 'Village polytechnics': 'Vyuo vya ufundi vya vijijini',
-  'Medicine sent straight to clinics': 'Dawa zilizotumwa moja kwa moja kwa zahanati', Food: 'Chakula', 'Fuel for the assembly': 'Mafuta ya bunge la kaunti', 'Allowances for sittings': 'Posho za vikao', 'Staff travel': 'Safari za wafanyakazi',
+  'Medicine sent straight to clinics': 'Dawa zilizotumwa moja kwa moja kwa kliniki', Food: 'Chakula', 'Fuel for the assembly': 'Mafuta ya bunge la kaunti', 'Allowances for sittings': 'Posho za vikao', 'Staff travel': 'Safari za wafanyakazi',
   'Vehicle insurance': 'Bima ya magari', 'Staff for nominated members': 'Wafanyakazi wa wajumbe walioteuliwa', 'Tablets that were not returned': 'Tableti ambazo hazikurudishwa', 'Avocado seedlings': 'Miche ya parachichi', 'Four project vehicles': 'Magari manne ya mradi',
 
   'The name of the fund': 'Jina la hazina', 'The fund’s accounts': 'Hesabu za hazina', 'Every payment paper': 'Kila karatasi ya malipo', 'What was delivered': 'Kilicholetwa', 'Who was given it': 'Nani alipewa',

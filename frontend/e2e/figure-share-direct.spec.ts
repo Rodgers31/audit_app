@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { FigureQualification } from '@/lib/evidence/qualification';
 
 async function downloadPng(page: Page, dialog: Locator, keyboard: boolean, file: string) {
-  const prepare = dialog.getByRole('button', { name: 'Prepare image' });
+  const prepare = dialog.getByRole('button', { name: 'Make image' });
   if (keyboard) await prepare.press('Enter');
   else await prepare.tap();
   const save = dialog.getByRole('link', { name: 'Download image' });

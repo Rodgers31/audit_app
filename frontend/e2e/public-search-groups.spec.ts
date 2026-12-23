@@ -41,10 +41,10 @@ test('compact search result groups reflow in light and dark across the six appro
   await page.goto('/public-search-browser-missing-page');
   const search = page.getByRole('main').getByRole('search', { name: 'Search AuditGava' });
   const field = search.getByRole('searchbox');
-  await expect(field).toHaveAttribute('placeholder', 'Search counties, findings, terms');
+  await expect(field).toHaveAttribute('placeholder', 'Search counties, findings, words');
   await field.fill('procurement');
-  const result = search.getByRole('link', { name: /Procurement controls.*Open cited report page/ });
-  const lenderLink = search.getByRole('link', { name: /Synthetic Procurement Bank.*Open loan register/ });
+  const result = search.getByRole('link', { name: /Procurement controls.*Read the finding on its report page/ });
+  const lenderLink = search.getByRole('link', { name: /Synthetic Procurement Bank.*See this lender in the list of loans/ });
   await expect(result).toHaveAttribute('href', new RegExp(reportPath.replace('.', '\\.')));
   await expect(lenderLink).toHaveAttribute('href', '/debt?lender=Synthetic+Procurement+Bank+%28Water+%26+Energy%29#loan-register');
   await expect(search.getByRole('link', { name: /without a cited page/i })).toHaveCount(0);
@@ -82,7 +82,7 @@ test('a keyboard user can open the lender link and reaches the filtered register
   const field = dialog.getByRole('searchbox');
   await expect(field).toBeFocused();
   await field.fill('Synthetic Procurement Bank');
-  const link = dialog.getByRole('link', { name: /Synthetic Procurement Bank.*Open loan register/ });
+  const link = dialog.getByRole('link', { name: /Synthetic Procurement Bank.*See this lender in the list of loans/ });
   await expect(link).toBeVisible();
   // WebKit's default macOS keyboard navigation includes links with Option-Tab.
   const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
@@ -125,7 +125,7 @@ test.describe('touch search', () => {
     await field.tap();
     await field.fill('Baringo');
     await expect(drawer.getByRole('link', { name: 'Baringo County', exact: true })).toHaveAttribute('href', '/counties/baringo');
-    await expect(drawer.getByRole('status')).toContainText('Audit findings search is unavailable.');
+    await expect(drawer.getByRole('status')).toContainText('We could not search audit findings.');
     await drawer.getByRole('button', { name: 'Clear search' }).tap();
     await expect(field).toHaveValue('');
     await expect(field).toBeFocused();
@@ -143,7 +143,7 @@ test.describe('touch search', () => {
     const field = drawer.getByRole('searchbox');
     await field.tap();
     await field.fill('procurement');
-    await drawer.getByRole('link', { name: /Procurement controls.*Open cited report page/ }).tap();
+    await drawer.getByRole('link', { name: /Procurement controls.*Read the finding on its report page/ }).tap();
     await expect(page).toHaveURL(new RegExp(reportPath.replace('.', '\\.')));
     await expect(page.locator('body')).toHaveText('Synthetic cited report fixture');
   });

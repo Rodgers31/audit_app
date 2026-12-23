@@ -82,7 +82,7 @@ export const OFFICE_NAMES: Record<string, OfficeName> = {
   '2061': { name: 'Revenue commission (CRA)', within: 'the revenue commission (CRA)', sw: 'Tume ya ugavi wa mapato (CRA)' },
   '2071': { name: 'Public Service Commission', within: 'the Public Service Commission', sw: 'Tume ya Utumishi wa Umma' },
   '2081': { name: 'Salaries commission (SRC)', within: 'the salaries commission (SRC)', sw: 'Tume ya mishahara (SRC)' },
-  '2121': { name: 'Controller of Budget', within: 'the Controller of Budget’s office', sw: 'Msimamizi wa Bajeti' },
+  '2121': { name: 'Controller of Budget', within: 'the Controller of Budget’s office', sw: 'Mdhibiti wa Bajeti' },
   '2131': { name: 'Ombudsman', within: 'the Ombudsman’s office', sw: 'Tume ya Haki za Kiutawala' },
 
   '1023': { name: 'Prisons', sw: 'Magereza' },
@@ -156,7 +156,7 @@ export const OFFICE_NAMES: Record<string, OfficeName> = {
   '2071-2': { name: 'Public Service Commission’s staff home loans', within: 'the Public Service Commission’s staff home loans', sw: 'Mikopo ya nyumba ya wafanyakazi wa Tume ya Utumishi wa Umma' },
   '2071-3': { name: 'Public Service Commission’s staff car loans', within: 'the Public Service Commission’s staff car loans', sw: 'Mikopo ya magari ya wafanyakazi wa Tume ya Utumishi wa Umma' },
   '2081-2': { name: 'Salaries commission’s staff loans', within: 'the salaries commission’s staff loans', sw: 'Mikopo ya wafanyakazi wa tume ya mishahara' },
-  '2121-2': { name: 'Controller of Budget’s staff loans', within: 'the Controller of Budget’s staff loans', sw: 'Mikopo ya wafanyakazi wa Msimamizi wa Bajeti' },
+  '2121-2': { name: 'Controller of Budget’s staff loans', within: 'the Controller of Budget’s staff loans', sw: 'Mikopo ya wafanyakazi wa Mdhibiti wa Bajeti' },
   '1024-2': { name: 'Money collected by immigration', within: 'the money collected by immigration', sw: 'Pesa zilizokusanywa na uhamiaji' },
   '1025-2': { name: 'Money collected by the police', within: 'the money collected by the police', sw: 'Pesa zilizokusanywa na polisi' },
   '1026-2': { name: 'Money collected by internal security', within: 'the money collected by internal security', sw: 'Pesa zilizokusanywa na usalama wa ndani' },

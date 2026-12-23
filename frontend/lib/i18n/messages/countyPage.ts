@@ -78,7 +78,7 @@ export const COUNTY_PAGE_WORDS = {
   salariesNotBuilding: same('The salaries money was spent, but not the building money', 'Pesa za mishahara zilitumika, lakini si pesa za ujenzi'),
   buildingSpent: same('{county} spent {percent} of every 100 shillings of its building money', '{county} ilitumia shilingi {percent} kati ya kila 100 za pesa zake za ujenzi'),
   ofEvery: same('{percent} of every 100', '{percent} kati ya kila 100'),
-  forBuilding: same('shillings meant for roads, clinics and other building were spent: {spent} of {given}.', 'shilingi zilizokusudiwa barabara, zahanati na ujenzi mwingine zilitumika: {spent} kati ya {given}.'),
+  forBuilding: same('shillings meant for roads, clinics and other building were spent: {spent} of {given}.', 'shilingi zilizokusudiwa barabara, kliniki na ujenzi mwingine zilitumika: {spent} kati ya {given}.'),
   forSalaries: same('shillings for salaries and running costs', 'shilingi za mishahara na gharama za uendeshaji'),
   inAll: same('shillings in all', 'shilingi kwa jumla'),
   spent: same('{amount} spent', '{amount} zilitumika'),
@@ -127,7 +127,7 @@ export const COUNTY_PAGE_WORDS = {
 
   // More about the county
   more: same('More about {county}', 'Zaidi kuhusu {county}'),
-  raisedLocally: same('Money raised locally', 'Pesa zilizokusanywa ndani'),
+  raisedLocally: same('Money raised locally', 'Pesa zilizokusanywa na kaunti'),
   aimedFor: same('{percent} of every 100 shillings it aimed for', 'Shilingi {percent} kati ya kila 100 ilizolenga'),
   aimedMore: same('More than it aimed for', 'Zaidi ya ilivyolenga'),
   stalled: same('Stalled projects', 'Miradi iliyokwama'),
@@ -216,8 +216,8 @@ export const COUNTY_PAGE_WORDS = {
   // What the auditor found
   mostUnaccounted: same('{county} had the most spending not accounted for of any county', '{county} ilikuwa na matumizi mengi zaidi yasiyoelezwa kuliko kaunti yoyote'),
   notAccounted: same('not accounted for', 'hazijaelezwa'),
-  popularSays: same('The Auditor-General says so in the {year} report for the public. {second} came second, with KES {amount}.', 'Mkaguzi Mkuu anasema hivyo katika ripoti ya {year} kwa umma. {second} ilikuwa ya pili, na KES {amount}.'),
-  popular: same('Auditor-General, popular report', 'Mkaguzi Mkuu, ripoti kwa umma'),
+  popularSays: same('The Auditor-General says so in the {year} report for the public. {second} came second, with KES {amount}.', 'Mkaguzi Mkuu anasema hivyo katika ripoti ya wananchi ya {year}. {second} ilikuwa ya pili, na KES {amount}.'),
+  popular: same('Auditor-General, popular report', 'Mkaguzi Mkuu, ripoti ya wananchi'),
   cameBack: same('The same problem came back, and it grew', 'Tatizo lilelile lilirudi, na likaongezeka'),
   cancelled: same('{count} payments cancelled, {year}', 'Malipo {count} yalifutwa, {year}'),
   noReason: same('{county} gave no reason for either. The {year} payments had already been approved.', '{county} haikutoa sababu kwa yoyote. Malipo ya {year} yalikuwa tayari yameidhinishwa.'),

@@ -16,7 +16,7 @@ test.describe('Chart Data Validation - Counties Page', () => {
   test.fixme('chart legend is interactive', async () => {});
 });
 
-test.describe('Chart Data Validation - County Details', () => {
+test.describe('Chart Data Validation - County details', () => {
   test('a county’s building money matches the API response', async ({ page, request }) => {
     const { spending } = await (await request.get('/api/v1/budget-records/counties/nairobi?year=2025-26')).json();
     const spent = (spending.building.spent_kes / spending.building.given_kes) * 100;

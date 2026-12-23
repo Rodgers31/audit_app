@@ -4,7 +4,7 @@ import type { Lang } from './messages';
 export type PageWords = Record<string, Record<Lang, string>>;
 export type WordValues = Record<string, string | number>;
 
-/** `plain` is the English. The Kiswahili is a draft until a fluent reader has checked it. */
+/** `plain` is the English. */
 export const same = (en: string, sw: string): Record<Lang, string> => ({ en, sw, plain: en });
 
 export function fillWord(words: Record<Lang, string>, lang: Lang, values: WordValues = {}) {

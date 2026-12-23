@@ -37,5 +37,5 @@ export const FOUNDATION_MESSAGES = {
   'foundation.grade_basis': { en: 'AuditGava estimates from published figures, not official ratings.', sw: 'Makadirio ya AuditGava yanayotokana na takwimu zilizochapishwa, si alama rasmi.', plain: 'AuditGava estimates these scores from published figures. They are not official ratings.' },
   'foundation.county': { en: 'County', sw: 'Kaunti', plain: 'County' },
   'foundation.spent_share': { en: 'Share of budget spent', sw: 'Sehemu ya bajeti iliyotumika', plain: 'Share of budget spent' },
-  'foundation.glossary_link': { en: 'Open the glossary', sw: 'Fungua kamusi ya istilahi', plain: 'Open the glossary' },
+  'foundation.glossary_link': { en: 'See words made simple', sw: 'Tazama maneno kwa lugha rahisi', plain: 'See words made simple' },
 } as const satisfies Record<string, Translation>;

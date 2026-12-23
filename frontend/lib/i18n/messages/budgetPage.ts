@@ -39,7 +39,7 @@ export const BUDGET_PAGE = {
   household: same('{count} people in a household, {year}', 'watu {count} katika kaya, {year}'),
   withOldLoans: same('You may also see {amount}. That counts old loans being paid back too.', 'Unaweza pia kuona {amount}. Hiyo inahesabu pia mikopo ya zamani inayolipwa.'),
   target: same('The target was {target}, so {below} was not spent.', 'Lengo lilikuwa {target}, kwa hivyo {below} hazikutumika.'),
-  early: same('These are early results.', 'Haya ni matokeo ya mapema.'),
+  early: same('These are early results.', 'Haya ni matokeo ya awali.'),
   unexplained: same('Treasury’s own table leaves {amount} unexplained.', 'Jedwali la Hazina lenyewe linaacha {amount} bila maelezo.'),
 
   ministriesPlan: same('What ministries are doing with {amount}', 'Wizara zinafanya nini na {amount}'),
@@ -50,7 +50,7 @@ export const BUDGET_PAGE = {
   pickNoPromises: same('Pick a group to see who got the money and what the auditor questioned.', 'Chagua kundi uone nani alipata pesa na mkaguzi alihoji nini.'),
   firstMonths: same('{year}, first 3 months', '{year}, miezi 3 ya kwanza'),
   spentBy: same('Spent by {month}', 'Zilizotumika kufikia {month}'),
-  stillToSpend: same('Still to spend', 'Bado kutumika'),
+  stillToSpend: same('Still to spend', 'Bado hazijatumika'),
   spent: same('Spent', 'Zilizotumika'),
   notSpent: same('Not spent', 'Hazikutumika'),
   smallNote: same('One small note is KES {each} billion.', 'Noti moja ndogo ni KES bilioni {each}.'),
@@ -101,7 +101,7 @@ export const BUDGET_PAGE = {
   raised: same('Raised', 'Zilizokusanywa'),
   borrowed: same('Borrowed', 'Zilizokopwa'),
   yearRow: same('{year}: raised {raised}, borrowed {borrowed}', '{year}: zilikusanywa {raised}, zilikopwa {borrowed}'),
-  isEarly: same('{year} is an early result.', '{year} ni matokeo ya mapema.'),
+  isEarly: same('{year} is an early result.', '{year} ni matokeo ya awali.'),
   isPlan: same('{year} is the plan.', '{year} ni mpango.'),
   raisedLeavesOut: same('Raised leaves out the fees ministries charge.', 'Zilizokusanywa hazihesabu ada za wizara.'),
 
@@ -115,7 +115,7 @@ export const BUDGET_PAGE = {
 
 
   gapMinistries: same('What each ministry spent in {year}', 'Kila wizara ilitumia nini {year}'),
-  gapMinistriesWhy: same('We don’t hold the Controller of Budget’s report for {year}, so this page has no ministry figures for it.', 'Hatuna ripoti ya Msimamizi wa Bajeti ya {year}, kwa hivyo ukurasa huu hauna takwimu za wizara za mwaka huo.'),
+  gapMinistriesWhy: same('We don’t hold the Controller of Budget’s report for {year}, so this page has no ministry figures for it.', 'Hatuna ripoti ya Mdhibiti wa Bajeti ya {year}, kwa hivyo ukurasa huu hauna takwimu za wizara za mwaka huo.'),
   gapPromises: same('What ministries promised in {year}', 'Wizara ziliahidi nini {year}'),
   gapApproved: same('The approved budget for {year}', 'Bajeti iliyoidhinishwa ya {year}'),
   gapApprovedWhy: same('We have not confirmed the approved total for this year, so we do not show it.', 'Hatujathibitisha jumla iliyoidhinishwa ya mwaka huu, kwa hivyo hatuionyeshi.'),
