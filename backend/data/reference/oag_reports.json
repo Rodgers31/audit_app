@@ -122,7 +122,8 @@
       "size_bytes": 7969551,
       "size_and_pages_receipt": "docs/operations/2026-10-03-round21-older-oag/replay-receipt.json",
       "old_url": "https://www.oagkenya.go.ke/wp-content/uploads/2023/02/REPORT-OF-THE-AUDITOR-GENERAL-FOR-THE-COUNTY-GOVERNMENTS-FOR-THE-YEAR-2020-2021-_VOLUME-I-COUNTY-EXECUTIVES.pdf",
-      "site_path": null
+      "site_path": null,
+      "copy_lost": true
     },
     {
       "sha256": "34b11075b4855e341802dd81bacc4b0f6dc4093ebb15b4c6bb00c0ad6c5a6614",
@@ -134,7 +135,8 @@
       "size_bytes": 6938538,
       "size_and_pages_receipt": "docs/operations/2026-10-03-round21-older-oag/replay-receipt.json",
       "old_url": "https://www.oagkenya.go.ke/wp-content/uploads/2023/02/REPORT-OF-THE-AUDITOR-GENERAL-FOR-THE-COUNTY-GOVERNMENTS-FOR-THE-YEAR-2020-2021-_VOLUME-II-COUNTY-ASSEMBLIES.pdf",
-      "site_path": null
+      "site_path": null,
+      "copy_lost": true
     }
   ]
 }
