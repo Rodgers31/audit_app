@@ -15,7 +15,7 @@ def report_doc(session, country, report, finding_count):
     meta = {
         "dataset_id": "oag_national_audits" if report.kind == "national" else "oag_county_audits",
         "extracted_md5": report.md5,
-        "extractor_version": 3 if report.kind != "national" else 6,
+        "extractor_version": 3 if report.kind != "national" else 7,
         "extraction_stats": {
             "fiscal_year": report.fiscal_year, "findings": finding_count,
             "votes_seen": 47, "rejected_cid": 0,

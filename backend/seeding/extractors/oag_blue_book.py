@@ -60,6 +60,9 @@ EXTRACTOR_ID = "oag_blue_book"  # recorded on every extractions row
 #: 4: complete structural report headings, scoped clean statements, statutory
 #:    reporting context and lowered inline fraction glyphs.
 #: 5: marked historical table cells retain their own wrapped source glyphs.
+#: 7 (FY2024/25 national edition only): an office whose name wraps in the
+#:    contents keeps its own findings, last year's unresolved issues are a list
+#:    of their own, and the auditor's standard statements are not findings.
 EXTRACTOR_VERSION = 5
 # Only this edition's rendering changes. Other editions retain their walk stamp.
 _CLIPPED_EDITION_MD5 = "7e6a6850102a3cadcba38e1f7af9cae3"
@@ -77,7 +80,7 @@ _CLIPPED_ROWS = (
 
 
 def _walk_version(doc) -> int:
-    return 6 if doc.md5 == _CLIPPED_EDITION_MD5 else EXTRACTOR_VERSION
+    return 7 if doc.md5 == _CLIPPED_EDITION_MD5 else EXTRACTOR_VERSION
 
 # ── text integrity ───────────────────────────────────────────────────
 _CID_RE = re.compile(r"\(cid:\d+\)")
@@ -93,6 +96,7 @@ def cid_ratio(text: str) -> float:
 
 
 # ── document grammar ─────────────────────────────────────────────────
+_TOC_WRAPPED_RE = re.compile(r"^\d{4}\s+[A-Z][^.]*$")
 _TOC_RE = re.compile(r"^(\d{4})\s+(.+?)\s*\.{3,}\s*(\d+)\s*$")
 #: The CONSOLIDATED COUNTY volumes number their entries 1..47 with a period,
 #: not by 4-digit vote: "1. County Assembly of Mombasa ......... 1". Without
@@ -258,6 +262,98 @@ class BlueBookResult:
     ocr_pages: int
     skipped_votes: List[int] = field(default_factory=list)
     clean_statements: List[BlueBookFinding] = field(default_factory=list)
+    #: "Unresolved Prior Year Matters": what the last audit raised and nobody
+    #: fixed. A list about the past, not a new finding.
+    prior_year_notes: List[BlueBookFinding] = field(default_factory=list)
+    #: The auditor's standard sentences about the audit itself.
+    statements: List[BlueBookFinding] = field(default_factory=list)
+
+    @property
+    def paragraph_numbers(self) -> List[int]:
+        return sorted(
+            f.paragraph_no
+            for group in (self.findings, self.clean_statements, self.prior_year_notes, self.statements)
+            for f in group
+        )
+
+    @property
+    def missing_paragraphs(self) -> List[int]:
+        """Numbers skipped between 1 and the last one read (national reports)."""
+        numbers = self.paragraph_numbers
+        return sorted(set(range(1, numbers[-1] + 1)) - set(numbers)) if numbers else []
+
+
+# ── what is a finding, in a national report ──────────────────────────
+_PRIOR_YEAR_NOTE_RE = re.compile(
+    r"\bUnresolved\b.*\bPrior\b|\bPrior\b.*\bUnresolved\b"
+    r"|^Prior[\s\-–—]+Years?\S*\s+(?:Audit\s+)?(?:Matter|Issue)s?\b",
+    re.IGNORECASE,
+)
+#: "As required by <the lender>, I report based on my audit that I have obtained
+#: all the information ...". Every project's section ends with one.
+_REPORTING_STATEMENT_RE = re.compile(
+    r"^(?:As required by\b.*\bI report\b"
+    r"|.*\brequires that,? I report on the legal or regulatory requirements\b"
+    r"|(?:Conclusion )?I do not express a conclusion on\b"
+    r"|(?:Conclusion )?Because of the significance of the matter\S* described in the Basis for\b"
+    r"|(?:Other Information )?There were no (?:material )?issues\b)",
+    re.IGNORECASE,
+)
+_DID_NOT_OBTAIN_RE = re.compile(r"\bdid not obtain\b", re.IGNORECASE)
+_ISSUE_TABLE_HEAD_RE = re.compile(r"\bNo\.?\s+Audit\s+Issues?\b(?:\s+for\s+\d{4}/\d{4})?", re.IGNORECASE)
+
+
+def is_prior_year_note(finding: "BlueBookFinding") -> bool:
+    return bool(_PRIOR_YEAR_NOTE_RE.search(" ".join(finding.title.split())))
+
+
+def is_reporting_statement(finding: "BlueBookFinding") -> bool:
+    """A sentence about the audit, which tells a reader nothing went wrong.
+
+    One that says the auditor "did not obtain" the information is kept: that is
+    something going wrong.
+    """
+    text = " ".join(finding.finding_text.split())
+    return bool(_REPORTING_STATEMENT_RE.match(text)) and not _DID_NOT_OBTAIN_RE.search(text)
+
+
+def prior_year_issues(text: str) -> List[dict]:
+    """The numbered rows of an unresolved-issues table, in order.
+
+    Rows are taken by counting 1, 2, 3, so "18.1" and a year inside a title
+    never start one. A note with no table returns an empty list; its sentence
+    is then all the report says.
+    """
+    text = " ".join((text or "").split())
+    head = _ISSUE_TABLE_HEAD_RE.search(text)
+    if not head:
+        return []
+    text = _ISSUE_TABLE_HEAD_RE.sub(" ", text[head.start():])
+    starts = []
+    position, number = 0, 1
+    while True:
+        # "3." first. The report drops the full stop from some rows ("4 Failure
+        # to ...") and, once, skips a number.
+        match = None
+        for wanted, stop in ((number, r"\."), (number, ""), (number + 1, r"\.")):
+            if wanted == 1 and not stop:
+                continue
+            match = re.compile(rf"(?<![\d.])(?<!Lot )(?<!Phase )({wanted}){stop}\s+(?=[A-Z])").search(
+                text, position
+            )
+            if match:
+                break
+        if not match:
+            break
+        starts.append(match)
+        position, number = match.end(), int(match.group(1)) + 1
+    issues = []
+    for i, match in enumerate(starts):
+        end = starts[i + 1].start() if i + 1 < len(starts) else len(text)
+        title = " ".join(text[match.end():end].split())
+        cut = _CLIPPED_MARKER in title
+        issues.append({"no": int(match.group(1)), "title": title.replace(_CLIPPED_MARKER, "").strip(), "cut_off": cut})
+    return issues
 
 
 # ── severity mapping (OAG structure -> app enum) ─────────────────────
@@ -285,18 +381,28 @@ def parse_toc(pages: List[PageText]) -> List[Tuple[int, str, int]]:
     real votes from picking up front-matter noise as entities.
     """
 
-    def scan(pattern) -> List[Tuple[int, str, int]]:
+    def scan(pattern, wrapped_start=None) -> List[Tuple[int, str, int]]:
         out: List[Tuple[int, str, int]] = []
         for page in pages[:12]:  # TOC lives in the front matter
+            pending = ""
             for line in page.text.split("\n"):
-                m = pattern.match(line.strip())
+                line = line.strip()
+                m = pattern.match(line) or (
+                    pattern.match(f"{pending} {line}") if pending else None
+                )
                 if m:
                     out.append(
                         (int(m.group(1)), m.group(2).strip(), int(m.group(3)))
                     )
+                pending = (
+                    line if not m and wrapped_start and wrapped_start.match(line) else ""
+                )
         return out
 
-    return scan(_TOC_RE) or scan(_TOC_COUNTY_RE)
+    # A long office name wraps, and its page number is then on the second line.
+    # Votes 1036 and 1176 of the FY2024/25 report do. Missing one does not lose
+    # its findings: it files them under the office before it, which is worse.
+    return scan(_TOC_RE, _TOC_WRAPPED_RE) or scan(_TOC_COUNTY_RE)
 
 
 def find_offset(pages: List[PageText]) -> Optional[int]:
@@ -713,7 +819,14 @@ def parse_blue_book(pages: List[PageText], source_url: str) -> BlueBookResult:
         rejected += rej
 
     ocr_pages = sum(1 for p in pages if p.method == "ocr")
-    return BlueBookResult(fy, all_findings, len(toc), rejected, ocr_pages, skipped_votes, clean_statements)
+    result = BlueBookResult(fy, all_findings, len(toc), rejected, ocr_pages, skipped_votes, clean_statements)
+    # County volumes number their chapters 1 to 47 and are read as before.
+    if toc[0][0] >= 1000:
+        result.prior_year_notes = [f for f in all_findings if is_prior_year_note(f)]
+        rest = [f for f in all_findings if not is_prior_year_note(f)]
+        result.statements = [f for f in rest if is_reporting_statement(f)]
+        result.findings = [f for f in rest if not is_reporting_statement(f)]
+    return result
 
 
 # ── PDF I/O (thin, impure shell around the pure parser) ──────────────
@@ -1475,6 +1588,10 @@ def extract_blue_book(session, doc, settings, *, review=None) -> dict:
             raise IncompleteExtraction("Reviewed Blue Book PDF changed during extraction; rows kept")
         pages = _represent_clipped_titles(pages, actual_sha256)
     result = parse_blue_book(pages, doc.url or "")
+    if reviewed_edition and result.fiscal_year_label is None:
+        # The publisher's new site serves this file from an address with no
+        # year in it. The bytes are the same, so the year is too.
+        result.fiscal_year_label = "2024/2025"
 
     if existing and not result.findings:
         # A walk that suddenly finds nothing in a document it used to read is
@@ -1485,10 +1602,19 @@ def extract_blue_book(session, doc, settings, *, review=None) -> dict:
             f"row(s) exist (toc entries: {result.votes_seen}); rows kept"
         )
 
-    if result.rejected_cid or any(p.method == "rejected" for p in pages):
+    # The cover is a picture of a title in an unreadable font. It holds no
+    # paragraph, so it must not hold back the 914 pages behind it.
+    if result.rejected_cid or any(
+        p.method == "rejected" and p.page_number != 1 for p in pages
+    ):
         raise IncompleteExtraction(f"document {doc.id}: unreadable source text; rows kept")
     if result.skipped_votes:
         raise IncompleteExtraction(f"document {doc.id}: skipped chapters {result.skipped_votes}; rows kept")
+
+    if reviewed_edition and result.missing_paragraphs:
+        raise IncompleteExtraction(
+            f"document {doc.id}: paragraphs {result.missing_paragraphs[:5]} were not read; rows kept"
+        )
 
     rows = [
         Extraction(
@@ -1528,6 +1654,12 @@ def extract_blue_book(session, doc, settings, *, review=None) -> dict:
         "votes_seen": result.votes_seen,
         "ocr_pages": result.ocr_pages,
         "fiscal_year": result.fiscal_year_label,
+        # check_audit_reports_read_whole compares these every night.
+        "last_paragraph": result.paragraph_numbers[-1] if result.paragraph_numbers else None,
+        "missing_paragraphs": len(result.missing_paragraphs),
+        "prior_year_notes": len(result.prior_year_notes),
+        "statements": len(result.statements),
+        "clean_statements": len(result.clean_statements),
     }
     # Preserve positive conclusions and their exact paragraph/page/subreport
     # lineage without loading them as allegations. This metadata is committed
@@ -1537,6 +1669,15 @@ def extract_blue_book(session, doc, settings, *, review=None) -> dict:
          "observation_type": "clean_statement", "severity": "INFO"}
         for f in result.clean_statements
     ]
+    for name, group, kind in (
+        ("prior_year_notes", result.prior_year_notes, "prior_year_note"),
+        ("statements", result.statements, "reporting_statement"),
+    ):
+        doc_meta[name] = [
+            {**finding_to_extracted_json(f, result.fiscal_year_label),
+             "observation_type": kind, "severity": "INFO"}
+            for f in group
+        ]
     doc.meta = doc_meta
     session.flush()
     logger.info(
@@ -1571,6 +1712,9 @@ __all__ = [
     "ExtractionStillReferenced",
     "blue_book_row_key",
     "extraction_is_current",
+    "is_prior_year_note",
+    "is_reporting_statement",
+    "prior_year_issues",
     "replace_extractions",
     "BlueBookFinding",
     "BlueBookResult",
