@@ -57,10 +57,14 @@
 .paperBody p { margin: 0 0 6px; }
 .paperBody b { font-weight: 600; }
 .paperBody blockquote { max-width: 96ch; margin: 0; font-size: 15px; line-height: 1.6; white-space: pre-line; overflow-wrap: break-word; }
-.long { max-height: 420px; overflow-y: auto; }
-.long:focus-visible { outline: 3px solid rgb(var(--c-focus-ring)); outline-offset: 2px; }
 .number { color: rgb(var(--c-neutral-muted)); }
 .paperBody > button { display: none; }
+/* A long paragraph shows only its marked words at first. The rest stays in the page, once, for a screen reader. It is only out of sight. */
+.paperBody[data-brief] { position: relative; scroll-margin-block: 96px 24px; }
+.paperBody[data-brief='always']:not([data-open]) .rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.paperBody[data-brief='always']:not([data-open]) .lead[data-before]::before { content: '… '; content: '… ' / ''; }
+.paperBody[data-brief='always']:not([data-open]) .lead[data-after]::after { content: ' …'; content: ' …' / ''; }
+.paperBody[data-brief='always'] > button { display: inline-flex; margin-top: 12px; }
 .paper mark { padding: 1px 0; background: var(--kit-mark); color: inherit; }
 .paperFoot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 20px; border-top: 1px solid var(--kit-paper-line); font-size: 13px; }
 
@@ -89,10 +93,10 @@
   .more { padding: 12px 16px; }
   .detail > div { padding: 14px 16px 18px; }
   .openHead { flex-direction: column; }
-  /* The rest of the paragraph stays in the page, once, for a screen reader. It is only out of sight. */
-  .paperBody[data-brief] { position: relative; max-height: none; overflow: visible; }
-  .paperBody[data-brief='marked'] blockquote > span:not(.number) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .paperBody[data-brief] > button { display: inline-flex; margin-top: 12px; }
+  .paperBody[data-brief='phone']:not([data-open]) .rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .paperBody[data-brief='phone']:not([data-open]) .lead[data-before]::before { content: '… '; content: '… ' / ''; }
+  .paperBody[data-brief='phone']:not([data-open]) .lead[data-after]::after { content: ' …'; content: ' …' / ''; }
+  .paperBody[data-brief='phone'] > button { display: inline-flex; margin-top: 12px; }
   .growing li { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; }
   .growing li > div { grid-column: 1 / -1; grid-row: 2; height: 22px; }
   .growing b { grid-column: 2; }

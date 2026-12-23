@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { kesAmount, reportHref, shortAmount } from './format';
 import { wavePath } from './geometry';
 import { Button, Key, LEVELS, LevelLine, LevelSwatch, LevelTag, Picker, SearchField, SourceLine, type Level } from './parts';
@@ -118,12 +119,30 @@ export function GrowingBars({ steps, label }: { steps: readonly { label: string;
   );
 }
 
+/** A longer paragraph never shows whole at first. */
+const LONG = 1500;
+const LONG_ON_PHONE = 400;
+/** A full stop after one of these doesn't end a sentence: "No. 45", "Mr. ", "ii. ". */
+const SHORT_FORM = /(?:^|[\s(])(?:nos?|ref|kshs?|mrs?|ms|dr|eng|hon|prof|ltd|co|[a-z]|[ivx]+|[\d.]*\d)\.$/i;
+
+/** The first two sentences, or three when they are short. Never more than 600 characters, for a table with no sentences. */
+function firstSentences(text: string) {
+  let end = 0, count = 0;
+  for (const { index } of Array.from(text.matchAll(/[.!?](?=\s+["“(A-Z])/g))) {
+    if (SHORT_FORM.test(text.slice(Math.max(0, index - 12), index + 1)) && !/\b\d{4}\.$/.test(text.slice(0, index + 1))) continue;
+    end = index + 1;
+    if (++count === 3 || (count === 2 && end >= 200)) break;
+  }
+  if (count < 2) end = text.length;
+  return end <= 600 ? end : text.lastIndexOf(' ', 600);
+}
+
 /** The auditor's own words on the page they come from, with the button that opens it. */
 export function ReportPage({ finding, noReport, briefOnPhone = false }: {
   finding: Finding;
   /** Said when there is no address for the report */
   noReport?: ReactNode;
-  /** On a phone, shows the marked words first, with a button for the rest. Off, the whole paragraph shows. */
+  /** On a phone, also shortens a paragraph over 400 characters. Without it, only one over 1,500 is short at first. */
   briefOnPhone?: boolean;
 }) {
   const word = useKitWords();
@@ -132,8 +151,18 @@ export function ReportPage({ finding, noReport, briefOnPhone = false }: {
   const number = paragraphNumber(finding);
   const quote = markQuote(finding.text, finding.plain?.quote);
   const [all, setAll] = useState(false);
-  const brief = briefOnPhone && !!quote && /[a-z0-9]/i.test(quote.before + quote.after);
-  const long = finding.text.length > 1500;
+  const body = useRef<HTMLDivElement>(null);
+  const { length } = finding.text;
+  const size = length > LONG ? 'always' : briefOnPhone && length > LONG_ON_PHONE ? 'phone' : undefined;
+  const end = quote || !size ? length : firstSentences(finding.text);
+  const before = quote?.before ?? '', shown = quote?.marked ?? finding.text.slice(0, end), after = quote?.after ?? finding.text.slice(end);
+  const more = (text: string) => (/[a-z0-9]/i.test(text) ? '' : undefined);
+  const brief = more(before + after) === '' ? size : undefined;
+  // Closing a long paragraph would leave the reader far below it, so the short words come back into view.
+  const change = () => {
+    flushSync(() => setAll(!all));
+    if (all) body.current?.scrollIntoView?.({ block: 'nearest' });
+  };
   const numbered = number && !finding.text.trimStart().startsWith(number);
   return (
     <div className={styles.paper}>
@@ -141,13 +170,15 @@ export function ReportPage({ finding, noReport, briefOnPhone = false }: {
         <span>{word('auditorReport', { year: finding.year })}</span>
         {page != null && <span>{word('page', { page })}</span>}
       </div>
-      <div className={`${styles.paperBody} ${long ? styles.long : ''}`} data-brief={brief ? (all ? 'all' : 'marked') : undefined} {...(long ? { tabIndex: 0, role: 'region', 'aria-label': word('auditorReport', { year: finding.year }) } : {})}>
+      <div ref={body} className={styles.paperBody} data-brief={brief} data-open={brief && all ? '' : undefined}>
         <p><b>{finding.office}</b></p>
         <blockquote lang='en'>
           {numbered && <span className={styles.number}>{number}. </span>}
-          {quote ? <><span>{quote.before}</span><mark>{quote.marked}</mark><span>{quote.after}</span></> : finding.text}
+          <span className={styles.rest}>{before}</span>
+          <span className={styles.lead} data-before={more(before)} data-after={more(after)}>{quote ? <mark>{shown}</mark> : shown}</span>
+          <span className={styles.rest}>{after}</span>
         </blockquote>
-        {brief && <Button aria-expanded={all} onClick={() => setAll(!all)}>{word(all ? 'lessParagraph' : 'wholeParagraph')}</Button>}
+        {brief && <Button aria-expanded={all} onClick={change}>{word(all ? 'lessParagraph' : 'wholeParagraph')}</Button>}
       </div>
       {(href || noReport) && <div className={styles.paperFoot}>
         {href ? <>
@@ -197,7 +228,7 @@ export function OpenFinding({ finding, showLevel = true, noReport, phoneTitle = 
         {plain.second && <div><dt>{word(SECOND[plain.second.label])}</dt><dd>{plain.second.text}</dd></div>}
         <div><dt>{word(county ? 'countyAnswer' : 'ministryAnswer')}</dt><dd>{plain.answer || word(county ? 'noCountyAnswer' : 'noMinistryAnswer')}</dd></div>
       </dl>}
-      <ReportPage finding={finding} noReport={noReport} briefOnPhone={briefOnPhone} />
+      <ReportPage key={finding.key} finding={finding} noReport={noReport} briefOnPhone={briefOnPhone} />
     </article>
   );
 }
