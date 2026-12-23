@@ -202,7 +202,8 @@ def name_problems(words: str, text: str, county: str = "") -> list[str]:
     bad = []
     low = text.lower().replace("'", "’")
     allowed = KNOWN | set(county.replace("-", " ").title().split())
-    for m in re.finditer(r"[A-Z][\w’-]*", words.replace("'", "’")):
+    # The B or M glued to a figure is part of the number, checked in number_problems.
+    for m in re.finditer(r"(?<!\d)[A-Z][\w’-]*", words.replace("'", "’")):
         w = m[0].rstrip("’-")
         w = w[:-2] if w.endswith("’s") else w
         first = m.start() == 0 or re.search(r"[.:?] $", words[: m.start()])
