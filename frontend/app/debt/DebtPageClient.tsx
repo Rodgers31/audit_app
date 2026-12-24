@@ -97,7 +97,7 @@ export default function DebtPageClient() {
       actions={<><ShareButton title={word('browserTitle')} /><DownloadButton fileName='AuditGava, Kenya national debt' /></>} />}>
       {box(overview, 'limitHeading', 200, data => <><Limit debt={data} /><YourShare debt={data} /></>)}
       {box(lenders, 'lenders', 380, data => <Lenders lenders={data} loans={loans.data?.loans.length ?? null} open={open} onOpen={toggle} />)}
-      {open && <LoanList loans={loans.data} waiting={loans.isLoading || !enabled} retrying={loans.isFetching} onRetry={() => { void loans.refetch(); }} words={words} onWords={search} />}
+      {open && <LoanList loans={loans.data} interest={debt?.interest} waiting={loans.isLoading || !enabled} retrying={loans.isFetching} onRetry={() => { void loans.refetch(); }} words={words} onWords={search} />}
       {box(payments, 'paymentsPlain', 340, data => <Payments payments={data} />)}
       {box(bonds, 'bondsPlain', 220, data => <Bonds bonds={data} />)}
       {box(history, 'debtSince', 240, data => <SinceThen history={data} />)}
