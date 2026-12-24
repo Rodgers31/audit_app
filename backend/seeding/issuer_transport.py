@@ -1,7 +1,7 @@
 """Small HTTPS issuer downloads with pinned public DNS and a shared deadline.
 
-Only the two reviewed Let's Encrypt distribution files used by the KNBS chain
-are admitted. Legacy HTTP AIA identifiers select these HTTPS files; they never
+Only the reviewed Let's Encrypt distribution files that can complete the KNBS
+chain are admitted. Legacy HTTP AIA identifiers select these HTTPS files; they never
 cause an HTTP request. Redirects and content encodings are refused.
 """
 from __future__ import annotations
@@ -23,8 +23,12 @@ MAX_WIRE_BYTES = 32 * 1024  # Includes HTTP headers and chunk framing.
 MAX_SECONDS = 10.0
 MAX_FETCHES = 5
 
+# Let's Encrypt signs with any of these three siblings and can switch at each
+# renewal: KNBS was on YE2 in September 2026 and on YE1 by December.
 _FILES = {
+    'ye1': 'https://letsencrypt.org/certs/gen-y/int-ye1.der',
     'ye2': 'https://letsencrypt.org/certs/gen-y/int-ye2.der',
+    'ye3': 'https://letsencrypt.org/certs/gen-y/int-ye3.der',
     'ye': 'https://letsencrypt.org/certs/gen-y/root-ye-by-x2.der',
 }
 _URLS = {url: url for url in _FILES.values()}

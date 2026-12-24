@@ -26,14 +26,22 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .config import SeedingSettings
-from .county_archive import ARCHIVE_CACHE_ORIGIN
+from .held_reports import CHECKED_COPY_ORIGINS, NEW_ADDRESS
 from .http_client import PdfDownloadError, SeedingHttpClient
 from .pdf_download import cached_pdf_meta, get_or_download_pdf
 from .pdf_artifact import (
     ARTIFACT_KEY, artifact_matches_document, file_identity, valid_artifact,
 )
 
+from services.audit_report_links import is_retired_address, report_for_url
+
 logger = logging.getLogger("seeding.fetch_documents")
+
+
+def _reviewed_file(url, identity) -> bool:
+    """Whether these bytes are the volume we reviewed at this address."""
+    report = report_for_url(url)
+    return report is not None and identity["sha256"] == report.sha256
 
 
 def _md5_of_file(path: Path) -> str:
@@ -148,13 +156,22 @@ def fetch_document(
             raise ValueError("Audit source changed during acquisition")
         doc = current
     sidecar = cached_pdf_meta(cache_dir, url)
-    archive_hit = sidecar.get("restored_from") == ARCHIVE_CACHE_ORIGIN
-    if archive_hit:
+    archive_hit = sidecar.get("restored_from") in CHECKED_COPY_ORIGINS
+    if archive_hit and doc.md5 is None and _reviewed_file(url, actual_identity):
+        # Never read before (a new database): this is its first Layer-2 record.
+        _record_pdf_download(doc, pdf_path, actual_identity, sidecar, title, dataset_id)
+        doc.http_status = 200 if sidecar["restored_from"] == NEW_ADDRESS else None
+        session.flush()
+    elif archive_hit:
         # A retained file supplies bytes for this existing registration.
         # Only the normal acquisition branch can stamp publisher bookkeeping.
         artifact = (doc.meta or {}).get(ARTIFACT_KEY)
+        # A failed request for an address that no longer exists says nothing
+        # about the file. It marked reviewed volumes FAILED, and from then on
+        # their own verified bytes were refused, so no later run could recover.
+        recovering = doc.status == DocumentStatus.FAILED and _reviewed_file(url, actual_identity)
         if (
-            doc.status != DocumentStatus.AVAILABLE
+            (doc.status != DocumentStatus.AVAILABLE and not recovering)
             or doc.md5 != actual_identity["md5"]
             or sidecar.get("sha256") != actual_identity["sha256"]
             or not doc.file_path
@@ -165,19 +182,40 @@ def fetch_document(
             ))
         ):
             raise ValueError("County archive differs from the existing source binding")
+        if recovering:
+            meta = dict(doc.meta or {})
+            meta["recovered_from_failed_fetch"] = {
+                "at": datetime.now(timezone.utc).isoformat(), "sha256": actual_identity["sha256"],
+                "copy": sidecar["restored_from"], "fetch_error": meta.pop("fetch_error", None),
+            }
+            doc.meta = meta
+            doc.status = DocumentStatus.AVAILABLE
+            session.flush()
     else:
         _record_pdf_download(doc, pdf_path, actual_identity, sidecar, title, dataset_id)
         session.flush()
     if acquisition_context is not None and dataset_id in ('oag_national_audits', 'oag_county_audits'):
-        from .domains.audits.acquisition import KEY, AuditOriginUnavailable, ensure_audit_origin
+        from .domains.audits.acquisition import (
+            KEY, PUBLISHER_ADDRESS_RETIRED, AuditOriginUnavailable, ensure_audit_origin,
+        )
+        retired = is_retired_address(url)
+        checked_copy = archive_hit and _reviewed_file(url, actual_identity)
         try:
+            if checked_copy and (doc.http_status != 200 or doc.content_type != "application/pdf"
+                                 or ARTIFACT_KEY not in (doc.meta or {})):
+                # No earlier answer from the publisher to replay, or the last one
+                # was the failure above. A record that DISAGREES was refused there.
+                raise AuditOriginUnavailable(PUBLISHER_ADDRESS_RETIRED)
             origin = ensure_audit_origin(session, acquisition_context, doc.id, client, settings,
-                max_seconds=transfer_allowance - (time.monotonic() - transfer_started))
+                max_seconds=transfer_allowance - (time.monotonic() - transfer_started),
+                address_retired=retired)
         except (AuditOriginUnavailable, OSError, ValueError) as exc:
             reason = exc.reason if isinstance(exc, AuditOriginUnavailable) else 'origin_unconfirmed'
             origin = dict(version=1, state='held', reason=reason, source_document_id=doc.id,
                 ingestion_id=acquisition_context.job_id, origin_extraction_id=None,
                 retained_bytes=None, origin_qualified=False, native_publication_authority=False)
+            if checked_copy and reason == PUBLISHER_ADDRESS_RETIRED:
+                origin['checked_copy'] = True
         doc.meta = {**doc.meta, KEY: origin}
         session.flush()
     elif dataset_id in ('oag_national_audits', 'oag_county_audits') or 'audit_acquisition_origin_v1' in doc.meta:

@@ -1,83 +1,84 @@
 'use client';
 
-import PageShell from '@/components/layout/PageShell';
+import { Key, reportHref, TapedNote, TornNote, VerdictFile, type SourceProps, type Tone } from '@/components/kit';
+import Guide from '@/components/learn/Guide';
+import styles from '@/components/learn/learn.module.css';
+import { BUDGET, DEBT, OF_100, VERDICT_COUNTS } from '@/data/learnFigures';
 import { useLang } from '@/lib/i18n/LangProvider';
-import { BUDGET_GUIDE_MESSAGES, BUDGET_GUIDE_STEP_COPY } from '@/lib/i18n/messages/budgetGuide';
-import { useFiscalSummary } from '@/lib/react-query/useFiscal';
-import { ChevronRight } from 'lucide-react';
-import Link from 'next/link';
-import { useEffect, useRef } from 'react';
-import { BUDGET_GUIDE_STEPS, budgetGuideHref, readBudgetGuideFigure, type BudgetGuideStep } from './budgetGuideData';
+import { BUDGET_GUIDE as WORDS } from '@/lib/i18n/messages/budgetGuide';
+import { COUNTY_GUIDE } from '@/lib/i18n/messages/countyMoneyGuide';
+import { learnHome } from '@/lib/i18n/messages/learnHome';
 
-const guidedPaths = '/learn#guided-paths';
-const linkClass = 'rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal-good';
-const actionClass = `audit-control min-w-11 ${linkClass}`;
+type Word = keyof typeof WORDS;
+const NOTE = { wide: { width: 712, height: 84 }, phone: { width: 326, height: 68 } };
 
-export default function BudgetGuide({ step }: { step: BudgetGuideStep }) {
+export default function BudgetGuide({ step }: { step?: string }) {
   const { lang } = useLang();
-  const copy = (key: keyof typeof BUDGET_GUIDE_MESSAGES) => BUDGET_GUIDE_MESSAGES[key][lang];
-  const text = BUDGET_GUIDE_STEP_COPY[step.key];
-  const { data, isLoading, isError, isFetching, refetch } = useFiscalSummary();
-  const heading = useRef<HTMLHeadingElement>(null);
-  const previousStep = useRef(step.key);
-  const position = BUDGET_GUIDE_STEPS.findIndex(item => item.key === step.key);
-  const previous = BUDGET_GUIDE_STEPS[position - 1];
-  const next = BUDGET_GUIDE_STEPS[position + 1];
-  const figure = readBudgetGuideFigure(data, step);
+  const word = (key: Exclude<Word, 'metadata'>) => WORDS[key][lang];
+  const treasury: SourceProps = { publisher: word('treasury'), page: BUDGET.source.page, href: reportHref(BUDGET.source.url, BUDGET.source.page) };
 
-  useEffect(() => {
-    if (previousStep.current === step.key) return;
-    previousStep.current = step.key;
-    heading.current?.focus();
-  }, [step.key]);
+  /** One note and the key under it, from the same pieces, so the two can't disagree. */
+  function note(kind: 'torn' | 'taped', pieces: { word: Exclude<Word, 'metadata'>; share: number; tone: Tone }[], gap?: { word: 'missing'; share: number }) {
+    const items = [...pieces.map(piece => ({ label: `${word(piece.word)}, ${piece.share}`, tone: piece.tone as Tone | undefined, dashed: false })),
+      ...(gap ? [{ label: `${word(gap.word)}, ${gap.share}`, tone: undefined, dashed: true }] : [])];
+    const label = items.map(item => item.label).join('. ');
+    const drawn = pieces.map(({ share, tone }) => ({ share, tone, text: String(share) }));
+    return <div className={styles.picture}>
+      {kind === 'torn'
+        ? <TornNote pieces={drawn} label={label} {...NOTE} />
+        : <TapedNote pieces={drawn} gap={gap && { share: gap.share, text: String(gap.share) }} label={label} {...NOTE} />}
+      <Key items={items} />
+    </div>;
+  }
+
+  const { out, in: into } = OF_100;
+  const income = [
+    { word: 'taxes', share: into.tax, tone: 'green' },
+    { word: 'fees', share: into.ministryFees, tone: 'greenMid' },
+    { word: 'other', share: into.other, tone: 'greenPale' },
+  ] satisfies { word: Word; share: number; tone: Tone }[];
 
   return (
-    <PageShell title={copy('title')} back={{ href: guidedPaths, label: copy('back') }}>
-      <div data-budget-guide className='mx-auto min-w-0 max-w-2xl'>
-        <article aria-labelledby='budget-guide-step-heading' className='audit-panel space-y-3 p-4'>
-          <p id='budget-guide-progress' className='text-sm font-semibold text-neutral-muted'>
-            {copy('progress').replace('{step}', String(position + 1)).replace('{total}', String(BUDGET_GUIDE_STEPS.length))}
-          </p>
-          <h2 id='budget-guide-step-heading' tabIndex={-1} ref={heading} aria-describedby='budget-guide-progress'
-            className='break-words font-display text-2xl font-semibold text-neutral-text focus:outline-none'>
-            {text.title[lang]}
-          </h2>
-          <p className='max-w-[62ch] text-sm leading-relaxed text-neutral-text'>{text.description[lang]}</p>
-
-          {isLoading ? <p role='status' className='text-sm text-neutral-muted'>{copy('loading')}</p>
-            : isError ? (
-              <div role='alert' className='space-y-2 text-sm text-neutral-text'>
-                <p>{copy('loadError')}</p>
-                <button type='button' className={actionClass} disabled={isFetching} onClick={() => void refetch()}>{copy('retry')}</button>
-              </div>
-            ) : figure.state === 'available' ? (
-              <div data-guide-figure className='space-y-2 border-y border-neutral-border py-3'>
-                <p className='text-sm text-neutral-muted'>{copy('approved').replace('{year}', figure.fiscalYear)}</p>
-                <dl className='min-w-0'>
-                  <dt className='text-sm font-semibold text-neutral-text'>{text.measure[lang]}</dt>
-                  <dd className='audit-figure mt-1 break-words text-audit-stat text-neutral-text'>
-                    {copy('amount').replace('{number}', figure.amountBillion.toLocaleString(lang === 'sw' ? 'sw-KE' : 'en-KE',
-                      { minimumFractionDigits: 1, maximumFractionDigits: 1 }))}
-                  </dd>
-                </dl>
-                <a href={figure.sourceUrl} className={`audit-receipt min-w-11 ${linkClass}`}>
-                  <span className='min-w-0 break-words'>{figure.sourceLabel}</span>
-                  <ChevronRight size={16} aria-hidden='true' className='shrink-0' />
-                </a>
-              </div>
-            ) : <p role='status' className='text-sm text-neutral-text'>{copy(figure.state).replace('{year}', figure.fiscalYear)}</p>}
-
-          <Link href={step.destination} className={`audit-receipt min-w-11 ${linkClass}`}>
-            {text.destination[lang]} <ChevronRight size={16} aria-hidden='true' className='shrink-0' />
-          </Link>
-          <div className='flex flex-wrap items-center gap-2 border-t border-neutral-border pt-3'>
-            {previous && <Link href={budgetGuideHref(previous)} className={actionClass}>{copy('previous')}</Link>}
-            <Link href={next ? budgetGuideHref(next) : guidedPaths} className={actionClass}>
-              {copy(next ? 'next' : 'back')} <ChevronRight size={16} aria-hidden='true' className='shrink-0' />
-            </Link>
-          </div>
-        </article>
-      </div>
-    </PageShell>
+    <Guide href='/learn/budget-guide' title={word('title')} line={word('line')} open={step} next={{ above: word('next'), title: COUNTY_GUIDE.title[lang], href: '/learn/county-money-guide' }}
+      steps={[
+        {
+          id: 'spending', title: word('spendTitle'), figure: word('spendFigure'), caption: word('spendCaption'), text: [word('spendText')],
+          picture: note('torn', [
+            { word: 'interest', share: out.interest, tone: 'red' },
+            { word: 'running', share: out.running, tone: 'green' },
+            { word: 'development', share: out.development, tone: 'greenMid' },
+            { word: 'counties', share: out.counties, tone: 'greenPale' },
+          ]),
+          link: { href: '/budget', label: word('spendLink') }, sources: [treasury],
+        },
+        {
+          id: 'revenue', title: word('taxTitle'), figure: word('taxFigure'), caption: word('taxCaption'), text: [word('taxText')],
+          picture: note('taped', income, { word: 'missing', share: into.missing }),
+          link: { href: '/budget', label: word('taxLink') }, sources: [treasury],
+        },
+        {
+          id: 'financing', title: word('borrowTitle'), figure: word('borrowFigure'), caption: word('borrowCaption'), text: [word('borrowText')],
+          picture: note('taped', [...income, { word: 'borrowing', share: into.missing, tone: 'red' }]),
+          link: { href: '/debt', label: word('borrowLink') },
+          sources: [treasury, { publisher: word('bulletin'), page: DEBT.source.page, detail: word('bulletinDate'), href: reportHref(DEBT.source.url, DEBT.source.page) }],
+        },
+        {
+          id: 'counties', title: word('countyTitle'), figure: word('countyFigure'), caption: word('countyCaption'), text: [word('countyText')],
+          picture: note('torn', [
+            { word: 'stays', share: 100 - out.counties, tone: 'left' },
+            { word: 'toCounties', share: out.counties, tone: 'green' },
+          ]),
+          link: { href: '/counties', label: word('countyLink') }, sources: [treasury],
+        },
+        {
+          id: 'audit', title: word('auditTitle'), text: [word('auditText'), word('auditWait')],
+          picture: <div className={styles.files}>
+            <VerdictFile verdict='clean' above={learnHome(lang, 'accountsOf')} name='Makueni' year={VERDICT_COUNTS.year} size='small' />
+            <VerdictFile verdict='wrong' above={learnHome(lang, 'accountsOf')} name='Tana River' year={VERDICT_COUNTS.year} size='small' />
+          </div>,
+          link: { href: '/audits', label: word('auditLink') },
+          sources: [{ publisher: word('auditor'), page: lang === 'sw' ? '685 hadi 687' : '685 to 687', detail: VERDICT_COUNTS.year, href: reportHref(VERDICT_COUNTS.source.url, VERDICT_COUNTS.source.page) }],
+        },
+      ]} />
   );
 }

@@ -1,72 +1,43 @@
-import type { CountyMoneyGuideStep } from '@/app/learn/county-money-guide/countyMoneyGuideData';
-import type { Translation } from '@/lib/i18n/messages';
+import { say } from './learnHome';
 
-export const COUNTY_MONEY_GUIDE_MESSAGES = {
-  title: { en: 'How your county gets its money', sw: 'Kaunti yako inapataje fedha?', plain: 'How your county gets its money' },
-  metadataDescription: {
-    en: 'Follow Kenya’s county funding from nationally raised revenue to transfers and local collections.',
-    sw: 'Fuatilia ufadhili wa kaunti za Kenya kuanzia mapato ya kitaifa hadi uhamisho wa fedha na mapato ya ndani.',
-    plain: 'See how Kenya shares national revenue and how counties raise money locally.',
-  },
-  progress: { en: 'Step {step} of {total}', sw: 'Hatua ya {step} kati ya {total}', plain: 'Step {step} of {total}' },
-  back: { en: 'Back to Learn', sw: 'Rudi kwenye Kujifunza', plain: 'Back to Learn' },
-  previous: { en: 'Previous', sw: 'Iliyotangulia', plain: 'Previous' },
-  next: { en: 'Next', sw: 'Inayofuata', plain: 'Next' },
-  article: { en: 'Read Article {article}', sw: 'Soma Kifungu cha {article}', plain: 'Read Article {article}' },
-  loading: { en: 'Reading the latest available figure…', sw: 'Inasoma takwimu ya karibuni inayopatikana…', plain: 'Loading the latest available figure…' },
-  loadError: { en: 'The figures could not be loaded.', sw: 'Takwimu hazikuweza kupakiwa.', plain: 'The figures could not be loaded.' },
-  retry: { en: 'Try again', sw: 'Jaribu tena', plain: 'Try again' },
-  unavailable: {
-    en: 'A figure with a report citation is unavailable for this step.',
-    sw: 'Takwimu iliyo na rejeleo la ripoti haipatikani kwa hatua hii.',
-    plain: 'We don’t have a figure we can trace to a report for this step.',
-  },
-  approved: { en: '{year} · Treasury Budget Summary, approved column', sw: '{year} · Safu ya bajeti iliyoidhinishwa katika Muhtasari wa Bajeti wa Hazina', plain: '{year} · Treasury’s approved budget column' },
-  receipts: { en: '{year} · Reported receipts', sw: '{year} · Fedha zilizopokelewa kulingana na ripoti', plain: '{year} · Money received, as reported' },
-  billions: { en: 'KES {amount} billion', sw: 'KES bilioni {amount}', plain: 'KES {amount} billion' },
-  millions: { en: 'KES {amount} million', sw: 'KES milioni {amount}', plain: 'KES {amount} million' },
-  shillings: { en: 'KES {amount}', sw: 'KES {amount}', plain: 'KES {amount}' },
-} satisfies Record<string, Translation>;
+/** "How your county gets its money". Every figure is in data/learnFigures.ts with its report and page. */
+export const COUNTY_GUIDE = {
+  title: say('How your county gets its money', 'Jinsi kaunti yako inavyopata pesa'),
+  line: say('Four short steps, using Nairobi as the example.', 'Hatua nne fupi, kwa kutumia mfano wa Nairobi.'),
+  metadata: 'Four short steps, using Nairobi as the example: how counties share national taxes, what they raise themselves and what they spend.',
 
-export const COUNTY_MONEY_GUIDE_STEP_COPY = {
-  'national-share': {
-    title: { en: 'Parliament sets the total for counties', sw: 'Bunge huamua jumla ya mgao wa kaunti', plain: 'Parliament sets the amount for all counties' },
-    description: {
-      en: 'The Division of Revenue Act sets the total for counties from nationally raised revenue. Treasury’s budget framework is a separate source for the same measure.',
-      sw: 'Sheria ya Mgawanyo wa Mapato huweka jumla ya mgao wa kaunti kutoka kwa mapato yaliyokusanywa kitaifa. Mfumo wa bajeti wa Hazina ya Taifa ni chanzo tofauti cha takwimu hii.',
-      plain: 'The law sets the counties’ total share of national revenue. Treasury also publishes the figure in its budget framework.',
-    },
-    measure: { en: 'Equitable share for all counties', sw: 'Mgao wa haki kwa kaunti zote', plain: 'Equitable share for all counties' },
-    destination: { en: 'Open the national Budget', sw: 'Fungua Bajeti ya Taifa', plain: 'Open the national budget' },
-  },
-  'county-allocation': {
-    title: { en: 'How counties split the equitable share', sw: 'Jinsi kaunti zinavyogawana mgao wa haki', plain: 'The equitable share is split among counties' },
-    description: {
-      en: 'The County Allocation of Revenue Act divides the equitable share among counties using the allocation basis approved by Parliament. This example uses Nairobi’s latest reported receipts, which may cover an earlier year than the national budget.',
-      sw: 'Sheria ya Mgao wa Mapato kwa Kaunti hugawa mgao wa haki kati ya kaunti kwa kutumia msingi ulioidhinishwa na Bunge. Mfano huu unatumia takwimu za karibuni za fedha zilizopokelewa na Nairobi, ambazo zinaweza kuwa za mwaka uliotangulia wa bajeti ya kitaifa.',
-      plain: 'Another law splits the equitable share among the counties using rules Parliament approved. This example shows the latest amount Nairobi reported receiving. Check the year on each figure.',
-    },
-    measure: { en: 'Nairobi’s equitable share receipts', sw: 'Fedha za mgao wa haki zilizopokelewa na Nairobi', plain: 'Nairobi’s share received' },
-    destination: { en: 'Explore Nairobi’s budget', sw: 'Chunguza bajeti ya Nairobi', plain: 'See Nairobi’s budget' },
-  },
-  additional: {
-    title: { en: 'Counties can receive additional funding', sw: 'Kaunti zinaweza kupokea ufadhili wa ziada', plain: 'Counties can receive extra funds' },
-    description: {
-      en: 'Counties can receive extra allocations alongside the equitable share. Some funding has conditions, such as eligibility for a particular programme.',
-      sw: 'Kaunti zinaweza kupata mgao wa ziada pamoja na mgao wa haki. Baadhi ya fedha zina masharti, kama vile kustahiki kushiriki katika mpango maalumu.',
-      plain: 'Counties can get extra money on top of their main share. Some funding has rules about who qualifies or how it can be used.',
-    },
-    measure: { en: 'Additional allocations Nairobi received', sw: 'Mgao wa ziada uliopokelewa na Nairobi', plain: 'Extra funding Nairobi received' },
-    destination: { en: 'Explore Nairobi’s finances', sw: 'Chunguza fedha za Nairobi', plain: 'See Nairobi’s finances' },
-  },
-  'own-revenue': {
-    title: { en: 'Counties also collect their own revenue', sw: 'Kaunti pia hukusanya mapato yao', plain: 'Counties raise some money locally' },
-    description: {
-      en: 'Counties raise some of their own money through property rates, fees and service charges. This figure uses Nairobi’s own-source revenue line. The report lists money retained by facilities separately.',
-      sw: 'Kaunti hukusanya sehemu ya fedha zao kupitia kodi za mali, ada na tozo za huduma. Takwimu hii inatumia kipengele cha mapato ya ndani ya Nairobi. Ripoti inaorodhesha kando fedha zinazobakizwa na vituo.',
-      plain: 'Counties collect property rates and charge for some services. This figure is Nairobi’s local revenue line. The report lists money kept by facilities separately.',
-    },
-    measure: { en: 'Nairobi’s ordinary own-source revenue', sw: 'Mapato ya kawaida ya ndani ya Nairobi', plain: 'Nairobi’s ordinary local revenue' },
-    destination: { en: 'Open Nairobi’s county profile', sw: 'Fungua wasifu wa Kaunti ya Nairobi', plain: 'Open Nairobi’s county profile' },
-  },
-} satisfies Record<CountyMoneyGuideStep['key'], Record<'title' | 'description' | 'measure' | 'destination', Translation>>;
+  controller: say('Controller of Budget', 'Mdhibiti wa Bajeti'),
+
+  shareTitle: say('Parliament sets one amount for all counties', 'Bunge huweka kiasi kimoja kwa kaunti zote'),
+  sharePicture: say('One note: KES 420 billion for all counties', 'Noti moja: KES bilioni 420 kwa kaunti zote'),
+  shareFigure: say('KES 420 billion', 'KES bilioni 420'),
+  shareCaption: say('for all 47 counties in 2026/27', 'kwa kaunti zote 47 mwaka wa 2026/27'),
+  shareText: say('By law it can’t be less than 15 of every 100 shillings the national government collects, going by older accounts that have been audited.', 'Kwa sheria, haziwezi kuwa chini ya shilingi 15 kati ya kila 100 ambazo serikali ya kitaifa hukusanya, kwa kufuata hesabu za zamani zilizokaguliwa.'),
+  shareLink: say('See the national budget', 'Ona bajeti ya kitaifa'),
+
+  splitTitle: say('It is split between the 47 counties', 'Zinagawanywa kati ya kaunti 47'),
+  splitFigure: say('KES 21.4 billion', 'KES bilioni 21.4'),
+  splitCaption: say('went to Nairobi, the biggest share, in 2025/26', 'zilienda Nairobi, mgao mkubwa zaidi, mwaka wa 2025/26'),
+  splitText: say('Each box is one county. A bigger box is a bigger share. Parliament agrees how to split it.', 'Kila kisanduku ni kaunti moja. Kisanduku kikubwa ni mgao mkubwa. Bunge hukubaliana jinsi ya kuzigawa.'),
+  splitLink: say('Find your county', 'Tafuta kaunti yako'),
+  splitPicture: say('What each county got in 2025/26, in billions of shillings', 'Kiasi ambacho kila kaunti ilipata mwaka wa 2025/26, kwa mabilioni ya shilingi'),
+  billions: say('{amount}B', 'B {amount}'),
+
+  raiseTitle: say('The county raises the rest itself', 'Kaunti hukusanya zinazobaki yenyewe'),
+  fromTaxes: say('From national taxes', 'Kutoka kodi za kitaifa'),
+  extra: say('Extra money', 'Pesa za ziada'),
+  raised: say('Raised in Nairobi', 'Zilizokusanywa Nairobi'),
+  leftOver: say('Left from last year', 'Zilizobaki mwaka uliopita'),
+  raiseFigure: say('KES 15.5 billion', 'KES bilioni 15.5'),
+  raiseCaption: say('raised in Nairobi in 2025/26', 'zilikusanywa Nairobi mwaka wa 2025/26'),
+  raiseText: say('Land rates, parking, permits and hospital fees. This is Nairobi’s whole note: KES 37.9 billion. The two thin strips are extra money for set projects, and what was left from the year before.', 'Kodi za ardhi, maegesho, vibali na ada za hospitali. Hii ndiyo noti nzima ya Nairobi: KES bilioni 37.9. Vipande viwili vyembamba ni pesa za ziada za miradi maalum, na zilizobaki mwaka uliotangulia.'),
+  raiseLink: say('See what Nairobi raised', 'Ona Nairobi ilikusanya nini'),
+
+  spendTitle: say('Then it has to spend it well', 'Kisha inapaswa kuzitumia vizuri'),
+  spent: say('Spent', 'Zilizotumika'),
+  notSpent: say('Not spent', 'Hazikutumika'),
+  spendFigure: say('KES 33.1 billion', 'KES bilioni 33.1'),
+  spendCaption: say('spent, of the 37.9 billion Nairobi got', 'zilitumika, kati ya bilioni 37.9 ambazo Nairobi ilipata'),
+  spendText: say('Money left over can mean clinics, roads and salaries that were promised but not paid for.', 'Pesa zinazobaki zinaweza kumaanisha kliniki, barabara na mishahara iliyoahidiwa lakini haikulipwa.'),
+  spendLink: say('See where it went', 'Ona zilikoenda'),
+} as const;

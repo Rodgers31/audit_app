@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('accessibility statement exposes reading help, test scope and a contact link', async ({ page }) => {
   await page.goto('/accessibility');
   await expect(page.getByRole('heading', { level: 1, name: 'Accessibility statement' })).toBeVisible();
-  for (const name of ['Reading charts and reports', 'What we check']) {
+  for (const name of ['Reading reports', 'What we check']) {
     await expect(page.getByRole('region', { name })).toBeVisible();
   }
   const feedback = page.getByRole('region', { name: 'Report an accessibility problem' });
@@ -68,7 +68,7 @@ for (const mode of [
     await expect(title).toBeVisible();
     expect(await title.evaluate(heading => heading.closest('[lang]')?.getAttribute('lang'))).toBe('en');
     await expect(archive.getByText('This copy includes the Sentry disclosure added after 22 October 2026.')).toBeVisible();
-    await expect(archive.locator('time[datetime="2026-10-22"]').filter({ hasText: '22 October 2026' })).toBeVisible();
+    await expect(archive.locator('time[datetime="2026-10-22"]').filter({ hasText: '22 October 2026' })).toHaveCount(2);
     await expect(archive.getByRole('article', { name: 'Full Privacy Policy' })
       .getByText(/We use Sentry to receive technical error reports/)).toBeVisible();
 

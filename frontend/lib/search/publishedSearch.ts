@@ -6,6 +6,9 @@ import { evidenceUrl } from '@/lib/evidence/qualification';
 export const AUDIT_SEARCH_LIMIT = 20;
 const RESULT_LIMIT = 5;
 const LENDER_NAME_LIMIT = 200;
+// A PDF by name, a report on the Auditor-General's new site, or our own page
+// that says a report isn't online any more.
+const REPORT_PAGE_PATH = /(?:\.pdf|^\/audit-reports\/[a-z0-9-]+\/view|^\/api\/v1\/audit-reports\/[0-9a-f]{12}\/open)$/i;
 const WORD_SEPARATORS = new RegExp('[\\s\\p{P}]+', 'gu');
 
 interface AuditResult {
@@ -33,7 +36,7 @@ function reportPageHref(url: string | null, pageRef: string | null | undefined) 
   if (page < 1 || (locator[2] && Number(locator[2]) < page)) return undefined;
   const target = new URL(href);
   const pages = new URLSearchParams(target.hash.slice(1)).getAll('page');
-  if (target.pathname.toLowerCase().endsWith('.pdf') && pages.length === 1 && pages[0] === String(page)) {
+  if (REPORT_PAGE_PATH.test(target.pathname) && pages.length === 1 && pages[0] === String(page)) {
     return href;
   }
 }

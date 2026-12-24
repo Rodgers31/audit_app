@@ -4,7 +4,7 @@
  *
  * Also enforces server-side route protection:
  *   - /status, /admin/* → admin role required
- *   - /account/* → authenticated user required
+ *   /account shows its own sign-in box, and holds nothing private until there is a session.
  */
 import { createServerClient } from '@supabase/ssr';
 import { isResetPasswordPath, privateResponse, recoveryRedirect } from '@/lib/auth/recovery';
@@ -13,7 +13,6 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 /* ───── Routes that require specific roles ───── */
 const ADMIN_ROUTES = ['/status', '/admin'];
-const AUTH_ROUTES = ['/account'];
 
 function matchesPrefix(pathname: string, prefixes: string[]): boolean {
   return prefixes.some((p) => pathname === p || pathname.startsWith(p + '/'));
@@ -54,7 +53,7 @@ export async function updateSession(request: NextRequest) {
     .getAll()
     .some((cookie) => cookie.name.startsWith('sb-'));
   const isProtectedRoute =
-    matchesPrefix(pathname, AUTH_ROUTES) || matchesPrefix(pathname, ADMIN_ROUTES);
+    matchesPrefix(pathname, ADMIN_ROUTES);
   if (!hasAuthCookies && !isProtectedRoute) {
     return NextResponse.next({ request });
   }
@@ -95,7 +94,7 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   /* ── Auth-required routes: redirect unauthenticated users ── */
-  if (!user && (matchesPrefix(pathname, AUTH_ROUTES) || matchesPrefix(pathname, ADMIN_ROUTES))) {
+  if (!user && matchesPrefix(pathname, ADMIN_ROUTES)) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = '/';
     redirectUrl.searchParams.set('authRequired', '1');

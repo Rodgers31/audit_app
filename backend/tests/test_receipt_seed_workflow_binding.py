@@ -162,9 +162,14 @@ def test_r2_workflow_binding_and_cli_only_secrets(tmp_path, monkeypatch):
     for name in credentials:
         assert name not in workflow.get("env", {})
         for step in workflow["jobs"]["seed"]["steps"]:
-            assert (name in step.get("env", {})) == (step.get("id") == "cli")
+            # The archive step signs its own link and reads our checked copies.
+            assert (name in step.get("env", {})) == (step.get("id") in ("cli", "county_archive"))
         for job_name, job in workflow["jobs"].items():
-            if job_name != "seed": assert name not in str(job)
+            if job_name == "seed":
+                continue
+            holders = [s.get("name") for s in job.get("steps", []) if name in str(s)]
+            assert holders == (["Prepare reviewed retained county-source bytes"] if job_name == "validate" else [])
+            assert name not in str({k: v for k, v in job.items() if k != "steps"})
 
 
 @pytest.mark.parametrize("changes", [{"receipt_max_bytes": None}, {"receipt_r2_account_id": "evil.example"}, {"receipt_r2_bucket": "../other"}])

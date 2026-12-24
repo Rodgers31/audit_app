@@ -1,0 +1,334 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "county",
+ "county": "kericho",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on county governments, county executives, 2024/25",
+   "sha256": "033e2aa26aa77351ec46f062573f25ede47d3e3a99978aeacf9a66af5ba717a5",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf"
+  },
+  {
+   "title": "Auditor-General's report on county governments, county assemblies, 2024/25",
+   "sha256": "aa72b0a512fe01ce8f40b9ed8597bd78657a9f441a8daf4963b07e661104d896",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-ASSEMBLIES-2024-2025-1.pdf"
+  }
+ ],
+ "findings": {
+  "oag:033e2aa26aa7:p445:894": {
+   "office": "County Executive of Kericho",
+   "heading": "Unsupported Opening Balances",
+   "text": "Unsupported Opening Balances The statement of financial position reflects total assets and total liabilities opening balances of Kshs.606,588,886 and Kshs.1,211,995,248, respectively, resulting in negative net assets opening balance of Kshs.605,406,362. However, the balances were not supported by the Transition Project Co-ordination Committee report. Further, the listing of the assets and liabilities was not provided for audit review. In addition, the statement reflects property, plant and equipment opening balance of Kshs.345,658,601. However, the amount is at variance with the balance of Kshs.15,560,830,144 reflected in the summary of non-current assets register for the previous year resulting in variance of Kshs.15,215,171,543. In the circumstances, the accuracy and completeness opening balances could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p445:895": {
+   "office": "County Executive of Kericho",
+   "heading": "Variance in the Use of Goods and Services Expenditure",
+   "text": "Variance in the Use of Goods and Services Expenditure The statement of financial performance and as disclosed in Note 10 to the financial statements reflects use of goods and services amounting to Kshs.2,171,715,695. However, the amount includes various expenditure items totalling Kshs.174,583,661 at variance with the supporting general ledgers that had a total amount of Kshs.172,521,661 resulting in unreconciled variance of Kshs.2,062,000. In the circumstances, the accuracy and completeness of use of goods and services amounting to Kshs.2,062,000 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p445:896": {
+   "office": "County Executive of Kericho",
+   "heading": "Inaccuracies in Employee Costs",
+   "text": "Inaccuracies in Employee Costs The statement of financial performance reflects employee costs amounting to Kshs.3,388,084,170. However, the corresponding Note 9 to the financial statements reflects an amount of Kshs.3,387,953,221 resulting unreconciled variance of Kshs.130,949. Further, the payroll and supporting schedules for employee costs reflects an amount of Kshs.3,335,801,370 resulting in unreconciled variance of Kshs.52,282,800. In the circumstances, the accuracy and completeness of employee costs amounting to Kshs.52,413,749 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p446:897": {
+   "office": "County Executive of Kericho",
+   "heading": "Inaccuracies in Transfers to Bomet Water and Sanitation Company Limited",
+   "text": "Inaccuracies in Transfers to Bomet Water and Sanitation Company Limited The statement of financial performance reflects transfer to other Government entities amounting to Kshs.502,651,539 as disclosed in Note 11 to the financial statements. The amount includes transfers to Bomet Water and Sanitation Company Limited totalling Kshs.18,433,620. However, review of records revealed that only two (2) payments of Kshs.7,500,000 each were made on 21 August, 2024 and 21 January, 2025 respectively all totalling Kshs.15,000,000 resulting in unreconciled variance of Kshs.3,433,620. Further, the records of Bomet Water and Sanitation Company Limited reflected receipts amounting to Kshs.15,000,000. In the circumstances, the accuracy and completeness of transfers to Bomet Water and Sanitation Company Limited amounting to Kshs.3,433,620 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p446:898": {
+   "office": "County Executive of Kericho",
+   "heading": "Inaccuracies in Transfers to National Agricultural Value Chain Development",
+   "text": "Inaccuracies in Transfers to National Agricultural Value Chain Development Project The statement of financial performance reflects transfer to other Government entities amounting to Kshs.502,651,539. The amount includes transfers to National Agricultural Value Chain Development Project (NAVCDP) amounting to Kshs.144,514,015 as disclosed in Note 11 to the financial statements. However, the amount was at variance with the Integrated Financial Management Information System (IFMIS) payment details balance of Kshs.89,383,098 resulting in unreconciled variance of Kshs.55,130,917. Further, the Project’s opening bank balance at 1 July, 2024 was Kshs.134,927,319, while during the year the Project received an amount of Kshs.144,514,015 and the closing bank balance was Kshs.413,304 which indicates that the total expenditure for the Project was Kshs.279,028,030. However, the respective expenditure returns together with the related accountability supporting documents were not provided for audit review. In the circumstances, the accuracy and the completeness of the transfers to National Agricultural Value Chain Development Project amounting to Kshs.55,130,917 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p446:899": {
+   "office": "County Executive of Kericho",
+   "heading": "Unsupported Property, Plant and Equipment Balance",
+   "text": "Unsupported Property, Plant and Equipment Balance The statement of financial position and as disclosed in Note 26 to the financial statements reflects property, plant and equipment balance of Kshs.854,402,767. However, no depreciation was charged on property, plant and equipment in the year. This was contrary to Policy 4(d) of the summary of significant accounting policies to the financial statements which provides that all property, plant and equipment are stated at cost less accumulated depreciation and impairment losses. Further, the assets register and listing of assets in support of the disclosed balance were not provided for audit review. In addition, the balance includes an expenditure amounting to Kshs.4,851,724 incurred on the purchase of 0.5 hectares of land for the construction of a ward office at Kapsurer Ward. However, the title deed for the land was not provided for audit review. Similarly, the amount of Kshs.854,402,767 includes work-in-progress totalling Kshs.137,299,890 whose details of the nature of works, commencement date, expected date of completion, name of the contractor engaged, contract amount, interim certificates and progress reports were not provided for audit verification. Further, the property, plant and equipment balance included an amount of Kshs.2,100,000 in respect of motor vehicles additions during the year which was at variance with the respective IFMIS payment details expenditure of Kshs.6,000,000 resulting in unreconciled variance of Kshs.3,900,000. In the circumstances, the accuracy, completeness and ownership of property, plant and equipment balance of Kshs.854,402,767 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p447:900": {
+   "office": "County Executive of Kericho",
+   "heading": "Unsupported Intangible Assets Balance",
+   "text": "Unsupported Intangible Assets Balance The statement of financial position and as disclosed in Note 27 to the financial statements reflects intangible assets balance of Kshs.20,316,233 which relates to additions in the year under review. However, review of payment records revealed that software items that were procured during the year amounted to Kshs.13,873,100 resulting in variance of Kshs.6,443,133. Further, the names of software procured, their purpose or function, where they operate from and the installation and hand over reports were not provided for audit review. In addition, payment vouchers in support of software payment amounting to Kshs.1,500,000 made during the year were not provided for audit review. Similarly, the intangible assets were not amortized as required. This was contrary to Policy 4(g) of the summary of significant accounting policies to the financial statements which provides that the intangible assets are stated at cost less accumulated amortization and impairment losses. In the circumstances, the ownership, accuracy and completeness of intangible assets balance of Kshs.20,316,233 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p447:901": {
+   "office": "County Executive of Kericho",
+   "heading": "Undisclosed Trade and Other Payables Balance",
+   "text": "Undisclosed Trade and Other Payables Balance The statement of financial position and as disclosed in Note 32 to the financial statements reflects trade and other payables balance of Kshs1,884,953,574. However, the amount excluded twenty-one (21) Court awards made against the County Executive over the years totalling Kshs.69,083,118 which had not been paid and there was no evidence of appeal by Management. Further, the amount had not been disclosed as a contingent liability as required. In addition, the balance of Kshs.1,884,953,514 did not include payables to Kenya Medical Supplies Authority (KEMSA). However, collaborative evidence from KEMSA revealed that the County Executive owed the Authority an amount of Kshs.61,140 for medical supplies which was not disclosed in the financial statements. In the circumstances, the accuracy and completeness of trade and other payables balance of Kshs.69,144,258 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p448:902": {
+   "office": "County Executive of Kericho",
+   "heading": "Inaccuracies in Accumulated Surplus",
+   "text": "Inaccuracies in Accumulated Surplus The statement of financial position reflects accumulated surplus balance of Kshs.188,862,932. The balance includes opening surplus amount of Kshs.173,161,379 as reflected in the statement of changes in net assets. However, the previous years audited financial statements reflected surplus amounting to Kshs.229,908,705 resulting in a variance of Kshs.56,747,326. Further, the balance includes an unexplained and unsupported negative adjustment to recognize assets and liabilities amount of Kshs.778,567,740 as reflected in the statement of changes in net assets. However, the adjustments amount was at variance with the negative net assets operating balance totalling Kshs.605,406,362 reflected in the statement of financial position resulting in variance of Kshs.173,161,378. In the circumstances, the accuracy and completeness of the accumulated surplus balance of Kshs.188,862,932 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p448:903": {
+   "office": "County Executive of Kericho",
+   "heading": "Unsupported Printing, Advertisement and Information Supplies",
+   "text": "Unsupported Printing, Advertisement and Information Supplies The statement of financial performance reflects use of goods and services amount of Kshs.2,171,715,695 as disclosed in Note 10 to the financial statements. The amount includes printing, advertising and information supplies and services expenditure of Kshs.31,258,398. However, payment documents in support of payments totalling Kshs.19,376,766 were not provided for audit review. In the circumstances, the accuracy and completeness of printing, advertising and information supplies and services amounting to Kshs.19,376,766 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p448:904": {
+   "office": "County Executive of Kericho",
+   "heading": "Unsupported Insurance Costs",
+   "text": "Unsupported Insurance Costs The statement of financial performance reflects use of goods and services amounting to Kshs.2,171,715,695 as disclosed in Note 10 to the financial statements which includes insurance costs totalling Kshs.82,439,739. The insurance costs includes an amount of Kshs.40,939,739 incurred on motor vehicle insurance which was not supported by, valuation reports, signed contract and policy documents for the insured motor vehicles. Further, seven (7) motor vehicles with GK registration numbers valued at Kshs.27,164,000 were insured at a total premium of Kshs.747,000 yet the vehicles were not disclosed in the asset register under the respective category, and no log books were provided for audit review. In addition, the insurance costs includes an amount of Kshs.41,500,000 in relation to part payment to an Insurance Broker through not serialized payment voucher dated 20 June, 2025 for provision of comprehensive medical insurance and group life cover to the County Executive staff at a contract sum of Kshs.200,000,139 effective 1 May, 2025. However, the contract agreement signed between the County Executive and the service provider did not provide the details of the names and number of members of staff covered, their dependents and the medical cover limits. No explanation was provided for not signing the insurance contract with the underwriter and paying the insurance broker instead of the underwriter. The accrued insurance cost of Kshs.158,500,139 was also not disclosed as a payable in the financial statements. In the circumstances, the accuracy and completeness of the insurance costs amounting to Kshs.82,439,739 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p449:905": {
+   "office": "County Executive of Kericho",
+   "heading": "Unsupported Transfers to Vocational Training Centers",
+   "text": "Unsupported Transfers to Vocational Training Centers The statement of financial performance reflects transfer to other Government entities amounting to Kshs.502,651,539 as disclosed in Note 11 to the financial statements which includes transfers to Vocational Training Centers totalling Kshs.39,308,107. However, expenditure returns and acknowledgement from beneficiary Institutions were not provided for audit review. In the circumstances, the accuracy and completeness of transfers to Vocational Training Centers amounting to Kshs.39,308,107 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p449:906": {
+   "office": "County Executive of Kericho",
+   "heading": "Unsupported Access Road Expenditure",
+   "text": "Unsupported Access Road Expenditure The statement of financial performance reflects use of goods and services amount of Kshs.2,171,715,695 as disclosed in Note 10 to the financial statements which includes access roads expenditure amount of Kshs.653,436,226. However, Management did not provide details of the roads repaired or constructed, contract amount for each road done and payment documents for audit review. Further, the access road expenditure includes legal expenses amounting to Kshs.9,897,699. However, the legal expenses were wrongly charged to access roads and Management did not explain the anomaly. In the circumstances, the accuracy and completeness of access roads expenditure amounting to Kshs.653,436,226 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p449:907": {
+   "office": "County Executive of Kericho",
+   "heading": "Unsupported Cash and Cash Equivalents Balance",
+   "text": "Unsupported Cash and Cash Equivalents Balance The statement of financial position and as disclosed in Note 21 to the financial statements reflects cash and cash equivalents balance of Kshs.86,230,126. However, the balance was not supported by certificate of bank balances, bank statements, board of survey reports and bank reconciliation statements. In the circumstances, the existence, accuracy and completeness of cash and cash equivalents balance of Kshs.86,230,126 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p450:908": {
+   "office": "County Executive of Kericho",
+   "heading": "Inaccuracies in Other Grant and Subsidies Amount",
+   "text": "Inaccuracies in Other Grant and Subsidies Amount The statement of financial performance and as disclosed in Note 13 to the financial statements reflects other grants and subsidies amounting to Kshs.101,397,753. However, the general ledger reflects a balance of Kshs.103,497,953 resulting in unreconciled variance of Kshs.2,100,200. In the circumstances, the accuracy and completeness of other grants and subsidies amounting to Kshs.2,100,200 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p450:909": {
+   "office": "County Executive of Kericho",
+   "heading": "Unexplained Integrated Financial Management Information System",
+   "text": "Unexplained Integrated Financial Management Information System Transactions The statement of financial performance reflects total expenses amounting to Kshs.6,163,967,157. Review of the respective ledgers and Integrated Financial Management Information System (IFMIS) payment details revealed that transactions amounting to Kshs.3,321,920,045 and Kshs.166,819,466 were made to Kericho County Government and Kericho Chief Officer-Finance, respectively all totalling Kshs.3,488,739,511. However, the nature of the payments and the ultimate beneficiaries was not explained or provided for audit review. In the circumstances, the accuracy and completeness of IFMIS expenditure amounting to Kshs.3,488,739,511 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p450:910": {
+   "office": "County Executive of Kericho",
+   "heading": "Unsupported Health Management Team and Community Health Partners",
+   "text": "Unsupported Health Management Team and Community Health Partners Stipend Account Expenditure The statement of financial performance reflects total expenses amounting to Kshs.6,163,967,157. The expenditure includes an amount of Kshs.54,281,275 and Kshs.33,540,000 paid to Kericho Health Management Team (HMT) and Community Health Partners (CHP) stipend account respectively, all totalling Kshs.87,821,275 which was not supported with expenditure returns and lists of beneficiaries. In the circumstances, the accuracy and completeness of stipend expenditure of Kshs.87,821,275 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p450:911": {
+   "office": "County Executive of Kericho",
+   "heading": "Unsupported Kericho County Kenya Urban Support Program Urban",
+   "text": "Unsupported Kericho County Kenya Urban Support Program Urban Development Grant The statement of financial performance reflects total expenses amounting to Kshs.6,163,967,157. Review of the respective IFMIS payment details revealed that an amount of Kshs.29,399,011 was paid to the Kenya Urban Support Program (KUSP) account. However, the expenditure was not supported with the expenditure returns and the related supporting documentation. In the circumstances, the accuracy and completeness of the amount of Kshs.29,399,011 paid to Kericho County KUSP Urban Development Grant account could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p451:912": {
+   "office": "County Executive of Kericho",
+   "heading": "Unsupported Cash Payments",
+   "text": "Unsupported Cash Payments The statement of financial performance reflects total expenses amounting to Kshs.6,163,967,157. The amount includes a balance of Kshs.141,055,481 paid under cash sub item to suppliers and individuals and Kshs.75,692,646 paid as late duty allowances which were not supported with payment vouchers and its related documentation including lists of beneficiaries among others. In the circumstances, the accuracy, completeness and regularity of the cash payments amounting to Kshs.216,748,127 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p451:913": {
+   "office": "County Executive of Kericho",
+   "heading": "Inaccuracies in Emergency Relief Payments",
+   "text": "Inaccuracies in Emergency Relief Payments The statement of financial performance reflects total expenses amounting to Kshs.6,163,967,157. Review of the respective Integrated Financial Management Information System (IFMIS) ledgers revealed that an amount of Kshs.32,000,000 was paid to cater for emergency relief on food, medicine, blanket items, cash grants, tents and other temporary shelter. However, Note 13 to the financial statements reflects transfers to Kericho County Executive Emergency Fund totalling Kshs.17,000,000 resulting in unreconciled variance of Kshs.15,000,000. In the circumstances, the accuracy and completeness of the transfers to Kericho County Emergency Fund amounting to Kshs.15,000,000 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p451:914": {
+   "office": "County Executive of Kericho",
+   "heading": "Variances Between the Statement of Financial Performance and IFMIS Vote",
+   "text": "Variances Between the Statement of Financial Performance and IFMIS Vote Book Review of records revealed variances between the financial statements and the IFMIS Vote Book report as detailed in the table below: Financial Statements IFMIS Vote Balance Book Balance Variance Expenditure Note (Kshs) (Kshs) (Kshs) ICT Network and 26 Communications Equipment 18,716,769 15,043,100 3,673,669 Access Roads 10 653,436,226 709,228,292 55,792,066 Other Infrastructure 10 and Civil Works 35,479,394 561,169,208 525,689,814 In the circumstances, the accuracy and completeness of the amounts reflected in the financial statements amounting to Kshs.585,155,549 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p452:915": {
+   "office": "County Executive of Kericho",
+   "heading": "Unsupported Payment to Suppliers and Individuals",
+   "text": "Unsupported Payment to Suppliers and Individuals Review of IFMIS payment details revealed that an amount of Kshs.681,495,360 was paid as Grants to individuals and companies. Further, the IFMIS payment details indicated that Management made payments to thirty-six (36) suppliers totalling Kshs.779,316,616. However, the details in respect of the payments were not provided for audit review. In the circumstances, the accuracy, completeness and regularity of payment to suppliers and individuals amounting to Kshs.1,460,811,976 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p452:916": {
+   "office": "County Executive of Kericho",
+   "heading": "Unsupported Pre-feasibility, Feasibility and Appraisal Study Payments",
+   "text": "Unsupported Pre-feasibility, Feasibility and Appraisal Study Payments The statement of financial performance reflects use of goods and services amount of Kshs.2,171,715,695 which as disclosed in Note 10 to the financial statements includes a balance of Kshs.22,690,220 in respect of research, feasibility studies, project preparation and design and project supervision. Review of IFMIS payment details revealed an amount of Kshs.14,798,420 was paid for pre-feasibility, feasibility and appraisal studies but no supporting documentation and justification was provided for audit review. In the circumstances, the accuracy, completeness and regularity the payments of Kshs.14,798,420 could not be determined."
+  },
+  "oag:033e2aa26aa7:p452:917": {
+   "office": "County Executive of Kericho",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts reflects total receipts budget and actual on comparable basis of Kshs.8,769,871,719 and Kshs.6,042,824,075 respectively resulting in underfunding of Kshs.2,727,047,644 or approximately 31% of the approved budget. However, Management spent an amount of Kshs.5,932,300,322 out of the actual receipts amount of Kshs.6,042,824,075 resulting in under-expenditure of Kshs.110,523,753. The underfunding affected the implementation of planned activities and programmes and may have negatively impacted on effective service delivery to the public. My opinion is not modified in respect of this matter."
+  },
+  "oag:033e2aa26aa7:p452:918": {
+   "office": "County Executive of Kericho",
+   "heading": "Unresolved Prior Year Audit Matters",
+   "text": "Unresolved Prior Year Audit Matters In the audit report of the previous year, issues were raised under Report on Financial Statements, Emphasis of Matter, Other Matter, Report on Lawfulness and Effectiveness in Use of Public Resources, and Report on Effectiveness of Internal Controls, Risk Management and Governance as listed at the end of this report. However, Management had not resolved twenty-eight (28) the issues or given any explanations for failure to implement the recommendations."
+  },
+  "oag:033e2aa26aa7:p453:920": {
+   "office": "County Executive of Kericho",
+   "heading": "Failure to Prepare and Submit Financial Statements for Kenya Devolution",
+   "text": "Failure to Prepare and Submit Financial Statements for Kenya Devolution Support Programme II The statement of financial performance reflects transfers to other Government entities amounting to Kshs.502,651,539. The amount includes transfers to Kenya Devolution Support Programme II (KDSP 2). However, the financial statements for the programme were not prepared and submitted to the Auditor-General. This was contrary to Regulation 101(4) of the Public Finance Management (County Governments) Regulations, 2015 which requires an Accounting Officer to prepare and submit financial statements not later than three months after the end of the financial year and submit them to the Auditor-General with a copy to the County Treasury, the Controller of Budget and the National Treasury. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p453:921": {
+   "office": "County Executive of Kericho",
+   "heading": "Non-Compliance with Guidelines on Transition from Cash to Accrual",
+   "text": "Non-Compliance with Guidelines on Transition from Cash to Accrual Accounting Review of the transition process revealed that the County Steering Committee to oversee the planning, execution and monitoring of the transition process had not been established. This was contrary to Guideline 1.5(iii) on Transition from Cash to Accrual Accounting by Ministries, Departments, Agencies and County Governments in Kenya, 2024 and Paragraph 2.1.1 of The National Treasury and Economic Planning Circular Referenced No.03/2025 dated 14 April, 2025 which directed that an entity steering committee made up of officers from relevant Departments be established by the Accounting Officer. Further, Project Manager responsible for leading and coordinating all activities related to the transition process had not been appointed. This was contrary to Paragraph 2.1.2 of the Guidelines that directed the Accounting Officers to appoint a project manager from among the service staff to oversee the transition from cash to accrual accounting project. In the circumstances, lack of leadership and coordination may delay the transition process and result in non-achievement of key milestones and deliverables outlined in the transition roadmap."
+  },
+  "oag:033e2aa26aa7:p454:922": {
+   "office": "County Executive of Kericho",
+   "heading": "Irregular Transfer of Hospitals Revenue to County Revenue Fund",
+   "text": "Irregular Transfer of Hospitals Revenue to County Revenue Fund Review of revenue records obtained from Level 4 and Level 5 health facilities in Kericho County revealed that seven (7) Health facilities collected revenue amounting to Kshs.566,976,183 that included, a total amount of Kshs.62,168,779 which was transferred to the County Revenue Fund. This was contrary to Section 5(1) of the Facilities Improvement Financing Act, 2023 which requires that all monies raised or received by or on behalf of all public health facilities be retained in the Hospital Facilities Improvement Financing account. However, the County Treasury reimbursed a total of Kshs.65,297,630 to the health facilities resulting in excess reimbursement of Kshs.3,128,807 in respect of Roret Level 4 Hospital. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p454:923": {
+   "office": "County Executive of Kericho",
+   "heading": "Long Outstanding Trade and Other Payables Balance",
+   "text": "Long Outstanding Trade and Other Payables Balance The statement of financial position and as disclosed in Note 32 to the financial statements reflects trade and other payables balance of Kshs.1,884,953,574. The ageing analysis provided revealed that an amount of Kshs.533,924,516 or 28% of total payables has been outstanding for more than one (1) year. This was contrary to Regulation 41(2) of the Public Finance Management (County Governments) Regulations, 2015 which provides that debt service payments shall be a first charge on the County Revenue Fund. No reason was provided for failure by Management to settle the balance of Kshs.533,924,516. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p454:924": {
+   "office": "County Executive of Kericho",
+   "heading": "Unauthorized Over Expenditure",
+   "text": "Unauthorized Over Expenditure The statement of financial performance reflects total expenses amounting to Kshs.6,163,967,157. Review of the IFMIS payment details revealed that the amount includes expenses totalling Kshs.5,460,167,341. However, this expenditure exceeded the corresponding approved budget amount of Kshs.4,718,017,542 resulting in an unauthorized over expenditure of Kshs.742,149,799. This was contrary to Regulation 42(1) of the Public Finance Management (County Governments) Regulations, 2015 which requires an Accounting Officer to ensure that public funds entrusted to their care are properly safeguarded and are applied for purpose for only which they were intended and appropriated by the County Assembly. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p454:925": {
+   "office": "County Executive of Kericho",
+   "heading": "Non-Compliance with Fiscal Responsibility Principles on Wages",
+   "text": "Non-Compliance with Fiscal Responsibility Principles on Wages The statement of financial performance and as disclosed in Note 9 to the financial statements reflects employee costs amounting to Kshs.3,388,084,170. The amount was equivalent to forty-nine percent (49%) of the County Executive’s total revenue amounting to Kshs.6,958,060,201. This was contrary to Regulation 25(1)(b) of the Public Finance Management (County Governments) Regulations, 2015 which provides that the limit for County Government's expenditure on wages and benefits shall not exceed thirty-five (35) percent of the County Government's total revenue. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p455:926": {
+   "office": "County Executive of Kericho",
+   "heading": "Failure to Implement Budgeted Water Projects",
+   "text": "Failure to Implement Budgeted Water Projects Review of Projects Implementation Status report revealed that water and sewerage infrastructural works under rural schemes budgeted for an amount of Kshs.210,010,917. However, the respective projects had not been implemented during the year under review. Further, no evidence was provided to show that the responsible Authority to Incur Expenditure (AIE) holder informed the Accounting Officer on the non-performance of the budgetary provisions by 15 February, 2025. This was contrary to Regulation 116 of the Public Finance Management (County Governments) Regulations, 2015 which states that; where an A.I.E holder observes that it will not be possible to allocated for a particular project in a given financial year, the AIE holder shall inform the Accounting Officer not later than the 15th February each year. The Accounting Officer shall then surrender the resources to the County Treasury and the County Treasury shall ensure that the funds are re-voted for the project in the following financial year in order to continue the implementation of the project. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p455:927": {
+   "office": "County Executive of Kericho",
+   "heading": "Projects Implemented Outside the Approved Procurement Plan",
+   "text": "Projects Implemented Outside the Approved Procurement Plan Review of records revealed that an expenditure amounting to Kshs.230,573,346 was incurred on construction of roads. However, the roads constructed were not included in the approved procurement plan. This was contrary to Section 45(3) of the Public Procurement and Asset Disposal Act, 2015 which requires all procurement processes to align with the approved budget and be undertaken in accordance with an annual procurement plan developed by the procuring entity. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p455:928": {
+   "office": "County Executive of Kericho",
+   "heading": "Unsupported Strategic Intervention",
+   "text": "Unsupported Strategic Intervention The County Executive budgetary performance implementation and indicators for the year under review reflects budgetary provision in respect of strategic intervention phase 1 and 2 amounts of Kshs.100,000,000 and Kshs.134,000,000 respectively, all totalling Kshs.234,000,000. However, the budget estimate and performance presented and approved by the County Assembly did not contain lists of strategic intervention projects to be financed. This was contrary to Regulation 50(3) of the Public Finance Management (County Governments) Regulations, 2015 which requires an Accounting Officer of a Government entity to make an expenditure commitment against the procurement plan approved for that entity in Accordance with the Public Procurement and Asset Disposal Act and Regulations made thereunder. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p456:929": {
+   "office": "County Executive of Kericho",
+   "heading": "Non-Compliance with the Law on Affirmative Action on 30% of Procurement",
+   "text": "Non-Compliance with the Law on Affirmative Action on 30% of Procurement Opportunities Review of the procurement plan revealed that enterprises owned by youth, women, and persons with disabilities were allocated an amount of Kshs.742,304,923 of the planned annual procurement amounting to Kshs.2,916,301,125, representing twenty five percent (25%) of the annual procurement budget. This was contrary to Regulation 149 of the Public Procurement and Asset Disposal Regulations, 2020 which requires an Accounting Officer of a procuring entity to allocate at least thirty percent (30%) of its annual procurement budget for the purposes of procuring goods, works and services from enterprises owned by youth, women and persons with disability. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p456:930": {
+   "office": "County Executive of Kericho",
+   "heading": "Non-Compliance with the One Third Rule on Basic Salary",
+   "text": "Non-Compliance with the One Third Rule on Basic Salary Review of the monthly payroll records revealed that three hundred and eighty-nine (389) employees earned a net salary of less than one-third (1/3) of the basic salary in various months during the year under review. This was contrary to Section 19(3) of the Employment Act, 2007 which requires that deductions made by an employer from the wages of his employee at any one time shall not exceed two-thirds of such wages. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p456:931": {
+   "office": "County Executive of Kericho",
+   "heading": "Appointment in Acting Capacity Beyond the Stipulated Period",
+   "text": "Appointment in Acting Capacity Beyond the Stipulated Period Review of the human resource records revealed that a member of staff had been appointed in acting capacity for more than six (6) months. This was in contravention of Paragraph C14(1) of the Human Resource Policies and Procedures Manual for the Public Service, 2016 which requires that when an officer is eligible for appointment to a higher post and is called upon to act in that post pending advertisement of the post, he or she is eligible for payment of acting allowance at the rate of twenty percent (20%) of his substantive basic salary and that acting allowance will not be payable to an officer for more than six (6) months. In the circumstances, Management was in breach of the Human Resource Manual."
+  },
+  "oag:033e2aa26aa7:p456:932": {
+   "office": "County Executive of Kericho",
+   "heading": "Nugatory Expenditure on Legal Fees",
+   "text": "Nugatory Expenditure on Legal Fees The statement of financial performance reflects use of goods and services amounting to Kshs.2,171,715,695 as disclosed in Note 10 to the financial statements which includes other operating expenses amounting to Kshs.199,605,631. The other operating expenses further includes an expenditure of Kshs.3,278,377 paid to an Advocate on behalf of a claimant for trespass on his land. Review of records revealed that the payment was in respect of compensation award of Kshs.2,000,000 plus accrued interest which arose from illegal trespass on the claimant’s half an acre of land during road construction by a contractor hired by the County Executive. The contractor allegedly delineated the marks on the boundaries of the land and damaged property on the land which Management claimed was public land lying on a road reserve. No order or notice to vacate the land was given by the County Executive’s Department for Roads to the residents occupying the land which resulted to the damage of property. Had the order or notice been given to the residents to vacate the road reserve and public land, there would have been no suit and the expenditure of Kshs.3,278,375 would not have been incurred. Further, the Environment and Lands Court in Kericho No. E010 of 2020 dated 6 July, 2023 decree awarded an amount of Kshs.2,000,000 against the County Executive. However, the amount was not paid within the required time which attracted an interest of Kshs.490,000, cost of the case of Kshs.633,233 and interest on cost awarded amounting to Kshs.155,142 all totalling to Kshs.1,278,375 which was avoidable. In the circumstances, value for money on the legal fees and interest paid on the Court awards totalling Kshs.3,278,375 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p457:933": {
+   "office": "County Executive of Kericho",
+   "heading": "Irregularities in Procurement of Empowerment Materials",
+   "text": "Irregularities in Procurement of Empowerment Materials The statement of financial performance reflects use of goods and services expenditure amounting to Kshs.2,171,715,695 as disclosed in Note 10 the financial statements. The amount includes an expenditure amount of Kshs.7,971,636 which was incurred on procurement of assorted empowerment materials. However, the expenditure was not in the procurement plan or in the approved budget for the year under review. This was contrary to Section 44(2)(a) of the Public Procurement and Asset Disposal Act, 2015 which provides that in the performance of the responsibility, an Accounting Officer shall ensure that procurements of goods, works and services of the public entity are within approved budget of that entity. Further, request for quotations, regret letters to the unsuccessful bidders, inspection and acceptance certificates and distribution lists of the empowerment materials in support of the expenditure were not provided for audit verification. In addition, review of Counter Receipt Vouchers (S13) and Counter Requisition and Issue Vouchers (S11) revealed that one officer received and issued all the items delivered. This was contrary to the segregation of duties internal control. The delivery notes not signed by the suppliers and the officers who received the items at the County Executive. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p457:934": {
+   "office": "County Executive of Kericho",
+   "heading": "Grounded Motor Vehicles",
+   "text": "Grounded Motor Vehicles Review of records revealed that forty-seven (47) motor vehicles were grounded during the year under review. The vehicles comprise of nineteen (19) serviceable units and twenty-eight (28) grounded but recommended for disposal. However, no explanation was given on why the unserviceable motor vehicles and transport equipment had not been bonded and earmarked for disposal. This was contrary to Regulation 176(1) of the Public Procurement and Asset Disposal Regulations, 2020 which requires an Accounting Officer to ensure that an Annual Assets Disposal Plan is prepared for items declared as unserviceable, surplus or obsolete stores, asset or equipment. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p458:935": {
+   "office": "County Executive of Kericho",
+   "heading": "Irregular Expenditure on Contracted Borehole Drilling Services",
+   "text": "Irregular Expenditure on Contracted Borehole Drilling Services The County Executive outsourced borehole drilling services and paid an amount of Kshs.15,018,224. However, the County Executive had its own borehole drilling equipment which includes a drilling rig, compressor, testing pump, generator and a support truck. No explanation was provided for outsourcing borehole drilling services. This was contrary to Regulation 39(1)(a) of the Public Finance Management (County Governments) Regulations, 2015 which requires an Accounting Officer to ensure efficient and economical use of budgeted funds and that value for money is achieved in the delivery of services. In the circumstances, public resources were not applied in a prudent and efficient manner."
+  },
+  "oag:033e2aa26aa7:p458:936": {
+   "office": "County Executive of Kericho",
+   "heading": "Irregular Payment of Legal Fees",
+   "text": "Irregular Payment of Legal Fees Legal fees amounting to Kshs.10,338,464 was paid to a legal firm on 24 September, 2024 in respect of the amount of decree together with cost execution and Court collection fees which was outstanding for four (4) years. This amount was at variance with the decree amount of Kshs.9,106,244 provided in ELC Petition No. E0003 of 2021 resulting in an overpayment of Kshs.1,232,220. Further, the amount of Kshs.9,106,244 was not supported by a statement of cost and the respective fee note from the legal firm. In addition, legal fees amounting to Kshs.12,821,788 and outstanding compensation on legal fees of Kshs.48,888,829 all totalling Kshs.61,710,617 was paid in the year under review. However, the amount exceeded the approved budgeted amount of Kshs.10,000,000 resulting in an unauthorized expenditure of Kshs.51,710,617. In the circumstances, public resources may not have been applied in a prudent and efficient manner."
+  },
+  "oag:033e2aa26aa7:p458:937": {
+   "office": "County Executive of Kericho",
+   "heading": "Delayed Construction of County Aggregation and Industrial Park",
+   "text": "Delayed Construction of County Aggregation and Industrial Park The contract for the construction of County Aggregation and Industrial Park (CAIP) in Kapsorok was signed on 17 October, 2023 at a contract price of Kshs.541,000,000. Review of records revealed that the project was to be done under counterpart funding arrangement between the National Government and the County Executive at amounts of Kshs.291,000,000 and Kshs.250,000,000, respectively. The contract period was to expire on 21 August, 2025. However, at the time of audit in June, 2025 the contractor had been paid a total of Kshs.72,872,622 equivalent of 14% against estimated physical progress of 6%. Physical verification of the project on 4 June, 2025, revealed that several works included in the Bills of Quantities totalling Kshs.512,885,072 were yet to be done. In the circumstances, value for money on the expenditure of Kshs.72,872,622 incurred on the project could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p459:938": {
+   "office": "County Executive of Kericho",
+   "heading": "Delayed Completion of Rehabilitation and Construction of Kimologit Water",
+   "text": "Delayed Completion of Rehabilitation and Construction of Kimologit Water Supply Project The contract for the proposed rehabilitation and construction of Kimologit Water Project at a contract sum of Kshs.186,289,133 for a contract period of twelve (12) months, with estimated completion date on 11 July, 2020, was signed on 30 May, 2019. Review of records revealed that the contract had been extended severally for periods cumulating to fifty-three (53) months, with the latest one having expired on 23 June, 2025. The contractor had been paid a total of Kshs.136,025,070, equivalent to 73% of the contract sum. Physical verification carried out on 12 June, 2025 revealed that the contractor had abandoned the site while works totalling Kshs.9,970,090 as per the Bills of Quantities (BQ’s) had not been executed. Further, the contracts and performance Bond guarantee had expired on 23 June, 2025 and 5 May, 2025 respectively. Further, the treatment plant was located on a donated piece of land measuring approximately 2.5 Acres. However, the title deed of the land was not provided for audit review. In the circumstances, value for money on the expenditure of Kshs.136,025,070 incurred on the project could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p459:939": {
+   "office": "County Executive of Kericho",
+   "heading": "Stalled Construction and Equipping of Theater at Ainamoi Health Centre",
+   "text": "Stalled Construction and Equipping of Theater at Ainamoi Health Centre The contract for the construction and equipping of an operating surgical theatre at Ainamoi Sub-County Hospital at a cost of Kshs.14,135,859 was to be completed on 4 June, 2020. Review of records revealed that the full contract sum had already been paid. Further, the contract period had expired and it was extended to 19 August, 2022. However, physical verification of the facility on 17 June, 2025 revealed that the Project had stalled and the contractor was not at site. In the circumstances, value for money on the expenditure of Kshs.14,135,859 incurred on the project could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p460:940": {
+   "office": "County Executive of Kericho",
+   "heading": "Delayed Completion of Modern Market at Sondu",
+   "text": "Delayed Completion of Modern Market at Sondu The contract for the construction and completion of modern Sondu Market at a contract sum of Kshs.128,945,229 was signed on 12 June, 2019 with a contract period of fifty-two (52) weeks with effect from 14 August, 2019. Review of the Project Implementation Status report as at June,2025, indicated that the contractor has been paid an accumulated amount of Kshs.107,665,976 or 72% of the contract sum with works certified at 90%. No budgetary provisions on the remaining works were provided for during the year under review. Physical verification of the project carried out on 17 June, 2025 revealed that the contract period had expired and several works were yet to be completed. However, the contractor was on site but works were progressing at a slow pace and without an addendum or approved extension to the original contract. In the circumstances, value for money for the expenditure of Kshs.107,665,976 already spent on the project could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p460:941": {
+   "office": "County Executive of Kericho",
+   "heading": "Delayed Completion of Kapkures Water Supply Project",
+   "text": "Delayed Completion of Kapkures Water Supply Project The contract for the rehabilitation and construction of Kapkures Water Supply project at a contract sum of Kshs.87,417,116 was signed on 30 May, 2019 for a contract period of twelve (12) months from the date of signing the contract. Review of records revealed that the completion date was extended to 17 February, 2023. However, the status report as at June, 2025 indicated that the progress of works certified stood at 85% and additional works originally not in the Bills of Quantities (BQ’s) including, fencing, construction of new gravity main from intake to treatment works and completion of pipe fittings on twin treatment works were yet to be completed. Further, the contractor had been paid a cumulative amount of Kshs.63,713,770 to date inclusive of consultancy services amount of Kshs.23,348,579 and variation works amount of Kshs.2,500,000 paid via payment certificate No. 2 and which was not approved by the Evaluation Committee before it was submitted to the Accounting Officer for approval. In addition, the performance bond guarantee provided had expired. In the circumstances, value for money on the expenditure amounting to Kshs.63,713,770 incurred on the project could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p460:942": {
+   "office": "County Executive of Kericho",
+   "heading": "Lack of Risk Management Policy",
+   "text": "Lack of Risk Management Policy The County Executive had no approved Risk Management Policy. This was contrary to Regulation 158(1) of the Public Finance Management (County Governments) Regulations, 2015 which requires that the Accounting Officer ensure that the county government entity develops risk management strategies, which include fraud prevention mechanism and a system of risk management and internal control that builds robust business operations. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p461:943": {
+   "office": "County Executive of Kericho",
+   "heading": "Understaffing of Internal Audit Department",
+   "text": "Understaffing of Internal Audit Department Review of the documents provided for audit revealed that the Directorate of Internal Audit and Risk Management had six (6) staff out of an approved thirty-eight (38) staff establishment. This was an indication of inadequate staff in the Department. Further, the Directorate lacked an approved budget and workplan. In addition, there was no Internal Audit Charter and evidence of risk management reports undertaken in the year. In the circumstances, the effectiveness of internal controls, risk management and governance could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p461:944": {
+   "office": "County Executive of Kericho",
+   "heading": "Lack of Audit Committee",
+   "text": "Lack of Audit Committee Review of the governance structure in place revealed that the County Executive did not have an Internal Audit Committee in place. This was contrary to the provisions of Section 155(5) of the Public Finance Management Act, 2012 which requires a County Government entity to establish an internal audit committee whose composition and functions are to be prescribed by the regulations. In the circumstances, effectiveness and oversight of internal controls and governance could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p461:945": {
+   "office": "County Executive of Kericho",
+   "heading": "Weaknesses in Access to Government Opportunities Controls",
+   "text": "Weaknesses in Access to Government Opportunities Controls Review of procurement records revealed that a supplier was contracted to supply, deliver and install assorted furniture in new Hospital facilities at a contract price of Kshs.2,840,700. The contract was signed on 19 February, 2024 two (2) months after evaluation of tenders was approved on 20 January, 2024. The tender was reserved for Access to Government Opportunities (AGPO) (women). However, the AGPO Certificate provided by the supplier related to a different firm. Further, the contract for the supply of medical equipment for Londiani Sub-County Hospital at a contract price of Kshs.2,064,000 was reserved for AGPO (groups) but the AGPO Certificate provided by the supplier belonged to a different firm. In the circumstances, the effectiveness of controls on Access to Government Procurement Opportunities could not be confirmed. List of Unresolved Prior Year Audit Matters No. Audit Issue for 2023/2024 1 Variance of Financial Statements with General Ledger and IFMIS Payment Details 2 Unsupported Foreign Travel and Subsistence 3 Unsupported Payments for Insurance Services 4 Account Payables – Retention Monies 5 Unsupported Domestic Travel and Subsistence Allowance 6 Un authorized Reallocation of Development Funds to Recurrent Vote 7 Unauthorized Operation of Mobile Money Payment 8 Inaccuracies in Pending Accounts Payable 9 Budgetary Control and Performance 10 Long Outstanding Pending Accounts Payables 11 Construction and Equipping of Theater at Ainamoi Health Centre 12 Modern Market at Sondu 13 Delayed completion of Kapkures Water Supply Project – Strategic Intervention Project for the Financial Year 2028/2019 14 Non-Compliance with Requirements for Reallocation of Development Appropriations 15 Non – Current Assets Register 16 Failure to Construct Governor and Deputy Governor’s Houses 17 Non – Compliance with Fiscal Responsibility Principles – Wage Bill 18 Non - Compliance with the Law on Staff Ethnicity Composition 19 Non – Compliance with the Law of People with disabilities 20 Non – Adherence to the One – Third Basic Salary Rule 21 Construction of the Kericho County Aggregated Industrial Park 22 Failure to Submit List of Ongoing Projects 23 Misclassification of Economic Items in the Approved Budget 24 Failure to Undertake Procurement through E – Procurement 25 Failure to Prepare Human Resource Plan 26 Lack of Information and Communication Technology and Strategic Plan 27 Action on Internal Audit Reports by the County Executive 28 Failure of the Audit Committee to Meet as Required"
+  },
+  "oag:aa72b0a512fe:p172:464": {
+   "office": "County Assembly of Kericho",
+   "heading": "Failure to Comply with Financial Reporting Requirements",
+   "text": "Failure to Comply with Financial Reporting Requirements Note 2 to financial statements on Statement of Compliance and Basis of Preparation of the financial statements indicates that the County Assembly has taken advantage of the transitional provisions under IPSAS 33. However, Management has not indicated the elements of the financial statements that have not been recognized and the steps being taken towards full compliance with IPSAS Accrual. In the circumstances, the presentation and disclosure of the financial statements could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p172:465": {
+   "office": "County Assembly of Kericho",
+   "heading": "Unreconciled Social Benefit Balance",
+   "text": "Unreconciled Social Benefit Balance The statement of financial performance and Note 15 to the financial statements reflect social benefits amount of Kshs.42,244,078. However, the supporting schedules provided amounted to Kshs.29,180,817 resulting into a variance of Kshs.13,063,261 which has not been reconciled or explained. In the circumstances, the accuracy and completeness of the social security benefits amount of Kshs.42,244,078 could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p172:466": {
+   "office": "County Assembly of Kericho",
+   "heading": "Payment of Retention Before Project Completion",
+   "text": "Payment of Retention Before Project Completion The statement of financial position and Note 33 to the financial statements reflect refundable deposits and prepayments balance of Kshs.1,270,000. However, re- computation of retention amount for the contracts revealed total retention of Kshs.6,315,705, being 10% retention for the contracts amount paid of Kshs.63,157,049. The retention balance is understated by Kshs.5,045,705 and the amount was irregularly refunded. In the circumstances, accuracy of refundable deposits and prepayments balance could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p172:467": {
+   "office": "County Assembly of Kericho",
+   "heading": "Unresolved Prior Year Matters",
+   "text": "Unresolved Prior Year Matters In the previous year’s audit reports, several issues were raised under the Report on Financial Statements, Report on Lawfulness and Effectiveness in Use of Public Resources, and Report on Effectiveness of Internal Controls, Risk Management and Governance. Review of the status during audit of 2024/2025 revealed that the following six (6) issues remained unresolved: No. Audit Issues for 2023/2024 1. Budgetary Control and Performance 2. Unresolved Prior year Matters 3. Non-Compliance with Law on Ethnic Diversity 4. Failure to Procure Using e-Procurement 5. Irregular Procurement of Legal Services 6. Stalled Construction of the Speaker’s Residence"
+  },
+  "oag:aa72b0a512fe:p173:469": {
+   "office": "County Assembly of Kericho",
+   "heading": "Non-Compliance with the Fiscal Responsibility Principle",
+   "text": "Non-Compliance with the Fiscal Responsibility Principle The statement of financial performance and Note 6 to the financial statements reflect transfers to the County Assembly from the County Revenue Fund of Kshs.933,153,761 or 11% of the total revenue of Kshs.8,540,380,655 collected by the County Government. The expenditure exceeds 7% of total revenue of Kshs.8,540,380,655 which is Kshs.597,826,645 or twice the personnel emoluments of Kshs.839,287,354. This was contrary to Regulation 25(1)(f) of the Public Finance Management (County Governments) Regulations, 2015, which stipulates that the approved expenditure of a County Assembly shall not exceed seven percent of the total county revenue or twice the personnel emoluments, whichever is lower. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p173:470": {
+   "office": "County Assembly of Kericho",
+   "heading": "Non-Compliance with a Third Rule on the Basic Salary",
+   "text": "Non-Compliance with a Third Rule on the Basic Salary Review of payroll records for the month of June, 2025 revealed that sixty-six (66) County Assembly employees earned below a third of their basic salaries. This was contrary to Section 19(3) of the Employment Act, 2007 which states that without prejudice to any right of recovery of any debt due, and notwithstanding the provisions of any other written law, the total amount of all deductions which under the provisions of Subsection (1), may be made by an employer from the wages of his employee at any one time shall not exceed two-thirds of such wages. In the circumstances, Management is in breach of the law."
+  },
+  "oag:aa72b0a512fe:p174:471": {
+   "office": "County Assembly of Kericho",
+   "heading": "Non-Compliance with the Law on Staff Ethnic Composition",
+   "text": "Non-Compliance with the Law on Staff Ethnic Composition Review of the payroll records for the month of June, 2025 revealed that two hundred and twelve (212) or ninety-four 94% of the two hundred and twenty-six (226) employees in the County Assembly were from the local dominant ethnic community. This was contrary to Section 7(1) and (2) of the National Cohesion and Integration Act, 2008 which stipulates that all public offices shall seek to represent the diversity of the people of Kenya in the employment of staff and that no public institution shall have more than one-third of its staff establishment from the same ethnic community. In the circumstances, Management is in breach of the law."
+  },
+  "oag:aa72b0a512fe:p174:472": {
+   "office": "County Assembly of Kericho",
+   "heading": "Payment of Salaries Outside the Integrated Personnel and Payroll Data",
+   "text": "Payment of Salaries Outside the Integrated Personnel and Payroll Data Review of the payroll records revealed that Management processed and paid salaries outside the Integrated Personnel and Payroll Data (IPPD) and Unified Human Resource (UHR) Payroll Systems. The salaries were calculated using Microsoft Excel contrary to the requirements of Clause 6.3 of the County Financial Accounting and Reporting Manual which states that ‘’the salaries, allowances and/or arrears of county government staff are processed on the Integrated Personnel and Payroll Database at every month end. In the circumstances, Management is in breach of the law."
+  },
+  "oag:aa72b0a512fe:p174:473": {
+   "office": "County Assembly of Kericho",
+   "heading": "Non-Compliance with the Persons with Disabilities Act, 2025",
+   "text": "Non-Compliance with the Persons with Disabilities Act, 2025 Review of the payroll and personnel records revealed that the County Assembly had two hundred and eighty-six (286) employees both permanent and contractual out of whom only three (3) were persons with disabilities. This was contrary to Section 5(1)(e) of the Persons with Disabilities Act, 2025 which states that ‘every county government shall promote the inclusion of persons with disabilities in the county public service by putting in place measures to ensure that at least five per centum of the employment positions are filled by persons with disabilities’. In the circumstances, Management is in breach of the law."
+  },
+  "oag:aa72b0a512fe:p174:474": {
+   "office": "County Assembly of Kericho",
+   "heading": "Irregular Payment for Terminated Contract",
+   "text": "Irregular Payment for Terminated Contract Management awarded a contract for the construction of County Assembly Chambers and Office Block on 16 February, 2024 to a firm at a contract sum of Kshs.498,908,309. The contract period was one hundred and fifty-six (156) weeks, commencing 11 March, 2024 and ending on 8 March, 2027. However, four (4) months after officially taking over the site, the contractor had undertaken minimal activities on the ground and consequently was issued with a first warning letter on 3 July, 2024 for minimal performance, failure to submit to the Project Manager a revised works program and lack of any contractual reason for failure to execute the works. Further, following the site meeting held on 6 January, 2025 between the Contractor, County Assembly Service Board and Project Implementation Committee, a mutual agreement was reached to terminate the contract due to minimal works done for a period of more than one year. The contract was eventually terminated and an amount of Kshs.15,861,468, being interim Payment, Certificate No.1 was paid as per the statements and measurements. Management failed to carry out due diligence on the capacity of the contractor leading to payment of Kshs.15,861,469. The contractor was in breach of the contract for non- performance and Management should have recovered the performance bond amounts. In the circumstances, the value for money for the expenditure amounting to Kshs.15,861,469 paid to the contractor could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p175:475": {
+   "office": "County Assembly of Kericho",
+   "heading": "Irregular Payment for Speaker’s Residence",
+   "text": "Irregular Payment for Speaker’s Residence Management entered into a contract with a firm for the construction of the Speaker’s residence at contract sum of Kshs.34,595,580. The Project commencement date was 2 August, 2019 and completion date of 28 January, 2020. However, review of the contract documents revealed that additional works valued at Kshs.44,059,832 or 127.3% of the contract price, were added occasioning the contract cost to escalate from the original cost of Kshs.34,595,580 to Kshs.78,655,412 without prior approval or tendering of the additional work. This was contrary to Section 139(4)(e) of the Public Procurement and Asset Disposal Act, 2015. It was also noted that the project completion dates were extended four (4) times from 28 January, 2020 to 12 March, 2021, then to 30 July, 2021, then 22 December, 2022, then 23 March, 2023 and finally to 6 June, 2023. Review of certificate of practical completion issued on 16 June, 2023 by County Chief architect and County Chief Quantity Surveyor indicated that one third of the project was complete, fully paid as per the contract sum and ready for handover. However, physical verification undertaken in the month of June, 2025 revealed that the project had not been completed with internal and external finishes, plumbing, tiling, electrical works, interior fittings and painting still not done. The estimated cost of the work still not done was Kshs.17,995,540 as per the Project Implementation Status Report. In the circumstances, the value for money on the expenditure on completion of Speaker’s residence could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p175:476": {
+   "office": "County Assembly of Kericho",
+   "heading": "Delayed Completion of Speaker’s Perimeter Wall",
+   "text": "Delayed Completion of Speaker’s Perimeter Wall Management awarded a contract for the construction of a perimeter wall, parking, driveways, landscaping and septic tank to a firm at a contract sum of Kshs.19,260,000. The contract period was for three (3) months commencing on 24 April, 2024 and ending on 4 August, 2024. The commencement date was later revised to 4 August, 2024 and completion date revised to 1 January, 2025. The contractor has been paid a total of Kshs.12,700,000 or 66% of the contract sum, through Interim Certificates number 1 and 2. However, a site visit on 4 June, 2025 revealed that the contracted works were not complete and the contractor was not on site. The contract period had lapsed with no official extension of the period. Management had not claimed the performance bond as a result of the non-performance. In the circumstances, the value for money on the expenditure of Kshs.12,700,000 for the contract could not be confirmed."
+  }
+ }
+}

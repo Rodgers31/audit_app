@@ -9,7 +9,7 @@ describe('Terms of Use', () => {
     render(<TermsPage />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Terms of Use' })).toBeInTheDocument();
-    expect(screen.getByText('December 5, 2026')).toHaveAttribute('datetime', '2026-12-05');
+    expect(screen.getByText('5 December 2026')).toHaveAttribute('datetime', '2026-12-05');
     expect(screen.getByRole('link', { name: 'MIT License' })).toHaveAttribute('href', 'https://github.com/Rodgers31/audit_app/blob/main/LICENSE');
     expect(screen.getByRole('link', { name: 'View the 1 March 2026 copy' })).toHaveAttribute('href', '/terms/2026-03-01');
     const summary = screen.getByRole('region', { name: 'The short version' });
@@ -71,9 +71,9 @@ describe('Terms of Use', () => {
     rerender(<ArchivedTermsPage />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Terms of Use archive' })).toBeVisible();
-    expect(screen.getByText('1 March 2026')).toHaveAttribute('datetime', '2026-03-01');
-    expect(screen.getByText('March 1, 2026')).toBeVisible();
-    expect(screen.getByRole('heading', { name: '11. Contact' })).toBeVisible();
+    screen.getAllByText('1 March 2026').forEach(date => expect(date).toHaveAttribute('datetime', '2026-03-01'));
+  expect(screen.getAllByText('1 March 2026')).toHaveLength(2);
+      expect(screen.getByRole('heading', { name: '11. Contact' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'See the current Terms of Use' })).toHaveAttribute(
       'href', '/terms'
     );

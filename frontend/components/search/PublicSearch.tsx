@@ -10,7 +10,9 @@ import { findLocalPublicResults, findPublicArticles, hasPublicSearchQuery, type 
 import { Search, X } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { PHONE_MENU_MESSAGES as menuCopy } from '@/lib/i18n/messages/phoneMenu';
+import menuStyles from '@/components/phone-menu/PhoneMenu.module.css';
 
 type SearchState = ArticleSearch & { query: string };
 
@@ -24,12 +26,19 @@ interface PublicSearchProps {
   autoFocus?: boolean;
   compact?: boolean;
   onNavigate?: () => void;
+  /** The phone menu's look: the same search and results, in one framed list. */
+  menu?: {
+    /** Pages a word can lead to, found by name */
+    pages: readonly { href: string; title: string }[];
+    /** What the results take the place of, from two letters on */
+    children: ReactNode;
+  };
 }
 
 const focusClass = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal-good';
 const SEARCHABLE_CHARACTER = new RegExp('[\\p{L}\\p{N}]', 'u');
 
-export default function PublicSearch({ autoFocus = false, compact = false, onNavigate }: PublicSearchProps) {
+export default function PublicSearch({ autoFocus = false, compact = false, onNavigate, menu }: PublicSearchProps) {
   const { lang } = useLang();
   const inputId = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -126,9 +135,70 @@ export default function PublicSearch({ autoFocus = false, compact = false, onNav
     }
   }
 
+  const inMenu = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === 'Escape' && value) {
+      // Escape clears what was typed first. A second one closes the menu.
+      event.preventDefault();
+      updateValue('');
+      input.current?.focus();
+    } else if (event.key === 'Enter' && event.target === input.current) {
+      event.currentTarget.querySelector<HTMLAnchorElement>('ul a')?.click();
+    }
+  };
+
   function updateValue(next: string) {
     if (next.trim() !== query) setState(null);
     setValue(next);
+  }
+
+  if (menu) {
+    const typed = query.length > 1 || canSearch;
+    const start = query.toLowerCase();
+    const pages = typed ? menu.pages.filter(({ title }) =>
+      title.toLowerCase().split(/\s+/).some((_, i, words) => words.slice(i).join(' ').startsWith(start))) : [];
+    const kinds: Partial<Record<ResultGroup['id'], string>> = {
+      counties: menuCopy.county[lang], ministries: menuCopy.ministry[lang], glossary: menuCopy.word[lang],
+    };
+    const rows = [
+      ...pages.map(page => ({ ...page, id: `page:${page.href}`, kind: menuCopy.page[lang], detail: undefined as string | undefined, english: false })),
+      ...groups.flatMap(({ id, results, action }) => results.map(result => ({
+        href: result.href, title: result.title, id: `${id}:${result.key ?? result.href}`,
+        kind: kinds[id] ?? action ?? result.context ?? '',
+        detail: id === 'findings' ? result.context : undefined, english: id !== 'counties',
+      }))),
+    ];
+    const nothing = message === copy.empty[lang];
+    // The list shows how many there are. The count is only said aloud.
+    const note = resultCount ? message.replace(resultCount, '').trim() : message;
+    return (
+      <search aria-label={copy.label[lang]} className={menuStyles.search} onKeyDown={inMenu}>
+        <p id={`${inputId}-help`} className='sr-only'>{copy.help[lang]}</p>
+        <div className={menuStyles.field}>
+          <Search aria-hidden='true' size={20} />
+          <input ref={input} id={inputId} type='search' value={value} autoComplete='off' maxLength={120} spellCheck={false}
+            aria-label={copy.label[lang]} aria-describedby={`${inputId}-help`} placeholder={menuCopy.searchPlaceholder[lang]}
+            onChange={event => updateValue(event.target.value)} />
+          {value && <button type='button' aria-label={copy.clear[lang]} onClick={() => { updateValue(''); input.current?.focus(); }}>
+            <X aria-hidden='true' size={18} />
+          </button>}
+        </div>
+        {typed ? <>
+          {rows.length > 0 && <ul className={menuStyles.results} role='list'>
+            {rows.map(({ id, href, title, kind, detail, english }) => (
+              <li key={id}><Link href={href} replace prefetch={false}>
+                <span lang={english ? 'en' : undefined}><b>{title}</b>{detail && <small>{detail}</small>}</span>{' '}
+                <span className={menuStyles.kind}>{kind}</span>
+              </Link></li>
+            ))}
+          </ul>}
+          <p role='status' className={!message ? 'sr-only' : nothing ? pages.length ? 'sr-only' : menuStyles.nothing : menuStyles.note}>
+            {nothing ? menuCopy.nothing[lang].replace('{query}', () => query) : <>{resultCount && <span className='sr-only'>{resultCount} </span>}{note}</>}
+          </p>
+          {auditResults.length > 0 && <p className={menuStyles.note}>{copy.findingsCoverage[lang]}</p>}
+        </> : menu.children}
+      </search>
+    );
   }
 
   return (

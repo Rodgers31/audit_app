@@ -32,6 +32,8 @@ from __future__ import annotations
 import re
 from typing import List, Sequence, Tuple
 
+from ...oag_discovery import document_name
+
 #: A single-entity report: "County-Assembly-of-Homa-Bay-2021-2022.pdf",
 #: "County-Executive-of-Kwale-...", "County-Government-of-...".
 _SINGLE_ENTITY_RE = re.compile(
@@ -63,7 +65,7 @@ def classify_county_audit_candidate(url: str) -> Tuple[bool, str]:
     not-an-audit patterns, so a genuine report whose title happens to contain
     one of those words is still kept.
     """
-    name = (url or "").rsplit("/", 1)[-1]
+    name = document_name(url or "")
     if _CONSOLIDATED_RE.search(name):
         return True, "consolidated_volume"
     if _SINGLE_ENTITY_RE.search(name):
@@ -99,7 +101,7 @@ def split_national_audit_candidates(
     keep: List[str] = []
     rejected: List[Tuple[str, str]] = []
     for url in urls:
-        name = (url or "").rsplit("/", 1)[-1]
+        name = document_name(url or "")
         why = next((w for pat, w in _NOT_THE_BLUE_BOOK if pat.search(name)), None)
         if why:
             rejected.append((url, why))

@@ -31,3 +31,13 @@ test('the outgoing error retains symbolication and route grouping without carryi
     debug_meta: { images: [{ type: 'sourcemap', code_file: normalized, debug_id: id }] },
   });
 });
+
+test.each([
+  ['/audits/ministries?year=2023%2F24', '/audits/ministries'],
+  ['/audits/ministries/health?office=1', '/audits/ministries/[group]'],
+])('an error on %s names its page, and nothing the reader chose', (address, route) => {
+  const event = webMonitoringOptions('browser').beforeSend!({
+    exception: { values: [{ type: 'Error', value: 'x', mechanism: { handled: false } }] }, request: { url: 'https://app.example' + address },
+  } as never, {} as never) as { tags?: { route?: string } } | null;
+  expect(event?.tags?.route).toBe(route);
+});

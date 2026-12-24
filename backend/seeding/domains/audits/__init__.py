@@ -20,16 +20,19 @@ The current flow, per dataset in the Layer-1 source registry:
 
 Discovery, per dataset:
 
-* **County** (``oag_county_audits``): ``seeding/oag_discovery.py`` reads
-  OAG's county listing, then each year page, then the dlp_document sitemap.
-  Every discovered document from FY2021/22 on is registered in
-  ``source_documents`` with its URL and discovery facts before anything is
-  downloaded. The combined volumes (executives, assemblies) are then
-  processed newest fiscal year first, inside a start budget, with a commit
-  after each so the next run resumes where this one stopped.
-* **National** (``oag_national_audits``): the OAG WordPress media API, as
-  before. Documents already registered are re-fetched from their recorded
-  URLs.
+* Both read the Auditor-General's new website once (``seeding/oag_discovery.py``)
+  and match a report by its fingerprint, never its title.
+* **County** (``oag_county_audits``): a volume for a new year is registered in
+  ``source_documents`` before anything is downloaded. The combined volumes
+  (executives, assemblies) are then processed newest fiscal year first, inside
+  a start budget, with a commit after each so the next run resumes where this
+  one stopped.
+* **National** (``oag_national_audits``): the reports already registered. One
+  we don't hold is named in the job record and the log, not read in.
+
+The addresses our volumes were registered under are gone for good. Their bytes
+come from a copy whose fingerprint we check every night
+(``seeding/held_reports.py``). No checked copy means an error, as before.
 
 Nothing here invents a URL.
 """
@@ -42,7 +45,7 @@ import time
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from ... import freshness
@@ -52,7 +55,7 @@ from ...registries import register_domain
 from ...source_registry import SOURCE_REGISTRY, SourceDataset
 from ...types import DomainRunContext, DomainRunResult
 from . import fetcher  # retained for its FY-derivation helpers + tests
-from .transport import OfficialListingClient
+from .transport import OfficialSiteClient
 
 logger = logging.getLogger("seeding.audits")
 
@@ -84,7 +87,9 @@ def _known_document_urls(session: Session, dataset: SourceDataset) -> List[str]:
     rows = session.execute(
         select(SourceDocument.url).where(
             SourceDocument.url.isnot(None),
-            SourceDocument.url.ilike("%.pdf"),
+            # A report on the new site is served at /audit-reports/<name>/view.
+            or_(SourceDocument.url.ilike("%.pdf"),
+                SourceDocument.url.like("%/audit-reports/%/view")),
             SourceDocument.publisher.ilike("%auditor%general%"),
         )
     ).all()
@@ -181,6 +186,7 @@ def register_discovered_documents(
     extracted. That year's combined volumes carry the same text, and
     extracting both would publish every finding twice.
     """
+    from ...oag_discovery import document_name
     from models import DocumentStatus, DocumentType, SourceDocument
 
     from .scope import parse_manifest, verify_registered, AuditSourceScopeError
@@ -213,18 +219,27 @@ def register_discovered_documents(
             doc_type=DocumentType[dataset.doc_type],
         )
 
+    offered = [*discovery.documents, *discovery.held]
     by_url = {
         d.url: d
         for d in session.execute(
             select(SourceDocument).where(
-                SourceDocument.url.in_([doc.url for doc in discovery.documents])
+                SourceDocument.url.in_([doc.url for doc in offered])
             )
         ).scalars()
-    } if discovery.documents else {}
+    } if offered else {}
+    # A volume we hold keeps the facts it was registered with. A new database
+    # has no such row, and must not look complete without it.
+    held = {doc.url for doc in discovery.held}
+    offered = [
+        doc for doc in offered
+        if doc.url not in held or doc.url not in by_url
+        or not (by_url[doc.url].meta or {}).get("oag_discovery")
+    ]
 
     counts = {"registered_new": 0, "updated": 0, "unchanged": 0}
     now = datetime.now(timezone.utc)
-    for found in discovery.documents:
+    for found in offered:
         facts = found.as_meta()
         row = by_url.get(found.url)
         if row is None:
@@ -232,7 +247,7 @@ def register_discovered_documents(
                 SourceDocument(
                     country_id=country_id,
                     publisher=dataset.publisher,
-                    title=found.filename,
+                    title=document_name(found.url),
                     url=found.url,
                     fetch_date=now,
                     doc_type=DocumentType[dataset.doc_type],
@@ -260,16 +275,73 @@ def register_discovered_documents(
     return counts
 
 
+def _rests_on_nothing(session: Session, url: str) -> bool:
+    """An old address, gone for good, that no finding of ours comes from.
+
+    Two county summaries were fetched and declined every night. There is
+    nothing to keep and nothing to fetch. One WITH findings is not covered
+    here: it is attempted, and its failure is an error.
+    """
+    from models import Audit, SourceDocument
+    from services.audit_report_links import is_retired_address, report_for_url
+
+    if not is_retired_address(url) or report_for_url(url) is not None:
+        return False
+    return session.execute(
+        select(Audit.id).join(SourceDocument, SourceDocument.id == Audit.source_document_id)
+        .where(SourceDocument.url == url).limit(1)
+    ).first() is None
+
+
+def _kept_without_copy(session: Session, url: str) -> Optional[dict]:
+    """A report nobody has any more, when every finding in it is already ours.
+
+    Both 2020/21 county volumes went with the publisher's old site before our
+    store kept them. Reading them again is impossible, so failing every night
+    over it would only hide a real failure and stop the pages refreshing. Only a
+    report declared lost in ``oag_reports.json`` qualifies, and only when its row
+    is that exact file, read to the end, with every finding extracted and loaded.
+    """
+    from sqlalchemy import func
+
+    from models import Audit, Extraction, SourceDocument
+    from services.audit_report_links import report_for_url
+
+    from ...pdf_artifact import ARTIFACT_KEY, artifact_matches_document
+
+    report = report_for_url(url)
+    if report is None or not report.copy_lost:
+        return None
+    doc = session.execute(select(SourceDocument).where(SourceDocument.url == url)).scalar_one_or_none()
+    meta = doc.meta if doc is not None and isinstance(doc.meta, dict) else {}
+
+    def part(key):
+        return meta[key] if isinstance(meta.get(key), dict) else {}
+
+    findings = part("extraction_stats").get("findings")
+    if (not meta or not doc.md5 or meta.get("extracted_md5") != doc.md5
+            or not artifact_matches_document(part(ARTIFACT_KEY), doc)
+            or part(ARTIFACT_KEY)["sha256"] != report.sha256
+            or part("last_extraction_attempt").get("status") != "complete"
+            or type(findings) is not int or findings <= 0):
+        return None
+    for table in (Extraction, Audit):
+        held = session.execute(select(func.count(table.id)).where(table.source_document_id == doc.id)).scalar_one()
+        if held != findings:
+            return None
+    return {"key": report.key, "title": report.title, "findings": findings}
+
+
 def _discovered_urls(client, dataset: SourceDataset) -> tuple[List[str], dict]:
-    """Candidate PDFs and the outcome of bounded OAG media searches."""
+    """Reports to add to the national queue, and how reading the site went."""
     diagnostics = {"attempted_queries": 0, "successful_queries": 0, "failures": []}
     try:
-        discovered = fetcher._discover_audit_pdfs_via_wp_api(
+        discovered = fetcher.discover_national_reports(
             client, diagnostics=diagnostics
         )
     except Exception as exc:
         diagnostics["failures"].append(
-            f"media search: {type(exc).__name__}: {str(exc)[:160]}"
+            f"reports: {type(exc).__name__}: {str(exc)[:160]}"
         )
         discovered = []
     urls = [
@@ -346,7 +418,9 @@ def run(
     errors: List[str] = []
     publisher_unavailable_errors: List[str] = []
     created = updated = processed = skipped = 0
-    metadata: dict = {"documents": [], "deferred_documents": [], "deferred_discovery": []}
+    metadata: dict = {"documents": [], "deferred_documents": [], "deferred_discovery": [],
+                      "checked_copies": [], "retired_documents": [],
+                      "kept_without_copy": []}
 
     from models import Country
 
@@ -364,6 +438,7 @@ def run(
 
     from models import DocumentStatus, DocumentType, SourceDocument
 
+    from ... import held_reports
     from ...extractors import get_parser
     from ...extractors import oag_county_volume
     from ...oag_discovery import (
@@ -371,6 +446,7 @@ def run(
         KIND_SINGLE_ENTITY,
         classify_document,
         discover_county_audit_documents,
+        document_name,
         fiscal_year_in_name,
         fy_start,
         is_oag_service_unavailable,
@@ -403,6 +479,7 @@ def run(
 
     observation = None
     with create_http_client(settings) as client:
+        site = OfficialSiteClient(client)
         # One bounded metadata acquisition per fiscal edition, including a
         # remembered refusal. Never refetch once per county or retry an outage.
         catalogue_receipts = {}
@@ -475,7 +552,7 @@ def run(
                 discovery = (
                     discovery_for(source_entries)
                     if selected is not None
-                    else discover_county_audit_documents(OfficialListingClient(client))
+                    else discover_county_audit_documents(site)
                 )
                 if not context.audits_observe_listing:
                     metadata["oag_county_discovery"] = (
@@ -509,6 +586,8 @@ def run(
                     if selected is None and not context.dry_run
                     else {}
                 )
+                for vol in discovery.held:
+                    volume_urls.setdefault(vol.url, vol.as_meta())
                 for vol in discovery.volumes():
                     volume_urls[vol.url] = vol.as_meta()
                 ordered_volumes = sorted(
@@ -528,7 +607,7 @@ def run(
                 for u in known:
                     if u in discovered or u in volume_urls:
                         continue
-                    name = u.rsplit("/", 1)[-1]
+                    name = document_name(u)
                     fy = fiscal_year_in_name(name)
                     if (
                         classify_document(u)[0] == KIND_SINGLE_ENTITY
@@ -557,7 +636,7 @@ def run(
                     logger.info(
                         "Not a county audit, skipped before download (%s): %s",
                         why,
-                        url.rsplit("/", 1)[-1][:80],
+                        document_name(url)[:80],
                     )
                 logger.info(
                     "%s: %d combined volume(s) (%s) + %d earlier document(s)",
@@ -589,8 +668,8 @@ def run(
                     and time.monotonic() - domain_start
                     >= settings.audits_county_start_budget_seconds
                 ):
-                    # The media API is a network read. If the shared start
-                    # window is spent, name this skipped discovery too.
+                    # If the shared start window is spent, name this skipped
+                    # discovery too.
                     metadata["deferred_discovery"].append(dataset_id)
                     metadata["oag_national_discovery"] = {
                         "status": "deferred", "reason": "start_budget",
@@ -599,7 +678,7 @@ def run(
                     }
                     discovered = []
                 else:
-                    discovered, national_discovery = _discovered_urls(client, dataset)
+                    discovered, national_discovery = _discovered_urls(site, dataset)
                     metadata["oag_national_discovery"] = national_discovery
                     errors.extend(
                         f"OAG national discovery: {failure}"
@@ -621,7 +700,7 @@ def run(
                     logger.info(
                         "Not the Blue Book, skipped before download (%s): %s",
                         why,
-                        url.rsplit("/", 1)[-1][:80],
+                        document_name(url)[:80],
                     )
                 logger.info(
                     "%s: %d known + %d newly discovered document(s)%s",
@@ -694,7 +773,7 @@ def run(
                         registered = SourceDocument(
                             country_id=country.id,
                             publisher=dataset.publisher,
-                            title=url.rsplit("/", 1)[-1],
+                            title=document_name(url),
                             url=url,
                             fetch_date=now,
                             doc_type=DocumentType[dataset.doc_type],
@@ -706,8 +785,26 @@ def run(
                             },
                         )
                         session.add(registered)
+                    if _rests_on_nothing(session, url):
+                        metadata["retired_documents"].append(url)
+                        logger.info("Gone from the publisher's site, and no finding of ours "
+                                    "comes from it: %s", document_name(url)[:80])
+                        continue
                     _record_scheduled_attempt(session, registered)
                 try:
+                    if selected is None:
+                        try:
+                            copy = held_reports.ensure_checked_copy(client, settings, url, site)
+                        except held_reports.NoCheckedCopy:
+                            kept = _kept_without_copy(session, url)
+                            if kept is None:
+                                raise
+                            metadata["kept_without_copy"].append(kept)
+                            logger.warning("No copy of %s is left. All %d findings read from it are kept.",
+                                           kept["title"], kept["findings"])
+                            continue
+                        if copy is not None:
+                            metadata["checked_copies"].append(copy)
                     if scope_receipt is not None:
                         if url not in selected or dataset_id != "oag_county_audits":
                             raise AuditSourceScopeError(
@@ -724,7 +821,7 @@ def run(
                             url=url,
                             country_id=country.id,
                             publisher=dataset.publisher,
-                            title=url.rsplit("/", 1)[-1],
+                            title=document_name(url),
                             doc_type=DocumentType[dataset.doc_type],
                             dataset_id=dataset_id,
                             acquisition_context=context,
@@ -763,11 +860,15 @@ def run(
                 doc_stat = {"dataset": dataset_id, "doc_id": doc.id, "url": url,
                             'parser_id': dataset.parser_id,
                             'extraction_outcome': 'pending' if parser is not None else 'not_requested'}
-                from .acquisition import KEY as ORIGIN_KEY
+                from .acquisition import KEY as ORIGIN_KEY, PUBLISHER_ADDRESS_RETIRED
                 origin = doc.meta.get(ORIGIN_KEY) if isinstance(doc.meta, dict) else None
                 if origin is not None:
                     doc_stat['acquisition_origin'] = deepcopy(origin)
-                    if origin.get('origin_qualified') is not True:
+                    # The publisher's address is gone, and the bytes we read are
+                    # the reviewed file by fingerprint: a fact, not a failure.
+                    kept = (origin.get('reason') == PUBLISHER_ADDRESS_RETIRED
+                            and origin.get('checked_copy') is True)
+                    if origin.get('origin_qualified') is not True and not kept:
                         message = f"document {doc.id}: acquisition origin held ({origin.get('reason')})"
                         errors.append(message)
                         if origin.get("reason") == "publisher_unavailable":
@@ -1031,6 +1132,7 @@ def run(
         detail = (
                 f"{len(extracted_docs)} document(s) extracted; "
                 f"{created} finding(s) created, {updated} updated{volumes_note}"
+                f"; {len(metadata['checked_copies'])} read from a checked copy"
             )
         if errors or deferred or not coverage_complete:
             mark_partial('audits', reason='audit_refresh_incomplete', detail=detail)

@@ -1,82 +1,58 @@
 'use client';
 
-import PageShell from '@/components/layout/PageShell';
+import { reportHref, VerdictFile, type Verdict } from '@/components/kit';
+import Guide from '@/components/learn/Guide';
+import LawSource from '@/components/learn/LawSource';
+import { EightYears, Months } from '@/components/learn/LearnPictures';
+import styles from '@/components/learn/learn.module.css';
+import { VERDICT_COUNTS } from '@/data/learnFigures';
 import { useLang } from '@/lib/i18n/LangProvider';
-import { AUDITOR_GUIDE_MESSAGES, AUDITOR_GUIDE_STEP_COPY } from '@/lib/i18n/messages/auditorGuide';
-import { ChevronRight } from 'lucide-react';
-import Link from 'next/link';
-import { useEffect, useRef } from 'react';
-import { AUDITOR_ARTICLE, AUDITOR_GUIDE_ENTRY, AUDITOR_GUIDE_STEPS, auditorGuideHref, type AuditorGuideStep } from './auditorGuideData';
+import { AUDITOR_GUIDE as WORDS } from '@/lib/i18n/messages/auditorGuide';
+import { BUDGET_GUIDE } from '@/lib/i18n/messages/budgetGuide';
+import { learnHome } from '@/lib/i18n/messages/learnHome';
 
-const focusClass = 'rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-signal-good';
-const linkClass = `audit-receipt min-w-11 justify-between ${focusClass}`;
-const actionClass = `audit-control min-w-11 ${focusClass}`;
-
-export default function AuditorGuide({ step }: { step: AuditorGuideStep }) {
+export default function AuditorGuide({ step }: { step?: string }) {
   const { lang } = useLang();
-  const copy = (key: keyof typeof AUDITOR_GUIDE_MESSAGES) => AUDITOR_GUIDE_MESSAGES[key][lang];
-  const text = AUDITOR_GUIDE_STEP_COPY[step.key];
-  const position = AUDITOR_GUIDE_STEPS.findIndex(item => item.key === step.key);
-  const previous = AUDITOR_GUIDE_STEPS[position - 1];
-  const next = AUDITOR_GUIDE_STEPS[position + 1];
-  const heading = useRef<HTMLHeadingElement>(null);
-  const previousStep = useRef(step.key);
-  const value = text.value[lang]
-    .replace('{figure}', String(step.figure))
-    .replace('{total}', step.key === 'opinion' ? String(step.total) : '');
-
-  useEffect(() => {
-    if (previousStep.current === step.key) return;
-    previousStep.current = step.key;
-    heading.current?.focus();
-  }, [step.key]);
+  const word = (key: Exclude<keyof typeof WORDS, 'metadata'>) => WORDS[key][lang];
+  const files: { verdict: Verdict; name: string }[] = [
+    { verdict: 'clean', name: 'Makueni' },
+    { verdict: 'parts', name: 'Nairobi' },
+    { verdict: 'wrong', name: 'Tana River' },
+    { verdict: 'unjudged', name: word('noCounty') },
+  ];
+  const howMany = (count: number) => count === 0 ? word('verdictNone') : count === 1 ? word('verdictOne') : word('verdictMany').replace('{count}', String(count));
 
   return (
-    <PageShell title={copy('title')} back={{ href: AUDITOR_GUIDE_ENTRY, label: copy('back') }}>
-      <div className='mx-auto min-w-0 max-w-2xl'>
-        <article aria-labelledby='auditor-guide-step-heading' className='audit-panel space-y-3 p-4'>
-          <p id='auditor-guide-progress' className='text-sm font-semibold text-neutral-muted'>
-            {copy('progress').replace('{step}', String(position + 1)).replace('{total}', String(AUDITOR_GUIDE_STEPS.length))}
-          </p>
-          <h2
-            ref={heading}
-            id='auditor-guide-step-heading'
-            tabIndex={-1}
-            aria-describedby='auditor-guide-progress'
-            className={`scroll-mt-28 break-words font-display text-2xl font-semibold text-neutral-text ${focusClass}`}>
-            {text.title[lang]}
-          </h2>
-          <p className='max-w-[62ch] text-sm leading-relaxed text-neutral-text'>{text.description[lang]}</p>
-
-          <div className='space-y-2 border-y border-neutral-border py-3'>
-            {text.period && <p className='text-sm text-neutral-muted'>{text.period[lang]}</p>}
-            <dl className='min-w-0'>
-              <dt className='text-sm font-semibold text-neutral-text'>{text.measure[lang]}</dt>
-              <dd className='audit-figure mt-1 break-words text-audit-stat text-neutral-text'>{value}</dd>
-            </dl>
-            <a href={step.source} className={linkClass}>
-              <span className='min-w-0 break-words'>{text.source[lang]}</span>
-              <ChevronRight size={16} aria-hidden='true' className='shrink-0' />
-            </a>
-          </div>
-
-          <div className='flex flex-wrap items-start gap-x-5'>
-            <Link href={AUDITOR_ARTICLE} className={linkClass}>
-              {copy('article')} <ChevronRight size={16} aria-hidden='true' className='shrink-0' />
-            </Link>
-            <Link href={step.destination} className={linkClass}>
-              <span className='min-w-0 break-words'>{text.destination[lang]}</span>
-              <ChevronRight size={16} aria-hidden='true' className='shrink-0' />
-            </Link>
-          </div>
-          <div className='flex flex-wrap items-center gap-2 border-t border-neutral-border pt-3'>
-            {previous && <Link href={auditorGuideHref(previous)} scroll={false} className={actionClass}>{copy('previous')}</Link>}
-            <Link href={next ? auditorGuideHref(next) : AUDITOR_GUIDE_ENTRY} scroll={!next} className={actionClass}>
-              {copy(next ? 'next' : 'back')} <ChevronRight size={16} aria-hidden='true' className='shrink-0' />
-            </Link>
-          </div>
-        </article>
-      </div>
-    </PageShell>
+    <Guide href='/learn/auditor-general-guide' title={word('title')} line={word('line')} open={step} next={{ above: word('finished'), title: word('quiz'), href: '/learn/quiz' }}
+      steps={[
+        {
+          id: 'office', title: word('officeTitle'), figure: word('officeFigure'), caption: word('officeCaption'), text: [word('officeText')],
+          picture: <EightYears label={word('officePicture')} />,
+          link: { href: '/learn?article=229#constitution-book', label: word('officeLink') }, sources: [<LawSource key='law' page={135} article={229} />],
+        },
+        {
+          id: 'reporting', title: word('reportTitle'), figure: word('reportFigure'), caption: word('reportCaption'), text: [word('reportText')],
+          picture: <Months who='auditor' label={word('reportPicture')} />,
+          link: { href: '/audits', label: word('reportLink') }, sources: [<LawSource key='law' page={135} article={229} />],
+        },
+        {
+          id: 'opinion', title: word('verdictTitle'), figure: word('verdictFigure'), caption: word('verdictCaption'), text: [word('verdictText')],
+          picture: <ul className={styles.verdicts}>
+            {files.map(({ verdict, name }) => (
+              <li key={verdict}>
+                <VerdictFile verdict={verdict} above={learnHome(lang, 'accountsOf')} name={name} year={VERDICT_COUNTS.year} size='small' />
+                <b>{howMany(VERDICT_COUNTS[verdict])}</b>
+              </li>
+            ))}
+          </ul>,
+          link: { href: '/counties', label: word('verdictLink') },
+          sources: [{ publisher: BUDGET_GUIDE.auditor[lang], page: lang === 'sw' ? '685 hadi 687' : '685 to 687', detail: VERDICT_COUNTS.year, href: reportHref(VERDICT_COUNTS.source.url, VERDICT_COUNTS.source.page) }],
+        },
+        {
+          id: 'action', title: word('actTitle'), figure: word('actFigure'), caption: word('actCaption'), text: [word('actText')],
+          picture: <Months who='leaders' label={word('actPicture')} />,
+          link: { href: '/learn/government', label: word('actLink') }, sources: [<LawSource key='law' page={136} article={229} />],
+        },
+      ]} />
   );
 }

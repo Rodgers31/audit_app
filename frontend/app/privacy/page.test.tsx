@@ -8,7 +8,7 @@ import { PrivacyDraft } from './PrivacyDraft';
 test('serves the published Privacy Policy until the review draft is approved', () => {
   render(<PrivacyPage />);
   expect(screen.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeVisible();
-  expect(screen.getByText('October 22, 2026')).toHaveAttribute('datetime', '2026-10-22');
+  expect(screen.getByText('22 October 2026')).toHaveAttribute('datetime', '2026-10-22');
   expect(screen.getByRole('link', { name: 'View the 22 October 2026 copy' })).toHaveAttribute('href', '/privacy/2026-10-22');
   const summary = screen.getByRole('region', { name: 'The short version' });
   expect(within(summary).getAllByRole('listitem')).toHaveLength(5);
@@ -54,9 +54,9 @@ test('archives the original dated policy with a link to the current document', (
   expect(publishedBody).toContain(sentryDisclosure);
   rerender(<ArchivedPrivacyPage />);
   expect(screen.getByRole('heading', { level: 1, name: 'Privacy Policy archive' })).toBeVisible();
-  expect(screen.getByText('22 October 2026')).toHaveAttribute('datetime', '2026-10-22');
+  screen.getAllByText('22 October 2026').forEach(date => expect(date).toHaveAttribute('datetime', '2026-10-22'));
+  expect(screen.getAllByText('22 October 2026')).toHaveLength(2);
   expect(screen.getByRole('link', { name: 'See the current Privacy Policy' })).toHaveAttribute('href', '/privacy');
-  expect(screen.getByText('October 22, 2026')).toBeVisible();
   const archivedBody = normalize(screen.getByRole('article', { name: 'Full Privacy Policy' }).textContent);
   expect(archivedBody).toBe(publishedBody?.replace(sentryDisclosure + ' ', ''));
 });

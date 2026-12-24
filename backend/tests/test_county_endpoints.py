@@ -273,21 +273,23 @@ class TestCountyAccountability:
         assert "absorption_rate" in data
         assert "peer_comparison" in data
 
-    def test_opinion_history_sorted_by_year(self, client, seed_county_with_audits):
+    def test_opinion_history_is_the_county_executives_every_year(self, client, seed_county_with_audits):
+        """Not the opinions typed on rows of findings: those mix in the assembly."""
         response = client.get("/api/v1/counties/047/accountability")
         data = response.json()
         history = data["audit_opinion_history"]
-        assert len(history) == 2
-        assert history[0]["year"] == 2022
-        assert history[0]["opinion"] == "qualified"
-        assert history[1]["year"] == 2023
-        assert history[1]["opinion"] == "unqualified"
+        assert [h["fiscal_year"] for h in history] == [
+            "2020/21", "2021/22", "2022/23", "2023/24", "2024/25",
+        ]
+        assert [h["year"] for h in history] == [2020, 2021, 2022, 2023, 2024]
+        assert {h["office"] for h in history} == {"County Executive"}
+        assert history[-1]["opinion"] == "Qualified" and history[-1]["page"] == 685
 
-    def test_flagged_amount_sums_all_findings(self, client, seed_county_with_audits):
+    def test_flagged_amounts_are_not_added_up(self, client, seed_county_with_audits):
         response = client.get("/api/v1/counties/047/accountability")
         data = response.json()
-        # 500_000 + 750_000 + 200_000 = 1_450_000
-        assert data["total_flagged_amount"] == 1_450_000.0
+        assert data["total_flagged_amount"] is None
+        assert data["total_flagged_amount_reason"] == "audit_amounts_are_not_added_up"
 
     def test_recurring_findings_counted(self, client, seed_county_with_audits):
         response = client.get("/api/v1/counties/047/accountability")
@@ -319,10 +321,10 @@ class TestCountyAccountability:
         assert response.status_code == 200
         data = response.json()
         assert data["total_findings"] == 16
-        # Only volume (-8) and critical findings (-10) count. The same-period
-        # flagged share is 5%, below the threshold for a deduction.
-        assert data["accountability_score"] == 82
-        assert data["accountability_grade"] == "B"
+        # The verdict on Mombasa's 2024/25 accounts (-15), volume (-8) and
+        # critical findings (-10) count.
+        assert data["accountability_score"] == 67
+        assert data["accountability_grade"] == "C"
         assert data["unresolved_findings_count"] is None
         assert data["unresolved_findings_count_reason"] == "resolution_status_not_published"
 
@@ -334,31 +336,19 @@ class TestCountyAccountability:
         assert data["budget_allocation"] == detail.json()["total_budget"] == 10_000_000
         assert data["absorption_rate"] == 0.7
         assert data["absorption_rate"] * 100 == detail.json()["budget_utilization"]
-        assert data["total_flagged_amount"] == 1_450_000
+        assert data["total_flagged_amount"] is None
         assert data["flagged_periods"] == ["FY2022/23", "FY2023/24"]
-        assert data["flagged_budget_period"] == data["budget_period"] == "FY2022/23"
-        assert data["flagged_pct_of_budget"] == 5.0  # 500,000 in FY2022/23 only
-
-    def test_score_withholds_share_without_a_matching_recorded_amount(self, client, db_session, seed_county_with_audits):
-        db_session.query(Audit).filter_by(entity_id=seed_county_with_audits.id, period_id=10).one().amount = None
-        db_session.commit()
-
-        response = client.get("/api/v1/counties/047/accountability")
-        assert response.status_code == 200
-        data = response.json()
-        assert data["total_flagged_amount"] == 950_000
-        assert data["budget_allocation"] == 10_000_000
-        assert data["flagged_pct_of_budget"] is None
-        assert data["flagged_budget_period"] is None
+        assert data["budget_period"] == "FY2022/23"
+        assert data["flagged_budget_period"] is None and data["flagged_pct_of_budget"] is None
 
     def test_grade_a_for_clean_county(self, client, db_session, seed_country, seed_source_doc):
-        """County with unqualified opinions and few findings gets grade A."""
+        """Makueni's executive got a clean verdict for 2024/25: few findings, A."""
         entity = Entity(
             id=20,
             country_id=seed_country.id,
             type=EntityType.COUNTY,
-            canonical_name="Mombasa County",
-            slug="mombasa-county",
+            canonical_name="Makueni County",
+            slug="makueni-county",
         )
         db_session.add(entity)
         db_session.flush()
@@ -385,25 +375,19 @@ class TestCountyAccountability:
         db_session.add(audit)
         db_session.commit()
 
-        response = client.get("/api/v1/counties/047/accountability")
+        response = client.get("/api/v1/counties/017/accountability")
         data = response.json()
         assert data["accountability_grade"] == "A"
 
     def test_grade_drops_for_adverse_opinion(self, client, db_session, seed_country, seed_source_doc):
-        """Adverse opinion drops the grade substantially (A → C or worse).
-
-        Under the 100-point scoring system: adverse/disclaimer is -40 and
-        one critical finding is -5, leaving 55 → grade C. That's already a
-        two-letter drop from a clean A, which is the behaviour this test
-        exists to guard. If the penalty weighting ever loosens, this test
-        should fail loudly.
-        """
+        """Tana River's 2024/25 accounts were rejected: -40, and -5 for one
+        critical finding, leaves 55 and a C."""
         entity = Entity(
             id=20,
             country_id=seed_country.id,
             type=EntityType.COUNTY,
-            canonical_name="Nairobi County",
-            slug="nairobi-county",
+            canonical_name="Tana River County",
+            slug="tana-river-county",
         )
         db_session.add(entity)
         db_session.flush()
@@ -430,11 +414,10 @@ class TestCountyAccountability:
         db_session.add(audit)
         db_session.commit()
 
-        response = client.get("/api/v1/counties/001/accountability")
+        response = client.get("/api/v1/counties/004/accountability")
         data = response.json()
-        # Adverse (-40) + one critical finding (-5) = 55 → grade C.
-        # We assert <= C to keep the guardrail strict against loosening.
-        assert data["accountability_grade"] in {"C", "D", "F"}
+        assert data["accountability_score"] == 55
+        assert data["accountability_grade"] == "C"
 
     def test_peer_comparison_structure(self, client, seed_county_with_audits):
         response = client.get("/api/v1/counties/047/accountability")

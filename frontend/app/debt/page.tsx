@@ -1,120 +1,39 @@
-/**
- * National Debt — Server Component with SSR data prefetching.
- *
- * Pre-fetches the queries `DebtPageClient` reads and renders a snapshot
- * at request time. A build-time backend timeout must not publish a
- * loading-only document for the hourly revalidation window.
- *
- * Only what the client reads: every key here is serialised into the HTML.
- * `['debt','debt-sustainability']` used to be prefetched too, after its only
- * reader went in #148, so it rode in every /debt document unread.
- * `__tests__/debtSsrPrefetch.test.tsx` fails if a prefetched key has no
- * mounted reader.
- */
-import {
-  getDebtTimeline,
-  getNationalDebtOverview,
-  getNationalLoans,
-  getPendingBills,
-  getPendingBillsSummary,
-  type DebtHeadlineResponse,
-} from '@/lib/api/debt';
-import { getFiscalSummary } from '@/lib/api/fiscal';
-import { getQueryClient } from '@/lib/react-query/getQueryClient';
-import { ISR_REVALIDATE_SECONDS } from '@/lib/react-query/isr';
-import { prefetchWithTimeout } from '@/lib/react-query/prefetchWithTimeout';
-import { debtHeadlineQuery } from '@/lib/react-query/useDebt';
-import { dehydrate, HydrationBoundary, type DehydratedState } from '@tanstack/react-query';
-import { Metadata } from 'next';
-import { unstable_cache } from 'next/cache';
+import { cache } from 'react';
+import type { Metadata } from 'next';
 import { connection } from 'next/server';
-import NationalDebtPage from './DebtPageClient';
+import { HydrationBoundary } from '@tanstack/react-query';
+import type { DebtOverview } from '@/lib/api/debtRecords';
+import { debtPageQueries } from '@/lib/debt/pageQueries';
+import { fromSnapshot, pageSnapshot } from '@/lib/fiscal/pageSnapshot';
+import { amountInWords, fullDate, shareAmount } from '@/lib/fiscal/say';
+import { DEBT_PAGE } from '@/lib/i18n/messages/debtPage';
+import { fillWord } from '@/lib/i18n/words';
+import { prefetchRecords } from '@/lib/react-query/recordsQuery';
+import { debtRecordQueries } from '@/lib/react-query/useDebtRecords';
+import DebtPageClient from './DebtPageClient';
 
-export const metadata: Metadata = {
-  title: 'National Debt — AuditGava',
-  description:
-    "Track Kenya's public debt, external vs domestic debt, debt-to-GDP ratio, loan details, and sustainability indicators.",
-};
+/** Five answers at once is the most our server takes from one page, so the last two wait for the first five. */
+const snapshot = cache(() => pageSnapshot('debt-page', async client => {
+  await prefetchRecords(client, Object.values(debtRecordQueries).map(query => query()), 4000);
+  await prefetchRecords(client, [debtPageQueries.loans(), debtPageQueries.unpaid()], 4000);
+}, client => client.getQueryData(debtRecordQueries.overview().queryKey) !== undefined));
 
-const SSR_TIMEOUT_MS = 5000;
-const headlineQuery = debtHeadlineQuery();
-const emptySnapshot: DehydratedState = { mutations: [], queries: [] };
-
-class MissingDebtHeadline extends Error {
-  declare readonly snapshot: DehydratedState;
-
-  constructor(snapshot: DehydratedState) {
-    super('No national debt headline was available for server rendering');
-    Object.defineProperty(this, 'snapshot', { value: snapshot });
-  }
+export async function generateMetadata(): Promise<Metadata> {
+  await connection();
+  const debt = fromSnapshot<DebtOverview>(await snapshot(), debtRecordQueries.overview().queryKey);
+  const title = fillWord(DEBT_PAGE.browserTitle, 'en');
+  const description = `${debt ? fillWord(DEBT_PAGE.line, 'en', {
+    total: amountInWords(debt.total.amount_kes, 'en')!, date: fullDate(debt.total.as_of, 'en'), share: shareAmount(debt.share.per_person_kes),
+  }) : fillWord(DEBT_PAGE.lineNone, 'en')} See who is owed, what the law allows, and when old bonds must be paid back.`;
+  return {
+    title, description,
+    openGraph: { title, description, url: '/debt', siteName: 'AuditGava', locale: 'en_KE', type: 'website', images: ['/og-image.png'] },
+    twitter: { card: 'summary_large_image', title, description, images: ['/og-image.png'] },
+  };
 }
 
-const getDebtSnapshot = unstable_cache(async () => {
-  const queryClient = getQueryClient();
-
-  await prefetchWithTimeout(
-    queryClient,
-    Promise.allSettled([
-      queryClient.prefetchQuery(headlineQuery),
-      queryClient.prefetchQuery({
-        queryKey: ['debt', 'national'],
-        queryFn: ({ signal }) => getNationalDebtOverview(signal),
-      }),
-      queryClient.prefetchQuery({
-        queryKey: ['debt', 'national-loans'],
-        queryFn: ({ signal }) => getNationalLoans(signal),
-      }),
-      queryClient.prefetchQuery({
-        queryKey: ['debt', 'national-timeline'],
-        queryFn: ({ signal }) => getDebtTimeline(signal),
-      }),
-      queryClient.prefetchQuery({
-        queryKey: ['fiscal', 'summary'],
-        queryFn: ({ signal }) => getFiscalSummary(signal),
-      }),
-      queryClient.prefetchQuery({
-        queryKey: ['debt', 'pending-bills'],
-        queryFn: ({ signal }) => getPendingBills(signal),
-      }),
-      queryClient.prefetchQuery({
-        queryKey: ['debt', 'pending-bills-summary'],
-        queryFn: ({ signal }) => getPendingBillsSummary(signal),
-      }),
-    ]),
-    SSR_TIMEOUT_MS
-  );
-
-  const snapshot = dehydrate(queryClient);
-  const headline = queryClient.getQueryData<DebtHeadlineResponse>(headlineQuery.queryKey);
-  if (headline?.status !== 'success') {
-    // Keep useful fallback data on the first visit while allowing fresher
-    // client observations to survive navigation from another page.
-    snapshot.queries = snapshot.queries.map(query => ({
-      ...query,
-      state: { ...query.state, dataUpdatedAt: 0 },
-    }));
-    throw new MissingDebtHeadline(snapshot);
-  }
-  return snapshot;
-}, ['debt-page-snapshot', process.env.VERCEL_GIT_COMMIT_SHA ?? 'local'], {
-  revalidate: ISR_REVALIDATE_SECONDS,
-});
-
 export default async function DebtPage() {
-  // Cache successful public data within this release. A failed request can
-  // recover on the next visit without first expiring a prerendered page.
+  // Rendered on request: a build with no server to ask must not publish an empty page for an hour.
   await connection();
-  let snapshot = emptySnapshot;
-  try {
-    snapshot = await getDebtSnapshot();
-  } catch (error) {
-    // Render the successful prefetches without caching the failed headline.
-    if (error instanceof MissingDebtHeadline) snapshot = error.snapshot;
-  }
-
-  return (
-    <HydrationBoundary state={snapshot}>
-      <NationalDebtPage />
-    </HydrationBoundary>
-  );
+  return <HydrationBoundary state={await snapshot()}><DebtPageClient /></HydrationBoundary>;
 }

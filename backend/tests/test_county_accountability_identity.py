@@ -64,7 +64,7 @@ def _county(db, country, name, slug, entity_type=EntityType.COUNTY):
 
 
 @pytest.mark.parametrize("amount", [None, 0, 1234.5])
-def test_county_audit_and_score_share_stored_amount_scope(client, db_session, seed_country, amount):
+def test_county_audit_and_score_never_add_amounts_up(client, db_session, seed_country, amount):
     county = _county(db_session, seed_country, "Nairobi", "nairobi-audit-amount-test")
     _finding(db_session, seed_country, county, "FY2024/25", amount)
     stored = db_session.query(Audit).filter_by(entity_id=county.id).one()
@@ -83,17 +83,18 @@ def test_county_audit_and_score_share_stored_amount_scope(client, db_session, se
     assert detail.status_code == 200, detail.text
     assert score.status_code == 200, score.text
     audit = detail.json()["audit"]
-    assert audit["total_amount_involved"] == score.json()["total_flagged_amount"] == amount
+    assert audit["total_amount_involved"] is None
+    assert score.json()["total_flagged_amount"] is None
+    assert score.json()["total_flagged_amount_reason"] == "audit_amounts_are_not_added_up"
     assert audit["findings_count"] == score.json()["total_findings"] == 1
     assert audit["amount_coverage"]["findings_with_amount"] == int(amount is not None)
     assert audit["amount_coverage"]["withheld_findings"] == 1
     finding, = audit["findings"]
-    assert finding["amount_involved"] == amount
+    assert finding["amount_involved"] is None  # its words dispute no sum
     assert finding["status"] is None and finding["category"] is None
     assert finding["audit_year"] == 2024
     assert finding["reference"] == "Synthetic register reference"
-    if amount is None:
-        assert audit["total_amount_involved_reason"] == "no_amounts_recorded"
+    assert audit["total_amount_involved_reason"] == "audit_amounts_are_not_added_up"
 
 
 def test_bulk_comparison_uses_the_same_score_and_excludes_different_periods(client, db_session, seed_country):
@@ -209,7 +210,7 @@ def test_legacy_and_official_nairobi_mombasa_ids_remain_distinct(
             assert response.json()["peer_comparison"]["region"] == expected_region
 
 
-def test_foreign_peer_cannot_change_kenyan_region_average(
+def test_no_peer_average_is_published(
     client,
     db_session,
     seed_country,
@@ -237,7 +238,10 @@ def test_foreign_peer_cannot_change_kenyan_region_average(
 
     response = client.get("/api/v1/counties/047/accountability")
     assert response.status_code == 200, response.text
-    assert response.json()["peer_comparison"]["region_avg_flagged_amount"] == 2
+    peers = response.json()["peer_comparison"]
+    assert peers["region_avg_flagged_amount"] is None
+    assert peers["region_avg_grade"] is None and peers["population_bracket_avg"] is None
+    assert peers["absent_reason"] == "audit_amounts_are_not_added_up"
 
 
 def test_county_audits_never_publish_foreign_namesake_without_kenyan_entity(

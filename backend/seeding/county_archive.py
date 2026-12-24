@@ -1,21 +1,30 @@
-"""Bounded intake of the private, byte-pinned OAG county archive."""
+"""Bounded intake of the private, byte-pinned OAG county archive.
+
+The stored link (``SEED_OAG_COUNTY_ARCHIVE_URL``) stops working seven days after
+someone makes it, and nobody did on 23 December 2026. It is now read only for
+WHERE the archive is. Each run signs its own short link from the storage login
+the workflow already has, so nothing needs renewing by hand.
+"""
 from contextlib import contextmanager
 import hashlib
 import logging
 import re
 from tempfile import TemporaryFile
 import time
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlsplit, urlunsplit
 from zipfile import BadZipFile, ZipFile
 
 import httpx
 
 ARCHIVE_URL_ENV = "SEED_OAG_COUNTY_ARCHIVE_URL"
+STORAGE_LOGIN = ("RECEIPT_R2_ACCESS_KEY_ID", "RECEIPT_R2_SECRET_ACCESS_KEY")
 ARCHIVE_SHA256 = "b2dd9d5859c758b5189484fbfd2eb95255e09f7400b90482dd338925378482e2"
 ARCHIVE_BYTES = 130_624_671
 ARCHIVE_FILENAME = "retained-oag-county-only.zip"
 ARCHIVE_SECONDS = 120
 ARCHIVE_CACHE_ORIGIN = "county_archive"
+#: Long enough for one bounded download, then useless to anyone who finds it.
+FRESH_LINK_SECONDS = 15 * 60
 R2_HOST = r"[0-9a-f]{32}\.r2\.cloudflarestorage\.com"
 R2_BUCKET = r"[a-z0-9][a-z0-9-]{1,61}[a-z0-9]"
 
@@ -47,6 +56,32 @@ def _require_private_url(url):
         or re.fullmatch(r"[a-f0-9]{64}", signature[0]) is None
     ):
         raise CountyArchiveRefused("invalid county archive URL")
+
+
+def fresh_archive_url(url, access_key, secret_key):
+    """The same private object, with a link signed now by the storage login."""
+    from botocore.auth import S3SigV4QueryAuth
+    from botocore.awsrequest import AWSRequest
+    from botocore.credentials import Credentials
+
+    _require_private_url(url)
+    request = AWSRequest(method="GET", url=urlunsplit(urlsplit(url)._replace(query="")))
+    S3SigV4QueryAuth(
+        Credentials(access_key, secret_key), "s3", "auto", expires=FRESH_LINK_SECONDS
+    ).add_auth(request)
+    _require_private_url(request.url)
+    return request.url
+
+
+def archive_urls(environ):
+    """Links to try, best first. Empty when no archive is configured."""
+    stored = environ.get(ARCHIVE_URL_ENV, "")
+    if not stored:
+        return []
+    login = [environ.get(name, "") for name in STORAGE_LOGIN]
+    # The stored link stays as the second try: it works for its seven days even
+    # if the storage login turns out not to be allowed into the archive's bucket.
+    return ([fresh_archive_url(stored, *login)] if all(login) else []) + [stored]
 
 
 def _download(client, url, target, deadline):

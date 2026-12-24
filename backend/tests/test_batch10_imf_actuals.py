@@ -134,8 +134,8 @@ def test_projection_only_fiscal_api_is_absent(client, db_session):
     anchor = body["debt_anchor"]
     assert anchor["debt_to_gdp_pct"] is None
     assert anchor["debt_to_gdp_year"] is None
-    assert anchor["above_anchor"] is None
-    assert anchor["comparison_absent_reason"]
+    # Compared in present value (Treasury), never with the IMF's nominal ratio.
+    assert anchor["above_anchor"] is True and anchor["present_value_pct_gdp"] == 66.9
     assert anchor["debt_to_gdp_vintage"] is None
     assert anchor["debt_to_gdp_source"] is None
     assert anchor["debt_to_gdp_absent_reason"]
@@ -335,8 +335,8 @@ def test_actual_consistency_across_all_three_apis(
     assert anchor["debt_to_gdp_absent_reason"] is None
     assert national["debt_to_gdp_absent_reason"] is None
     assert sustain["debt_to_gdp_absent_reason"] is None
-    assert anchor["above_anchor"] is None
-    assert anchor["comparison_absent_reason"]
+    # Compared in present value (Treasury), never with the IMF's nominal ratio.
+    assert anchor["above_anchor"] is True and anchor["present_value_pct_gdp"] == 66.9
     assert sustain["regional_peers_basis"]["debt_to_gdp"]["reference_year"] == 2024
     assert sustain["regional_peers"][0]["debt_to_gdp"] == 61.2
     assert sustain["projections"][0]["year"] == 2028

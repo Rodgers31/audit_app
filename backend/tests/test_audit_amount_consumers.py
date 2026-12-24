@@ -12,6 +12,7 @@ from sqlalchemy.orm import sessionmaker
 
 from database import get_db
 from main import app, clear_all_caches
+from services.audit_amounts import NOT_ADDED_UP
 from models import (Audit, Base, Country, DocumentStatus, DocumentType, Entity,
                     EntityType, FiscalPeriod, Severity, SourceDocument)
 
@@ -103,27 +104,24 @@ def figure(request, surface):
     if surface == "summary":
         body = request("/api/v1/audit/summary")
         result = body["total_irregular_expenditure"]
-        if result["value"] is None or result["amount_coverage"]["status"] == "partial":
-            assert result["reason"]
+        assert result["value"] is None and result["reason"]
         return result["value"], result["amount_coverage"]
     body = request("/api/v1/audit/trends")
     return body["amount_per_year"]["2024"], body["amount_coverage_per_year"]["2024"]
 
 
 @pytest.mark.parametrize("surface", SURFACES)
-@pytest.mark.parametrize("values,total,status,finite,missing,invalid", [
-    ([Decimal("NaN"), Decimal("5.25"), Decimal(0), None], 5.25, "partial", 2, 1, 1),
-    ([Decimal("NaN")], None, "unavailable", 0, 0, 1),
-    ([None], None, "unavailable", 0, 1, 0),
-    ([Decimal(0)], 0, "complete", 1, 0, 0),
-    ([Decimal("5.25")], 5.25, "complete", 1, 0, 0),
-    ([Decimal("-5.25")], -5.25, "complete", 1, 0, 0),
-    ([Decimal("5.25"), Decimal("-5.25")], 0, "complete", 2, 0, 0),
-    ([Decimal("5.25"), Decimal("-5.25"), Decimal("NaN")], 0, "partial", 2, 0, 1),
-    ([Decimal("NaN"), None], None, "unavailable", 0, 1, 1),
+@pytest.mark.parametrize("values,finite,missing,invalid", [
+    ([Decimal("NaN"), Decimal("5.25"), Decimal(0), None], 2, 1, 1),
+    ([Decimal("NaN")], 0, 0, 1),
+    ([None], 0, 1, 0),
+    ([Decimal(0)], 1, 0, 0),
+    ([Decimal("5.25")], 1, 0, 0),
+    ([Decimal("5.25"), Decimal("-5.25"), Decimal("NaN")], 2, 0, 1),
+    ([Decimal("NaN"), None], 0, 1, 1),
 ])
-def test_amount_coverage_at_real_endpoints(amount_endpoints, surface, values, total, status,
-                                         finite, missing, invalid):
+def test_amounts_are_counted_and_never_added_up(amount_endpoints, surface, values,
+                                               finite, missing, invalid):
     add, request, engine = amount_endpoints
     for value in values:
         add(value)
@@ -131,13 +129,13 @@ def test_amount_coverage_at_real_endpoints(amount_endpoints, surface, values, to
         with engine.connect() as conn:
             assert conn.execute(text("SELECT sum(amount)::text FROM audits")).scalar() == "NaN"
     amount, coverage = figure(request, surface)
-    assert amount == total
-    assert coverage["status"] == status
+    assert amount is None
+    assert coverage["status"] == "unavailable"
+    assert coverage["reason"] == NOT_ADDED_UP
     assert coverage["total_findings"] == len(values)
     assert coverage["findings_with_amount"] == finite
     assert coverage["findings_without_amount"] == missing
     assert coverage["findings_with_invalid_amount"] == invalid
-    assert bool(coverage["reason"]) == (status != "complete")
 
 
 def test_scopes_grouping_and_withheld_rows(amount_endpoints):
@@ -148,16 +146,16 @@ def test_scopes_grouping_and_withheld_rows(amount_endpoints):
     add(Decimal("300"), entity=503)
     add(Decimal("20"), period=2)
     add(Decimal("900"), published=False)
-    assert figure(request, "county")[0] == 5.25
+    assert figure(request, "county")[1]["findings_with_amount"] == 1
     amount, coverage = figure(request, "national")
-    assert amount == 105.25 and coverage["total_findings"] == 3
-    assert figure(request, "summary")[0] == 325.25
+    assert amount is None and coverage["total_findings"] == 3
+    assert figure(request, "summary")[1]["findings_with_amount"] == 3
     trends = request("/api/v1/audit/trends?county_id=501&query_type=Financial%20Irregularity")
-    assert trends["amount_per_year"] == {"2023": 20, "2024": 5.25}
+    assert trends["amount_per_year"] == {"2023": None, "2024": None}
     assert trends["findings_per_year"] == {"2023": 1, "2024": 2}
     assert trends["amount_coverage_per_year"]["2024"]["findings_with_invalid_amount"] == 1
     batch = request("/api/v1/money-flow/all-counties?year=FY2024%2F25")
-    assert {r["county_id"]: r["total_waste_estimate"] for r in batch} == {501: 5.25, 502: 100}
+    assert {r["county_id"]: r["total_waste_estimate"] for r in batch} == {501: None, 502: None}
     assert request("/api/v1/audit/trends?query_type=Nonexistent")["amount_per_year"] == {}
 
 
@@ -193,8 +191,9 @@ def test_query_cost_is_bounded_and_no_finding_text_payload(amount_endpoints, sur
         for i in range(30):
             add(Decimal("1"), entity=501 if i % 2 else 502)
         statements.clear()
-        amount, _ = figure(request, surface)
-        assert amount == (15 if surface in {"county", "batch"} else 30)
+        amount, coverage = figure(request, surface)
+        assert amount is None
+        assert coverage["findings_with_amount"] == (15 if surface in {"county", "batch"} else 30)
         assert len(statements) == original
         assert not any("select audits.finding_text" in sql.lower() for sql in statements)
     finally:
@@ -226,15 +225,15 @@ def test_missing_and_zero_coverage_in_default_suite(client, db_session, seed_ent
         return body
     value, coverage = figure(request, surface)
     assert value is None
-    assert coverage["reason"] == "no_amounts_recorded"
+    assert coverage["reason"] == NOT_ADDED_UP
     db_session.add(Audit(entity_id=seed_entity.id, period_id=seed_fiscal_period.id,
                          audit_year=2024, source_document_id=seed_source_doc.id,
                          page_ref="p.7", finding_text="Zero on cited page", amount=Decimal(0),
                          severity=Severity.CRITICAL, query_type="Financial Irregularity"))
     db_session.commit()
     value, coverage = figure(request, surface)
-    assert value == 0
-    assert coverage["status"] == "partial"
+    assert value is None
+    assert coverage["status"] == "unavailable" and coverage["reason"] == NOT_ADDED_UP
     assert coverage["findings_with_amount"] == coverage["findings_without_amount"] == 1
 
 

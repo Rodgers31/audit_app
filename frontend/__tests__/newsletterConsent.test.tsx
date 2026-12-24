@@ -30,16 +30,16 @@ afterAll(() => { global.fetch = actualFetch; });
 
 async function subscribe() {
   render(<NewsletterBanner />);
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Subscribe' })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Sign up' })).toBeEnabled());
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'reader@example.test' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Subscribe' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Sign up' }));
 }
 
 it('keeps the compact public wording and privacy link while the consent offer is dormant', async () => {
   render(<NewsletterBanner />);
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Subscribe' })).toBeEnabled());
-  expect(screen.getByRole('heading', { name: 'Audit and budget updates by email' })).toBeVisible();
-  expect(screen.getByText('No account required.')).toBeVisible();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Sign up' })).toBeEnabled());
+  expect(screen.getByRole('heading', { name: 'Get audit and budget updates by email' })).toBeVisible();
+  expect(screen.getByText('You do not need an account.')).toBeVisible();
   expect(screen.getByRole('textbox', { name: 'Your email' })).toBeVisible();
   expect(screen.getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', '/privacy');
   expect(screen.queryByText(/local test|we’ll email you when/i)).toBeNull();
@@ -47,8 +47,8 @@ it('keeps the compact public wording and privacy link while the consent offer is
 
 it.each([
   ['subscribed', 'You’re subscribed.'],
-  ['already_subscribed', 'This email is already subscribed to our newsletter.'],
-  ['resubscribed', 'Welcome back! Your subscription has been reactivated.'],
+  ['already_subscribed', 'This email is already signed up.'],
+  ['resubscribed', 'Welcome back! You’re subscribed again.'],
 ])('reflects the current single-opt-in response %s', async (status, wording) => {
   jest.mocked(apiClient.post).mockResolvedValue({ data: { status } });
   await subscribe();
@@ -60,7 +60,7 @@ it.each([
 it.each(['pending', 'confirmed', '', null])('refuses unproven success from the real API: %s', async status => {
   jest.mocked(apiClient.post).mockResolvedValue({ data: { status } });
   await subscribe();
-  expect(await screen.findByRole('alert')).toHaveTextContent('Please try again');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Try again');
   expect(screen.getByRole('status')).toBeEmptyDOMElement();
   expect(screen.getByRole('textbox', { name: 'Your email' })).toHaveValue('reader@example.test');
 });
@@ -68,8 +68,8 @@ it.each(['pending', 'confirmed', '', null])('refuses unproven success from the r
 it('offers the signed-link recovery on refusal and keeps the form usable', async () => {
   jest.mocked(apiClient.post).mockRejectedValue({ response: { status: 403 } });
   await subscribe();
-  expect(await screen.findByRole('alert')).toHaveTextContent('Use the signed link');
-  expect(screen.getByRole('button', { name: 'Subscribe' })).toBeEnabled();
+  expect(await screen.findByRole('alert')).toHaveTextContent('Use the link in your newsletter email');
+  expect(screen.getByRole('button', { name: 'Sign up' })).toBeEnabled();
 });
 
 it('shows the reviewed offer and submits only its exact language and fingerprint', async () => {
@@ -79,7 +79,7 @@ it('shows the reviewed offer and submits only its exact language and fingerprint
   await subscribe();
   expect(await screen.findByRole('link', { name: 'Test privacy policy' })).toHaveAttribute('href', '/privacy/test-p1');
   expect(screen.getByText(notice.wording)).toBeVisible();
-  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('check your inbox to confirm'));
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('check your inbox for a confirmation link'));
   expect(apiClient.post).not.toHaveBeenCalled();
   expect(consentFetch.mock.calls[1][0]).toMatch(/\/api\/v1\/newsletter\/subscribe$/);
   expect(consentFetch.mock.calls[1][1]).toMatchObject({
@@ -95,7 +95,7 @@ it('does not use the legacy endpoint when the active notice is unavailable', asy
   consentFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ active: true, notice: null }) });
   render(<NewsletterBanner />);
   expect(await screen.findByText('The newsletter notice is unavailable in this language.')).toBeVisible();
-  expect(screen.getByRole('button', { name: 'Subscribe' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Sign up' })).toBeDisabled();
   expect(apiClient.post).not.toHaveBeenCalled();
 });
 
@@ -146,13 +146,14 @@ it('keeps sign-in and password reset independent of signup consent', async () =>
   const register = jest.fn();
   jest.mocked(useAuth).mockReturnValue({ login, resetPassword, register } as unknown as ReturnType<typeof useAuth>);
   const { container } = render(<AuthModal isOpen onClose={jest.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Use a password instead' }));
   fireEvent.change(container.querySelector('input[type=email]')!, { target: { value: 'reader@example.test' } });
   fireEvent.change(container.querySelector('input[type=password]')!, { target: { value: 'example-only' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
   await waitFor(() => expect(login).toHaveBeenCalledWith('reader@example.test', 'example-only'));
-  fireEvent.click(await screen.findByRole('button', { name: /^Reset password$/ }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Forgot your password?' }));
   expect(screen.queryByRole('checkbox')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Send Reset Link' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Send password reset link' }));
   await waitFor(() => expect(resetPassword).toHaveBeenCalledWith('reader@example.test'));
   expect(register).not.toHaveBeenCalled();
 });

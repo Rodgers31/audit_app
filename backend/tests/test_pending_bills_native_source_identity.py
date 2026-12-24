@@ -59,6 +59,36 @@ def test_fresh_native_report_keeps_existing_budget_lane_separate(db_session, see
     assert budget.title == 'Owned budget record' and budget.meta == {'owned_budget': True}
 
 
+def _stored_reports(session, country, authority, count=3):
+    from datetime import datetime, timezone
+    from models import DocumentType, SourceDocument
+    reports = [SourceDocument(country_id=country.id, title=f'Stored report {number}',
+        url=authority.value['document_url'], publisher='Office of the Controller of Budget (OCOB)',
+        doc_type=DocumentType.REPORT, fetch_date=datetime.now(timezone.utc)) for number in range(count)]
+    session.add_all(reports)
+    session.flush()
+    return reports
+
+
+def test_a_replay_keeps_the_stored_copy_its_own_rows_name(db_session, seed_country, tmp_path):
+    """Production holds the 2025/26 county report three times. The 46 rows name one."""
+    authority = captured(tmp_path)
+    _, _, named = _stored_reports(db_session, seed_country, authority)
+    source = _get_or_create_source_document(db_session, authority.value['document_url'], 'Any title',
+        native_report_authority=authority, stored_source_ids={named.id})
+    assert source.id == named.id and source.title == 'Stored report 2'
+
+
+@pytest.mark.parametrize('which', ['two copies', 'another report', 'no document'])
+def test_rows_that_do_not_name_one_copy_settle_nothing(db_session, seed_country, tmp_path, which):
+    authority = captured(tmp_path)
+    first, second, _ = _stored_reports(db_session, seed_country, authority)
+    ids = {'two copies': {first.id, second.id}, 'another report': {987654}, 'no document': {None}}[which]
+    with pytest.raises(ValueError, match='Ambiguous native pending bills source identity'):
+        _get_or_create_source_document(db_session, authority.value['document_url'], 'Any title',
+            native_report_authority=authority, stored_source_ids=ids)
+
+
 def test_two_report_candidates_still_refuse_before_source_mutation(db_session, seed_country, tmp_path):
     from datetime import datetime, timezone
     from models import DocumentType, SourceDocument

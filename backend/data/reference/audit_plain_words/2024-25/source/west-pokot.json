@@ -1,0 +1,219 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "county",
+ "county": "west-pokot",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on county governments, county executives, 2024/25",
+   "sha256": "033e2aa26aa77351ec46f062573f25ede47d3e3a99978aeacf9a66af5ba717a5",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf"
+  },
+  {
+   "title": "Auditor-General's report on county governments, county assemblies, 2024/25",
+   "sha256": "aa72b0a512fe01ce8f40b9ed8597bd78657a9f441a8daf4963b07e661104d896",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-ASSEMBLIES-2024-2025-1.pdf"
+  }
+ ],
+ "findings": {
+  "oag:033e2aa26aa7:p287:570": {
+   "office": "County Executive of West Pokot",
+   "heading": "Unsupported Property, Plant and Equipment",
+   "text": "Unsupported Property, Plant and Equipment The statement of financial position reflects property, plant and equipment balance of Kshs.1,407,398,580 as disclosed in Note 14 to the financial statements. The balance represents only the value of assets acquired during the financial years 2023/2024 and 2024/2025 financial years. However, detailed assets register in support of the balance was not provided for audit. In the circumstances, the existence, accuracy and completeness of property, plant and equipment balance of Kshs.1,407,398,580 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p287:571": {
+   "office": "County Executive of West Pokot",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts reflects final receipts budget and actual amount of Kshs.7,204,252,695 and Kshs.6,552,285,097 respectively resulting in an under-funding of Kshs.651,967,598 or 9% of the budget. However, the County Executive spent an amount of Kshs.6,443,896,242 against actual receipts of Kshs. 6,552,285,097, resulting to under-utilization of Kshs.108,388,855 or about 2% of the actual receipts. The under-funding affected the planned activities and may have impacted negatively on service delivery to the public. My opinion is not modified in respect of this matter."
+  },
+  "oag:033e2aa26aa7:p287:572": {
+   "office": "County Executive of West Pokot",
+   "heading": "Unresolved Prior Year Matters",
+   "text": "Unresolved Prior Year Matters In the audit report of the previous year, several issues were raised under the Report on Financial Statements, Report on Lawfulness and Effectiveness in Use of Public Resources and Report on Effectiveness of Internal Controls, Risk Management and Governance. Review of the status during the audit revealed that the following eight (8) issues remained unresolved as at 30 June, 2025. No. Audit Issues for 2023/2024 1 Inaccuracies in own source Revenue No. Audit Issues for 2023/2024 2 Pending Accounts Payables 3 Stalled completion of Pkopoch Tourist Hotel and Hospitality Development Centre 4 Stalled completion of Education Administration Office Block in Kapenguria 5 Delay in completion of construction of Governor’s Office Complex 6 Non-Compliance with the One-Third Rule on Basic Salary 7 Non-Compliance with Law on Staff Ethnic Composition 8 Lack of Enforcement of Internal Audit Recommendations"
+  },
+  "oag:033e2aa26aa7:p288:574": {
+   "office": "County Executive of West Pokot",
+   "heading": "Undelivered Library Equipment to Schools",
+   "text": "Undelivered Library Equipment to Schools Review of procurement documents revealed that the Department for Education awarded a contract for supply and delivery of library equipment to Early Childhood Development Education (ECDE) Schools at a cost of Kshs.1,999,500 which was paid in full on 29 May, 2025. However, the list of the intended beneficiary schools and distribution list to confirm that the equipment were actually delivered to the schools were not provided for audit. In the circumstances, the value for money of the expenditure on the equipments could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p288:575": {
+   "office": "County Executive of West Pokot",
+   "heading": "Lack of Rotation of Evaluation Committee Members",
+   "text": "Lack of Rotation of Evaluation Committee Members Review of nineteen (19) contracts awarded by the Department for Livestock, Fisheries and Veterinary Services, with a cumulative value of Kshs.45,172,970, revealed that the contracts were evaluated by an ad-hoc committees composed of the same members, rather than by committees formed on a rotational basis. This was contrary to Section 46(4)(b) of the Public Procurement and Asset Disposal Act, 2015, which requires that evaluation committees to be appointed rotationally and to comprise the head of the user Department and representatives from two (2) other Departments. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p288:576": {
+   "office": "County Executive of West Pokot",
+   "heading": "Irregular Payments of Subscriptions",
+   "text": "Irregular Payments of Subscriptions Review of payment records revealed that an amount of Kshs.2,600,000 was paid to the Council of Governors as a contribution towards Devolution Conference. This was contrary to Section 37 of the Intergovernmental Relations Act, 2012, which provides that the operational expenses in respect of the structures and institutions established in the Act shall be provided for in the annual estimates of the revenue and expenditure of the National Government. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p289:577": {
+   "office": "County Executive of West Pokot",
+   "heading": "Irregular Annual Salary Increments",
+   "text": "Irregular Annual Salary Increments Review of payroll data revealed that four hundred and forty-eight (448) officers received more than one (1) annual salary increment during the year resulting in multiple unauthorized changes to their basic pay. This was contrary to Paragraph C.3 of the Human Resource Policies and Procedures Manual for the Public Service, 2016, which stipulates that an officer is entitled to only one (1) annual increment, effective from the first of the month of their appointment. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p289:578": {
+   "office": "County Executive of West Pokot",
+   "heading": "Non-Compliance with Salaries and Renumeration Commission Allowances",
+   "text": "Non-Compliance with Salaries and Renumeration Commission Allowances Guidelines Review of payroll data revealed irregularities in payment of allowances, including overpayment of basic salary to forty (40) employees amounting to Kshs.7,030,402, overpayments of house allowances amounting to Kshs.4,999,255 and irregular payments of extraneous and emergency call allowances amounting to Kshs.3,349,839 and Kshs.15,450,000 respectively. Further, eight (8) members of staff were irregularly paid a total of Kshs.551,060 simultaneous disbursement of basic salary and an unexplained \"special salary allowance.\" This was contrary to the SRC Circular SRC/TS/29(81) dated 10 August, 2023, which provides an exhaustive list of all permissible earnings for county executive officers, and no such special salary allowance is provided for within the legal framework. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p289:579": {
+   "office": "County Executive of West Pokot",
+   "heading": "Non-Compliance with the One-Third Rule on Basic Salary",
+   "text": "Non-Compliance with the One-Third Rule on Basic Salary Review of the staff payroll revealed that five thousand and fifty-two (5,052) employees received net pay below the legal threshold, indicating that the cumulative statutory and third-party deductions exceeded the two-thirds limit of their basic salaries. This was contrary to Section 19(3) of the Employment Act, 2007 which require that deductions made by an employer from the wages of his employee at any one time shall not exceed two thirds of such wages. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p289:580": {
+   "office": "County Executive of West Pokot",
+   "heading": "Non-Remittance of Statutory Deductions",
+   "text": "Non-Remittance of Statutory Deductions 580.1. Under-Deduction of Social Health Insurance Fund Review of the payroll revealed Social Health Insurance Fund under-deductions from two thousand eight hundred and eighty (2,880) employees amounting to Kshs.7,105,325. This was contrary to Regulation 16(1) of the Social Health Insurance (General) Regulations, 2024 which requires income derived from salaried employment be subjected to a monthly deduction at a rate of 2.75% of gross salary by ninth day of each month. 580.2. Non-Deduction of National Social Security Fund Review of the payroll and other accounting records revealed that under National Social Security Fund, contributions were either under-deducted or not deducted from five thousand one hundred and sixty-four (5,164) employees amounting to Kshs.83,939,040. This was contrary to Section 20(1) of the National Social Security Fund Act, 2013 which obligates employers to deduct the required contributions from employees' earnings and remit them, together with the employer's portion to the Fund by the ninth day of each month. 580.3. Non-Deduction of Pay-As-You-Earn (PAYE) Tax Review of payroll and other accounting records revealed non-compliance with tax regulations, specifically the non-deduction of PAYE from ninety-one (91) employees earning above the taxable threshold amounting to Kshs.2,422,386 and under-deduction from two thousand two hundred and ninety-two (2,292) employees amounting to Kshs.9,766,955. This was contrary to Section 37(1) of the Income Tax Act (Cap.470) which requires an employer to deduct the correct amount of tax from emoluments and remit it to the Commissioner of KRA by the tenth day of the following month. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p290:581": {
+   "office": "County Executive of West Pokot",
+   "heading": "Non-Compliance with the Law on Fiscal Responsibility Principles on Wages",
+   "text": "Non-Compliance with the Law on Fiscal Responsibility Principles on Wages Review of the payroll revealed that the County Executive had a budgeted wage bill of Kshs.3,014,039,183 representing 41% of the budgeted total revenue of Kshs.7,342,973,958. The actual financial performance further reflects staff emoluments amount of Kshs.3,011,654,291 which was 46% of the actual revenue collected amounting to Kshs.6,552,285,097. This was contrary Regulation 25(1)(b) of the Public Finance Management (County Governments) Regulations, 2015, which requires that expenditure on wages and benefits shall not exceed thirty-five percent of total county revenue. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p290:582": {
+   "office": "County Executive of West Pokot",
+   "heading": "Lack of Annual Recruitment Plans",
+   "text": "Lack of Annual Recruitment Plans Review of human resource documents revealed that County Executive did not have an annual recruitment plan for the year under review, despite payroll analysis confirming that five hundred and forty-three (543) new officers were employed at a total cost of Kshs.168,656,112. This was contrary to Section 59(1)(g) of the County Governments Act, 2012, and Regulation 119(2) of the Public Finance Management (County Governments) Regulations, 2015 which require the development of a coherent human resource plan and a detailed human capital plan, respectively, to form the basis for personnel budgeting and recruitment. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p291:583": {
+   "office": "County Executive of West Pokot",
+   "heading": "Un-Authorized Opening of Bank Accounts",
+   "text": "Un-Authorized Opening of Bank Accounts Review of the County Executive's bank accounts revealed that out of two hundred and seventeen (217) bank accounts operated by the County Executive, two hundred and fifteen (215) accounts lacked evidence of authorization from the County Treasury. This was contrary to Regulation 82(4) and (5) of the Public Finance Management (County Governments) Regulations, 2015 which requires prior County Treasury authorization for opening any bank account and requires that such authorization be formally communicated to both the Controller of Budget and the Auditor-General. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p291:584": {
+   "office": "County Executive of West Pokot",
+   "heading": "Lack of Project Co-ordination Committee for the Transition to Accrual",
+   "text": "Lack of Project Co-ordination Committee for the Transition to Accrual Accounting Review of accounting records and transition processes revealed that the County Executive had not formed a Project Coordination Committee. There was no evidence of the committee's formation, including terms of reference, membership lists or minutes of meetings. Further, there was no coordinated structure in place to drive the activities outlined in the transition roadmap, such as asset verification, system evaluation, staff training, and the development of opening balance sheets for a structured and successful transition to accrual accounting. This was contrary to Section 1.5 (iii) of the Guidelines on Transition from cash to accrual accounting by ministries and County Governments in Kenya. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p291:585": {
+   "office": "County Executive of West Pokot",
+   "heading": "Non- Compliance with Provisions of Facility Improvement Financing Act",
+   "text": "Non- Compliance with Provisions of Facility Improvement Financing Act Review of bank statements for four (4) Level - 4 hospitals in the County revealed that the hospitals deposited an amount of Kshs.43,669,982 into the West Pokot County Health FIF account. Subsequently, an amount of Kshs.38,212,580 was returned to the Hospitals’ Faculty Improvement Financing (FIF) operations accounts while the balance of Kshs.5,457,402 was withheld at the County Executive level. This was contrary to Section 5 of the Facility Improvement Financing Act, 2023, which requires all facility funds to be retained in designated FIF accounts and prohibits their transfers to unauthorized accounts. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p291:586": {
+   "office": "County Executive of West Pokot",
+   "heading": "Irregular Issuance of Bursaries to Secondary Schools",
+   "text": "Irregular Issuance of Bursaries to Secondary Schools The County Executive allocated an amount of Kshs.150,000,000 from the West Pokot Bursary Education and Development Infrastructure Fund for capital infrastructure development in secondary schools. The expenditure constitutes an unauthorized payment, as the development, management, and infrastructure funding of secondary education falls exclusively under the functional mandate of the National Government. This was contrary to Part 2, Paragraph 9 of the Fourth Schedule of the Constitution of Kenya (2010), which limits the mandate of County Governments to pre-primary education, village polytechnics, homecraft centers, and childcare facilities. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p292:587": {
+   "office": "County Executive of West Pokot",
+   "heading": "Stalled Completion of Education Administration Office Block",
+   "text": "Stalled Completion of Education Administration Office Block Review of procurement records revealed that a local contractor was awarded a contract for the construction of an education administration office block in Kapenguria to completion in May, 2015 at a contract sum of Kshs.52,457,964 for a period of three (3) years. However, the contract was terminated in September, 2020 on the grounds that the contract period had lapsed yet the project was not complete. At the time of contract termination, the contractor had been paid an amount of Kshs.35,842,107. In May, 2021, another contractor was awarded a contract to do some works which included door and window fixing, stone pitching, plastering, painting and staircase and ramp linkage at a contract sum of Kshs.4,999,960 for a period of three (3) months where works valued at Kshs.4,094,417 were completed. Physical inspection, conducted approximately ten (10) years after commencement, confirmed the project was still incomplete and no contractor was on site. In the circumstances, value for money on the expenditure incurred on the delayed construction of an education administration office block could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p292:588": {
+   "office": "County Executive of West Pokot",
+   "heading": "Irregularities in the Drilling of Boreholes Projects",
+   "text": "Irregularities in the Drilling of Boreholes Projects The Department for Water, Environment and Natural Resources utilized the force account procurement method for drilling of fourteen (14) boreholes at a total cost of Kshs.25,500,000 without adhering to the mandatory legal safeguards governing this procedure. Review of the project documentation revealed that the Department failed to prepare essential technical documents, including bills of quantities, cost estimates, technical drawings and water chemical analysis. This was contrary to Section 109 of the Public Procurement and Asset Disposal Act, 2015 and Regulation 95 of the Public Procurement and Asset Disposal Regulations, 2020, which provides conditions and required documentation for the lawful use of the force account method of procurement. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p292:589": {
+   "office": "County Executive of West Pokot",
+   "heading": "Stalled Completion of Pkopoch Tourist Hotel and Hospitality Development",
+   "text": "Stalled Completion of Pkopoch Tourist Hotel and Hospitality Development Centre Review of procurement documents revealed that Management awarded a local contractor tender to construct Pkopoch Tourist Hotel and Hospitality Development Centre at a contract sum of Kshs.352,123,565 on 15 May, 2015. The works stalled at first floor superstructure and another contract was awarded to the same contractor at a contract sum of Kshs.19,691,777 to carry out protection works at the project site with no contract period stated in the contract agreement. However, no documentation in support of the termination process were presented for audit even though a second contract was awarded on the same project. The total amount paid as at the time of audit was an amount of Kshs.84,740,392 which included an amount of Kshs.17,722,599 paid for the second contract. Physical inspection conducted revealed that the project had stalled at first floor sub-structure and the contractor was not on site. In the circumstances, the value for money on the expenditure of Kshs.84,740,392 incurred on the project could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p293:590": {
+   "office": "County Executive of West Pokot",
+   "heading": "Irregularities in Implementation of Roads Projects",
+   "text": "Irregularities in Implementation of Roads Projects Review of ward-specific road construction projects under the Department for Roads revealed systemic failures in project planning, execution, and monitoring. Ten (10) projects with a total cost of Kshs.14,895,834, remained incomplete due to inadequate funding and poor budgetary planning. Further, several road constructions demonstrated significant regulatory and quality control failures, with roads being opened through private properties without proper land acquisition approvals and there was evidence of substandard workmanship compromising the integrity of the works. In the circumstances, the value for money on the expenditure of Kshs.14,895,834 incurred on the road projects could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p293:591": {
+   "office": "County Executive of West Pokot",
+   "heading": "Irregularities in Implementation of Water Projects",
+   "text": "Irregularities in Implementation of Water Projects Physical inspection of water projects implemented by the Department for Water, Environment, Natural Resources and Climate Change, with a total contract cost of Kshs.15,498,820 revealed systemic failures in project execution and quality control, resulting in non-functional or sub-optimally performing assets. Key deficiencies included: multiple completed boreholes that were not equipped, projects with unreliable water supply due to technical failures and systems operating at low pressure, severely restricting water access for the intended beneficiaries, including primary schools and community. In the circumstances, the value for money on the expenditure of Kshs.15,498,820 incurred on the water projects could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p293:592": {
+   "office": "County Executive of West Pokot",
+   "heading": "Delayed Completion of Construction of a Modern Mortuary at Kapenguria",
+   "text": "Delayed Completion of Construction of a Modern Mortuary at Kapenguria Referral Hospital Review of contract documents revealed that the Department for Health and Sanitation awarded a contract, for the construction of a modern mortuary at Kapenguria Referral Hospital at a contract sum of Kshs.14,356,156 on 4 April, 2024 with a one hundred and eighty (180)-day completion period, from 4 April, 2024 to 5 October, 2024. However, physical inspection conducted revealed that the project was incomplete at about 99% completion level. The contractor had been paid an amount of Kshs.6,855,607 while a second payment certificate amounting to Kshs.7,348,166 remained unpaid. Further, critical components were omitted from the original contract such as a walkway linking the mortuary to the Hospital wards and landscaping due to the site's topography for safe and accessible use. In the circumstances, the value for money on the expenditure incurred on the project could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p294:593": {
+   "office": "County Executive of West Pokot",
+   "heading": "Unused Elevated Tank and Plumbing at Paraywa Dispensary in Siyoi Ward",
+   "text": "Unused Elevated Tank and Plumbing at Paraywa Dispensary in Siyoi Ward Review of procurement documents revealed that the Department for Health and Sanitation awarded a contract for the construction of a septic tank, elevated tank and plumbing system at Paraywa Dispensary at a contract sum of Kshs.2,499,591 which was fully paid by 30 December, 2024. However, physical inspection conducted in June, 2025 revealed that the completed facility was non-operational because it lacked a water source. Further, the Department had not budgeted for this essential component. In the circumstances, the value for money on the expenditure of Kshs.2,499,591 incurred on the project could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p294:594": {
+   "office": "County Executive of West Pokot",
+   "heading": "Un-Utilized Kruru Dispensary in Riwo Ward",
+   "text": "Un-Utilized Kruru Dispensary in Riwo Ward Review of contract documents revealed that the Department for Health and Sanitation awarded a contract for the construction of Kruru Dispensary at a total cost of Kshs.5,999,137, with the final payment made in February, 2025. Physical inspection conducted confirmed that the building was constructed as per the bill of quantities. However, the dispensary remained non-operational as the project failed to provide for essential utilities and resources including water, electricity, medical equipment and staff. In the circumstances, the value for money on the expenditure of Kshs.5,999,137 incurred on the project could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p294:595": {
+   "office": "County Executive of West Pokot",
+   "heading": "Delayed Operationalization of Nasukuta Export Abattoir Project",
+   "text": "Delayed Operationalization of Nasukuta Export Abattoir Project Review of procurement records revealed that Nasukuta Export Abattoir project was initiated in the year 2018 with a total project cost of Kshs.214,400,000 and a completion date of March, 2022. However, the project remained incomplete as at 30 June, 2025 with the contract for the supply and installation of export processing equipment remaining outstanding. Lack of the equipment renders the entire abattoir facility non-operational, despite the substantial investment comprising an amount of Kshs.110,000,000 of European Union grant and an amount of Kshs.62,000,000 in County Executive counterpart funding. In the circumstances, the value for money on the expenditure incurred and completion of the project could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p294:596": {
+   "office": "County Executive of West Pokot",
+   "heading": "Delay in the Construction of Governor’s Office",
+   "text": "Delay in the Construction of Governor’s Office Review of contract records revealed that the County Executive awarded two (2) contracts for construction of a Governor's Office Complex to the same local contractor: Phase I was awarded on 4 June, 2019 at a contract sum of Kshs.198,475,572 while Phase II was awarded on 12 April, 2024 at a contract sum of Kshs.20,000,000. Physical inspection carried out on the project and review of original bill of quantities revealed that, the County Executive changed the office complex floors design from the initial six (6) story building to a four (4) story building. However, the revised architectural design and plan, revised Bill of Quantities (BQs), Project Implementation Committee minutes and recommendations and accounting officers’ approvals for the changes were not provided for audit. The project was incomplete and had stalled while the contractor was not on site. In the circumstances, value for money on the expenditure incurred on the project could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p295:597": {
+   "office": "County Executive of West Pokot",
+   "heading": "Inadequate Facilitation of the Internal Audit Department",
+   "text": "Inadequate Facilitation of the Internal Audit Department The Internal Audit Function was under-resourced with only two (2) staff members, severely constraining its capacity to execute the approved annual work plan. Further, the budget lacked provision for essential operational requirements with no dedicated motor vehicle and fuel allocations, fundamentally impeding its field audit capabilities. This was contrary to Regulation 167(8) of the Public Finance Management (County Governments) Regulations, 2015, which mandates that accounting officers to ensure the audit committee and internal audit function are adequately funded and supported. In the circumstances, the effectiveness of the internal audit function in ensuring existence of internal controls could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p295:598": {
+   "office": "County Executive of West Pokot",
+   "heading": "Lack of Updated Project Implementation Status Report",
+   "text": "Lack of Updated Project Implementation Status Report Review of projects records revealed that Management failed to prepare the mandatory Monthly Progress Reports on all procurement contracts. Further the Project Implementation Status Report lacked critical details including the contract description, number, value, commencement date, current status, amount paid, and the expected completion date. This was contrary to Regulation 140(1) of the Public Procurement and Asset Disposal Regulations, 2020, which requires the Head of the Procurement Function to prepare and submit such detailed monthly reports to the Accounting Officer. In the circumstances, the effectiveness in monitoring and control of projects implementation could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p295:599": {
+   "office": "County Executive of West Pokot",
+   "heading": "Failure to Update the Bank Account Register",
+   "text": "Failure to Update the Bank Account Register Review of the bank records register revealed that the County Executive maintained two hundred and seventeen (217) bank accounts. However, the register lacked mandatory data elements required by law including bank account types, authorized signatories, account opening dates, specific account purposes, annual account balances and official Treasury approval references. This was contrary to Regulation 87(3) of the Public Finance Management (County Governments) Regulations, 2015, which requires an Accounting Officer to maintain complete, current and approved records of all bank accounts with specified details. In the circumstances, the effectiveness of the control and safeguarding of the County Executive’s bank accounts could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p109:283": {
+   "office": "County Assembly of West Pokot",
+   "heading": "Unsupported Receivables",
+   "text": "Unsupported Receivables The statement of financial position reflects receivables – retentions balance of Kshs.30,707,480 as disclosed in Note 20 to the financial statements. The retention amount is held in the deposit account controlled by the County Treasury. However, the cash book, bank statements and bank reconciliation statements in support of the amount have not been provided. Further, Management did not provide satisfactory explanation on why the retention money is being held by the County Treasury. There was also no correspondence between the County Assembly and the County Treasury to confirm the amount held. In addition, Management did not provide the ageing analysis to confirm the duration the amount has been outstanding. In the circumstances, the accuracy and completeness of receivables balance of Kshs.30,707,480 could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p109:284": {
+   "office": "County Assembly of West Pokot",
+   "heading": "Unresolved Prior Year Matters",
+   "text": "Unresolved Prior Year Matters In the previous year’s audit report, several issues were raised under the Report on Lawfulness and Effectiveness in Use of Public Resources and Effectiveness of Internal Controls, Risk Management and Governance. However, review of the status during audit in 2024/2025 revealed that the following nine (9) matters remained unresolved. No. Audit Issues for 2023/2024 1 Pending Account Payables 2 Failure to comply with Law on Ethnic Composition 3 Non-Compliance with the One-Third rule on basic pay Rule 4 Irregular Procurement of Heavy-Duty Utility Vehicles 5 Non-Compliance with climate Change Regulations 6 Delayed completion of New Complex for the West Pokot Assembly 7 Stalled Construction of County Assembly restaurant and Car Park 8 IT Internal Controls 9 Inefficient Internal Audit Function"
+  },
+  "oag:aa72b0a512fe:p110:286": {
+   "office": "County Assembly of West Pokot",
+   "heading": "Lack of Climate Change Unit and Financing",
+   "text": "Lack of Climate Change Unit and Financing During the year under review, the County Assembly had an approved budgeted expenditure amounting to Kshs.758,539,596. However, review of budget documents revealed that the County Assembly did not allocate any budgetary resources for climate change initiatives. Further, evidence of public awareness, development of climate change action plan and public consultations initiatives on climate change were not provided for audit review. This was contrary to Section 15(5)(b) of the Climate Change Act, 2016 which requires each public entity to designate a unit with adequate staff and financial resources to coordinate the mainstreaming of the climate change action plan and other climate change statutory functions and mandates into sectoral strategies for implementation. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p110:287": {
+   "office": "County Assembly of West Pokot",
+   "heading": "Non-Compliance with the Statutory Expenditure Limit",
+   "text": "Non-Compliance with the Statutory Expenditure Limit The County Government’s total revenue amounted to Kshs.7,640,537,062, while the County Assembly’s approved budget expenditure amounted to Kshs.758,539,596, representing 9.92% of the total revenue. Review of the County Assembly’s approved budget, along with Supplementary Budgets I and II revealed that the County Assembly’s expenditure exceeded the legal limit of 7% of the County Government’s total revenue. This was contrary to Regulation 25(f) of the Public Finance Management (County Governments) Regulations, 2015 which states that the approved expenditures of a County Assembly shall not exceed seven per cent (7%) of the total revenues of the County Government or twice the personnel emoluments of that County Assembly, whichever is lower. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p110:288": {
+   "office": "County Assembly of West Pokot",
+   "heading": "Non-Compliance with the Law on Fiscal Responsibility-Wages",
+   "text": "Non-Compliance with the Law on Fiscal Responsibility-Wages The County Assembly's budget amounted to Kshs.758,539,596. However, expenditure budget on personnel and other employment benefits totalled Kshs.396,898,438, representing 52% of the total budgeted revenue and exceeds the prescribed statutory threshold of 35% of total revenue. This was contrary to Regulation 25(1)(b) of the Public Finance Management (County Governments) Regulations, 2015, which requires that, the County Government’s expenditure on wages and benefits should not exceed 35% of its total revenue. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p111:289": {
+   "office": "County Assembly of West Pokot",
+   "heading": "Stalled Construction of County Assembly Restaurant and Car Park",
+   "text": "Stalled Construction of County Assembly Restaurant and Car Park As previously reported, the County Assembly entered into a contract with a firm for the construction of a restaurant and a car park on 3 January, 2014 at a contract sum of Kshs.36,685,718. An expenditure amounting to Kshs.15,765,679 was incurred on the project in the financial year 2014/2015. However, during the year under review, project records including payment vouchers, certificates of completion issued, status report of the project were not provided for audit and the project had stalled. Available information revealed that the documents had been taken by EACC for investigations. However, details on the progress of investigations were not provided. In the circumstances, the objectives of the project have not been achieved and the public may not realize value for money on the funds spent on the project."
+  },
+  "oag:aa72b0a512fe:p111:290": {
+   "office": "County Assembly of West Pokot",
+   "heading": "Non-Compliance with one-Third Rule on Basic Salary",
+   "text": "Non-Compliance with one-Third Rule on Basic Salary Review of monthly payroll during the year under review revealed instances where employees of the County Assembly received net salaries which were less than a third of their respective basic salaries as detailed below: Month Jul-24 Aug-24 Sep-24 Oct-24 Nov-24 Dec-24 Jan- Feb- Mar- 25 25 25 No. of 8 8 11 31 28 3 11 18 14 staff Management has not provided justification for payments of net pay that are less than one third of respective staff basic salaries. This was contrary to Section 19(3) of the Employment Act, 2007 which states that without prejudice to any right of recovery of any debt due, and notwithstanding the provisions of any other written law, the total amount of all deductions which under the provisions of Subsection (1), may be made by an employer from the wages of his employee at any one time shall not exceed two-thirds of such wages. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p111:291": {
+   "office": "County Assembly of West Pokot",
+   "heading": "Non-Compliance with the Law on Staff Ethnic Composition",
+   "text": "Non-Compliance with the Law on Staff Ethnic Composition Review of personnel records provided revealed that during the year under review, the County Assembly Service Board had a total of two hundred and seventy-seven (277) staff serving in various cadres. However, two hundred and seventy (270) employees or 97% were from the dominant community. This was contrary to Section 7(1) and (2) of the National Cohesion and Integration Act, 2008 which stipulates that no public establishment should employ more than one-third of its staff from the same ethnic community. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p112:292": {
+   "office": "County Assembly of West Pokot",
+   "heading": "Non-remittance of Public Procurement Capacity Building Levy",
+   "text": "Non-remittance of Public Procurement Capacity Building Levy During the financial year under review, the County Assembly issued and paid local purchase orders/local service orders and contracts amounting to Kshs.158,904,566. However, the Management deducted and remitted an amount of Kshs.14,406 of the levy resulting in unremitted levy amounting to Kshs.35,079. This was contrary to paragraph 3(1) of Legal notice 206 of the Levy order, 2023 which provides that there shall be paid a levy by a supplier on all procurement contracts signed between the supplier and a procuring entity, at the rate of point zero three per centum (0.03%) of the value of the signed contract, exclusive of applicable taxes. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p112:293": {
+   "office": "County Assembly of West Pokot",
+   "heading": "Lack of Risk Management Policy and Disaster Recovery Plan",
+   "text": "Lack of Risk Management Policy and Disaster Recovery Plan Review of the internal controls revealed that, Management did not establish formal risk management strategies, including a fraud prevention mechanism and a structured system of internal controls and risk management to support resilient and effective operations during the year under review. Further, the County Assembly had not developed a Disaster Recovery Plan or Business Continuity Plan to ensure the timely restoration of operations in the event of a disruption or disaster. This exposes the County Assembly to significant operational risks in the event of disasters. In the circumstances, existence of effective risk management systems could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p112:294": {
+   "office": "County Assembly of West Pokot",
+   "heading": "Inadequacies in Internal Audit Unit and Audit Committee",
+   "text": "Inadequacies in Internal Audit Unit and Audit Committee During the year under review, the County Assembly’s Internal Audit Unit did not conduct quarterly audits as guided by Regulation 166(1) and (2) of the Public Finance Management (County Governments) Regulations, 2015. Further, review of the Internal Audit Committee minutes, dated 30 September, 2024, revealed that the Committee met once during the year as no audits had been conducted. This was contrary to Regulation 172(1) of the Public Finance Management (County Governments) Regulations, 2015 that requires the Internal Audit Committee to meet at least once in every three (3) months. In the circumstances, effectiveness of the internal controls in the County Assembly’s financial operations could not be confirmed."
+  }
+ }
+}

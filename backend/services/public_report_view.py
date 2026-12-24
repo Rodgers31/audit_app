@@ -128,7 +128,11 @@ def public_report_view(db, *, domain, document_id, view, snapshot, entity=None, 
     figures = [dict(entity=f.entity, metric=f.metric, period=f.period, value=f.value,
         display_value=quantity(f), unit=f.unit, scale=f.scale, classification=f.classification,
         comparison_basis=f.comparison_basis, locator=f.locator) for f in observation.facts]
-    sources = [dict(url=item.document_url, publisher=item.publisher, locator=item.locator) for item in items]
+    # The snapshot above keeps the stored address, which identifies the source.
+    # A reader gets one that opens.
+    readable = import_module(PREFIX + 'services.audit_citations').report_page_url
+    sources = [dict(url=readable(item.document_url, None) or item.document_url,
+                    publisher=item.publisher, locator=item.locator) for item in items]
     if domain == 'opendata':
         launch = import_module(PREFIX + 'seeding.domains.opendata.survey_report')
         sources.append(dict(url=launch.LAUNCH, publisher=launch.LAUNCH_PUBLISHER,

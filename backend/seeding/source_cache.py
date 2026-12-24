@@ -25,11 +25,12 @@ import httpx
 from . import pdf_artifact
 from .county_archive import (
     ARCHIVE_CACHE_ORIGIN,
-    ARCHIVE_URL_ENV,
     CountyArchiveRefused,
+    archive_urls,
     open_reviewed_archive,
 )
 from .domains.audits.observation import ACCEPTED_SHA256, accepted_editions
+from services.audit_report_links import is_retired_address, report_for_url
 
 LEGACY_MANIFEST_SHA256 = (
     "1514ecb0cf0edd42dd57a8b28666dcde0aba4f0182fa59748361189357f88a82"
@@ -73,6 +74,24 @@ def reviewed_sources(profile="county"):
         ):
             raise SourceCacheRefused("invalid reviewed public artifact authority")
     return result
+
+
+def _usable_status(doc):
+    """AVAILABLE, or marked FAILED only because the old address stopped answering.
+
+    The caller has already matched the row's MD5 to the reviewed file. The
+    status alone must not lock the row out of its own verified bytes: that kept
+    every nightly red after the publisher's old site went in December 2026.
+    """
+    status = getattr(doc.status, "name", doc.status)
+    if status == "AVAILABLE":
+        return True
+    meta = doc.meta if isinstance(doc.meta, dict) else {}
+    return (
+        status == "FAILED"
+        and is_retired_address(doc.url)
+        and (pdf_artifact.ARTIFACT_KEY in meta or meta.get("extracted_md5") == doc.md5)
+    )
 
 
 def _cache_fd(root, create):
@@ -174,8 +193,8 @@ def _preflight(documents, authority):
             or doc.id <= 0
             or doc.publisher != "Office of the Auditor-General"
             or getattr(doc.doc_type, "name", doc.doc_type) != "AUDIT"
-            or getattr(doc.status, "name", doc.status) != "AVAILABLE"
             or doc.md5 != entry["md5"]
+            or not _usable_status(doc)
             or doc.file_path != locator
             or not isinstance(doc.title, str)
             or not doc.title.strip()
@@ -307,16 +326,21 @@ def _install(cache_fd, name, expected, deadline, chunks, *, from_archive=False):
 
 
 def _download(client, cache_fd, name, expected, deadline):
+    """The reviewed file from the publisher's new site, when it is there."""
+    report = report_for_url(expected["url"])
+    address = report.site_url if report is not None else None
+    if address is None:
+        return None
     remaining = deadline - time.monotonic()
     if remaining <= 0:
         raise SourceCacheRefused("source preparation total deadline exceeded")
     timeout = httpx.Timeout(min(remaining, 30), connect=min(remaining, 15))
     with client.stream(
-        "GET", expected["url"], follow_redirects=False, timeout=timeout
+        "GET", address, follow_redirects=False, timeout=timeout
     ) as response:
         if (
             response.status_code != 200
-            or str(response.url) != expected["url"]
+            or str(response.url) != address
             or "html" in response.headers.get("content-type", "").lower()
         ):
             raise SourceCacheRefused(
@@ -372,9 +396,15 @@ def prepare_sources(
     profile="county",
     fetch=False,
     county_archive_url=None,
+    read_held=None,
     client=None,
     max_seconds=MAX_SECONDS,
 ):
+    """``county_archive_url`` is one link or several, tried in order.
+
+    ``read_held`` reads our private store by SHA-256. It is asked only for what
+    the archive didn't supply, and its bytes are checked like any others.
+    """
     if (
         type(fetch) is not bool
         or type(max_seconds) not in (int, float)
@@ -396,10 +426,10 @@ def prepare_sources(
         "database_mutations": False,
         "entries": [],
     }
+    links = [county_archive_url] if isinstance(county_archive_url, str) else list(county_archive_url or ())
+    links = [link for link in links if link]
     if county_archive_url is not None:
-        receipt["county_archive"] = (
-            "not_needed" if county_archive_url else "unconfigured"
-        )
+        receipt["county_archive"] = "not_needed" if links else "unconfigured"
     explicit_root = (Path.cwd() if root is None else Path(root)).resolve(strict=True)
     root_before = explicit_root.stat()
     cache_fd = _cache_fd(explicit_root, False)
@@ -418,12 +448,14 @@ def prepare_sources(
             receipt["entries"].append(item)
             if actual is None:
                 missing.append((name, expected, item))
-        if missing and (fetch or county_archive_url):
+        if missing and (fetch or links):
             if client is None:
                 owned_client = httpx.Client(trust_env=False, follow_redirects=False)
                 client = owned_client
-        if missing and county_archive_url:
-            with open_reviewed_archive(client, county_archive_url, deadline) as archive:
+        for link in links:
+            if not missing:
+                break
+            with open_reviewed_archive(client, link, deadline) as archive:
                 if archive is None:
                     receipt["county_archive"] = "unavailable"
                 else:
@@ -443,12 +475,30 @@ def prepare_sources(
                         item["state"] = "restored"
                     missing.clear()
                     receipt["county_archive"] = "restored"
+        if missing and read_held is not None:
+            if cache_fd is None:
+                cache_fd = _cache_fd(explicit_root, True)
+            receipt["private_store"] = {"restored": 0, "unavailable": 0}
+            for entry in list(missing):
+                name, expected, item = entry
+                try:
+                    body = read_held(expected["sha256"])
+                except Exception as exc:  # named by class only: it can name private storage
+                    receipt["private_store"]["unavailable"] += 1
+                    receipt["private_store"]["reason"] = type(exc).__name__
+                    continue
+                item["identity"] = _install(
+                    cache_fd, name, expected, deadline, iter((body,)), from_archive=True
+                )
+                item["state"] = "restored"
+                receipt["private_store"]["restored"] += 1
+                missing.remove(entry)
         if missing and fetch:
             if cache_fd is None:
                 cache_fd = _cache_fd(explicit_root, True)
             for name, expected, item in missing:
                 item["identity"] = _download(client, cache_fd, name, expected, deadline)
-                item["state"] = "restored"
+                item["state"] = "restored" if item["identity"] else "missing"
         # Reopen declared locators after all downloads. An earlier verified
         # file or detached directory must never leave a stale ready claim.
         root_after = explicit_root.stat()
@@ -484,6 +534,17 @@ def prepare_sources(
             owned_client.close()
         if cache_fd is not None:
             os.close(cache_fd)
+
+
+def _held_reader():
+    """Read our private store by SHA-256, or None when it isn't configured here."""
+    from .config import SeedingSettings
+    from services.receipt_store import configured_receipt_store
+
+    settings = SeedingSettings()
+    if settings.receipt_storage_backend == "local":
+        return None
+    return configured_receipt_store(settings).read
 
 
 def main(argv=None):
@@ -559,9 +620,10 @@ def main(argv=None):
                     root=args.root,
                     profile=args.profile,
                     fetch=args.fetch,
-                    county_archive_url=os.environ.get(ARCHIVE_URL_ENV, "")
+                    county_archive_url=archive_urls(os.environ)
                     if args.county_archive
                     else None,
+                    read_held=_held_reader() if args.county_archive else None,
                     max_seconds=args.max_seconds,
                 )
                 # Same current identity must remain available through preparation.

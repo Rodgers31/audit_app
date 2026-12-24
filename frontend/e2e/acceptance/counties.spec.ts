@@ -1,25 +1,24 @@
 import { expect, test } from '@playwright/test';
 
-// The API is a real FastAPI app with isolated synthetic SQLite records. Both
-// Next server prefetch and browser requests see these same published/absent rows.
-test('county table distinguishes a sourced amount, publisher zero and absence', async ({ page }) => {
-  await page.goto('/counties');
-  await page.getByRole('button', { name: 'Table view', exact: true }).click();
-  const nairobi = page.getByRole('row').filter({ hasText: 'Nairobi' });
-  const mombasa = page.getByRole('row').filter({ hasText: 'Mombasa' });
-  await expect(nairobi).toContainText('100.0B');
-  await expect(nairobi.getByRole('cell', { name: '0.0% Reported for this period' })).toBeVisible();
-  await expect(mombasa.getByRole('cell', { name: 'No published rate' })).toBeVisible();
+// The API is a real FastAPI app. Its county budgets are the published figures
+// that ship with it; the server and the browser read the same answers.
+test('a county that reported no bills is told apart from one that owes next to nothing', async ({ page }) => {
+  await page.goto('/counties?question=bills&county=nandi');
+  await expect(page.getByText('Nandi did not report its unpaid bills for 30 June 2026.').first()).toBeVisible();
+  await page.goto('/counties?question=bills&county=makueni');
+  await expect(page.getByRole('main')).not.toContainText('Makueni did not report');
+  await expect(page.getByRole('main')).not.toContainText(/KES 0(?![.\d])/);
 });
 
-test('county fiscal-period selection fetches and renders that period', async ({ page }) => {
-  await page.goto('/counties');
-  await page.getByRole('button', { name: 'Table view', exact: true }).click();
-  const fiscalYear = page.getByRole('combobox', { name: 'Year', exact: true });
-  await expect(fiscalYear).toHaveValue('FY2025/26 9M');
-  const response = page.waitForResponse(r => r.url().includes('fiscal_year=FY2024%2F25') && r.ok());
-  await fiscalYear.selectOption('FY2024/25');
-  await response;
-  await expect(fiscalYear).toHaveValue('FY2024/25');
-  await expect(page.getByRole('row').filter({ hasText: 'Nairobi' })).toContainText('50.0B');
+test('choosing another year reads and shows that year', async ({ page }) => {
+  await page.goto('/transparency');
+  const year = page.getByRole('combobox', { name: 'Year', exact: true });
+  await expect(year).toHaveValue('2025-26');
+  await expect(async () => {
+    const response = page.waitForResponse(r => r.url().includes('/budget-records/counties?year=2024-25') && r.ok(), { timeout: 4_000 });
+    await year.selectOption('2025-26');
+    await year.selectOption('2024-25');
+    await response;
+  }).toPass();
+  await expect(page.getByText('Counties were given KES 602 billion in 2024/25, and spent 471 billion.')).toBeVisible();
 });

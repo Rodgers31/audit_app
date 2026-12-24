@@ -42,6 +42,8 @@ interface AuthContextValue {
   logout: () => Promise<void>;
   /** Re-fetch the profile from the profiles table */
   refreshUser: () => Promise<void>;
+  /** Email a sign-in link to someone who already has an account. Resolves the same way when they don't. */
+  sendSignInLink: (email: string, next?: string) => Promise<void>;
   /** Send a password-reset email to the given address */
   resetPassword: (email: string) => Promise<void>;
   /** Set a new password for the currently authenticated user (after reset link) */
@@ -304,6 +306,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [changeSession, isCurrent]);
 
+  const sendSignInLink = useCallback(async (email: string, next = '/account') => {
+    // New accounts go through the sign-up form, which records agreement to the terms.
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      options: { shouldCreateUser: false, emailRedirectTo: `${getBaseUrl()}/auth/callback?next=${encodeURIComponent(next)}` },
+    });
+    // Don't tell a stranger which addresses have an account.
+    if (error && !/signups not allowed for otp/i.test(error.message)) throw error;
+  }, []);
+
   const resetPassword = useCallback(async (email: string) => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${getBaseUrl()}/auth/callback?next=/reset-password`,
@@ -347,6 +359,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       register,
       logout,
       refreshUser,
+      sendSignInLink,
       resetPassword,
       updatePassword,
       changeEmail,
@@ -360,6 +373,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       register,
       logout,
       refreshUser,
+      sendSignInLink,
       resetPassword,
       updatePassword,
       changeEmail,
