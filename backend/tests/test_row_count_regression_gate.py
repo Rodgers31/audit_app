@@ -127,6 +127,15 @@ def _census(session, counts: dict, when: datetime) -> None:
     session.flush()
 
 
+def _deleted_on_purpose(session, rows, when, *, domain="counties_budget", dry_run=False,
+                        status=IngestionStatus.COMPLETED, receipt=None) -> None:
+    session.add(IngestionJob(
+        domain=domain, status=status, dry_run=dry_run,
+        started_at=when.replace(tzinfo=None), finished_at=when.replace(tzinfo=None),
+        meta={"formula_rows_removed": receipt if receipt is not None else {"rows": rows, "dry_run": False}}))
+    session.flush()
+
+
 def _by_label(findings, label):
     return next(f for f in findings if f.label == label)
 
@@ -267,6 +276,36 @@ class TestTheGateFires:
         )
         assert f.level == FAIL
         assert "2000" in f.message  # measured against the high-water mark
+
+    @pytest.mark.parametrize("rows_now, level", [(729, OK), (660, OK), (650, FAIL), (0, FAIL)])
+    def test_rows_a_job_deleted_on_purpose_are_not_a_loss_but_any_others_are(self, db_session, rows_now, level):
+        """24 December 2026: 1,880 made-up county rows were deleted as planned,
+        and the check would have kept the pages from refreshing for a week."""
+        _census(db_session, {"Budget Lines": 2609}, NOW - timedelta(days=5))
+        _deleted_on_purpose(db_session, 1880, NOW - timedelta(hours=1))
+
+        f = _by_label(staleness.check_row_count_drop(db_session, {"Budget Lines": rows_now}, now=NOW), "Budget Lines")
+        assert f.level == level
+        assert "less 1880 deleted on purpose since" in f.message
+
+    @pytest.mark.parametrize("job", [
+        {"dry_run": True}, {"status": IngestionStatus.FAILED}, {"domain": "national_budget"},
+        {"when": NOW - timedelta(days=6)}, {"receipt": {"rows": 1880, "dry_run": True}},
+        {"receipt": {"rows": "1880", "dry_run": False}}, {"receipt": 1880}])
+    def test_only_a_deletion_that_happened_since_counts(self, db_session, job):
+        _census(db_session, {"Budget Lines": 2609}, NOW - timedelta(days=5))
+        _deleted_on_purpose(db_session, 1880, **{"when": NOW - timedelta(hours=1), **job})
+
+        f = _by_label(staleness.check_row_count_drop(db_session, {"Budget Lines": 729}, now=NOW), "Budget Lines")
+        assert f.level == FAIL
+
+    def test_a_loss_after_the_deletion_is_measured_from_what_was_left(self, db_session):
+        _census(db_session, {"Budget Lines": 2609}, NOW - timedelta(days=5))
+        _deleted_on_purpose(db_session, 1880, NOW - timedelta(days=4))
+        _census(db_session, {"Budget Lines": 1000}, NOW - timedelta(days=3))
+
+        f = _by_label(staleness.check_row_count_drop(db_session, {"Budget Lines": 729}, now=NOW), "Budget Lines")
+        assert f.level == FAIL and "1000" in f.message
 
     def test_a_small_drop_inside_tolerance_passes(self, db_session):
         """It must be able to say OK, or nobody will believe the FAILs.

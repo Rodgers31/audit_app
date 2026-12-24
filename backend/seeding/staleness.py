@@ -286,9 +286,11 @@ MAX_DAYS_SINCE_LIVE = 14
 #
 # The cost of that choice, stated plainly: a DELIBERATE reduction (the 512
 # fabricated county audit rows purged on 2026-07-07 was one) fails the gate
-# until the window rolls past it. Inflation has a narrow row-identity receipt
-# check for the writer's validated off-cycle supersession; other decreases
-# still fail. The window is a week rather than MAX_DAYS_SINCE_LIVE's fortnight.
+# until the window rolls past it. Two are let through on the deleting job's own
+# written count: inflation, row by row, for the writer's validated off-cycle
+# supersession; and REMOVAL_RECEIPTS, which lowers the baseline by exactly the
+# rows deleted. Other decreases still fail. The window is a week rather than
+# MAX_DAYS_SINCE_LIVE's fortnight.
 
 #: ``ingestion_jobs.domain`` under which each validate run parks the counts
 #: it observed. Reuses a table that already exists and that the freshness
@@ -606,6 +608,38 @@ def _explained_inflation_drop(session, prior_rows, baseline, seen_at, count, now
     return False, f"{len(vanished - witnessed)} vanished row identity/identities lack a matching supersession receipt"
 
 
+#: Counts a job is allowed to shrink, and where that job writes down how many
+#: rows it deleted: label -> (domain, key in the job's metadata).
+REMOVAL_RECEIPTS = {"Budget Lines": ("counties_budget", "formula_rows_removed")}
+
+
+def _removals(session, label: str, now: datetime) -> List[tuple]:
+    """``(when, rows)`` for each time a job deleted rows of this count on purpose.
+
+    A job that failed or was a dry run deleted nothing, whatever it says.
+    """
+    from models import IngestionJob, IngestionStatus
+
+    if label not in REMOVAL_RECEIPTS:
+        return []
+    domain, key = REMOVAL_RECEIPTS[label]
+    since = (now - timedelta(days=ROW_CENSUS_WINDOW_DAYS)).replace(tzinfo=None)
+    jobs = session.query(IngestionJob).filter(
+        IngestionJob.domain == domain,
+        IngestionJob.dry_run.is_(False),
+        IngestionJob.status.in_((IngestionStatus.COMPLETED, IngestionStatus.COMPLETED_WITH_ERRORS)),
+        IngestionJob.started_at >= since,
+        IngestionJob.started_at <= now.replace(tzinfo=None),
+    )
+    found = []
+    for job in jobs:
+        receipt = job.meta.get(key) if isinstance(job.meta, dict) else None
+        if (isinstance(receipt, dict) and receipt.get("dry_run") is False
+                and type(receipt.get("rows")) is int and receipt["rows"] > 0):
+            found.append((job.started_at, receipt["rows"]))
+    return found
+
+
 def check_row_count_drop(
     session, counts: dict, now: Optional[datetime] = None
 ) -> List[Finding]:
@@ -642,11 +676,23 @@ def check_row_count_drop(
             )
         ]
 
+    try:
+        removals = {label: _removals(session, label, now) for label in REMOVAL_RECEIPTS}
+    except Exception as exc:
+        return [Finding(FAIL, "Row census", f"could not read what was deleted on purpose: {exc}")]
+
+    def removed_since(label, started_at):
+        return sum(rows for when, rows in removals.get(label, ())
+                   if started_at is not None and when > started_at)
+
     baselines: dict = {}
     for started_at, observed, inflation_rows in observations:
         for label, value in observed.items():
             if not isinstance(value, int) or isinstance(value, bool):
                 continue
+            # What this night would have counted without the rows deleted on
+            # purpose since. Any other loss still shows, down to one row.
+            value -= removed_since(label, started_at)
             best = baselines.get(label)
             if best is None or value > best[0]:
                 baselines[label] = (value, started_at, inflation_rows)
@@ -670,6 +716,8 @@ def check_row_count_drop(
         lost = baseline - count
         limit = baseline * (1 - ROW_DROP_TOLERANCE)
         when = seen_at.date().isoformat() if seen_at else "an earlier run"
+        if removed := removed_since(label, seen_at):
+            when += f", less {removed} deleted on purpose since"
         if count < limit and lost >= ROW_DROP_MIN_ABSOLUTE:
             if label == "Inflation Rate records" and seen_at is not None:
                 explained, detail = _explained_inflation_drop(
