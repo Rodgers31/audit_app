@@ -1,0 +1,25 @@
+import type { QueryClient } from '@tanstack/react-query';
+import { countyFigures, quoteAsked, SPENDING_YEAR } from '@/lib/counties/figures';
+import type { RecordQueries } from '@/lib/react-query/recordsQuery';
+import { auditRecordQueries } from '@/lib/react-query/useAuditRecords';
+import { budgetRecordQueries } from '@/lib/react-query/useBudgetRecords';
+
+/** The two counties beside each other before the reader picks. */
+export const FIRST_PAIR = ['nairobi', 'kiambu'] as const;
+
+export const countiesQueries = {
+  budget: () => budgetRecordQueries.counties({ year: SPENDING_YEAR }),
+  verdicts: () => auditRecordQueries.countyVerdicts(),
+  counts: () => auditRecordQueries.counts({ scope: 'county' }),
+};
+
+export const firstQueries = (): RecordQueries => [countiesQueries.budget(), countiesQueries.verdicts(), countiesQueries.counts()];
+
+/** The auditor's words for some counties. Which finding to ask for depends on the counts. */
+export function quoteQueries(client: QueryClient, ids: readonly string[]): RecordQueries {
+  const counts = client.getQueryData(countiesQueries.counts().queryKey);
+  return countyFigures(undefined, undefined, counts).filter(row => ids.includes(row.id)).flatMap(row => {
+    const asked = quoteAsked(row);
+    return asked ? [auditRecordQueries.findings(asked)] : [];
+  });
+}

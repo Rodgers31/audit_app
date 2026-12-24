@@ -22,7 +22,7 @@ from seeding.oag_discovery import CountyAuditDiscovery
 from seeding.types import DomainRunContext
 from services.receipt_store import LocalReceiptStore
 
-URL = 'https://www.oagkenya.go.ke/wp-content/uploads/2026/BLUE-BOOK-NATIONAL-GOVERNMENT-2024-2025.pdf'
+URL = 'https://oagkenya.go.ke/audit-reports/auditor-generals-report-on-national-government-2024-2025/view'
 BODY = b'%PDF-1.7\nOwned inert audit edition\n%%EOF'
 
 
@@ -61,7 +61,7 @@ def test_normal_ingestion_recovers_origin_before_held_parser(db_session, tmp_pat
     monkeypatch.setattr(audits, 'create_http_client', lambda _: client())
     monkeypatch.setattr('seeding.oag_discovery.discover_county_audit_documents',
                         lambda _: CountyAuditDiscovery())
-    monkeypatch.setattr(audits.fetcher, '_discover_audit_pdfs_via_wp_api', lambda *a, **k: [])
+    monkeypatch.setattr(audits.fetcher, 'discover_national_reports', lambda *a, **k: [])
     def held_parser(*args, **kwargs):
         raise IncompleteExtraction('owned unresolved content hold')
     monkeypatch.setattr('seeding.extractors.get_parser', lambda _: held_parser)

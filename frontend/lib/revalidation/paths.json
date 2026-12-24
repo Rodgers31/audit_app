@@ -3,7 +3,8 @@
   "paths": [
     "/",
     "/audits",
-    "/audits/ministry/[ministryId]",
+    "/audits/ministries",
+    "/audits/ministries/[group]",
     "/budget",
     "/counties",
     "/counties/[id]",

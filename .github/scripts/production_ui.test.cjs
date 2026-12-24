@@ -110,7 +110,7 @@ test('creates one incident, updates it, and closes it after a clean full run', a
     } },
   };
   await reportIssue({ github, context, conclusion: { failed: ['audit-headline'], flaky: [] } });
-  assert.match(issued.body, /public audit summary API/);
+  assert.match(issued.body, /public verdicts API/);
   assert.match(issued.body, /actions\/runs\/100/);
   await reportIssue({ github, context: { ...context, runId: 200 }, conclusion: { failed: ['page:/about'], flaky: [] } });
   assert.match(issued.body, /actions\/runs\/200/);

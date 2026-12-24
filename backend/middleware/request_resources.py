@@ -4,6 +4,7 @@ import codecs
 import json
 import logging
 import math
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import ContextVar
 from threading import BoundedSemaphore
@@ -20,6 +21,8 @@ MAX_BUFFERED_BYTES = MAX_BODY_BYTES
 MAX_QUERY_BYTES = 32 * 1024
 MAX_HEADER_BYTES = 32 * 1024
 MAX_INFLIGHT = 8
+MAX_WAITING = 40
+WAIT_TIMEOUT = 8.0  # A browser gives a read 12 seconds in all.
 MAX_BODY_INFLIGHT = 4
 SYNC_SCAN_BYTES = 65536
 BODY_TIMEOUT = 10.0
@@ -95,38 +98,71 @@ class RequestResourceMiddleware:
     """
     def __init__(self, app, *, max_body=MAX_BODY_BYTES, max_query=MAX_QUERY_BYTES,
                  max_headers=MAX_HEADER_BYTES, max_buffered=MAX_BUFFERED_BYTES,
-                 max_inflight=MAX_INFLIGHT, body_timeout=BODY_TIMEOUT,
+                 max_inflight=MAX_INFLIGHT, max_waiting=MAX_WAITING,
+                 wait_timeout=WAIT_TIMEOUT, body_timeout=BODY_TIMEOUT,
                  max_body_inflight=MAX_BODY_INFLIGHT,
                  request_timeout=REQUEST_TIMEOUT, status=None, cors_origins=(),
                  max_json_containers=MAX_JSON_CONTAINERS, max_json_depth=MAX_JSON_DEPTH,
                  max_json_separators=MAX_JSON_SEPARATORS):
         if any(type(value) is not int or value < 1 for value in
-               (max_body,max_query,max_headers,max_buffered,max_inflight,max_body_inflight,
+               (max_body,max_query,max_headers,max_buffered,max_inflight,max_waiting,max_body_inflight,
                 max_json_containers,max_json_depth,max_json_separators)):
             raise ValueError('Positive explicit request byte/admission limits required')
         if any(type(value) not in (int,float) or not math.isfinite(value) or value <= 0
-               for value in (body_timeout,request_timeout)):
+               for value in (wait_timeout,body_timeout,request_timeout)):
             raise ValueError('Positive finite request time budgets required')
         self.app = app
         self.max_body, self.max_query, self.max_headers = max_body, max_query, max_headers
         self.max_buffered, self.max_inflight = max_buffered, max_inflight
+        self.max_waiting, self.wait_timeout = max_waiting, wait_timeout
         self.max_body_inflight = min(max_body_inflight, max(1,max_inflight-1))
         self.body_timeout, self.request_timeout = body_timeout, request_timeout
         self.max_json_containers = max_json_containers
         self.max_json_depth = max_json_depth
         self.max_json_separators = max_json_separators
         self.inflight = self.body_inflight = self.buffered = self.scanning = 0
+        self._waiting = deque()
         self._scan_gate = BoundedSemaphore(1)
         self._scan_executor = self._active_scan = None
         self._scanner_closed = False
         self.cors_origins = frozenset(cors_origins)
         self.status = status if status is not None else {}
         self.status.update(resource_guard=True, max_inflight=max_inflight,
-                           max_body_inflight=self.max_body_inflight, max_json_scans=1,
+                           max_waiting=max_waiting, max_body_inflight=self.max_body_inflight, max_json_scans=1,
                            synchronous_scan_bytes=SYNC_SCAN_BYTES,
                            max_body_bytes=max_body, max_buffered_bytes=max_buffered,
                            max_json_containers=max_json_containers, max_json_depth=max_json_depth,
                            max_json_separators=max_json_separators)
+
+    async def _take_slot(self, may_wait):
+        """Take a slot. A read may stand in a short line for one; nothing else waits."""
+        if self.inflight < self.max_inflight:
+            self.inflight += 1
+            return
+        if not may_wait or len(self._waiting) >= self.max_waiting:
+            raise RequestRefused(503, 'REQUEST_CAPACITY_EXCEEDED')
+        turn = asyncio.get_running_loop().create_future()
+        self._waiting.append(turn)
+        try:
+            async with asyncio.timeout(self.wait_timeout):
+                await turn
+        except BaseException as error:
+            if not turn.cancelled():  # The slot arrived just as this request gave up.
+                self._free_slot()
+            elif turn in self._waiting:
+                self._waiting.remove(turn)
+            if isinstance(error, TimeoutError):
+                raise RequestRefused(503, 'REQUEST_CAPACITY_EXCEEDED') from None
+            raise
+
+    def _free_slot(self):
+        """Hand the slot to the first request in line, so nobody can jump it."""
+        while self._waiting:
+            turn = self._waiting.popleft()
+            if not turn.done():
+                turn.set_result(None)
+                return
+        self.inflight -= 1
 
     async def aclose(self):
         """Stop admission to the worker and join it only after actual completion."""
@@ -244,10 +280,10 @@ class RequestResourceMiddleware:
                 return
             released = True
             self.buffered -= held_bytes
-            if admitted:
-                self.inflight -= 1
             if body_admitted:
                 self.body_inflight -= 1
+            if admitted:
+                self._free_slot()
         async def tracked_send(message):
             nonlocal started
             # An immediately-ready ASGI send need not yield to asyncio's timer.
@@ -272,14 +308,12 @@ class RequestResourceMiddleware:
             if declared is not None and declared > body_limit:
                 raise RequestRefused(413, 'BODY_TOO_LARGE')
             if not health:
-                if self.inflight >= self.max_inflight:
-                    raise RequestRefused(503, 'REQUEST_CAPACITY_EXCEEDED')
                 body_bearing = (scope['method'] not in {'GET','HEAD','OPTIONS'}
                     or declared not in (None,0)
                     or any(k.lower()==b'transfer-encoding' for k,_ in scope.get('headers',[])))
-                if body_bearing and self.body_inflight >= self.max_body_inflight:
+                if body_bearing and self.inflight < self.max_inflight and self.body_inflight >= self.max_body_inflight:
                     raise RequestRefused(503, 'BODY_REQUEST_CAPACITY_EXCEEDED')
-                self.inflight += 1
+                await self._take_slot(may_wait=not body_bearing)
                 admitted = True
                 if body_bearing:
                     self.body_inflight += 1

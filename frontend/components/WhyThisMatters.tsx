@@ -50,39 +50,15 @@ export default function WhyThisMatters({ observations = {}, countyExamples }: {
     label: correctionsAvailable ? 'corrections' : 'email',
     href: correctionsAvailable ? correctionsHref('/learn/why-it-matters') : 'mailto:auditgava@gmail.com',
   }] as const;
+  const shown = services.flatMap(service => {
+    const report = observations[service];
+    const href = sourceLink(report);
+    return report && href ? [{ service, report, href }] : [];
+  });
   const percent = new Intl.NumberFormat(lang === 'sw' ? 'sw-KE' : 'en-KE', { style: 'percent', maximumFractionDigits: 1 });
 
   return (
     <div className='min-w-0 space-y-6 text-neutral-text'>
-      <div className='grid min-w-0 grid-cols-1 gap-4 md:grid-cols-3 md:gap-6'>
-        {services.map(service => {
-          const report = observations[service];
-          const href = sourceLink(report);
-          return (
-            <section key={service} aria-labelledby={`why-${service}`} className='min-w-0 space-y-2 border-b border-neutral-border pb-3 md:border-t md:py-3'>
-              <h2 id={`why-${service}`} className='font-display text-audit-heading font-semibold'>{copy[service][lang]}</h2>
-              {report && href ? (
-                <>
-                  <dl className='divide-y divide-neutral-border text-sm'>
-                    <div className='flex flex-wrap items-baseline justify-between gap-x-2 border-t border-neutral-border py-2'>
-                      <dt>{copy.budgeted[lang]}</dt><dd className='font-semibold tabular-nums'>{fmtKES(report.allocatedKes)}</dd>
-                    </div>
-                    <div className='flex flex-wrap items-baseline justify-between gap-x-2 py-2'>
-                      <dt>{copy.spent[lang]}</dt><dd className='font-semibold tabular-nums'>{percent.format(report.spentKes / report.allocatedKes)}</dd>
-                    </div>
-                  </dl>
-                  <p className='text-sm text-neutral-muted'>{copy.coverage[lang].replace('{count}', String(report.countyCount))}</p>
-                  <a href={href} className='audit-receipt max-w-full break-words'>
-                    {report.source.publisher} · {report.period}
-                  </a>
-                </>
-              ) : <p className='text-sm leading-relaxed text-neutral-muted'>{copy.unavailable[lang]}</p>}
-            </section>
-          );
-        })}
-      </div>
-      {countyExamples}
-      <Link href='/transparency#county-spending-heading' className='audit-control inline-flex'>{copy.spending[lang]}</Link>
       <section aria-labelledby='why-action-title' className='min-w-0'>
         <h2 id='why-action-title' className='font-display text-audit-heading font-semibold'>{copy.actions[lang]}</h2>
         <ul className='mt-2 divide-y divide-neutral-border border-y border-neutral-border'>
@@ -96,6 +72,28 @@ export default function WhyThisMatters({ observations = {}, countyExamples }: {
           ))}
         </ul>
       </section>
+      {/* A service with no comparable figures is left out (#1017). */}
+      {shown.length > 0 && <div className='grid min-w-0 grid-cols-1 gap-4 md:grid-cols-3 md:gap-6'>
+        {shown.map(({ service, report, href }) => (
+          <section key={service} aria-labelledby={`why-${service}`} className='min-w-0 space-y-2 border-b border-neutral-border pb-3 md:border-t md:py-3'>
+            <h2 id={`why-${service}`} className='font-display text-audit-heading font-semibold'>{copy[service][lang]}</h2>
+            <dl className='divide-y divide-neutral-border text-sm'>
+              <div className='flex flex-wrap items-baseline justify-between gap-x-2 border-t border-neutral-border py-2'>
+                <dt>{copy.budgeted[lang]}</dt><dd className='font-semibold tabular-nums'>{fmtKES(report.allocatedKes)}</dd>
+              </div>
+              <div className='flex flex-wrap items-baseline justify-between gap-x-2 py-2'>
+                <dt>{copy.spent[lang]}</dt><dd className='font-semibold tabular-nums'>{percent.format(report.spentKes / report.allocatedKes)}</dd>
+              </div>
+            </dl>
+            <p className='text-sm text-neutral-muted'>{copy.coverage[lang].replace('{count}', String(report.countyCount))}</p>
+            <a href={href} className='audit-receipt max-w-full break-words'>
+              {report.source.publisher} · {report.period}
+            </a>
+          </section>
+        ))}
+      </div>}
+      {countyExamples}
+      <Link href='/transparency#county-spending-heading' className='audit-control inline-flex'>{copy.spending[lang]}</Link>
     </div>
   );
 }

@@ -263,13 +263,7 @@ class TestBracketPeersExcludeUncountedCounties:
 
         peer = response.json()["peer_comparison"]
         assert peer["population_bracket"] == "<500k"
-        assert peer["population_bracket_avg"] == 1_000_000, (
-            "the '<500k' bracket average was "
-            f"{peer['population_bracket_avg']!r}. A peer with no census row "
-            "bucketed at 0 and joined the smallest bracket, so a county of "
-            "unknown size was averaged into the figure Lamu is measured "
-            "against"
-        )
+        assert peer["population_bracket_avg"] is None  # amounts are not added up
 
 
 class TestCountyDetailUnavailable:

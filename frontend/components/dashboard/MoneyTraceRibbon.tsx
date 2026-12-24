@@ -1,42 +1,28 @@
 'use client';
 
 import { BadgeDollarSign, FileSearch2, Landmark, WalletCards } from 'lucide-react';
+import { useHomeWords } from './useHomeWords';
 
 const STAGES = [
-  {
-    label: 'Allocation',
-    detail: 'Parliament approves and government allocates',
-    Icon: Landmark,
-  },
-  {
-    label: 'Borrowing',
-    detail: 'Loans, bonds and other public liabilities',
-    Icon: BadgeDollarSign,
-  },
-  {
-    label: 'Spending',
-    detail: 'Funds move through ministries and counties',
-    Icon: WalletCards,
-  },
-  {
-    label: 'Audit outcome',
-    detail: 'The public record shows what was questioned',
-    Icon: FileSearch2,
-  },
-];
+  { title: 'trace1', says: 'trace1Says', Icon: Landmark },
+  { title: 'trace2', says: 'trace2Says', Icon: BadgeDollarSign },
+  { title: 'trace3', says: 'trace3Says', Icon: WalletCards },
+  { title: 'trace4', says: 'trace4Says', Icon: FileSearch2 },
+] as const;
 
 export default function MoneyTraceRibbon() {
+  const { say } = useHomeWords();
   return (
     <section aria-labelledby='money-trace-title' className='ledger-panel overflow-hidden'>
       <div className='flex flex-col gap-3 border-b border-neutral-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6'>
         <div>
-          <p className='source-label'>How to read the evidence</p>
+          <p className='source-label !text-audit-label'>{say('traceLabel')}</p>
           <h2 id='money-trace-title' className='mt-1 text-sm font-semibold text-gov-dark dark:text-white'>
-            Follow one public shilling from approval to audit
+            {say('traceTitle')}
           </h2>
         </div>
-        <p className='font-mono text-xs uppercase tracking-[0.11em] text-gov-copper'>
-          Trace the money · verify the source
+        <p className='font-mono text-audit-label uppercase tracking-normal text-gov-copper sm:tracking-[0.11em]'>
+          {say('traceSide')}
         </p>
       </div>
 
@@ -51,18 +37,18 @@ export default function MoneyTraceRibbon() {
         />
 
         <ol className='relative grid gap-5 sm:grid-cols-4 sm:gap-0'>
-          {STAGES.map(({ label, detail, Icon }, index) => (
+          {STAGES.map(({ title, says, Icon }, index) => (
             <li
-              key={label}
+              key={title}
               className='relative grid min-h-20 grid-cols-[40px_1fr] gap-3 sm:block sm:min-h-32 sm:border-r sm:border-neutral-border sm:px-5 sm:last:border-r-0'>
               <span className='relative z-[1] grid h-8 w-8 rotate-45 place-items-center border-2 border-gov-copper bg-surface-base sm:absolute sm:bottom-[-1px] sm:left-1/2 sm:-translate-x-1/2'>
                 <Icon className='h-4 w-4 -rotate-45 text-gov-dark dark:text-white' aria-hidden='true' />
               </span>
               <div className='sm:pb-10'>
-                <p className='font-mono text-xs font-semibold uppercase tracking-[0.12em] text-gov-copper'>
-                  {String(index + 1).padStart(2, '0')} · {label}
+                <p className='font-mono text-audit-label font-semibold uppercase tracking-[0.12em] text-gov-copper'>
+                  {String(index + 1).padStart(2, '0')} · {say(title)}
                 </p>
-                <p className='mt-2 max-w-[25ch] text-xs leading-5 text-neutral-muted'>{detail}</p>
+                <p className='mt-2 max-w-[25ch] text-audit-label leading-5 text-neutral-muted'>{say(says)}</p>
               </div>
             </li>
           ))}

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { MINISTRY_GROUPS } from '@/data/pages/ministries';
 import { COUNTY_LINKS } from '@/lib/counties/lookup';
 
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.auditgava.com';
@@ -42,6 +43,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.5,
     },
     {
+      url: `${BASE_URL}/corrections`,
+      changeFrequency: 'monthly',
+      priority: 0.4,
+    },
+    {
       url: `${BASE_URL}/learn/government`,
       changeFrequency: 'monthly',
       priority: 0.5,
@@ -67,6 +73,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.2,
     },
     { url: `${BASE_URL}/audits` },
+    { url: `${BASE_URL}/audits/ministries` },
+    ...MINISTRY_GROUPS.map(({ slug }) => ({ url: `${BASE_URL}/audits/ministries/${slug}` })),
     { url: `${BASE_URL}/sources` },
     { url: `${BASE_URL}/counties/compare` },
     { url: `${BASE_URL}/accountability/unaccounted-funds` },

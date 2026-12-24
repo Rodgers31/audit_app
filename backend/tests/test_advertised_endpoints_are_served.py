@@ -50,6 +50,10 @@ PARAMETER NAMES ARE NOT PART OF THE PATH. ``/counties/{name}`` is served by
 rule that compared parameter names would report a defect where the only
 difference is what the author called the variable.
 
+THE ROUTER'S PREFIX IS PART OF THE PATH. ``@router.get("/counties/{county}")``
+on ``APIRouter(prefix="/api/v1/budget-records")`` serves
+``/api/v1/budget-records/counties/{}`` and nothing shorter.
+
 Traversal covers the shared whole-tree source set; parse errors fail closed.
 This is a static decorator registry, not proof that a deployed app mounts a route.
 Relative paths with a directly attached, valid remote HTTP(S) ``base_url``
@@ -109,10 +113,36 @@ def flatten(path: str) -> str:
     return re.sub(r"\{[^}]*\}", "{}", path.rstrip("/")) or "/"
 
 
+def _router_prefixes(tree: ast.AST) -> dict[str, list[tuple[int, str | None]]]:
+    """``name -> [(line, prefix)]`` for each ``name = APIRouter(...)``.
+
+    ``None`` is a prefix that is not a literal, so the address is not known.
+    """
+    found: dict[str, list[tuple[int, str | None]]] = {}
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Assign) and isinstance(node.value, ast.Call)):
+            continue
+        func = node.value.func
+        if (func.id if isinstance(func, ast.Name) else getattr(func, "attr", None)) != "APIRouter":
+            continue
+        given = next((k.value for k in node.value.keywords if k.arg == "prefix"), ast.Constant(""))
+        literal = isinstance(given, ast.Constant) and isinstance(given.value, str)
+        for target in node.targets:
+            if isinstance(target, ast.Name):
+                found.setdefault(target.id, []).append((node.lineno, given.value if literal else None))
+    return found
+
+
 def find_registered_routes(source: str, where: str = "<source>") -> set[str]:
-    """Flattened paths registered by decorator in ``source``."""
+    """Flattened full addresses, router prefix included, registered in ``source``.
+
+    A name can be assigned twice in one module, so the last assignment above
+    the decorator is the router it uses. A route whose prefix is not a literal
+    is left out: an unknown address must not make an advertisement look served.
+    """
     tree = ast.parse(source, filename=where)
     routes: set[str] = set()
+    prefixes = _router_prefixes(tree)
     for node in ast.walk(tree):
         for decorator in getattr(node, "decorator_list", []):
             if not isinstance(decorator, ast.Call) or not decorator.args:
@@ -122,8 +152,11 @@ def find_registered_routes(source: str, where: str = "<source>") -> set[str]:
                 continue
             first = decorator.args[0]
             if isinstance(first, ast.Constant) and isinstance(first.value, str):
-                if first.value.startswith("/"):
-                    routes.add(flatten(first.value))
+                name = func.value.id if isinstance(func.value, ast.Name) else None
+                above = [at for at in prefixes.get(name, ()) if at[0] < decorator.lineno]
+                prefix = max(above, key=lambda at: at[0])[1] if above else ""
+                if prefix is not None and (prefix + first.value).startswith("/"):
+                    routes.add(flatten(prefix + first.value))
     return routes
 
 
@@ -368,6 +401,53 @@ notes = {"endpoint_notes": ["retired in #191"]}
     assert not find_unserved_advertisements(
         signed, served, "signed.py"
     ), "a suppression with a written reason must be honoured"
+
+
+def test_a_router_prefix_is_part_of_the_address():
+    """``/counties/{county}`` under a prefix does not serve ``/counties/{name}``.
+
+    RED before the prefix was read: a router at ``/api/v1/budget-records``
+    made the withdrawn ``/counties/{name}`` look served.
+    """
+    source = '''
+router = APIRouter(prefix="/api/v1/budget-records", tags=["x"])
+
+@router.get("/counties/{county}")
+def county(county: str): ...
+
+@router.get("")
+def index(): ...
+
+plain = APIRouter()
+
+@plain.get("/healthz")
+def healthz(): ...
+
+unknown = APIRouter(prefix=PREFIX)
+
+@unknown.get("/somewhere")
+def somewhere(): ...
+
+router = APIRouter()
+
+@router.get("/second")
+def second(): ...
+'''
+    assert find_registered_routes(source, "routes.py") == {
+        "/api/v1/budget-records/counties/{}", "/api/v1/budget-records", "/healthz", "/second",
+    }
+
+
+def test_no_product_module_adds_a_prefix_where_the_scan_cannot_see_it():
+    """The scan reads ``APIRouter(prefix=...)``, not ``include_router(prefix=...)``."""
+    found = [
+        f"{_rel(module)}:{node.lineno}"
+        for module in SCANNED_MODULES if "tests" not in module.relative_to(REPO_ROOT).parts
+        for node in ast.walk(ast.parse(module.read_text(encoding="utf-8")))
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "include_router" and any(k.arg == "prefix" for k in node.keywords)
+    ]
+    assert not found, f"put the prefix on the APIRouter instead: {found}"
 
 
 def test_the_route_scanner_reads_decorators():

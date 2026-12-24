@@ -24,15 +24,15 @@ afterEach(() => {
 it.each([
   {
     lang: 'en', label: 'Delete my account', completedText: 'Account deleted',
-    scope: 'Deletes your account, watchlist and alerts now. Your newsletter subscription stays as it is. Supabase keeps the last seven daily backups of AuditGava’s app database. An earlier backup of that database may still contain app data linked to your account.',
+    scope: 'Your account, what you follow and your alerts are deleted now. Your newsletter subscription stays as it is. Supabase makes a backup copy of AuditGava’s app database each day and keeps the last seven. An earlier copy of that database may still have app data linked to your account.',
   },
   {
     lang: 'sw', label: 'Futa akaunti yangu', completedText: 'Akaunti imefutwa',
-    scope: 'Akaunti yako, orodha unayofuatilia na arifa zitafutwa sasa. Usajili wako wa jarida hautabadilika. Supabase huhifadhi nakala saba za hivi karibuni za hifadhidata ya programu ya AuditGava, moja kwa kila siku. Nakala ya awali ya hifadhidata hiyo huenda bado ina data ya programu inayohusishwa na akaunti yako.',
+    scope: 'Akaunti yako, unachofuatilia na arifa zitafutwa sasa. Usajili wako wa jarida hautabadilika. Supabase huhifadhi nakala saba za hivi karibuni za hifadhidata ya programu ya AuditGava, moja kwa kila siku. Nakala ya awali ya hifadhidata hiyo huenda bado ina data ya programu inayohusishwa na akaunti yako.',
   },
   {
     lang: 'plain', label: 'Delete my account', completedText: 'Account deleted',
-    scope: 'Your account, watchlist and alerts are deleted now. Your newsletter subscription stays as it is. Supabase makes a backup copy of AuditGava’s app database each day and keeps the last seven. An earlier copy of that database may still have app data linked to your account.',
+    scope: 'Your account, what you follow and your alerts are deleted now. Your newsletter subscription stays as it is. Supabase makes a backup copy of AuditGava’s app database each day and keeps the last seven. An earlier copy of that database may still have app data linked to your account.',
   },
 ])('explains the app database backup scope and requires confirmation in $lang', async ({
   lang, label, completedText, scope,

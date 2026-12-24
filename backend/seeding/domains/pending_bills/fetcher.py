@@ -527,45 +527,18 @@ COB_PUBLISHER = "Office of the Controller of Budget (OCOB)"
 #: disagrees with itself (Uasin Gishu 327.72m, Narok 57.00m) and says so here.
 _CHAPTER_NOTE_THRESHOLD_MILLIONS = Decimal("1")
 
-#: A slug that names a sub-period is a quarterly edition. Every full-year
-#: edition on the listing names none — "for-the-financial-year-2025-26",
-#: "fy-2024-25", "annual-...-fy-2020-21" — and every quarterly one names its
-#: part of the year.
-_SUB_PERIOD_SLUG_RE = re.compile(r"quarter|half|nine-months|months", re.IGNORECASE)
-
-
 class CountyPayablesUnavailable(RuntimeError):
     """The year-end county payables could not be read this run."""
 
 
 def year_end_cbirr_links(html: str) -> List[str]:
-    """Full-year county CBIRR download links on a COB listing, newest first.
+    """Full-year county CBIRR links, newest first: a stock on 30 June.
 
-    Prefer the fiscal edition named in the slug. Upload IDs break ties only:
-    re-uploading an old report must not make it the newest fiscal edition.
     The writer independently checks the parsed as-at date before any mutation.
-    Quarterly reports remain excluded.
     """
-    from ...cob_discovery import _WPDM_RE
+    from ...cob_cbirr import full_year_links
 
-    found: Dict[str, int] = {}
-    for m in _WPDM_RE.finditer(html or ""):
-        url = m.group("url")
-        slug = url.lower()
-        if "budget-implementation-review" not in slug or "county" not in slug:
-            continue
-        if _SUB_PERIOD_SLUG_RE.search(slug.split("?")[0]):
-            continue
-        found[url] = max(found.get(url, 0), int(m.group("id")))
-
-    def edition(item):
-        match = re.search(
-            r"(?:fy-|financial-year-)(20\d{2})-(\d{2}|20\d{2})(?:/|[-?])",
-            item[0].lower(),
-        )
-        return (int(match.group(1)) if match else -1, item[1])
-
-    return [url for url, _id in sorted(found.items(), key=edition, reverse=True)]
+    return full_year_links(html)
 
 
 def _reader_notes(entry: Dict[str, Any]) -> List[Dict[str, Any]]:

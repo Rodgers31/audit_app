@@ -33,8 +33,8 @@ _WORKFLOW = _REPO / ".github" / "workflows" / "seed.yml"
 # declares no default for them. Each needs a reason; an entry without one is
 # how a stale probe survives.
 PROBED_WITHOUT_A_CONFIG_DEFAULT = {
-    # audits/fetcher.py:54-56,201 hardcodes these rather than reading config.
-    "www.oagkenya.go.ke": "seeding/domains/audits/fetcher.py:54",
+    # OAG_SITE in the reader of the Auditor-General's new site.
+    "oagkenya.go.ke": "seeding/oag_discovery.py",
     # Cross-check source for debt; no default because it is only consulted
     # when the CBK figure is missing.
     "www.imf.org": "debt cross-check, consulted opportunistically",

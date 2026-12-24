@@ -1,0 +1,151 @@
+/* Parts the Budget and Debt pages share, then the Budget page's own. */
+.sources { display: flex; flex-wrap: wrap; gap: 6px 22px; min-width: 0; }
+.source { display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 13px; line-height: 1.5; color: rgb(var(--c-neutral-muted)); }
+.source::before { content: ''; flex: none; width: 8px; height: 8px; background: currentColor; }
+.source a { padding-block: 3px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.source a:hover { color: rgb(var(--c-neutral-text)); }
+.small { font-size: 13px; line-height: 1.5; color: rgb(var(--c-neutral-muted)); }
+.figure { font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-weight: 600; line-height: 1.08; }
+.red { color: var(--kit-red-text); }
+.heading { margin: 0; font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 16px; font-weight: 600; line-height: 1.2; }
+.onPhone { display: none; }
+
+.share { position: relative; display: inline-flex; }
+.shareSaid { position: absolute; z-index: 5; right: 0; top: calc(100% + 6px); padding: 5px 9px; border-radius: 4px; background: var(--kit-black); color: var(--kit-black-text); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.shareLink { position: absolute; z-index: 5; right: 0; top: calc(100% + 6px); width: min(320px, 80vw); min-height: 44px; padding: 0 12px; border: 1px solid var(--kit-control); border-radius: 4px; background: rgb(var(--c-surface-elevated)); color: inherit; font-size: 14px; }
+
+.foot { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 24px; min-width: 0; }
+.foot > p { flex: 0 1 auto; max-width: 52em; margin: 0; }
+.footStrong { font-size: 14px; font-weight: 600; color: rgb(var(--c-neutral-text)); }
+
+/* One row of a list with a line under it: swatch, number, name, amount. */
+.rows { margin: 0; padding: 0; list-style: none; }
+.rows > li { display: grid; grid-template-columns: 13px 30px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 34px; padding: 5px 0; border-bottom: 1px solid rgb(var(--c-neutral-border)); font-size: 14px; }
+.rows > li:last-child { border-bottom: 0; }
+.rows .figure { font-size: 17px; }
+.rows > li > b { font-weight: 600; white-space: nowrap; }
+
+.constitution { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; margin: 0; font-size: 14px; }
+.constitution > span { font-weight: 600; }
+
+/* ── 100 shillings ── */
+.flow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 46px; }
+.flow > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.split { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; border-top: 1px solid rgb(var(--c-neutral-border)); }
+.split > p { font-weight: 600; }
+.shares { display: flex; flex-wrap: wrap; gap: 12px 44px; }
+.shares > div { display: flex; align-items: flex-end; gap: 13px; }
+.shares .figure { display: block; font-size: 22px; }
+.shares svg { flex: none; margin-bottom: 4px; }
+
+/* ── Ministries ── */
+/* On a wide screen the open group fills the second column. On a phone it opens under its own button. Same order in the page for both. */
+.ministries { display: grid; grid-template-columns: 410px minmax(0, 1fr); grid-template-rows: repeat(11, auto) 1fr; }
+.ministries > * { grid-column: 1; min-width: 0; }
+.ministriesKey { display: flex; flex-direction: column; gap: 4px; padding: 14px 22px 12px; }
+.ministriesKey p { margin: 0; }
+.group { display: flex; flex-direction: column; gap: 7px; width: 100%; padding: 8px 18px 7px; border: 0; border-top: 1px solid rgb(var(--c-neutral-border)); border-left: 4px solid transparent; background: none; color: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.group:hover { background: rgb(var(--c-surface-elevated)); }
+.group:focus-visible { outline-offset: -3px !important; }
+.group[data-open] { border-left-color: var(--kit-green); background: var(--kit-green-wash); }
+.groupTop { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-weight: 600; }
+.groupTop .figure { font-size: 17px; }
+.ministries > .panel { grid-column: 2; grid-row: 1 / 13; display: flex; flex-direction: column; gap: 18px; padding: 20px 24px 24px; border-left: 1px solid rgb(var(--c-neutral-border)); }
+.panelTop { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.panelTop h3 { margin: 0; font-size: 20px; }
+.panelTop .figure { font-size: 20px; }
+.panelTop span > .small { margin-left: 10px; }
+.block { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 28px; margin: 0; padding: 0; list-style: none; }
+.parts li { display: flex; align-items: center; gap: 9px; font-size: 14px; }
+.parts b { margin-left: auto; font-weight: 600; white-space: nowrap; }
+.promiseHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.promises { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.promises li { display: flex; flex-direction: column; gap: 6px; padding: 7px 0 14px; border-bottom: 1px solid rgb(var(--c-neutral-border)); }
+.promises li:first-child { padding-top: 0; }
+.promises li:last-child { padding-bottom: 6px; border-bottom: 0; }
+.promiseTop { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.promiseTop > span:last-child { flex: none; white-space: nowrap; }
+.promiseTop .figure { margin-right: 6px; font-size: 16px; }
+.promiseBar { position: relative; height: 16px; border: 1.5px dashed var(--kit-dash); border-radius: 3px; }
+.promiseBar[data-missing] { border-color: var(--kit-red-text); }
+.promiseBar i { position: absolute; inset: -1.5px auto -1.5px -1.5px; max-width: calc(100% + 3px); border-radius: 2px; }
+.promiseBar s { position: absolute; left: 25%; top: -4px; bottom: -4px; width: 2px; background: rgb(var(--c-neutral-text)); }
+.asked { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border: 1px solid color-mix(in srgb, var(--kit-red-text) 34%, transparent); border-radius: 5px; background: var(--kit-red-wash); }
+.asked p, .asked blockquote { margin: 0; }
+.askedRow { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 20px; }
+.asked .figure { margin-left: 8px; font-size: 20px; }
+.askedFoot { margin-top: 6px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--kit-red-text) 34%, transparent); }
+.more { display: none; }
+
+/* ── The budget was changed ── */
+.changes { display: flex; flex-direction: column; gap: 18px; margin: 0; padding: 0; list-style: none; }
+.changes li { display: grid; grid-template-columns: 194px minmax(0, 1fr) auto; align-items: center; gap: 24px; font-weight: 600; }
+
+/* ── Two boxes side by side ── */
+.pair { display: grid; grid-template-columns: 440px minmax(0, 1fr); gap: 24px; }
+.pair > section { display: flex; flex-direction: column; }
+.pair > section > div:last-child { margin-top: auto; }
+
+/* ── Raised and borrowed ── */
+.piles { display: flex; align-items: flex-end; min-height: 200px; }
+.pileYear { position: relative; flex: 1 1 0; display: flex; flex-direction: column; min-width: 0; padding: 8px 10px 5px; border: 1.5px solid transparent; border-radius: 4px; text-align: center; }
+.pileYear[data-chosen] { border-color: var(--kit-green); background: var(--kit-green-wash); }
+.pilePair { display: flex; align-items: flex-end; justify-content: center; gap: 5px; margin: 0 -11.5px; padding: 0 11.5px 1px; border-bottom: 1.5px solid rgb(var(--c-neutral-text)); }
+.pile { flex: 0 1 47px; min-width: 0; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.pile > span { display: flex; justify-content: center; white-space: nowrap; }
+.pile svg { display: block; width: 100%; overflow: visible; }
+.pileName { margin-top: 5px; font-size: 14px; line-height: 1.3; color: rgb(var(--c-neutral-muted)); }
+.pileYear[data-chosen] .pileName { font-weight: 600; color: rgb(var(--c-neutral-text)); }
+
+/* ── Prices ── */
+.prices { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px 38px; }
+.tags { display: flex; align-items: center; gap: 28px; }
+.tag { position: relative; margin-left: 12px; display: flex; flex-direction: column; justify-content: center; width: 216px; height: 88px; padding-left: 48px; color: #fff; }
+.tag > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tag > * { position: relative; }
+.tag .figure { font-size: 34px; font-weight: 700; line-height: 1; }
+.tag > span { font-size: 13px; font-weight: 600; }
+.tagString { fill: none; stroke: rgb(var(--c-neutral-text)); stroke-width: 1.5; }
+.grew { font-size: 34px; }
+.strong { margin: 0; font-size: 14px; font-weight: 600; }
+
+@media (max-width: 960px) {
+  .flow { grid-template-columns: minmax(0, 1fr); }
+  .flow > div + div { padding-top: 20px; border-top: 1px solid rgb(var(--c-neutral-border)); }
+  .pair { grid-template-columns: minmax(0, 1fr); }
+  .ministries { display: flex; flex-direction: column; }
+  .ministries > .panel { padding: 16px 14px 20px; border-left: 0; border-top: 1px solid rgb(var(--c-neutral-border)); }
+  .panel[data-closed] { display: none !important; }
+  .group { padding-right: 14px; padding-left: 14px; }
+  .group[data-later] { display: none; }
+  .group[data-shut] { border-left-color: transparent; background: none; }
+  .ministriesKey { padding-inline: 14px; }
+  .more { display: block; padding: 14px; }
+}
+@media (max-width: 700px) {
+  .onWide { display: none !important; }
+  .onPhone { display: revert; }
+  .share { position: static; }
+  .shareSaid, .shareLink { position: static; align-self: center; margin-left: 8px; }
+  .shareLink { width: 160px; }
+  .foot { flex-direction: column; align-items: flex-start; }
+  .rows > li { min-height: 38px; }
+  .shares { flex-direction: column; }
+  .parts { grid-template-columns: minmax(0, 1fr); }
+  .promiseTop > span:first-child { max-width: 15em; }
+  .changes li { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+  .changes li > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .pileYear { padding-inline: 2px; }
+  .pilePair { gap: 2px; margin-inline: -3.5px; padding-inline: 3.5px; }
+  .pile { font-size: 13px; }
+  .prices { grid-template-columns: minmax(0, 1fr); }
+  .tags { gap: 8px; }
+  .tag { flex: 1 1 0; width: auto; margin-left: 4px; height: 72px; padding-left: 34px; }
+  .tag .figure { font-size: 28px; }
+  .tagString { display: none; }
+}
+
+/* The year picker keeps its own width on a phone, beside Share. */
+.year { min-width: 0; margin: 0; padding: 0; border: 0; }
+.year select { width: auto; min-width: 113px; height: 44px; }

@@ -16,7 +16,7 @@ SOURCES = {
     "cob": ("Controller of Budget", "https://cob.go.ke"),
     "treasury": ("National Treasury", "https://www.treasury.go.ke"),
     "cbk": ("Central Bank of Kenya", "https://www.centralbank.go.ke"),
-    "oag": ("Office of the Auditor General", "https://www.oagkenya.go.ke"),
+    "oag": ("Office of the Auditor General", "https://oagkenya.go.ke"),
 }
 REFRESH_SECONDS = 300
 BATCH_SECONDS = 3

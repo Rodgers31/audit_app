@@ -1,0 +1,1594 @@
+{
+ "about": "Figures read in the publishers' own reports and checked by hand. Money is in millions of shillings as printed unless a name ends in _kes. page is the PDF page. To change a figure, open the report, change the value, the page, sha256 and last_read_on together. services/fiscal_records.py refuses a file whose parts do not add up.",
+ "documents": {
+  "bulletin_sep26": {
+   "publisher": "The National Treasury",
+   "title": "Public Debt Bulletin, September 2026",
+   "url": "https://www.treasury.go.ke/sites/default/files/Debt%20Monthly%20Bulletins/September%202026%20Monthly%20Bulletin.pdf",
+   "sha256": "08198fe4ab625bdee82551a07cef5f93d7cde820949a0ee25611b9ff30568e4c",
+   "last_read_on": "2026-12-22",
+   "kept_because": null
+  },
+  "apdr2526": {
+   "publisher": "The National Treasury",
+   "title": "Annual Public Debt Report 2025/26",
+   "url": "https://www.treasury.go.ke/sites/default/files/Annual%20borrowing/Annual%20Public%20Debt%20Report%202025-2026.pdf",
+   "sha256": "2b189a8d48c7348d823941f6fa4460e28de0565a1f5a1a6bcbe047e4aca8809c",
+   "last_read_on": "2026-12-22",
+   "kept_because": null
+  },
+  "apdr2425": {
+   "publisher": "The National Treasury",
+   "title": "Annual Public Debt Report 2024/25",
+   "url": "https://www.treasury.go.ke/sites/default/files/Annual-Public-Debt-Report-2024-2025.pdf",
+   "sha256": "871bf6b38ed579e9abc8e6f4fe0cd21ad979116118bde109329dcb35b88e8d48",
+   "last_read_on": "2026-12-22",
+   "kept_because": null
+  },
+  "budget_summary_2627": {
+   "publisher": "The National Treasury",
+   "title": "Budget Summary for the 2026/27 Budget",
+   "url": "https://www.treasury.go.ke/sites/default/files/Budget%20summary/Budget%20Summary%20for%20the%20FY%202026_27%20Budget.pdf",
+   "sha256": "1e24992d34cb4dddefd4ad04c3f77055e6be976b8b326256a17b5312725a550b",
+   "last_read_on": "2026-12-22",
+   "kept_because": null
+  },
+  "pbb2627": {
+   "publisher": "The National Treasury",
+   "title": "Programme Based Budget 2026/27 (Approved)",
+   "url": "https://www.treasury.go.ke/sites/default/files/Budget%20Books/Budget%20books%202026-2027/FY%202026%202027%20Programme%20Based%20Budget%20Book_Approved.pdf",
+   "sha256": "ccb44aa1a3b5aa1b13e27d5d8a17d8c3b5a4e6fca561b6e98c9dda9e654ae9e6",
+   "last_read_on": "2026-12-22",
+   "kept_because": null
+  },
+  "brop2026": {
+   "publisher": "The National Treasury",
+   "title": "Budget Review and Outlook Paper 2026",
+   "url": "https://www.treasury.go.ke/sites/default/files/BROP%20-%20Budget%20Review%20Outlook%20Paper/2026%20Budget%20Review%20and%20Outlook%20Paper....pdf",
+   "sha256": "39c2e290ecdb6be0d8768344514711a5b0c6a350f0416ed81e529cded60def24",
+   "last_read_on": "2026-12-22",
+   "kept_because": null
+  },
+  "brop2025": {
+   "publisher": "The National Treasury",
+   "title": "Budget Review and Outlook Paper 2025",
+   "url": "https://www.treasury.go.ke/sites/default/files/2025-Budget-Review-and-Outlook-Paper-1.pdf",
+   "sha256": "e0479eca5a318aa97d6daf11672880433b7d6a4686a09fa3d4895e09d93cf1f4",
+   "last_read_on": "2026-12-22",
+   "kept_because": null
+  },
+  "brop2024": {
+   "publisher": "The National Treasury",
+   "title": "Budget Review and Outlook Paper 2024",
+   "url": "https://www.treasury.go.ke/sites/default/files/BBB/2024-Budget-Review-and-Outlook-Paper.pdf",
+   "sha256": "4d2b0e66a3c9971bd794b435d2426390ebecedf2d527b8c7ae0be1b5d8c89549",
+   "last_read_on": "2026-12-22",
+   "kept_because": null
+  },
+  "bps2026": {
+   "publisher": "The National Treasury",
+   "title": "Budget Policy Statement 2026",
+   "url": "https://www.treasury.go.ke/sites/default/files/BPS/2026%20Budget%20Policy%20Statement...pdf",
+   "sha256": "dd2d0306666d03089d1af340e61ad3d28d964e27797e5fb09a3284d5517d344a",
+   "last_read_on": "2026-12-22",
+   "kept_because": null
+  },
+  "qebr_q4_2526": {
+   "publisher": "The National Treasury",
+   "title": "Quarterly Economic and Budgetary Review, fourth quarter 2025/26",
+   "url": "https://www.treasury.go.ke/sites/default/files/QEBRs/Fourth%20QEBR%20Report%20FY%202025-26.pdf",
+   "sha256": "094f1c1e1a5df7139495f43e4b8dba88ca6570a990545dc394187b9143492d18",
+   "last_read_on": "2026-12-22",
+   "kept_because": null
+  },
+  "cbk_bulletin_jun26": {
+   "publisher": "Central Bank of Kenya",
+   "title": "Statistical Bulletin, June 2026",
+   "url": "https://centralbank.go.ke/wp-content/uploads/documents/75890805_Statistical-Bulletin-June-2026.pdf",
+   "sha256": "1e813b3a6f0009273a3bd9cf904e2fdf6e91cdd56425d16b2bd0d0cea8c707cd",
+   "last_read_on": "2026-12-22",
+   "kept_because": null
+  },
+  "cbk_bulletin_jun25": {
+   "publisher": "Central Bank of Kenya",
+   "title": "Statistical Bulletin, June 2025",
+   "url": "https://centralbank.go.ke/wp-content/uploads/documents/Statistical-Bulletin-June-2025.pdf",
+   "sha256": "8616ffd71cac0b7c782c7a422c4c2c296d93fed8760706ca47ab4d5774b699ff",
+   "last_read_on": "2026-12-22",
+   "kept_because": null
+  },
+  "cbk_bulletin_jun24": {
+   "publisher": "Central Bank of Kenya",
+   "title": "Statistical Bulletin, June 2024",
+   "url": "https://centralbank.go.ke/wp-content/uploads/documents/2137826397_S.Bulletin-June-2024.pdf",
+   "sha256": "11f9069e9dfc065d01dc58a9b09e0b3e06a42641bca6b8269926b3f96f55a7af",
+   "last_read_on": "2026-12-22",
+   "kept_because": null
+  },
+  "cbk_bulletin_dec22": {
+   "publisher": "Central Bank of Kenya",
+   "title": "Statistical Bulletin, December 2022",
+   "url": "https://centralbank.go.ke/wp-content/uploads/documents/42832087_December-2022-.pdf",
+   "sha256": "d2dfe3d6d43f8773b4eaa0bb2871fea6c0b7215cae25c54297be8ac7a0582080",
+   "last_read_on": "2026-12-22",
+   "kept_because": null
+  },
+  "cbk_bulletin_dec18": {
+   "publisher": "Central Bank of Kenya",
+   "title": "Statistical Bulletin, December 2018",
+   "url": "https://centralbank.go.ke/wp-content/uploads/documents/2067904522_Statistical-Bulletin-Dec1-2018.pdf",
+   "sha256": "338708d1ba1ef0f959b0cf96017b8b707a5c97663a7cffb28ffcb2f97fe18a18",
+   "last_read_on": "2026-12-22",
+   "kept_because": null
+  },
+  "cbk_bulletin_dec14": {
+   "publisher": "Central Bank of Kenya",
+   "title": "Statistical Bulletin, December 2014",
+   "url": "https://centralbank.go.ke/wp-content/uploads/documents/1380322640_December-2014.pdf",
+   "sha256": "8342affcd7f78be7cbdc94431c8ca75ba5cb3e5b1d9272266c5de84cf7d69d55",
+   "last_read_on": "2026-12-22",
+   "kept_because": null
+  },
+  "cbk_bond_list": {
+   "publisher": "Central Bank of Kenya",
+   "title": "Issues of Treasury Bonds",
+   "url": "https://www.centralbank.go.ke/bills-bonds/treasury-bonds/",
+   "sha256": null,
+   "last_read_on": "2026-12-04",
+   "kept_because": "The Central Bank turns automated visits to this page away, so this is the last copy we checked."
+  },
+  "imf_weo_oct26": {
+   "publisher": "International Monetary Fund",
+   "title": "World Economic Outlook, October 2026",
+   "url": "https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO/KEN",
+   "sha256": null,
+   "last_read_on": "2026-12-22",
+   "kept_because": null
+  },
+  "wb_population": {
+   "publisher": "World Bank",
+   "title": "Population, total, Kenya (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=KE",
+   "sha256": null,
+   "last_read_on": "2026-12-22",
+   "kept_because": null
+  },
+  "census2019": {
+   "publisher": "Kenya National Bureau of Statistics",
+   "title": "2019 Kenya Population and Housing Census, Volume I",
+   "url": "https://www.knbs.or.ke/wp-content/uploads/2023/09/2019-Kenya-population-and-Housing-Census-Volume-1-Population-By-County-And-Sub-County.pdf",
+   "sha256": "740093a7e0d3a2f34bc85bebfe343c3b45e6b8401a394470f191d281b280ae4e",
+   "last_read_on": "2026-12-22",
+   "kept_because": null
+  },
+  "knbs_cpi_nov26": {
+   "publisher": "Kenya National Bureau of Statistics",
+   "title": "Consumer Price Indices and Inflation Rates, November 2026",
+   "url": "https://www.knbs.or.ke/wp-content/uploads/2026/11/Kenya-Consumer-Price-Indices-and-Inflation-Rates-November-2026.pdf",
+   "sha256": "7ba7dd6c4dbdb6dc109591642e373edfed5107506f50d02096d243628585ae49",
+   "last_read_on": "2026-12-22",
+   "kept_because": null
+  }
+ },
+ "debt": {
+  "total": {
+   "as_of": "2026-09-30",
+   "status": "early",
+   "total_billion": 13532.78,
+   "domestic_million": 7784628.3,
+   "external_million": 5748155.45,
+   "nominal_pct_of_economy": 72.7,
+   "economy_billion": 18627.48,
+   "previous_month": {
+    "as_of": "2026-08-31",
+    "total_billion": 13467.52
+   },
+   "source": {
+    "doc": "bulletin_sep26",
+    "page": 1,
+    "as_of": "2026-09-30"
+   },
+   "lenders_source": {
+    "doc": "bulletin_sep26",
+    "page": 4,
+    "as_of": "2026-09-30"
+   }
+  },
+  "limit": {
+   "kenya_pct": 66.9,
+   "as_of": "2026-09-30",
+   "limit_pct": 55,
+   "margin_pct": 5,
+   "sources": {
+    "kenya": {
+     "doc": "bulletin_sep26",
+     "page": 1,
+     "as_of": "2026-09-30"
+    },
+    "limit": {
+     "doc": "apdr2526",
+     "page": 22,
+     "as_of": null
+    },
+    "margin": {
+     "doc": "brop2026",
+     "page": 21,
+     "as_of": null
+    }
+   }
+  },
+  "lenders": {
+   "home": [
+    {
+     "key": "banks",
+     "name": "Banks",
+     "kind": "domestic",
+     "million_kes": 2604839.34,
+     "guaranteed": false
+    },
+    {
+     "key": "other_financial_firms",
+     "name": "Other financial firms",
+     "kind": "domestic",
+     "million_kes": 1385902.51,
+     "guaranteed": false
+    },
+    {
+     "key": "insurance_companies",
+     "name": "Insurance companies",
+     "kind": "domestic",
+     "million_kes": 1070898.58,
+     "guaranteed": false
+    },
+    {
+     "key": "pension_funds",
+     "name": "Pension funds",
+     "kind": "domestic",
+     "million_kes": 1063559.89,
+     "guaranteed": false
+    },
+    {
+     "key": "government_bodies",
+     "name": "Government bodies",
+     "kind": "domestic",
+     "million_kes": 537777.68,
+     "guaranteed": false
+    },
+    {
+     "key": "households",
+     "name": "Households",
+     "kind": "domestic",
+     "million_kes": 475295.9,
+     "guaranteed": false
+    },
+    {
+     "key": "lenders_abroad",
+     "name": "Lenders living abroad",
+     "kind": "domestic",
+     "million_kes": 349841.75,
+     "guaranteed": false
+    },
+    {
+     "key": "companies",
+     "name": "Companies that are not banks or insurers",
+     "kind": "domestic",
+     "million_kes": 116978.19,
+     "guaranteed": false
+    },
+    {
+     "key": "non_profits",
+     "name": "Non-profit organisations",
+     "kind": "domestic",
+     "million_kes": 70030.64,
+     "guaranteed": false
+    },
+    {
+     "key": "other_domestic",
+     "name": "Other lenders at home",
+     "kind": "domestic",
+     "million_kes": 109503.82,
+     "guaranteed": false
+    }
+   ],
+   "abroad": [
+    {
+     "key": "world_bank",
+     "name": "World Bank (IDA)",
+     "kind": "organisation",
+     "million_kes": 1777401.18,
+     "guaranteed": false
+    },
+    {
+     "key": "international_bonds",
+     "name": "International bonds",
+     "kind": "commercial",
+     "million_kes": 1364479.28,
+     "guaranteed": false
+    },
+    {
+     "key": "china",
+     "name": "China",
+     "kind": "country",
+     "million_kes": 601367.47,
+     "guaranteed": false
+    },
+    {
+     "key": "african_development_bank",
+     "name": "African Development Bank and Fund",
+     "kind": "organisation",
+     "million_kes": 563329.71,
+     "guaranteed": false
+    },
+    {
+     "key": "imf",
+     "name": "International Monetary Fund",
+     "kind": "organisation",
+     "million_kes": 444454.15,
+     "guaranteed": false
+    },
+    {
+     "key": "other_organisations",
+     "name": "Other international organisations",
+     "kind": "organisation",
+     "million_kes": 324188.28,
+     "guaranteed": false
+    },
+    {
+     "key": "commercial_banks",
+     "name": "Commercial banks abroad",
+     "kind": "commercial",
+     "million_kes": 150436.57,
+     "guaranteed": false
+    },
+    {
+     "key": "france",
+     "name": "France",
+     "kind": "country",
+     "million_kes": 100084.61,
+     "guaranteed": false
+    },
+    {
+     "key": "japan",
+     "name": "Japan",
+     "kind": "country",
+     "million_kes": 92662.94,
+     "guaranteed": false
+    },
+    {
+     "key": "germany",
+     "name": "Germany",
+     "kind": "country",
+     "million_kes": 53098.4,
+     "guaranteed": false
+    },
+    {
+     "key": "italy",
+     "name": "Italy",
+     "kind": "country",
+     "million_kes": 42410.81,
+     "guaranteed": false
+    },
+    {
+     "key": "ifad",
+     "name": "International Fund for Agricultural Development",
+     "kind": "organisation",
+     "million_kes": 42182.47,
+     "guaranteed": false
+    },
+    {
+     "key": "european_investment_bank",
+     "name": "European Union and European Investment Bank",
+     "kind": "organisation",
+     "million_kes": 28631.01,
+     "guaranteed": false
+    },
+    {
+     "key": "other_non_paris_club",
+     "name": "Other countries outside the Paris Club",
+     "kind": "country",
+     "million_kes": 27507.64,
+     "guaranteed": false
+    },
+    {
+     "key": "belgium",
+     "name": "Belgium",
+     "kind": "country",
+     "million_kes": 25026.58,
+     "guaranteed": false
+    },
+    {
+     "key": "spain",
+     "name": "Spain",
+     "kind": "country",
+     "million_kes": 16441.92,
+     "guaranteed": false
+    },
+    {
+     "key": "suppliers_credit",
+     "name": "Suppliers' credit",
+     "kind": "commercial",
+     "million_kes": 14126.93,
+     "guaranteed": false
+    },
+    {
+     "key": "other_paris_club",
+     "name": "Other Paris Club countries",
+     "kind": "country",
+     "million_kes": 7578.7,
+     "guaranteed": false
+    },
+    {
+     "key": "austria",
+     "name": "Austria",
+     "kind": "country",
+     "million_kes": 1396.53,
+     "guaranteed": false
+    },
+    {
+     "key": "hungary",
+     "name": "Hungary",
+     "kind": "country",
+     "million_kes": 647.21,
+     "guaranteed": false
+    },
+    {
+     "key": "usa",
+     "name": "United States",
+     "kind": "country",
+     "million_kes": 170.16,
+     "guaranteed": false
+    },
+    {
+     "key": "denmark",
+     "name": "Denmark",
+     "kind": "country",
+     "million_kes": 30.01,
+     "guaranteed": false
+    },
+    {
+     "key": "japan_guaranteed",
+     "name": "Japan, loans Kenya has promised to cover",
+     "kind": "country",
+     "million_kes": 60771.62,
+     "guaranteed": true
+    },
+    {
+     "key": "kenya_airways_guaranteed",
+     "name": "Kenya Airways loans Kenya has promised to cover",
+     "kind": "commercial",
+     "million_kes": 9731.28,
+     "guaranteed": true
+    }
+   ]
+  },
+  "interest": {
+   "year": "2025/26",
+   "status": "early",
+   "bonds_million": 754945,
+   "bills_million": 98265,
+   "other_million": {
+    "central_bank_commission": 3000,
+    "pre_1997_debt": 466,
+    "overdraft": 3153
+   },
+   "total_million": 859829,
+   "source": {
+    "doc": "apdr2526",
+    "page": 49,
+    "as_of": "2026-06-30"
+   }
+  },
+  "payments": {
+   "years": [
+    {
+     "year": "2021/22",
+     "status": "final",
+     "revenue": 1917911,
+     "total": 917778,
+     "external_principal": 184536,
+     "external_interest": 121130,
+     "domestic_principal": 155263,
+     "domestic_interest": 456849,
+     "printed_pct": 47.9
+    },
+    {
+     "year": "2022/23",
+     "status": "final",
+     "revenue": 2041119,
+     "total": 1202075,
+     "external_principal": 248776,
+     "external_interest": 156229,
+     "domestic_principal": 263973,
+     "domestic_interest": 533098,
+     "printed_pct": 58.9
+    },
+    {
+     "year": "2023/24",
+     "status": "final",
+     "revenue": 2288921,
+     "total": 1580766,
+     "external_principal": 552104,
+     "external_interest": 221302,
+     "domestic_principal": 184816,
+     "domestic_interest": 622544,
+     "printed_pct": 69.1
+    },
+    {
+     "year": "2024/25",
+     "status": "final",
+     "revenue": 2420174,
+     "total": 1722104,
+     "external_principal": 367804,
+     "external_interest": 211238,
+     "domestic_principal": 366805,
+     "domestic_interest": 776257,
+     "printed_pct": 71.2
+    },
+    {
+     "year": "2025/26",
+     "status": "early",
+     "revenue": 2588401,
+     "total": 1872138,
+     "external_principal": 504344,
+     "external_interest": 211760,
+     "domestic_principal": 296205,
+     "domestic_interest": 859829,
+     "printed_pct": 72.3
+    }
+   ],
+   "note": "Domestic Principal excludes Treasury Bills Redemptions",
+   "sources": {
+    "table": {
+     "doc": "apdr2526",
+     "page": 34,
+     "as_of": "2026-06-30"
+    },
+    "revenue_and_note": {
+     "doc": "apdr2526",
+     "page": 35,
+     "as_of": "2026-06-30"
+    }
+   }
+  },
+  "planned_payments": {
+   "year": "2026/27",
+   "interest_billion": 1254.24,
+   "principal_billion": 1061.65,
+   "total_billion": 2315.88,
+   "includes_treasury_bill_shortfall_billion": 200,
+   "sources": [
+    {
+     "doc": "pbb2627",
+     "page": 1193,
+     "as_of": null
+    },
+    {
+     "doc": "pbb2627",
+     "page": 1199,
+     "as_of": null
+    }
+   ]
+  },
+  "bonds": {
+   "rows": [
+    {
+     "issue": "FXD1/2023/2",
+     "printed_due": "2025/08",
+     "amount_kes": 94638050000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD2/2010/15",
+     "printed_due": "2025/12",
+     "amount_kes": 25199800000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2023/3",
+     "printed_due": "2026/05",
+     "amount_kes": 76537950000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2016/10",
+     "printed_due": "2026/08",
+     "amount_kes": 79770300000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2021/05",
+     "printed_due": "2026/11",
+     "amount_kes": 48373700000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2024/03",
+     "printed_due": "2027/01",
+     "amount_kes": 91555150000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2017/10",
+     "printed_due": "2027/07",
+     "amount_kes": 65974900000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2012/15",
+     "printed_due": "2027/09",
+     "amount_kes": 90939900000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2013/15",
+     "printed_due": "2028/02",
+     "amount_kes": 82473250000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD2/2013/15",
+     "printed_due": "2028/04",
+     "amount_kes": 70859750000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2008/20",
+     "printed_due": "2028/06",
+     "amount_kes": 58844600000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2023/05",
+     "printed_due": "2028/07",
+     "amount_kes": 144534300000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2018/10",
+     "printed_due": "2028/08",
+     "amount_kes": 40584600000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD2/2018/10",
+     "printed_due": "2028/12",
+     "amount_kes": 63820200000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2019/10",
+     "printed_due": "2029/02",
+     "amount_kes": 67524850000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD3/2019/10",
+     "printed_due": "2029/08",
+     "amount_kes": 68743450000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD4/2019/10",
+     "printed_due": "2029/11",
+     "amount_kes": 89972850000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD2/2019/10",
+     "printed_due": "2029/04",
+     "amount_kes": 60725300000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2011/20",
+     "printed_due": "2031/05",
+     "amount_kes": 37029400000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2022/10",
+     "printed_due": "2032/05",
+     "amount_kes": 80901700000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2012/20",
+     "printed_due": "2032/11",
+     "amount_kes": 154214200000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2023/10",
+     "printed_due": "2033/01",
+     "amount_kes": 77177750000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2018/15",
+     "printed_due": "2033/05",
+     "amount_kes": 133467200000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD2/2018/15",
+     "printed_due": "2033/10",
+     "amount_kes": 33411700000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2019/15",
+     "printed_due": "2034/01",
+     "amount_kes": 79096850000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2024/10",
+     "printed_due": "2034/03",
+     "amount_kes": 124539400000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD2/2019/15",
+     "printed_due": "2034/04",
+     "amount_kes": 81644750000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD3/2019/15",
+     "printed_due": "2034/07",
+     "amount_kes": 146279500000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2020/15",
+     "printed_due": "2035/02",
+     "amount_kes": 168533300000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2010/25",
+     "printed_due": "2035/05",
+     "amount_kes": 20192500000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2016/20",
+     "printed_due": "2036/09",
+     "amount_kes": 21972900000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2022/15",
+     "printed_due": "2037/04",
+     "amount_kes": 185113200000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2018/20",
+     "printed_due": "2038/03",
+     "amount_kes": 171204100000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD2/2018/20",
+     "printed_due": "2038/07",
+     "amount_kes": 89198600000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2019/20",
+     "printed_due": "2039/03",
+     "amount_kes": 148482750000,
+     "page": 1198
+    },
+    {
+     "issue": "SDB1/2011/30",
+     "printed_due": "2041/01",
+     "amount_kes": 50878500000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2021/20",
+     "printed_due": "2041/07",
+     "amount_kes": 129934100000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2018/25",
+     "printed_due": "2043/05",
+     "amount_kes": 214488500000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2021/25",
+     "printed_due": "2046/04",
+     "amount_kes": 147635800000,
+     "page": 1198
+    },
+    {
+     "issue": "FXD1/2022/25",
+     "printed_due": "2047/09",
+     "amount_kes": 216157300000,
+     "page": 1198
+    },
+    {
+     "issue": "IFB1/2013/12",
+     "printed_due": "2025/09",
+     "amount_kes": 16060205597,
+     "page": 1198
+    },
+    {
+     "issue": "IFB1/2020/6",
+     "printed_due": "2026/05",
+     "amount_kes": 10252000000,
+     "page": 1198
+    },
+    {
+     "issue": "IFB1/2023/7",
+     "printed_due": "2026/06",
+     "amount_kes": 213251600000,
+     "page": 1198
+    },
+    {
+     "issue": "IFB1/2014/12",
+     "printed_due": "2026/10",
+     "amount_kes": 16631479847,
+     "page": 1198
+    },
+    {
+     "issue": "IFB1/2015/012",
+     "printed_due": "2027/03",
+     "amount_kes": 12180650000,
+     "page": 1198
+    },
+    {
+     "issue": "IFB1/2022/6",
+     "printed_due": "2028/11",
+     "amount_kes": 59213425000,
+     "page": 1198
+    },
+    {
+     "issue": "IFB1/2017/012",
+     "printed_due": "2029/02",
+     "amount_kes": 6249550000,
+     "page": 1198
+    },
+    {
+     "issue": "IFB1/2020/9",
+     "printed_due": "2029/04",
+     "amount_kes": 39336500000,
+     "page": 1198
+    },
+    {
+     "issue": "IFB1/2023/6.5",
+     "printed_due": "2030/05",
+     "amount_kes": 186925000000,
+     "page": 1198
+    },
+    {
+     "issue": "IFB1/2020/11",
+     "printed_due": "2031/08",
+     "amount_kes": 80249600000,
+     "page": 1198
+    },
+    {
+     "issue": "IFB1/2021/021",
+     "printed_due": "2031/09",
+     "amount_kes": 106742200000,
+     "page": 1198
+    },
+    {
+     "issue": "IFB1/2016/15",
+     "printed_due": "2031/10",
+     "amount_kes": 30004700000,
+     "page": 1198
+    },
+    {
+     "issue": "IFB1/2024/8.5",
+     "printed_due": "2032/08",
+     "amount_kes": 240334850000,
+     "page": 1198
+    },
+    {
+     "issue": "IFB1/2018/015",
+     "printed_due": "2033/01",
+     "amount_kes": 222103850000,
+     "page": 1198
+    },
+    {
+     "issue": "IFB1/2023/017",
+     "printed_due": "2033/02",
+     "amount_kes": 185235400000,
+     "page": 1198
+    },
+    {
+     "issue": "IFB1/2019/016",
+     "printed_due": "2035/10",
+     "amount_kes": 71028550000,
+     "page": 1199
+    },
+    {
+     "issue": "IFB1/2022/014",
+     "printed_due": "2036/10",
+     "amount_kes": 159470050000,
+     "page": 1199
+    },
+    {
+     "issue": "IFB1/2021/016",
+     "printed_due": "2037/01",
+     "amount_kes": 80958350000,
+     "page": 1199
+    },
+    {
+     "issue": "IFB1/2018/020",
+     "printed_due": "2038/10",
+     "amount_kes": 36787300000,
+     "page": 1199
+    },
+    {
+     "issue": "IFB1/2021/018",
+     "printed_due": "2039/03",
+     "amount_kes": 81785600000,
+     "page": 1199
+    },
+    {
+     "issue": "IFB1/2022/018",
+     "printed_due": "2040/05",
+     "amount_kes": 79827500000,
+     "page": 1199
+    },
+    {
+     "issue": "IFB1/2022/019",
+     "printed_due": "2041/01",
+     "amount_kes": 199150300000,
+     "page": 1199
+    },
+    {
+     "issue": "IFB1/2019/025",
+     "printed_due": "2044/02",
+     "amount_kes": 16828650000,
+     "page": 1199
+    }
+   ],
+   "last_payment": [
+    {
+     "issue": "IFB1/2023/7",
+     "year": 2030
+    },
+    {
+     "issue": "IFB1/2021/021",
+     "year": 2042
+    },
+    {
+     "issue": "IFB1/2023/017",
+     "year": 2040
+    }
+   ],
+   "table_date": null,
+   "sources": [
+    {
+     "doc": "pbb2627",
+     "page": 1198,
+     "as_of": null
+    },
+    {
+     "doc": "pbb2627",
+     "page": 1199,
+     "as_of": null
+    }
+   ],
+   "last_payment_source": {
+    "doc": "cbk_bond_list",
+    "page": null,
+    "as_of": "2026-12-04"
+   },
+   "repaid_by_year": [
+    [
+     "2026/27",
+     440167016498
+    ],
+    [
+     "2027/28",
+     509114324000
+    ],
+    [
+     "2028/29",
+     498708950000
+    ],
+    [
+     "2029/30",
+     482613285000
+    ],
+    [
+     "2030/31",
+     242192450000
+    ]
+   ]
+  },
+  "history": {
+   "stock": [
+    {
+     "year": 2013,
+     "domestic_million": 1050628.57,
+     "external_million": 843562.27,
+     "total_million": 1894190.84,
+     "status": "final",
+     "source": {
+      "doc": "cbk_bulletin_dec14",
+      "page": 62,
+      "as_of": "2013-06-30"
+     }
+    },
+    {
+     "year": 2014,
+     "domestic_million": 1284327.25,
+     "external_million": 1085928.57,
+     "total_million": 2370255.82,
+     "status": "final",
+     "source": {
+      "doc": "cbk_bulletin_dec14",
+      "page": 62,
+      "as_of": "2014-06-30"
+     }
+    },
+    {
+     "year": 2015,
+     "domestic_million": 1420444.4,
+     "external_million": 1408613.6,
+     "total_million": 2829058.0,
+     "status": "final",
+     "source": {
+      "doc": "cbk_bulletin_dec18",
+      "page": 52,
+      "as_of": "2015-06-30"
+     }
+    },
+    {
+     "year": 2016,
+     "domestic_million": 1815133.5,
+     "external_million": 1803256.3,
+     "total_million": 3618389.8,
+     "status": "final",
+     "source": {
+      "doc": "cbk_bulletin_dec18",
+      "page": 52,
+      "as_of": "2016-06-30"
+     }
+    },
+    {
+     "year": 2017,
+     "domestic_million": 2111710.4,
+     "external_million": 2294735.9,
+     "total_million": 4406446.3,
+     "status": "final",
+     "source": {
+      "doc": "cbk_bulletin_dec18",
+      "page": 52,
+      "as_of": "2017-06-30"
+     }
+    },
+    {
+     "year": 2018,
+     "domestic_million": 2478835.1,
+     "external_million": 2560199.4,
+     "total_million": 5039034.5,
+     "status": "final",
+     "source": {
+      "doc": "cbk_bulletin_dec18",
+      "page": 52,
+      "as_of": "2018-06-30"
+     }
+    },
+    {
+     "year": 2019,
+     "domestic_million": 2785936.1,
+     "external_million": 3023139.5,
+     "total_million": 5809075.6,
+     "status": "final",
+     "source": {
+      "doc": "cbk_bulletin_dec22",
+      "page": 56,
+      "as_of": "2019-06-30"
+     }
+    },
+    {
+     "year": 2020,
+     "domestic_million": 3177525.9,
+     "external_million": 3515810.8,
+     "total_million": 6693336.6,
+     "status": "final",
+     "source": {
+      "doc": "cbk_bulletin_dec22",
+      "page": 56,
+      "as_of": "2020-06-30"
+     }
+    },
+    {
+     "year": 2021,
+     "domestic_million": 3697093.2,
+     "external_million": 3999541.6,
+     "total_million": 7696634.7,
+     "status": "final",
+     "source": {
+      "doc": "cbk_bulletin_dec22",
+      "page": 56,
+      "as_of": "2021-06-30"
+     }
+    },
+    {
+     "year": 2022,
+     "domestic_million": 4288333.5,
+     "external_million": 4290735.0,
+     "total_million": 8579068.5,
+     "status": "final",
+     "source": {
+      "doc": "cbk_bulletin_jun25",
+      "page": 56,
+      "as_of": "2022-06-30"
+     }
+    },
+    {
+     "year": 2023,
+     "domestic_million": 4736596.5,
+     "external_million": 5357420.1,
+     "total_million": 10094016.6,
+     "status": "final",
+     "source": {
+      "doc": "cbk_bulletin_jun25",
+      "page": 56,
+      "as_of": "2023-06-30"
+     }
+    },
+    {
+     "year": 2024,
+     "domestic_million": 5410300.0,
+     "external_million": 5150839.7,
+     "total_million": 10561139.7,
+     "status": "early",
+     "source": {
+      "doc": "cbk_bulletin_jun24",
+      "page": 56,
+      "as_of": "2024-06-30"
+     }
+    },
+    {
+     "year": 2025,
+     "domestic_million": 6325454.3,
+     "external_million": 5484829.7,
+     "total_million": 11810283.9,
+     "status": "early",
+     "source": {
+      "doc": "cbk_bulletin_jun26",
+      "page": 56,
+      "as_of": "2025-06-30"
+     }
+    },
+    {
+     "year": 2026,
+     "domestic_million": 7327202.1,
+     "external_million": 5770269.0,
+     "total_million": 13097471.1,
+     "status": "early",
+     "source": {
+      "doc": "cbk_bulletin_jun26",
+      "page": 56,
+      "as_of": "2026-06-30"
+     }
+    }
+   ],
+   "economy_share": {
+    "source": {
+     "doc": "imf_weo_oct26",
+     "page": null,
+     "as_of": "2025-12-31"
+    },
+    "points": [
+     [
+      2013,
+      39.8
+     ],
+     [
+      2014,
+      41.3
+     ],
+     [
+      2015,
+      45.8
+     ],
+     [
+      2016,
+      50.4
+     ],
+     [
+      2017,
+      53.9
+     ],
+     [
+      2018,
+      56.4
+     ],
+     [
+      2019,
+      59.1
+     ],
+     [
+      2020,
+      68.0
+     ],
+     [
+      2021,
+      68.2
+     ],
+     [
+      2022,
+      67.8
+     ],
+     [
+      2023,
+      73.4
+     ],
+     [
+      2024,
+      67.3
+     ],
+     [
+      2025,
+      71.3
+     ]
+    ]
+   }
+  },
+  "growth_year": {
+   "before": {
+    "as_of": "2025-06-30",
+    "total_million": 11814474
+   },
+   "after": {
+    "as_of": "2026-06-30",
+    "total_million": 13120868
+   },
+   "source": {
+    "doc": "apdr2526",
+    "page": 32,
+    "as_of": "2026-06-30"
+   }
+  }
+ },
+ "population": {
+  "people": 57532493,
+  "year": 2025,
+  "then_people": 44986791,
+  "then_year": 2013,
+  "household_size": 3.9,
+  "household_size_year": 2019,
+  "sources": {
+   "people": {
+    "doc": "wb_population",
+    "page": null,
+    "as_of": null
+   },
+   "household": {
+    "doc": "census2019",
+    "page": 19,
+    "as_of": null
+   }
+  }
+ },
+ "years": [
+  {
+   "year": "2026/27",
+   "status": "planned",
+   "spending_million": 4785200,
+   "target_million": null,
+   "comes_from": {
+    "taxes": 2858700,
+    "fees": 644000,
+    "other": 170700,
+    "borrowing": 1111800
+   },
+   "goes_to": {
+    "interest": 1254200,
+    "running_costs": 2284500,
+    "development": 749000,
+    "counties": 495500,
+    "contingency": 2000
+   },
+   "taxes": {
+    "income": 1383600,
+    "vat": 829200,
+    "excise": 382200,
+    "imports": 186200,
+    "other": 77400
+   },
+   "paye_million": null,
+   "sources": {
+    "main": {
+     "doc": "budget_summary_2627",
+     "page": 63,
+     "as_of": null
+    }
+   },
+   "timing_million": 0,
+   "unexplained_million": 0,
+   "borrowing": {
+    "domestic": 995700,
+    "external": 116200
+   },
+   "with_old_loans": {
+    "ministries_kes": 2922706913184,
+    "debt_and_other_fixed_kes": 2562973919672,
+    "sources": [
+     {
+      "doc": "pbb2627",
+      "page": 11,
+      "as_of": null
+     },
+     {
+      "doc": "pbb2627",
+      "page": 1193,
+      "as_of": null
+     }
+    ]
+   },
+   "with_old_loans_absent_reason": null,
+   "prices": {
+    "rate_pct": 7.6,
+    "from_month": "2025-11",
+    "to_month": "2026-11",
+    "source": {
+     "doc": "knbs_cpi_nov26",
+     "page": 5,
+     "as_of": "2026-11-30"
+    }
+   },
+   "growth": {
+    "pct": 4.6,
+    "year": 2025,
+    "source": {
+     "doc": "budget_summary_2627",
+     "page": 6,
+     "as_of": null
+    }
+   },
+   "grants_million": 43600,
+   "ordinary_revenue_million": 2985700
+  },
+  {
+   "year": "2025/26",
+   "status": "early",
+   "spending_million": 4484157,
+   "target_million": 4656537,
+   "comes_from": {
+    "taxes": 2439304,
+    "fees": 610400,
+    "other": 169760,
+    "borrowing": 1251047
+   },
+   "goes_to": {
+    "interest": 1074412,
+    "running_costs": 2210931,
+    "development": 731542,
+    "counties": 467272
+   },
+   "taxes": {
+    "income": 1175559,
+    "vat": 722444,
+    "excise": 311955,
+    "imports": 180006,
+    "other": 49340
+   },
+   "paye_million": 599797,
+   "sources": {
+    "income": {
+     "doc": "brop2026",
+     "page": 13,
+     "as_of": null
+    },
+    "spending": {
+     "doc": "brop2026",
+     "page": 14,
+     "as_of": null
+    },
+    "borrowing": {
+     "doc": "brop2026",
+     "page": 17,
+     "as_of": null
+    }
+   },
+   "timing_million": 0,
+   "unexplained_million": 13647,
+   "borrowing": {
+    "domestic": 983701,
+    "external": 267347
+   },
+   "with_old_loans": null,
+   "with_old_loans_absent_reason": "This route has no reviewed Treasury page for this year's total with old loans. The Controller of Budget's totals for the year are in the budget routes.",
+   "prices": {
+    "rate_pct": 6.4,
+    "from_month": "2025-06",
+    "to_month": "2026-06",
+    "source": {
+     "doc": "qebr_q4_2526",
+     "page": 13,
+     "as_of": "2026-06-30"
+    }
+   },
+   "growth": {
+    "pct": 4.6,
+    "year": 2025,
+    "source": {
+     "doc": "budget_summary_2627",
+     "page": 6,
+     "as_of": null
+    }
+   },
+   "grants_million": 20662,
+   "ordinary_revenue_million": 2588401
+  },
+  {
+   "year": "2024/25",
+   "status": "final",
+   "spending_million": 3975938,
+   "target_million": 4045080,
+   "comes_from": {
+    "taxes": 2250408,
+    "fees": 503377,
+    "other": 203085,
+    "borrowing": 1034213
+   },
+   "goes_to": {
+    "interest": 995119,
+    "running_costs": 1953312,
+    "development": 582937,
+    "counties": 444570
+   },
+   "taxes": {
+    "income": 1093031,
+    "vat": 660729,
+    "excise": 292468,
+    "imports": 157107,
+    "other": 47073
+   },
+   "paye_million": 560501,
+   "sources": {
+    "income": {
+     "doc": "brop2026",
+     "page": 13,
+     "as_of": null
+    },
+    "spending": {
+     "doc": "brop2026",
+     "page": 14,
+     "as_of": null
+    },
+    "borrowing": {
+     "doc": "brop2026",
+     "page": 17,
+     "as_of": null
+    },
+    "target": {
+     "doc": "brop2025",
+     "page": 15,
+     "as_of": null
+    }
+   },
+   "timing_million": 0,
+   "unexplained_million": -15146,
+   "borrowing": {
+    "domestic": 854474,
+    "external": 179738
+   },
+   "with_old_loans": null,
+   "with_old_loans_absent_reason": "This route has no reviewed Treasury page for this year's total with old loans. The Controller of Budget's totals for the year are in the budget routes.",
+   "prices": {
+    "rate_pct": 3.8,
+    "from_month": "2024-06",
+    "to_month": "2025-06",
+    "source": {
+     "doc": "apdr2425",
+     "page": 25,
+     "as_of": "2025-06-30"
+    }
+   },
+   "growth": {
+    "pct": 4.7,
+    "year": 2024,
+    "source": {
+     "doc": "budget_summary_2627",
+     "page": 6,
+     "as_of": null
+    }
+   },
+   "grants_million": 33320,
+   "ordinary_revenue_million": 2420174
+  },
+  {
+   "year": "2023/24",
+   "status": "final",
+   "spending_million": 3605209,
+   "target_million": 3871000,
+   "comes_from": {
+    "taxes": 2146811,
+    "fees": 413740,
+    "other": 164148,
+    "borrowing": 818321
+   },
+   "goes_to": {
+    "interest": 840732,
+    "running_costs": 1837704,
+    "development": 546385,
+    "counties": 380388
+   },
+   "taxes": {
+    "income": 1042756,
+    "vat": 645489,
+    "excise": 276722,
+    "imports": 133929,
+    "other": 47915
+   },
+   "paye_million": 554653,
+   "sources": {
+    "income": {
+     "doc": "brop2025",
+     "page": 13,
+     "as_of": null
+    },
+    "spending": {
+     "doc": "brop2025",
+     "page": 17,
+     "as_of": null
+    },
+    "borrowing": {
+     "doc": "brop2025",
+     "page": 17,
+     "as_of": null
+    },
+    "target": {
+     "doc": "brop2024",
+     "page": 14,
+     "as_of": null
+    }
+   },
+   "timing_million": 45374,
+   "unexplained_million": 16815,
+   "borrowing": {
+    "domestic": 595572,
+    "external": 222749
+   },
+   "with_old_loans": null,
+   "with_old_loans_absent_reason": "This route has no reviewed Treasury page for this year's total with old loans. The Controller of Budget's totals for the year are in the budget routes.",
+   "prices": {
+    "rate_pct": 4.6,
+    "from_month": "2023-06",
+    "to_month": "2024-06",
+    "source": {
+     "doc": "apdr2425",
+     "page": 25,
+     "as_of": "2024-06-30"
+    }
+   },
+   "growth": {
+    "pct": 5.7,
+    "year": 2023,
+    "source": {
+     "doc": "bps2026",
+     "page": 43,
+     "as_of": null
+    }
+   },
+   "grants_million": 22037,
+   "ordinary_revenue_million": 2288921
+  }
+ ],
+ "raised_and_borrowed_2022_23": {
+  "year": "2022/23",
+  "status": "final",
+  "raised_million": 2041100,
+  "borrowed_million": 770300,
+  "source": {
+   "doc": "brop2025",
+   "page": 56,
+   "as_of": null
+  }
+ }
+}

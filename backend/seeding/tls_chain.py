@@ -7,7 +7,8 @@ THE PROBLEM
     0 s:/CN=knbs.or.ke
       i:/C=US/O=Let's Encrypt/CN=YE2
 
-The YE2 intermediate that signs it is never sent, so a client has no path from
+(YE1 since its December 2026 renewal; Let's Encrypt also signs with YE3.) The
+intermediate that signs it is never sent, so a client has no path from
 the leaf to a root it trusts. Browsers and macOS ``curl`` paper over this by
 fetching the missing issuer from the leaf's Authority Information Access
 extension; OpenSSL — and therefore httpx, and therefore this pipeline —
@@ -22,7 +23,7 @@ rather than in one domain.
 
 TRANSPORT AND TRUST
 -------------------
-Unverified AIA identifiers can select only two reviewed Let's Encrypt files,
+Unverified AIA identifiers can select only four reviewed Let's Encrypt files,
 retrieved over verified HTTPS with no redirects. Public DNS answers are checked
 and pinned to the connection; DNS, reads and chain traversal share one deadline.
 Both wire bytes and streamed certificate bytes are bounded before parsing.
@@ -139,7 +140,7 @@ def build_chain_to_a_trusted_root(
 
     For knbs.or.ke that path is::
 
-        leaf -> YE2 (Let's Encrypt) -> Root YE (ISRG) -> ISRG Root X2
+        leaf -> YE1, YE2 or YE3 (Let's Encrypt) -> Root YE (ISRG) -> ISRG Root X2
 
     and ISRG Root X2 is in certifi, so nothing new is being trusted; the
     certificates in between are simply the ones the server should have sent.

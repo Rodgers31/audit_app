@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from ...config import SeedingSettings
 from ...types import DomainRunContext
 from ...utils import compute_hash
+from .formula_rows import refuse_formula_records
 from .parser import BudgetRecord
 
 logger = logging.getLogger("seeding.counties_budget.writer")
@@ -431,6 +432,10 @@ def persist_budget_records(
     from .publication import WPDM_ANNUAL_PERIOD, WPDM_RECHECK_REFUSALS, reviewed_wpdm_artifact
 
     records = list(records)
+    try:
+        refuse_formula_records(records)
+    except ValueError as made_up:
+        return PersistenceStats(processed=len(records), skipped=len(records), errors=[str(made_up)])
     cohort = [record for record in records if record.cob_execution_cohort]
     if not cohort:
         return _persist_budget_records(session, records, settings, context)

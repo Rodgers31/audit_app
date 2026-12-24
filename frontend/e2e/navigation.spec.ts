@@ -75,7 +75,7 @@ test('Audit findings and browser Back work without crypto.randomUUID', async ({ 
     trackerErrors: [],
   });
   const initial = await point();
-  const auditHeading = page.getByRole('heading', { level: 1, name: /audit findings/i });
+  const auditHeading = page.getByRole('heading', { level: 1, name: 'What did the Auditor-General find?' });
   await expect(auditHeading).toBeVisible();
 
   await nav.learn(page).click();
@@ -105,6 +105,30 @@ test.describe('Navigation — mobile menu', () => {
     // Each primary route appears somewhere in the overlay.
     await expect(page.getByRole('link', { name: /National Debt|Deni la Taifa/i }).last()).toBeVisible();
     await expect(page.getByRole('link', { name: /Counties|Kaunti/i }).last()).toBeVisible();
+  });
+
+  test('the phone’s back button closes the menu, and a link from it takes one step back to undo', async ({ page }) => {
+    await page.goto('/about');
+    await waitForAppReady(page);
+    const menu = page.getByRole('dialog', { name: 'Mobile navigation' });
+    await page.evaluate(() => { window.scrollTo({ top: 400, behavior: 'instant' }); document.documentElement.dataset.sameLoad = 'yes'; });
+
+    await nav.mobileMenuToggle(page).click();
+    await expect(menu).toBeVisible();
+    await page.goBack();
+    await expect(menu).toHaveCount(0);
+    await expect(page).toHaveURL(/\/about$/);
+    expect(await page.evaluate(() => window.scrollY)).toBe(400);
+    await expect(nav.mobileMenuToggle(page)).toBeFocused();
+
+    await nav.mobileMenuToggle(page).click();
+    await menu.getByRole('link', { name: 'Corrections' }).click();
+    await expect(page).toHaveURL(/\/corrections$/);
+    await expect(menu).toHaveCount(0);
+    // The site was not loaded again.
+    await expect(page.locator('html')).toHaveAttribute('data-same-load', 'yes');
+    await page.goBack();
+    await expect(page).toHaveURL(/\/about$/);
   });
 });
 
@@ -191,7 +215,7 @@ test('a missing page offers working county search and primary routes', async ({ 
   await expect(page.getByRole('main').getByRole('link', { name: 'Audit findings' })).toHaveAttribute('href', '/audits');
   await muranga.click();
   await expect(page).toHaveURL(/\/counties\/Murang%27a\/?$/);
-  await expect(page.getByRole('heading', { level: 1, name: "Murang'a County" })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /^Murang.a County$/ })).toBeVisible();
 });
 
 test.describe('Kiswahili browser preference', () => {

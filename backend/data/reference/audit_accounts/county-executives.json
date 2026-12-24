@@ -1,0 +1,1045 @@
+{
+ "office": "County Executive",
+ "bases": {
+  "list": "Read from the report's own list of all 47 county executives.",
+  "chapters": "We don't hold this report's list. A county is \"wrong\" when its own chapter gives findings as the basis for an adverse opinion. The totals match the Auditor-General's popular report for 2024/25, PDF page 25, which shows 1 clean, 38 in parts and 8 wrong for 2020/21, 41 and 6 for 2022/23, and 47 in parts for 2023/24. Kisii is the clean one of 2020/21: it is the only chapter with no finding on its financial statements given as the basis for a qualified or adverse opinion."
+ },
+ "years": [
+  {
+   "year": "2024/25",
+   "basis": "list",
+   "report": {
+    "title": "Report of the Auditor-General on the County Governments, Volume 1: County Executives, 2024/2025",
+    "sha256": "033e2aa26aa77351ec46f062573f25ede47d3e3a99978aeacf9a66af5ba717a5",
+    "pages": 688
+   },
+   "counts": {
+    "clean": 1,
+    "parts": 44,
+    "wrong": 2,
+    "unjudged": 0
+   },
+   "list_pages": [
+    685,
+    687
+   ],
+   "counties": {
+    "mombasa": {
+     "verdict": "parts",
+     "page": 685
+    },
+    "kwale": {
+     "verdict": "parts",
+     "page": 685
+    },
+    "kilifi": {
+     "verdict": "parts",
+     "page": 685
+    },
+    "tana-river": {
+     "verdict": "wrong",
+     "page": 687
+    },
+    "lamu": {
+     "verdict": "parts",
+     "page": 685
+    },
+    "taita-taveta": {
+     "verdict": "parts",
+     "page": 685
+    },
+    "garissa": {
+     "verdict": "parts",
+     "page": 685
+    },
+    "wajir": {
+     "verdict": "parts",
+     "page": 685
+    },
+    "mandera": {
+     "verdict": "parts",
+     "page": 685
+    },
+    "marsabit": {
+     "verdict": "parts",
+     "page": 685
+    },
+    "isiolo": {
+     "verdict": "parts",
+     "page": 685
+    },
+    "meru": {
+     "verdict": "parts",
+     "page": 685
+    },
+    "tharaka-nithi": {
+     "verdict": "parts",
+     "page": 685
+    },
+    "embu": {
+     "verdict": "parts",
+     "page": 685
+    },
+    "kitui": {
+     "verdict": "parts",
+     "page": 685
+    },
+    "machakos": {
+     "verdict": "parts",
+     "page": 685
+    },
+    "makueni": {
+     "verdict": "clean",
+     "page": 685
+    },
+    "nyandarua": {
+     "verdict": "parts",
+     "page": 686
+    },
+    "nyeri": {
+     "verdict": "parts",
+     "page": 686
+    },
+    "kirinyaga": {
+     "verdict": "parts",
+     "page": 686
+    },
+    "muranga": {
+     "verdict": "parts",
+     "page": 686
+    },
+    "kiambu": {
+     "verdict": "parts",
+     "page": 686
+    },
+    "turkana": {
+     "verdict": "parts",
+     "page": 686
+    },
+    "west-pokot": {
+     "verdict": "parts",
+     "page": 686
+    },
+    "samburu": {
+     "verdict": "parts",
+     "page": 686
+    },
+    "trans-nzoia": {
+     "verdict": "parts",
+     "page": 686
+    },
+    "uasin-gishu": {
+     "verdict": "parts",
+     "page": 686
+    },
+    "elgeyo-marakwet": {
+     "verdict": "parts",
+     "page": 686
+    },
+    "nandi": {
+     "verdict": "parts",
+     "page": 686
+    },
+    "baringo": {
+     "verdict": "parts",
+     "page": 686
+    },
+    "laikipia": {
+     "verdict": "parts",
+     "page": 686
+    },
+    "nakuru": {
+     "verdict": "parts",
+     "page": 686
+    },
+    "narok": {
+     "verdict": "parts",
+     "page": 686
+    },
+    "kajiado": {
+     "verdict": "parts",
+     "page": 686
+    },
+    "kericho": {
+     "verdict": "wrong",
+     "page": 687
+    },
+    "bomet": {
+     "verdict": "parts",
+     "page": 686
+    },
+    "kakamega": {
+     "verdict": "parts",
+     "page": 686
+    },
+    "vihiga": {
+     "verdict": "parts",
+     "page": 686
+    },
+    "bungoma": {
+     "verdict": "parts",
+     "page": 686
+    },
+    "busia": {
+     "verdict": "parts",
+     "page": 686
+    },
+    "siaya": {
+     "verdict": "parts",
+     "page": 686
+    },
+    "kisumu": {
+     "verdict": "parts",
+     "page": 687
+    },
+    "homa-bay": {
+     "verdict": "parts",
+     "page": 687
+    },
+    "migori": {
+     "verdict": "parts",
+     "page": 687
+    },
+    "kisii": {
+     "verdict": "parts",
+     "page": 687
+    },
+    "nyamira": {
+     "verdict": "parts",
+     "page": 687
+    },
+    "nairobi": {
+     "verdict": "parts",
+     "page": 687
+    }
+   }
+  },
+  {
+   "year": "2023/24",
+   "basis": "chapters",
+   "report": {
+    "title": "Report of the Auditor-General on the County Governments, Volume 1: County Executives, 2023/2024",
+    "sha256": "bf36d9e65b7403f9ce66eaf32890834f546ca3674c331a2d5f734f9e68c59bcd",
+    "pages": 555
+   },
+   "counts": {
+    "clean": 0,
+    "parts": 47,
+    "wrong": 0,
+    "unjudged": 0
+   },
+   "list_pages": null,
+   "counties": {
+    "baringo": {
+     "verdict": "parts",
+     "page": 318
+    },
+    "bomet": {
+     "verdict": "parts",
+     "page": 378
+    },
+    "bungoma": {
+     "verdict": "parts",
+     "page": 410
+    },
+    "busia": {
+     "verdict": "parts",
+     "page": 419
+    },
+    "elgeyo-marakwet": {
+     "verdict": "parts",
+     "page": 287
+    },
+    "embu": {
+     "verdict": "parts",
+     "page": 134
+    },
+    "garissa": {
+     "verdict": "parts",
+     "page": 71
+    },
+    "homa-bay": {
+     "verdict": "parts",
+     "page": 461
+    },
+    "isiolo": {
+     "verdict": "parts",
+     "page": 109
+    },
+    "kajiado": {
+     "verdict": "parts",
+     "page": 361
+    },
+    "kakamega": {
+     "verdict": "parts",
+     "page": 390
+    },
+    "kericho": {
+     "verdict": "parts",
+     "page": 370
+    },
+    "kiambu": {
+     "verdict": "parts",
+     "page": 202
+    },
+    "kilifi": {
+     "verdict": "parts",
+     "page": 28
+    },
+    "kirinyaga": {
+     "verdict": "parts",
+     "page": 189
+    },
+    "kisii": {
+     "verdict": "parts",
+     "page": 485
+    },
+    "kisumu": {
+     "verdict": "parts",
+     "page": 444
+    },
+    "kitui": {
+     "verdict": "parts",
+     "page": 144
+    },
+    "kwale": {
+     "verdict": "parts",
+     "page": 21
+    },
+    "laikipia": {
+     "verdict": "parts",
+     "page": 326
+    },
+    "lamu": {
+     "verdict": "parts",
+     "page": 52
+    },
+    "machakos": {
+     "verdict": "parts",
+     "page": 152
+    },
+    "makueni": {
+     "verdict": "parts",
+     "page": 161
+    },
+    "mandera": {
+     "verdict": "parts",
+     "page": 89
+    },
+    "marsabit": {
+     "verdict": "parts",
+     "page": 97
+    },
+    "meru": {
+     "verdict": "parts",
+     "page": 122
+    },
+    "migori": {
+     "verdict": "parts",
+     "page": 474
+    },
+    "mombasa": {
+     "verdict": "parts",
+     "page": 15
+    },
+    "muranga": {
+     "verdict": "parts",
+     "page": 197
+    },
+    "nairobi": {
+     "verdict": "parts",
+     "page": 514
+    },
+    "nakuru": {
+     "verdict": "parts",
+     "page": 334
+    },
+    "nandi": {
+     "verdict": "parts",
+     "page": 298
+    },
+    "narok": {
+     "verdict": "parts",
+     "page": 348
+    },
+    "nyamira": {
+     "verdict": "parts",
+     "page": 505
+    },
+    "nyandarua": {
+     "verdict": "parts",
+     "page": 166
+    },
+    "nyeri": {
+     "verdict": "parts",
+     "page": 181
+    },
+    "samburu": {
+     "verdict": "parts",
+     "page": 242
+    },
+    "siaya": {
+     "verdict": "parts",
+     "page": 433
+    },
+    "taita-taveta": {
+     "verdict": "parts",
+     "page": 64
+    },
+    "tana-river": {
+     "verdict": "parts",
+     "page": 39
+    },
+    "tharaka-nithi": {
+     "verdict": "parts",
+     "page": 128
+    },
+    "trans-nzoia": {
+     "verdict": "parts",
+     "page": 253
+    },
+    "turkana": {
+     "verdict": "parts",
+     "page": 222
+    },
+    "uasin-gishu": {
+     "verdict": "parts",
+     "page": 264
+    },
+    "vihiga": {
+     "verdict": "parts",
+     "page": 399
+    },
+    "wajir": {
+     "verdict": "parts",
+     "page": 80
+    },
+    "west-pokot": {
+     "verdict": "parts",
+     "page": 235
+    }
+   }
+  },
+  {
+   "year": "2022/23",
+   "basis": "chapters",
+   "report": {
+    "title": "Report of the Auditor-General on the County Governments, Volume 1: County Executives, 2022/2023",
+    "sha256": "e873eb8a2f5b24366b4b847e529c832ef42d2aea02702a015597c6c406f9b953",
+    "pages": 504
+   },
+   "counts": {
+    "clean": 0,
+    "parts": 41,
+    "wrong": 6,
+    "unjudged": 0
+   },
+   "list_pages": null,
+   "counties": {
+    "baringo": {
+     "verdict": "wrong",
+     "page": 285
+    },
+    "bomet": {
+     "verdict": "parts",
+     "page": 347
+    },
+    "bungoma": {
+     "verdict": "parts",
+     "page": 373
+    },
+    "busia": {
+     "verdict": "parts",
+     "page": 384
+    },
+    "elgeyo-marakwet": {
+     "verdict": "parts",
+     "page": 269
+    },
+    "embu": {
+     "verdict": "parts",
+     "page": 123
+    },
+    "garissa": {
+     "verdict": "parts",
+     "page": 63
+    },
+    "homa-bay": {
+     "verdict": "parts",
+     "page": 421
+    },
+    "isiolo": {
+     "verdict": "parts",
+     "page": 99
+    },
+    "kajiado": {
+     "verdict": "parts",
+     "page": 327
+    },
+    "kakamega": {
+     "verdict": "parts",
+     "page": 360
+    },
+    "kericho": {
+     "verdict": "parts",
+     "page": 336
+    },
+    "kiambu": {
+     "verdict": "wrong",
+     "page": 192
+    },
+    "kilifi": {
+     "verdict": "parts",
+     "page": 26
+    },
+    "kirinyaga": {
+     "verdict": "parts",
+     "page": 176
+    },
+    "kisii": {
+     "verdict": "parts",
+     "page": 442
+    },
+    "kisumu": {
+     "verdict": "parts",
+     "page": 401
+    },
+    "kitui": {
+     "verdict": "parts",
+     "page": 133
+    },
+    "kwale": {
+     "verdict": "parts",
+     "page": 21
+    },
+    "laikipia": {
+     "verdict": "parts",
+     "page": 297
+    },
+    "lamu": {
+     "verdict": "parts",
+     "page": 47
+    },
+    "machakos": {
+     "verdict": "parts",
+     "page": 144
+    },
+    "makueni": {
+     "verdict": "parts",
+     "page": 156
+    },
+    "mandera": {
+     "verdict": "parts",
+     "page": 79
+    },
+    "marsabit": {
+     "verdict": "parts",
+     "page": 84
+    },
+    "meru": {
+     "verdict": "parts",
+     "page": 110
+    },
+    "migori": {
+     "verdict": "parts",
+     "page": 431
+    },
+    "mombasa": {
+     "verdict": "parts",
+     "page": 15
+    },
+    "muranga": {
+     "verdict": "parts",
+     "page": 180
+    },
+    "nairobi": {
+     "verdict": "wrong",
+     "page": 473
+    },
+    "nakuru": {
+     "verdict": "parts",
+     "page": 302
+    },
+    "nandi": {
+     "verdict": "parts",
+     "page": 278
+    },
+    "narok": {
+     "verdict": "wrong",
+     "page": 318
+    },
+    "nyamira": {
+     "verdict": "wrong",
+     "page": 455
+    },
+    "nyandarua": {
+     "verdict": "parts",
+     "page": 166
+    },
+    "nyeri": {
+     "verdict": "parts",
+     "page": 173
+    },
+    "samburu": {
+     "verdict": "parts",
+     "page": 241
+    },
+    "siaya": {
+     "verdict": "parts",
+     "page": 390
+    },
+    "taita-taveta": {
+     "verdict": "parts",
+     "page": 58
+    },
+    "tana-river": {
+     "verdict": "wrong",
+     "page": 33
+    },
+    "tharaka-nithi": {
+     "verdict": "parts",
+     "page": 117
+    },
+    "trans-nzoia": {
+     "verdict": "parts",
+     "page": 248
+    },
+    "turkana": {
+     "verdict": "parts",
+     "page": 224
+    },
+    "uasin-gishu": {
+     "verdict": "parts",
+     "page": 257
+    },
+    "vihiga": {
+     "verdict": "parts",
+     "page": 365
+    },
+    "wajir": {
+     "verdict": "parts",
+     "page": 69
+    },
+    "west-pokot": {
+     "verdict": "parts",
+     "page": 233
+    }
+   }
+  },
+  {
+   "year": "2021/22",
+   "basis": "list",
+   "report": {
+    "title": "Report of the Auditor-General on the County Governments, Volume 1: County Executives, 2021/2022",
+    "sha256": "0cc278f2ac0cc11be86b03dea6f7f7c97710c3f3903145716f403292967387fe",
+    "pages": 546
+   },
+   "counts": {
+    "clean": 0,
+    "parts": 37,
+    "wrong": 10,
+    "unjudged": 0
+   },
+   "list_pages": [
+    542,
+    544
+   ],
+   "counties": {
+    "mombasa": {
+     "verdict": "parts",
+     "page": 542
+    },
+    "kwale": {
+     "verdict": "parts",
+     "page": 542
+    },
+    "kilifi": {
+     "verdict": "parts",
+     "page": 542
+    },
+    "tana-river": {
+     "verdict": "wrong",
+     "page": 544
+    },
+    "lamu": {
+     "verdict": "parts",
+     "page": 542
+    },
+    "taita-taveta": {
+     "verdict": "parts",
+     "page": 542
+    },
+    "garissa": {
+     "verdict": "parts",
+     "page": 542
+    },
+    "wajir": {
+     "verdict": "wrong",
+     "page": 544
+    },
+    "mandera": {
+     "verdict": "wrong",
+     "page": 544
+    },
+    "marsabit": {
+     "verdict": "parts",
+     "page": 542
+    },
+    "isiolo": {
+     "verdict": "parts",
+     "page": 542
+    },
+    "meru": {
+     "verdict": "parts",
+     "page": 542
+    },
+    "tharaka-nithi": {
+     "verdict": "parts",
+     "page": 542
+    },
+    "embu": {
+     "verdict": "parts",
+     "page": 542
+    },
+    "kitui": {
+     "verdict": "parts",
+     "page": 542
+    },
+    "machakos": {
+     "verdict": "parts",
+     "page": 542
+    },
+    "makueni": {
+     "verdict": "parts",
+     "page": 542
+    },
+    "nyandarua": {
+     "verdict": "parts",
+     "page": 542
+    },
+    "nyeri": {
+     "verdict": "parts",
+     "page": 542
+    },
+    "kirinyaga": {
+     "verdict": "parts",
+     "page": 543
+    },
+    "muranga": {
+     "verdict": "parts",
+     "page": 543
+    },
+    "kiambu": {
+     "verdict": "wrong",
+     "page": 544
+    },
+    "turkana": {
+     "verdict": "parts",
+     "page": 543
+    },
+    "west-pokot": {
+     "verdict": "parts",
+     "page": 543
+    },
+    "samburu": {
+     "verdict": "parts",
+     "page": 543
+    },
+    "trans-nzoia": {
+     "verdict": "parts",
+     "page": 543
+    },
+    "uasin-gishu": {
+     "verdict": "parts",
+     "page": 543
+    },
+    "elgeyo-marakwet": {
+     "verdict": "parts",
+     "page": 543
+    },
+    "nandi": {
+     "verdict": "parts",
+     "page": 543
+    },
+    "baringo": {
+     "verdict": "wrong",
+     "page": 544
+    },
+    "laikipia": {
+     "verdict": "parts",
+     "page": 543
+    },
+    "nakuru": {
+     "verdict": "wrong",
+     "page": 544
+    },
+    "narok": {
+     "verdict": "wrong",
+     "page": 544
+    },
+    "kajiado": {
+     "verdict": "parts",
+     "page": 543
+    },
+    "kericho": {
+     "verdict": "parts",
+     "page": 543
+    },
+    "bomet": {
+     "verdict": "parts",
+     "page": 543
+    },
+    "kakamega": {
+     "verdict": "parts",
+     "page": 543
+    },
+    "vihiga": {
+     "verdict": "parts",
+     "page": 543
+    },
+    "bungoma": {
+     "verdict": "parts",
+     "page": 543
+    },
+    "busia": {
+     "verdict": "parts",
+     "page": 543
+    },
+    "siaya": {
+     "verdict": "wrong",
+     "page": 544
+    },
+    "kisumu": {
+     "verdict": "wrong",
+     "page": 544
+    },
+    "homa-bay": {
+     "verdict": "parts",
+     "page": 543
+    },
+    "migori": {
+     "verdict": "parts",
+     "page": 543
+    },
+    "kisii": {
+     "verdict": "parts",
+     "page": 543
+    },
+    "nyamira": {
+     "verdict": "parts",
+     "page": 543
+    },
+    "nairobi": {
+     "verdict": "wrong",
+     "page": 544
+    }
+   }
+  },
+  {
+   "year": "2020/21",
+   "basis": "chapters",
+   "report": {
+    "title": "Report of the Auditor-General on the County Governments, Volume 1: County Executives, 2020/2021",
+    "sha256": "15a1f266881cd897e168bd21f53216e7e204c5fba5af32ce2888ba67b5606504",
+    "pages": null
+   },
+   "counts": {
+    "clean": 1,
+    "parts": 38,
+    "wrong": 8,
+    "unjudged": 0
+   },
+   "list_pages": null,
+   "counties": {
+    "baringo": {
+     "verdict": "wrong",
+     "page": 285
+    },
+    "bomet": {
+     "verdict": "parts",
+     "page": 349
+    },
+    "bungoma": {
+     "verdict": "parts",
+     "page": 374
+    },
+    "busia": {
+     "verdict": "parts",
+     "page": 383
+    },
+    "elgeyo-marakwet": {
+     "verdict": "parts",
+     "page": 269
+    },
+    "embu": {
+     "verdict": "parts",
+     "page": 122
+    },
+    "garissa": {
+     "verdict": "parts",
+     "page": 52
+    },
+    "homa-bay": {
+     "verdict": "parts",
+     "page": 409
+    },
+    "isiolo": {
+     "verdict": "parts",
+     "page": 96
+    },
+    "kajiado": {
+     "verdict": "parts",
+     "page": 326
+    },
+    "kakamega": {
+     "verdict": "parts",
+     "page": 356
+    },
+    "kericho": {
+     "verdict": "parts",
+     "page": 342
+    },
+    "kiambu": {
+     "verdict": "parts",
+     "page": 194
+    },
+    "kilifi": {
+     "verdict": "parts",
+     "page": 22
+    },
+    "kirinyaga": {
+     "verdict": "parts",
+     "page": 177
+    },
+    "kisii": {
+     "verdict": "clean",
+     "page": 431
+    },
+    "kisumu": {
+     "verdict": "wrong",
+     "page": 399
+    },
+    "kitui": {
+     "verdict": "parts",
+     "page": 129
+    },
+    "kwale": {
+     "verdict": "parts",
+     "page": 16
+    },
+    "laikipia": {
+     "verdict": "parts",
+     "page": 302
+    },
+    "lamu": {
+     "verdict": "wrong",
+     "page": 40
+    },
+    "machakos": {
+     "verdict": "parts",
+     "page": 137
+    },
+    "makueni": {
+     "verdict": "parts",
+     "page": 150
+    },
+    "mandera": {
+     "verdict": "parts",
+     "page": 77
+    },
+    "marsabit": {
+     "verdict": "wrong",
+     "page": 85
+    },
+    "meru": {
+     "verdict": "parts",
+     "page": 103
+    },
+    "migori": {
+     "verdict": "parts",
+     "page": 420
+    },
+    "mombasa": {
+     "verdict": "parts",
+     "page": 9
+    },
+    "muranga": {
+     "verdict": "wrong",
+     "page": 185
+    },
+    "nairobi": {
+     "verdict": "wrong",
+     "page": 454
+    },
+    "nakuru": {
+     "verdict": "parts",
+     "page": 308
+    },
+    "nandi": {
+     "verdict": "parts",
+     "page": 275
+    },
+    "narok": {
+     "verdict": "wrong",
+     "page": 319
+    },
+    "nyamira": {
+     "verdict": "parts",
+     "page": 441
+    },
+    "nyandarua": {
+     "verdict": "parts",
+     "page": 154
+    },
+    "nyeri": {
+     "verdict": "parts",
+     "page": 167
+    },
+    "samburu": {
+     "verdict": "parts",
+     "page": 237
+    },
+    "siaya": {
+     "verdict": "parts",
+     "page": 388
+    },
+    "taita-taveta": {
+     "verdict": "parts",
+     "page": 48
+    },
+    "tana-river": {
+     "verdict": "parts",
+     "page": 26
+    },
+    "tharaka-nithi": {
+     "verdict": "parts",
+     "page": 112
+    },
+    "trans-nzoia": {
+     "verdict": "parts",
+     "page": 248
+    },
+    "turkana": {
+     "verdict": "parts",
+     "page": 211
+    },
+    "uasin-gishu": {
+     "verdict": "parts",
+     "page": 255
+    },
+    "vihiga": {
+     "verdict": "wrong",
+     "page": 364
+    },
+    "wajir": {
+     "verdict": "parts",
+     "page": 63
+    },
+    "west-pokot": {
+     "verdict": "parts",
+     "page": 229
+    }
+   }
+  }
+ ]
+}

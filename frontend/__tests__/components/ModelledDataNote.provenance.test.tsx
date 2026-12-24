@@ -109,6 +109,17 @@ describe('ModelledDataNote — budget provenance', () => {
     expect(text).toMatch(/equitable-share/i);
   });
 
+  // ── No sector split (#1324) ─────────────────────────────────────────────
+
+  it.each([
+    ['budget_cbirr', MESSAGES['counties.provenance.budget_cbirr']],
+    ['budget_mixed', MESSAGES['counties.provenance.budget_mixed']],
+  ])('%s does not speak of a sector split the site no longer has', (_key, entry) => {
+    for (const lang of ['en', 'sw', 'plain'] as const) {
+      expect(entry[lang]).not.toMatch(/sector|sekta/i);
+    }
+  });
+
   // ── Translations ────────────────────────────────────────────────────────
 
   it('carries every new clause in all three languages', () => {

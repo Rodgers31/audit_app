@@ -6,7 +6,6 @@ import { useInfiniteQuery, useQuery, UseQueryOptions } from '@tanstack/react-que
 import { SSR_HYDRATED_STALE_TIME_MS } from './isr';
 import {
   getCounties,
-  getCountyFiscalYears,
   getCountiesPaginated,
   getCounty,
   getCountyByCode,
@@ -18,7 +17,6 @@ import {
   searchCounties,
 } from '../api/counties';
 import { CountyFilters, CountyResponse } from '../api/types';
-import type { CountyFiscalYears } from '../utils';
 
 /** Key prefix for the filtered county list. */
 export const COUNTIES_FILTERED_KEY_ROOT = ['counties', 'filtered'] as const;
@@ -193,31 +191,6 @@ export const useCountyAccountability = (
     queryFn: ({ signal }) => getCountyAccountability(id, signal),
     enabled: !!id,
     staleTime: 10 * 60 * 1000,
-    ...options,
-  });
-};
-
-/** Shared with the `/transparency` server prefetch — see `nationalMoneyFlowKey`. */
-export const countyFiscalYearsKey = () => ['counties', 'fiscal-years'] as const;
-
-/**
- * The picker pool behind `/counties/compare`.
- *
- * Exported so `app/counties/compare/page.tsx` (server), `CompareContent` and
- * the Suspense fallback that reserves its space all name the same entry
- * instead of three literals that can drift.
- */
-export const compareCountiesKey = () => ['counties', 'all-for-compare'] as const;
-
-// Which fiscal years county budget data exists for, and the one to show
-// first. Long stale time: this only changes when a new report is ingested.
-export const useCountyFiscalYears = (
-  options?: Omit<UseQueryOptions<CountyFiscalYears>, 'queryKey' | 'queryFn'>
-) => {
-  return useQuery({
-    queryKey: countyFiscalYearsKey(),
-    queryFn: ({ signal }) => getCountyFiscalYears(signal),
-    staleTime: 30 * 60 * 1000,
     ...options,
   });
 };

@@ -1,54 +1,31 @@
 import { expect, test } from '@playwright/test';
-import { countyResponse } from './utils/countyResponse';
+import { openPage } from './utils/countyRecords';
 
-for (const path of ['/counties', '/counties/001', '/sources', '/accountability/unaccounted-funds', '/debt', '/budget']) {
+for (const path of ['/counties', '/counties/001', '/transparency', '/sources', '/accountability/unaccounted-funds', '/debt', '/budget']) {
   test(`${path} — handles failed browser reads without certifying unavailable data`, async ({ page }) => {
     const errors: string[] = []; page.on('pageerror', err => errors.push(err.message));
     let calls = 0;
-    if (path === '/counties') {
-      await countyResponse(page, route => route.fulfill({ status: 500, json: { detail: 'Synthetic failed read' } }));
-      await expect(page.getByText('Failed to load counties', { exact: true })).toBeVisible();
-    } else if (path === '/counties/001') {
-      // Fail only the consumed lazy endpoint; county/year prerequisites succeed.
-      const endpoint = '/api/v1/counties/001/money-flow';
-      let failed = true;
-      await page.route(url => url.pathname === endpoint, route => {
-        calls++;
-        return failed
-          ? route.fulfill({ status: 500, json: { detail: 'Synthetic failed money-flow read' } })
-          : route.continue();
-      });
-      await page.goto(path);
-      await page.getByRole('tab', { name: 'Money', exact: true }).click();
-      await expect.poll(() => calls).toBe(1);
-      const unavailable = page.locator('[class*="moneyReport"]').getByRole('alert');
-      await expect(unavailable).toContainText('Could not load money flow for this period.');
-      await expect(page.getByText('No money flow data available for this period.')).toHaveCount(0);
-      await expect(page.getByText('KES 10.00B', { exact: true }).filter({ visible: true })).toBeVisible();
-      await expect(page.getByRole('combobox', { name: 'Fiscal year', exact: true })).toHaveValue('FY2025/26 9M');
-      failed = false;
-      await unavailable.getByRole('button', { name: 'Try again' }).click();
-      await expect(page.getByRole('button', { name: /^Allocated KES/ })).toContainText('KES 10.00B');
-      await expect(page.getByText('Procurement commitments withheld', { exact: true })).toBeVisible();
-      await expect(unavailable).toHaveCount(0);
-      expect(calls).toBe(2);
+    // The server already sent these pages their figures. Two hours on, the browser asks again.
+    const sent = {
+      '/counties': 'Only 1 of 47 counties got a clean report', '/counties/001': 'Nairobi County',
+      '/transparency': 'Where did the counties’ money go?',
+      '/budget': /plans to spend KES 4\.79 trillion/, '/debt': /KES 13\.53 trillion on 30 September 2026/,
+      '/accountability/unaccounted-funds': 'Amounts are not added up.',
+      '/sources': '3 months to 30 September 2026',
+    }[path];
+    if (sent) await page.clock.setFixedTime(new Date(Date.now() + 2 * 60 * 60 * 1000));
+    await page.route('**/api/v1/**', route => {
+      calls++;
+      return route.fulfill({ status: 500, json: { detail: 'Synthetic failed read' } });
+    });
+    await page.goto(path);
+    await expect.poll(() => calls).toBeGreaterThan(0);
+    if (sent) {
+      // A failed read must not replace a good figure, nor turn one into a zero.
+      await expect(page.getByText(sent).first()).toBeVisible();
+      await expect(page.getByRole('main')).not.toContainText(/KES 0(?![.\d])|NaN/);
     } else {
-      const budgetFreshness = path === '/budget' ? page.waitForResponse('**/api/v1/data/freshness') : undefined;
-      await page.route('**/api/v1/**', route => {
-        calls++;
-        return route.fulfill({ status: 500, json: { detail: 'Synthetic failed read' } });
-      });
-      await page.goto(path);
-      await expect.poll(() => calls).toBeGreaterThan(0);
-      if (path === '/budget') {
-        // Browser routing cannot replace the successful SSR fiscal record. A
-        // failed freshness read must leave the verdict absent.
-        await expect(page.getByRole('heading', { name: 'KES 180B approved for FY 2025/26' })).toBeVisible();
-        expect((await budgetFreshness)?.status()).toBe(500);
-        await expect(page.getByText(/^(?:Up to date|May be stale|Out of date|Freshness unknown)(?: ·|$)/)).toHaveCount(0);
-      } else {
-        await expect(page.locator('body')).toContainText(/Failed to load|unavailable|could not|error|Something went wrong|try again|retry|No data/i);
-      }
+      await expect(page.locator('body')).toContainText(/Failed to load|unavailable|could not|error|Something went wrong|try again|retry|No data/i);
     }
     await expect(page.getByRole('banner')).toBeVisible();
     await expect(page.getByRole('contentinfo')).toBeVisible();
@@ -56,11 +33,14 @@ for (const path of ['/counties', '/counties/001', '/sources', '/accountability/u
   });
 }
 
-test('/counties shows a loading state before a new period arrives', async ({ page }) => {
+test('/transparency shows a loading state before a new year arrives', async ({ page }) => {
   let release!: () => void;
   const pending = new Promise<void>(resolve => { release = resolve; });
-  await countyResponse(page, async route => { await pending; await route.fulfill({ response: await route.fetch() }); });
-  await expect(page.locator('[class*="animate-spin"]').first()).toBeVisible();
+  await openPage(page, '/transparency');
+  await page.route(url => url.pathname === '/api/v1/budget-records/counties', async route => { await pending; await route.continue(); });
+  await page.getByRole('combobox', { name: 'Year' }).selectOption('2024-25');
+  await expect(page.getByText('Loading the counties’ figures')).toBeAttached();
+  await expect(page.getByRole('main')).not.toContainText(/KES|Did not load/);
   release();
-  await expect(page.locator('table tbody tr').first()).toContainText('8.0B');
+  await expect(page.getByText('Counties were given KES 602 billion in 2024/25, and spent 471 billion.')).toBeVisible();
 });

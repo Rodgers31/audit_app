@@ -1,0 +1,171 @@
+{
+ "source": {
+  "publisher": "Controller of Budget",
+  "title": "National Government Budget Implementation Review Report, FY 2024/25",
+  "published": "August 2025",
+  "sections": "4.2 to 4.11",
+  "note": "The government budgets in ten sectors. Each office is placed in the sector this report lists it under. The group names are AuditGava's short forms of the sector names."
+ },
+ "groups": [
+  {
+   "slug": "education",
+   "name": "Education",
+   "sector": "Education Sector",
+   "section": "4.3",
+   "votes": [
+    "1064",
+    "1065",
+    "1066",
+    "2091"
+   ]
+  },
+  {
+   "slug": "energy-roads-ict",
+   "name": "Energy, roads and ICT",
+   "sector": "Energy, Infrastructure and Information Communications Technology Sector",
+   "section": "4.4",
+   "votes": [
+    "1091",
+    "1092",
+    "1093",
+    "1094",
+    "1095",
+    "1122",
+    "1123",
+    "1152",
+    "1193"
+   ]
+  },
+  {
+   "slug": "public-administration",
+   "name": "Public administration",
+   "sector": "Public Administration and International Relations Sector",
+   "section": "4.10",
+   "votes": [
+    "1011",
+    "1012",
+    "1013",
+    "1014",
+    "1015",
+    "1016",
+    "1017",
+    "1032",
+    "1053",
+    "1054",
+    "1071",
+    "1072",
+    "1213",
+    "2041",
+    "2042",
+    "2043",
+    "2044",
+    "2061",
+    "2071",
+    "2081",
+    "2121",
+    "2131"
+   ]
+  },
+  {
+   "slug": "justice-law-order",
+   "name": "Justice, law and order",
+   "sector": "Governance, Justice, Law and Order Sector",
+   "section": "4.7",
+   "votes": [
+    "1023",
+    "1024",
+    "1025",
+    "1026",
+    "1252",
+    "1261",
+    "1271",
+    "1291",
+    "1311",
+    "1321",
+    "2011",
+    "2031",
+    "2051",
+    "2101",
+    "2141",
+    "2151"
+   ]
+  },
+  {
+   "slug": "national-security",
+   "name": "National security",
+   "sector": "National Security Sector",
+   "section": "4.9",
+   "votes": [
+    "1041",
+    "1281"
+   ]
+  },
+  {
+   "slug": "health",
+   "name": "Health",
+   "sector": "Health Sector",
+   "section": "4.8",
+   "votes": [
+    "1082",
+    "1083"
+   ]
+  },
+  {
+   "slug": "agriculture",
+   "name": "Agriculture",
+   "sector": "Agriculture, Rural and Urban Development Sector",
+   "section": "4.2",
+   "votes": [
+    "1112",
+    "1162",
+    "1166",
+    "1169",
+    "2021"
+   ]
+  },
+  {
+   "slug": "environment-water",
+   "name": "Environment and water",
+   "sector": "Environment Protection, Water, and Natural Resources Sector",
+   "section": "4.5",
+   "votes": [
+    "1104",
+    "1109",
+    "1192",
+    "1203",
+    "1331",
+    "1332"
+   ]
+  },
+  {
+   "slug": "social-protection",
+   "name": "Social protection",
+   "sector": "Social Protection, Culture and Recreation Sector",
+   "section": "4.11",
+   "votes": [
+    "1132",
+    "1134",
+    "1135",
+    "1184",
+    "1185",
+    "1212"
+   ]
+  },
+  {
+   "slug": "trade-economy",
+   "name": "Trade and economy",
+   "sector": "General Economic and Commercial Affairs Sector",
+   "section": "4.6",
+   "votes": [
+    "1036",
+    "1173",
+    "1174",
+    "1175",
+    "1176",
+    "1177",
+    "1202",
+    "1221"
+   ]
+  }
+ ]
+}

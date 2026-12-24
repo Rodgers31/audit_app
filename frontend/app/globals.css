@@ -49,7 +49,75 @@
   --chart-blue: #3f6fbf;
   --chart-clay: #a0602e;
   --chart-context: #c9c1b0;
-  --public-header-height: 4rem;
+  /* ── The shared parts in components/kit ──
+     One meaning for each color, on every page. Green: money that is fine, or
+     a clean report. Amber: a warning, or just below the mark. Red: serious, or
+     far off the mark. Teal: owed at home. Gold: owed abroad. Grey: a note, or
+     no figure. A name ending in -text is the same meaning, tuned for words. */
+  --kit-green: #174a34;
+  --kit-green-mid: #4a7a62;
+  --kit-green-pale: #93b3a1;
+  --kit-green-paler: #c3d9c5;
+  --kit-green-text: #176b49;
+  --kit-grade-good: #176b49;
+  --kit-amber: #e0ad4b;
+  --kit-amber-text: #8a5a10;
+  --kit-warning: #8a5a10;
+  --kit-orange: #cf7a45;
+  --kit-red: #b8352b;
+  --kit-red-text: #b8352b;
+  --kit-red-wash: #fbf1ec;
+  --kit-green-wash: #edf3ee;
+  --kit-teal: #0b6f7f;
+  --kit-gold: #c08a2e;
+  --kit-grey: #cfc6b4;
+  --kit-on-dark: #ffffff;
+  --kit-on-light: #101b14;
+  --kit-black: #101b14;
+  --kit-black-text: #ffffff;
+  --kit-left: #e3dccd;
+  --kit-empty: #ebe6dc;
+  --kit-dash: #a79f8f;
+  --kit-control: #8f8674;
+  --kit-paper: #ffffff;
+  --kit-paper-back: #efe8da;
+  --kit-paper-line: #cfc6b4;
+  --kit-mark: #f7e3a3;
+  --kit-sheet: #fffdf8;
+  --kit-sheet-edge: #c98b80;
+  --kit-age-0: #f6e8c8;
+  --kit-age-1: #efd39b;
+  --kit-age-2: #e6b34f;
+  --kit-age-3: #d98a7f;
+  --kit-age-none: #ffffff;
+  --kit-age-edge: #8f7f66;
+  --kit-note-edge: #2e5a44;
+  --kit-flag-red: #c9473d;
+  --kit-strong: #000;
+  --kit-map-red: #c9473d;
+  --kit-map-amber-dark: #c98d33;
+  --kit-map-amber: #e0ad4b;
+  --kit-map-amber-pale: #ecd7a8;
+  --kit-map-sand: #ebe5d8;
+  --kit-map-clean: #4f9170;
+  --kit-map-green1: #e4ede4;
+  --kit-map-green2: #b9d1bf;
+  --kit-map-green3: #8db99d;
+  --kit-map-green4: #5f9a78;
+  --kit-map-green-pale: #c3d9c5;
+  --kit-map-green-mid: #7faf92;
+  --kit-map-none: #ffffff;
+  --kit-map-line: #33463a;
+  --kit-map-on: #101b14;
+  --kit-map-on-red: #ffffff;
+  --kit-map-on-strong: #101b14;
+  --kit-map-halo: #ffffff;
+  --kit-map-page: rgb(var(--c-surface-base));
+  --kit-page: transparent;
+  --kit-band: #f3eee4;
+  --kit-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23101b14' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+  /* The 64px bar and the 4px flag line under it. */
+  --public-header-height: 4.25rem;
   --public-page-top-offset: var(--public-header-height);
 }
 
@@ -86,6 +154,58 @@
   --chart-gold: #b08530;
   --chart-blue: #6f93db;
   --chart-clay: #bc7a40;
+  /* The shared parts, with the same meanings on dark cards. */
+  --kit-green: #2b7a55;
+  --kit-green-mid: #45806a;
+  --kit-green-pale: #8fb5a0;
+  --kit-green-paler: #bdd5c2;
+  --kit-green-text: #5dbb8c;
+  --kit-grade-good: #2b7a55;
+  --kit-amber-text: #e5a84f;
+  --kit-red: #c2443a;
+  --kit-red-text: #f0857b;
+  --kit-red-wash: #35211d;
+  --kit-green-wash: #1d3a2b;
+  --kit-teal: #0f7a8c;
+  --kit-grey: #6f786f;
+  --kit-black: #f0eade;
+  --kit-black-text: #101b14;
+  --kit-left: #334038;
+  --kit-empty: #2a382f;
+  --kit-dash: #7d877f;
+  --kit-control: #78837a;
+  --kit-paper: #1d2d23;
+  --kit-paper-back: #2a3a30;
+  --kit-paper-line: #4a564c;
+  --kit-mark: #5b4a17;
+  --kit-sheet: #4a2b27;
+  --kit-sheet-edge: #d98a7f;
+  --kit-age-0: #cdbf98;
+  --kit-age-1: #d6b672;
+  --kit-age-2: #d99f38;
+  --kit-age-3: #cf7468;
+  --kit-age-none: #6f786f;
+  --kit-age-edge: #16231b;
+  --kit-note-edge: #16231b;
+  --kit-strong: #fff;
+  --kit-map-red: #c2443a;
+  --kit-map-amber-dark: #b67f2e;
+  --kit-map-amber: #d3a144;
+  --kit-map-amber-pale: #d8c596;
+  --kit-map-sand: #a9a391;
+  --kit-map-clean: #4f9170;
+  --kit-map-green1: #c9d8cb;
+  --kit-map-green2: #9dbca6;
+  --kit-map-green3: #73a385;
+  --kit-map-green4: #4c8b68;
+  --kit-map-green-pale: #a9c6ae;
+  --kit-map-green-mid: #6a9d7f;
+  --kit-map-none: #46564c;
+  --kit-map-line: #142019;
+  --kit-map-halo: #142019;
+  --kit-page: rgb(var(--c-surface-sunken));
+  --kit-band: rgb(var(--c-surface-sunken));
+  --kit-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23f0eade' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
   /* Body bg stays cream in dark mode — matches the home page's hybrid
      ``ScenicBackgroundLayout readabilityMode='light'`` look so inner
      pages share the same cream-with-floating-slate-cards structure

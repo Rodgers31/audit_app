@@ -23,7 +23,7 @@ const sections = (includesSentryDisclosure: boolean): readonly PolicySection[] =
         <p>
           This policy explains what data we collect, why, and how we protect it. If anything is
           unclear, email us at{' '}
-          <a href='mailto:auditgava@gmail.com' className='text-neutral-text underline underline-offset-2'>
+          <a href='mailto:auditgava@gmail.com'>
             auditgava@gmail.com
           </a>
           .
@@ -36,9 +36,9 @@ const sections = (includesSentryDisclosure: boolean): readonly PolicySection[] =
     label: '1. Information We Collect',
     body: (
       <>
-        <div className='bg-white dark:bg-surface-base rounded-xl p-5 border border-neutral-border shadow-surface space-y-4'>
+        <div>
           <div>
-            <h4 className='font-semibold text-neutral-text mb-1'>
+            <h4>
               Newsletter Subscription
             </h4>
             <p>
@@ -47,7 +47,7 @@ const sections = (includesSentryDisclosure: boolean): readonly PolicySection[] =
             </p>
           </div>
           <div>
-            <h4 className='font-semibold text-neutral-text mb-1'>
+            <h4>
               Account Registration (Optional)
             </h4>
             <p>
@@ -57,7 +57,7 @@ const sections = (includesSentryDisclosure: boolean): readonly PolicySection[] =
             </p>
           </div>
           <div>
-            <h4 className='font-semibold text-neutral-text mb-1'>
+            <h4>
               Connected Social Accounts (Administrators)
             </h4>
             <p>
@@ -69,7 +69,7 @@ const sections = (includesSentryDisclosure: boolean): readonly PolicySection[] =
             </p>
           </div>
           <div>
-            <h4 className='font-semibold text-neutral-text mb-1'>Usage Analytics</h4>
+            <h4>Usage Analytics</h4>
             <p>
               We use <strong>Vercel Analytics</strong> and <strong>Vercel Speed Insights</strong> to
               understand how visitors use the platform (page views, load times). These tools collect{' '}
@@ -78,8 +78,8 @@ const sections = (includesSentryDisclosure: boolean): readonly PolicySection[] =
             </p>
           </div>
           <div>
-            <h4 className='font-semibold text-neutral-text mb-1'>What We Do Not Collect</h4>
-            <ul className='list-disc list-inside space-y-1'>
+            <h4>What We Do Not Collect</h4>
+            <ul>
               <li>We do not use advertising cookies or trackers</li>
               <li>We do not collect financial or payment information</li>
               <li>We do not collect location data beyond country-level (from IP)</li>
@@ -95,7 +95,7 @@ const sections = (includesSentryDisclosure: boolean): readonly PolicySection[] =
     label: '2. How We Use Your Information',
     body: (
       <>
-        <ul className='list-disc list-inside space-y-2'>
+        <ul>
           <li>
             <strong>Newsletter emails:</strong> To send weekly digests about new audit reports,
             budget updates, and economic indicators. We never share your email with third parties.
@@ -167,13 +167,13 @@ const sections = (includesSentryDisclosure: boolean): readonly PolicySection[] =
     label: '5. Your Rights',
     body: (
       <>
-        <div className='rounded-xl border border-gov-sage/10 bg-gov-sage/5 p-5 text-neutral-text'>
-          <p className='mb-3'>You have the right to:</p>
-          <ul className='list-disc list-inside space-y-2'>
+        <div>
+          <p>You have the right to:</p>
+          <ul>
             <li>
               <strong>Unsubscribe</strong> from the newsletter at any time using the link in every
               email, or via our{' '}
-              <Link href='/newsletter/unsubscribe' className='underline underline-offset-2'>
+              <Link href='/newsletter/unsubscribe'>
                 unsubscribe page
               </Link>
               .
@@ -181,7 +181,7 @@ const sections = (includesSentryDisclosure: boolean): readonly PolicySection[] =
             <li>
               <strong>Request deletion of your account and associated data</strong> by contacting us
               at{' '}
-              <a href='mailto:auditgava@gmail.com' className='underline underline-offset-2'>
+              <a href='mailto:auditgava@gmail.com'>
                 auditgava@gmail.com
               </a>
               .
@@ -193,7 +193,7 @@ const sections = (includesSentryDisclosure: boolean): readonly PolicySection[] =
               <strong>Correct</strong> any inaccurate information.
             </li>
           </ul>
-          <p className='mt-3'>
+          <p>
             For connected Facebook or Instagram data, you can use the same contact address to
             request removal. Disconnecting an account blocks its local connection. Requests to
             deauthorise an app or delete data are tracked separately; neither a disconnection nor
@@ -202,7 +202,7 @@ const sections = (includesSentryDisclosure: boolean): readonly PolicySection[] =
             review. We do not treat a pending request or a completed partial erasure as
             confirmation that the whole request is complete.
           </p>
-          <p className='mt-3'>We will respond to any data request within 14 days.</p>
+          <p>We will respond to any data request within 14 days.</p>
         </div>
       </>
     ),
@@ -219,7 +219,7 @@ const sections = (includesSentryDisclosure: boolean): readonly PolicySection[] =
         </p>
         <p>
           If the{' '}
-          <Link href='/counties' className='text-neutral-text underline underline-offset-2'>
+          <Link href='/counties'>
             County Explorer
           </Link>{' '}
           offers &ldquo;Your county&rdquo; and your browser allows site storage, your browser
@@ -264,8 +264,7 @@ const sections = (includesSentryDisclosure: boolean): readonly PolicySection[] =
         <p>
           Questions about this policy? Email{' '}
           <a
-            href='mailto:auditgava@gmail.com'
-            className='text-gov-sage hover:underline font-medium'>
+            href='mailto:auditgava@gmail.com'>
             auditgava@gmail.com
           </a>
         </p>
@@ -279,7 +278,7 @@ export default function PrivacyPolicy20261022({ edition }: { edition?: 'original
     <PublishedPolicy
       title='Privacy Policy'
       subtitle='How we handle your data — plainly and honestly'
-      updated={{ iso: '2026-10-22', label: 'October 22, 2026' }}
+      updated={{ iso: '2026-10-22', label: '22 October 2026' }}
       archive={{ href: '/privacy/2026-10-22', dateLabel: '22 October 2026', currentHref: '/privacy',
         note: edition === 'sentry-disclosure' ? 'This copy includes the Sentry disclosure added after 22 October 2026.' : undefined }}
       archived={edition !== undefined}

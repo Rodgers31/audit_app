@@ -50,7 +50,7 @@ def _audit(db, *, entity_id, period_id, source_id, amount, provenance=None, page
     (((), None), ((None,), None), ((Decimal("0"),), 0.0), ((Decimal("25"),), 25.0)),
     ids=("no-audits", "null-amount", "sourced-zero", "positive"),
 )
-def test_money_flow_distinguishes_a_sourced_zero_from_absence(
+def test_money_flow_never_adds_audit_amounts_up(
     client, db_session, seed_country, seed_fiscal_period, synthetic_source_doc,
     surface, amounts, expected,
 ):
@@ -89,11 +89,9 @@ def test_money_flow_distinguishes_a_sourced_zero_from_absence(
     if surface == "batch":
         body = next(row for row in body if row["county_id"] == entity.id)
     flagged = next(stage for stage in body["stages"] if stage["stage"] == "Flagged")
-    assert flagged["amount"] == expected
-    assert flagged.get("data_unavailable", False) is (expected is None)
-    assert body["total_waste_estimate"] == expected
-    if expected == 0:
-        assert client.get(path).json() == response.json()
+    assert flagged["amount"] is None and flagged["data_unavailable"] is True
+    assert body["total_waste_estimate"] is None
+    assert body["audit_amount_coverage"]["findings_with_amount"] == int(expected is not None)
 
 
 @pytest.mark.parametrize("surface", ("county", "national", "batch"))
@@ -139,20 +137,21 @@ def test_money_flow_does_not_publish_an_uncited_zero(
 
 
 @pytest.mark.parametrize(
-    "rows,expected_total,expected_count",
+    "rows,expected_count",
     (
-        ((), None, 0),
-        (((None, None),), None, 0),
-        (((None, "KES unknown"),), None, 0),
-        (((Decimal("0"), "KES 0"), (None, "KES 0")), 0.0, 2),
-        (((Decimal("25"), "KES 25"),), 25.0, 1),
-        (((Decimal("0"), "KES 0"), (Decimal("25"), "KES 25"), (None, None)), 25.0, 2),
+        ((), 0),
+        (((None, None),), 0),
+        (((None, "KES unknown"),), 0),
+        (((None, "KES 0"),), 1),
+        # A stored amount its own words don't dispute is not shown.
+        (((Decimal("25"), "KES 25"),), 0),
+        (((Decimal("25"), "KES 25"), (None, "KES 25"), (None, None)), 1),
     ),
-    ids=("no-findings", "no-amount", "malformed", "all-zero", "positive", "mixed"),
+    ids=("no-findings", "no-amount", "malformed", "typed-zero", "stored", "mixed"),
 )
-def test_federal_findings_sum_uses_recorded_amount_coverage(
+def test_federal_findings_have_no_sum(
     client, db_session, seed_country, synthetic_source_doc,
-    rows, expected_total, expected_count,
+    rows, expected_count,
 ):
     entity = Entity(
         id=601,
@@ -185,16 +184,12 @@ def test_federal_findings_sum_uses_recorded_amount_coverage(
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["total_findings"] == len(rows)
-    assert body["total_amount_in_findings"] == expected_total
+    assert body["total_amount_in_findings"] is None
     assert body["findings_with_amount"] == expected_count
-    assert body["total_amount_in_findings_reason"] == (
-        None if expected_count else "no_amounts_recorded"
-    )
+    assert body["total_amount_in_findings_reason"] == "audit_amounts_are_not_added_up"
     assert sum(f["amount_numeric"] is not None for f in body["findings"]) == expected_count
     assert body["total_amount_questioned"] is None
     assert body["total_amount_questioned_reason"] == "not_extracted"
-    if expected_total == 0:
-        assert client.get("/api/v1/audits/federal").json() == body
 
 
 @pytest.mark.parametrize(

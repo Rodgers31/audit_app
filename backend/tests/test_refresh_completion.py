@@ -342,7 +342,8 @@ def test_national_only_loader_refusal_keeps_document_diagnostic_and_rows(
                 [(r.id, r.finding_text, r.source_hash) for r in db_session.query(Audit).order_by(Audit.id)])
     before = rows()
     monkeypatch.setattr(audits, 'create_http_client', lambda *args: nullcontext(object()))
-    monkeypatch.setattr(audits.fetcher, '_discover_audit_pdfs_via_wp_api', lambda *args, **kwargs: [])
+    monkeypatch.setattr('seeding.held_reports.ensure_checked_copy', lambda *args, **kwargs: None)
+    monkeypatch.setattr(audits.fetcher, 'discover_national_reports', lambda *args, **kwargs: [])
     monkeypatch.setattr('seeding.oag_discovery.discover_county_audit_documents', lambda *args, **kwargs: CountyAuditDiscovery())
     monkeypatch.setattr('seeding.fetch_documents.fetch_document', lambda *args, **kwargs: national_doc)
     monkeypatch.setattr('seeding.extractors.get_parser', lambda pid: (lambda *args: {

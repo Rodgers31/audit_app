@@ -14,6 +14,8 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from .publishers import is_controller_of_budget, published_name
+
 
 class ObservationIdentity(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
@@ -135,7 +137,7 @@ def evaluate_qualification(
         identity=identity,
         source_document_id=getattr(source, "id", None),
         source_url=url,
-        publisher=getattr(source, "publisher", None),
+        publisher=published_name(getattr(source, "publisher", None)),
     )
 
     def result(status, reason, **more):
@@ -612,9 +614,7 @@ def row_identities(table, row, entities=None, periods=None):
 
 
 def _county_pdf_edition(source):
-    if source is None or source.publisher not in (
-        "Controller of Budget", "Office of the Controller of Budget (OCOB)",
-    ):
+    if source is None or not is_controller_of_budget(source.publisher):
         return None
     try:
         url = urlsplit(source.url)

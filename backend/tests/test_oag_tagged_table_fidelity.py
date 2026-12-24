@@ -110,7 +110,7 @@ def test_reviewed_fingerprint_is_required_even_with_a_current_extraction_stamp(t
     path = tmp_path / "replacement.pdf"
     path.write_bytes(b"%PDF-1.7\nDifferent local PDF bytes\n%%EOF\n")
     doc = SimpleNamespace(id=2392, file_path=str(path), md5=bb._CLIPPED_EDITION_MD5,
-                          meta={"extracted_md5": bb._CLIPPED_EDITION_MD5, "extractor_version": 6})
+                          meta={"extracted_md5": bb._CLIPPED_EDITION_MD5, "extractor_version": 7})
     assert bb.extraction_is_current(doc)
     with pytest.raises(IncompleteExtraction, match="PDF fingerprint differs"):
         bb.extract_blue_book(None, doc, None)

@@ -110,7 +110,9 @@ def test_actual_four_findings_load_with_exact_amounts_and_replay(db_session, sou
     period = db_session.get(FiscalPeriod, rows[0].period_id)
     assert period.label == "FY2021/22" and period.country_id == doc.country_id
     assert [None if r.amount is None else float(r.amount) for r in rows] == [
-        None, 470385703.0, 1100678005.0, 4952549.0,
+        # The first disputes one of its three sums, a variance. The others hold
+        # one sum each, and it is background: a year's pay, a budget, interest paid.
+        54877921.0, None, None, None,
     ]
     assert rows[0].provenance[0]["amounts"] == [1122267322.0, 1177145243.0, 54877921.0]
     assert {r.provenance[0]["source"] for r in rows} == {ca.EXTRACTOR_ID}

@@ -21,6 +21,7 @@ from seeding.pdf_parsers import (
     flatten_grouped_headers, parse_currency,
 )
 from services.figure_qualification import _evidence_entries, qualify_rows
+from services.publishers import is_controller_of_budget
 from services.response_receipts import acquisition_is_intact, copy_receipt
 
 SOURCE_ID = 2566
@@ -111,7 +112,7 @@ def _review(session, table, *, lock=False):
     source = session.scalar(source_query.execution_options(populate_existing=True))
     rows = session.execute(rows_query.execution_options(populate_existing=True)).all()
     if (
-        source is None or source.url != SOURCE_URL or source.publisher != "Office of the Controller of Budget (OCOB)"
+        source is None or source.url != SOURCE_URL or not is_controller_of_budget(source.publisher)
         or not isinstance(source.meta, dict) or source.meta.get("sha256") != ARTIFACT_SHA256
         or len(rows) != len(TARGETS)
     ):

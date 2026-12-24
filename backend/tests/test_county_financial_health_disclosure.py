@@ -35,6 +35,12 @@ def health_county(db_session, seed_country, seed_source_doc):
     return entity, period, seed_source_doc
 
 
+@pytest.fixture
+def no_verdict(monkeypatch):
+    """A county the auditor's newest list leaves out. It goes by its findings."""
+    monkeypatch.setattr("services.county_financial_health.newest_county_verdict", lambda _name: None)
+
+
 def detail(client):
     response = client.get("/api/v1/counties/mombasa-county/comprehensive")
     assert response.status_code == 200, response.text
@@ -57,7 +63,7 @@ def assert_recomputes(health):
 
 
 def test_partial_coverage_discloses_effective_denominator_and_missing_inputs(
-    client, health_county
+    client, health_county, no_verdict
 ):
     _, period, source = health_county
     body = detail(client)
@@ -118,7 +124,8 @@ def test_full_coverage_discloses_all_weights_periods_and_observed_values(
     assert health["unavailable_inputs"] == []
     assert {c["name"] for c in health["components"]} == set(health["weights"])
     assert next(c for c in health["components"] if c["name"] == "audit_opinion")["observed"] == "qualified"
-    assert next(c for c in health["components"] if c["name"] == "audit_opinion")["source_period"] == period.label
+    # The verdict's own year, which is not the budget's.
+    assert next(c for c in health["components"] if c["name"] == "audit_opinion")["source_period"] == "FY2024/25"
     pending = next(c for c in health["components"] if c["name"] == "pending_bills")
     assert pending["observed"] == 12.5
     assert pending["source_period"] == "FY 2025/26"
@@ -126,7 +133,7 @@ def test_full_coverage_discloses_all_weights_periods_and_observed_values(
     assert_recomputes(health)
 
 
-def test_single_component_does_not_publish_a_composite(client, db_session, health_county):
+def test_single_component_does_not_publish_a_composite(client, db_session, health_county, no_verdict):
     db_session.query(BudgetLine).filter(
         BudgetLine.category == "Own Source Revenue"
     ).delete()
@@ -142,7 +149,7 @@ def test_single_component_does_not_publish_a_composite(client, db_session, healt
     assert health["available_inputs"] == ["budget_absorption"]
 
 
-def test_reported_zero_own_source_is_included(client, db_session, health_county):
+def test_reported_zero_own_source_is_included(client, db_session, health_county, no_verdict):
     row = db_session.query(BudgetLine).filter(
         BudgetLine.category == "Own Source Revenue"
     ).one()

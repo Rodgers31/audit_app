@@ -45,7 +45,7 @@ export default function ModelledDataNote({
   const title = t('counties.provenance.explanation');
 
   return (
-    <div role='note' className={`flex flex-wrap items-baseline gap-x-2 text-xs ${className}`}>
+    <div role='note' className={`flex flex-wrap items-baseline gap-x-2 text-audit-label ${className}`}>
       <span className={projection ? 'font-semibold text-signal-caution' : 'text-neutral-muted'}>{t(brief)}</span>
       <InfoSheet inline title={title} trigger={props => (
         <button {...props} type='button' className='inline-flex min-h-11 items-center gap-1 text-left font-semibold text-signal-good underline underline-offset-4'>

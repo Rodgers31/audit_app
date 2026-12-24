@@ -12,6 +12,8 @@ from models import Country, DebtCategory, Entity, EntityType, Extraction, Loan, 
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import joinedload
 
+from .publishers import controller_of_budget_criterion
+
 SCOPES = ("county_executive", "county_assembly", "national", "combined")
 EXTRACTOR = "pending-bills-aging-v1"
 ASSEMBLY_EXTRACTOR = "pending-bills-assembly-aging-v2"
@@ -48,7 +50,7 @@ def aging_observations(db, *, as_at=None, county=None, stock_context=None):
         .populate_existing()
         .options(joinedload(SourceDocument.country).load_only(Country.id, Country.iso_code))
         .filter(
-            SourceDocument.publisher == "Office of the Controller of Budget (OCOB)",
+            controller_of_budget_criterion(SourceDocument.publisher),
             or_(*[SourceDocument.meta[key]["as_at"].astext == as_at
                    for key, _ in COHORTS.values()]),
             *bindings,

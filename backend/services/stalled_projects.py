@@ -168,6 +168,7 @@ def stalled_oag_findings(audits: Iterable[Any], extracted: Dict[int, dict], *,
         doc = documents.get(a.source_document_id) if documents is not None else getattr(a, "source_document", None)
         url = getattr(doc, "url", None)
         from seeding.pdf_artifact import safe_public_url
+        from services.audit_citations import report_page_url
         if not safe_public_url(url):
             continue
         context = None
@@ -181,7 +182,8 @@ def stalled_oag_findings(audits: Iterable[Any], extracted: Dict[int, dict], *,
             {
                 "speaker": "Auditor-General",
                 "report": getattr(doc, "title", None),
-                "source_url": url,
+                # The stored address may be dead. It is kept above, to match the report.
+                "source_url": report_page_url(url, None) or url,
                 "page": a.page_ref,
                 "paragraph": ext.get("paragraph_no") or prov.get("reference"),
                 "fiscal_period": getattr(getattr(a, "period", None), "label", None),

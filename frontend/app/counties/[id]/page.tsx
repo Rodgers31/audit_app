@@ -1,117 +1,81 @@
 /**
- * County Detail — Server Component with SSR data prefetching.
+ * One county's page.
  *
- * Pre-fetches the comprehensive + accountability datasets for this
- * county on the server so the client component hydrates with a fully
- * populated React Query cache — no loading spinner on first paint,
- * no waterfall.
- *
- * Matches the homepage pattern (`app/page.tsx`): Promise.allSettled
- * with a 5s prefetch guard so cold-start backends don't
- * block the page render.
- *
- * Query keys MUST match what `useCountyComprehensive` /
- * `useCountyAccountability` use client-side:
- *   • ['counties', id, 'comprehensive', fiscalYear ?? null]
- *   • ['counties', id, 'accountability']
- * Otherwise React Query treats them as cache misses and refetches.
+ * The figures of the tab that was asked for are read on the server and kept for
+ * an hour, so the page arrives with them. An address with an old number for a
+ * county still opens it.
  */
 import type { Metadata, ResolvingMetadata } from 'next';
+import { HydrationBoundary } from '@tanstack/react-query';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { getCountyComprehensive, isMissingCounty } from '@/lib/api/counties';
-import { getQueryClient } from '@/lib/react-query/getQueryClient';
-import { prefetchWithTimeout } from '@/lib/react-query/prefetchWithTimeout';
-import type { CountyComprehensive } from '@/types';
-import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
-import CountyDetailClient from './CountyDetailClient';
+import { countyIdOf } from '@/lib/counties/figures';
+import { countySnapshot } from '@/lib/counties/snapshot';
+import CountyPageClient from './CountyPageClient';
 import { resolveCountyMetadataRoute } from './countyMetadata';
+import { firstQueries, thenQueries } from './countyQueries';
+import { AUDIT_YEARS, tabFrom, viewFrom, type CountyTab } from './countyView';
 
-// Shorter SSR budget — on a cold backend each heavy endpoint is ~3-4 s,
-// so a 5 s timeout made the whole page wait half a round-trip. 1.5 s
-// lets us bail early, render the shell, and let React Query fill in
-// the rest client-side (which is <5 ms once the cache is warm).
-const SSR_TIMEOUT_MS = 1500;
+type Asked = Record<string, string | string[] | undefined>;
+type CountyPageProps = { params: Promise<{ id: string }>; searchParams: Promise<Asked> };
 
-type CountyPageProps = {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ fy?: string }>;
-};
+/** The few links that name a county by its number in our database. Only our server knows those. */
+const NAME_LIMIT_MS = 5000;
 
-const readCountyPage = cache(async (id: string, fiscalYear: string | undefined) => {
-  // The page and the metadata fallback share the same bounded, request-local read.
-  // This key must match CountyDetailClient so the browser can use the SSR result.
-  const queryClient = getQueryClient();
-  const queryKey = ['counties', id, 'comprehensive', fiscalYear ?? null] as const;
+const findCounty = cache(async (route: string) => {
+  const known = resolveCountyMetadataRoute(route);
+  if (known) return { county: known, missing: false };
   try {
-    await prefetchWithTimeout(
-      queryClient,
-      queryClient.prefetchQuery({
-        queryKey,
-        queryFn: ({ signal }) => getCountyComprehensive(id, fiscalYear, signal),
-      }),
-      SSR_TIMEOUT_MS
-    );
-  } catch {
-    // On timeout or SSR error the client still owns the normal retry path.
+    const { name } = await getCountyComprehensive(route, undefined, AbortSignal.timeout(NAME_LIMIT_MS));
+    return { county: resolveCountyMetadataRoute(name), missing: false };
+  } catch (error) {
+    return { county: undefined, missing: isMissingCounty(error) };
   }
-  const state = queryClient.getQueryState<CountyComprehensive>(queryKey);
-  return { queryClient, countyName: state?.data?.name, missing: isMissingCounty(state?.error) };
 });
 
-export async function generateMetadata(
-  { params, searchParams }: CountyPageProps,
-  parent: ResolvingMetadata,
-): Promise<Metadata> {
-  const [{ id }, { openGraph, twitter }] = await Promise.all([params, parent]);
-  let county = resolveCountyMetadataRoute(id);
-  let missing = false;
-  if (!county) {
-    const { fy } = await searchParams;
-    const state = await readCountyPage(id, fy || undefined);
-    missing = state.missing;
-    if (state.countyName) county = resolveCountyMetadataRoute(state.countyName);
-  }
-  const title = missing ? 'We can’t find that county | AuditGava' : (
-    county ? `${county.name} County: budget, debt and audits — AuditGava` : 'County detail — AuditGava'
-  );
-  const description = missing ? 'Find the county you were looking for on AuditGava.' : (
-    county
-      ? `Explore ${county.name} County’s budget execution, debt, audit findings and accountability.`
-      : 'Explore budget execution, debt, audit findings and accountability for Kenya’s counties.'
-  );
+const readSnapshot = countySnapshot(
+  'county',
+  (id, tab, year) => firstQueries(id, tab as CountyTab, year),
+  (client, id, tab) => thenQueries(client, id, tab as CountyTab),
+);
+
+const TITLES: Record<CountyTab, (name: string) => string> = {
+  overview: name => `${name} County: its money, bills and audits`,
+  money: name => `${name} County’s money: what came in and what was spent`,
+  auditor: name => `What the auditor found in ${name} County`,
+  scores: name => `${name} County’s grades for money and audits`,
+};
+
+const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? null;
+
+export async function generateMetadata({ params, searchParams }: CountyPageProps, parent: ResolvingMetadata): Promise<Metadata> {
+  const [{ id }, asked, { openGraph, twitter }] = await Promise.all([params, searchParams, parent]);
+  const { county, missing } = await findCounty(id);
+  const tab = tabFrom(one(asked.tab));
+  const title = missing ? 'We can’t find that county | AuditGava' : `${county ? TITLES[tab](county.name) : 'County'} | AuditGava`;
+  const description = missing ? 'Find the county you were looking for on AuditGava.'
+    : `See what ${county ? `${county.name} County` : 'a county'} was given and spent, the bills it has not paid, and what the Auditor-General found, with the page of each report.`;
   const site = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.auditgava.com';
   const canonical = county ? new URL(`/counties/${county.slug}`, site).href : undefined;
-
   return {
     title: { absolute: title },
     description,
     ...(missing && { robots: { index: false, follow: true } }),
     ...((canonical || missing) && { alternates: { canonical: canonical ?? null } }),
-    openGraph: {
-      type: 'website',
-      title,
-      description,
-      url: canonical,
-      siteName: openGraph?.siteName,
-      locale: openGraph?.locale,
-      images: openGraph?.images,
-    },
+    openGraph: { type: 'website', title, description, url: canonical, siteName: openGraph?.siteName, locale: openGraph?.locale, images: openGraph?.images },
     twitter: { card: 'summary_large_image', title, description, images: twitter?.images },
   };
 }
 
-export default async function CountyDetailPage({
-  params,
-  searchParams,
-}: CountyPageProps) {
-  const [{ id }, { fy }] = await Promise.all([params, searchParams]);
-  const { queryClient, missing } = await readCountyPage(id, fy || undefined);
+export default async function CountyDetailPage({ params, searchParams }: CountyPageProps) {
+  const [{ id: route }, asked] = await Promise.all([params, searchParams]);
+  const { county, missing } = await findCounty(route);
+  const id = county && countyIdOf(county.name);
   if (missing) notFound();
-
-  return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
-      <CountyDetailClient />
-    </HydrationBoundary>
-  );
+  if (!id) throw new Error('The county for this address did not load');
+  const { tab, year } = viewFrom({ get: name => one(asked[name]) }, id);
+  // Five years of findings at once are read in the browser, so the page itself is not held up.
+  const state = await readSnapshot(id, tab, tab === 'auditor' && year !== 'all' ? year : AUDIT_YEARS[AUDIT_YEARS.length - 1]);
+  return <HydrationBoundary state={state}><CountyPageClient id={id} /></HydrationBoundary>;
 }
