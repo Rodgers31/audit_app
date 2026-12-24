@@ -89,6 +89,13 @@ def test_workflow_default_finishes_the_observed_full_daily_timing_envelope(
     assert max(alarms) == 600  # Extending the run never extends a single source.
 
 
+def test_the_first_night_of_a_release_has_room_to_finish():
+    """24 December 2026: no saved PDFs and one report read again took 2,394 s
+    before the last source, which was cut off after 172 s of its own."""
+    total, _ = workflow_profile()
+    assert total >= 2394 + 600
+
+
 def test_old_22_minute_limit_still_reports_partial_work_as_failure(
     clock, sessionmaker_factory, monkeypatch,
 ):

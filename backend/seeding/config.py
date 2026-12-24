@@ -139,7 +139,7 @@ class SeedingSettings(BaseSettings):
     # three together when recalibrating. Set to 0 to disable the global budget
     # locally (rely on per-domain timeouts only).
     total_timeout_seconds: int = Field(
-        default=2400,
+        default=3000,
         ge=0,
         description="Global wall-clock budget for `seed --all`; 0 disables it.",
     )
