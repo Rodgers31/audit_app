@@ -22,7 +22,10 @@ import re
 from decimal import Decimal
 from typing import List, Optional, Set, Tuple
 
-_MONEY = re.compile(r"K(?:sh|hs|ES)s?\s*\.?\s*(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?)(?![\d,]*\d)", re.IGNORECASE)
+#: Three digits after the point are not cents: "Kshs.215,871.704" is a misprint,
+#: and reading it as 215,871 makes 215.9 million a thousand times too small.
+_MONEY = re.compile(
+    r"K(?:sh|hs|ES)s?\s*\.?\s*(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?)(?![\d,]*\d)(?!\.\d{3})", re.IGNORECASE)
 #: A full stop ends a sentence only before a capital, and never in "Kshs.",
 #: "No." or a paragraph number.
 _SENTENCE_END = re.compile(r"(?<!Kshs)(?<!Ksh)(?<!No)(?<!Nos)(?<=[a-zA-Z)%\d;:\]-])\.\s+(?=[A-Z(])")

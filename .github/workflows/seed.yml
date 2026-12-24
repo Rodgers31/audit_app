@@ -114,11 +114,13 @@ env:
   SEED_RATE_LIMIT: ${{ vars.SEED_RATE_LIMIT || '60/min' }}
   SEED_TIMEOUT_SECONDS: ${{ vars.SEED_TIMEOUT_SECONDS || '30.0' }}
   # Global wall-clock budget for `seed --all` (seconds). Kept below the
-  # "Seed planned domains" step timeout (45 min) and seed job timeout (50 min).
-  # #836's measured daily envelope is ~33 min; allow 40 min of processing and
+  # "Seed planned domains" step timeout (55 min) and seed job timeout (60 min).
+  # #836's measured daily envelope is ~33 min. The first night of a release has
+  # no saved PDFs and may read a whole report again: on 24 December 2026 that
+  # took 40 min and cut off the last source. Allow 50 min of processing and
   # separate cleanup/setup headroom. Recalibrate all three limits together,
   # including any repository-variable override. Per-source caps stay at 600s.
-  SEED_TOTAL_TIMEOUT_SECONDS: ${{ vars.SEED_TOTAL_TIMEOUT_SECONDS || '2400' }}
+  SEED_TOTAL_TIMEOUT_SECONDS: ${{ vars.SEED_TOTAL_TIMEOUT_SECONDS || '3000' }}
   # CoB's indexed scan leaves parse reserve within its unchanged 600s domain
   # cap. Other PDF sources keep their own transfer limits.
   SEED_COB_PDF_DOWNLOAD_TIMEOUT_SECONDS: '420'
@@ -922,7 +924,7 @@ jobs:
       schema_head: ${{ steps.results.outputs.schema_head }}
       plan_sha256: ${{ steps.results.outputs.plan_sha256 }}
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 60
     env:
       AUDIT_GITHUB_DATABASE_TLS: '1'
       # Optional receipt storage. Enable only after owner-approved capacity,
@@ -1060,7 +1062,7 @@ jobs:
 
       - name: Seed planned domains
         id: cli
-        timeout-minutes: 45
+        timeout-minutes: 55
         env:
           SEED_BUDGETS_DATASET_URL: ${{ secrets.SEED_BUDGETS_DATASET_URL }}
           SEED_AUDITS_DATASET_URL: ${{ secrets.SEED_AUDITS_DATASET_URL }}

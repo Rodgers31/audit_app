@@ -135,7 +135,7 @@ def failed_row(w, url=OLD, **changes):
     return row
 
 
-def nightly(w, monkeypatch, parsed=None):
+def nightly(w, monkeypatch, parsed=None, load=None):
     def parser(session, doc, settings):
         (parsed if parsed is not None else []).append(doc.url)
         row = Extraction(source_document_id=doc.id, page_number=1, extractor="oag_county_volume",
@@ -145,13 +145,13 @@ def nightly(w, monkeypatch, parsed=None):
         doc.meta = {**doc.meta, "extracted_md5": doc.md5}
         return {"created": 1, "shape": "county_volume", "fresh_extraction_ids": [row.id]}
 
-    def load(session, doc, settings, context, *, fresh_extraction_ids=()):
+    def unchanged(session, doc, settings, context, *, fresh_extraction_ids=()):
         return PersistenceStats(processed=1, unchanged=1)
 
     monkeypatch.setattr(audits, "create_http_client", lambda _: nullcontext(w.client))
     monkeypatch.setattr(audits, "OfficialSiteClient", lambda _: w.site, raising=False)
     monkeypatch.setattr("seeding.extractors.get_parser", lambda _: parser)
-    monkeypatch.setattr("seeding.domains.audits.loader.load_blue_book_extractions", load)
+    monkeypatch.setattr("seeding.domains.audits.loader.load_blue_book_extractions", load or unchanged)
     job = IngestionJob(domain="audits", status=IngestionStatus.RUNNING, dry_run=False,
                        started_at=datetime.now(timezone.utc), errors=[], meta={})
     w.db.add(job)
@@ -263,9 +263,18 @@ def test_a_report_nobody_has_any_more_does_not_fail_the_night_once_every_finding
     """Both 2020/21 county volumes went with the old site before our store kept
     them. Their 1,498 findings are read and loaded; asking again can only fail."""
     lost = lost_report(world, monkeypatch)
-    result = nightly(world, monkeypatch)
+    loaded = []
+
+    def load(session, doc, settings, context, *, fresh_extraction_ids=()):
+        loaded.append(doc.url)
+        return PersistenceStats(processed=1, updated=1)
+
+    result = nightly(world, monkeypatch, load=load)
     assert result.errors == []
-    assert result.metadata["kept_without_copy"] == [{"key": lost.key, "title": "Lost volume", "findings": 2}]
+    # Loaded again from what was read out of it, so a better rule reaches it too.
+    assert loaded.count(LOST) == 1
+    assert result.metadata["kept_without_copy"] == [
+        {"key": lost.key, "title": "Lost volume", "findings": 2, "loaded": {"updated": 1, "unchanged": 0}}]
     assert [d["url"] for d in result.metadata["documents"]] == [OLD]  # never counted as read tonight
     assert result.metadata["refresh_completion"]["complete"] is True
     assert LOST not in world.asked
@@ -279,6 +288,15 @@ def test_a_lost_report_still_fails_the_night_unless_all_of_it_is_held(world, mon
     lost_report(world, monkeypatch, **gap)
     result = nightly(world, monkeypatch)
     assert any("no checked copy of Lost volume" in e for e in result.errors)
+    assert result.metadata["kept_without_copy"] == []
+
+
+@pytest.mark.parametrize("wrong", [{"created": 1}, {"skipped": 1}, {"errors": ["extraction 7: missing fiscal_year"]}])
+def test_loading_a_lost_report_again_may_never_add_or_drop_a_finding(world, monkeypatch, wrong):
+    lost_report(world, monkeypatch)
+    result = nightly(world, monkeypatch, load=lambda session, doc, *a, **k: PersistenceStats(
+        processed=1, **(wrong if doc.url == LOST else {"unchanged": 1})))
+    assert any(LOST in e and "again" in e for e in result.errors)
     assert result.metadata["kept_without_copy"] == []
 
 
