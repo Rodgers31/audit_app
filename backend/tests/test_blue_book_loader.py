@@ -110,7 +110,8 @@ class TestLoader:
         assert audit.confidence_score == pytest.approx(0.90)
         assert audit.basis == FigureBasis.ACTUAL
         assert audit.severity == Severity.INFO
-        assert float(audit.amount) == 20_811_926_257.0
+        # Its only sum is a balance nobody disputes, so it has no amount.
+        assert audit.amount is None
         assert audit.audit_year == 2025
         assert audit.external_reference == "OAG-BB-2024/2025-V1071-P2"
         # The gate fired and published it (doc has a URL, text is clean).
@@ -120,6 +121,22 @@ class TestLoader:
         entity = db_session.query(Entity).filter_by(id=audit.entity_id).one()
         assert entity.canonical_name == "The National Treasury"
         assert entity.type == EntityType.MINISTRY
+
+    def test_the_disputed_sum_is_stored_among_others(
+        self, db_session, blue_book_doc, settings, context
+    ):
+        db_session.add(_extraction(blue_book_doc, page=14, payload_overrides={
+            "title": "Unsupported Expenditure",
+            "finding_text": (
+                "Unsupported Expenditure The statement reflects use of goods and"
+                " services of Kshs.2,131,630,395. The amount includes payments of"
+                " Kshs.16,525,845 that were not supported with invoices."
+            ),
+            "amounts": [2_131_630_395.0, 16_525_845.0],
+        }))
+        db_session.commit()
+        load_blue_book_extractions(db_session, blue_book_doc, settings, context)
+        assert float(db_session.query(Audit).one().amount) == 16_525_845.0
 
     def test_rerun_is_idempotent(
         self, db_session, blue_book_doc, settings, context

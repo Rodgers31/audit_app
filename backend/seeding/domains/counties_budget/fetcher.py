@@ -4,7 +4,8 @@ Strategy (in order):
 1. If counties_budget_prefer_live_source AND live_pdf_fetch_enabled,
    try to discover the latest COB County Budget Implementation Review
    Report (C-BIRR) PDF and parse it.
-2. Fall back to the static fixture / configured URL.
+2. Otherwise use a dataset the operator configured, if there is one. Nothing
+   stands in for the report by default.
 
 County budget data primarily comes from the Controller of Budget (COB)
 quarterly reports. Unlike national-level data, there is no free API —
@@ -20,7 +21,9 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from ...cob_cbirr import REPORTS_LISTING_URL, county_report_urls, parse_listing
+from ...cob_cbirr import (
+    REPORTS_LISTING_URL, county_report_urls, covers_part_of_a_year, full_year_links, parse_listing,
+)
 from ...cob_discovery import discover_latest_cob_pdf_url
 from ...config import SeedingSettings
 from ...http_client import SeedingHttpClient
@@ -196,19 +199,17 @@ def _is_report_refusal(error: Exception) -> bool:
 def fetch_budget_payload(
     client: SeedingHttpClient, settings: SeedingSettings
 ) -> Any:
-    """Retrieve the budgets dataset, trying live COB PDF first.
+    """The county budgets in the Controller of Budget's newest full-year report.
 
-    Strategy:
-    1. Try live PDF fetch from COB county BIRR reports page.
-    2. Fall back to configured fixture/API URL.
+    When the report cannot be read, only a dataset the operator configured can
+    stand in for it. Without one this returns no rows and records why, and the
+    published figures stay as they are. It used to load
+    ``seeding/real_data/budgets.json``, whose sector budgets were one total
+    split by a formula for every county (#1324); that file is empty now.
     """
-    # Strategy 1: Live PDF fetch — gated by two toggles so operators
-    # can disable independently:
-    #   * live_pdf_fetch_enabled — global kill-switch for all PDF
-    #     scraping (CBK, Treasury, COB). Useful for offline dev.
-    #   * counties_budget_prefer_live_source — domain-specific toggle
-    #     added April-2026 to let us freeze the fixture output for
-    #     snapshot tests even when global PDF fetching is on.
+    # Two toggles so operators can disable independently:
+    #   * live_pdf_fetch_enabled — global kill-switch for all PDF scraping.
+    #   * counties_budget_prefer_live_source — this domain only.
     prefer_live = getattr(settings, "counties_budget_prefer_live_source", True)
     if settings.live_pdf_fetch_enabled and prefer_live:
         try:
@@ -223,17 +224,10 @@ def fetch_budget_payload(
                     detail=f"COB county BIRR PDF, {len(payload)} records",
                 )
                 return payload
-            else:
-                logger.warning(
-                    "COB county PDF fetch returned no budget data, "
-                    "falling back to fixture"
-                )
-                mark_fixture(
-                    "counties_budget", reason="parser_returned_nothing"
-                )
+            reason, detail = "parser_returned_nothing", None
         except PdfDownloadIncomplete:
             # A bounded transfer has saved resumable progress, not produced a
-            # new source. Do not feed fixture rows into a source-backed writer.
+            # new source.
             mark_refused("counties_budget", reason="pdf_download_incomplete")
             raise
         except CobSourceUnreachable as exc:
@@ -241,14 +235,7 @@ def fetch_budget_payload(
             # the whole point: `parser_returned_nothing` sends the reader to
             # the extraction code, and on 2026-09-04 that was a day spent on a
             # parser that produces 75 records perfectly well.
-            logger.warning(
-                "COB county source unreachable, falling back to fixture: %s", exc
-            )
-            mark_fixture(
-                "counties_budget",
-                reason="source_unreachable",
-                detail=str(exc)[:200],
-            )
+            reason, detail = "source_unreachable", str(exc)[:200]
         except Exception as exc:
             if _is_report_refusal(exc):
                 mark_refused(
@@ -256,30 +243,23 @@ def fetch_budget_payload(
                     detail=str(exc)[:200],
                 )
                 raise
-            logger.warning(
-                "COB county PDF fetch failed, falling back to fixture: %s", exc
-            )
-            mark_fixture(
-                "counties_budget",
-                reason="live_fetch_failed",
-                detail=str(exc)[:200],
-            )
-    elif not prefer_live:
-        logger.info(
-            "counties_budget_prefer_live_source=False — skipping COB PDF fetch"
-        )
-        mark_fixture("counties_budget", reason="live_source_disabled")
+            reason, detail = "live_fetch_failed", str(exc)[:200]
+        logger.warning("COB county PDF not read (%s): %s", reason, detail)
     else:
-        mark_fixture("counties_budget", reason="live_pdf_fetch_disabled")
+        reason = "live_source_disabled" if not prefer_live else "live_pdf_fetch_disabled"
+        detail = None
 
-    # Strategy 2: Fixture fallback
-    logger.info("Using fixture/configured URL for county budget data")
-    return load_json_resource(
+    rows = load_json_resource(
         url=settings.budgets_dataset_url,
         client=client,
         logger=logger,
         label="budgets",
     )
+    if rows:
+        mark_fixture("counties_budget", reason=reason, detail=detail)
+        return rows
+    mark_refused("counties_budget", reason=reason, detail=detail)
+    return []
 
 
 def _fetch_from_cob_county_pdf(
@@ -297,7 +277,7 @@ def _fetch_from_cob_county_pdf(
          reject us with 415. Useful when the WP API is temporarily
          disabled or the PDF we want lives under a different page.
 
-    If both fail, the caller falls back to the fixture.
+    If both fail, the caller records why and writes nothing.
     """
     # Strategy 1: WP REST API — more reliable than HTML scraping.
     pdf_url: Optional[str] = None
@@ -311,7 +291,7 @@ def _fetch_from_cob_county_pdf(
         pdf_url = _discover_latest_county_birr_via_html(client, settings)
 
     if not pdf_url:
-        # Both strategies empty — caller falls through to fixture.
+        # Both strategies empty — the caller records it and writes nothing.
         return None
 
     logger.info("Downloading COB county BIRR PDF: %s", pdf_url)
@@ -397,6 +377,10 @@ def _discover_latest_county_birr_via_wp_api(
         # the field (they'll rank last).
         return item.get("date") or ""
 
+    def _is_full_year(item: Dict[str, Any]) -> bool:
+        title = (item.get("title") or {}).get("rendered", "") or ""
+        return not covers_part_of_a_year(f"{title} {item.get('slug') or ''} {item.get('source_url') or ''}")
+
     scored = [
         (s, _parsed_date(i), i)
         for i in items
@@ -408,7 +392,7 @@ def _discover_latest_county_birr_via_wp_api(
             len(items),
         )
         return None
-    scored.sort(key=lambda t: (t[0], t[1]), reverse=True)
+    scored.sort(key=lambda t: (_is_full_year(t[2]), t[0], t[1]), reverse=True)
 
     # Liveness probe candidates in order, skipping 404s / 4xx / 5xx.
     # Keeps the failure mode of a stale feed entry (common with the
@@ -502,11 +486,16 @@ def _discover_latest_county_birr_via_html(
             continue
         received_listing = True
         if url == REPORTS_LISTING_URL:
-            editions = parse_listing(response.text)
-            if editions:
-                return editions[0].url
+            editions = [edition.url for edition in parse_listing(response.text)]
+            years = [link for link in full_year_links(response.text) if link in editions]
+            if years or editions:
+                return (years or editions)[0]
         else:
-            pdf_url = _discover_latest_county_birr_pdf(response.text, url)
+            # A quarter is newer on the page but is not a newer year. Only a
+            # page with no full year at all gives its newest part-year report,
+            # whose cover files it under that part.
+            years = full_year_links(response.text)
+            pdf_url = years[0] if years else _discover_latest_county_birr_pdf(response.text, url)
             if pdf_url:
                 return pdf_url
         logger.warning("No county BIRR PDF link found on COB reports page %s", url)

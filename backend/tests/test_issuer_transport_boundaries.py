@@ -101,3 +101,10 @@ def test_actual_stream_bytes_are_bounded_even_with_missing_or_false_length(trans
     assert transport['consumed'] == 2
     assert transport['materialized'] is False
     assert transport['closed']
+
+
+@pytest.mark.parametrize('name', ['ye1', 'ye2', 'ye3'])
+def test_every_sibling_let_s_encrypt_can_sign_knbs_with_is_admitted(name, transport):
+    """Let's Encrypt moves a site between YE1, YE2 and YE3 at renewal (KNBS moved to YE1 in December 2026)."""
+    assert tls_chain._fetch_der(f'http://{name}.i.lencr.org/') is not None
+    assert transport['calls'] == [f'https://letsencrypt.org/certs/gen-y/int-{name}.der']

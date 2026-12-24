@@ -1,6 +1,6 @@
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import NavTrailTracker from '@/lib/navigation/NavTrailTracker';
-import { retainHistoryTracking, useUnsavedHistoryGuard } from '@/lib/navigation/historyGuard';
+import { retainHistoryTracking, takeHistoryArrival, useUnsavedHistoryGuard } from '@/lib/navigation/historyGuard';
 
 jest.mock('next/navigation', () => ({ usePathname: () => window.location.pathname, useSearchParams: () => new URLSearchParams(window.location.search) }));
 const nativePush = window.history.pushState;
@@ -163,4 +163,15 @@ it('capturing router observer mounted first still cannot unmount the editor on c
     expect(bubble).not.toHaveBeenCalled();
   }
   finally {window.removeEventListener('popstate',bubble);}
+});
+
+it('tells an arrival by Back or Forward from one by a link, and says so once', async () => {
+  seed();render(<Tree dirty={false}/>);push('/list',1);push('/county',2);
+  expect(takeHistoryArrival()).toBe(false);
+  await traverse(-1, () => expect(window.location.pathname).toBe('/list'));
+  expect(takeHistoryArrival()).toBe(true);
+  expect(takeHistoryArrival()).toBe(false);
+  await traverse(1, () => expect(window.location.pathname).toBe('/county'));
+  push('/next',3);
+  expect(takeHistoryArrival()).toBe(false);
 });

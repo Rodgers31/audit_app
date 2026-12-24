@@ -59,7 +59,7 @@ def seed_audit_dashboard(db_session, seed_country, seed_source_doc):
         Audit(
             entity_id=nairobi.id,
             period_id=fp1.id,
-            finding_text="Irregular procurement KES 50M",
+            finding_text="Review revealed unsupported payments amounting to Kshs.50,000,000.",
             severity=Severity.CRITICAL,
             source_document_id=seed_source_doc.id,
             query_type="Financial Irregularity",
@@ -140,12 +140,13 @@ class TestAuditSummary:
         data = client.get("/api/v1/audit/summary").json()
         assert data["total_findings"] == 4
         # Only Financial Irregularity amounts: 50M + 30M = 80M
-        assert data["total_irregular_expenditure"]["value"] == 80_000_000
+        assert data["total_irregular_expenditure"]["value"] is None
+        assert "not added up" in data["total_irregular_expenditure"]["reason"]
         # Unsupported expenditure is now the amount on findings CLASSIFIED as
         # unsupported — the single 10M Mombasa row. It used to be "the amount
         # on every finding whose status is not Resolved", which returned
         # 80M here and, in production, the sum of every publishable amount.
-        assert data["total_unsupported_expenditure"]["value"] == 10_000_000
+        assert data["total_unsupported_expenditure"]["value"] is None
 
     def test_findings_by_type(self, client, seed_audit_dashboard):
         data = client.get("/api/v1/audit/summary").json()
@@ -245,7 +246,8 @@ class TestAuditRecurring:
         ]
         assert len(nairobi_fi) == 1
         assert sorted(nairobi_fi[0]["years_appeared"]) == [2022, 2023]
-        assert nairobi_fi[0]["total_amount"] == 80_000_000
+        assert nairobi_fi[0]["total_amount"] is None
+        assert nairobi_fi[0]["total_amount_absent_reason"] == "audit_amounts_are_not_added_up"
         assert nairobi_fi[0]["entity_id"] == seed_audit_dashboard["nairobi"].id
         assert nairobi_fi[0]["reporting_scopes"] == [{
             "kind": "county", "years_appeared": [2022, 2023], "sources": [],

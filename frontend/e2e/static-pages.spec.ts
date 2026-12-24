@@ -73,24 +73,8 @@ test('the compact footer preserves support, corrections and social links at publ
       .map(box => box?.y).every((y, _, values) => y === values[0])).toBe(true);
     expect(normal).toMatchObject({ documentFits: true, footerFits: true });
 
-    if (width < 701) {
-      expect(normal.height).toBeLessThanOrEqual(550);
-      const details = support.locator('details');
-      const disclosure = details.locator('summary');
-      const copy = details.getByText(supportMessage, { exact: true });
-      await expect(copy).toBeHidden();
-      expect((await disclosure.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-      await disclosure.press('Enter');
-      await expect(copy).toBeVisible();
-      await expect(donate).toBeVisible();
-      await disclosure.press('Enter');
-      await expect(copy).toBeHidden();
-      await expect(disclosure).toBeFocused();
-    } else {
-      await expect(support.getByRole('heading', { name: supportTitle })).toBeVisible();
-      await expect(support.getByText(supportMessage, { exact: true }).filter({ visible: true })).toBeVisible();
-      await expect(support.locator('summary')).toBeHidden();
-    }
+    await expect(support.getByRole('heading', { name: supportTitle })).toBeVisible();
+    await expect(support.getByText(supportMessage, { exact: true })).toBeVisible();
 
     const originalSize = await donate.evaluate(node => parseFloat(getComputedStyle(node).fontSize));
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
@@ -98,15 +82,6 @@ test('the compact footer preserves support, corrections and social links at publ
     expect(enlarged).toMatchObject({ documentFits: true, footerFits: true });
     expect(await donate.evaluate(node => parseFloat(getComputedStyle(node).fontSize))).toBeGreaterThanOrEqual(originalSize * 2);
     await expect(donate).toBeVisible();
-    if (width < 701) {
-      const details = support.locator('details');
-      const disclosure = details.locator('summary');
-      await disclosure.press('Enter');
-      await expect(details.getByText(supportMessage, { exact: true })).toBeVisible();
-      expect(await bounds()).toMatchObject({ documentFits: true, footerFits: true });
-      await expect(donate).toBeVisible();
-      await disclosure.press('Enter');
-    }
     cases.push({ width, normal, enlarged, targets });
     await page.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
   }

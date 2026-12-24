@@ -35,9 +35,9 @@ afterEach(() => {
 
 test('shows the implemented rules before the form and keeps the password controls accessible', () => {
   render(<ResetPassword />);
-  expect(screen.getByText(/up to five minutes to save after opening a valid reset link/)).toBeVisible();
+  expect(screen.getByText(/up to five minutes to save after you open a valid reset link/)).toBeVisible();
   const newPassword = screen.getByLabelText('New password', { exact: true });
-  expect(newPassword).toHaveAccessibleDescription(/at least 8 characters.*uppercase.*lowercase.*number/);
+  expect(newPassword).toHaveAccessibleDescription(/8 or more characters.*capital letter.*small letter.*number/);
   expect(newPassword).toHaveAttribute('minlength', '8');
   expect(newPassword).toHaveAttribute('maxlength', '1024');
   expect(newPassword).toHaveAttribute('autocomplete', 'new-password');
@@ -58,7 +58,7 @@ test('shows the implemented rules before the form and keeps the password control
 
   fireEvent.change(newPassword, { target: { value: password } });
   expect(confirm).toHaveAttribute('aria-invalid', 'true');
-  expect(confirm).toHaveAccessibleDescription('Passwords do not match.');
+  expect(confirm).toHaveAccessibleDescription('The passwords are different.');
   fireEvent.change(confirm, { target: { value: password } });
   expect(confirm).not.toHaveAttribute('aria-invalid');
   expect(screen.getByRole('button', { name: 'Save password' })).toBeEnabled();

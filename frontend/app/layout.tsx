@@ -6,6 +6,7 @@ import { AuthProvider } from '@/lib/auth/AuthProvider';
 import { WatchlistProvider } from '@/lib/auth/WatchlistProvider';
 import { LangProvider } from '@/lib/i18n/LangProvider';
 import NavTrailTracker from '@/lib/navigation/NavTrailTracker';
+import WakePage from '@/lib/navigation/WakePage';
 import { QueryProvider } from '@/lib/react-query/QueryProvider';
 import { Suspense } from 'react';
 import PrivacyCollectors from '@/components/PrivacyCollectors';
@@ -116,6 +117,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                     to pop history (restoring state) or push a fresh URL. */}
                 <Suspense fallback={null}>
                   <NavTrailTracker />
+                  <WakePage />
                 </Suspense>
                 <CorrectionsAvailability transport={builtCorrectionsTransport()}>
                   <Navigation />

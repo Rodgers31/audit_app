@@ -20,10 +20,6 @@ export interface QuizQuestion {
 
 export interface QuizCategory {
   id: string;
-  title: string;
-  description: string;
-  emoji: string;
-  gradient: string;
   questions: QuizQuestion[];
 }
 
@@ -33,10 +29,6 @@ export const quizCategories: QuizCategory[] = [
    * ═══════════════════════════════════════════ */
   {
     id: 'constitution',
-    title: 'The Constitution',
-    description: "Test your knowledge of Kenya's 2010 Constitution",
-    emoji: '📜',
-    gradient: 'from-amber-500 to-orange-600',
     questions: [
       {
         id: 'const-1',
@@ -44,7 +36,7 @@ export const quizCategories: QuizCategory[] = [
         options: ['2005', '2008', '2010', '2013'],
         correctIndex: 2,
         explanation:
-          'The Constitution of Kenya 2010 was promulgated on 27 August 2010, replacing the 1963 independence constitution after a national referendum.',
+          'The Constitution of Kenya 2010 was promulgated on 27 August 2010, after a national referendum. It replaced the constitution then in force.',
         difficulty: 'easy',
       },
       {
@@ -159,10 +151,6 @@ export const quizCategories: QuizCategory[] = [
    * ═══════════════════════════════════════════ */
   {
     id: 'government',
-    title: 'Government Structure',
-    description: "How Kenya's three arms of government work",
-    emoji: '🏛️',
-    gradient: 'from-emerald-500 to-teal-600',
     questions: [
       {
         id: 'gov-1',
@@ -284,10 +272,6 @@ export const quizCategories: QuizCategory[] = [
    * ═══════════════════════════════════════════ */
   {
     id: 'devolution',
-    title: 'Devolution & Counties',
-    description: "Kenya's county governments and how they serve you",
-    emoji: '🗺️',
-    gradient: 'from-violet-500 to-purple-600',
     questions: [
       {
         id: 'dev-1',
@@ -420,10 +404,6 @@ export const quizCategories: QuizCategory[] = [
    * ═══════════════════════════════════════════ */
   {
     id: 'finance',
-    title: 'Public Finance',
-    description: 'How Kenya raises and spends public money',
-    emoji: '💰',
-    gradient: 'from-sky-500 to-blue-600',
     questions: [
       {
         id: 'fin-1',
@@ -474,7 +454,7 @@ export const quizCategories: QuizCategory[] = [
         options: ['Tax revenue and imports', 'Interest and exports', 'Public debt and the size of the economy', 'Spending and population'],
         correctIndex: 2,
         explanation:
-          'The ratio shows debt as a percentage of gross domestic product. The IMF publishes a Kenya series using its general government gross debt measure.',
+          'The ratio shows debt as a percentage of gross domestic product. The National Treasury put it at 70.4% for 2025/26, using its own total for public debt.',
         difficulty: 'medium',
       },
       {
@@ -560,10 +540,6 @@ export const quizCategories: QuizCategory[] = [
    * ═══════════════════════════════════════════ */
   {
     id: 'rights',
-    title: 'Rights & Freedoms',
-    description: 'Your rights under the Kenyan Constitution',
-    emoji: '⚖️',
-    gradient: 'from-rose-500 to-red-600',
     questions: [
       {
         id: 'rights-1',
@@ -703,10 +679,6 @@ export const quizCategories: QuizCategory[] = [
    * ═══════════════════════════════════════════ */
   {
     id: 'accountability',
-    title: 'Accountability & Oversight',
-    description: 'How Kenyans hold their leaders accountable',
-    emoji: '🔍',
-    gradient: 'from-cyan-500 to-indigo-600',
     questions: [
       {
         id: 'acc-1',
@@ -757,7 +729,7 @@ export const quizCategories: QuizCategory[] = [
         ],
         correctIndex: 1,
         explanation:
-          'Section 8 of the Commission on Administrative Justice Act gives the Ombudsman powers to investigate complaints about public administration, including abuse of power and unfair treatment.',
+          'The Ombudsman tackles poor administration in the public sector. It investigates complaints of delay, abuse of power, unfair treatment, manifest injustice or discourtesy.',
         difficulty: 'medium',
       },
       {
@@ -851,19 +823,6 @@ export const quizCategories: QuizCategory[] = [
   },
 ];
 
-/* ── Helpers ── */
-export function getCategoryById(id: string): QuizCategory | undefined {
-  return quizCategories.find((c) => c.id === id);
-}
-
 export function getAllQuestions(): QuizQuestion[] {
-  return quizCategories.flatMap((c) => c.questions);
+  return quizCategories.flatMap(category => category.questions);
 }
-
-export function getRandomQuestions(count: number, difficulty?: QuizQuestion['difficulty']): QuizQuestion[] {
-  const all = getAllQuestions().filter(question => !difficulty || question.difficulty === difficulty);
-  const shuffled = all.sort(() => Math.random() - 0.5);
-  return shuffled.slice(0, count);
-}
-
-export const TOTAL_QUESTIONS = quizCategories.reduce((sum, c) => sum + c.questions.length, 0);

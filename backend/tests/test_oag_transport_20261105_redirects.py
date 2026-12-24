@@ -117,9 +117,11 @@ def test_origin_refuses_redirect_before_target_dns_http_or_retention(db_session,
     assert list(scratch.iterdir()) == []
 
 
-@pytest.mark.parametrize("path", ["wp_discovery", "listing_observation", "legacy_pdf"])
+@pytest.mark.parametrize("path", ["new_site", "listing_observation", "legacy_pdf"])
 def test_other_audit_body_paths_refuse_foreign_redirect_before_contact(tmp_path, monkeypatch, path):
     from seeding.domains.audits import fetcher, observation
+    from seeding.domains.audits.transport import OfficialSiteClient
+    from seeding.oag_discovery import read_site
 
     def respond(handler):
         handler.send_response(302)
@@ -130,8 +132,8 @@ def test_other_audit_body_paths_refuse_foreign_redirect_before_contact(tmp_path,
     with official_peer(tmp_path, monkeypatch, respond=respond) as peer:
         with SeedingHttpClient(settings(tmp_path), receipt_store=store,
                 client=httpx.Client(verify=peer["trust"], trust_env=False, follow_redirects=True)) as client:
-            if path == "wp_discovery":
-                assert fetcher._discover_audit_pdfs_via_wp_api(client) == []
+            if path == "new_site":
+                assert read_site(OfficialSiteClient(client)).errors
             elif path == "listing_observation":
                 discovery, _ = observation.observe_listing(client)
                 assert discovery.errors
@@ -158,7 +160,7 @@ def test_county_discovery_in_real_domain_refuses_foreign_redirect(db_session, tm
         raise IncompleteExtraction("Owned content hold after transport observation")
 
     monkeypatch.setattr("seeding.extractors.get_parser", lambda _: held_parser)
-    monkeypatch.setattr(audits.fetcher, "_discover_audit_pdfs_via_wp_api", lambda *a, **k: [])
+    monkeypatch.setattr(audits.fetcher, "discover_national_reports", lambda *a, **k: [])
     with official_peer(tmp_path, monkeypatch, respond=respond) as peer:
         def client_factory(_):
             return SeedingHttpClient(configured, receipt_store=store,

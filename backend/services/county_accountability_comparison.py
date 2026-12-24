@@ -2,6 +2,7 @@
 
 from collections import defaultdict
 
+from services import grades
 from services.county_identity import OFFICIAL_COUNTY_CODES
 
 
@@ -13,6 +14,26 @@ def _evidence_scope(scorecard):
         scorecard["absorption_rate"] is not None,
         scorecard["flagged_budget_period"] is not None,
     )
+
+
+def _groups(rows):
+    """Counties by letter, worst findings first inside each letter.
+
+    Twelve counties shared "rank 1". A rank says one county did better than
+    another when only the letter is known, so pages should show these groups.
+    """
+    groups = []
+    for _floor, letter in grades.BANDS:
+        members = [row for row in rows if row["rank"] is not None and row["grade"] == letter]
+        if members:
+            members.sort(key=lambda row: (-row["serious_findings"], row["county_name"]))
+            groups.append({
+                "grade": letter,
+                "label": grades.LABELS[letter],
+                "count": len(members),
+                "county_codes": [row["county_code"] for row in members],
+            })
+    return groups
 
 
 def county_accountability_comparison(scorecards):
@@ -30,6 +51,7 @@ def county_accountability_comparison(scorecards):
             "county_name": name,
             "grade": None,
             "score": None,
+            "serious_findings": None,
             "audit_periods": [],
             "budget_period": None,
             "rank": None,
@@ -41,6 +63,7 @@ def county_accountability_comparison(scorecards):
         row.update(
             grade=scorecard["accountability_grade"],
             score=scorecard["accountability_score"],
+            serious_findings=scorecard["critical_findings"],
             audit_periods=scorecard["flagged_periods"],
             budget_period=scorecard["budget_period"],
         )
@@ -87,5 +110,6 @@ def county_accountability_comparison(scorecards):
         "comparison_scope": comparison_scope,
         "counties_ranked": len(ranked),
         "county_count": len(OFFICIAL_COUNTY_CODES),
+        "groups": _groups(rows.values()),
         "counties": [*map(rows.get, ranked), *(row for row in rows.values() if row["rank"] is None)],
     }

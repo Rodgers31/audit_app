@@ -31,33 +31,22 @@ test.describe('Mobile — 390×844', () => {
   });
 
   test('/counties list is usable on mobile', async ({ page }) => {
-    await page.goto('/counties');
+    await page.goto('/counties?question=spent');
     await waitForAppReady(page);
-
-    const rankings = page.getByRole('list', { name: 'County Rankings', exact: true });
-    await expect(rankings).toBeVisible({ timeout: 15_000 });
-    const county = rankings.getByRole('listitem').first().getByRole('link');
-    await expect(county).toBeVisible();
-    await expect(county).toHaveAttribute('href', /^\/counties\/[\w-]+(?:\?fy=[^&#]+)?$/);
-    await expect(page.getByRole('table', { name: 'County Rankings', exact: true })).toHaveCount(0);
-
-    // No horizontal overflow
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > document.documentElement.clientWidth
-    );
-    expect(overflow).toBe(false);
+    const list = page.getByRole('list', { name: /first$/ });
+    await expect(list.getByRole('listitem').filter({ visible: true })).toHaveCount(8);
+    await page.getByRole('button', { name: 'Show all 47' }).click();
+    await expect(list.getByRole('listitem').filter({ visible: true })).toHaveCount(47);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
   });
 
-  test('county detail tabs are reachable (horizontal scroll)', async ({ page }) => {
+  test('every county tab can be reached on a phone', async ({ page }) => {
     await page.goto('/counties/001');
     await waitForAppReady(page);
-
-    const tabList = page.getByRole('tablist', { name: /Explore this county|Chunguza kaunti hii/i });
-    await expect(tabList.getByRole('tab')).toHaveCount(5);
-    const score = tabList.getByRole('tab', { name: /^(Score|Alama)$/ });
-    await score.click();
-    await expect(score).toHaveAttribute('aria-selected', 'true');
-    await expect(tabList.getByRole('tab', { name: /^(Projects|Miradi)$/i })).toHaveCount(0);
+    const scores = page.getByRole('main').getByRole('link', { name: 'Scores', exact: true });
+    await scores.click();
+    await expect(scores).toHaveAttribute('aria-current', 'page');
+    await expect(scores).toBeInViewport({ ratio: 0.9 });
   });
 });
 

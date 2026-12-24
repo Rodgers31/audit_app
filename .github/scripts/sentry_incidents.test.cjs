@@ -18,7 +18,7 @@ const event = {
     { key: 'route', value: '/' }, { key: 'runtime', value: 'browser' },
   ],
   entries: [{ type: 'exception', data: { values: [{ type: 'TypeError', value: 'PRIVATE_STACK',
-    stacktrace: { frames: [{ filename: './components/dashboard/MapWithDetailPanel.tsx', lineNo: 18 }] },
+    stacktrace: { frames: [{ filename: './components/dashboard/CountyExplorer.tsx', lineNo: 18 }] },
   }] } }],
 };
 
@@ -55,7 +55,7 @@ test('opens one triage issue with safe production metadata and ignores the same 
   assert.equal(requests.filter(url => url.pathname.includes('/events/')).length, 1);
   assert.equal(opened[0].title, '[Sentry] AUDITGAVA-WEB-6 · TypeError');
   assert.match(opened[0].body, /\/issues\/165909250\//);
-  assert.match(opened[0].body, /MapWithDetailPanel\.tsx#L18/);
+  assert.match(opened[0].body, /CountyExplorer\.tsx#L18/);
   assert.match(opened[0].body, /Route `\/`/);
   assert.match(opened[0].body, /release|Release/);
   assert.doesNotMatch(opened[0].body, /PRIVATE_|private@example\.invalid|@everyone/);

@@ -174,5 +174,5 @@ def test_variants_of_one_section_merge_into_a_single_recurring_row(
         "the recurrence spans two years only once the heading variants are "
         f"folded; got {rows[0]['years_appeared']}"
     )
-    assert rows[0]["total_amount"] == 3_000_000
+    assert rows[0]["total_amount"] is None
     assert len(rows[0]["finding_ids"]) == 2

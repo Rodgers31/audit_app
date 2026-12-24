@@ -1,60 +1,43 @@
-export const GOVERNMENT_MESSAGES = {
-  title: { en: 'How Kenya is governed', sw: 'Jinsi Kenya inavyotawaliwa', plain: 'How Kenya is governed' },
-  subtitle: {
-    en: 'Explore the three arms of government and how the 2010 Constitution shares power between national and county governments.',
-    sw: 'Fahamu mihimili mitatu ya serikali na jinsi Katiba ya 2010 inavyogawanya mamlaka kati ya serikali ya kitaifa na za kaunti.',
-    plain: 'See how Kenya’s three arms of government work and how the Constitution divides power between the national and county governments.',
-  },
-  back: { en: 'Back to Learn', sw: 'Rudi kwenye Jifunze', plain: 'Back to Learn' },
-  branches: { en: 'Three arms of government', sw: 'Mihimili mitatu ya serikali', plain: 'Three parts of government' },
-  branchInstructions: {
-    en: 'Open an arm of government to see its offices and functions.',
-    sw: 'Fungua mhimili wa serikali ili kuona ofisi na majukumu yake.',
-    plain: 'Choose one part of government to see who works there and what they do.',
-  },
-  executive: { en: 'Executive', sw: 'Mhimili wa utendaji', plain: 'Executive' },
-  executiveDescription: {
-    en: 'Implements laws and runs the country',
-    sw: 'Hutekeleza sheria na kuendesha nchi',
-    plain: 'Carries out laws and runs the country',
-  },
-  legislature: { en: 'The Legislature', sw: 'Bunge', plain: 'The Legislature' },
-  legislatureDescription: {
-    en: 'Makes laws and approves the budget',
-    sw: 'Hutunga sheria na kuidhinisha bajeti',
-    plain: 'Makes laws and approves the budget',
-  },
-  judiciary: { en: 'Judiciary', sw: 'Mahakama', plain: 'Judiciary' },
-  judiciaryDescription: {
-    en: 'Interprets the Constitution and settles disputes',
-    sw: 'Hufasiri Katiba na kutatua migogoro',
-    plain: 'Explains what the Constitution means and settles disputes',
-  },
-  parliamentBudget: {
-    en: 'Parliament’s budget line · FY 2026/27',
-    sw: 'Bajeti ya Bunge · Mwaka wa fedha 2026/27',
-    plain: 'Parliament’s approved budget · 2026/27',
-  },
-  article95: { en: 'Art. 95', sw: 'Ibara ya 95', plain: 'Article 95' },
-  fact: { en: 'Did you know?', sw: 'Je, ulijua?', plain: 'Did you know?' },
-  devolution: { en: 'Devolution', sw: 'Ugatuzi', plain: 'How power is shared' },
-  devolutionDescription: {
-    en: 'The 2010 Constitution established national and county levels of government.',
-    sw: 'Katiba ya 2010 iliweka ngazi mbili za serikali, ya kitaifa na za kaunti.',
-    plain: 'Kenya’s 2010 Constitution set up national and county governments.',
-  },
-  national: { en: 'National government', sw: 'Serikali ya kitaifa', plain: 'National government' },
-  county: { en: 'County governments do', sw: 'Majukumu ya serikali za kaunti', plain: 'What county governments do' },
-  foreignAffairs: { en: 'Foreign affairs and international trade', sw: 'Mambo ya nje na biashara ya kimataifa', plain: 'Relations and trade with other countries' },
-  security: { en: 'National defence and security', sw: 'Ulinzi na usalama wa kitaifa', plain: 'National defence and security' },
-  economicPlanning: { en: 'Monetary policy and national economic planning', sw: 'Sera ya fedha na mipango ya uchumi wa kitaifa', plain: 'Money policy and planning for the economy' },
-  immigration: { en: 'Immigration and citizenship', sw: 'Uhamiaji na uraia', plain: 'Immigration and citizenship' },
-  publicWorks: { en: 'National public works and housing policy', sw: 'Kazi za umma za kitaifa na sera ya makazi', plain: 'National public works and housing rules' },
-  educationStandards: { en: 'Education curriculum and standards', sw: 'Mtaala na viwango vya elimu', plain: 'What schools teach and the standards they follow' },
-  health: { en: 'Health services and ambulances', sw: 'Huduma za afya na ambulansi', plain: 'Health services and ambulances' },
-  earlyEducation: { en: 'Pre-primary education and childcare', sw: 'Elimu ya awali na malezi ya watoto', plain: 'Preschool and childcare' },
-  roads: { en: 'County roads and public transport', sw: 'Barabara za kaunti na usafiri wa umma', plain: 'County roads and public transport' },
-  agriculture: { en: 'Agriculture, livestock and fisheries', sw: 'Kilimo, mifugo na uvuvi', plain: 'Farming, livestock and fishing' },
-  trade: { en: 'Trade development and regulation', sw: 'Maendeleo na udhibiti wa biashara', plain: 'Supporting and regulating trade' },
-  countyPlanning: { en: 'County planning and development', sw: 'Mipango na maendeleo ya kaunti', plain: 'Planning and developing the county' },
-} as const;
+import type { Lang } from '../messages';
+import { say } from './learnHome';
+
+const WHO = {
+  title: say('Who does what', 'Nani hufanya nini'),
+  line: say('Which part of government is responsible, and who checks it.', 'Sehemu gani ya serikali inawajibika, na nani huikagua.'),
+
+  whose: say('Whose job is it?', 'Ni kazi ya nani?'),
+  whoseLine: say('Pick a problem to see who must fix it, and who to ask next.', 'Chagua tatizo uone nani lazima alitatue, na umuulize nani baadaye.'),
+  county: say('This is your county’s job', 'Hii ni kazi ya kaunti yako'),
+  national: say('This is the national government’s job', 'Hii ni kazi ya serikali ya kitaifa'),
+  countyStamp: say('COUNTY', 'KAUNTI'),
+  nationalStamp: say('NATIONAL', 'KITAIFA'),
+  to: say('To', 'Kwa'),
+  envelope: say('An envelope addressed to {name}', 'Bahasha iliyoandikiwa {name}'),
+  countyListed: say('The Constitution lists “{words}” as a county job.', 'Katiba inataja “{words}” kuwa kazi ya kaunti.'),
+  nationalListed: say('The Constitution lists “{words}” as a national job.', 'Katiba inataja “{words}” kuwa kazi ya kitaifa.'),
+  countyNext: say('If nothing happens, ask your ward representative, the MCA. The county assembly can hold the county to account.', 'Ikiwa hakuna kinachofanyika, muulize mwakilishi wa wadi yako, MCA. Bunge la kaunti linaweza kuiwajibisha kaunti.'),
+  nationalNext: say('If nothing happens, ask your MP. The National Assembly checks how national money is spent.', 'Ikiwa hakuna kinachofanyika, muulize mbunge wako. Bunge la Kitaifa hukagua jinsi pesa za kitaifa zinavyotumika.'),
+  countySpends: say('See how your county spends', 'Ona jinsi kaunti yako inavyotumia pesa'),
+  ministriesSpend: say('See how ministries spend', 'Ona jinsi wizara zinavyotumia pesa'),
+  more: say('Show {count} more', 'Onyesha {count} zaidi'),
+  names: say('Counties name their departments differently.', 'Kaunti huziita idara zao kwa majina tofauti.'),
+
+  path: say('How 100 shillings get from plan to spending', 'Jinsi shilingi 100 zinavyotoka kwenye mpango hadi matumizi'),
+  pathLine: say('National money. Counties follow the same steps with their own assembly.', 'Pesa za kitaifa. Kaunti hufuata hatua hizo hizo na bunge lao wenyewe.'),
+  approved: say('APPROVED', 'IMEIDHINISHWA'),
+  checked: say('CHECKED', 'IMEKAGULIWA'),
+  eachMinistry: say('See each ministry', 'Ona kila wizara'),
+
+  countyDoes: say('What your county does', 'Kaunti yako hufanya nini'),
+  nationalDoes: say('What the national government does', 'Serikali ya kitaifa hufanya nini'),
+  fourth: say('Fourth Schedule', 'Jedwali la Nne'),
+  part: say('Part {part}, {item}', 'Sehemu ya {part}, {item}'),
+  branches: say('Three parts of government keep each other in check', 'Sehemu tatu za serikali huchungana'),
+  youCan: say('What you can do', 'Unachoweza kufanya'),
+};
+
+export type WhoWord = keyof typeof WHO;
+
+export function whoWord(lang: Lang, key: WhoWord, values: Record<string, string | number> = {}): string {
+  return Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), WHO[key][lang]);
+}

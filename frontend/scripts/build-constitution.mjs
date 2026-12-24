@@ -14,6 +14,10 @@
  *     chapter.summary) from any existing chapter-N.json at the target path,
  *     matched on article number. Parsed paragraphs always overwrite.
  *
+ * Wikisource is not the official text. After a run, correct the result against
+ * the official PDF with scripts/check-constitution-text.py. The test
+ * __tests__/constitutionText.test.ts fails until the two match.
+ *
  * Run:
  *   node scripts/build-constitution.mjs             # uses cached wikitext
  *   FETCH=1 node scripts/build-constitution.mjs     # re-fetch from Wikisource
@@ -325,7 +329,7 @@ function titleCase(s) {
 
 /* ───────────────────────── Editorial merge ───────────────────────── */
 
-const EDITORIAL_FIELDS = ['label', 'summary', 'summarySourcePage', 'summaryKenyaLawSourcePage', 'explanation', 'tags'];
+const EDITORIAL_FIELDS = ['label', 'summary', 'summarySourcePage', 'explanation', 'tags'];
 
 function mergeWithExisting(parsedChapter) {
   const target = join(DATA_DIR, `chapter-${parsedChapter.number}.json`);

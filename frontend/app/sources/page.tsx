@@ -1,12 +1,27 @@
 import type { Metadata } from 'next';
-import { SOURCES_MESSAGES } from '@/lib/i18n/messages/sources';
+import { connection } from 'next/server';
+import { HydrationBoundary } from '@tanstack/react-query';
+import { pageSnapshot } from '@/lib/fiscal/pageSnapshot';
+import { SOURCES_PAGE } from '@/lib/i18n/messages/sources';
+import { prefetchRecords } from '@/lib/react-query/recordsQuery';
 import SourcesPageClient from './SourcesPageClient';
+import { sourceQueries } from './sourcesQueries';
+
+const title = SOURCES_PAGE.title.en;
+const description = SOURCES_PAGE.line.en;
 
 export const metadata: Metadata = {
-  title: SOURCES_MESSAGES.title.en,
-  description: SOURCES_MESSAGES.intro.en,
+  title, description,
+  alternates: { canonical: '/sources' },
+  openGraph: { title, description, url: '/sources' },
+  twitter: { title, description },
 };
 
-export default function SourcesPage() {
-  return <SourcesPageClient />;
+const queries = () => Object.values(sourceQueries).map(query => query());
+
+export default async function SourcesPage() {
+  await connection();
+  const state = await pageSnapshot('sources-page', client => prefetchRecords(client, queries(), 4000),
+    client => queries().every(({ queryKey }) => client.getQueryData(queryKey) !== undefined));
+  return <HydrationBoundary state={state}><SourcesPageClient /></HydrationBoundary>;
 }

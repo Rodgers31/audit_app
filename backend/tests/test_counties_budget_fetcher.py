@@ -7,7 +7,7 @@ Added April-2026 after a live-seed smoke test revealed:
     reliably and is the preferred discovery path.
 
 These tests lock in the contract so regressions on either path are
-caught locally rather than silently falling through to the fixture.
+caught locally rather than silently writing nothing.
 """
 
 from __future__ import annotations
@@ -308,8 +308,7 @@ class TestHtmlFallback:
         This used to return None, and the outer fetcher recorded that as
         `parser_returned_nothing` — so the 2026-09-04 expired-certificate
         outage was filed as a parser bug and the gate reported it that way for
-        18 runs. The fallback to the fixture still happens; it is now recorded
-        as `source_unreachable`, which names whose problem it is.
+        18 runs. It is now recorded as `source_unreachable`, which names whose problem it is.
         """
 
         def handler(request: httpx.Request) -> httpx.Response:
@@ -428,13 +427,13 @@ class TestFetchBudgetPayloadStrategyOrder:
         )
 
 
-class TestSlowDownloadFallsBackToFixture:
-    """Issue #119: a slow-CDN PDF download must fall back to the fixture, not
-    hard-fail the domain. The download cap raises a plain PdfDownloadError,
+class TestSlowDownloadDoesNotStopTheRun:
+    """Issue #119: a slow-CDN PDF download must be recorded, not hard-fail the
+    domain. Nothing stands in for the report (#1324). The download cap raises a plain PdfDownloadError,
     which fetch_budget_payload's `except Exception` catches — unlike the CLI's
     DomainTimeoutError (a BaseException) which would abort the whole run."""
 
-    def test_download_timeout_recovers_via_fixture(self, settings):
+    def test_download_timeout_is_recorded_and_writes_nothing(self, settings):
         def handler(request: httpx.Request) -> httpx.Response:
             # Discovery/probe traffic is stubbed out below; nothing should
             # actually reach the network for the download itself.
@@ -455,6 +454,9 @@ class TestSlowDownloadFallsBackToFixture:
             ):
                 payload = cb_fetcher.fetch_budget_payload(client, settings)
 
-        # Recovered cleanly with real fixture rows — no exception propagated.
-        assert isinstance(payload, list)
-        assert len(payload) > 0
+        # No exception propagated, no invented rows, and the reason is kept.
+        assert payload == []
+        from seeding import freshness
+
+        assert freshness.get("counties_budget")["mode"] == "refused"
+        assert freshness.get("counties_budget")["reason"] == "live_fetch_failed"

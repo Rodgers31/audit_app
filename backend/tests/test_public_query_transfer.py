@@ -185,6 +185,7 @@ def test_county_status_projection_preserves_full_item_fallback(
     audit = SimpleNamespace(
         id=1, status=stored, provenance=provenance, source_document=None,
         page_ref=None, amount=None, finding_text="Finding", severity=None, period=None,
+        external_reference=None,
     )
     assert main._county_audit_item(audit, "Baringo")["status"] == expected
 

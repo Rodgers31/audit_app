@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import LiveQuiz from './LiveQuiz';
 
 export const metadata: Metadata = {
-  title: 'Civic Quiz — AuditGava',
-  description: 'Take a quiz about Kenya’s Constitution, government and public money.',
+  title: 'Test what you know',
+  description: 'Four new questions every day about Kenya’s Constitution, government and public money. Every answer shows where it comes from.',
 };
 
 export default function QuizPage() {

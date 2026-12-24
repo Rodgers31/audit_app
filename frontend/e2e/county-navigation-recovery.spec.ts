@@ -1,9 +1,9 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 
-const explorer = 'County Explorer';
+const explorer = 'How is my county doing?';
 const countyOptions = {
-  Nairobi: { id: '001', canonical: '/counties/nairobi' },
-  Mombasa: { id: '047', canonical: '/counties/mombasa' },
+  Nairobi: { path: '/counties/nairobi' },
+  Mombasa: { path: '/counties/mombasa' },
 } as const;
 type County = keyof typeof countyOptions;
 
@@ -12,22 +12,16 @@ test.beforeEach(async ({ page }) => {
 });
 
 function isCountyFlight(url: URL, county: County) {
-  return url.pathname === '/counties/' + countyOptions[county].id && url.searchParams.has('_rsc');
+  return url.pathname === countyOptions[county].path && url.searchParams.has('_rsc');
 }
 
 async function countyLink(page: Page, county: County) {
-  const year = page.getByRole('combobox', { name: 'Year', exact: true });
-  await expect(year).toBeEnabled();
-  await page.getByRole('searchbox').fill(county);
-  await page.getByRole('list', { name: 'County Rankings' })
-    .getByRole('button', { name: new RegExp(county, 'i') }).click();
-  const map = page.getByRole('region', { name: 'County spending map' });
-  await expect(map.getByRole('heading', { name: county + ' County', exact: true })).toBeVisible();
-  const link = map.getByRole('link', { name: new RegExp('^Open ' + county, 'i') });
+  await page.getByRole('combobox', { name: 'Find your county' }).fill(county);
+  await expect(page).toHaveURL(new RegExp('county=' + county.toLowerCase()));
+  await expect(page.getByRole('heading', { level: 3, name: county, exact: true }).first()).toBeVisible();
+  const link = page.getByRole('link', { name: 'Open its page' });
   const href = (await link.getAttribute('href'))!;
-  const target = new URL(href, page.url());
-  expect(target.pathname).toBe('/counties/' + countyOptions[county].id);
-  expect(target.searchParams.get('fy')).toBe(await year.inputValue());
+  expect(href).toBe(countyOptions[county].path);
   return { link, href };
 }
 
@@ -40,12 +34,12 @@ async function openCounty(page: Page, county: County) {
 async function expectCounty(page: Page, county: County, href: string) {
   await expect(page).toHaveURL(new URL(href, page.url()).href);
   await expect(page.getByRole('heading', { name: county + ' County', level: 1 })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Overview', selected: true })).toBeVisible();
-  await expect(page.getByRole('main').getByRole('link', { name: 'All Counties', exact: true })).toHaveAttribute('href', '/counties');
+  await expect(page.getByRole('main').getByRole('link', { name: 'Overview', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Counties', exact: true })).toHaveAttribute('href', '/counties');
   const canonicals = page.locator('link[rel="canonical"]');
   await expect.poll(() => canonicals.evaluateAll(links =>
     Array.from(new Set(links.map(link => new URL(link.getAttribute('href')!).pathname))),
-  )).toEqual([countyOptions[county].canonical]);
+  )).toEqual([countyOptions[county].path]);
 }
 
 async function omitCountyMetadata(route: Route) {
@@ -101,7 +95,7 @@ for (const { name, leaveDuringRecovery } of [
     page.on('pageerror', error => errors.push(error));
     const prefetch = page.waitForResponse(response => {
       const url = new URL(response.url());
-      return isCountyFlight(url, 'Nairobi') && url.searchParams.has('fy') &&
+      return isCountyFlight(url, 'Nairobi') &&
         Boolean(response.request().headers()['next-router-prefetch']);
     });
     await page.goto('/counties');
@@ -127,25 +121,28 @@ for (const { name, leaveDuringRecovery } of [
       await route.continue();
     });
 
-    const budgetHeading = page.getByRole('heading', { name: /Kenya.s Budget & Spending/i, level: 1 });
+    const onBudget = async () => {
+      await expect(page).toHaveURL(/\/budget$/);
+      // Its own heading: the address changes first, while the county's heading is still up.
+      await expect(page.getByRole('heading', { name: /where do my taxes go/i, level: 1 })).toBeVisible();
+    };
     const { link, href } = await countyLink(page, 'Nairobi');
     await link.scrollIntoViewIfNeeded();
     const prefetched = await prefetch;
     expect(await prefetched.finished()).toBeNull();
-    expect(new URL(prefetched.url()).searchParams.get('fy')).toBe(new URL(href, page.url()).searchParams.get('fy'));
     try {
       await link.click();
       await expect(page).toHaveURL(new URL(href, page.url()).href);
-      await expect(page.getByRole('status').getByText('Loading county data…')).toBeAttached();
+      await expect(page.getByText('Loading Nairobi’s figures').first()).toBeAttached();
       await page.getByRole('banner').getByRole('link', { name: 'Budget', exact: true }).first().click();
-      await expect(budgetHeading).toBeVisible();
+      await onBudget();
     } finally {
       firstRead.resolve();
     }
     const abandoned = await firstResponse;
     expect(abandoned.status()).toBe(200);
     expect(await abandoned.finished()).toBeNull();
-    await expect(budgetHeading).toBeVisible();
+    await onBudget();
     expect(fullReads).toBe(1);
     const historyLength = await page.evaluate(() => history.length);
 
@@ -154,7 +151,7 @@ for (const { name, leaveDuringRecovery } of [
       try {
         await expect.poll(() => fullReads).toBe(2);
         await page.goForward({ waitUntil: 'commit' });
-        await expect(budgetHeading).toBeVisible();
+        await onBudget();
       } finally {
         recoveryRead.resolve();
       }
@@ -167,7 +164,7 @@ for (const { name, leaveDuringRecovery } of [
     const expectedReads = leaveDuringRecovery ? 3 : 2;
     expect(fullReads).toBe(expectedReads);
     await page.goForward({ waitUntil: 'commit' });
-    await expect(budgetHeading).toBeVisible();
+    await onBudget();
     await page.goBack({ waitUntil: 'commit' });
     await expectCounty(page, 'Nairobi', href);
     await page.goBack({ waitUntil: 'commit' });
@@ -188,7 +185,7 @@ test('a cancelled Flight request before response headers falls back to the count
     await route.abort('aborted');
   });
   const documentResponse = page.waitForResponse(response =>
-    response.request().isNavigationRequest() && new URL(response.url()).pathname === '/counties/001');
+    response.request().isNavigationRequest() && new URL(response.url()).pathname === countyOptions.Nairobi.path);
   const href = await openCounty(page, 'Nairobi');
   expect((await documentResponse).status()).toBe(200);
   await expectCounty(page, 'Nairobi', href);
@@ -219,12 +216,12 @@ test('an incomplete 200 Flight response offers a county reload and preserves his
     const historyBeforeReload = documents.length;
     const href = await openCounty(page, county);
     await expect(page).toHaveURL(new URL(href, page.url()).href);
-    const heading = page.getByRole('heading', { name: 'County Details', level: 1 });
+    const heading = page.getByRole('heading', { name: 'County details', level: 1 });
     await expect(heading).toBeVisible();
-    const retry = page.getByRole('button', { name: 'Retry', exact: true });
+    const retry = page.getByRole('button', { name: 'Try again', exact: true });
     await expect(retry).toBeVisible();
-    await expect(page.getByRole('alert').getByText('Failed to load county data')).toBeVisible();
-    const allCounties = page.getByRole('link', { name: 'All Counties', exact: true });
+    await expect(page.getByRole('alert').getByText('Could not load county data')).toBeVisible();
+    const allCounties = page.getByRole('link', { name: 'All counties', exact: true });
     await expect(allCounties).toHaveAttribute('href', '/counties');
     if (county === 'Nairobi') {
       for (const width of [360, 390, 768, 1024, 1280, 1440]) {
@@ -254,7 +251,7 @@ test('an incomplete 200 Flight response offers a county reload and preserves his
     await expect(retry).toHaveCSS('outline-color', 'rgb(63, 167, 111)');
     await retry.press('Enter');
     await expectCounty(page, county, href);
-    expect(documents.slice(historyBeforeReload)).toEqual(['/counties/' + countyOptions[county].id]);
+    expect(documents.slice(historyBeforeReload)).toEqual([countyOptions[county].path]);
     expect(await page.evaluate(() => history.length)).toBe(historyLength);
     await expect.poll(() => documentAppearance(page)).toEqual(appearance);
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -269,25 +266,19 @@ test('an incomplete 200 Flight response offers a county reload and preserves his
   expect(interruptions).toBe(2);
 });
 
-test('a finding’s published Murang’a link recovers the exact county slug', async ({ page, request }) => {
-  const target = '/counties/muranga-county';
-  const response = await request.get('/api/v1/counties/021/comprehensive');
-  expect(response.ok()).toBe(true);
-  const county = await response.json();
-  expect(county.audit.entity_id).toBeGreaterThan(0);
+test('the Audits page’s Murang’a link recovers the exact county slug', async ({ page }) => {
+  const target = '/counties/Murang%27a';
   await page.route(url => url.pathname === target && url.searchParams.has('_rsc'), route =>
     route.request().headers()['next-router-prefetch'] ? route.continue() : omitCountyMetadata(route));
 
-  await page.goto('/audits/county/' + county.audit.entity_id + '#audit-findings-heading');
-  await page.getByRole('table').getByRole('button', { name: /Unaccounted test payment/ }).first().click();
-  const countyLink = page.getByRole('complementary').getByRole('link', { name: /Murang.a County/ });
-  await expect(countyLink).toHaveAttribute('href', target);
-  await countyLink.click();
-  await expect(page).toHaveURL(new URL(target, page.url()).href);
-  const retry = page.getByRole('button', { name: 'Retry', exact: true });
+  await page.goto('/audits');
+  await page.getByRole('combobox', { name: 'Find a ministry or a county' }).fill('muranga');
+  await page.getByRole('listbox').getByRole('option', { name: /Murang.a/ }).click();
+  await expect(page).toHaveURL(new URL(`${target}?tab=auditor`, page.url()).href);
+  const retry = page.getByRole('button', { name: 'Try again', exact: true });
   await expect(retry).toBeVisible();
-  await retry.click();
-  await expect(page).toHaveURL(new URL(target, page.url()).href);
-  await expect(page.getByRole('heading', { name: "Murang'a County", level: 1 })).toBeVisible();
+  await retry.press('Enter');
+  await expect(page).toHaveURL(new URL(`${target}?tab=auditor`, page.url()).href);
+  await expect(page.getByRole('heading', { name: /^Murang.a County$/, level: 1 })).toBeVisible();
   await expect(page.locator('link[rel="canonical"]').first()).toHaveAttribute('href', /\/counties\/Murang%27a$/);
 });

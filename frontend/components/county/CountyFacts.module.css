@@ -1,0 +1,51 @@
+.figure { margin: 0 0 8px !important; font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 26px; font-weight: 600; line-height: 1; }
+.figure[data-wrong] { color: var(--kit-red-text); }
+.small { font-size: 13px; color: rgb(var(--c-neutral-muted)); }
+
+.verdict b { display: block; font-size: 16px; font-weight: 600; }
+.verdict span { color: rgb(var(--c-neutral-muted)); }
+.verdict [data-verdict='clean'] { color: var(--kit-green-text); }
+.verdict [data-verdict='parts'] { color: var(--kit-amber-text); }
+.verdict [data-verdict='wrong'] { color: var(--kit-red-text); }
+
+.levels { container-type: inline-size; display: flex; flex-direction: column; gap: 8px; }
+.levels a { display: grid; grid-template-columns: 13px 74px minmax(0, 1fr) 42px 16px; align-items: center; gap: 10px; min-height: 46px; padding: 6px 14px; border: 1px solid var(--kit-control); border-radius: 4px; background: rgb(var(--c-surface-elevated)); font-weight: 600; }
+.levels a:hover { border-color: rgb(var(--c-neutral-text)); }
+.levels a:focus-visible { outline: 3px solid rgb(var(--c-focus-ring)); outline-offset: 2px; }
+.levels s { display: block; height: 14px; text-decoration: none; }
+.levels s i { display: block; height: 100%; min-width: 2px; border-radius: 0 2px 2px 0; }
+.levels b { font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 26px; font-weight: 600; line-height: 1; text-align: right; }
+.levels [data-level='serious'] { --bar: var(--kit-red); --ink: var(--kit-red-text); }
+.levels [data-level='warning'] { --bar: var(--kit-amber); --ink: var(--kit-amber-text); }
+.levels [data-level='note'] { --bar: var(--kit-grey); --ink: rgb(var(--c-neutral-muted)); }
+.levels s i { background: var(--bar); }
+.levels a b { color: var(--ink); }
+.levels a[data-none] b { color: inherit; }
+
+.quote { display: flex; flex-direction: column; gap: 8px; height: 100%; }
+.quote > p:first-child { display: flex; align-items: center; gap: 7px; font-weight: 600; }
+.quote [data-level='serious'] { color: var(--kit-red-text); }
+.quote [data-level='warning'] { color: var(--kit-amber-text); }
+.quote [data-level='note'] { color: rgb(var(--c-neutral-muted)); }
+.quote blockquote { margin: 0; font-size: 15px; line-height: 1.45; overflow-wrap: break-word; }
+.quoteAmount { margin-top: auto !important; font-size: 13px; color: rgb(var(--c-neutral-muted)); }
+.quoteAmount b { font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 26px; font-weight: 600; line-height: 1; color: var(--kit-red-text); white-space: nowrap; }
+.notes { max-width: 540px; }
+.onPhone { display: none; }
+
+@media (max-width: 700px) {
+  .onWide { display: none; }
+  .onPhone { display: block; }
+  .figure { font-size: 23px; }
+  .levels a { grid-template-columns: 12px minmax(0, 1fr) auto; gap: 4px 7px; padding: 8px 10px; }
+  .levels s { grid-column: 1 / -1; grid-row: 2; height: 8px; }
+  .levels svg { display: none; }
+  .levels b { font-size: 22px; }
+  .quote blockquote { font-size: 14px; }
+}
+/* Three counties on a phone leave too little room for a count beside its name. */
+@container (max-width: 130px) {
+  .levels a { grid-template-columns: 12px minmax(0, 1fr); }
+  .levels b { grid-column: 1 / -1; text-align: left; }
+  .levels s { grid-row: auto; }
+}

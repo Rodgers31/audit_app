@@ -129,12 +129,12 @@ test('signed-in account can retry alerts and remove a saved county', async ({ pa
   await page.goto('/account');
   await expect(page.getByRole('heading', { level: 1, name: 'Your account' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Your details' })).toBeVisible();
-  const watchlist = page.getByRole('region', { name: /^Watchlist/ });
+  const watchlist = page.getByRole('region', { name: /^What you follow/ });
   const county = watchlist.getByRole('link', { name: 'Nairobi County', exact: true });
   await expect(county).toHaveAttribute('href', '/counties/nairobi');
 
   const alerts = page.getByRole('region', { name: 'Alerts', exact: true });
-  await expect(alerts.getByRole('alert')).toHaveText('Could not load your alerts.');
+  await expect(alerts.getByRole('alert')).toHaveText('We could not load your alerts.');
   await alerts.getByRole('button', { name: 'Try again', exact: true }).click();
   await expect(alerts.getByText('New county audit', { exact: true })).toBeVisible();
   await alerts.getByRole('button', { name: 'Mark as read', exact: true }).click();
@@ -142,6 +142,6 @@ test('signed-in account can retry alerts and remove a saved county', async ({ pa
 
   await watchlist.getByRole('button', { name: 'Remove Nairobi County' }).press('Enter');
   await expect(county).toHaveCount(0);
-  await expect(watchlist.getByRole('heading', { name: 'Watchlist · 0' })).toBeFocused();
+  await expect(watchlist.getByRole('heading', { name: 'What you follow · 0' })).toBeFocused();
   await expect(watchlist.getByRole('link', { name: 'Find a county' })).toHaveAttribute('href', '/counties');
 });

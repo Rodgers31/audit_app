@@ -236,6 +236,82 @@ def test_inflight_saturation_refuses_without_queue_and_health_stays_available():
     run(exercise())
 
 
+def test_a_read_waits_its_turn_when_every_slot_is_busy():
+    async def exercise():
+        entered, release, order = asyncio.Event(), asyncio.Event(), []
+        async def endpoint(scope, receive, send):
+            order.append(scope['path'])
+            if scope['path'] == '/x':
+                entered.set()
+                await release.wait()
+            assert guard.inflight == 1
+            await consume(scope, receive, send)
+        guard = bounded(endpoint, max_inflight=1)
+        first = asyncio.create_task(asgi_call(guard, method='GET'))
+        await entered.wait()
+        reads = [asyncio.create_task(asgi_call(guard, path=path, method='GET')) for path in ('/a', '/b')]
+        await asyncio.sleep(.02)
+        assert order == ['/x'] and not any(read.done() for read in reads)
+        release.set()
+        assert [(await read)[0]['status'] for read in [first, *reads]] == [200] * 3
+        assert order == ['/x', '/a', '/b']
+        assert guard.inflight == guard.buffered == 0
+    run(exercise())
+
+
+def test_the_wait_for_a_turn_is_short_and_the_line_is_limited():
+    async def exercise():
+        entered, release = asyncio.Event(), asyncio.Event()
+        async def endpoint(scope, receive, send):
+            entered.set()
+            await release.wait()
+            await consume(scope, receive, send)
+        guard = bounded(endpoint, max_inflight=1, max_waiting=1, wait_timeout=.05)
+        first = asyncio.create_task(asgi_call(guard, method='GET'))
+        await entered.wait()
+        try:
+            waiting = asyncio.create_task(asgi_call(guard, method='GET'))
+            await asyncio.sleep(0)
+            for refused in (asgi_call(guard, method='GET'), asgi_call(guard, body=b'sent')):
+                events = await asyncio.wait_for(refused, .03)
+                assert events[0]['status'] == 503
+                assert (b'retry-after', b'1') in events[0]['headers']
+                assert not waiting.done()
+            assert (await asyncio.wait_for(waiting, .2))[0]['status'] == 503
+        finally:
+            release.set()
+            await first
+        assert (await asgi_call(guard, method='GET'))[0]['status'] == 200
+        assert guard.inflight == 0
+    run(exercise())
+
+
+@pytest.mark.parametrize('happens', ['leaves', 'leaves as a slot is freed', 'leaves as it is given the slot'])
+def test_a_reader_who_leaves_the_line_neither_keeps_nor_frees_a_slot(happens):
+    async def exercise():
+        guard = bounded(consume, max_inflight=1)
+        await guard._take_slot(may_wait=True)
+        leaving, staying = (asyncio.create_task(guard._take_slot(may_wait=True)) for _ in range(2))
+        await asyncio.sleep(0)
+        if happens == 'leaves as it is given the slot':
+            guard._free_slot()
+            leaving.cancel()
+        else:
+            leaving.cancel()
+            if happens == 'leaves':
+                with pytest.raises(asyncio.CancelledError):
+                    await leaving
+                assert not staying.done()
+            guard._free_slot()
+        with pytest.raises(asyncio.CancelledError):
+            await leaving
+        await asyncio.wait_for(staying, .2)
+        assert guard.inflight == 1 and not guard._waiting
+        guard._free_slot()
+        assert guard.inflight == 0
+    run(exercise())
+
+
 def test_largest_declared_social_document_fits_wire_body_budget():
     import json
     from uuid import UUID
