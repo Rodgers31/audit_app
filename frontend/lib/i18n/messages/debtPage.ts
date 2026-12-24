@@ -113,7 +113,7 @@ export const DEBT_PAGE = {
   bonds: same('The biggest bills for old bonds land in {first} and {second}', 'Bili kubwa zaidi za hati fungani za zamani ni za {first} na {second}'),
   bondsPlain: same('When old bonds must be paid back', 'Wakati hati fungani za zamani zinapaswa kulipwa'),
   bondsLine: same('The year each government bond must be paid back in full. One note is KES {each} billion.', 'Mwaka ambao kila hati fungani ya serikali lazima ilipwe yote. Noti moja ni KES bilioni {each}.'),
-  bondIs: same('A bond is a loan from people, banks and pension funds in Kenya. Each one stands in the year of its last payment. Bonds sold after Treasury made its list are not here.', 'Hati fungani ni mkopo kutoka kwa watu, benki na mifuko ya pensheni nchini Kenya. Kila moja iko katika mwaka wa malipo yake ya mwisho. Hati fungani zilizouzwa baada ya Hazina kutengeneza orodha yake hazimo hapa.'),
+  bondIs: same('A bond is a loan from people, banks and pension funds in Kenya. Each one stands in the year of its last payment. The list is in Treasury’s {year} budget book, so bonds sold after it was made are not here.', 'Hati fungani ni mkopo kutoka kwa watu, benki na mifuko ya pensheni nchini Kenya. Kila moja iko katika mwaka wa malipo yake ya mwisho. Orodha hii iko katika kitabu cha bajeti cha Hazina cha {year}, kwa hivyo hati fungani zilizouzwa baada ya kuandaliwa hazimo hapa.'),
   noneThatYear: same('none', 'hakuna'),
 
   history: same('Debt is {times} what it was in {year}', 'Deni ni {times} ya lilivyokuwa mwaka wa {year}'),

@@ -31,7 +31,7 @@ export function Bonds({ bonds }: { bonds: DebtBonds }) {
   return (
     <Box id='debt-maturity' title={top.length === 2 ? word('bonds', { first: top[0], second: top[1] }) : word('bondsPlain')} line={word('bondsLine', { each: EACH / 1e9 })}
       foot={<div className={money.foot}>
-        <p data-note>{word('bondIs')}</p>
+        <p data-note>{word('bondIs', { year: bonds.planned_by_budget_year[0]?.year ?? '' })}</p>
         <SourcePages sources={[...bonds.sources, bonds.corrections[0]?.source]} />
       </div>}>
       <NoteStacks each={EACH} height={180}

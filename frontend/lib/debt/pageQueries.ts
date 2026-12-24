@@ -15,6 +15,8 @@ export interface LoanRow {
   /** As the publisher writes it, such as "Bilateral (Japan)". Search and old links use it. */
   lender: string;
   kind: LoanKind;
+  /** Treasury prints the interest on these two for all of them together, in its yearly debt report. */
+  treasury: 'bonds' | 'bills' | null;
   left_kes: number | null;
   as_of: string | null;
   rate_pct: number | null;
@@ -26,6 +28,7 @@ export interface LoanRow {
 }
 
 const KINDS: Record<string, LoanKind> = { external_multilateral: 'multilateral', external_bilateral: 'bilateral', external_commercial: 'commercial' };
+const TREASURY: Record<string, LoanRow['treasury']> = { domestic_bonds: 'bonds', domestic_bills: 'bills' };
 const finite = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : null);
 
 export function loanRow(loan: NationalLoan, i: number): LoanRow {
@@ -37,6 +40,7 @@ export function loanRow(loan: NationalLoan, i: number): LoanRow {
     id: String(loan.record_id ?? loan.id ?? `row-${i}`),
     lender: displayLenderName(loan.lender),
     kind: KINDS[loan.lender_type] ?? 'home',
+    treasury: TREASURY[loan.lender_type] ?? null,
     left_kes: finite(loan.outstanding_numeric),
     as_of: loan.reporting_date || loan.issue_date || null,
     rate_pct: finite(loan.interest_rate_pct),

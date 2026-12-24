@@ -4,6 +4,7 @@ import { useState } from 'react';
 import money from '@/components/budget/money.module.css';
 import { Box, Button, DidNotLoad, Loading, SearchField, SourceLine, kesAmount } from '@/components/kit';
 import { useKitWords } from '@/components/kit/useKitWords';
+import type { DebtOverview } from '@/lib/api/debtRecords';
 import type { LoanRow, Loans } from '@/lib/debt/pageQueries';
 import { amountInWords, monthYear, roundAmount } from '@/lib/fiscal/say';
 import { useLang } from '@/lib/i18n/LangProvider';
@@ -21,8 +22,8 @@ export function lenderNameOf(lender: string) {
 }
 
 /** Every loan and bond, with what is left to pay. It opens from "See every loan", or from an address that names a lender. */
-export function LoanList({ loans, waiting, retrying, onRetry, words, onWords }: {
-  loans: Loans | undefined; waiting: boolean; retrying: boolean; onRetry: () => void; words: string; onWords: (words: string) => void;
+export function LoanList({ loans, interest, waiting, retrying, onRetry, words, onWords }: {
+  loans: Loans | undefined; interest: DebtOverview['interest'] | undefined; waiting: boolean; retrying: boolean; onRetry: () => void; words: string; onWords: (words: string) => void;
 }) {
   const { lang } = useLang();
   const word = usePageWords(DEBT_PAGE);
@@ -48,7 +49,10 @@ export function LoanList({ loans, waiting, retrying, onRetry, words, onWords }: 
   const paid = (row: LoanRow & { interest_kes: number }) => <>
     KES {row.interest_kes >= 1e9 ? roundAmount(row.interest_kes, 1) : kesAmount(row.interest_kes)?.slice(4)}{row.interest_year && ` ${word('inYear', { year: row.interest_year })}`}
   </>;
-  const shown = all || search ? found : found.slice(0, FIRST);
+  // The loan list has no interest for Treasury's bonds and bills. Its yearly debt report prints both.
+  const withInterest = (row: LoanRow): LoanRow => (row.treasury && interest
+    ? { ...row, interest_kes: interest[`${row.treasury}_kes`], interest_year: interest.year, interest_link: interest.source.link } : row);
+  const shown = (all || search ? found : found.slice(0, FIRST)).map(withInterest);
   return (
     <Box id='loan-register' flush title={word('loans')}
       line={loans.total_kes === null ? undefined : word('loansLine', { count: loans.loans.length, total: amountInWords(loans.total_kes, lang)! })}
@@ -65,7 +69,7 @@ export function LoanList({ loans, waiting, retrying, onRetry, words, onWords }: 
             <td><b>{nameOf(row) || word('notPublished')}</b><span className={money.small}>{word(`kind_${row.kind}` as DebtWord)}</span></td>
             <td className={styles.num}><b>{row.left_kes === null ? word('notPublished') : kesAmount(row.left_kes)}</b></td>
             <td className={styles.num} data-label={word('interestPaid')}>
-              {row.interest_kes === null ? <span className={money.small}>{word('notPublished')}</span>
+              {row.interest_kes === null ? <span className={money.small}>{row.treasury ? kit('didNotLoad') : word('notPublished')}</span>
                 : row.interest_link ? <a href={row.interest_link} target='_blank' rel='noopener noreferrer' className={styles.paid}>{paid({ ...row, interest_kes: row.interest_kes })}</a>
                   : paid({ ...row, interest_kes: row.interest_kes })}
             </td>
