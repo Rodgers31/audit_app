@@ -62,7 +62,7 @@ it('names the two years with the biggest bond bills, with one short note', async
   show(<DebtPageClient />);
   expect(await screen.findByText('The biggest bills for old bonds land in 2028 and 2032')).toBeVisible();
   const note = box('debt-maturity').querySelector('p[data-note]');
-  expect(note?.textContent).toBe('A bond is a loan from people, banks and pension funds in Kenya. Each one stands in the year of its last payment. Bonds sold after Treasury made its list are not here.');
+  expect(note?.textContent).toBe('A bond is a loan from people, banks and pension funds in Kenya. Each one stands in the year of its last payment. The list is in Treasury’s 2026/27 budget book, so bonds sold after it was made are not here.');
   expect(screen.queryByText('The date of Treasury’s list of bonds')).not.toBeInTheDocument();
 });
 
@@ -169,9 +169,26 @@ describe('every loan', () => {
     show(<DebtPageClient />);
     await screen.findByRole('searchbox');
     const row = (name: RegExp) => within(list()).getByRole('row', { name });
-    expect(row(/Domestic Treasury Bonds/)).toHaveTextContent('Not published');
     expect(row(/Banks in Italy/)).toHaveTextContent('Not published');
     expect(list()).not.toHaveTextContent('KES 0');
+  });
+
+  it('gives the interest Treasury prints for its bonds, and links to the page', async () => {
+    open('#loan-register');
+    show(<DebtPageClient />);
+    await screen.findByRole('searchbox');
+    const bonds = within(list()).getByRole('row', { name: /Domestic Treasury Bonds/ });
+    expect(bonds).toHaveTextContent('KES 754.9B in 2025/26');
+    expect(bonds).not.toHaveTextContent('Not published');
+    expect(within(bonds).getByRole('link', { name: /754\.9B/ })).toHaveAttribute('href', expect.stringMatching(/Annual%20Public%20Debt%20Report%202025-2026\.pdf#page=49$/));
+  });
+
+  it('never says "Not published" about bond interest when the figure only failed to load', async () => {
+    mockGet.mockImplementation(answering(new Set(['/debt/records'])));
+    open('#loan-register');
+    show(<DebtPageClient />);
+    await screen.findByRole('searchbox');
+    expect(within(list()).getByRole('row', { name: /Domestic Treasury Bonds/ })).not.toHaveTextContent('Not published');
   });
 
   it('can be tried again without losing the page', async () => {

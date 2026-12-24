@@ -99,3 +99,19 @@ def test_two_problems_under_one_number_have_no_single_amount():
 @pytest.mark.parametrize("text", [None, "", "No sums here."])
 def test_no_sum_no_amount(text):
     assert disputed_amount(None, text) is None
+
+
+def test_a_sum_printed_with_a_point_for_a_comma_is_not_read_a_thousand_times_too_small():
+    """Murang'a, 2020/21, page 186: the two totals differ by 215,871,704, and the
+    site showed KES 215,871."""
+    text = (
+        "Inaccuracies in Compensation of Employees The statement of receipts and payments and as disclosed in"
+        " Note 11 to the financial statements reflects compensation of employees expenditure totalling to"
+        " Kshs.3,376,207,299. However, the payroll reflects a total expenditure of Kshs.3,592,079,003 resulting"
+        " in an unreconciled variance of Kshs.215,871.704. Further, payment vouchers were not provided for audit."
+        " In the circumstances, the accuracy and completeness of compensation of employees amounting to"
+        " Kshs.3,376,207,299 could not be confirmed."
+    )
+    title = "Inaccuracies in Compensation of Employees"
+    assert disputed_amount(title, text, county=True) is None
+    assert float(disputed_amount(title, text.replace("215,871.704", "215,871.70"), county=True)) == 215871.70
