@@ -332,6 +332,25 @@ def _kept_without_copy(session: Session, url: str) -> Optional[dict]:
     return {"key": report.key, "title": report.title, "findings": findings}
 
 
+def _load_kept(session: Session, url: str, settings: SeedingSettings, context: DomainRunContext) -> dict:
+    """Load a lost report again from what was read out of it.
+
+    That needs no copy, and it is how a better rule for the amounts or the years
+    reaches findings we can never read again. It may change them, never add or
+    drop one.
+    """
+    from models import SourceDocument
+
+    from .loader import load_blue_book_extractions
+
+    doc = session.execute(select(SourceDocument).where(SourceDocument.url == url)).scalar_one()
+    stats = load_blue_book_extractions(session, doc, settings, context)
+    if stats.created or stats.skipped or stats.errors:
+        raise RuntimeError(f"loading the kept findings of document {doc.id} again added {stats.created} "
+                           f"and skipped {stats.skipped}: {'; '.join(stats.errors[:3])}")
+    return {"updated": stats.updated, "unchanged": stats.unchanged}
+
+
 def _discovered_urls(client, dataset: SourceDataset) -> tuple[List[str], dict]:
     """Reports to add to the national queue, and how reading the site went."""
     diagnostics = {"attempted_queries": 0, "successful_queries": 0, "failures": []}
@@ -799,6 +818,7 @@ def run(
                             kept = _kept_without_copy(session, url)
                             if kept is None:
                                 raise
+                            kept["loaded"] = _load_kept(session, url, settings, context)
                             metadata["kept_without_copy"].append(kept)
                             logger.warning("No copy of %s is left. All %d findings read from it are kept.",
                                            kept["title"], kept["findings"])
