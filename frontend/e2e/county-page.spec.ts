@@ -35,6 +35,8 @@ test('a tab opens by keyboard, stays after a reload, and Back leaves it', async 
 });
 
 test('a county’s tabs open every time', async ({ browser, baseURL }) => {
+  // 36 fresh pages took 20 to 22 s on GitHub, and once over 30. A press that does nothing still fails in 5 s.
+  test.setTimeout(90_000);
   // Before lib/navigation/WakePage.tsx, about one press in ten did nothing. Each new page has its own chance to fail.
   await Promise.all(Array.from({ length: 6 }, async () => {
     for (let visit = 0; visit < 6; visit++) {
