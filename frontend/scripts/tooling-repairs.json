@@ -56,7 +56,7 @@
     },
     {
       "name": "js-yaml",
-      "version": "3.15.2",
+      "version": "3.15.3",
       "entries": [
         "node_modules/@istanbuljs/load-nyc-config/node_modules/js-yaml"
       ],
@@ -75,12 +75,12 @@
           "mode": 493
         },
         "dist/js-yaml.js": {
-          "original_sha256": "85a1fdcd7fa1e971550192012a5882a2d731eb45fd9135663fed715d646a693a",
-          "repaired_sha256": "85a1fdcd7fa1e971550192012a5882a2d731eb45fd9135663fed715d646a693a"
+          "original_sha256": "7564f8403dcd56e0bf6fa6ec7a7ce17f04786e4fd78bb3025556ca5383b1a4e9",
+          "repaired_sha256": "7564f8403dcd56e0bf6fa6ec7a7ce17f04786e4fd78bb3025556ca5383b1a4e9"
         },
         "dist/js-yaml.min.js": {
-          "original_sha256": "8734e8ae0a11debbf8242962bd95c1001832634ec620b1dfd842af70d036b700",
-          "repaired_sha256": "8734e8ae0a11debbf8242962bd95c1001832634ec620b1dfd842af70d036b700"
+          "original_sha256": "623469ed16b5e32836c4cbf90fc0bb6bbaa1c4074a0dd25cbb04193dbf17f687",
+          "repaired_sha256": "623469ed16b5e32836c4cbf90fc0bb6bbaa1c4074a0dd25cbb04193dbf17f687"
         },
         "index.js": {
           "original_sha256": "328f40040ff58c04126a22b05c6f34448698552f1a96179be276655239145611",
@@ -99,8 +99,8 @@
           "repaired_sha256": "58d704471a3e353e35978c5575d2046d2f2418960ee8dcf3c0f2abc5e3474952"
         },
         "lib/js-yaml/loader.js": {
-          "original_sha256": "8e4ed747ed7d61600bc638db7a815c6833752c7d51cd63d0ed3d7ba874e4f166",
-          "repaired_sha256": "8e4ed747ed7d61600bc638db7a815c6833752c7d51cd63d0ed3d7ba874e4f166"
+          "original_sha256": "d96cd62dcab507ac0f26e6f8fe3ea417c9fdfd59ce4cc918ba7eb604638d4cf2",
+          "repaired_sha256": "d96cd62dcab507ac0f26e6f8fe3ea417c9fdfd59ce4cc918ba7eb604638d4cf2"
         },
         "lib/js-yaml/mark.js": {
           "original_sha256": "65882707f24b1f5694b2814c1c754f94806584ee7f960a16b4a51a1777e1b118",
@@ -203,8 +203,8 @@
           "repaired_sha256": "aff7372f6e772c25bd084d5299fd6996976e664eb60633e65b72d8b6f6994da8"
         },
         "package.json": {
-          "original_sha256": "c368f6b67cb364dfb35676b6f0c691d125f28fb12ecaf1c55f51b88ced351177",
-          "repaired_sha256": "c368f6b67cb364dfb35676b6f0c691d125f28fb12ecaf1c55f51b88ced351177"
+          "original_sha256": "1f2f12126abf0d82d15d9097c6521b7151fdd0a64bf88bd43302e94d4104f757",
+          "repaired_sha256": "1f2f12126abf0d82d15d9097c6521b7151fdd0a64bf88bd43302e94d4104f757"
         }
       },
       "otherEntries": {
@@ -4909,7 +4909,7 @@
     },
     {
       "package": "js-yaml",
-      "version": "3.15.2",
+      "version": "3.15.3",
       "file": "bin/js-yaml.js",
       "original_sha256": "3d0c9cbce9363a08e5d932e6c843013059758e4bd426cd77d2e09a2a229a443f",
       "repaired_sha256": "8f04effdc3dd41186667fda14d1ad23cafbb7d233a264ccf88dba91114cf3860",
