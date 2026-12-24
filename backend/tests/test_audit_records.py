@@ -11,6 +11,8 @@ from services import audit_accounts, audit_plain_words, audit_records
 
 EXECUTIVES = "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf"
 EXECUTIVES_BEFORE = "https://www.oagkenya.go.ke/wp-content/uploads/2025/02/GREEN-BOOK-EXECUTIVES-2024-FINAL-5.3.2025-SIGNED.pdf"
+VOLUMES_2021 = ("https://www.oagkenya.go.ke/wp-content/uploads/2023/02/REPORT-OF-THE-AUDITOR-GENERAL-FOR-THE"
+                "-COUNTY-GOVERNMENTS-FOR-THE-YEAR-2020-2021-_VOLUME-")
 NATIONAL = "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-NATIONAL-GOVERNMENT-2024-2025.pdf"
 WHOLE = {"last_paragraph": 2819, "missing_paragraphs": 0}
 ROUTE = "/api/v1/audit-records"
@@ -33,6 +35,8 @@ def records(db_session, seed_country, tmp_path, monkeypatch):
         return row
 
     docs = {"exec": doc(EXECUTIVES), "before": doc(EXECUTIVES_BEFORE),
+            "2021 executives": doc(VOLUMES_2021 + "I-COUNTY-EXECUTIVES.pdf"),
+            "2021 assemblies": doc(VOLUMES_2021 + "II-COUNTY-ASSEMBLIES.pdf"),
             "nat": doc(NATIONAL, {"extraction_stats": dict(WHOLE)})}
     entities = {}
     for name, kind in (("Tana River County", EntityType.COUNTY), ("Nairobi City County", EntityType.COUNTY),
@@ -41,7 +45,7 @@ def records(db_session, seed_country, tmp_path, monkeypatch):
                                 slug=name.lower().replace(" ", "-"))
     periods = {y: FiscalPeriod(country_id=seed_country.id, label=f"FY{y-1}/{y%100}",
                                start_date=datetime(y - 1, 7, 1), end_date=datetime(y, 6, 30))
-               for y in (2021, 2024, 2025)}
+               for y in (2021, 2022, 2024, 2025)}
     db_session.add_all([*entities.values(), *periods.values()])
     db_session.flush()
 
@@ -145,15 +149,30 @@ def test_office_picks_executive_assembly_or_account(client, records):
     assert body["total"] == 1 and body["findings"][0]["account"] == "1066-3"
 
 
-def test_an_executives_finding_that_names_the_assembly_is_not_the_assemblys(client, records):
-    """Nairobi showed 92 assembly findings and has 91: one is the Executive's, about bills it owes the Assembly."""
-    records["add"]("Nairobi City County", "before", "OAG-BB-2020/2021-V47-P5", 5, "Bills owed to the County Assembly",
-                   "Late.", year=2021, auditee="County Executive of Nairobi City")
-    records["add"]("Nairobi City County", "before", "OAG-BB-2020/2021-V47-P6", 6, "Bills", "Late.", year=2021,
-                   auditee="County Assembly of Nairobi City")
+@pytest.mark.parametrize("recorded", [True, False])
+def test_the_2020_21_volume_says_whose_finding_it_is(client, records, recorded):
+    """The live rows of 2020/21 name no office: 1,498 findings were in neither list, and the page gave them all
+    to the assembly. Nairobi's Executive also has one about bills it owes the Assembly, which is the Executive's."""
+    for volume, page, heading, office in (
+        ("2021 executives", 5, "Bills owed to the County Assembly", "County Executive of Nairobi City"),
+        ("2021 assemblies", 6, "Bills", "County Assembly of Nairobi City"),
+    ):
+        records["add"]("Nairobi City County", volume, f"OAG-BB-2020/2021-V47-P{page}", page, heading, "Late.",
+                       year=2021, auditee=office if recorded else None)
     for office, heading in (("assembly", "Bills"), ("executive", "Bills owed to the County Assembly")):
         found = _get(client, f"/findings?county=nairobi&year=2020/21&office={office}")["findings"]
         assert [f["heading"] for f in found] == [heading]
+        assert found[0]["office"].startswith(f"County {office.title()} of Nairobi")
+
+
+@pytest.mark.parametrize("volume, before", [("2021 assemblies", True), ("2021 executives", None)])
+def test_raised_before_means_by_the_same_office(client, records, volume, before):
+    """2020/21 rows name no office, so an assembly's repeated finding was compared with the Executive's."""
+    records["add"]("Nairobi City County", volume, "OAG-BB-2020/2021-V47-P7", 7, "Unpaid Bills", "Late.", year=2021)
+    records["add"]("Nairobi City County", "exec", "OAG-CV-2021/2022-A47-P9", 9, "Unpaid Bills", "Late.", year=2022,
+                   auditee="County Assembly of Nairobi City")
+    found = _get(client, "/findings?county=nairobi&year=2021/22&office=assembly")["findings"]
+    assert [f["raised_before"] for f in found] == [before]
 
 
 def test_unknown_places_are_404_and_an_unread_year_is_null_not_zero(client, records):
