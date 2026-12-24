@@ -102,7 +102,7 @@ test('YAML4 exclusion is limited to its exact reviewed path and version', () => 
  for (const otherEntries of [
   { 'node_modules/js-yaml': '4.3.3' },
   { 'node_modules/unreviewed/node_modules/js-yaml': '4.3.2' },
-  { 'node_modules/js-yaml': '4.3.2', 'node_modules/unreviewed/node_modules/js-yaml': '3.15.2' },
+  { 'node_modules/js-yaml': '4.3.2', 'node_modules/unreviewed/node_modules/js-yaml': '3.15.3' },
  ]) withFixture(root => {
   applyRepairs(root);
   const lockPath = path.join(root, 'package-lock.json'); const lock = JSON.parse(fs.readFileSync(lockPath));
