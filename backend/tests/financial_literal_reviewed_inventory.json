@@ -66,7 +66,7 @@
     ]
   },
   "backend/seeding/config.py": {
-    "ast_sha256": "8e89e9b813efdf6f3abb6fce39dfad3cb6aa8cbb02009c4cbc8ff6ab6d0beb5b",
+    "ast_sha256": "c80efab1c77674a69808a5bda962f9b5ab827af650c931ef0c5068d4cd4bdf5c",
     "sites": [
       {
         "signature": "'audits_county_start_budget_seconds' is published from typed-in numbers [240]. Nothing measured it. Serve a sourced figure or serve nothing.",
