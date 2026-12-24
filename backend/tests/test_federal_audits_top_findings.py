@@ -94,7 +94,10 @@ def seeded_federal(db_session, seed_country, seed_source_doc):
             Audit(
                 entity_id=entity.id,
                 period_id=period.id,
-                finding_text=f"Finding {i}",
+                finding_text=(
+                    f"Unsupported payments amounting to Kshs.{amount:,}." if amount
+                    else f"Finding {i}"
+                ),
                 severity=Severity.WARNING,
                 source_document_id=seed_source_doc.id,
                 amount=amount,

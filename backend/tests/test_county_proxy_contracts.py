@@ -86,10 +86,10 @@ def test_audit_routes_share_published_scope_amounts_and_citations(legacy_db, leg
     assert aggregate.status_code == 200, aggregate.text
     body = aggregate.json()
     assert body['summary']['queries_count'] == 2
-    assert body['summary']['total_amount_involved'] == 0
-    assert body['summary']['amount_coverage']['status'] == 'partial'
+    assert body['summary']['total_amount_involved'] is None
+    assert body['summary']['amount_coverage']['reason'] == 'audit_amounts_are_not_added_up'
     assert body['withheld_findings'] == 1
-    assert [q['amount_involved'] for q in body['queries']].count(None) == 1
+    assert [q['amount_involved'] for q in body['queries']].count(None) == 2
     assert all(q['source']['url'] == doc.url for q in body['queries'])
     assert {q['source']['page'] for q in body['queries']} == {7,8}
     assert body['missing_funds']['total_amount'] is None

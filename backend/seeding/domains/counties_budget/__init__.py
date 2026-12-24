@@ -9,9 +9,12 @@ from sqlalchemy.orm import Session
 
 from ...config import SeedingSettings
 from ...http_client import create_http_client
+from ...freshness import REFUSED
+from ...freshness import get as data_source
 from ...registries import register_domain
 from ...types import DomainRunContext, DomainRunResult
 from . import fetcher, parser, writer
+from .formula_rows import remove_formula_rows
 
 logger = logging.getLogger("seeding.counties_budget")
 
@@ -22,6 +25,9 @@ def run(
 ) -> DomainRunResult:
     started_at = datetime.now(timezone.utc)
     errors: list[str] = []
+    # First, and whatever happens to the fetch: these rows are not the
+    # publisher's, so a night without the publisher is no reason to keep them.
+    formula_rows = remove_formula_rows(session, dry_run=context.dry_run)
 
     with create_http_client(settings) as client:
         try:
@@ -37,9 +43,16 @@ def run(
                     started_at=started_at,
                 )
                 .with_error(str(exc))
-                .model_copy(update={"finished_at": datetime.now(timezone.utc)})
+                .model_copy(update={"finished_at": datetime.now(timezone.utc),
+                                    "metadata": {"formula_rows_removed": formula_rows}})
             )
 
+    source = data_source("counties_budget")
+    if not payload and source.get("mode") == REFUSED:
+        errors.append(
+            f"No county budgets were read ({source.get('reason')}: {source.get('detail') or 'no detail'}). "
+            "The published ones are unchanged."
+        )
     records = parser.parse_budget_payload(payload)
     stats = writer.persist_budget_records(session, records, settings, context)
     errors.extend(stats.errors)
@@ -56,6 +69,7 @@ def run(
         dry_run=context.dry_run,
         errors=errors,
         metadata={
+            "formula_rows_removed": formula_rows,
             "verified_qualification": stats.qualification,
             "skipped": stats.skipped,
             "superseded": stats.superseded,

@@ -6,12 +6,18 @@ from types import SimpleNamespace
 
 if __package__.startswith('backend.'):
     from backend.models import BudgetLine, FiscalPeriod, SourceDocument
-    from backend.services.county_budget import CLASSIFICATION_CATEGORIES, BUDGET_PROVENANCE_LABELS
+    from backend.services.county_budget import (
+        CLASSIFICATION_CATEGORIES, BUDGET_PROVENANCE_LABELS, MODELLED_SECTOR_SPLIT_NOTE,
+    )
     from backend.services.publication_gate import _has_page_locator, pending_period_compatible
+    from backend.services.publishers import is_controller_of_budget, published_name
 else:
     from models import BudgetLine, FiscalPeriod, SourceDocument
-    from services.county_budget import CLASSIFICATION_CATEGORIES, BUDGET_PROVENANCE_LABELS
+    from services.county_budget import (
+        CLASSIFICATION_CATEGORIES, BUDGET_PROVENANCE_LABELS, MODELLED_SECTOR_SPLIT_NOTE,
+    )
     from services.publication_gate import _has_page_locator, pending_period_compatible
+    from services.publishers import is_controller_of_budget, published_name
 
 
 def _budget_quality_label(value):
@@ -102,7 +108,7 @@ def financial_summary(lines, period=None):
             {
                 "id": doc_id,
                 "title": doc.title if doc else None,
-                "publisher": doc.publisher if doc else None,
+                "publisher": published_name(doc.publisher) if doc else None,
                 "url": doc.url if doc else None,
                 "page_refs": sorted(
                     {
@@ -263,11 +269,14 @@ def summary_budget_source(summary):
     if summary["total_allocation"] is None or not summary["sources"]:
         return None
     for source in summary["sources"]:
-        publisher = " ".join((source.get("publisher") or "").casefold().split())
         title = " ".join((source.get("title") or "").casefold().split())
-        if publisher not in {"controller of budget", "office of the controller of budget"}:
+        if not is_controller_of_budget(source.get("publisher")):
             return None
-        if not ("county" in title and "budget implementation review" in title) and "cbirr" not in title:
+        # The nightly registers it as "Controller of Budget County BIRR FY2025/26".
+        if (
+            not ("county" in title and "budget implementation review" in title)
+            and "cbirr" not in title and "county birr" not in title
+        ):
             return None
     return "cob_cbirr"
 
@@ -297,6 +306,8 @@ def publish_county_budget(payload, summary, *, comprehensive=False):
                 for source in summary["sources"]
             ) or None
         ) if valid else None
+        if valid and source_code == "cob_cbirr" and payload["budget"].get("sector_breakdown"):
+            payload["data_sources"]["budget"] += MODELLED_SECTOR_SPLIT_NOTE
         payload["budget"]["per_capita_budget"] = (
             round(allocation / payload["demographics"]["population"], 2)
             if allocation is not None and payload["demographics"].get("population")

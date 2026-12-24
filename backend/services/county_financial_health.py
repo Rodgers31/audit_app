@@ -1,7 +1,8 @@
-"""Evidence selection for the site's severity-derived county health signal.
+"""What the audit half of a county's money score goes by.
 
-No opinion is inferred from finding severity. Legacy status names remain only
-as compatibility inputs to the unchanged site score's numeric mapping.
+The auditor's own verdict on the county executive, for the newest audited year.
+``county_audit_signals`` describes the findings themselves. Its status names say
+how serious those are, and no opinion is inferred from them.
 """
 import re
 from collections import defaultdict
@@ -12,9 +13,11 @@ from sqlalchemy import case, func
 
 from models import Audit, Extraction, FiscalPeriod, SourceDocument
 from types import SimpleNamespace
+from services.audit_accounts import newest_county_verdict, reports
 from services.audit_citations import (
     audited_institution,
     extraction_json_type,
+    report_page_url,
     string_extraction_payloads,
 )
 from services.audit_derived import is_unmodified_label, modified_opinion_from_heading
@@ -114,6 +117,41 @@ def county_audit_signals(db, entity_ids, *, display_grade):
     return {eid: select_audit_signal(grouped[eid], names[eid]) for eid in entity_ids}
 
 
+#: The score's word for each of the auditor's verdicts.
+_VERDICT_STATUS = {
+    "clean": "clean",
+    "parts": "qualified",
+    "wrong": "adverse",
+    "unjudged": "disclaimer",
+}
+
+
+def scored_audit(signal, county_name):
+    """The verdict to score, with its year and report.
+
+    It used to be read from the most serious finding, so Makueni lost points
+    although its accounts were the only clean ones. A county missing from the
+    newest list still goes by its findings.
+    """
+    verdict = newest_county_verdict(county_name)
+    if verdict is None:
+        return {
+            "status": signal["status"],
+            "measurement_basis": signal["measurement_basis"],
+            "source_period": signal["source_period"],
+            "source_url": signal["source_url"],
+            "absent_reason": signal["absent_reason"],
+        }
+    report = next((r for r in reports() if r["sha256"] == verdict["report"]["sha256"]), None)
+    return {
+        "status": _VERDICT_STATUS[verdict["verdict"]],
+        "measurement_basis": "auditor_verdict",
+        "source_period": f"FY{verdict['year']}",
+        "source_url": report_page_url(report["url"], verdict["page"]) if report else None,
+        "absent_reason": None,
+    }
+
+
 def _opinion_code(label):
     if not isinstance(label, str):
         return None
@@ -131,6 +169,11 @@ def _opinion_code(label):
         "disclaimer": "disclaimer",
         "disclaimer of opinion": "disclaimer",
     }.get(label)
+
+
+def _readable(url):
+    """The address that opens the report. The stored one may be dead, and still names it."""
+    return report_page_url(url, None) or url
 
 
 def _published_executive_opinion(rows, period):
@@ -158,7 +201,7 @@ def _published_executive_opinion(rows, period):
     if len(by_opinion) != 1:
         return None
     code, urls = next(iter(by_opinion.items()))
-    return {"code": code, "fiscal_period": period, "sources": sorted(urls)}
+    return {"code": code, "fiscal_period": period, "sources": sorted(map(_readable, urls))}
 
 
 def select_audit_signal(rows, county_name):
@@ -239,9 +282,9 @@ def select_audit_signal(rows, county_name):
     sources = {(r.source_document_id, r.url, r.page_ref) for r, _, _ in chosen}
     urls = {url for _, url, _ in sources}
     result.update(
-        source_url=next(iter(urls)) if len(urls) == 1 else None,
+        source_url=_readable(next(iter(urls))) if len(urls) == 1 else None,
         sources=[
-            {"source_document_id": sid, "url": url, "page_ref": page}
+            {"source_document_id": sid, "url": _readable(url), "page_ref": page}
             for sid, url, page in sorted(
                 sources, key=lambda item: tuple(str(v or "") for v in item)
             )[:20]

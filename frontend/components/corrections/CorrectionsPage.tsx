@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import PageShell from '@/components/layout/PageShell';
+import { Box, ButtonLink, Page, PageHeader } from '@/components/kit/parts';
+import { CHANGED_FIGURES, type ChangedFigure } from '@/data/corrections';
 import { correctionsPageSize, readCorrectionsLog, type CorrectionsTransport } from '@/lib/api/corrections';
 import { type correctionPrefill, readPublicCorrections } from '@/lib/corrections/contracts';
 import { useLang } from '@/lib/i18n/LangProvider';
@@ -67,17 +68,27 @@ function CorrectionsLog({ transport }: { transport: CorrectionsTransport }) {
   );
 }
 
-export default function CorrectionsPage({ target, transport }: {
+/** The figures we changed, and the way to report one. Always public. The form and the log join it when that service is on. */
+export default function CorrectionsPage({ target, transport, changed = CHANGED_FIGURES }: {
   target: ReturnType<typeof correctionPrefill>;
-  transport: CorrectionsTransport;
+  transport: CorrectionsTransport | null;
+  changed?: readonly ChangedFigure[];
 }) {
   const { lang } = useLang();
   const t = (key: CorrectionsMessage) => correctionsText(lang, key);
+  const live = changed.filter(entry => entry.live);
   return (
-    <PageShell title={t('title')} subtitle={t('subtitle')}>
-      <div className='grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'>
+    <Page header={<PageHeader title={t(transport ? 'title' : 'pageTitle')} line={transport ? t('subtitle') : undefined} />}>
+      <Box title={t('changed')} foot={<ButtonLink href={transport ? '#corrections-form-title' : 'mailto:auditgava@gmail.com'}>{t('reportFigure')}</ButtonLink>}>
+        {live.length > 0 ? (
+          <ul className={styles.changed}>
+            {live.map(entry => <li key={entry.what.en}><b>{entry.what[lang]}</b><p>{entry.change[lang]}</p></li>)}
+          </ul>
+        ) : <p>{t('noneYet')}</p>}
+      </Box>
+      {transport && <div className='grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'>
         <section aria-labelledby='corrections-form-title' className={`audit-panel space-y-4 p-4 sm:p-6 ${styles.panel}`}>
-          <h2 id='corrections-form-title' className='audit-figure text-audit-section'>{t('report')}</h2>
+          <h2 id='corrections-form-title' className={`audit-figure text-audit-section ${styles.panel}`}>{t('report')}</h2>
           {transport === 'fixture' && <p className='text-sm font-semibold'>{t('fixture')}</p>}
           <p className='text-sm text-neutral-muted'>{t('privacy')}</p>
           <Link href='/privacy' className='audit-receipt'>{t('policy')}</Link>
@@ -87,7 +98,7 @@ export default function CorrectionsPage({ target, transport }: {
           </a>
         </section>
         <CorrectionsLog transport={transport} />
-      </div>
-    </PageShell>
+      </div>}
+    </Page>
   );
 }

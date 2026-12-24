@@ -233,6 +233,9 @@ def require_review(session, doc, extractor_id, old, rows, matched, vanished, rev
         if review is not None:
             raise IncompleteExtraction("candidate layout fidelity held; exact review cannot authorize source adoption")
         raise ReconciliationRequired(proposal)
+    if review is None:
+        from .reviewed_proposals import standing_review
+        review = standing_review(proposal, rows)
     if isinstance(review, str):
         from .reviewed_proposals import approve
         review = approve(proposal, rows, review)

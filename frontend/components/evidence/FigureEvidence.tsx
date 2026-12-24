@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowUpRight } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import type { ReactNode } from 'react';
 import FigureShareAction, { type ShareableObservation } from '@/components/sharing/FigureShareAction';
 import InfoSheet from '@/components/ui/InfoSheet';
@@ -63,7 +63,7 @@ export default function FigureEvidence({ label, labelKey, labelValues, qualifica
           aria-label={`${chipLabel} · ${t('evidence.for').replace('{label}', () => displayLabel)}`}>
           <span aria-hidden='true' className={`h-2 w-2 shrink-0 ${dot}`} />
           <span className='min-w-0 break-words'>{chipLabel}</span>
-          <ArrowUpRight size={15} aria-hidden='true' className='shrink-0' />
+          <FileText size={15} aria-hidden='true' className='shrink-0' />
         </button>
       )}>
         {explanation && <p>{explanation}</p>}

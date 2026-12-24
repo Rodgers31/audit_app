@@ -48,15 +48,15 @@ it('keeps pending signup open and focuses the localized confirmation instruction
   expect(onClose).not.toHaveBeenCalled();
 
   fireEvent.click(screen.getByRole('button', { name: 'Rudi kwenye ukurasa wa kuingia' }));
-  expect(screen.getByRole('button', { name: 'Sign In' })).toBeEnabled();
-  expect(container.querySelector('input[type=password]')).toHaveValue('');
+  expect(screen.getByRole('button', { name: 'Nitumie kiungo cha kuingia' })).toBeEnabled();
+  expect(container.querySelector('input[type=password]')).toBeNull();
 });
 
 it('preserves the optional display name and closes immediately signed-in signup', async () => {
   mockRegister.mockResolvedValue({ status: 'signed_in' });
   const onClose = jest.fn();
   const { container } = render(<AuthModal isOpen onClose={onClose} initialMode='register' />);
-  fireEvent.change(screen.getByLabelText('Display name (optional)'), { target: { value: 'Reader' } });
+  fireEvent.change(screen.getByLabelText('Name to show (optional)'), { target: { value: 'Reader' } });
   await fillAndSubmit(container);
   await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   expect(mockRegister).toHaveBeenCalledWith('reader@example.test', 'example-only', 'Reader');
@@ -72,7 +72,7 @@ it('does not replace a later sign-in view with an older signup confirmation', as
   fireEvent.click(screen.getByRole('button', { name: 'Back to sign in' }));
   await act(async () => { complete({ status: 'confirmation_pending' }); });
   expect(screen.queryByRole('status')).toBeNull();
-  expect(screen.getByRole('button', { name: 'Sign In' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Email me a sign-in link' })).toBeEnabled();
   expect(onClose).not.toHaveBeenCalled();
 });
 
@@ -108,7 +108,7 @@ it('shows the exact active notice and sends only the issued intent to Supabase s
 it('withholds signup if the active offer lacks a notice in the selected language', async () => {
   consentFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ active: true, notice: null }) });
   render(<AuthModal isOpen onClose={jest.fn()} initialMode='register' />);
-  expect(await screen.findByRole('alert')).toHaveTextContent('Please try again.');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Try again.');
   expect(screen.getByRole('button', { name: 'Create an account' })).toBeDisabled();
   expect(mockRegister).not.toHaveBeenCalled();
 });

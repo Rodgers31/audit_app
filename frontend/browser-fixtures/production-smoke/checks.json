@@ -1,7 +1,7 @@
 {
   "audit-headline": {
     "route": "/audits",
-    "expected": "The collection total matches the public audit summary API, and the source explanation opens and closes."
+    "expected": "The number of counties with a clean report matches the public verdicts API, and the box at the top finds a county."
   },
   "budget-guide-mobile": {
     "route": "/learn/budget-guide",

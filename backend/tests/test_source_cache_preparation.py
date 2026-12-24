@@ -12,6 +12,7 @@ from seeding import pdf_artifact, source_cache as cache
 from seeding.domains.audits import observation as obs
 from seeding.domains.audits.scope import AuditSourceScopeError
 from seeding.oag_discovery import OagDocument, OAG_ORIGIN
+from services.audit_report_links import report_by_key, report_for_url
 
 
 @pytest.fixture
@@ -72,7 +73,7 @@ def test_restore_then_repeat_checks_exact_bytes_without_network_or_document_chan
     with client_for(body, calls=calls) as client:
         r = cache.prepare_sources(docs, root=tmp_path, fetch=True, client=client)
         again = cache.prepare_sources(docs, root=tmp_path, fetch=True, client=client)
-    assert r["ready"] and again["ready"] and calls == [docs[0].url]
+    assert r["ready"] and again["ready"] and calls == [report_for_url(docs[0].url).site_url]
     assert docs[0].__dict__ == original
     path = tmp_path / docs[0].file_path
     assert (
@@ -490,7 +491,8 @@ def test_earlier_verified_file_replaced_during_later_download_refuses(
     docs, authority, body = sources
     second = copy.deepcopy(docs[0])
     second.id = 18
-    second.url = "https://www.oagkenya.go.ke/wp-content/uploads/fixture-second.pdf"
+    # The 2021/22 executives volume: the other county one on the new site.
+    second.url = report_by_key("0cc278f2ac0c").old_url
     second.file_path = "/".join(
         (*cache.CACHE_PARTS, hashlib.sha256(second.url.encode()).hexdigest() + ".pdf")
     )

@@ -1,38 +1,25 @@
-/**
- * Audit Findings Dashboard — Server Component with SSR data prefetching.
- *
- * Prefetches the four national-dashboard queries `AuditsPageClient` actually
- * reads, so the page renders its content on the server instead of a spinner.
- *
- * It used to prefetch `['audits','federal']` instead — 886KB of national
- * audit findings whose only consumer is `AuditReportsSection`, a component
- * rendered on `/` and nowhere in this route's tree. The route paid for a
- * payload nothing here reads and server-rendered none of the four it does.
- * See #221 finding #2.
- */
-import { Metadata } from 'next';
-import { renderAuditsDashboard } from './AuditsDashboard';
+import { HydrationBoundary, QueryClient, dehydrate } from '@tanstack/react-query';
+import type { Metadata } from 'next';
+import { prefetchRecords } from '@/lib/react-query/recordsQuery';
+import { auditRecordQueries } from '@/lib/react-query/useAuditRecords';
+import AuditsPage from './AuditsPage';
+
+const title = 'What did the Auditor-General find?';
+const description = 'Find what the Auditor-General questioned in your county or ministry, with the page of the report. Search every finding in the auditor’s own words.';
 
 export const metadata: Metadata = {
-  title: 'Audit Findings — AuditGava',
-  description:
-    'Published Auditor-General findings available in AuditGava, with recorded audit years, recurring issues, source references and finding details.',
+  title, description,
+  alternates: { canonical: '/audits' },
+  openGraph: { title, description, url: '/audits', images: ['/og-image.png'] },
 };
 
-/**
- * ISR: regenerate at most once an hour, matching `/` and `/counties`.
- *
- * Required by the change above, not a drive-by. Until now nothing this page
- * prefetched ever painted, so the prerendered document held no audit figures
- * and could age from one deploy to the next without misleading anyone. Now
- * the summary tiles, the trend chart and the first page of findings are baked
- * into the HTML and are what the reader sees first — so they have to be kept
- * current. The four hooks' staleTime is the same hour
- * (`SSR_HYDRATED_STALE_TIME_MS`), so a document served inside its window is
- * not re-downloaded after hydration; one served STALE past it is.
- */
 export const revalidate = 3600;
 
-export default async function AuditsPage() {
-  return renderAuditsDashboard();
+/** The findings to read start with two cards, which the browser asks for. Everything else arrives with the page. */
+export default async function Page() {
+  const client = new QueryClient();
+  await prefetchRecords(client, [
+    auditRecordQueries.countyVerdicts(), auditRecordQueries.counts({ scope: 'county' }), auditRecordQueries.nationalVerdicts(), auditRecordQueries.reports(),
+  ]);
+  return <HydrationBoundary state={dehydrate(client)}><AuditsPage /></HydrationBoundary>;
 }

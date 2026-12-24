@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session
 
 from services.figure_comparison import LoanFigureEvidence, loan_figure_evidence
 from services.figure_qualification import FigureQualification, qualify_rows
-from services.audit_citations import safe_source_url
+from services.audit_citations import report_page_url, safe_source_url
 from services.publication_gate import (
     loan_is_modelled_fixture,
     publishable_audit_criterion,
@@ -1593,7 +1593,7 @@ async def verify_data_point(
                     doc = db.query(SourceDocument).filter(SourceDocument.id == record.source_document_id).first()
                     if doc:
                         verification.source_document = doc.title
-                        verification.source_url = doc.url
+                        verification.source_url = report_page_url(doc.url, None) or doc.url
                         verification.publisher = doc.publisher
                 if record.provenance:
                     verification.provenance_chain = record.provenance

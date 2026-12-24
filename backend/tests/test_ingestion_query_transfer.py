@@ -229,7 +229,10 @@ def test_loader_retains_full_payload_hash_and_repairs_missing_rows(db_session, s
     extraction = db.scalar(select(Extraction).order_by(Extraction.id))
     changed = dict(extraction.extracted_json)
     changed["diagnostic"] = "changed whole-payload evidence"
-    changed["finding_text"] = "Changed synthetic finding"
+    # The amount is the sum the finding disputes. It is not the paragraph's only
+    # number any more, so the 0 in "amounts" is not an amount in question.
+    assert db.scalar(select(Audit).where(Audit.extraction_id == extraction.id)).amount is None
+    changed["finding_text"] = "Unsupported payments amounting to Kshs.7,000,000 were made."
     extraction.extracted_json = changed
     victim = db.scalar(select(Audit).where(Audit.extraction_id != extraction.id))
     db.delete(victim)
@@ -238,5 +241,16 @@ def test_loader_retains_full_payload_hash_and_repairs_missing_rows(db_session, s
     assert stats.updated == stats.created == 1
     repaired = db.scalar(select(Audit).where(Audit.extraction_id == extraction.id))
     assert repaired.source_hash == source_hash_of(changed)
-    assert repaired.finding_text == changed["finding_text"] and repaired.amount == 0
+    assert repaired.finding_text == changed["finding_text"] and repaired.amount == 7_000_000
     assert db.query(Audit).count() == 2
+
+    # Repairing another part of the row leaves a disputed amount as it was, and
+    # an amount lost from the row comes back.
+    for damage in ({"page_ref": "p.999"}, {"amount": None}):
+        for field, value in damage.items():
+            setattr(repaired, field, value)
+        db.flush()
+        assert loader.load_blue_book_extractions(db, doc, SeedingSettings(), CTX).updated == 1
+        db.refresh(repaired)
+        assert (repaired.amount, repaired.page_ref) == (7_000_000, "p.2")
+    assert repaired.provenance[0]["amounts"] == [0]

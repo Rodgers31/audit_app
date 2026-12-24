@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import PublicSearch from '@/components/search/PublicSearch';
 import { suggestCountyLink } from '@/lib/counties/lookup';
-import PageShell from './PageShell';
+import { Page, PageHeader } from '@/components/kit/parts';
 import { useLang } from '@/lib/i18n/LangProvider';
 
 const LINKS = [
@@ -18,8 +18,7 @@ export default function MissingPage({ countyId }: { countyId?: string } = {}) {
   const { t } = useLang();
   const suggestion = countyId ? suggestCountyLink(countyId) : undefined;
   return (
-    <PageShell title={t(countyId ? 'county.page.missing' : 'shell.not_found')}
-      subtitle={t('shell.not_found_hint')} breadcrumbs={false} titleStyle='inline'>
+    <Page header={<PageHeader title={t(countyId ? 'county.page.missing' : 'shell.not_found')} line={t('shell.not_found_hint')} />}>
       <div className='max-w-xl text-neutral-text'>
         {suggestion && (
           <Link className='mb-3 inline-flex min-h-11 items-center font-semibold underline underline-offset-4'
@@ -36,6 +35,6 @@ export default function MissingPage({ countyId }: { countyId?: string } = {}) {
           ))}
         </ul>
       </div>
-    </PageShell>
+    </Page>
   );
 }

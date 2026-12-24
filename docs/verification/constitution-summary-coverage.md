@@ -34,7 +34,7 @@ bundled transcription.
 
 The reader now has a source-linked plain-English note for every article
 from 1 through 264. The bundled transcriptions and chapter metadata
-remain as reviewed in #1175. The availability fallback is exercised using
+remain as reviewed in #1175, apart from the text check below. The availability fallback is exercised using
 a missing-note fixture.
 
 | Reviewed batch | Articles | Pull request |
@@ -49,12 +49,23 @@ a missing-note fixture.
 | Public service, national security, commissions and independent offices | 232–254 | #1213 |
 | Amendment, general provisions and transition | 255–264 | #1212 |
 
-Article 14(5) differs across editions on the effective-date wording. Its
-note describes the shared right to apply to regain citizenship. It links
-[Parliament's edition, physical page 16](https://parliament.go.ke/sites/default/files/2025-04/The_Constitution_of_Kenya_2010.pdf#page=16)
-and the [National Council for Law Reporting's revised 2012 edition, physical page 17](https://www.ombudsman.go.ke/sites/default/files/2023-09/Constitution-of-Kenya-2010.pdf#page=17).
-The revised edition is hosted by the Commission on Administrative Justice
+Article 14(5) differs across editions. Parliament's edition, which the reader
+now follows, limits it to a person who had ceased to be a citizen "on the
+effective date". The [National Council for Law Reporting's revised 2012 edition, physical page 17](https://www.ombudsman.go.ke/sites/default/files/2023-09/Constitution-of-Kenya-2010.pdf#page=17) words
+the date differently. It is hosted by the Commission on Administrative Justice
 and has SHA-256 `6e149b2f5964b1ac458a1b5191332f764223bf27f94a088a594cc7a00f39d1d3`.
+
+## Official text check
+
+On 22 December 2026 all 264 articles were compared with the retained PDF by
+`frontend/scripts/check-constitution-text.py`. The transcription had come from
+Wikisource. It differed in 20 articles and four titles, and all of them now
+follow the PDF. `frontend/__tests__/constitutionText.test.ts` keeps them that way.
+
+The PDF carries printing slips, and the reader shows them as printed: "amendeds"
+in 115(3), "under (5)(b)" in 115(6), "under 177(1)(b)" in 90(1), "in 255(1)" in
+257(10), letters (e) and (f) in 41(3), a second (b) in 234(3), "other that" in
+260, no dash before the list in 89(7) and 152(9), and a closing comma in 264.
 
 The Kiswahili links reviewed in #1172 use physical pages in the standalone
 [Uraia Trust translation](https://uraia.or.ke/wp-content/uploads/2026/09/Katiba-ya-Kenya.pdf).

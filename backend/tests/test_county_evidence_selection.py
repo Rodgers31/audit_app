@@ -422,8 +422,10 @@ def test_multiple_findings_use_maximum_severity_only_in_selected_executive_perio
     ],
 )
 def test_latest_conflict_withholds_signal_without_falling_back(
-    client, db_session, evidence, kind, reason
+    client, db_session, evidence, kind, reason, monkeypatch
 ):
+    # Only a county missing from the auditor's newest list is scored on its findings.
+    monkeypatch.setattr("services.county_financial_health.newest_county_verdict", lambda _name: None)
     counties, periods, doc = evidence
     finding(db_session, counties[0], periods[2024], doc)
     finding(

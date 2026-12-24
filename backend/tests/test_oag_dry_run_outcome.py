@@ -31,7 +31,7 @@ def no_extraction(*_args, **_kwargs):
 
 @pytest.fixture
 def preview(harness, monkeypatch):
-    monkeypatch.setattr(audits.fetcher, "_discover_audit_pdfs_via_wp_api", national_success)
+    monkeypatch.setattr(audits.fetcher, "discover_national_reports", national_success)
     monkeypatch.setattr("seeding.fetch_documents.fetch_document", no_extraction)
     monkeypatch.setattr("seeding.extractors.get_parser", lambda _id: no_extraction)
     monkeypatch.setattr("seeding.domains.audits.loader.load_blue_book_extractions", no_extraction)
@@ -89,12 +89,12 @@ def test_native_cli_records_preview_success_and_preserves_discovery_errors(nativ
     if failure in ("national", "both"):
         def unavailable(_client, **_kwargs):
             raise RuntimeError("synthetic national search unavailable")
-        monkeypatch.setattr(audits.fetcher, "_discover_audit_pdfs_via_wp_api", unavailable)
+        monkeypatch.setattr(audits.fetcher, "discover_national_reports", unavailable)
     elif failure == "empty":
         def empty(_client, *, diagnostics):
             diagnostics.update(attempted_queries=3, successful_queries=3)
             return []
-        monkeypatch.setattr(audits.fetcher, "_discover_audit_pdfs_via_wp_api", empty)
+        monkeypatch.setattr(audits.fetcher, "discover_national_reports", empty)
 
     args = argparse.Namespace(domain=["audits"], all=False, dry_run=True, since=None)
     assert cli.run_seed_command(args, SeedingSettings(log_path=None, total_timeout_seconds=0)) == 0
@@ -119,7 +119,7 @@ def test_real_non_dry_no_extraction_records_refusal_without_fixture(native_cli, 
 
     monkeypatch.setattr(od, "discover_county_audit_documents", lambda _client: od.CountyAuditDiscovery())
     monkeypatch.setattr(audits, "_known_document_urls", lambda *_args: [])
-    monkeypatch.setattr(audits.fetcher, "_discover_audit_pdfs_via_wp_api", lambda *_args, **_kwargs: [])
+    monkeypatch.setattr(audits.fetcher, "discover_national_reports", lambda *_args, **_kwargs: [])
     args = argparse.Namespace(domain=["audits"], all=False, dry_run=False, since=None)
     assert cli.run_seed_command(args, SeedingSettings(log_path=None, total_timeout_seconds=0)) == 1
     with native_cli() as db:

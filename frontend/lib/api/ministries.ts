@@ -25,8 +25,11 @@ export async function searchPublicMinistries(query: string, signal?: AbortSignal
   return data;
 }
 
-export async function getPublicMinistry(id: number, signal?: AbortSignal): Promise<PublicMinistry | null> {
+/** The name behind an id in an old address. Null when the id is another kind of place. */
+export async function getPlaceName(kind: 'ministry' | 'county', id: number, signal?: AbortSignal): Promise<string | null> {
   const url = buildUrlWithParams(`/entities/${id}`, { view: 'identity' });
-  const { data } = await apiGet<{ entity?: unknown }>(apiClient, url, signal);
-  return isPublicMinistry(data?.entity) && data.entity.id === id ? data.entity : null;
+  const { data } = await apiGet<{ entity?: Partial<Record<keyof PublicMinistry, unknown>> }>(apiClient, url, signal);
+  const entity = data?.entity;
+  return entity?.type === kind && entity.country === 'Kenya' && entity.id === id && typeof entity.canonical_name === 'string'
+    ? entity.canonical_name : null;
 }

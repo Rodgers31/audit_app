@@ -52,6 +52,7 @@ from sqlalchemy import case, or_
 from sqlalchemy.orm import load_only
 
 from models import Audit, Entity, EntityType, Extraction, FiscalPeriod, SourceDocument
+from services import audit_accounts
 from services.publication_gate import publishable_audit_criterion
 from services.audit_citations import (
     audited_institution,
@@ -92,6 +93,11 @@ def modified_opinion_from_heading(heading: Any) -> Optional[str]:
     if not m:
         return None
     return (m.group(1) or m.group(2)).capitalize()
+
+
+def _vote_number(external_reference: Any) -> Optional[str]:
+    found = re.search(r"-V(\d+)-P\d+b?$", str(external_reference or ""))
+    return found.group(1) if found else None
 
 
 def is_unmodified_label(label: Any) -> bool:
@@ -175,6 +181,82 @@ def _first(rows: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
     return min(rows, key=lambda r: (_page_number(r["page_ref"]) or 10**9, r["id"]))
 
 
+def _listed_headline(doc, year: str, findings: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Votes by verdict, and old problems still open, from the report's lists.
+
+    The Auditor-General prints every account's verdict in the appendices.
+    Counted by vote here because today's page says "votes"; the accounts are at
+    ``/api/v1/audit-records/verdicts``.
+    """
+    report = audit_accounts.national_report(year)
+    names = {f["vote"]: f["entity"] for f in findings if f["vote"]}
+    totals, entities = [], []
+    for verdict, opinion in (("wrong", "Adverse"), ("unjudged", "Disclaimer"), ("parts", "Qualified")):
+        votes: Dict[str, List[dict]] = defaultdict(list)
+        for account in report["accounts"]:
+            if account["verdict"] == verdict:
+                votes[account["vote"]].append(account)
+        rows = []
+        for vote, accounts in votes.items():
+            pages = min(a["page"] for a in accounts)
+            rows.append({
+                "entity": names.get(vote) or accounts[0]["name"],
+                "opinion": opinion,
+                "findings": sum(
+                    1 for f in findings
+                    if f["vote"] == vote and modified_opinion_from_heading(f["heading"]) == opinion
+                ),
+                "page_ref": f"p.{pages}",
+                "source_url": page_url(doc.url, f"p.{pages}"),
+            })
+        if rows:
+            rows.sort(key=lambda row: _page_number(row["page_ref"]))
+            entities.extend(rows)
+            totals.append({
+                "opinion": opinion, "entities": len(rows),
+                "findings": sum(row["findings"] for row in rows),
+            })
+    earlier = [(a["vote"], e) for a in report["accounts"] for e in a["earlier"]]
+    first = min((e["page"] for _vote, e in earlier), default=None)
+    return {
+        "basis": "auditor_verdict_lists",
+        "entities_opinion_read": len({a["vote"] for a in report["accounts"]}),
+        "modified_opinions": totals,
+        "entities": entities,
+        "accounts_by_verdict": report["counts"],
+        "recurring_prior_year": {
+            "entities": len({vote for vote, _e in earlier}),
+            "findings": len(earlier),
+            "page_ref": f"p.{first}",
+            "source_url": page_url(doc.url, f"p.{first}"),
+        } if earlier else None,
+    }
+
+
+def national_edition(url: Optional[str]) -> Optional[str]:
+    """The year of a national report whose verdict lists and accounts we hold."""
+    report = audit_accounts.report_for_url(url)
+    if report is None or report["scope"] != "national":
+        return None
+    return report["year"]
+
+
+def national_report_unfinished(db, source_document_id: Optional[int]) -> bool:
+    """True when we know how long the report is and have not read all of it."""
+    if source_document_id is None:
+        return False
+    row = (
+        db.query(SourceDocument.url, SourceDocument.meta["extraction_stats"].label("stats"))
+        .filter(SourceDocument.id == source_document_id)
+        .one_or_none()
+    )
+    year = national_edition(row.url) if row else None
+    stats = row.stats if row else None
+    if isinstance(stats, str):
+        stats = extraction_payload(stats)
+    return bool(year) and not audit_accounts.read_to_the_end(stats, year)
+
+
 def derive_federal_headline(
     db, *, source_document_id: int, entity_types: Iterable[EntityType]
 ) -> Optional[Dict[str, Any]]:
@@ -186,8 +268,12 @@ def derive_federal_headline(
 
     Returns None when the document has no publishable, extraction-backed
     finding — there is nothing to derive from, and the caller must say so
-    rather than render zeros.
+    rather than render zeros. Also None while a report whose length we know is
+    only partly read: half a report gave Home "1 disclaimer, 8 qualified, no
+    adverse opinion" where the auditor lists 3, 56 and 2.
     """
+    if national_report_unfinished(db, source_document_id):
+        return None
     doc = db.get(
         SourceDocument, source_document_id,
         options=[load_only(SourceDocument.title, SourceDocument.url)],
@@ -199,6 +285,7 @@ def derive_federal_headline(
             Audit.id.label("audit_id"),
             Audit.entity_id,
             Audit.page_ref,
+            Audit.external_reference,
             Entity.canonical_name.label("entity_name"),
             Extraction.id.label("extraction_id"),
             extracted_json["title"].label("extracted_title"),
@@ -237,6 +324,7 @@ def derive_federal_headline(
                 "entity_id": row.entity_id,
                 "entity": row.entity_name,
                 "page_ref": row.page_ref,
+                "vote": _vote_number(row.external_reference),
                 "title": _norm(title),
                 "heading": _norm(heading),
                 "opinion_label": _norm(opinion),
@@ -304,7 +392,10 @@ def derive_federal_headline(
         }
 
     # --- emphasis of matter ----------------------------------------------
-    emphasis_rows = [f for f in findings if f["heading"].lower() == "emphasis of matter"]
+    # Spaces are ignored: the FY2024/25 report prints one "E mphasis of Matter".
+    emphasis_rows = [
+        f for f in findings if f["heading"].lower().replace(" ", "") == "emphasisofmatter"
+    ]
     emphasis = None
     if emphasis_rows:
         titles = Counter(f["title"] for f in emphasis_rows if f["title"])
@@ -319,9 +410,11 @@ def derive_federal_headline(
             "source_url": page_url(doc.url, top_first["page_ref"]) if top_first else None,
         }
 
+    edition = national_edition(doc.url)
+    listed = _listed_headline(doc, edition, findings) if edition else {}
     return {
         "basis": "extracted_section_headings",
-        "source_document": {"id": doc.id, "title": doc.title, "url": doc.url},
+        "source_document": {"id": doc.id, "title": doc.title, "url": page_url(doc.url, None)},
         "entities_with_findings": len(by_entity),
         # Rows of the unresolved-prior-year tables, not counted (rule 4).
         "excluded_table_rows": excluded,
@@ -331,6 +424,7 @@ def derive_federal_headline(
         "entities": entity_opinions,
         "recurring_prior_year": recurring,
         "emphasis_of_matter": emphasis,
+        **listed,
     }
 
 

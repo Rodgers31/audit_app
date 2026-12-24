@@ -10,6 +10,15 @@ type Approval = { epoch: number; guards: Set<Guard> };
 let tracking: { retain: () => () => void; guards: Set<Guard>; readonly epoch: number; approvedTraversal?: Approval } | undefined;
 const approvedClicks = new WeakMap<Event, Set<Guard>>();
 let segmentSequence = 0;
+let byHistory = false;
+
+/** Did the reader get here with Back or Forward, not by a link? Each arrival answers yes once. */
+export function takeHistoryArrival(): boolean {
+  const arrived = byHistory;
+  byHistory = false;
+  return arrived;
+}
+
 function newSegment(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   const nonce = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
@@ -61,7 +70,7 @@ export function retainHistoryTracking(): () => void {
       && value.position >= 0 && value.position <= highestPosition ? value : undefined;
   };
   const trackedPush: History['pushState'] = function (data, unused, url) {
-    push.call(history, stamp(data, position + 1), unused, url); position++; highestPosition = position; snapshot();
+    push.call(history, stamp(data, position + 1), unused, url); position++; highestPosition = position; byHistory = false; snapshot();
   };
   const trackedReplace: History['replaceState'] = function (data, unused, url) {
     replace.call(history, stamp(data, position), unused, url); snapshot();
@@ -90,6 +99,7 @@ export function retainHistoryTracking(): () => void {
       }
       return;
     }
+    byHistory = true;
     if (destination) { position = destination.position; snapshot(); }
     else restartSegment(history.state, window.location.href, false);
   };

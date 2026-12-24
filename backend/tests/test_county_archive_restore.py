@@ -3,6 +3,7 @@
 import hashlib
 import io
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -13,6 +14,7 @@ import pytest
 import yaml
 
 from seeding import county_archive, source_cache
+from services.audit_report_links import report_for_url
 
 SIGNED_URL = (
     "https://"
@@ -203,11 +205,14 @@ def test_archive_cache_hit_preserves_existing_publisher_bookkeeping(
 
 
 @pytest.mark.parametrize("status", [None, 403, 404, 503, "timeout"])
-def test_unavailable_private_archive_keeps_existing_official_fallback(
+def test_unavailable_private_archive_falls_back_to_the_new_site_then_our_store(
     status, reviewed, tmp_path
 ):
     documents, members = reviewed
-    official = {doc.url: members[doc.file_path] for doc in documents}
+    body_of = {doc.url: members[doc.file_path] for doc in documents}
+    online = {report_for_url(u).site_url: b for u, b in body_of.items() if report_for_url(u).site_url}
+    stored = {hashlib.sha256(b).hexdigest(): b for u, b in body_of.items() if not report_for_url(u).site_url}
+    assert (len(online), len(stored)) == (2, 6)
     calls = []
 
     def request(req):
@@ -217,7 +222,7 @@ def test_unavailable_private_archive_keeps_existing_official_fallback(
             if status == "timeout":
                 raise httpx.ReadTimeout("fixture", request=req)
             return httpx.Response(status)
-        return httpx.Response(200, content=official[url])
+        return httpx.Response(200, content=online[url])
 
     with httpx.Client(transport=httpx.MockTransport(request)) as client:
         result = source_cache.prepare_sources(
@@ -226,15 +231,18 @@ def test_unavailable_private_archive_keeps_existing_official_fallback(
             fetch=True,
             client=client,
             county_archive_url=SIGNED_URL if status else "",
+            read_held=stored.__getitem__,
         )
     assert result["ready"]
+    assert result["private_store"] == {"restored": 6, "unavailable": 2, "reason": "KeyError"}
     assert result["county_archive"] == ("unavailable" if status else "unconfigured")
-    assert calls == ([SIGNED_URL] if status else []) + list(official)
+    assert calls == ([SIGNED_URL] if status else []) + list(online)
     for doc in documents:
         sidecar = json.loads(
             (tmp_path / doc.file_path).with_suffix(".json").read_text()
         )
-        assert "restored_from" not in sidecar
+        assert sidecar.get("restored_from") == (
+            None if report_for_url(doc.url).site_url else "county_archive")
 
 
 @pytest.mark.parametrize("case", ["host", "redirect", "digest", "extra", "last_pdf"])
@@ -297,11 +305,75 @@ def test_nightly_seed_restores_after_shared_cache_and_refuses_to_publish_private
     assert seed["county_archive"]["env"][county_archive.ARCHIVE_URL_ENV] == (
         validation["env"][county_archive.ARCHIVE_URL_ENV]
     )
-    assert (
-        "steps.county_archive.outputs.shared_cache_safe == 'true'"
-        in seed["save_pdfs"]["if"]
-    )
-    assert 'status in {"not_needed", "unavailable"}' in seed["county_archive"]["run"]
+    # The purge runs first in the step the save depends on.
+    assert "steps.pdf_cache_state.outcome == 'success'" in seed["save_pdfs"]["if"]
+    purge, fingerprint = [line for line in seed["pdf_cache_state"]["run"].splitlines() if "python3" in line]
+    assert "drop_private_pdf_copies.py backend/data/seeding/cache/pdfs" in purge
+    assert "pdf_cache_fingerprint.py" in fingerprint
+
+
+STORED = SIGNED_URL + "&X-Amz-Expires=604800&X-Amz-Date=20261215T000000Z"
+LOGIN = {"RECEIPT_R2_ACCESS_KEY_ID": "inert-access", "RECEIPT_R2_SECRET_ACCESS_KEY": "inert-secret"}
+
+
+def test_each_run_signs_its_own_archive_link_and_keeps_the_stored_one_second():
+    fresh, stored = county_archive.archive_urls({county_archive.ARCHIVE_URL_ENV: STORED, **LOGIN})
+    assert stored == STORED and fresh != STORED
+    a, b = httpx.URL(fresh), httpx.URL(STORED)
+    assert (a.host, a.path) == (b.host, b.path)
+    assert a.params["X-Amz-Expires"] == "900"
+    signed = datetime.strptime(a.params["X-Amz-Date"], "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+    assert abs((datetime.now(timezone.utc) - signed).total_seconds()) < 60
+    assert "inert-secret" not in fresh
+    county_archive._require_private_url(fresh)
+
+
+def test_without_a_login_only_the_stored_link_is_tried_and_without_an_archive_none():
+    assert county_archive.archive_urls({county_archive.ARCHIVE_URL_ENV: STORED}) == [STORED]
+    assert county_archive.archive_urls(LOGIN) == []
+
+
+def test_an_expired_stored_link_no_longer_stops_the_archive(reviewed, monkeypatch, tmp_path):
+    """23 December 2026: the stored link had lapsed and eight volumes were missing."""
+    documents, members = reviewed
+    payload = _pin(monkeypatch, members)
+    monkeypatch.setenv(county_archive.ARCHIVE_URL_ENV, STORED)
+    for name, value in LOGIN.items():
+        monkeypatch.setenv(name, value)
+
+    def request(req):
+        if "X-Amz-Date=20261215" in str(req.url):
+            return httpx.Response(403)
+        return httpx.Response(200, stream=ArchiveStream(payload))
+
+    with httpx.Client(transport=httpx.MockTransport(request)) as client:
+        result = source_cache.prepare_sources(
+            documents, root=tmp_path, client=client,
+            county_archive_url=county_archive.archive_urls(os.environ))
+    assert result["ready"] and result["county_archive"] == "restored"
+
+
+def test_a_failed_download_no_longer_locks_a_row_out_of_its_own_bytes(reviewed, monkeypatch, tmp_path):
+    """The old address stopped answering, the row went FAILED, and the archive then refused it."""
+    documents, members = reviewed
+    payload = _pin(monkeypatch, members)
+    for doc in documents:
+        doc.status, doc.meta = "FAILED", {"extracted_md5": doc.md5, "fetch_error": "503"}
+    with httpx.Client(transport=httpx.MockTransport(
+            lambda req: httpx.Response(200, stream=ArchiveStream(payload)))) as client:
+        assert source_cache.prepare_sources(
+            documents, root=tmp_path, client=client, county_archive_url=SIGNED_URL)["ready"]
+
+
+@pytest.mark.parametrize("change", [
+    {"status": "ARCHIVED"}, {"status": "FAILED", "meta": {}},
+    {"status": "FAILED", "meta": {"extracted_md5": "0" * 32}}, {"status": "FAILED", "md5": "0" * 32}])
+def test_a_row_that_never_held_the_reviewed_file_is_still_refused(change, reviewed, tmp_path):
+    documents, _ = reviewed
+    documents[0].meta = {"extracted_md5": documents[0].md5}
+    documents[0].__dict__.update(change)
+    with pytest.raises(source_cache.SourceCacheRefused):
+        source_cache.prepare_sources(documents, root=tmp_path)
 
 
 def test_writer_requires_archive_step_success_on_the_ordinary_audit_plan():

@@ -29,48 +29,44 @@ import {
   hashKey,
   HydrationBoundary,
   QueryClientProvider,
+  useQuery,
 } from '@tanstack/react-query';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import React, { isValidElement, ReactElement, ReactNode } from 'react';
 import { unstable_cache } from 'next/cache';
 
 import { JUNE_2026_DEBT_HEADLINE } from '../test/fixtures/debtHeadline';
-import { useCompareCounties } from '@/app/counties/compare/ComparePageClient';
+import { answering } from '../test/moneyPages';
+import { debtPageQueries } from '@/lib/debt/pageQueries';
+import { homeQueries } from '@/components/dashboard/homeQueries';
+import { homeRecords } from '../test/fixtures/homeRecords';
 import { getQueryClient } from '@/lib/react-query/getQueryClient';
 import { ISR_REVALIDATE_SECONDS, SSR_HYDRATED_STALE_TIME_MS } from '@/lib/react-query/isr';
-import {
-  AUDIT_FINDINGS_INITIAL_FILTERS,
-  auditDashboardSummaryKey,
-  auditFindingsKey,
-  auditRecurringFindingsKey,
-  auditTrendsKey,
-  federalAuditsHomeSummaryKey,
-  useAuditDashboardSummary,
-  useAuditFindings,
-  useAuditTrends,
-  useFederalAuditsHomeSummary,
-  useRecurringFindings,
-} from '@/lib/react-query/useAudits';
-import {
-  useBudgetEnhanced,
-  useBudgetOverview,
-  useNationalBudgetSummary,
-} from '@/lib/react-query/useBudget';
-import { useCounties, useCountyFiscalYears } from '@/lib/react-query/useCounties';
+import { auditRecordQueries, useAuditReportList, useCountyVerdicts, useFindingCounts, useMinistryGroups, useNationalVerdicts } from '@/lib/react-query/useAuditRecords';
+import { useNationalBudgetSummary } from '@/lib/react-query/useBudget';
+import { useBudgetPeriods, useNationalBudget } from '@/lib/react-query/useBudgetRecords';
+import { useCounties, } from '@/lib/react-query/useCounties';
 import {
   useDebtHeadline,
   useDebtTimeline,
   useNationalDebtOverview,
   useNationalLoans,
-  usePendingBills,
-  usePendingBillsSummary,
 } from '@/lib/react-query/useDebt';
+import {
+  useDebtBonds,
+  useDebtHistory,
+  useDebtLenders,
+  useDebtOverview,
+  useDebtPayments,
+} from '@/lib/react-query/useDebtRecords';
+import { useFiscalYear, useFiscalYears } from '@/lib/react-query/useFiscalYears';
 import { useFiscalSummary } from '@/lib/react-query/useFiscal';
-import { useAllCountiesMoneyFlow, useNationalMoneyFlow } from '@/lib/react-query/useMoneyFlow';
 
 /* ── the network ────────────────────────────────────────────────────── */
 
 /**
- * Every fetcher in `lib/api/*` and the compare page's inline `queryFn` go
+ * Every fetcher in `lib/api/*` goes
  * through this one axios instance, so mocking it records every request the
  * hooks make without naming any fetcher.
  */
@@ -83,7 +79,7 @@ jest.mock('@/lib/api/axios', () => {
   return { __esModule: true, apiClient: client, default: client };
 });
 
-// `/debt` and `/budget` import PDFExportButton → AuthProvider, which builds a
+// `/debt` imports its Download button → AuthProvider, which builds a
 // Supabase browser client at module load. Nothing here signs anyone in.
 jest.mock('@/lib/supabase/client', () => ({
   __esModule: true,
@@ -95,9 +91,26 @@ jest.mock('next/cache', () => ({ unstable_cache: jest.fn((read: () => Promise<De
 
 const FY = 'FY 2024/25';
 
+/** The audit pages check the shape of what they read, so they get real answers. */
+const RECORDS: [string, string][] = [
+  ['/audit-records/verdicts?scope=county', 's2-verdicts-tana-river'],
+  ['/audit-records/verdicts?scope=national', 's2-verdicts-national-cut-to-3-accounts'],
+  ['/audit-records/counts', 's2-counts-all-counties-cut-to-3'],
+  ['/audit-records/ministries', 's2-ministries-cut-to-3-groups'],
+  ['/audit-reports', 's1-report-list'],
+];
+const record = (url: string) => {
+  const name = RECORDS.find(([start]) => url.startsWith(start))?.[1];
+  return name && JSON.parse(readFileSync(join(__dirname, 'fixtures/records', `${name}.json`), 'utf8'));
+};
+
 /** Server phase: answer everything, so every prefetch lands in the state. */
-function serveEverything() {
-  mockGet.mockImplementation((url: string) => {
+function serveEverything(answers?: Route['answers']) {
+  if (answers === 'money') { mockGet.mockImplementation(answering()); return; }
+  mockGet.mockImplementation((url: string, config?: { params?: Record<string, unknown> }) => {
+    if (answers) return Promise.resolve({ data: answers(url, config?.params) });
+    const known = record(url);
+    if (known) return Promise.resolve({ data: known });
     if (url === '/debt/headline') return Promise.resolve({ data: JUNE_2026_DEBT_HEADLINE });
     if (url === '/debt/national') {
       return Promise.resolve({ data: { status: 'success', data: { total_outstanding: 12_000_000_000_000 } } });
@@ -114,9 +127,10 @@ function serveEverything() {
 }
 
 /** Client phase: record, never answer — we only care whether it was asked. */
-function recordOnly() {
+function recordOnly(refuse = false) {
   mockGet.mockReset();
-  mockGet.mockImplementation(() => new Promise(() => {}));
+  // Home reads five at a time, so a read has to end before the sixth can be asked.
+  mockGet.mockImplementation(() => refuse ? Promise.reject(new Error('refused by the test')) : new Promise(() => {}));
 }
 
 const requested = () => mockGet.mock.calls.map((c) => String(c[0]));
@@ -126,6 +140,8 @@ const requested = () => mockGet.mock.calls.map((c) => String(c[0]));
 interface Reader {
   /** What the page's client component calls on its first render. */
   useReader: () => unknown;
+  /** How many endpoints it asks. One, unless said. */
+  requests?: number;
 }
 
 interface Route {
@@ -141,116 +157,75 @@ interface Route {
    * fails the coverage test below rather than being silently skipped.
    */
   readers: Record<string, Reader>;
+  /** Real answers, for a page whose readers check the shape of what they get. 'money' is Budget and Debt's own set. */
+  answers?: 'money' | ((url: string, params?: Record<string, unknown>) => unknown);
   /** Dehydrated keys no client component reads. Each needs a reason. */
   unread?: Record<string, string>;
 }
+
+/** How long `pageSnapshot` keeps this page's figures. */
+const snapshotWindow = (name: string) => jest.mocked(unstable_cache).mock.calls.find(([, key]) => key?.[0] === name)?.[2]?.revalidate;
 
 const ROUTES: Route[] = [
   {
     path: '/',
     load: () => import('@/app/page') as never,
-    readers: {
-      [hashKey(federalAuditsHomeSummaryKey())]: {
-        useReader: () => useFederalAuditsHomeSummary(),
-      },
-      '["budget","national",null]': {
-        useReader: () => useNationalBudgetSummary(),
-      },
-      '["counties","filtered",null]': { useReader: () => useCounties() },
-      '["debt","headline"]': { useReader: useDebtHeadline },
-      '["debt","national"]': { useReader: () => useNationalDebtOverview() },
-      '["debt","national-loans"]': { useReader: () => useNationalLoans() },
-      '["debt","national-timeline"]': { useReader: () => useDebtTimeline() },
-      '["fiscal","summary"]': { useReader: () => useFiscalSummary() },
-    },
-  },
-  {
-    path: '/counties',
-    load: () => import('@/app/counties/page') as never,
-    snapshotRevalidate: () => jest.mocked(unstable_cache).mock.calls.find(
-      ([, key]) => key?.[0] === 'county-explorer-snapshot'
-    )?.[2]?.revalidate,
-    readers: {
-      '["counties","filtered",null]': {
-        useReader: () => useCounties({ fiscalYear: undefined }),
-      },
-    },
+    // The page's sections call `useQuery` with these same objects.
+    readers: Object.fromEntries([
+      homeQueries.debt(), homeQueries.lenders(), homeQueries.payments(), homeQueries.history(), homeQueries.plan(),
+      homeQueries.verdicts(), homeQueries.counts(), homeQueries.budgets(), homeQueries.national(),
+      homeQueries.auditLetters(), homeQueries.moneyLetters(), homeQueries.county('nairobi', '2024/25', 'warning'),
+    ].map(query => [hashKey(query.queryKey), { useReader: () => useQuery(query as never) }])),
+    answers: homeRecords,
   },
   {
     path: '/audits',
     load: () => import('@/app/audits/page') as never,
     readers: {
-      [hashKey(auditDashboardSummaryKey())]: {
-        useReader: () => useAuditDashboardSummary(),
-      },
-      [hashKey(auditTrendsKey())]: { useReader: () => useAuditTrends() },
-      [hashKey(auditRecurringFindingsKey())]: {
-        useReader: () => useRecurringFindings(),
-      },
-      [hashKey(auditFindingsKey(AUDIT_FINDINGS_INITIAL_FILTERS))]: {
-        useReader: () => useAuditFindings(AUDIT_FINDINGS_INITIAL_FILTERS),
-      },
+      [hashKey(auditRecordQueries.countyVerdicts().queryKey)]: { useReader: () => useCountyVerdicts() },
+      [hashKey(auditRecordQueries.counts({ scope: 'county' }).queryKey)]: { useReader: () => useFindingCounts({ scope: 'county' }) },
+      [hashKey(auditRecordQueries.nationalVerdicts().queryKey)]: { useReader: () => useNationalVerdicts() },
+      [hashKey(auditRecordQueries.reports().queryKey)]: { useReader: () => useAuditReportList() },
     },
   },
   {
-    path: '/transparency',
-    load: () => import('@/app/transparency/page') as never,
-    readers: {
-      '["counties","fiscal-years"]': {
-        useReader: () => useCountyFiscalYears({ staleTime: SSR_HYDRATED_STALE_TIME_MS }),
-      },
-      '["money-flow","national","2024/25"]': {
-        useReader: () => useNationalMoneyFlow('2024/25'),
-      },
-      '["money-flow","all-counties","2024/25"]': {
-        useReader: () => useAllCountiesMoneyFlow('2024/25'),
-      },
-    },
+    path: '/audits/ministries',
+    load: () => import('@/app/audits/ministries/page') as never,
+    readers: { [hashKey(auditRecordQueries.ministries().queryKey)]: { useReader: () => useMinistryGroups() } },
   },
   {
-    path: '/counties/compare',
-    load: () => import('@/app/counties/compare/page') as never,
-    readers: {
-      '["counties","all-for-compare"]': {
-        useReader: () => useCompareCounties(),
-      },
-    },
+    path: '/accountability/unaccounted-funds',
+    load: () => import('@/app/accountability/unaccounted-funds/page') as never,
+    readers: { [hashKey(auditRecordQueries.reports().queryKey)]: { useReader: () => useAuditReportList() } },
   },
   {
     path: '/debt',
     load: () => import('@/app/debt/page') as never,
-    snapshotRevalidate: () => jest.mocked(unstable_cache).mock.calls.find(
-      ([, key]) => key?.[0] === 'debt-page-snapshot'
-    )?.[2]?.revalidate,
+    snapshotRevalidate: () => snapshotWindow('debt-page'),
+    answers: 'money',
     readers: {
-      '["debt","headline"]': { useReader: useDebtHeadline },
-      '["debt","national"]': { useReader: () => useNationalDebtOverview() },
-      // `DebtPageClient` gates these on `backendReady = !!overview`, which is
-      // true on first render when the overview is hydrated.
-      '["debt","national-loans"]': {
-        useReader: () => useNationalLoans({ enabled: true }),
-      },
-      '["debt","national-timeline"]': {
-        useReader: () => useDebtTimeline({ enabled: true }),
-      },
-      '["fiscal","summary"]': {
-        useReader: () => useFiscalSummary({ enabled: true }),
-      },
-      '["debt","pending-bills"]': {
-        useReader: () => usePendingBills({ enabled: true }),
-      },
-      '["debt","pending-bills-summary"]': {
-        useReader: () => usePendingBillsSummary({ enabled: true }),
-      },
+      '["debt","records","overview"]': { useReader: useDebtOverview },
+      '["debt","records","lenders"]': { useReader: useDebtLenders },
+      '["debt","records","payments"]': { useReader: useDebtPayments },
+      '["debt","records","bonds"]': { useReader: useDebtBonds },
+      '["debt","records","history"]': { useReader: useDebtHistory },
+      '["debt","page","loans"]': { useReader: () => useQuery(debtPageQueries.loans()) },
+      '["debt","page","unpaid-bills"]': { useReader: () => useQuery(debtPageQueries.unpaid()), requests: 2 },
     },
   },
   {
     path: '/budget',
-    load: () => import('@/app/budget/page') as never,
+    load: async () => {
+      const { default: page } = await import('@/app/budget/page');
+      return { default: () => page({ searchParams: Promise.resolve({ year: '2025-26' }) }) } as never;
+    },
+    snapshotRevalidate: () => snapshotWindow('budget-page-2025-26'),
+    answers: 'money',
     readers: {
-      '["budget","overview"]': { useReader: () => useBudgetOverview() },
-      '["budget","enhanced"]': { useReader: () => useBudgetEnhanced() },
-      '["fiscal","summary"]': { useReader: () => useFiscalSummary() },
+      '["fiscal","years"]': { useReader: useFiscalYears },
+      '["fiscal","years","2025-26"]': { useReader: () => useFiscalYear('2025-26') },
+      '["budget","records","periods"]': { useReader: useBudgetPeriods },
+      '["budget","records","national","2025-26","full-year"]': { useReader: () => useNationalBudget({ year: '2025-26' }) },
     },
   },
 ];
@@ -270,7 +245,8 @@ function findHydrationState(node: ReactNode): DehydratedState | undefined {
 }
 
 async function renderServerState(route: Route) {
-  serveEverything();
+  getQueryClient().clear();
+  serveEverything(route.answers);
   const mod = await route.load();
   const state = findHydrationState(await mod.default());
   if (!state) throw new Error(`${route.path}: no HydrationBoundary state`);
@@ -292,7 +268,7 @@ function aged(state: DehydratedState, ageMs: number): DehydratedState {
 async function refetchesOnMount(route: Route, state: DehydratedState): Promise<string[]> {
   const client = getQueryClient();
   client.clear();
-  recordOnly();
+  recordOnly(!!route.answers);
 
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>
@@ -304,7 +280,7 @@ async function refetchesOnMount(route: Route, state: DehydratedState): Promise<s
     wrapper,
   });
   await act(async () => {
-    await Promise.resolve();
+    await new Promise(resolve => setTimeout(resolve, 0));
   });
   unmount();
   client.clear();
@@ -335,7 +311,7 @@ describe.each(ROUTES)('$path', (route) => {
     // `staleTime: Infinity`. A day is past any revalidate window here.
     const { state } = await renderServerState(route);
     const reqs = await refetchesOnMount(route, aged(state, 24 * 60 * MIN));
-    expect(reqs).toHaveLength(Object.keys(route.readers).length);
+    expect(reqs).toHaveLength(Object.values(route.readers).reduce((sum, { requests = 1 }) => sum + requests, 0));
   });
 
   /* ── 3. the defect ────────────────────────────────────────────────── */

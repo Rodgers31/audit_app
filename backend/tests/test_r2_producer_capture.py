@@ -173,6 +173,18 @@ def harness(producer, monkeypatch, tmp_path):
         assert sum(ref() is not None for ref in state.heavyweight_refs) == 1130
         state.observed.append(MARKER)
 
+    # The script is pinned to a revision whose name check refused this report's
+    # stored title, so its expected answer has no budget_source. That is the
+    # defect #1324 fixed; nothing else in the expected answer may differ.
+    frozen_public = producer.expected_county_public
+
+    def expected_public(rows, qualifications):
+        expected = frozen_public(rows, qualifications)
+        assert expected["budget_source"] is None
+        return {**expected, "budget_source": "cob_cbirr"}
+
+    monkeypatch.setattr(producer, "expected_county_public", expected_public)
+
     # The retained semantic oracle is unavailable; this observer is not that
     # oracle. compare_pdf_output itself has separate executed controls below.
     monkeypatch.setattr(producer, "compare_pdf_output", observe_comparison)

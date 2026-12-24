@@ -57,7 +57,7 @@ test('prepares a sourced file without sharing until the Share action', async () 
   expect(screen.getByText(/auditgava\.com/)).toBeVisible();
   expect(createPublicFigurePng).not.toHaveBeenCalled();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Prepare image' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Make image' }));
   const download = await screen.findByRole('link', { name: 'Download image' });
   expect(download).toHaveAttribute('href', 'blob:figure-first');
   expect(download).toHaveAttribute('download', 'auditgava-figure.png');
@@ -73,11 +73,11 @@ test('releases every obsolete download URL across preparation, new data and unmo
   canShare.mockReturnValue(false);
   createUrl.mockReturnValueOnce('blob:figure-changed');
   const { rerender, unmount } = render(<FigureShareCard figure={observation} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Prepare image' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Make image' }));
   await screen.findByRole('link', { name: 'Download image' });
   expect(screen.queryByRole('button', { name: 'Share image' })).not.toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Prepare again' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Make image again' }));
   const replacement = await screen.findByRole('link', { name: 'Download image' });
   expect(replacement).toHaveAttribute('href', 'blob:figure-next');
   expect(revokeUrl).toHaveBeenCalledWith('blob:figure-first');
@@ -85,7 +85,7 @@ test('releases every obsolete download URL across preparation, new data and unmo
   rerender(<FigureShareCard figure={{ ...observation, value: '0.01%' }} />);
   expect(revokeUrl).toHaveBeenCalledWith('blob:figure-next');
   expect(screen.queryByRole('link', { name: 'Download image' })).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Prepare image' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Make image' }));
   await screen.findByRole('link', { name: 'Download image' });
   unmount();
   expect(revokeUrl.mock.calls).toEqual([
@@ -96,9 +96,9 @@ test('releases every obsolete download URL across preparation, new data and unmo
 test('keeps the download accessible if the native share action fails', async () => {
   share.mockRejectedValueOnce(new Error('Share menu unavailable'));
   render(<FigureShareCard figure={observation} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Prepare image' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Make image' }));
   const download = await screen.findByRole('link', { name: 'Download image' });
   fireEvent.click(screen.getByRole('button', { name: 'Share image' }));
-  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Could not open file sharing.'));
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Download the image to share it from your device.'));
   expect(download).toHaveAttribute('href', 'blob:figure-first');
 });

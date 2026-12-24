@@ -4,8 +4,9 @@ The counties_budget writer created every SourceDocument as ``publisher=
 "Controller of Budget"``, whatever the record's ``source_url``, and the refresh
 of an existing document rewrote its title and meta but never its publisher.
 
-``real_data/budgets.json`` carries 470 rows at the National Treasury's Budget
-Policy Statement page. On the production clone that URL is document 2380,
+``real_data/budgets.json`` carried 470 rows at the National Treasury's Budget
+Policy Statement page (all formula-made, deleted for #1324; the rows below keep
+their shape). On the production clone that URL is document 2380,
 labelled "Government of Kenya" (created by other code first; this writer
 reuses a document by URL), with 470 ``budget_lines`` behind it. On a database
 where this writer ran first it would have been "Controller of Budget".
@@ -17,9 +18,7 @@ declaration disagrees, and keeps the old default for undeclared rows.
 
 from __future__ import annotations
 
-import json
 from datetime import datetime, timezone
-from pathlib import Path
 
 import pytest
 from models import DocumentType, Entity, EntityType, SourceDocument
@@ -30,9 +29,6 @@ from seeding.domains.counties_budget.parser import parse_budget_payload
 from seeding.domains.counties_budget.writer import persist_budget_records
 from seeding.types import DomainRunContext
 
-FIXTURE = (
-    Path(__file__).resolve().parents[1] / "seeding" / "real_data" / "budgets.json"
-)
 BPS_URL = "https://www.treasury.go.ke/budget-policy-statements/"
 COB_URL = (
     "https://cob.go.ke/reports/consolidated-county-budget-implementation-review-reports/"
@@ -40,9 +36,18 @@ COB_URL = (
 
 
 def _nairobi_rows() -> list[dict]:
-    rows = [r for r in json.loads(FIXTURE.read_text()) if r["entity_slug"] == "nairobi-county"]
-    assert {r["source_url"] for r in rows} == {BPS_URL, COB_URL}
-    return rows
+    def row(year, category, amount, url, **more):
+        return {"entity_slug": "nairobi-county", "entity": "Nairobi", "fiscal_year": f"{year}/{year + 1}",
+                "start_date": f"{year}-07-01", "end_date": f"{year + 1}-06-30", "category": category,
+                "allocated_amount": amount, "source_url": url, "source": "County budgets",
+                "data_quality": "modelled", **more}
+
+    return [
+        row(2024, "Health Services", 5_100, COB_URL),
+        row(2024, "Education", 4_300, COB_URL),
+        row(2025, "Health Services", 5_400, BPS_URL, publisher="National Treasury"),
+        row(2025, "Education", 4_600, BPS_URL, publisher="National Treasury"),
+    ]
 
 
 @pytest.fixture()
@@ -86,15 +91,6 @@ def _doc(session, url) -> SourceDocument:
     return session.execute(
         select(SourceDocument).where(SourceDocument.url == url)
     ).scalar_one()
-
-
-def test_the_fixture_declares_the_treasury_for_its_treasury_rows():
-    rows = json.loads(FIXTURE.read_text())
-    bps = [r for r in rows if r["source_url"] == BPS_URL]
-    assert len(bps) == 470
-    assert {r.get("publisher") for r in bps} == {"National Treasury"}
-    # The CoB rows declare nothing and keep the default.
-    assert not any("publisher" in r for r in rows if r["source_url"] != BPS_URL)
 
 
 def test_budget_policy_statement_rows_are_filed_under_the_treasury(

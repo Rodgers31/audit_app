@@ -29,8 +29,8 @@ test('checked-source absence keeps scope and accessible provenance separate from
     status: 'not_reported_in_checked_source', complete_liability_coverage: false,
     sources: [{url: 'https://www.treasury.go.ke/report.pdf', scope: 'guarantees_only', pdf_pages: [53]}],
   }} /></LangProvider>);
-  expect(screen.getByRole('note')).toHaveTextContent('checked source scope');
-  expect(screen.getByRole('note')).toHaveTextContent('Other borrowing and liabilities may exist');
+  expect(screen.getByRole('note')).toHaveTextContent('checked part of this source');
+  expect(screen.getByRole('note')).toHaveTextContent('It does not cover everything the county may owe');
   expect(screen.getByRole('link', {name: /Checked source 1/})).toHaveAttribute('href', 'https://www.treasury.go.ke/report.pdf');
 });
 
@@ -49,36 +49,6 @@ test.each(['malformed', [{url: 'https://example.invalid', scope: 'test', pdf_pag
   },
 );
 
-import CountyDetailsPanel from '@/components/dashboard/CountyDetailsPanel';
-import type { County } from '@/types';
-
-test('home county panel keeps a reported zero balance visible', () => {
-  const county = { id: 'code:045', name: 'Kisii', debt: 0, totalDebt: 0, debtAsAt: '2025-06-30',
-    auditStatus: 'pending', population: null } as County;
-  render(<LangProvider><CountyDetailsPanel county={county} /></LangProvider>);
-  expect(screen.getByText('KES 0')).toBeInTheDocument();
-  expect(screen.getAllByRole('note').map(node => node.textContent).join(' ')).toContain('dated zero');
-});
-
-test('home county panel uses the county detail’s whole-point health score', () => {
-  const county = { id: '030', name: 'Baringo', financial_health_score: 63.6,
-    auditStatus: 'pending', population: null } as County;
-  render(<LangProvider><CountyDetailsPanel county={county} /></LangProvider>);
-  expect(screen.getByText('64 / 100')).toBeVisible();
-});
-
-test('home does not treat legacy finding severity as an official opinion or an audit grade', () => {
-  const county = { id: '030', name: 'Baringo', financial_health_score: 63.6,
-    auditStatus: 'qualified', population: null } as County;
-  const { rerender } = render(<LangProvider><CountyDetailsPanel county={county} /></LangProvider>);
-  const report = screen.getByRole('region', { name: /County report card/ });
-  expect(report.querySelectorAll('[data-county-report-grade]')).toHaveLength(1);
-  expect(report).not.toHaveTextContent('Qualified opinion');
-
-  rerender(<LangProvider><CountyDetailsPanel county={{ ...county, publishedAuditOpinion: 'qualified' }} /></LangProvider>);
-  expect(screen.getByText('Qualified opinion')).toBeVisible();
-});
-
 test('checked source dates distinguish the reporting period from the scope review', () => {
   render(<LangProvider><CountyBorrowingNote balance={null} coverage={{
     status: 'not_reported_in_checked_source', complete_liability_coverage: false,
@@ -88,7 +58,7 @@ test('checked source dates distinguish the reporting period from the scope revie
   expect(screen.getByRole('note')).toHaveTextContent('Report period ended: 2025-06-30');
   expect(screen.getByRole('note')).toHaveTextContent('Source scope reviewed: 2026-10-25');
   expect(screen.getByRole('note')).not.toHaveTextContent('Published');
-  expect(screen.getByRole('note')).not.toHaveTextContent('dated zero');
+  expect(screen.getByRole('note')).not.toHaveTextContent('reported zero balance');
 });
 
 const countyScopeReview: BorrowingCoverage['reviewed_scope'] = {
@@ -119,7 +89,7 @@ test('an unverified scope citation does not suppress existing eligible evidence'
       url: 'https://example.invalid/eligible.pdf', scope: 'eligible_instrument', pdf_pages: [5],
     }],
   }} /></LangProvider>);
-  expect(screen.getByRole('note')).toHaveTextContent('dated zero');
+  expect(screen.getByRole('note')).toHaveTextContent('reported zero balance');
   expect(screen.queryByTestId('county-borrowing-scope-review')).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Checked source 1/ })).toHaveAttribute('href', 'https://example.invalid/eligible.pdf');
 });

@@ -12,7 +12,6 @@ import {
   CountyRevenue,
 } from '@/types';
 import type { QualificationRows } from '@/lib/evidence/qualification';
-import type { CountyFiscalYears } from '@/lib/utils';
 import { apiClient } from './axios';
 import { apiGet } from './request';
 import { COUNTIES_ENDPOINTS, buildUrlWithParams } from './endpoints';
@@ -334,24 +333,6 @@ export const getTopPerformingCounties = async (limit: number = 10, signal?: Abor
 export const getFlaggedCounties = async (signal?: AbortSignal): Promise<CountyResponse[]> => {
   const response = await apiGet<ApiResponse<CountyResponse[]>>(apiClient, COUNTIES_ENDPOINTS.FLAGGED, signal);
   return response.data.data;
-};
-
-/**
- * Which fiscal years county budget data exists for, and which one the API
- * resolves to when asked for none.
- *
- * The explorer's year picker was seeded from the calendar, which named the
- * in-progress FY — a CRA projection — while the county detail pages let the
- * API resolve the period from the rows that exist. The two published different
- * budgets for the same county. This is the one source both now use.
- */
-export const getCountyFiscalYears = async (signal?: AbortSignal): Promise<CountyFiscalYears> => {
-  const response = await apiGet<CountyFiscalYears>(
-    apiClient,
-    COUNTIES_ENDPOINTS.FISCAL_YEARS,
-    signal
-  );
-  return response.data;
 };
 
 // Get comprehensive county data (one-stop detail)

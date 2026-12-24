@@ -1,7 +1,7 @@
 import type { ErrorEvent, EventHint, getDefaultIntegrations } from '@sentry/nextjs';
 
 type Runtime = 'browser' | 'node' | 'edge';
-const routes = new Set(['/', '/debt', '/budget', '/counties', '/counties/compare', '/audits']);
+const routes = new Set(['/', '/debt', '/budget', '/counties', '/counties/compare', '/audits', '/audits/ministries']);
 const dataFamilies = new Set(['audit', 'audits', 'budget', 'counties', 'debt', 'fiscal']);
 const exceptionTypes = new Set(['Error', 'TypeError', 'ReferenceError', 'RangeError', 'SyntaxError', 'AxiosError', 'ChunkLoadError']);
 const errorIntegrations = new Set([
@@ -17,6 +17,7 @@ function publicRoute(input: unknown): string | undefined {
     if (routes.has(pathname)) return pathname;
     if (/^\/counties\/[^/]+\/?$/.test(pathname)) return '/counties/[id]';
     if (/^\/audits\/county\/[^/]+\/?$/.test(pathname)) return '/audits/county/[countyId]';
+    if (/^\/audits\/ministries\/[^/]+\/?$/.test(pathname)) return '/audits/ministries/[group]';
     if (/^\/audits\/ministry\/[^/]+\/?$/.test(pathname)) return '/audits/ministry/[ministryId]';
   } catch { /* An unknown route gets no route tag. */ }
 }

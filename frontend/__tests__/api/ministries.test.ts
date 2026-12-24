@@ -1,5 +1,5 @@
 import { apiClient } from '@/lib/api/axios';
-import { getPublicMinistry } from '@/lib/api/ministries';
+import { getPlaceName } from '@/lib/api/ministries';
 import { apiGet } from '@/lib/api/request';
 import { AxiosHeaders } from 'axios';
 
@@ -18,13 +18,13 @@ function respond(data: unknown) {
 test('reads the canonical identity through the bounded projection', async () => {
   const signal = new AbortController().signal;
   respond({ entity: ministry });
-  await expect(getPublicMinistry(1, signal)).resolves.toEqual(ministry);
+  await expect(getPlaceName('ministry', 1, signal)).resolves.toBe('Ministry of Health');
   expect(request).toHaveBeenCalledWith(apiClient, '/entities/1?view=identity', signal);
 });
 
 test('keeps the same identity when the backend sends the complete profile', async () => {
   respond({ entity: ministry, financial_time_series: [], audit_findings: [] });
-  await expect(getPublicMinistry(1)).resolves.toEqual(ministry);
+  await expect(getPlaceName('ministry', 1)).resolves.toBe('Ministry of Health');
 });
 
 test.each([
@@ -33,11 +33,11 @@ test.each([
   { ...ministry, country: 'Uganda' },
 ])('refuses the wrong public entity identity', async entity => {
   respond({ entity });
-  await expect(getPublicMinistry(1)).resolves.toBeNull();
+  await expect(getPlaceName('ministry', 1)).resolves.toBeNull();
 });
 
 test.each([404, 503])('preserves the HTTP %i result for ministry page handling', async status => {
   const failure = { response: { status } };
   request.mockRejectedValue(failure);
-  await expect(getPublicMinistry(1)).rejects.toBe(failure);
+  await expect(getPlaceName('ministry', 1)).rejects.toBe(failure);
 });

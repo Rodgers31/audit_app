@@ -146,7 +146,7 @@ SOURCE_REGISTRY: Dict[str, SourceDataset] = {
         SourceDataset(
             dataset_id="oag_national_audits",
             publisher="Office of the Auditor-General",
-            publisher_url="https://www.oagkenya.go.ke",
+            publisher_url="https://oagkenya.go.ke",
             doc_type="AUDIT",
             description=(
                 "Consolidated audit report on national government "
@@ -158,7 +158,7 @@ SOURCE_REGISTRY: Dict[str, SourceDataset] = {
         SourceDataset(
             dataset_id="oag_county_audits",
             publisher="Office of the Auditor-General",
-            publisher_url="https://www.oagkenya.go.ke",
+            publisher_url="https://oagkenya.go.ke",
             doc_type="AUDIT",
             description="County government and county assembly audit reports",
             parser_id="oag_county_audit",

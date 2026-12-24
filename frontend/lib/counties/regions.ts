@@ -1,9 +1,8 @@
-/** Kenya's eight former provinces for the County Explorer regional filter. */
+/** The parts of Kenya a reader can pick on Counties. Nairobi is shown with Central: alone it would be one county. */
 export const REGION_COUNTIES = {
-  central: ['Kiambu', 'Kirinyaga', "Murang'a", 'Nyandarua', 'Nyeri'],
+  central: ['Kiambu', 'Kirinyaga', "Murang'a", 'Nairobi', 'Nyandarua', 'Nyeri'],
   coast: ['Kilifi', 'Kwale', 'Lamu', 'Mombasa', 'Taita Taveta', 'Tana River'],
   eastern: ['Embu', 'Isiolo', 'Kitui', 'Machakos', 'Makueni', 'Marsabit', 'Meru', 'Tharaka Nithi'],
-  nairobi: ['Nairobi'],
   'north-eastern': ['Garissa', 'Mandera', 'Wajir'],
   nyanza: ['Homa Bay', 'Kisii', 'Kisumu', 'Migori', 'Nyamira', 'Siaya'],
   'rift-valley': [
@@ -32,7 +31,7 @@ const REGION_BY_NAME = new Map<string, CountyRegion>(
     names.map((name) => [normalizeCountyName(name), region as CountyRegion] as const)
   )
 );
-REGION_BY_NAME.set(normalizeCountyName('Nairobi City'), 'nairobi');
+REGION_BY_NAME.set(normalizeCountyName('Nairobi City'), 'central');
 
 export function getCountyRegion(name: string): CountyRegion | null {
   return REGION_BY_NAME.get(normalizeCountyName(name)) ?? null;
