@@ -102,6 +102,7 @@ def reset(domain: str) -> None:
     """Clear any recorded mode for ``domain`` (called before each run)."""
     _store().pop(domain, None)
     _store().pop(_edition_key(domain), None)
+    _store().pop(_no_answer_key(domain), None)
 
 
 # ─────────────────────────────────────────────────────────────────────────
@@ -150,6 +151,29 @@ def record_publisher_edition(
 def get_publisher_edition(domain: str) -> Optional[dict]:
     """What :func:`record_publisher_edition` saw this run, or ``None``."""
     return _store().get(_edition_key(domain))
+
+
+def _no_answer_key(domain: str) -> str:
+    return f"{domain}::no_answer"
+
+
+def record_no_answer(domain: str, *, kind: str, error: Optional[str] = None) -> None:
+    """Keep what ``publisher_outage.note`` established for the job row."""
+    _store().setdefault(_no_answer_key(domain), []).append({"kind": kind, "error": error})
+
+
+def explain_no_answer(domain: str, error: str) -> None:
+    """Tie the notes that have no error yet to the one error they led to."""
+    rows = _store().get(_no_answer_key(domain), [])
+    open_rows = [row for row in rows if row["error"] is None]
+    if open_rows:
+        _store()[_no_answer_key(domain)] = [
+            *(row for row in rows if row["error"] is not None), {**open_rows[-1], "error": error}]
+
+
+def get_no_answer(domain: str) -> list:
+    """This run's silent publishers, oldest first."""
+    return [dict(row) for row in _store().get(_no_answer_key(domain), [])]
 
 
 def mark_live(domain: str, *, detail: Optional[str] = None) -> None:
@@ -251,13 +275,16 @@ __all__ = [
     "PARTIAL",
     "REFUSED",
     "UNKNOWN",
+    "explain_no_answer",
     "get",
+    "get_no_answer",
     "get_publisher_edition",
     "is_stale",
     "mark_fixture",
     "mark_live",
     "mark_partial",
     "mark_refused",
+    "record_no_answer",
     "record_publisher_edition",
     "reset",
 ]

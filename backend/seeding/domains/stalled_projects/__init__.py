@@ -71,7 +71,7 @@ def run(
             rows_parsed=0,
             cleared_legacy_keys=cleared["keys"],
         )
-        errors.append(f"refused ({result.reason}): {result.detail}")
+        errors.append(result.error)
         items_processed = 0
         items_updated = 0
 

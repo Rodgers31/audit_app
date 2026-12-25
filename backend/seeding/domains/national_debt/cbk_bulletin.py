@@ -35,6 +35,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import pdfplumber
 
+from ... import publisher_outage
 from ...config import SeedingSettings
 from ...isolated_parser import isolated
 from ...http_client import SeedingHttpClient
@@ -121,6 +122,7 @@ def _discover_bulletin_url(
         response = client.get(page_url, raise_for_status=True)
     except Exception as exc:
         logger.warning("CBK bulletin listing unreachable (%s): %s", page_url, exc)
+        publisher_outage.note("national_debt", exc)
         return None
 
     # CBK publishes twice a year; anything older than ~2 years means the
@@ -171,6 +173,7 @@ def fetch_domestic_debt_from_cbk_bulletin(
         pdf_bytes = _download_pdf(client, url)
     except Exception as exc:
         logger.warning("CBK bulletin download failed (%s): %s", url, exc)
+        publisher_outage.note("national_debt", exc)
         return []
 
     try:

@@ -581,6 +581,7 @@ def fetch_debt_payload(
     # Bank, which lends Kenya USD 1.43bn.
     external_creditors = None
     ids_skip_reason: str | None = None
+    ids_failure: Exception | None = None
     try:
         external_creditors = fetch_external_creditors(
             client,
@@ -598,6 +599,7 @@ def fetch_debt_payload(
             ids_skip_reason = "returned_no_creditors"
     except Exception as exc:
         ids_skip_reason = f"{type(exc).__name__}: {exc}"[:200]
+        ids_failure = exc
         logger.warning("IDS creditor fetch failed entirely: %s", exc)
 
     if external_creditors:
@@ -682,7 +684,7 @@ def fetch_debt_payload(
             f"seed's rows stand. Fix the pull (see the wb_ids_creditors "
             f"warnings above for which gate refused it) rather than relaxing a "
             f"gate."
-        )
+        ) from ids_failure
 
     # ── Overlay: CBK Statistical Bulletin domestic debt ────────────
     # Disjoint from WB IDS — CBK covers the domestic instruments

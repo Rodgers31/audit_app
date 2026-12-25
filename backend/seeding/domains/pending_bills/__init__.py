@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
 
+from ... import publisher_outage
 from ...config import SeedingSettings
 from ...http_client import create_http_client
 from ...registries import register_domain
@@ -106,6 +107,7 @@ def _seed_national(
                 extra={"error": str(exc)},
             )
             errors.append(f"Fetch failed: {exc}")
+            publisher_outage.note("pending_bills", exc, error=errors[-1])
             return 0, 0, 0
 
     try:
@@ -165,6 +167,7 @@ def _seed_counties(
     except Exception as exc:
         logger.exception("County pending bills: CoB year-end report not read")
         errors.append(f"County pending bills not read: {exc}")
+        publisher_outage.note("pending_bills", exc, error=errors[-1])
         if fresh_get("pending_bills").get("mode") == LIVE:
             mark_partial(
                 "pending_bills",

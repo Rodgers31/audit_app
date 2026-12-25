@@ -21,6 +21,7 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from ... import publisher_outage
 from ...cob_discovery import discover_latest_cob_pdf_url
 from ...cob_cbirr import HTML_HEADERS
 from ...config import SeedingSettings
@@ -70,12 +71,14 @@ def fetch_national_budget_payload(
     latest_url = None
     received_listing = False
     last_error = None
+    failures: List[Exception] = []
     for page_url in dict.fromkeys((settings.cob_birr_page_url, NATIONAL_REPORTS_LISTING_URL)):
         try:
             logger.info("Fetching COB NG-BIRR reports page: %s", page_url)
             html = client.get(page_url, raise_for_status=True, headers=HTML_HEADERS).text
         except Exception as exc:
             last_error = exc
+            failures.append(exc)
             logger.warning("COB NG-BIRR listing unavailable at %s: %s", page_url, exc)
             continue
         received_listing = True
@@ -95,9 +98,11 @@ def fetch_national_budget_payload(
         mark_fixture(
             "national_budget", reason="live_fetch_failed", detail=str(last_error)[:200]
         )
+        publisher_outage.note("national_budget", *failures)
         return _load_fixture(client, settings)
 
     records: List[Dict[str, Any]] = []
+    unread: List[Exception] = []
 
     # ── 1. Annual report -> expenditure by sector ──
     annual_status = "no_annual_report_listed"
@@ -116,6 +121,7 @@ def fetch_national_budget_payload(
             )
             records.extend(expenditure)
         except Exception as exc:
+            unread.append(exc)
             logger.warning("Annual NG-BIRR expenditure parse failed: %s", exc)
             annual_status = f"error({type(exc).__name__}: {str(exc)[:120]})"
 
@@ -130,6 +136,7 @@ def fetch_national_budget_payload(
             records.extend(exchequer)
             exchequer_status = f"{len(exchequer)} rows"
         except Exception as exc:
+            unread.append(exc)
             logger.warning("COB NG-BIRR exchequer parse failed: %s", exc)
             exchequer_status = f"error({type(exc).__name__})"
 
@@ -151,6 +158,9 @@ def fetch_national_budget_payload(
         return records
 
     mark_fixture("national_budget", reason="parser_returned_nothing", detail=detail)
+    if annual is not None and len(unread) == len({annual.url, latest_url or annual.url}):
+        # COB listed the reports and served none of them.
+        publisher_outage.note("national_budget", *unread)
     return _load_fixture(client, settings)
 
 

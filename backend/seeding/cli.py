@@ -572,11 +572,6 @@ def run_seed_command(args: argparse.Namespace, settings: SeedingSettings) -> int
                         result = handler(session=session, settings=settings, context=context)
                         discovery_only = _validate_domain_result(
                             result, domain=domain, dry_run=dry_run, started_at=started_at)
-                    # Explicit zero-work failure reports remain visible as
-                    # completed_with_errors, but cannot certify CLI execution.
-                    if result.items_processed == 0 and not discovery_only:
-                        status = 1
-
                     if context.audits_source_receipt is not None:
                         receipt = context.audits_source_receipt
                         if receipt["deferred"] or receipt["refused"]:
@@ -628,12 +623,24 @@ def run_seed_command(args: argparse.Namespace, settings: SeedingSettings) -> int
                         # completed_with_errors makes the nightly print [WARN]
                         # instead of [OK] without failing the whole run.
                         job.status = IngestionStatus.COMPLETED_WITH_ERRORS
-                        job.errors = list(job.errors or []) + [
-                            f"served from fixture, not the publisher "
-                            f"(reason={provenance.get('reason')})"
-                        ]
+                        served = (f"served from fixture, not the publisher "
+                                  f"(reason={provenance.get('reason')})")
+                        job.errors = list(job.errors or []) + [served]
+                        freshness.explain_no_answer(domain, served)
                     else:
                         job.status = IngestionStatus.COMPLETED
+
+                    from . import publisher_outage
+                    silent = freshness.get_no_answer(domain)
+                    if silent:
+                        job.meta = {**(job.meta or {}), publisher_outage.KEY: silent}
+                    # Explicit zero-work failure reports remain visible as
+                    # completed_with_errors, but cannot certify CLI execution.
+                    # A publisher that did not answer is not a failed command:
+                    # its earlier rows stand, and the gates name the gap.
+                    if (result.items_processed == 0 and not discovery_only
+                            and not publisher_outage.kept_through_outage(job)):
+                        status = 1
 
                     # Fixed-size skip/pending receipts reuse the existing job write.
                     # Disabled hooks import no social schema and open no reader.
