@@ -17,6 +17,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from .freshness import is_curated_reference
+from .publisher_outage import kept_through_outage
 from .source_plan import environment_plan, validate_plan
 from .refresh_completion import REQUIRED_DOMAINS, accepted_records, fiscal_components_complete, audit_inventory_complete, required_refresh_failures
 
@@ -262,8 +263,21 @@ def _audit_holds(job):
     return held
 
 
+def _audit_put_off(job):
+    """Every report read tonight is complete. The rest wait for the next run.
+
+    The audits stop starting reports after a set time, so a slow night leaves
+    some for later. Their earlier findings stand.
+    """
+    completion = job.meta.get('refresh_completion')
+    if (type(completion) is not dict or completion.get('complete') is not False
+            or completion.get('deferred') is not True or job.errors):
+        return False
+    return audit_inventory_complete(job.meta, dict(completion, deferred=False), job.items_processed)
+
+
 def _audit_publisher_outage(job):
-    """Prove the audit gap only consists of official 503s and reconcile accepted writes."""
+    """Prove the audit gap is only the official site not answering, and reconcile accepted writes."""
     meta = job.meta
     unavailable = meta.get('oag_publisher_unavailable_errors')
     completion = meta.get('refresh_completion')
@@ -273,7 +287,9 @@ def _audit_publisher_outage(job):
             or type(completion) is not dict or completion.get('complete') is not False
             or type(completion.get('errors')) is not int or completion['errors'] != len(unavailable)):
         return False
-    return audit_inventory_complete(meta, dict(completion, errors=0), job.items_processed)
+    if type(completion.get('deferred')) is not bool:
+        return False
+    return audit_inventory_complete(meta, dict(completion, errors=0, deferred=False), job.items_processed)
 
 
 def _fiscal_gap(job):
@@ -400,9 +416,12 @@ def classify(jobs, plan, context, *, job_times=None):
         meta = job.meta
         counts = (job.items_processed, job.items_created, job.items_updated)
         result = getattr(job.status, 'value', job.status)
+        # Its publisher did not answer, it wrote nothing for that source, and
+        # its earlier rows stand. That holds back this domain, not the others.
+        publisher_unavailable = kept_through_outage(job)
         if (type(meta) is not dict or type(job.errors) is not list
                 or any(type(e) is not str for e in job.errors) or len(job.errors) > 2000
-                or any(not _number(n) for n in counts) or counts[0] <= 0
+                or any(not _number(n) for n in counts) or counts[0] <= 0 and not publisher_unavailable
                 or counts[1] + counts[2] > counts[0]
                 or job.dry_run is not plan.dry_run
                 or result not in ('completed', 'completed_with_errors')
@@ -419,8 +438,7 @@ def classify(jobs, plan, context, *, job_times=None):
             reasons.append('job_plan_refused')
         mode = meta.get('source_mode')
         nonpublisher = is_curated_reference(domain, mode, meta.get('source_fallback_reason'))
-        held = []
-        publisher_unavailable = False
+        held, put_off = [], False
         if nonpublisher:
             reference_notice = ['served from fixture, not the publisher (reason=no_live_source)']
             if (result, job.errors) not in (('completed', []), ('completed_with_errors', reference_notice)):
@@ -432,9 +450,11 @@ def classify(jobs, plan, context, *, job_times=None):
                     held = _audit_holds(job) or []
             if not (held or publisher_unavailable):
                 reasons.append('job_errors_refused')
-        elif result != 'completed' or job.errors:
+        elif domain == 'audits' and mode == 'partial' and result == 'completed' and not job.errors:
+            put_off = meta.get('source_fallback_reason') == 'audit_refresh_incomplete' and _audit_put_off(job)
+        elif (result != 'completed' or job.errors) and not publisher_unavailable:
             reasons.append('job_errors_refused')
-        if type(mode) is not str or mode not in ('live', 'partial') and not nonpublisher:
+        if type(mode) is not str or mode not in ('live', 'partial') and not (nonpublisher or publisher_unavailable):
             reasons.append('source_mode_refused')
         completion = meta.get('refresh_completion')
         required = domain in REQUIRED_DOMAINS
@@ -447,7 +467,7 @@ def classify(jobs, plan, context, *, job_times=None):
                 # False claims of complete coverage are malformed, not the known subtype.
                 if completion['complete'] and required_state != 'complete':
                     reasons.append('completion_inconsistent')
-                if (required_state == 'incomplete' and not (held or publisher_unavailable)
+                if (required_state == 'incomplete' and not (held or publisher_unavailable or put_off)
                         and not (domain == 'fiscal_summary' and _fiscal_gap(job))):
                     reasons.append('incomplete_subtype_unknown')
         from services.receipt_retention import safe_retention_summary
@@ -456,12 +476,14 @@ def classify(jobs, plan, context, *, job_times=None):
         doc_count = len(docs) if type(docs) is list and len(docs) <= 2000 else None
         accepted_docs = completion.get('accepted_documents') if type(completion) is dict else None
         if not _number(accepted_docs): accepted_docs = None
-        rows.append({'domain': domain, 'job_id': job_id, 'status': result, 'source_mode': mode if type(mode) is str and mode in ('live','partial','fixture') else 'unknown',
+        rows.append({'domain': domain, 'job_id': job_id, 'status': result, 'source_mode': mode if type(mode) is str and mode in ('live','partial','fixture') or publisher_unavailable else 'unknown',
                      'processed': counts[0], 'created': counts[1], 'updated': counts[2], 'error_count': len(job.errors),
                      'required_completion': required_state, 'document_count': doc_count,
                      'accepted_documents': accepted_docs, 'held_proposals': held, 'retention': retention})
         if publisher_unavailable:
             rows[-1]['publisher_unavailable'] = True
+        if put_off:
+            rows[-1]['reports_put_off'] = True
     if (len(domains) != len(plan.domains) or len(set(domains)) != len(domains)
             or set(domains) != set(plan.domains) or len(set(ids)) != len(ids)):
         reasons.append('selected_inventory_mismatch')

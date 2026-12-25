@@ -13,8 +13,7 @@ the same file. Tried in order:
 
 Nothing is accepted on its name, and nothing here says the publisher served it
 tonight. The sidecar records where the copy came from, so the fetch step leaves
-the publisher's own bookkeeping alone. No copy is an error, never a skip, except
-for the two reports declared lost whose findings we already hold in full.
+the publisher's own bookkeeping alone. No copy is an error, never a skip.
 """
 from __future__ import annotations
 

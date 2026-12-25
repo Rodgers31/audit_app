@@ -31,6 +31,7 @@ from ...extractors.cog_governors import (
     parse_deputy_governors,
     parse_governors,
 )
+from ... import publisher_outage
 from ...freshness import mark_fixture, mark_live, mark_partial
 from ...http_client import create_http_client
 from ...registries import register_domain
@@ -241,6 +242,7 @@ def run(
             metadata["source_status"] = _last_good(session, datetime.now(timezone.utc))
             metadata["quarantine_reason"] = "source_unreachable"
             errors.append(str(exc))
+            publisher_outage.note("county_officials", exc, error=str(exc))
             logger.warning("Council of Governors unreachable: %s", exc)
             return DomainRunResult(
                 domain="county_officials",

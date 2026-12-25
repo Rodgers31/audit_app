@@ -39,6 +39,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from typing import Callable, Iterable, List, Optional
 
+from .publisher_outage import KEY as NO_ANSWER, kept_through_outage
 from .source_registry import PUBLICATION_SCHEDULE
 
 logger = logging.getLogger("seeding.staleness")
@@ -1032,7 +1033,19 @@ def check_ingestion_freshness(
                 "newest run has unconfirmed source_mode; older live runs cannot confirm current provenance",
             ))
             continue
-        if "refused" in latest_modes:
+        if "live" in modes and all(kept_through_outage(j) for j in latest_jobs):
+            # Its publisher did not answer tonight, and it has been read within
+            # the window. The earlier rows stand and are current enough to
+            # show, so this is a gap to name and not a reason to hold every
+            # other domain's pages back. A publisher silent for the whole
+            # window has no live run left here and fails below.
+            findings.append(Finding(
+                WARN, f"{domain} ingestion",
+                f"the publisher did not answer on the newest run ({_no_answer_kinds(latest_jobs)}); "
+                f"nothing was written for the silent source and its earlier rows stay. Read in {modes.count('live')} of "
+                f"{len(modes)} recent run(s)",
+            ))
+        elif "refused" in latest_modes:
             # The domain reached a verdict of "do not publish" and wrote
             # nothing (freshness.REFUSED). Two things this must not say:
             #
@@ -1319,6 +1332,10 @@ def latest_job_per_domain(jobs: Iterable) -> List:
     return list(newest.values())
 
 
+def _no_answer_kinds(jobs) -> str:
+    return ", ".join(sorted({row["kind"] for job in jobs for row in job.meta[NO_ANSWER]}))
+
+
 def hollow_run_findings(jobs: Iterable) -> List[Finding]:
     """Domains that published nothing from their publisher on THIS run.
 
@@ -1380,6 +1397,9 @@ def hollow_run_findings(jobs: Iterable) -> List[Finding]:
     * ``fixture`` — FAIL, unless the reason is declared exempt.
     * ``refused`` — FAIL. The domain reached a verdict of "do not publish"
       and wrote nothing; the reader is on the previous seed's rows.
+    * a publisher that did not answer, whatever the mode — WARN, when
+      ``publisher_outage.kept_through_outage`` proves nothing was written for
+      it. On 2026-12-25 one site timing out held back fourteen good domains.
     * ``partial`` — WARN here: some publisher coverage is incomplete, while
       valid primary or secondary records may have committed independently.
       The workflow separately fails required-domain completion gaps. This
@@ -1398,6 +1418,13 @@ def hollow_run_findings(jobs: Iterable) -> List[Finding]:
     for job in latest_job_per_domain(jobs):
         domain = getattr(job, "domain", None)
         if domain in NON_PUBLISHER_DOMAINS:
+            continue
+        if kept_through_outage(job):
+            findings.append(Finding(
+                WARN, f"{domain} this run",
+                f"the publisher did not answer ({_no_answer_kinds([job])}). Nothing was written for the "
+                "silent source, and the rows from the last run that read it stay.",
+            ))
             continue
         meta = job.meta if isinstance(getattr(job, "meta", None), dict) else {}
         mode = meta.get("source_mode")

@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from ... import publisher_outage
 from ...freshness import mark_live, mark_refused
 
 logger = logging.getLogger("seeding.stalled_projects")
@@ -36,10 +37,17 @@ class FetchResult:
     reason: Optional[str] = None
     detail: Optional[str] = None
 
+    @property
+    def error(self) -> str:
+        return f"refused ({self.reason}): {self.detail}"
 
-def _refuse(reason: str, detail: str, **kw: Any) -> FetchResult:
+
+def _refuse(reason: str, detail: str, *, cause: Optional[BaseException] = None, **kw: Any) -> FetchResult:
     mark_refused(DOMAIN, reason=reason, detail=detail)
-    return FetchResult(ok=False, reason=reason, detail=detail, **kw)
+    result = FetchResult(ok=False, reason=reason, detail=detail, **kw)
+    if cause is not None:
+        publisher_outage.note(DOMAIN, cause, error=result.error)
+    return result
 
 
 def _pdf_stack_versions() -> str:
@@ -101,7 +109,7 @@ def fetch(settings: Any, client: Any = None) -> FetchResult:
     try:
         listing_url, editions = cob_cbirr.list_cbirr_editions(client, settings)
     except Exception as exc:
-        return _refuse("listing_unreachable", f"{type(exc).__name__}: {exc}"[:300])
+        return _refuse("listing_unreachable", f"{type(exc).__name__}: {exc}"[:300], cause=exc)
     if not editions:
         return _refuse(
             "listing_has_no_editions",
@@ -124,16 +132,16 @@ def fetch(settings: Any, client: Any = None) -> FetchResult:
         return _refuse(
             "download_incomplete",
             f"{exc.bytes_downloaded} bytes of {newest.url} on disk; resumes next run",
-            listing_newest=listing_newest,
+            cause=exc, listing_newest=listing_newest,
         )
     except PdfDownloadError as exc:
-        return _refuse("download_failed", str(exc)[:300], listing_newest=listing_newest)
+        return _refuse("download_failed", str(exc)[:300], cause=exc, listing_newest=listing_newest)
     except Exception as exc:
         # Disk full, a transport error outside the downloader's own handling:
         # still a refusal with a reason, never an escape that leaves the
         # run's provenance "unknown".
         return _refuse(
-            "download_failed", f"{type(exc).__name__}: {exc}"[:300], listing_newest=listing_newest
+            "download_failed", f"{type(exc).__name__}: {exc}"[:300], cause=exc, listing_newest=listing_newest
         )
 
     try:

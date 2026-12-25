@@ -54,8 +54,6 @@ class AuditReport:
     size_bytes: int
     old_url: str
     site_path: str | None
-    #: No copy is left: not on the new site, and our store never kept one.
-    copy_lost: bool = False
 
     @property
     def key(self) -> str:

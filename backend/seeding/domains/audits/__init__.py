@@ -293,64 +293,6 @@ def _rests_on_nothing(session: Session, url: str) -> bool:
     ).first() is None
 
 
-def _kept_without_copy(session: Session, url: str) -> Optional[dict]:
-    """A report nobody has any more, when every finding in it is already ours.
-
-    Both 2020/21 county volumes went with the publisher's old site before our
-    store kept them. Reading them again is impossible, so failing every night
-    over it would only hide a real failure and stop the pages refreshing. Only a
-    report declared lost in ``oag_reports.json`` qualifies, and only when its row
-    is that exact file, read to the end, with every finding extracted and loaded.
-    """
-    from sqlalchemy import func
-
-    from models import Audit, Extraction, SourceDocument
-    from services.audit_report_links import report_for_url
-
-    from ...pdf_artifact import ARTIFACT_KEY, artifact_matches_document
-
-    report = report_for_url(url)
-    if report is None or not report.copy_lost:
-        return None
-    doc = session.execute(select(SourceDocument).where(SourceDocument.url == url)).scalar_one_or_none()
-    meta = doc.meta if doc is not None and isinstance(doc.meta, dict) else {}
-
-    def part(key):
-        return meta[key] if isinstance(meta.get(key), dict) else {}
-
-    findings = part("extraction_stats").get("findings")
-    if (not meta or not doc.md5 or meta.get("extracted_md5") != doc.md5
-            or not artifact_matches_document(part(ARTIFACT_KEY), doc)
-            or part(ARTIFACT_KEY)["sha256"] != report.sha256
-            or part("last_extraction_attempt").get("status") != "complete"
-            or type(findings) is not int or findings <= 0):
-        return None
-    for table in (Extraction, Audit):
-        held = session.execute(select(func.count(table.id)).where(table.source_document_id == doc.id)).scalar_one()
-        if held != findings:
-            return None
-    return {"key": report.key, "title": report.title, "findings": findings}
-
-
-def _load_kept(session: Session, url: str, settings: SeedingSettings, context: DomainRunContext) -> dict:
-    """Load a lost report again from what was read out of it.
-
-    That needs no copy, and it is how a better rule for the amounts or the years
-    reaches findings we can never read again. It may change them, never add or
-    drop one.
-    """
-    from models import SourceDocument
-
-    from .loader import load_blue_book_extractions
-
-    doc = session.execute(select(SourceDocument).where(SourceDocument.url == url)).scalar_one()
-    stats = load_blue_book_extractions(session, doc, settings, context)
-    if stats.created or stats.skipped or stats.errors:
-        raise RuntimeError(f"loading the kept findings of document {doc.id} again added {stats.created} "
-                           f"and skipped {stats.skipped}: {'; '.join(stats.errors[:3])}")
-    return {"updated": stats.updated, "unchanged": stats.unchanged}
-
-
 def _discovered_urls(client, dataset: SourceDataset) -> tuple[List[str], dict]:
     """Reports to add to the national queue, and how reading the site went."""
     diagnostics = {"attempted_queries": 0, "successful_queries": 0, "failures": []}
@@ -438,8 +380,7 @@ def run(
     publisher_unavailable_errors: List[str] = []
     created = updated = processed = skipped = 0
     metadata: dict = {"documents": [], "deferred_documents": [], "deferred_discovery": [],
-                      "checked_copies": [], "retired_documents": [],
-                      "kept_without_copy": []}
+                      "checked_copies": [], "retired_documents": []}
 
     from models import Country
 
@@ -812,17 +753,7 @@ def run(
                     _record_scheduled_attempt(session, registered)
                 try:
                     if selected is None:
-                        try:
-                            copy = held_reports.ensure_checked_copy(client, settings, url, site)
-                        except held_reports.NoCheckedCopy:
-                            kept = _kept_without_copy(session, url)
-                            if kept is None:
-                                raise
-                            kept["loaded"] = _load_kept(session, url, settings, context)
-                            metadata["kept_without_copy"].append(kept)
-                            logger.warning("No copy of %s is left. All %d findings read from it are kept.",
-                                           kept["title"], kept["findings"])
-                            continue
+                        copy = held_reports.ensure_checked_copy(client, settings, url, site)
                         if copy is not None:
                             metadata["checked_copies"].append(copy)
                     if scope_receipt is not None:

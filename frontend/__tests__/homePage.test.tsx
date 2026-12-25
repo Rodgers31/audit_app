@@ -10,6 +10,7 @@ jest.mock('@/lib/api/axios', () => {
   const client = { get: (...args: unknown[]) => mockGet(...args) };
   return { __esModule: true, apiClient: client, default: client };
 });
+jest.mock('next/cache', () => ({ unstable_cache: (read: () => Promise<unknown>) => read }));
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn(), prefetch: jest.fn() }) }));
 jest.mock('@/components/NewsletterBanner', () => ({ __esModule: true, default: () => null }));
 

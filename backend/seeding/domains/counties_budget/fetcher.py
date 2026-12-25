@@ -21,6 +21,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from ... import publisher_outage
 from ...cob_cbirr import (
     REPORTS_LISTING_URL, county_report_urls, covers_part_of_a_year, full_year_links, parse_listing,
 )
@@ -185,6 +186,10 @@ class CobSourceUnreachable(RuntimeError):
     under one reason cost a day of reading a parser that was fine.
     """
 
+    def __init__(self, message: str, failures: Tuple[BaseException, ...] = ()):
+        super().__init__(message)
+        self.failures = failures
+
 
 def _is_report_refusal(error: Exception) -> bool:
     # PDF parsing remains optional for fixture-only installations. A refusal
@@ -225,10 +230,11 @@ def fetch_budget_payload(
                 )
                 return payload
             reason, detail = "parser_returned_nothing", None
-        except PdfDownloadIncomplete:
+        except PdfDownloadIncomplete as exc:
             # A bounded transfer has saved resumable progress, not produced a
             # new source.
             mark_refused("counties_budget", reason="pdf_download_incomplete")
+            publisher_outage.note("counties_budget", exc)
             raise
         except CobSourceUnreachable as exc:
             # The publisher was down, not our parser. Naming it separately is
@@ -236,6 +242,7 @@ def fetch_budget_payload(
             # the extraction code, and on 2026-09-04 that was a day spent on a
             # parser that produces 75 records perfectly well.
             reason, detail = "source_unreachable", str(exc)[:200]
+            publisher_outage.note("counties_budget", *exc.failures)
         except Exception as exc:
             if _is_report_refusal(exc):
                 mark_refused(
@@ -244,6 +251,7 @@ def fetch_budget_payload(
                 )
                 raise
             reason, detail = "live_fetch_failed", str(exc)[:200]
+            publisher_outage.note("counties_budget", exc)
         logger.warning("COB county PDF not read (%s): %s", reason, detail)
     else:
         reason = "live_source_disabled" if not prefer_live else "live_pdf_fetch_disabled"
@@ -466,6 +474,7 @@ def _discover_latest_county_birr_via_html(
         getattr(settings, "counties_budget_cob_reports_url", None), *_COB_COUNTY_BIRR_URLS,
     )
     reach_errors: List[Tuple[str, str]] = []
+    failures: List[BaseException] = []
     received_listing = False
     for url in candidate_urls:
         try:
@@ -480,6 +489,7 @@ def _discover_latest_county_birr_via_html(
             )
         except Exception as exc:
             reach_errors.append((url, f"{type(exc).__name__}: {exc}"))
+            failures.append(exc)
             logger.warning("COB county page unavailable at %s: %s", url, exc)
             continue
         if not response.text:
@@ -510,7 +520,7 @@ def _discover_latest_county_birr_via_html(
         logger.warning(
             "Could not reach COB county reports at any known URL — %s", detail
         )
-        raise CobSourceUnreachable(detail)
+        raise CobSourceUnreachable(detail, tuple(failures))
 
     return None
 

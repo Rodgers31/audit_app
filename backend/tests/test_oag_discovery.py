@@ -16,6 +16,7 @@ import httpx
 import pytest
 
 from seeding import oag_discovery as od
+from seeding.http_client import PdfDownloadIncomplete
 from services.audit_report_links import reports as our_reports
 
 LISTING_HTML = """
@@ -54,15 +55,22 @@ FY2122_HTML = """
 
 @pytest.mark.parametrize("status,origin,unavailable", [
     (503, od.OAG_ORIGIN, True),
+    (502, od.OAG_ORIGIN, True),
+    (httpx.ConnectTimeout, od.OAG_ORIGIN, True),
+    (httpx.ReadTimeout, od.OAG_ORIGIN, True),
     (403, od.OAG_ORIGIN, False),
+    (404, od.OAG_ORIGIN, False),
     (503, "https://unrelated.example", False),
+    (httpx.ConnectTimeout, "https://unrelated.example", False),
 ])
-def test_county_and_national_discovery_record_only_official_503_as_unavailable(status, origin, unavailable):
+def test_county_and_national_discovery_record_only_the_official_site_not_answering(status, origin, unavailable):
     from seeding.domains.audits import fetcher
 
     class Publisher:
         def get(self, url, **_options):
             request = httpx.Request("GET", origin + httpx.URL(url).path)
+            if not isinstance(status, int):
+                raise status("timed out", request=request)
             return httpx.Response(status, request=request).raise_for_status()
 
     client = Publisher()
@@ -77,6 +85,18 @@ def test_county_and_national_discovery_record_only_official_503_as_unavailable(s
     assert diagnostics["successful_queries"] == 0
     assert diagnostics["attempted_queries"] == 1 and diagnostics["failures"] == result.errors
     assert diagnostics.get("unavailable_errors", []) == (diagnostics["failures"] if unavailable else [])
+
+
+@pytest.mark.parametrize("make,unavailable", [
+    (lambda cause: cause, True),
+    (lambda cause: PdfDownloadIncomplete("stalled at 0 bytes", bytes_downloaded=0), False),  # address unknown
+])
+def test_a_download_that_dropped_counts_only_when_the_address_is_known(make, unavailable):
+    cause = httpx.ReadTimeout("timed out", request=httpx.Request("GET", od.OAG_ORIGIN + "/report.pdf"))
+    assert od.is_oag_service_unavailable(make(cause)) is unavailable
+    dropped = PdfDownloadIncomplete("stalled at 0 bytes", bytes_downloaded=0)
+    dropped.__cause__ = cause
+    assert od.is_oag_service_unavailable(dropped)
 
 
 class TestListing:

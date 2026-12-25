@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from ...config import SeedingSettings
 from ...http_client import create_http_client
-from ...freshness import REFUSED
+from ...freshness import REFUSED, explain_no_answer
 from ...freshness import get as data_source
 from ...registries import register_domain
 from ...types import DomainRunContext, DomainRunResult
@@ -36,6 +36,7 @@ def run(
             logger.exception(
                 "Failed to fetch budget payload", extra={"error": str(exc)}
             )
+            explain_no_answer("counties_budget", str(exc))
             return (
                 DomainRunResult.empty(
                     domain="counties_budget",
@@ -49,10 +50,12 @@ def run(
 
     source = data_source("counties_budget")
     if not payload and source.get("mode") == REFUSED:
-        errors.append(
+        unread = (
             f"No county budgets were read ({source.get('reason')}: {source.get('detail') or 'no detail'}). "
             "The published ones are unchanged."
         )
+        errors.append(unread)
+        explain_no_answer("counties_budget", unread)
     records = parser.parse_budget_payload(payload)
     stats = writer.persist_budget_records(session, records, settings, context)
     errors.extend(stats.errors)

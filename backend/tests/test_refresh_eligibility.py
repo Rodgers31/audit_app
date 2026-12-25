@@ -237,6 +237,54 @@ def test_oag_503_keeps_audits_incomplete_but_allows_verified_cache_refresh():
     assert classify(jobs, plan, context)['cache_eligible'] is False
 
 
+def put_off_fixture():
+    """24 December 2026: nine reports read in full, four older ones not reached in time."""
+    jobs, plan, context = audit_fixture()
+    audit = jobs[0]
+    audit.meta['documents'].pop()
+    audit.status, audit.errors = 'completed', []
+    audit.meta['refresh_completion'].update(errors=0, deferred=True)
+    return jobs, plan, context
+
+
+def test_reports_not_reached_in_time_leave_the_night_incomplete_but_refresh_the_pages():
+    jobs, plan, context = put_off_fixture()
+    report = classify(jobs, plan, context)
+    assert (report['classification'], report['cache_eligible']) == ('required_source_incomplete', True), report
+    assert report['jobs'][0]['reports_put_off'] is True and report['jobs'][0]['required_completion'] == 'incomplete'
+    needs = needs_fixture()
+    needs['source_plan']['outputs'].update(domains=json.dumps(list(plan.domains)), plan_sha256=report['plan_sha256'])
+    needs['seed']['outputs'].update(report=json.dumps(report), plan_sha256=report['plan_sha256'])
+    assert selected(needs)
+    for field, value in (('reports_put_off', 'yes'), ('error_count', 1), ('accepted_documents', 0), ('domain', 'pending_bills')):
+        forged = copy.deepcopy(report); forged['jobs'][0][field] = value
+        needs['seed']['outputs']['report'] = json.dumps(forged)
+        assert not selected(needs), field
+
+
+@pytest.mark.parametrize('mutation', ['error','unread','not_put_off','count','attempt','reason'])
+def test_putting_reports_off_excuses_nothing_else(mutation):
+    jobs, plan, context = put_off_fixture(); audit = jobs[0]; doc = audit.meta['documents'][0]
+    if mutation == 'error': audit.errors = ['extract failed for doc 1: RuntimeError']
+    elif mutation == 'unread': doc['extraction_outcome'] = 'pending'
+    elif mutation == 'not_put_off': audit.meta['refresh_completion']['deferred'] = False
+    elif mutation == 'count': audit.items_processed = audit.items_updated = 3
+    elif mutation == 'attempt': doc['extraction_attempt'] = {'status': 'partial'}
+    elif mutation == 'reason': audit.meta['source_fallback_reason'] = 'national_discovery_incomplete'
+    assert classify(jobs, plan, context)['cache_eligible'] is False
+
+
+def test_a_silent_auditor_general_on_a_slow_night_still_refreshes():
+    jobs, plan, context = audit_fixture(); audit = jobs[0]
+    audit.meta['documents'].pop()
+    audit.errors = ['OAG county discovery: listing: ConnectTimeout: timed out']
+    audit.meta['oag_publisher_unavailable_errors'] = audit.errors.copy()
+    audit.meta['refresh_completion']['deferred'] = True
+    assert classify(jobs, plan, context)['cache_eligible'] is True
+    audit.meta['refresh_completion']['deferred'] = 'no'
+    assert classify(jobs, plan, context)['cache_eligible'] is False
+
+
 @pytest.mark.parametrize('errors,status,eligible', [
     ([], 'completed', True),
     (['served from fixture, not the publisher (reason=no_live_source)'], 'completed_with_errors', True),
