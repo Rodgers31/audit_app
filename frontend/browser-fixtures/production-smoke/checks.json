@@ -5,10 +5,10 @@
   },
   "budget-guide-mobile": {
     "route": "/learn/budget-guide",
-    "expected": "A phone-width visitor can tap Next and see the revenue step."
+    "expected": "On a phone, an old link to the revenue step lands on it, all five steps show, and the next guide opens."
   },
-  "government-disclosure": {
+  "government-problem": {
     "route": "/learn/government",
-    "expected": "The Executive disclosure opens with its President section and closes using the keyboard."
+    "expected": "Choosing “My passport is late” with the keyboard says it is the national government’s job."
   }
 }
