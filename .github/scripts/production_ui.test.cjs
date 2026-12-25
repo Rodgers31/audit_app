@@ -50,7 +50,7 @@ test('CLI logs only allowlisted retry IDs from a complete report', t => {
   };
   writeFileSync(reportPath, JSON.stringify(browserReport({
     'page:/about': retry,
-    'government-disclosure': retry,
+    'government-problem': retry,
   })));
   const run = spawnSync(process.execPath, [require.resolve('./production_ui.cjs'), reportPath, '0'], {
     encoding: 'utf8',
@@ -60,10 +60,10 @@ test('CLI logs only allowlisted retry IDs from a complete report', t => {
   assert.equal(run.stderr, '');
   assert.deepEqual(run.stdout.trim().split('\n'), [
     `Production UI checks: ${checks.size - 2} passed, 0 failed, 2 passed on retry.`,
-    'Production UI check IDs passed on retry: ["government-disclosure","page:/about"]',
+    'Production UI check IDs passed on retry: ["government-problem","page:/about"]',
   ]);
   assert.equal(readFileSync(outputPath, 'utf8'),
-    'conclusion={"failed":[],"flaky":["government-disclosure","page:/about"]}\n');
+    'conclusion={"failed":[],"flaky":["government-problem","page:/about"]}\n');
 });
 
 test('refuses incomplete, skipped, startup and out-of-inventory results', () => {

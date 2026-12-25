@@ -55,22 +55,25 @@ test.describe('Phone viewport', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   test('budget-guide-mobile', async ({ page }) => {
-    await open(page, '/learn/budget-guide');
-    await page.getByRole('link', { name: 'Next', exact: true }).tap();
-    await expect(page).toHaveURL(`${site}/learn/budget-guide?step=revenue`);
-    await expect(page.getByRole('heading', { name: 'Where revenue comes from', exact: true })).toBeVisible();
+    await open(page, '/learn/budget-guide?step=revenue');
+    const main = page.getByRole('main');
+    for (const step of ['spending', 'revenue', 'financing', 'counties', 'audit']) {
+      await expect(main.locator(`#${step}`).getByRole('heading', { level: 2 })).toBeVisible();
+    }
+    await expect(main.locator('#revenue').getByRole('heading', { level: 2 })).toBeInViewport();
+    await page.waitForLoadState('load');
+    await main.getByRole('link', { name: 'How your county gets its money' }).tap();
+    await expect(page).toHaveURL(`${site}/learn/county-money-guide`);
   });
 });
 
-test('government-disclosure', async ({ page }) => {
+test('government-problem', async ({ page }) => {
   await open(page, '/learn/government');
   await page.waitForLoadState('load');
-  const executive = page.getByRole('button', { name: /^Executive\b/ });
-  const president = page.getByRole('heading', { name: 'President', exact: true });
-  await expect(executive).toHaveAttribute('aria-expanded', 'false');
-  await executive.click();
-  await expect(president).toBeVisible();
-  await executive.press('Enter');
-  await expect(executive).toHaveAttribute('aria-expanded', 'false');
-  await expect(president).toBeHidden();
+  const main = page.getByRole('main');
+  const problem = main.getByRole('button', { name: 'My passport is late' });
+  await expect(problem).toHaveAttribute('aria-expanded', 'false');
+  await problem.press('Enter');
+  await expect(problem).toHaveAttribute('aria-expanded', 'true');
+  await expect(main.getByRole('heading', { name: 'This is the national government’s job' })).toBeVisible();
 });
