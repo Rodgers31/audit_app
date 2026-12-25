@@ -1,6 +1,6 @@
 import { HydrationBoundary, QueryClient, dehydrate } from '@tanstack/react-query';
 import type { Metadata } from 'next';
-import { prefetchRecords } from '@/lib/react-query/recordsQuery';
+import { prefetchRecordsToStore } from '@/lib/react-query/storedPage';
 import { auditRecordQueries } from '@/lib/react-query/useAuditRecords';
 import UnaccountedPage from './UnaccountedPage';
 
@@ -14,9 +14,11 @@ export const metadata: Metadata = {
 };
 
 export const revalidate = 3600;
+/** Long enough to wait out a server restart (lib/react-query/storedPage.ts). */
+export const maxDuration = 60;
 
 export default async function Page() {
   const client = new QueryClient();
-  await prefetchRecords(client, [auditRecordQueries.reports()]);
+  await prefetchRecordsToStore(client, [auditRecordQueries.reports()]);
   return <HydrationBoundary state={dehydrate(client)}><UnaccountedPage /></HydrationBoundary>;
 }
