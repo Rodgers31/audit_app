@@ -27,7 +27,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ...config import SeedingSettings
-from ... import freshness
+from ... import freshness, publisher_outage
 from ...http_client import create_http_client
 from ...registries import register_domain
 from ...types import DomainRunContext, DomainRunResult
@@ -525,6 +525,7 @@ def run(
             poverty_by_year = {}
             poverty_failed = True
             errors.append(f"Poverty fetch failed: {exc}")
+            publisher_outage.note("national_gdp", exc, error=errors[-1])
             metadata["poverty_source"] = {
                 "mode": freshness.REFUSED,
                 "reason": "poverty_fetch_failed",

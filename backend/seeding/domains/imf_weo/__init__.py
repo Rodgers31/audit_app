@@ -22,6 +22,7 @@ from datetime import datetime, timezone
 import httpx
 from sqlalchemy.orm import Session
 
+from ... import publisher_outage
 from ...config import SeedingSettings
 from ...freshness import mark_fixture, mark_live
 from ...http_client import create_http_client
@@ -55,6 +56,7 @@ def run(
             logger.warning("IMF WEO fetch failed: %s", exc)
             mark_fixture("imf_weo", reason=f"imf_api_unreachable({type(exc).__name__})",
                          detail="No publisher cohort was acquired. Previously stored rows were retained.")
+            publisher_outage.note("imf_weo", exc, error=str(exc))
             return (
                 DomainRunResult.empty(
                     domain="imf_weo", dry_run=context.dry_run, started_at=started_at

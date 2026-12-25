@@ -42,6 +42,7 @@ from typing import Any, Dict, List, Optional
 
 from ...config import SeedingSettings
 from ...http_client import SeedingHttpClient
+from ...publisher_outage import no_answer
 
 logger = logging.getLogger("seeding.pending_bills.fetcher")
 
@@ -191,6 +192,10 @@ def brop_edition_behind(
     return reasons
 
 
+class TreasuryDidNotAnswer(RuntimeError):
+    """The BROP could not be asked for. The published national lines stand."""
+
+
 def fetch_pending_bills_payload(
     client: SeedingHttpClient, settings: SeedingSettings
 ) -> dict[str, Any]:
@@ -211,6 +216,7 @@ def fetch_pending_bills_payload(
     # the field if a stale module is imported.
     brop_url = getattr(settings, "treasury_brop_url", None)
     failure_detail = 'live BROP acquisition was not available'
+    failure: Optional[Exception] = None
     discovery: Optional[BropDiscovery] = None
     if settings.live_pdf_fetch_enabled:
         # Prefer the CURRENT edition off Treasury's listing page. The
@@ -268,6 +274,7 @@ def fetch_pending_bills_payload(
             failure_detail = 'BROP returned no attributable pending-bills payload'
         except Exception as exc:
             failure_detail = f'{type(exc).__name__}: {exc}'[:400]
+            failure = exc
             logger.warning(
                 "BROP fetch failed, trying fixture: %s", exc
             )
@@ -279,6 +286,10 @@ def fetch_pending_bills_payload(
 
     # A previous embedded invocation's LIVE mark is not this fetch's evidence.
     mark_fixture('pending_bills', reason='brop_unavailable', detail=failure_detail)
+    if no_answer(failure):
+        # Nothing below may publish a national line, so Treasury being down is
+        # told apart here from a paper we failed to read.
+        raise TreasuryDidNotAnswer(failure_detail) from failure
 
     # Strategy 2: Configured fixture / API URL. Its payload declares no
     # publication, so the writer writes none of it (#238 counties, #265
@@ -674,6 +685,8 @@ def fetch_county_payables_payload(
 
     links: List[str] = []
     reach_errors: List[str] = []
+    failures: List[Exception] = []
+    received_listing = False
     for page_url in county_report_urls(
         getattr(settings, "counties_budget_cob_reports_url", None), *_COB_COUNTY_BIRR_URLS,
     ):
@@ -683,7 +696,9 @@ def fetch_county_payables_payload(
             )
         except Exception as exc:
             reach_errors.append(f"{page_url}: {type(exc).__name__}: {exc}")
+            failures.append(exc)
             continue
+        received_listing = True
         links = year_end_cbirr_links(response.text)
         if page_url == REPORTS_LISTING_URL:
             consolidated = {edition.url for edition in parse_listing(response.text)}
@@ -694,7 +709,7 @@ def fetch_county_payables_payload(
         raise CountyPayablesUnavailable(
             "no full-year county CBIRR link found on the COB listing"
             + (f" ({'; '.join(reach_errors)})" if reach_errors else "")
-        )
+        ) from (failures[-1] if failures and not received_listing and all(map(no_answer, failures)) else None)
 
     pdf_url = links[0]
     aging_enabled = os.environ.get("SEED_PENDING_BILLS_AGING_ENABLED") == "true"

@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
 
-from ... import freshness
+from ... import freshness, publisher_outage
 from ...config import SeedingSettings
 from ...http_client import create_http_client
 from ...registries import register_domain
@@ -49,6 +49,8 @@ def run(
             # register's ~12.22T. Return before the writer so nothing is
             # touched and the previous seed's rows stand.
             logger.error("Refusing to publish the debt register: %s", exc)
+            refusal = f"Register refused, nothing written: {exc}"
+            publisher_outage.note("national_debt", exc, error=refusal)
             return DomainRunResult(
                 domain="national_debt",
                 started_at=started_at,
@@ -56,7 +58,7 @@ def run(
                 items_processed=0,
                 items_created=0,
                 items_updated=0,
-                errors=[f"Register refused, nothing written: {exc}"],
+                errors=[refusal],
             )
         except Exception as exc:
             logger.exception("Failed to fetch debt payload", extra={"error": str(exc)})
@@ -99,6 +101,8 @@ def run(
     except writer.DomesticAdmissionError as exc:
         freshness.mark_refused("national_debt", reason="cbk_domestic_not_admitted", detail=str(exc))
         logger.warning("Refusing to publish national debt: %s", exc)
+        refusal = f"Register refused, nothing written: {exc}"
+        freshness.explain_no_answer("national_debt", refusal)
         return DomainRunResult(
             domain="national_debt",
             started_at=started_at,
@@ -106,7 +110,7 @@ def run(
             items_processed=0,
             items_created=0,
             items_updated=0,
-            errors=[f"Register refused, nothing written: {exc}"],
+            errors=[refusal],
         )
     except Exception as exc:
         logger.exception("Failed to write debt records", extra={"error": str(exc)})

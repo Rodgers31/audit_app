@@ -43,6 +43,8 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import httpx
 
+from .publisher_outage import no_answer
+
 logger = logging.getLogger("seeding.oag_discovery")
 
 #: The new site, and the reads the nightly makes of it.
@@ -60,10 +62,18 @@ LISTING_URL = f"{OAG_ORIGIN}/county-executives-assemblies-reports/"
 
 
 def is_oag_service_unavailable(exc: Exception) -> bool:
-    """Identify a 503 from the official OAG origin without interpreting error text."""
-    if not isinstance(exc, httpx.HTTPStatusError) or exc.response.status_code != 503:
+    """The official OAG site did not answer: a timeout, a dropped connection or a 5xx.
+
+    Judged on the exception and the address it was asked for, never on error text.
+    """
+    if no_answer(exc) is None:
         return False
-    url = exc.request.url
+    while exc is not None and not isinstance(exc, httpx.HTTPError):
+        exc = exc.__cause__
+    try:
+        url = exc.request.url
+    except (AttributeError, RuntimeError):
+        return False  # The address asked for was not recorded, so it is not known to be OAG's.
     return (url.scheme == "https" and url.host in {"oagkenya.go.ke", "www.oagkenya.go.ke"}
             and url.port in {None, 443} and not url.username and not url.password)
 
