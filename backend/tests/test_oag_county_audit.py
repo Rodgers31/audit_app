@@ -541,6 +541,28 @@ class TestDelegatedVolumeIsNotReRead:
         )
         assert stats["created"] == 0
 
+    @pytest.mark.parametrize("md5", ["f82bd20b45bb54ca6857ddd93a6a16ec", "cfa6f5c4f517309aed1cf353e9086014"])
+    def test_the_two_2020_21_volumes_keep_what_was_read_out_of_them(self, db_session, monkeypatch, md5):
+        """Walk 5 would drop the heading behind 12 warnings and rename 19 findings' report."""
+        from seeding.config import SeedingSettings
+        from seeding.extractors import oag_county_audit as mod
+
+        doc = self._doc(db_session, md5=md5, extracted_md5=md5, delegate_rows=512, version=3)
+        reads, delegations = self._spy_on_read(monkeypatch)
+        stats = mod.extract_county_audit(db_session, doc, SeedingSettings())
+        assert (reads, delegations, stats["skipped"]) == ([], [], 512)
+
+    @pytest.mark.parametrize("md5,version", [
+        ("f82bd20b45bb54ca6857ddd93a6a16ec", 1), ("f82bd20b45bb54ca6857ddd93a6a16ec", 4),
+        ("f82bd20b45bb54ca6857ddd93a6a16ec", 3.0), ("a" * 32, 3)])
+    def test_no_other_old_reading_is_kept(self, md5, version):
+        from types import SimpleNamespace
+
+        from seeding.extractors import oag_blue_book as bb
+
+        doc = SimpleNamespace(md5=md5, meta={"extracted_md5": md5, "extractor_version": version})
+        assert not bb.extraction_is_current(doc)
+
     def test_a_republished_volume_is_still_re_read(self, db_session, monkeypatch):
         """New bytes at the same URL must be extracted, not skipped."""
         from seeding.config import SeedingSettings
