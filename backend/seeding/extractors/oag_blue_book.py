@@ -79,6 +79,17 @@ _CLIPPED_ROWS = (
 )
 
 
+# What walk 3 read out of the two 2020/21 county volumes stands. Walk 5 was run
+# over them on 25 December 2026 and its changes were held: 12 Uasin Gishu
+# findings lost the heading that made them warnings, and 19 Meru findings moved
+# under the next report's name. Before a later walk may replace these rows,
+# compare what it reads with the two files, then take them out of this list.
+_WALK_3_STANDS = frozenset({
+    "f82bd20b45bb54ca6857ddd93a6a16ec",  # county executives, 986 findings
+    "cfa6f5c4f517309aed1cf353e9086014",  # county assemblies, 512 findings
+})
+
+
 def _walk_version(doc) -> int:
     return 7 if doc.md5 == _CLIPPED_EDITION_MD5 else EXTRACTOR_VERSION
 
@@ -1377,7 +1388,8 @@ def extraction_is_current(doc) -> bool:
 
     Fails closed. A missing md5 on either side, or a version stamp that is not
     exactly this walk's, means "re-read". ``True == 1`` in Python, so the
-    stamp's type is checked, not only its value.
+    stamp's type is checked, not only its value. The one exception is a volume
+    whose earlier reading was compared with this walk's and kept.
     """
     meta = doc.meta or {}
     version = meta.get("extractor_version")
@@ -1385,7 +1397,7 @@ def extraction_is_current(doc) -> bool:
         doc.md5
         and meta.get("extracted_md5") == doc.md5
         and type(version) is int
-        and version == _walk_version(doc)
+        and (version == _walk_version(doc) or version == 3 and doc.md5 in _WALK_3_STANDS)
     )
 
 
@@ -1630,7 +1642,7 @@ def extract_blue_book(session, doc, settings, *, review=None) -> dict:
             "(%d rows) — skipping",
             doc.id,
             doc.md5,
-            _walk_version(doc),
+            doc_meta["extractor_version"],
             existing,
         )
         return {
