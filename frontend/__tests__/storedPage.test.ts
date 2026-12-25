@@ -38,7 +38,7 @@ it('asks once when everything answers', async () => {
   expect(keepBriefly).not.toHaveBeenCalled();
 });
 
-it.each([['refused connections', undefined], ['a 503', 503], ['a 502', 502]])('waits out a 12-second restart that shows as %s', async (_, status) => {
+it.each([['refused connections', undefined], ['a 503', 503], ['a 502', 502], ['too many requests', 429]])('waits out a 12-second restart that shows as %s', async (_, status) => {
   const back = Date.now() + 12_000;
   const debt = jest.fn(async () => 'debt');
   const counts = jest.fn(async () => { if (Date.now() < back) throw failure(status); return 'counts'; });
