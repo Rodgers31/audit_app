@@ -11,11 +11,14 @@ const INCOMPLETE_COPY_SECONDS = 30;
 /** Asking the page's cache for this caps how long the copy being made is kept. */
 const keepBriefly = unstable_cache(async () => true, ['incomplete-page'], { revalidate: INCOMPLETE_COPY_SECONDS });
 
-/** A refusal or an answer of the wrong shape is an answer. Only silence is worth asking about again. */
+/**
+ * "Not found" or an answer of the wrong shape is final. No answer, a server
+ * error or "too many requests" may pass.
+ */
 function mayStillAnswer(error: unknown): boolean {
   if (!error || isCancel(error)) return true;
   if (!isAxiosError(error)) return false;
-  return !error.response || error.response.status >= 500;
+  return !error.response || error.response.status >= 500 || error.response.status === 429;
 }
 
 /**
