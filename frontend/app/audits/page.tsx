@@ -1,6 +1,6 @@
 import { HydrationBoundary, QueryClient, dehydrate } from '@tanstack/react-query';
 import type { Metadata } from 'next';
-import { prefetchRecords } from '@/lib/react-query/recordsQuery';
+import { prefetchRecordsToStore } from '@/lib/react-query/storedPage';
 import { auditRecordQueries } from '@/lib/react-query/useAuditRecords';
 import AuditsPage from './AuditsPage';
 
@@ -14,11 +14,13 @@ export const metadata: Metadata = {
 };
 
 export const revalidate = 3600;
+/** Long enough to wait out a server restart (lib/react-query/storedPage.ts). */
+export const maxDuration = 60;
 
 /** The findings to read start with two cards, which the browser asks for. Everything else arrives with the page. */
 export default async function Page() {
   const client = new QueryClient();
-  await prefetchRecords(client, [
+  await prefetchRecordsToStore(client, [
     auditRecordQueries.countyVerdicts(), auditRecordQueries.counts({ scope: 'county' }), auditRecordQueries.nationalVerdicts(), auditRecordQueries.reports(),
   ]);
   return <HydrationBoundary state={dehydrate(client)}><AuditsPage /></HydrationBoundary>;
