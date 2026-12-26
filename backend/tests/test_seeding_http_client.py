@@ -5,7 +5,7 @@ from __future__ import annotations
 import httpx
 import pytest
 from seeding.config import SeedingSettings
-from seeding.http_client import SeedingHttpClient
+from seeding.http_client import PdfDownloadIncomplete, SeedingHttpClient
 from seeding.storage import SimpleHTTPCache
 
 
@@ -83,3 +83,29 @@ def test_http_client_retries_on_server_error(seeding_settings):
 
     assert response.status_code == 200
     assert calls["count"] == 2
+
+
+@pytest.mark.parametrize("url,seconds_to_connect,arrives", [
+    ("https://cob.go.ke/download/report/?wpdmdl=16492", 28.5, True),
+    ("https://cob.go.ke/download/report/?wpdmdl=16492", 41, False),
+    ("https://www.treasury.go.ke/report.pdf", 14, True),
+    ("https://www.treasury.go.ke/report.pdf", 28.5, False),
+])
+def test_only_the_slow_site_gets_longer_to_open_a_connection(seeding_settings, tmp_path, url, seconds_to_connect, arrives):
+    """26 December 2026: three tries at 15 seconds each, and the report never started."""
+    tries = []
+
+    def site(request):
+        tries.append(request.extensions["timeout"]["connect"])
+        if tries[-1] < seconds_to_connect:
+            raise httpx.ConnectTimeout("_ssl.c:994: The handshake operation timed out", request=request)
+        return httpx.Response(200, content=b"%PDF-1.7\n%%EOF\n", request=request)
+
+    client = SeedingHttpClient(seeding_settings, client=httpx.Client(transport=httpx.MockTransport(site)))
+    with client:
+        if arrives:
+            assert client.download_to_file(url, tmp_path / "report.pdf", max_seconds=420) == 15
+            assert len(tries) == 1
+        else:
+            with pytest.raises(PdfDownloadIncomplete):
+                client.download_to_file(url, tmp_path / "report.pdf", max_seconds=420)
