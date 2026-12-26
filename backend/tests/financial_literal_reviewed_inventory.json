@@ -1,0 +1,408 @@
+{
+  "backend/main.py": {
+    "ast_sha256": "2b6f567442bf3b9b42c13e1a96d8bbc9f45348258c0f996b09d87f365fade335",
+    "sites": [
+      {
+        "signature": "'_MAX_COUNTY_BUDGET_KES' is published from typed-in numbers [50000000000]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "unused private upper-bound constant; no code reference beyond definition",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/301",
+        "reviewed_against": "96ea284794f72989ceae5ceb03a720161ae5e05e: #959 county score context review",
+        "review_context": "docs/verification/2026-11-15-county-score-figure-context-review.md"
+      },
+      {
+        "signature": "'_PENDING_BILLS_SEVERE_SHARE' is published from typed-in numbers [25.0]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "documented score policy calibration threshold, not a measured monetary observation",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/301",
+        "reviewed_against": "96ea284794f72989ceae5ceb03a720161ae5e05e: #959 county score context review",
+        "review_context": "docs/verification/2026-11-15-county-score-figure-context-review.md"
+      },
+      {
+        "signature": "'_budget_overview_meta' is published from typed-in numbers [1800]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "response metadata TTL keyword 1800 seconds, not a finance amount",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/301",
+        "reviewed_against": "96ea284794f72989ceae5ceb03a720161ae5e05e: #959 county score context review",
+        "review_context": "docs/verification/2026-11-15-county-score-figure-context-review.md"
+      },
+      {
+        "signature": "'anchor_pct_gdp' is published from typed-in numbers [55.0]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "documented legislative debt-anchor threshold, not a reported debt observation",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/301",
+        "reviewed_against": "96ea284794f72989ceae5ceb03a720161ae5e05e: #959 county score context review",
+        "review_context": "docs/verification/2026-11-15-county-score-figure-context-review.md"
+      }
+    ]
+  },
+  "backend/routers/data_provenance.py": {
+    "ast_sha256": "c158bd1af07382c4a50247d0fefb708673f449a77c83875e102c91ac1d34211a",
+    "sites": [
+      {
+        "signature": "'budget_lines' is published from typed-in numbers [180]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "table source-age threshold in days, read by _apply_freshness for stale status/age metadata; not a reported monetary value",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/301",
+        "reviewed_against": "4f9f313ad548096d660576278ceaf284c66aa7c7: #952 previous-to-current figure use review",
+        "review_context": "docs/verification/2026-11-15-pr-ci-figure-context-review.md"
+      },
+      {
+        "signature": "'gdp_data' is published from typed-in numbers [550]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "table source-age threshold in days, read by _apply_freshness for stale status/age metadata; not a reported monetary value",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/301",
+        "reviewed_against": "4f9f313ad548096d660576278ceaf284c66aa7c7: #952 previous-to-current figure use review",
+        "review_context": "docs/verification/2026-11-15-pr-ci-figure-context-review.md"
+      },
+      {
+        "signature": "'debt_timeline' is published from typed-in numbers [240]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "table source-age threshold in days, read by _apply_freshness for stale status/age metadata; not a reported monetary value",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/301",
+        "reviewed_against": "4f9f313ad548096d660576278ceaf284c66aa7c7: #952 previous-to-current figure use review",
+        "review_context": "docs/verification/2026-11-15-pr-ci-figure-context-review.md"
+      }
+    ]
+  },
+  "backend/seeding/config.py": {
+    "ast_sha256": "c80efab1c77674a69808a5bda962f9b5ab827af650c931ef0c5068d4cd4bdf5c",
+    "sites": [
+      {
+        "signature": "'audits_county_start_budget_seconds' is published from typed-in numbers [240]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "elapsed-time admission threshold in seconds, disclosed in scheduling metadata; never supplied as a financial amount",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/301",
+        "reviewed_against": "4f9f313ad548096d660576278ceaf284c66aa7c7: #952 previous-to-current figure use review",
+        "review_context": "docs/verification/2026-11-15-pr-ci-figure-context-review.md"
+      }
+    ]
+  },
+  "backend/seeding/domains/fiscal_summary/revenue_estimates.py": {
+    "ast_sha256": "135dc271c37151b93f67d9193c021d32a4f5392f0499391633558ed063fae313",
+    "sites": [
+      {
+        "signature": "'_PLAUSIBLE_ORDINARY_REVENUE_BILLION' is published from typed-in numbers [1500.0, 6000.0]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "documented configuration/validation threshold; not a measured published amount (source context attached)",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/301",
+        "review_context": "docs/verification/2026-11-15-pr-ci-figure-context-review.md",
+        "reviewed_against": "4f9f313ad548096d660576278ceaf284c66aa7c7: #952 previous-to-current figure use review"
+      }
+    ]
+  },
+  "backend/services/trust_guards.py": {
+    "ast_sha256": "de7096b16e83c72cf13d5cb4788b14064e78327715aa24d3e773b67221ea9d1b",
+    "sites": [
+      {
+        "signature": "'_REVENUE_HEAD_MAX_BILLION' is published from typed-in numbers [3000.0]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "documented configuration/validation threshold; not a measured published amount (source context attached)",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/301"
+      },
+      {
+        "signature": "'appropriated_budget' is published from typed-in numbers [2000.0, 8000.0]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "documented configuration/validation threshold; not a measured published amount (source context attached)",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/301"
+      },
+      {
+        "signature": "'total_revenue' is published from typed-in numbers [1000.0, 5000.0]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "documented configuration/validation threshold; not a measured published amount (source context attached)",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/301"
+      },
+      {
+        "signature": "'tax_revenue' is published from typed-in numbers [800.0, 4500.0]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "documented configuration/validation threshold; not a measured published amount (source context attached)",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/301"
+      },
+      {
+        "signature": "'non_tax_revenue' is published from typed-in numbers [30.0, 1500.0]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "documented configuration/validation threshold; not a measured published amount (source context attached)",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/301"
+      },
+      {
+        "signature": "'total_borrowing' is published from typed-in numbers [3000.0]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "documented configuration/validation threshold; not a measured published amount (source context attached)",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/301"
+      },
+      {
+        "signature": "'debt_service_cost' is published from typed-in numbers [400.0, 4000.0]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "documented configuration/validation threshold; not a measured published amount (source context attached)",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/301"
+      },
+      {
+        "signature": "'county_allocation' is published from typed-in numbers [150.0, 1200.0]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "documented configuration/validation threshold; not a measured published amount (source context attached)",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/301"
+      }
+    ]
+  },
+  "tools/verify_sourced_record_cleanup.py": {
+    "ast_sha256": "5ad5c1603f9620e93682acefe088e76e156d6774868d8f8a64eb484d9ce914c5",
+    "sites": [
+      {
+        "signature": "'synthetic_budget_rows_unchanged' is published from typed-in numbers [2]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "declared synthetic-row verification expected count; not a reported budget amount",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/301",
+        "reviewed_against": "355c057: prior full-module AST matches previous inventory pin",
+        "review_context": "docs/verification/2026-10-03-ci-safeguard-context-review.md"
+      }
+    ]
+  },
+  "backend/scripts/r2_producer_acceptance.py": {
+    "ast_sha256": "314708e335750c7f61f9db185e5f342f051e1e8c0e717d223c1dc90ecd67738a",
+    "sites": [
+      {
+        "signature": "'sqlite_budget_rows' is published from typed-in numbers [468]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "checked expected retained-source acceptance row count, bound to actual disposable SQL rows, qualifications and row-derived public endpoint equality; diagnostic report only, never a monetary observation",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/591",
+        "reviewed_against": "672c5c011ce57dc41551f5fbc642bc4e69134c43: exact producer source and complete report/publication context",
+        "review_context": "docs/verification/2026-10-09-batch9-finance-context-review.md"
+      }
+    ]
+  },
+  "backend/seeding/domains/fiscal_summary/actuals.py": {
+    "ast_sha256": "6694191398baecb324dd30044c4618d104987128b72b9a049efce5a3467511db",
+    "sites": [
+      {
+        "signature": "'ordinary_revenue_billion' is published from typed-in numbers [2041]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Expected cell in the retained exact 2023 BROP Table 8 PDF p.21, FY 2022/23 preliminary actual column in KES billions; checks the source-bound transcription before use. The APDMR identity now comes from a shared source module with identical bytes, URL and year. The legacy 2023 BROP transcription and its same-source verification are unchanged.",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/955",
+        "reviewed_against": "52a5851c0d949a07edbcf10f277f270b9f1cc68b through PR #1091",
+        "review_context": "docs/verification/2026-11-15-pr-ci-figure-context-review.md"
+      },
+      {
+        "signature": "'tax_revenue_billion' is published from typed-in numbers [1887]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Expected cell in the retained exact 2023 BROP Table 8 PDF p.21, FY 2022/23 preliminary actual column in KES billions; checks the source-bound transcription before use. The APDMR identity now comes from a shared source module with identical bytes, URL and year. The legacy 2023 BROP transcription and its same-source verification are unchanged.",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/955",
+        "reviewed_against": "52a5851c0d949a07edbcf10f277f270b9f1cc68b through PR #1091",
+        "review_context": "docs/verification/2026-11-15-pr-ci-figure-context-review.md"
+      },
+      {
+        "signature": "'non_tax_revenue_billion' is published from typed-in numbers [154]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Expected cell in the retained exact 2023 BROP Table 8 PDF p.21, FY 2022/23 preliminary actual column in KES billions; checks the source-bound transcription before use. The APDMR identity now comes from a shared source module with identical bytes, URL and year. The legacy 2023 BROP transcription and its same-source verification are unchanged.",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/955",
+        "reviewed_against": "52a5851c0d949a07edbcf10f277f270b9f1cc68b through PR #1091",
+        "review_context": "docs/verification/2026-11-15-pr-ci-figure-context-review.md"
+      },
+      {
+        "signature": "'total_revenue_incl_aia_billion' is published from typed-in numbers [2361]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Expected cell in the retained exact 2023 BROP Table 8 PDF p.21, FY 2022/23 preliminary actual column in KES billions; checks the source-bound transcription before use. The APDMR identity now comes from a shared source module with identical bytes, URL and year. The legacy 2023 BROP transcription and its same-source verification are unchanged.",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/955",
+        "reviewed_against": "52a5851c0d949a07edbcf10f277f270b9f1cc68b through PR #1091",
+        "review_context": "docs/verification/2026-11-15-pr-ci-figure-context-review.md"
+      }
+    ]
+  },
+  "backend/services/fiscal_qualification.py": {
+    "ast_sha256": "2ca03b4bf8015e98b2a0207179db8e88dd9f3a66b571ade9e4f38d5c971e7036",
+    "sites": [
+      {
+        "signature": "'ordinary_revenue_billion' is published from typed-in numbers [2041]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Validates the stored FY 2022/23 preliminary actual observation against the independently read 2023 BROP Table 8 PDF p.21, with matching source identity and precision; no missing value is filled. The new same-basis actual split validator is separate from the preliminary observation. The legacy 2023 BROP Table 8 validation and matching precision and identity still apply.",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/955",
+        "reviewed_against": "52a5851c0d949a07edbcf10f277f270b9f1cc68b through PR #1091",
+        "review_context": "docs/verification/2026-11-15-pr-ci-figure-context-review.md"
+      },
+      {
+        "signature": "'tax_revenue_billion' is published from typed-in numbers [1887]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Validates the stored FY 2022/23 preliminary actual observation against the independently read 2023 BROP Table 8 PDF p.21, with matching source identity and precision; no missing value is filled. The new same-basis actual split validator is separate from the preliminary observation. The legacy 2023 BROP Table 8 validation and matching precision and identity still apply.",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/955",
+        "reviewed_against": "52a5851c0d949a07edbcf10f277f270b9f1cc68b through PR #1091",
+        "review_context": "docs/verification/2026-11-15-pr-ci-figure-context-review.md"
+      },
+      {
+        "signature": "'non_tax_revenue_billion' is published from typed-in numbers [154]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Validates the stored FY 2022/23 preliminary actual observation against the independently read 2023 BROP Table 8 PDF p.21, with matching source identity and precision; no missing value is filled. The new same-basis actual split validator is separate from the preliminary observation. The legacy 2023 BROP Table 8 validation and matching precision and identity still apply.",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/955",
+        "reviewed_against": "52a5851c0d949a07edbcf10f277f270b9f1cc68b through PR #1091",
+        "review_context": "docs/verification/2026-11-15-pr-ci-figure-context-review.md"
+      },
+      {
+        "signature": "'total_revenue_incl_aia_billion' is published from typed-in numbers [2361]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Validates the stored FY 2022/23 preliminary actual observation against the independently read 2023 BROP Table 8 PDF p.21, with matching source identity and precision; no missing value is filled. The new same-basis actual split validator is separate from the preliminary observation. The legacy 2023 BROP Table 8 validation and matching precision and identity still apply.",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/955",
+        "reviewed_against": "52a5851c0d949a07edbcf10f277f270b9f1cc68b through PR #1091",
+        "review_context": "docs/verification/2026-11-15-pr-ci-figure-context-review.md"
+      }
+    ]
+  },
+  "backend/social/connections/verification_execution.py": {
+    "ast_sha256": "d55964cd00907a42b5812dada47cbfdbc47826737b4ab00f579abf58c58c3547",
+    "sites": [
+      {
+        "signature": "'GRANT_VERIFICATION_BUDGET_EXCEEDED' is published from typed-in numbers [503]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "503 is an allowed HTTP error status from the grant-verification subprocess.",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/955",
+        "reviewed_against": "4f9f313ad548096d660576278ceaf284c66aa7c7: #952 previous-to-current figure use review",
+        "review_context": "docs/verification/2026-11-15-pr-ci-figure-context-review.md"
+      }
+    ]
+  },
+  "backend/social/generation/worker_authority.py": {
+    "ast_sha256": "d2b566dd1148c12d0d257a405d1a0a99b50aa8b1c1f32c3281012a54576187b7",
+    "sites": [
+      {
+        "signature": "'revenue_by_source' is published from typed-in numbers [2]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "2 is the revenue-by-source advisory lock slot; no amount is read or published from this constant.",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/955",
+        "reviewed_against": "4f9f313ad548096d660576278ceaf284c66aa7c7: #952 previous-to-current figure use review",
+        "review_context": "docs/verification/2026-11-15-pr-ci-figure-context-review.md"
+      }
+    ]
+  },
+  "backend/seeding/domains/fiscal_summary/historical_outturn.py": {
+    "ast_sha256": "45dd4342136b378a1d7f8ce0f9452483c28fdcb2f520e9e0d33608aeddbbce99",
+    "sites": [
+      {
+        "signature": "'total_revenue' is published from typed-in numbers [2360510]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Cross-check cell in FY2026/27 Treasury Budget Statement Statistical Annex Table 3A, physical PDF page 11, FY2022/23 Actual (KES million). It checks the value read from the separate BROP outturn at the printed precision. It supplies no public fallback. This is total government revenue including A-in-A.",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/888",
+        "reviewed_against": "FY2026/27 Treasury Budget Statement Statistical Annex Table 3A, physical PDF page 11, FY2022/23 Actual (KES million), SHA-256 8847f557e9663e06ab8e070427449f11d7d8b53502f256500302c6fea12f609f",
+        "review_context": "https://github.com/Rodgers31/audit_app/pull/1091"
+      },
+      {
+        "signature": "'expenditure' is published from typed-in numbers [3221001]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Cross-check cell in FY2026/27 Treasury Budget Statement Statistical Annex Table 3A, physical PDF page 11, FY2022/23 Actual (KES million). It checks the value read from the separate BROP outturn at the printed precision. It supplies no public fallback. This is total government expenditure.",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/888",
+        "reviewed_against": "FY2026/27 Treasury Budget Statement Statistical Annex Table 3A, physical PDF page 11, FY2022/23 Actual (KES million), SHA-256 8847f557e9663e06ab8e070427449f11d7d8b53502f256500302c6fea12f609f",
+        "review_context": "https://github.com/Rodgers31/audit_app/pull/1091"
+      },
+      {
+        "signature": "'county_transfers' is published from typed-in numbers [415774]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Cross-check cell in FY2026/27 Treasury Budget Statement Statistical Annex Table 3A, physical PDF page 11, FY2022/23 Actual (KES million). It checks the value read from the separate BROP outturn at the printed precision. It supplies no public fallback. This is the county transfer row.",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/888",
+        "reviewed_against": "FY2026/27 Treasury Budget Statement Statistical Annex Table 3A, physical PDF page 11, FY2022/23 Actual (KES million), SHA-256 8847f557e9663e06ab8e070427449f11d7d8b53502f256500302c6fea12f609f",
+        "review_context": "https://github.com/Rodgers31/audit_app/pull/1091"
+      }
+    ]
+  },
+  "backend/seeding/fiscal_historical_sources.py": {
+    "ast_sha256": "ee7663d354f4ec226e20a42913d2338768302ab2fe7cb3549b6bbc849290dc2e",
+    "sites": [
+      {
+        "signature": "'REVENUE_PAGE' is published from typed-in numbers [11]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Physical PDF page locating the reviewed Statistical Annex Table 3A and its extraction receipts. This number carries no amount.",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/888",
+        "reviewed_against": "FY2026/27 Treasury Budget Statement Statistical Annex Table 3A, physical PDF page 11, FY2022/23 Actual (KES million), SHA-256 8847f557e9663e06ab8e070427449f11d7d8b53502f256500302c6fea12f609f",
+        "review_context": "https://github.com/Rodgers31/audit_app/pull/1091"
+      },
+      {
+        "signature": "'ORDINARY_REVENUE_MILLION' is published from typed-in numbers [2041119]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Visually verified ordinary revenue excluding A-in-A in FY2026/27 Treasury Budget Statement Statistical Annex Table 3A, physical PDF page 11, FY2022/23 Actual (KES million). Checks the unchanged, independently sourced APDMR denominator and the tax and non-tax sum.",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/888",
+        "reviewed_against": "FY2026/27 Treasury Budget Statement Statistical Annex Table 3A, physical PDF page 11, FY2022/23 Actual (KES million), SHA-256 8847f557e9663e06ab8e070427449f11d7d8b53502f256500302c6fea12f609f",
+        "review_context": "https://github.com/Rodgers31/audit_app/pull/1091"
+      },
+      {
+        "signature": "'TAX_REVENUE_MILLION' is published from typed-in numbers [1961974]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Visually verified tax split cell in FY2026/27 Treasury Budget Statement Statistical Annex Table 3A, physical PDF page 11, FY2022/23 Actual (KES million). Use requires the fresh exact annex and outturn PDFs, reconciliation and separate sealed extraction receipts.",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/888",
+        "reviewed_against": "FY2026/27 Treasury Budget Statement Statistical Annex Table 3A, physical PDF page 11, FY2022/23 Actual (KES million), SHA-256 8847f557e9663e06ab8e070427449f11d7d8b53502f256500302c6fea12f609f",
+        "review_context": "https://github.com/Rodgers31/audit_app/pull/1091"
+      },
+      {
+        "signature": "'NON_TAX_REVENUE_MILLION' is published from typed-in numbers [79145]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Visually verified tax split cell in FY2026/27 Treasury Budget Statement Statistical Annex Table 3A, physical PDF page 11, FY2022/23 Actual (KES million). Use requires the fresh exact annex and outturn PDFs, reconciliation and separate sealed extraction receipts.",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/888",
+        "reviewed_against": "FY2026/27 Treasury Budget Statement Statistical Annex Table 3A, physical PDF page 11, FY2022/23 Actual (KES million), SHA-256 8847f557e9663e06ab8e070427449f11d7d8b53502f256500302c6fea12f609f",
+        "review_context": "https://github.com/Rodgers31/audit_app/pull/1091"
+      }
+    ]
+  },
+  "backend/services/weo_releases.py": {
+    "ast_sha256": "2b188c5e78220320bc3bedc879cb26c431161b718aa80fca173874efee49b4f8",
+    "sites": [
+      {
+        "signature": "'NGDP_RPCH' is published from typed-in numbers [2024]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Official series-specific actual-year metadata in Countries!P7659 of the reviewed April 2026 workbook",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/1035",
+        "reviewed_against": "IMF WEO April 2026 publisher workbook",
+        "review_context": "docs/verification/redesign/w3-debt-gdp-context/README.md"
+      },
+      {
+        "signature": "'NGDPD' is published from typed-in numbers [2024]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Official series-specific actual-year metadata in Countries!P7661 of the reviewed April 2026 workbook",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/1035",
+        "reviewed_against": "IMF WEO April 2026 publisher workbook",
+        "review_context": "docs/verification/redesign/w3-debt-gdp-context/README.md"
+      },
+      {
+        "signature": "'GGXCNL_NGDP' is published from typed-in numbers [2025]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Official series-specific actual-year metadata in Countries!P7690 of the reviewed April 2026 workbook",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/1035",
+        "reviewed_against": "IMF WEO April 2026 publisher workbook",
+        "review_context": "docs/verification/redesign/w3-debt-gdp-context/README.md"
+      },
+      {
+        "signature": "'GGXWDG_NGDP' is published from typed-in numbers [2025]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Official series-specific actual-year metadata in Countries!P7698 of the reviewed April 2026 workbook",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/1035",
+        "reviewed_against": "IMF WEO April 2026 publisher workbook",
+        "review_context": "docs/verification/redesign/w3-debt-gdp-context/README.md"
+      },
+      {
+        "signature": "'NGDP_RPCH' is published from typed-in numbers [2025]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Official series-specific actual-year metadata in Countries!P7659 of the reviewed October 2026 workbook",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/1035",
+        "reviewed_against": "IMF WEO October 2026 publisher workbook",
+        "review_context": "docs/verification/redesign/w3-debt-gdp-context/README.md"
+      },
+      {
+        "signature": "'NGDPD' is published from typed-in numbers [2025]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Official series-specific actual-year metadata in Countries!P7661 of the reviewed October 2026 workbook",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/1035",
+        "reviewed_against": "IMF WEO October 2026 publisher workbook",
+        "review_context": "docs/verification/redesign/w3-debt-gdp-context/README.md"
+      },
+      {
+        "signature": "'GGXCNL_NGDP' is published from typed-in numbers [2025]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Official series-specific actual-year metadata in Countries!P7690 of the reviewed October 2026 workbook",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/1035",
+        "reviewed_against": "IMF WEO October 2026 publisher workbook",
+        "review_context": "docs/verification/redesign/w3-debt-gdp-context/README.md"
+      },
+      {
+        "signature": "'GGXWDG_NGDP' is published from typed-in numbers [2025]. Nothing measured it. Serve a sourced figure or serve nothing.",
+        "reason": "Official series-specific actual-year metadata in Countries!P7698 of the reviewed October 2026 workbook",
+        "disposition": "reviewed contextual value",
+        "tracking": "https://github.com/Rodgers31/audit_app/issues/1035",
+        "reviewed_against": "IMF WEO October 2026 publisher workbook",
+        "review_context": "docs/verification/redesign/w3-debt-gdp-context/README.md"
+      }
+    ]
+  }
+}

@@ -4,12 +4,14 @@
  * Extracted from CountyDetails component for better maintainability
  */
 
+import { countyDebtRatio } from '@/components/map/MapUtilities';
+import { countyBudget, countyDebt } from '@/lib/countyFigures';
 import { County } from '@/types';
 
 /**
  * Format population numbers with appropriate units
  */
-export const formatPopulation = (population: number | undefined): string => {
+export const formatPopulation = (population: number | null | undefined): string => {
   if (!population || population === 0) return 'N/A';
   if (population >= 1e6) return `${(population / 1e6).toFixed(3)}M`;
   if (population >= 1e3) return `${(population / 1e3).toFixed(0)}K`;
@@ -139,16 +141,25 @@ export const getAuditDescription = (status: string) => {
  * Calculate county financial metrics
  */
 export const calculateCountyMetrics = (county: County) => {
-  const budgetUtilization = county.budgetUtilization ?? 0;
-  const budget = county.budget ?? county.totalBudget ?? 0;
-  const debt = county.debt ?? county.totalDebt ?? 0;
-  const debtRatio = budget > 0 ? (debt / budget) * 100 : 0;
-  const perCapitaDebt = county.population > 0 ? debt / county.population : 0;
-  const revenue = county.revenueCollection ?? 0;
-  const expenditure = budget * (budgetUtilization / 100);
-  const balance = revenue - expenditure;
+  const budgetUtilization = county.budgetUtilization ?? null;
+  // Absent figures stay absent: a county whose budget or debt the API never
+  // published must not be reported as one allocated nothing or owing nothing.
+  const budget = countyBudget(county) ?? null;
+  const debt = countyDebt(county) ?? null;
+  const debtRatio = countyDebtRatio(county);
+  const perCapitaDebt =
+    debt != null && county.population != null && county.population > 0
+      ? debt / county.population
+      : null;
+  const revenue = county.revenueCollection ?? null;
+  const expenditure =
+    budgetUtilization != null && budget != null ? budget * (budgetUtilization / 100) : null;
+  const balance =
+    revenue != null && expenditure != null ? revenue - expenditure : null;
 
   return {
+    budget,
+    debt,
     budgetUtilization,
     debtRatio,
     perCapitaDebt,

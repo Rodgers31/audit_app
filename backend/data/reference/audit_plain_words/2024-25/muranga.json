@@ -1,0 +1,490 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "county",
+ "county": "muranga",
+ "written_on": "2026-12-23",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on county governments, county executives, 2024/25",
+   "sha256": "033e2aa26aa77351ec46f062573f25ede47d3e3a99978aeacf9a66af5ba717a5",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf"
+  },
+  {
+   "title": "Auditor-General's report on county governments, county assemblies, 2024/25",
+   "sha256": "aa72b0a512fe01ce8f40b9ed8597bd78657a9f441a8daf4963b07e661104d896",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-ASSEMBLIES-2024-2025-1.pdf"
+  }
+ ],
+ "findings": {
+  "oag:033e2aa26aa7:p214:481": {
+   "title": "The accounts don’t say they are part of a change in rules",
+   "happened": "The county is moving to new accounting rules. Its accounts did not say so, or list what was left out for now.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The way the accounts are presented could not be confirmed."
+   },
+   "answer": null,
+   "quote": "Review of the financial statements revealed that, the Statement of Management Responsibilities and Note 2 to the financial statement under the statement of compliance and basis of preparation did not indicate that these were transitional financial statements. Further, Management did not disclose the elements in the financial statements not recognized due to transitional reporting.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p214:482": {
+   "title": "Official reports on unpaid bills are KES 1.14B apart",
+   "happened": "The county’s accounts show KES 695.1M owed to suppliers. The Controller of Budget’s report shows KES 1.83B.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "What it really owes could not be confirmed."
+   },
+   "answer": null,
+   "quote": "However, the Office of the Controller of Budget (COB) – County Governments budget implementation review report showed that as at 30 June, 2025, the County Executive of Murang’a had pending bills balance of Kshs.1,834,879,792 resulting in an unexplained and unreconciled variance of Kshs.1,139,767,503. 482.2.",
+   "amount": 1139767503,
+   "amount_label": "Not explained",
+   "parts": [
+    {
+     "label": "In both records",
+     "kes": 695112289,
+     "wrong": false
+    },
+    {
+     "label": "Not explained",
+     "kes": 1139767503,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:033e2aa26aa7:p214:483": {
+   "title": "Climate fund money counted as the county’s own cash",
+   "happened": "The county’s cash of KES 248.9M includes KES 8.5M that belongs to its climate change fund. The fund keeps its own accounts.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The county’s cash could not be confirmed."
+   },
+   "answer": null,
+   "quote": "However, the amount included a balance of Kshs.8,505,361 relating to Murang’a County Climate Change Fund as disclosed in the Murang’a County Climate Change Fund financial statements for the year ended 30 June, 2025. The Fund is self-reporting entity, and its transactions and balances should therefore be accounted for separately from those of the County Executive.",
+   "amount": 8505361,
+   "amount_label": "Counted in the wrong accounts",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p215:484": {
+   "title": "The county and its main fund disagree on money owed",
+   "happened": "The county says the fund owes it KES 1.31B. The fund’s own figure is lower.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The amount could not be confirmed."
+   },
+   "answer": null,
+   "quote": "However, the County Revenue Fund financial statements reflects a balance of Kshs.1,306,767,577 as outstanding payables to the County Executive resulting in an unexplained and unreconciled variance of Kshs.3,988,000.",
+   "amount": 3988000,
+   "amount_label": "Not explained",
+   "parts": [
+    {
+     "label": "In both records",
+     "kes": 1306767577,
+     "wrong": false
+    },
+    {
+     "label": "Not explained",
+     "kes": 3988000,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:033e2aa26aa7:p215:485": {
+   "title": "The county got less money than it planned for",
+   "happened": "The county planned for KES 9.88B and got KES 8.49B. It spent KES 8.24B of that.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The gap affected planned work and may have hurt services."
+   },
+   "answer": null,
+   "quote": "The statement of comparison of budget and actual amounts (recurrent and development combined) reflects final receipts budget and actual on comparable basis of Kshs.9,877,836,251 and Kshs.8,494,766,810 respectively, resulting in under- funding of Kshs.1,383,069,441 or 14% of the budget.",
+   "amount": 1383069441,
+   "amount_label": "Not received",
+   "parts": [
+    {
+     "label": "Received",
+     "kes": 8494766810,
+     "wrong": false
+    },
+    {
+     "label": "Not received",
+     "kes": 1383069441,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:033e2aa26aa7:p215:486": {
+   "title": "16 problems from last year are still not fixed",
+   "happened": "They are about the county’s accounts, how it follows the law and how it is run.",
+   "second": null,
+   "answer": null,
+   "quote": "Review of the status during audit of the County Executive in 2024/2025 revealed that sixteen (16) matters remained unresolved as at 30 June, 2025 as listed at the end of this report.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p216:488": {
+   "title": "The county’s spending plan was approved late",
+   "happened": "The assembly approved the paper that guides the 2024/25 budget on 3 April 2024. It should have done so by 13 March.",
+   "second": {
+    "label": "The rule",
+    "text": "The assembly has fourteen days to approve the paper."
+   },
+   "answer": null,
+   "quote": "This was contrary to Section 117(6) of the Public Finance Management Act, 2012, which set statutory deadline for adopting the County Fiscal Strategy Paper not later than fourteen days after submitting the Paper to the County Assembly by the 28th February of each year which should have been not later than 13 March, 2024.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p216:489": {
+   "title": "The budget was changed with no written reasons",
+   "happened": "The county raised its budget by KES 258.3M during the year. No papers were shown on who asked for the changes or why some projects were cut or stopped.",
+   "second": {
+    "label": "The rule",
+    "text": "Offices that want more money must ask in writing."
+   },
+   "answer": null,
+   "quote": "However, adjustments made in the supplementary budget were not supported with memoranda from the Accounting Officers confirming that the changes had been requested and explanations provided for either scaling down or stopping of planned development programmes.",
+   "amount": 258314740,
+   "amount_label": "Added to the budget",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p216:490": {
+   "title": "No statement on how the county would raise money",
+   "happened": "The finance minister of the county did not announce any plans to raise money. Nothing showed that the assembly approved the yearly finance law.",
+   "second": {
+    "label": "The rule",
+    "text": "The assembly must approve it within ninety days of the spending law."
+   },
+   "answer": null,
+   "quote": "Review of financing records indicated that CEC-Member for Finance did not make pronouncement on revenue-raising measures and no policy statement was submitted to the County Assembly to accompany the County Finance Bill.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p217:491": {
+   "title": "94% of staff come from one community",
+   "happened": "That is 4,679 people. So are 80 of the 86 people hired this year.",
+   "second": {
+    "label": "The rule",
+    "text": "No community may hold more than a third of the jobs."
+   },
+   "answer": null,
+   "quote": "Review of employee records for the County Executive revealed that the dominant ethnic community had four thousand, six hundred and seventy-nine (4,679) or 94% out of the total workforce of four thousand nine hundred and fifty-four (4,994) employees.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p217:492": {
+   "title": "115 staff took home less than a third of their basic pay",
+   "happened": "Loans and other debts took most of their pay in March 2025. One worker’s deductions were more than their whole pay.",
+   "second": {
+    "label": "The rule",
+    "text": "Deductions may not take more than two thirds of basic pay."
+   },
+   "answer": null,
+   "quote": "Review of payroll data for the County Executive revealed that a total of one hundred and fifteen (115) employees were paid net salary less than a third (1/3) of their basic salaries in the month of March, 2025.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p217:493": {
+   "title": "Pension money taken from staff and not passed on",
+   "happened": "The county had not paid KES 39.3M to the national pension fund (NSSF). It also owed KES 187.9M, KES 201.8M and KES 37.4M to other pension schemes.",
+   "second": {
+    "label": "The rule",
+    "text": "Paying NSSF late adds 5% for each month."
+   },
+   "answer": null,
+   "quote": "Further, pension contributions of Kshs.187,903,354 Kshs.201,815,770 and Kshs.37,380,238 payable to LAPFUND, LAPTRUST and the Public Service Superannuation Scheme respectively had not been remitted.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p218:494": {
+   "title": "County money paid for a governors’ conference",
+   "happened": "The county paid the Council of Governors KES 1.0M to register for a conference.",
+   "second": {
+    "label": "The rule",
+    "text": "The national government’s budget should pay for the council’s running costs."
+   },
+   "answer": null,
+   "quote": "Review of payments relating to hospitality, supplies and services indicates that an amount of Kshs.1,000,000 was irregularly paid to the Council of Governors for devolution conference registration expenses.",
+   "amount": 1000000,
+   "amount_label": "Paid",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p218:495": {
+   "title": "Bills from as far back as 2015 still not paid",
+   "happened": "The county paid some newer bills but left KES 448.1M of old ones.",
+   "second": {
+    "label": "The rule",
+    "text": "Old debts must be paid before new spending."
+   },
+   "answer": "It gave no reason for not paying the oldest bills first.",
+   "quote": "Although the County Executive made efforts to settle pending bills during the year, historical pending bills dating back to the year 2015 amounting to Kshs.448,144,407 remained unpaid and were not treated as a first charge on the budget.",
+   "amount": 448144407,
+   "amount_label": "Still owed",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p218:496": {
+   "title": "No proof shown that a levy on public buying was paid",
+   "happened": "The county could not show that it took the levy off its contracts, passed it on or sent in monthly reports.",
+   "second": {
+    "label": "The rule",
+    "text": "The levy is 0.03% of each contract."
+   },
+   "answer": null,
+   "quote": "However, no evidence was provided to confirm that Management deducted Capacity Building Levy at the rate of 0.03% on all signed contracts and remitted it to the Public Procurement Regulatory Authority (PPRA) through the eCitizen platform.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p219:497": {
+   "title": "Staff pay takes 51% of the county’s income",
+   "happened": "The county spent KES 4.22B on staff out of KES 8.27B it received.",
+   "second": {
+    "label": "The rule",
+    "text": "Staff pay may not take more than 35% of a county’s income."
+   },
+   "answer": null,
+   "quote": "The statement of financial performance reflects employee costs amount of Kshs.4,216,302,622 as disclosed in Note 9 to the financial statements. The amount translates to 51% of the County Executive’s total revenue amount of Kshs.8,269,978,762, thereby exceeding the prescribed limit of 35% set out under Regulation 25(1)(b) of the Public Finance Management (County Governments) Regulations, 2015.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p219:498": {
+   "title": "The Treasury sent KES 8.11B late",
+   "happened": "Money for the first quarter came eleven days late. Later payments came up to two months late.",
+   "second": {
+    "label": "The rule",
+    "text": "The Treasury must send money by the fifteenth day of each quarter."
+   },
+   "answer": null,
+   "quote": "However, during the year under review, Exchequer disbursements amounting to Kshs.8,109,770,075 were not received on time. The Exchequer disbursements for the first quarter were done eleven (11) days after the deadline for disbursement.",
+   "amount": 8109770075,
+   "amount_label": "Came late",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p219:499": {
+   "title": "KES 434.9M of bills are more than three years old",
+   "happened": "The county owes suppliers KES 1.92B. It had a plan to pay old bills but did not follow it.",
+   "second": {
+    "label": "The rule",
+    "text": "Old debts must be paid before new spending."
+   },
+   "answer": "It was not clear why the plan was not followed.",
+   "quote": "Review of the universal pending bills’ report as at 30 June, 2025 revealed that the County Executive had trade payables amounting to Kshs.1,921,488,730, out of which a balance of Kshs.262,454,004 related to payables outstanding for 1–2 years, Kshs.53,925,158 for 2-3 years, and Kshs.434,902,965 had remained unpaid for over 3 years.",
+   "amount": 434902965,
+   "amount_label": "Still owed",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p220:500": {
+   "title": "Training that staff did not need most",
+   "happened": "The county spent KES 53.7M on training. Much of it did not match the skills its own study said were missing.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the training helped services."
+   },
+   "answer": null,
+   "quote": "Review of training expenditure revealed that significant portion of the training conducted was not aligned with the approved Training Needs Assessment (TNA). Several trainings attended by staff did not correspond to the critical skill gaps identified in the approved TNA for the year.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p220:501": {
+   "title": "Too few people to check the county’s own spending",
+   "happened": "The internal audit office has 8 people for 20 jobs, and some lack the right training. It did only two audits in the year and had no budget.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the office does its work well."
+   },
+   "answer": null,
+   "quote": "Out of the approved establishment of twenty (20) audit positions, only eight (8) positions were filled, and a number of the serving staff do not possess the requisite professional qualifications or competencies in audit and risk management.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p220:502": {
+   "title": "137 of 278 county vehicles don’t work",
+   "happened": "The county had no plan to sell or get rid of them.",
+   "second": {
+    "label": "The rule",
+    "text": "A plan for getting rid of broken property is needed each year."
+   },
+   "answer": null,
+   "quote": "Review of the fleet of motor vehicles and motor cycle register, revealed that the County Executive had a total of two hundred and seventy-eight (278) motor vehicles, out of which one hundred and thirty-seven (137) were grounded, unserviceable or non-functional. However, Management did not demonstrate measures put in place to dispose the assets to prevent further loss.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p221:503": {
+   "title": "No plan for risks",
+   "happened": "The county has no approved policy on risk. It keeps no list of its risks or of who should deal with them.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that it is safe from losses it did not expect."
+   },
+   "answer": null,
+   "quote": "Review of risk management records revealed that the County Executive did not have an approved Risk Management Policy. Further, key risk management processes such as the development of a risk register have not been implemented.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p221:504": {
+   "title": "One person holds the keys to the county’s backup data",
+   "happened": "Copies of data on health, land and county income are kept online. Only one person can reach them, and no written rules were shown on who should.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that its computer systems are safe."
+   },
+   "answer": null,
+   "quote": "However, it was noted that system backups are hosted on a cloud computing platform, with access being maintained by a single individual.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p93:232": {
+   "title": "Payments made after the year ended were given an earlier date",
+   "happened": "The assembly spent KES 147.4M after 30 June 2025. Its records say the money was spent on that day.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The amount could not be confirmed."
+   },
+   "answer": null,
+   "quote": "Included in the expenditure is an amount of Kshs.147,444,957 incurred after 30 June, 2025. The expenditure was backdated in the records of the County Assembly as incurred on 30 June, 2025.",
+   "amount": 147444957,
+   "amount_label": "Recorded in the wrong year",
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p93:233": {
+   "title": "No proof that the assembly’s land and buildings are in its name",
+   "happened": "The assembly took over land worth KES 127.0M and buildings worth KES 297.6M from the old county council. Nothing showed that the papers were moved to its name.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that it owns them."
+   },
+   "answer": null,
+   "quote": "The balance includes land and buildings valued at Kshs.127,000,000 and Kshs.297,584,169 respectively which were inherited from the defunct Murang`a County Council. However, there was no evidence of transfer of ownership documents to the County Assembly.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p93:234": {
+   "title": "The accounts don’t say they are part of a change in rules",
+   "happened": "The assembly is moving to new accounting rules. Its accounts did not say so, or list what was left out for now.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The way the accounts are presented could not be confirmed."
+   },
+   "answer": null,
+   "quote": "The annual report and financial statements presented for audit did not comply with the reporting template where Note 2 to the financial statements under the statement of compliance and basis of preparation of financial statements did not discuss the various elements which management took advantage of IPSAS 33 on transition. Further, the statement of management responsibilities did not indicate that the financial statements are transitional financial statements.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p93:235": {
+   "title": "Money for the year arrived after the year ended",
+   "happened": "KES 89.5M of the assembly’s money for the year reached it in July 2025.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The delay may have hurt services to the public."
+   },
+   "answer": null,
+   "quote": "Review of revenue records provided for audit revealed that Transfer from CRF releases amounting to Kshs.89,487,525 were received during the month of July, 2025.",
+   "amount": 89487525,
+   "amount_label": "Came late",
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p94:236": {
+   "title": "Seven problems from last year are still not fixed",
+   "happened": "They include figures that don’t match, payments made after the year closed, and old debts not paid first.",
+   "second": null,
+   "answer": null,
+   "quote": "the following seven (7) matters remained unresolved",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p94:238": {
+   "title": "Travel money paid straight into staff bank accounts",
+   "happened": "Officers got travel money without the form that says what it is for. The assembly kept no record of each person’s advances.",
+   "second": {
+    "label": "The rule",
+    "text": "Travel money must be given for a set purpose and accounted for."
+   },
+   "answer": null,
+   "quote": "Review of records revealed that officers were paid per diems and travel allowances directly to their bank accounts without the use of imprest warrants.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p95:239": {
+   "title": "Membership fees the assembly should not have paid",
+   "happened": "The assembly paid KES 2.4M to the County Assemblies Forum and a society of clerks.",
+   "second": {
+    "label": "The rule",
+    "text": "The national government’s budget should pay for the running costs of such bodies."
+   },
+   "answer": null,
+   "quote": "Review of records revealed that an amount of Kshs.2,400,000 was paid as subscription fees to the County Assemblies Forum (CAF) and the Society of Clerks-at-the Table (SOCATT).",
+   "amount": 2400000,
+   "amount_label": "Paid",
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p95:240": {
+   "title": "92% of the assembly’s staff come from one community",
+   "happened": "Of 88 staff, 81 are from the county’s largest community.",
+   "second": {
+    "label": "The rule",
+    "text": "No community may hold more than a third of the jobs."
+   },
+   "answer": null,
+   "quote": "Review of the payrolls for the year under review revealed that the County Assembly had eighty-eight (88) employees out of whom eighty-one (81) or 92% were from the dominant ethnic community in the County.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p95:241": {
+   "title": "Only two of 88 staff are people with disabilities",
+   "happened": "That is 2% of the assembly’s permanent staff.",
+   "second": {
+    "label": "The rule",
+    "text": "At least 5 of every 100 jobs should go to people with disabilities."
+   },
+   "answer": null,
+   "quote": "Review of staff records revealed that the County Assembly had only two persons with disabilities out of eighty-eight (88) or 2% of permanent staff.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p96:242": {
+   "title": "13 staff took home less than a third of their basic pay",
+   "happened": "The auditor checked the assembly’s monthly payroll.",
+   "second": {
+    "label": "The rule",
+    "text": "Deductions may not take more than two thirds of basic pay."
+   },
+   "answer": null,
+   "quote": "Review of the monthly payroll indicated that thirteen (13) members of staff were earning a net salary that was below a third of their respective basic salaries.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p96:243": {
+   "title": "Few younger staff in the assembly’s top jobs",
+   "happened": "Only two of twenty top staff are under 35 years old. Eight are over 50.",
+   "second": {
+    "label": "The rule",
+    "text": "Public offices should plan ahead for who will take over when people leave."
+   },
+   "answer": null,
+   "quote": "During the audit exercise in the month of September, 2025, it was observed that only two out of the twenty employees at the County Assembly were below thirty-five (35) years of age in top management or job group P and above in comparison to eight who were above 50 years of age hence succession planning may not be a challenge.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  }
+ },
+ "left_out": {}
+}

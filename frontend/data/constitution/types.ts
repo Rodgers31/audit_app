@@ -22,6 +22,8 @@ export interface ConstitutionArticle {
   paragraphs: string[];
   /** Optional plain-English summary for readers who want the gist. */
   summary?: string;
+  /** Start page in Parliament’s 2010 English PDF used to review this summary. */
+  summarySourcePage?: number;
   /** Optional "why it matters" callout linking back to real-world impact. */
   explanation?: string;
   /** Tags for cross-linking (e.g. "auditor-general", "devolution"). */

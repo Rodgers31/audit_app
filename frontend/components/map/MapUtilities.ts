@@ -3,6 +3,7 @@
  * Uses the gov-* design-token palette for visual consistency.
  */
 
+import { countyBudget, countyDebt } from '@/lib/countyFigures';
 import { County } from '@/types';
 
 /* ────────────────── name matching ────────────────── */
@@ -37,88 +38,103 @@ export const getCountyByName = (geoCountyName: string, counties: County[]): Coun
 
 /* ────────────────── audit colour palette (gov tokens) ────────────────── */
 
-const AUDIT_PALETTE: Record<
-  string,
-  { base: string; hover: string; active: string; muted: string }
-> = {
-  // Greens — gov-sage / gov-forest (richer bases so good counties read as a
-  // confident green at a glance, not a washed-out pale wash)
+const AUDIT_PALETTE = {
   clean: { base: '#4A7C5C', hover: '#3d6a4e', active: '#1B3A2A', muted: '#b5d4bf' },
-  'A+': { base: '#2f5940', hover: '#244632', active: '#1B3A2A', muted: '#a6ccb4' },
-  A: { base: '#3d6a4e', hover: '#2f5940', active: '#1B3A2A', muted: '#b5d4bf' },
-  'A-': { base: '#4f8a62', hover: '#427552', active: '#2f5940', muted: '#c4dec9' },
-  // Yellows — gov-gold
   qualified: { base: '#D9A441', hover: '#c49338', active: '#a87a24', muted: '#edd5a2' },
-  'B+': { base: '#89a851', hover: '#6f8e40', active: '#557430', muted: '#c8daa5' },
-  B: { base: '#D9A441', hover: '#c49338', active: '#a87a24', muted: '#edd5a2' },
-  'B-': { base: '#d48c32', hover: '#be7928', active: '#a0651e', muted: '#ecc89a' },
-  // Reds — gov-copper
   adverse: { base: '#C94A4A', hover: '#b03d3d', active: '#8f2e2e', muted: '#e8b3b3' },
-  C: { base: '#C94A4A', hover: '#b03d3d', active: '#8f2e2e', muted: '#e8b3b3' },
-  'C+': { base: '#d46545', hover: '#c0563a', active: '#a84730', muted: '#ecc1b3' },
-  D: { base: '#8f2e2e', hover: '#7a2525', active: '#651c1c', muted: '#daa4a4' },
-  // Violet
   disclaimer: { base: '#7c5cbf', hover: '#6a4aad', active: '#573d94', muted: '#c4b5e0' },
+  pending: { base: '#c3cdd5', hover: '#a9b6c0', active: '#7f909d', muted: '#dfe5ea' },
 };
 
-const FALLBACK_PAL = { base: '#b0b6ba', hover: '#979ea3', active: '#6b7280', muted: '#d5d8db' };
-
-/** Softer fill for counties with no matching data */
-const UNMATCHED_FILL = '#dce1dd';
+export const mapOpinion = (county?: County): keyof typeof AUDIT_PALETTE =>
+  county?.publishedAuditOpinion ?? 'pending';
 
 /* ────────────────── county fill colour ────────────────── */
 
-export const getCountyColor = (
-  geoCountyName: string,
-  counties: County[],
-  _index: number,
-  selectedCounty: County | null,
-  currentCountyIndex: number,
-  hoveredCounty: string | null,
-  _animationMode: 'slideshow' | 'pulse' | 'wave',
-  visualMode: 'focus' | 'overview' = 'overview'
-): string => {
-  const county = getCountyByName(geoCountyName, counties);
-  if (!county) return UNMATCHED_FILL;
+const paletteFor = (county?: County) => AUDIT_PALETTE[mapOpinion(county)];
 
-  const key = county.auditStatus ?? county.audit_rating ?? 'B';
-  const pal = AUDIT_PALETTE[key] || FALLBACK_PAL;
+/** Visual state a county can be in, resolved by the caller. */
+export interface CountyFillState {
+  isSelected: boolean;
+  /** Initial preview while nothing is selected or hovered. */
+  isPreviewed: boolean;
+  isHovered: boolean;
+  visualMode: 'focus' | 'overview';
+}
 
-  // Selected county — deepest shade
-  if (selectedCounty?.id === county.id) return pal.active;
+/**
+ * Fill colour for an already-resolved county. Takes the County object
+ * (not the geo name) so callers can resolve name→county once per data
+ * change instead of re-running the regex-normalising linear scan in
+ * getCountyByName for all 47 geographies on every render.
+ */
+export const getCountyFill = (county: County | undefined, state: CountyFillState): string => {
+  if (!county) return AUDIT_PALETTE.pending.base;
+  const pal = paletteFor(county);
 
-  // Auto-rotating county — deepest shade, but ONLY when nothing else is
-  // active. If the user is hovering anywhere, drop the auto-rotate
-  // visual back to base shade so the hovered county is the one that
-  // reads as "active" on the map.
-  const currentCounty = counties[currentCountyIndex] ?? null;
-  if (!selectedCounty && !hoveredCounty && currentCounty?.id === county.id) return pal.active;
+  if (state.isSelected || state.isPreviewed) return pal.active;
 
   // Hovered county — mid shade
-  if (hoveredCounty === geoCountyName) return pal.hover;
+  if (state.isHovered) return pal.hover;
 
   // Focus mode — muted tint for non-active
-  if (visualMode === 'focus') return pal.muted;
+  if (state.visualMode === 'focus') return pal.muted;
 
   // Overview mode — base audit colour
   return pal.base;
 };
 
-/** Get the hover fill for a county (used in Geography hover style) */
-export const getCountyHoverColor = (geoCountyName: string, counties: County[]): string => {
-  const county = getCountyByName(geoCountyName, counties);
-  if (!county) return '#c8cec9';
-  const key = county.auditStatus ?? county.audit_rating ?? 'B';
-  return (AUDIT_PALETTE[key] || FALLBACK_PAL).hover;
-};
+/** Hover fill for an already-resolved county (used in Geography hover style) */
+export const getCountyHoverFill = (county: County | undefined): string =>
+  paletteFor(county).hover;
 
 /* ────────────────── helpers ────────────────── */
 
-export const getFinancialTrend = (county: County): 'excellent' | 'good' | 'fair' | 'poor' => {
-  const utilization = county.budgetUtilization || 0;
-  const debt = county.debt ?? 0;
-  const budget = county.budget && county.budget > 0 ? county.budget : 1;
-  const debtRatio = (debt / budget) * 100;
+/**
+ * Debt as a percentage of budget, or `null` when either figure is absent.
+ *
+ * Withholding is the point. `(county.debt || 0) / county.budget` reported a
+ * confident "0.0%" for a county whose debt the API never published, which
+ * reads as "this county owes nothing" — a claim the source never made. A
+ * caller that cannot render "—" should not call this at all.
+ *
+ * A genuine 0 debt against a published budget still returns 0: that is a
+ * figure, not an absence.
+ */
+export const countyDebtRatio = (county: County): number | null => {
+  const debt = countyDebt(county);
+  const budget = countyBudget(county);
+  if (debt == null || budget == null || budget <= 0) return null;
+  return (debt / budget) * 100;
+};
+
+/**
+ * Budget minus what the county received, or `null` when either is absent.
+ *
+ * The tooltip renders a "Funding gap" alert whenever this is positive, so an
+ * absent `moneyReceived` treated as 0 accused every such county of having
+ * received none of its entire budget. The subtraction is only meaningful when
+ * both sides were actually published.
+ */
+export const countyFundingGap = (county: County): number | null => {
+  const budget = countyBudget(county);
+  const received = county.moneyReceived;
+  if (budget == null || received == null) return null;
+  return budget - received;
+};
+
+export const getFinancialTrend = (
+  county: County
+): 'excellent' | 'good' | 'fair' | 'poor' | 'unknown' => {
+  const utilization = county.budgetUtilization;
+  const debtRatio = countyDebtRatio(county);
+
+  // A trend is a judgement about a county, so it needs both inputs to have
+  // been published. Grading on figures nobody reported put counties in a
+  // bucket they had not earned in either direction: an absent execution rate
+  // read as 0% and sank the county to "poor", while an absent debt figure
+  // read as debt-free and lifted it to "excellent".
+  if (utilization == null || debtRatio == null) return 'unknown';
 
   if (utilization > 90 && debtRatio < 30) return 'excellent';
   if (utilization > 80 && debtRatio < 50) return 'good';
@@ -126,19 +142,8 @@ export const getFinancialTrend = (county: County): 'excellent' | 'good' | 'fair'
   return 'poor';
 };
 
-export const getNextAnimationMode = (
-  current: 'slideshow' | 'pulse' | 'wave'
-): 'slideshow' | 'pulse' | 'wave' => {
-  const modes = ['slideshow', 'pulse', 'wave'] as const;
-  return modes[(modes.indexOf(current) + 1) % modes.length];
-};
-
 /* ────────────────── legend items (for header bar) ────────────────── */
 
-/** Translation keys for legend labels — the consumer resolves via useLang.t() */
-export const LEGEND_ITEMS = [
-  { labelKey: 'home.map.legend.clean' as const, color: '#4A7C5C' },
-  { labelKey: 'home.map.legend.qualified' as const, color: '#D9A441' },
-  { labelKey: 'home.map.legend.adverse' as const, color: '#C94A4A' },
-  { labelKey: 'home.map.legend.disclaimer' as const, color: '#7c5cbf' },
-] as const;
+/** Keep the legend and the map bound to the same report status colors. */
+export const LEGEND_ITEMS = (['clean', 'qualified', 'adverse', 'disclaimer', 'pending'] as const)
+  .map(opinion => ({ labelKey: `home.map.legend.${opinion}` as const, color: AUDIT_PALETTE[opinion].base }));

@@ -1,0 +1,60 @@
+/* The map of counties. Colors come from the --kit-map-* settings in app/globals.css. */
+.map { display: flex; flex-direction: column; gap: 20px; width: 100%; min-width: 0; container: around / inline-size; }
+.land { position: relative; width: 100%; margin-inline: auto; container: land / inline-size; }
+/* Room at the sides for the neighbors' names. */
+@container around (width >= 480px) { .land { width: calc(100% - 104px); } }
+.land svg { display: block; width: 100%; height: auto; }
+.land path { vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+
+.map [data-tone='red'] { --tone: var(--kit-map-red); --on-tone: var(--kit-map-on-red); }
+.map [data-tone='amberDark'] { --tone: var(--kit-map-amber-dark); --on-tone: var(--kit-map-on); }
+.map [data-tone='amber'] { --tone: var(--kit-map-amber); --on-tone: var(--kit-map-on); }
+.map [data-tone='amberPale'] { --tone: var(--kit-map-amber-pale); --on-tone: var(--kit-map-on); }
+.map [data-tone='sand'] { --tone: var(--kit-map-sand); --on-tone: var(--kit-map-on); }
+.map [data-tone='clean'] { --tone: var(--kit-map-clean); --on-tone: var(--kit-map-on-strong); }
+.map [data-tone='green1'] { --tone: var(--kit-map-green1); --on-tone: var(--kit-map-on); }
+.map [data-tone='green2'] { --tone: var(--kit-map-green2); --on-tone: var(--kit-map-on); }
+.map [data-tone='green3'] { --tone: var(--kit-map-green3); --on-tone: var(--kit-map-on); }
+.map [data-tone='green4'] { --tone: var(--kit-map-green4); --on-tone: var(--kit-map-on-strong); }
+.map [data-tone='greenPale'] { --tone: var(--kit-map-green-pale); --on-tone: var(--kit-map-on); }
+.map [data-tone='greenMid'] { --tone: var(--kit-map-green-mid); --on-tone: var(--kit-map-on); }
+.map [data-tone='none'] { --tone: var(--kit-map-none); --on-tone: rgb(var(--c-neutral-text)); }
+
+/* The coast and the country's edge: the half of this line that no county covers. */
+.coast { fill: none; stroke: var(--kit-map-line); stroke-width: 4; }
+.county { fill: var(--tone); stroke: var(--kit-map-line); stroke-width: 1.2; cursor: pointer; }
+.county:focus { outline: none; }
+.county[data-faded] { fill: color-mix(in srgb, var(--tone) 22%, var(--kit-map-page)); }
+.coast[data-faded], .county[data-faded] { stroke: color-mix(in srgb, var(--kit-map-line) 40%, var(--kit-map-page)); }
+@media (hover: hover) { .county:hover, .over:hover { fill: color-mix(in srgb, var(--tone, transparent) 88%, rgb(var(--c-neutral-text))); } .over:hover { fill: rgb(var(--c-neutral-text) / .12); } }
+
+.spots { cursor: pointer; }
+.spots path { fill: transparent; }
+.spots .spot { stroke: transparent; stroke-linecap: round; pointer-events: stroke; }
+.rings { fill: none; pointer-events: none; }
+.halo { stroke: var(--kit-map-halo); stroke-width: 6; }
+.ring { stroke: rgb(var(--c-neutral-text)); stroke-width: 3; }
+.focus { stroke: rgb(var(--c-focus-ring)); stroke-width: 3; }
+
+.names { position: absolute; inset: 0; pointer-events: none; user-select: none; }
+.names > span { position: absolute; display: flex; flex-direction: column; transform: translate(-50%, -50%); font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; text-align: center; color: var(--on-tone); }
+.names > .lamu { transform: translateY(-50%); color: rgb(var(--c-neutral-text)); }
+.names > .neighbor { max-width: 6em; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-weight: 400; line-height: 1.05; letter-spacing: .06em; text-transform: uppercase; white-space: normal; color: rgb(var(--c-neutral-muted)); }
+.names > .neighbor[data-side='start'] { max-width: none; transform: translateY(-50%); text-align: left; white-space: nowrap; }
+.names > .neighbor[data-side='end'] { transform: translate(-100%, -50%); }
+/* On a phone the country takes the whole width, and the list under the map has the names. */
+@container around (width < 480px) { .names > .neighbor, .names > .lamu { display: none; } }
+@container land (width < 240px) { .names > [data-from='240'] { display: none; } }
+@container land (width < 280px) { .names > [data-from='280'] { display: none; } }
+@container land (width < 320px) { .names > [data-from='320'] { display: none; } }
+@container land (width < 360px) { .names > [data-from='360'] { display: none; } }
+@container land (width < 400px) { .names > [data-from='400'] { display: none; } }
+@container land (width < 440px) { .names > [data-from='440'] { display: none; } }
+@container land (width < 480px) { .names > [data-from='480'] { display: none; } }
+@container land (width < 520px) { .names > [data-from='520'] { display: none; } }
+
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 28px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.legend i { flex: none; width: 15px; height: 15px; border: 1px solid var(--kit-map-line); border-radius: 3px; background: var(--tone); }
+.legend b { font-weight: 600; }
+@container around (width < 480px) { .legend { justify-content: flex-start; gap: 12px 16px; } }

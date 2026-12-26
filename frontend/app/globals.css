@@ -2,7 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=DM+Serif+Display&display=swap');
 
 /* ── CSS variables for light/dark theme ──
    These power both inline ``rgba(...)`` gradients (PageShell etc.)
@@ -15,20 +14,120 @@
 :root {
   /* Comma-separated (legacy ``rgba(var, alpha)`` consumers like
      PageShell's gradients). */
-  --page-bg-rgb: 245, 240, 232; /* gov-sand */
+  --page-bg-rgb: 243, 238, 228; /* ledger paper */
   /* Space-separated triplets for the Tailwind colour palette,
      which generates ``rgb(var(--c-neutral-text) / <alpha-value>)``.
      Modern ``rgb(R G B / A)`` syntax requires spaces, not commas. */
-  --c-neutral-text: 28 28 28;
-  --c-neutral-muted: 107 114 128;
-  --c-neutral-border: 226 221 213;
+  --c-accent-sage: 23 107 73;
+  --c-accent-copper: 201 71 61;
+  --c-focus-ring: 23 107 73;
+  --c-neutral-text: 16 27 20;
+  /* Was 101 116 123 (#65747B), which measured 4.24-4.41:1 against the
+     cream card surfaces — just under the 4.5:1 AA needs, and it is the
+     single most-used text colour on the site. 92 107 114 clears it at
+     5.02:1 and is visually near-identical. */
+  --c-neutral-muted: 92 107 114;
+  --c-neutral-border: 216 208 193;
   /* Surface tokens — used for cards & elevated surfaces. In light
      mode the cards are white, so all three resolve to the same
      value. In dark mode they fan out into three distinct elevations
      so depth reads visually instead of flat-on-flat. */
-  --c-surface-base: 255 255 255; /* card body */
-  --c-surface-elevated: 255 255 255; /* hover / floating */
-  --c-surface-sunken: 250 247 240; /* nested input, list rows */
+  --c-surface-base: 251 250 246; /* card body */
+  --c-surface-elevated: 255 254 250; /* hover / floating */
+  --c-surface-sunken: 235 230 220; /* nested input, list rows */
+  --c-trace: 201 71 61;
+  --c-source: 23 107 73;
+  --signal-alarm: #9e2f26;
+  --signal-hero-alarm: #c9473d;
+  --signal-caution: #8a5a10;
+  --signal-caution-fill: #c98a2b;
+  --signal-good: #176b49;
+  --signal-context: #101b14;
+  --gold-on-dark: #d9ae5b;
+  --chart-teal: #00809a;
+  --chart-gold: #b8872d;
+  --chart-blue: #3f6fbf;
+  --chart-clay: #a0602e;
+  --chart-context: #c9c1b0;
+  /* ── The shared parts in components/kit ──
+     One meaning for each color, on every page. Green: money that is fine, or
+     a clean report. Amber: a warning, or just below the mark. Red: serious, or
+     far off the mark. Teal: owed at home. Gold: owed abroad. Grey: a note, or
+     no figure. A name ending in -text is the same meaning, tuned for words. */
+  --kit-green: #174a34;
+  --kit-green-mid: #4a7a62;
+  --kit-green-pale: #93b3a1;
+  --kit-green-paler: #c3d9c5;
+  --kit-green-text: #176b49;
+  --kit-grade-good: #176b49;
+  --kit-amber: #e0ad4b;
+  --kit-amber-text: #8a5a10;
+  --kit-warning: #8a5a10;
+  --kit-orange: #cf7a45;
+  --kit-red: #b8352b;
+  --kit-red-text: #b8352b;
+  --kit-red-wash: #fbf1ec;
+  --kit-green-wash: #edf3ee;
+  --kit-teal: #0b6f7f;
+  --kit-gold: #c08a2e;
+  --kit-grey: #cfc6b4;
+  --kit-on-dark: #ffffff;
+  --kit-on-light: #101b14;
+  --kit-black: #101b14;
+  --kit-black-text: #ffffff;
+  --kit-left: #e3dccd;
+  --kit-empty: #ebe6dc;
+  --kit-dash: #a79f8f;
+  --kit-control: #8f8674;
+  --kit-paper: #ffffff;
+  --kit-paper-back: #efe8da;
+  --kit-paper-line: #cfc6b4;
+  --kit-mark: #f7e3a3;
+  --kit-sheet: #fffdf8;
+  --kit-sheet-edge: #c98b80;
+  --kit-age-0: #f6e8c8;
+  --kit-age-1: #efd39b;
+  --kit-age-2: #e6b34f;
+  --kit-age-3: #d98a7f;
+  --kit-age-none: #ffffff;
+  --kit-age-edge: #8f7f66;
+  --kit-note-edge: #2e5a44;
+  --kit-flag-red: #c9473d;
+  --kit-strong: #000;
+  --kit-map-red: #c9473d;
+  --kit-map-amber-dark: #c98d33;
+  --kit-map-amber: #e0ad4b;
+  --kit-map-amber-pale: #ecd7a8;
+  --kit-map-sand: #ebe5d8;
+  --kit-map-clean: #4f9170;
+  --kit-map-green1: #e4ede4;
+  --kit-map-green2: #b9d1bf;
+  --kit-map-green3: #8db99d;
+  --kit-map-green4: #5f9a78;
+  --kit-map-green-pale: #c3d9c5;
+  --kit-map-green-mid: #7faf92;
+  --kit-map-none: #ffffff;
+  --kit-map-line: #33463a;
+  --kit-map-on: #101b14;
+  --kit-map-on-red: #ffffff;
+  --kit-map-on-strong: #101b14;
+  --kit-map-halo: #ffffff;
+  --kit-map-page: rgb(var(--c-surface-base));
+  --kit-page: transparent;
+  --kit-band: #f3eee4;
+  --kit-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23101b14' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+  /* The 64px bar and the 4px flag line under it. */
+  --public-header-height: 4.25rem;
+  --public-page-top-offset: var(--public-header-height);
+}
+
+.public-language-offer {
+  margin-block-start: calc(var(--public-header-height) + 1px);
+}
+
+/* The in-flow language offer now provides clearance for the fixed navigation. */
+.public-language-offer ~ #main-content {
+  --public-page-top-offset: 0px;
 }
 
 /* Dark theme triggers when ``<html>`` carries the ``dark`` class
@@ -46,25 +145,113 @@
    gov-gold and the SubStat accent palette pop crisply on this
    warm dark. */
 :root.dark {
+  --signal-alarm: #f0857b;
+  --signal-hero-alarm: #f0857b;
+  --signal-caution: #e5a84f;
+  --signal-good: #5dbb8c;
+  --signal-context: #f0eade;
+  --chart-teal: #0fa0bc;
+  --chart-gold: #b08530;
+  --chart-blue: #6f93db;
+  --chart-clay: #bc7a40;
+  /* The shared parts, with the same meanings on dark cards. */
+  --kit-green: #2b7a55;
+  --kit-green-mid: #45806a;
+  --kit-green-pale: #8fb5a0;
+  --kit-green-paler: #bdd5c2;
+  --kit-green-text: #5dbb8c;
+  --kit-grade-good: #2b7a55;
+  --kit-amber-text: #e5a84f;
+  --kit-red: #c2443a;
+  --kit-red-text: #f0857b;
+  --kit-red-wash: #35211d;
+  --kit-green-wash: #1d3a2b;
+  --kit-teal: #0f7a8c;
+  --kit-grey: #6f786f;
+  --kit-black: #f0eade;
+  --kit-black-text: #101b14;
+  --kit-left: #334038;
+  --kit-empty: #2a382f;
+  --kit-dash: #7d877f;
+  --kit-control: #78837a;
+  --kit-paper: #1d2d23;
+  --kit-paper-back: #2a3a30;
+  --kit-paper-line: #4a564c;
+  --kit-mark: #5b4a17;
+  --kit-sheet: #4a2b27;
+  --kit-sheet-edge: #d98a7f;
+  --kit-age-0: #cdbf98;
+  --kit-age-1: #d6b672;
+  --kit-age-2: #d99f38;
+  --kit-age-3: #cf7468;
+  --kit-age-none: #6f786f;
+  --kit-age-edge: #16231b;
+  --kit-note-edge: #16231b;
+  --kit-strong: #fff;
+  --kit-map-red: #c2443a;
+  --kit-map-amber-dark: #b67f2e;
+  --kit-map-amber: #d3a144;
+  --kit-map-amber-pale: #d8c596;
+  --kit-map-sand: #a9a391;
+  --kit-map-clean: #4f9170;
+  --kit-map-green1: #c9d8cb;
+  --kit-map-green2: #9dbca6;
+  --kit-map-green3: #73a385;
+  --kit-map-green4: #4c8b68;
+  --kit-map-green-pale: #a9c6ae;
+  --kit-map-green-mid: #6a9d7f;
+  --kit-map-none: #46564c;
+  --kit-map-line: #142019;
+  --kit-map-halo: #142019;
+  --kit-page: rgb(var(--c-surface-sunken));
+  --kit-band: rgb(var(--c-surface-sunken));
+  --kit-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23f0eade' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
   /* Body bg stays cream in dark mode — matches the home page's hybrid
      ``ScenicBackgroundLayout readabilityMode='light'`` look so inner
      pages share the same cream-with-floating-slate-cards structure
      instead of a flat near-black page. The cards themselves still go
      full slate-warm via the surface-* tokens below. */
-  --page-bg-rgb: 245, 240, 232; /* gov-sand — kept cream in dark mode */
+  --page-bg-rgb: 13, 23, 17;
   --c-neutral-text: 240 234 222; /* #F0EADE — warm cream-white (inverted cream) */
   --c-neutral-muted: 168 162 148; /* #A8A294 — warm taupe-gray */
   --c-neutral-border: 50 56 50; /* #323832 — visible but subtle warm dark */
-  --c-surface-base: 28 34 30; /* #1C221E — slate-warm card surface */
-  --c-surface-elevated: 38 46 40; /* #262E28 — hover / floating */
-  --c-surface-sunken: 22 26 24; /* #161A18 — nested input bg */
+  --c-surface-base: 22 35 27;
+  --c-surface-elevated: 29 45 35;
+  --c-surface-sunken: 13 23 17;
+
+  /* Accent tones for TEXT on dark surfaces.
+     The brand sage (#176B49) and copper (#C9473D) are tuned for cream
+     backgrounds; against the dark surfaces they measure 2.4-2.8:1 and
+     3.45:1, so every label drawn in them failed WCAG AA (19% of all
+     small text on the home page). These lighter tones clear 4.5:1 while
+     staying recognisably the same hues:
+
+       sage   #3FA76F  5.41:1 on surface-base, 6.07:1 on surface-sunken
+       copper #E8776B  5.65:1 on surface-base, 5.02:1 on surface-elevated
+
+     Copper was first set to #E0695D, tuned against surface-base. Cards use
+     surface-ELEVATED (#1D2D23), which is lighter, and there it measured
+     4.37:1 — under AA. Tune accent tones against the LIGHTEST surface they
+     can land on, not the darkest.
+
+     They are applied ONLY where the brand colours are used as text
+     (see the overrides below). Backgrounds keep the deeper brand values,
+     because lightening `bg-gov-sage` would drop the white button label
+     on it from 6.5:1 to 3.0:1 — fixing one contrast failure by creating
+     another. */
+  --c-accent-sage: 63 167 111;
+  --c-accent-copper: 232 119 107;
+  --c-focus-ring: 63 167 111;
 }
 
 /* ── Base ── */
 @layer base {
   html {
-    font-family: 'Inter', system-ui, sans-serif;
-    scroll-behavior: smooth;
+    font-family: var(--font-audit-sans, 'Public Sans'), system-ui, sans-serif;
+    /* Native history restoration must not animate through an intermediate
+       offset that a rapid forward/back can save as the new list position.
+       User actions that need animation opt in with behavior: 'smooth'. */
+    scroll-behavior: auto;
     /* Tells the browser which native form widget / scrollbar palette
        to use. Pairs with Tailwind ``darkMode: 'media'`` so the user
        gets dark scrollbars + form controls without a manual toggle. */
@@ -73,28 +260,35 @@
 
   body {
     @apply bg-gov-sand text-neutral-text;
-    /* Body keeps its cream bg in dark mode (matches the home page's
-       hybrid scenic layout). Cards, glass bodies and surface-* tokens
-       provide the dark slate floating on top. */
-    /* Body-level fallback so text doesn't snap. Per-element
-       transitions are applied below to cards, borders, etc. */
-    transition:
-      background-color 300ms ease,
-      color 300ms ease,
-      border-color 300ms ease;
+    min-width: 320px;
+    background-color: rgb(var(--page-bg-rgb));
+    background-image: url("data:image/svg+xml,%3Csvg width='44' height='44' viewBox='0 0 44 44' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 43.5H44' stroke='%23101B14' stroke-opacity='.025'/%3E%3C/svg%3E");
+    font-feature-settings: 'kern' 1, 'liga' 1;
+    transition: background-color 180ms ease-out, color 180ms ease-out;
   }
 
-  /* Crossfade colour and stroke values everywhere when the OS theme
-     flips. Without this, dark-mode flicks instantly which feels
-     jarring. ``transition-property`` is scoped — opacity, transform
-     etc. are intentionally untouched so existing animations behave
-     identically. */
-  *,
-  *::before,
-  *::after {
-    transition-property: background-color, border-color, color, fill, stroke;
-    transition-duration: 300ms;
-    transition-timing-function: ease;
+  ::selection {
+    background: rgb(var(--c-source) / 0.2);
+    color: rgb(var(--c-neutral-text));
+  }
+
+  /* The focus ring was #176b49 in both themes — 2.85:1 against the dark
+     ground, under the 3:1 WCAG requires of a focus indicator, so keyboard
+     users in dark mode got a ring they could barely see. Driven by a
+     variable so it tracks the theme. */
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid rgb(var(--c-focus-ring));
+    outline-offset: 3px;
+  }
+
+  :where(button, a, input, select, textarea) {
+    transition-property: background-color, border-color, color, opacity, transform;
+    transition-duration: 160ms;
+    transition-timing-function: ease-out;
+  }
+
+  :where(.tabular-nums, [data-figure]) {
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -104,17 +298,16 @@
      the layered surface tokens so cards read as warm-slate (not flat
      green-on-green) and shadows deepen for proper depth. */
   .glass-surface {
-    @apply bg-white/60 backdrop-blur-xl border border-white/30 shadow-surface
-           dark:bg-surface-base/60 dark:border-white/10;
+    @apply bg-surface-base border border-neutral-border shadow-surface
+           dark:bg-surface-base dark:border-neutral-border;
   }
   .glass-surface-dark {
-    @apply bg-gov-dark/40 backdrop-blur-xl border border-white/10
-           dark:bg-surface-base/60;
+    @apply bg-gov-dark border border-gov-dark dark:bg-surface-base;
   }
   .glass-card {
-    @apply bg-white/70 backdrop-blur-lg border border-white/40 shadow-surface rounded-2xl
-           dark:bg-surface-base/80 dark:border-white/10
-           dark:shadow-[0_8px_40px_rgba(0,0,0,0.35)];
+    @apply bg-surface-base border border-neutral-border shadow-surface rounded-md
+           dark:bg-surface-base dark:border-neutral-border;
+    isolation: isolate;
   }
 
   /* Editorial metric type */
@@ -130,12 +323,15 @@
 
   /* Buttons */
   .btn {
-    @apply px-4 py-2 rounded-lg font-medium transition-all duration-200
+    @apply px-4 py-2 rounded-sm font-semibold
            focus:outline-none focus:ring-2 focus:ring-offset-2;
+    transition-property: background-color, border-color, color, transform;
+    transition-duration: 160ms;
+    transition-timing-function: ease-out;
   }
   .btn-primary {
     @apply btn bg-gov-copper text-white hover:bg-gov-copper/90
-           focus:ring-gov-copper shadow-md hover:shadow-elevated
+           focus:ring-gov-copper
            active:scale-[0.97];
   }
   .btn-secondary {
@@ -150,11 +346,11 @@
 
   /* Risk badges */
   .pill-risk {
-    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-sm
            text-xs font-semibold bg-gov-copper/15 text-gov-copper;
   }
   .pill-safe {
-    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-sm
            text-xs font-semibold bg-gov-sage/15 text-gov-sage;
   }
 
@@ -162,11 +358,130 @@
      cards stand a step above the page bg, with a subtle warm-dark
      border instead of the harsh light-mode gray-200. */
   .card {
-    @apply bg-white rounded-xl shadow-sm border border-gray-200 p-6
+    @apply bg-surface-base rounded-md shadow-sm border border-neutral-border p-6
            dark:bg-surface-base dark:border-neutral-border;
   }
   .metric-card {
-    @apply card hover:shadow-md transition-shadow duration-200;
+    @apply card;
+    transition-property: border-color, transform;
+    transition-duration: 160ms;
+    transition-timing-function: ease-out;
+  }
+
+  .ledger-panel {
+    @apply border border-neutral-border bg-surface-base rounded-md;
+    isolation: isolate;
+  }
+
+  .ledger-panel-interactive {
+    @apply ledger-panel;
+    transition-property: border-color, transform, background-color;
+    transition-duration: 180ms;
+    transition-timing-function: ease-out;
+  }
+
+  .ledger-panel-interactive:hover {
+    border-color: rgb(var(--c-source) / 0.55);
+    transform: translateY(-2px);
+  }
+
+  .source-label {
+    @apply font-mono text-xs font-medium uppercase tracking-[0.08em] text-neutral-muted;
+  }
+
+  .figure-label {
+    @apply font-mono text-xs font-semibold uppercase tracking-[0.08em] text-neutral-muted;
+  }
+
+  .figure-value {
+    @apply font-mono font-semibold tracking-tight tabular-nums text-gov-dark dark:text-white;
+  }
+
+  /* A headline figure sized in viewport breakpoints overflows whenever its
+     COLUMN is narrower than the breakpoint implies. In the three-up headline
+     strip that happened between 640px — where the cards go side by side and
+     the type jumped to 3rem — and ~800px, where the column finally became
+     wide enough: "KES 13.55T" needed 203px in a 168px column and ran into the
+     Debt-to-GDP figure beside it. The strip now goes three-up at 768px rather
+     than 640px, which is the root cause; this rule is the guarantee.
+
+     `figure-cell` makes each card its own containment context so the figure
+     can be sized against the space it actually has (`cqi` = 1% of the
+     container's content box) instead of against the viewport. Any future
+     layout change — a sidebar, a fourth card — is then self-correcting. */
+  .figure-cell {
+    container-type: inline-size;
+  }
+
+  .figure-fluid {
+    font-size: 2.35rem;
+  }
+
+  @media (min-width: 768px) {
+    /* Coefficient is empirical: the mono numeral runs ~3.35em wide at six
+       glyphs ("13.55T"), and the "KES" prefix adds a fixed ~42px that does
+       not scale with it — hence the subtraction rather than a plain
+       percentage. Sized for SEVEN glyphs so the strip still holds if the
+       total crosses into three digits of trillions, and capped at 3rem so
+       wide columns keep the intended display size. */
+    .figure-fluid {
+      font-size: clamp(1.75rem, calc(23cqi - 8px), 3rem);
+    }
+  }
+
+  .ledger-rule {
+    border-top: 1px solid rgb(var(--c-neutral-border));
+  }
+
+  .ledger-enter {
+    animation: ledger-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .ledger-enter-delayed {
+    animation-delay: 80ms;
+  }
+
+  .ledger-nav-enter {
+    animation: ledger-nav-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .page-shell-content > :where(* + *) {
+    margin-top: 1.5rem;
+  }
+
+  .page-shell-content .rounded-3xl,
+  .page-shell-content .rounded-2xl {
+    border-radius: 0.5rem;
+  }
+
+  .page-shell-content .backdrop-blur-xl,
+  .page-shell-content .backdrop-blur-lg,
+  .page-shell-content .backdrop-blur-md {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .county-explorer .backdrop-blur-xl,
+  .county-explorer .backdrop-blur-lg,
+  .county-explorer .backdrop-blur-md {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .county-explorer [class*='bg-white/40'] {
+    background-color: rgb(var(--c-surface-base) / 0.96);
+  }
+
+  .county-explorer .rounded-2xl {
+    border-radius: 0.5rem;
+  }
+
+  .auditgava-ui .text-white {
+    color: #f8f4ea;
+  }
+
+  .auditgava-ui #main-content .bg-white {
+    background-color: rgb(var(--c-surface-base));
   }
 
   /* Spatial depth helpers */
@@ -207,6 +522,44 @@
   }
   .scroll-thin::-webkit-scrollbar-thumb {
     @apply bg-gov-sage/30 rounded-full;
+  }
+}
+
+@keyframes ledger-enter {
+  from {
+    opacity: 0.01;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ledger-nav-enter {
+  from {
+    opacity: 0.01;
+    transform: translateY(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-delay: 0ms !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 1ms !important;
   }
 }
 
@@ -264,4 +617,182 @@
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
   }
+}
+
+
+/* ── Brand accents as TEXT on dark surfaces ──────────────────────────
+   `text-gov-sage` / `text-gov-copper` compile to the cream-tuned brand
+   hexes, which fail WCAG AA against every dark surface (2.41-3.48:1).
+   These remap only the TEXT utilities to the lighter accent variables;
+   `bg-gov-*`, `border-gov-*` and `ring-gov-*` are untouched, so buttons
+   keep their deeper brand fill and the white label on them stays at
+   6.5:1.
+
+   Written as explicit selectors rather than `[class*='text-gov-sage']`
+   on purpose: the wildcard would also match `hover:text-gov-sage` and
+   paint the hover colour permanently. The hover variants are remapped
+   below, still scoped to :hover.
+
+   The opacity variants are listed individually because Tailwind emits a
+   literal `rgb(23 107 73 / .5)` for a hex token rather than routing it
+   through --tw-text-opacity, so there is no single hook to override. */
+:root.dark .text-gov-sage { color: rgb(var(--c-accent-sage)); }
+:root.dark .text-gov-copper { color: rgb(var(--c-accent-copper)); }
+:root.dark .text-gov-sage\/30 { color: rgb(var(--c-accent-sage) / 0.30); }
+:root.dark .text-gov-sage\/40 { color: rgb(var(--c-accent-sage) / 0.40); }
+:root.dark .text-gov-sage\/50 { color: rgb(var(--c-accent-sage) / 0.50); }
+:root.dark .text-gov-sage\/60 { color: rgb(var(--c-accent-sage) / 0.60); }
+:root.dark .text-gov-sage\/70 { color: rgb(var(--c-accent-sage) / 0.70); }
+:root.dark .text-gov-sage\/80 { color: rgb(var(--c-accent-sage) / 0.80); }
+:root.dark .text-gov-sage\/90 { color: rgb(var(--c-accent-sage) / 0.90); }
+:root.dark .text-gov-copper\/30 { color: rgb(var(--c-accent-copper) / 0.30); }
+:root.dark .text-gov-copper\/40 { color: rgb(var(--c-accent-copper) / 0.40); }
+:root.dark .text-gov-copper\/50 { color: rgb(var(--c-accent-copper) / 0.50); }
+:root.dark .text-gov-copper\/60 { color: rgb(var(--c-accent-copper) / 0.60); }
+:root.dark .text-gov-copper\/70 { color: rgb(var(--c-accent-copper) / 0.70); }
+:root.dark .text-gov-copper\/80 { color: rgb(var(--c-accent-copper) / 0.80); }
+:root.dark .text-gov-copper\/90 { color: rgb(var(--c-accent-copper) / 0.90); }
+
+/* Hover + group-hover variants, kept scoped to the interaction. */
+:root.dark .hover\:text-gov-sage:hover { color: rgb(var(--c-accent-sage)); }
+:root.dark .hover\:text-gov-copper:hover { color: rgb(var(--c-accent-copper)); }
+:root.dark .hover\:text-gov-copper\/80:hover { color: rgb(var(--c-accent-copper) / 0.8); }
+:root.dark .group:hover .group-hover\:text-gov-sage { color: rgb(var(--c-accent-sage)); }
+:root.dark .group:hover .group-hover\:text-gov-copper { color: rgb(var(--c-accent-copper)); }
+
+/* Cream text on a solid copper fill measured 4.29:1 in BOTH themes, just
+   under AA. Darkening the fill to #C24039 clears it at 4.71:1 and is
+   visually indistinguishable from the brand copper. Not scoped to a
+   theme, because the failing pair occurs in both. */
+.bg-gov-copper { background-color: #C24039; }
+
+/* Copper as TEXT on the cream surfaces measures 4.07:1 — the light-mode
+   twin of the dark-mode problem above. #BB3C33 clears it at 4.76:1. */
+:root:not(.dark) .text-gov-copper { color: #BB3C33; }
+:root:not(.dark) .text-gov-copper\/60 { color: rgb(187 60 51 / 0.6); }
+:root:not(.dark) .text-gov-copper\/70 { color: rgb(187 60 51 / 0.7); }
+:root:not(.dark) .text-gov-copper\/80 { color: rgb(187 60 51 / 0.8); }
+:root:not(.dark) .text-gov-copper\/90 { color: rgb(187 60 51 / 0.9); }
+:root:not(.dark) .hover\:text-gov-copper:hover { color: #BB3C33; }
+:root:not(.dark) .group:hover .group-hover\:text-gov-copper { color: #BB3C33; }
+
+/* ── Pointer target sizing ────────────────────────────────────────────
+   WCAG 2.2 SC 2.5.8 (AA) asks for a 24x24 CSS-px target. The InfoTip
+   triggers render a 12px glyph in a 15x15 box, which fails it; the
+   header's icon buttons are 36x36, which passes AA but sits under the
+   44x44 that Apple's HIG and WCAG's AAA target size ask for.
+
+   These expand the HIT AREA with a centred pseudo-element instead of
+   resizing the control, so the visual rhythm of the header and the
+   inline icons is unchanged. */
+.tap-24 { position: relative; }
+.tap-24::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+}
+
+.tap-44 { position: relative; }
+.tap-44::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
+
+/* ── Brand gold as TEXT on light surfaces ────────────────────────────
+   The mirror of the sage/copper problem, in the other theme: #B8872D is
+   tuned for dark grounds (5.08:1 there) and measures 2.93:1 on cream, so
+   gold labels failed AA in LIGHT mode. Remapped to a deeper gold for
+   text only; `bg-gov-gold` keeps the brand value. */
+:root:not(.dark) .text-gov-gold { color: #8A6320; }
+:root:not(.dark) .hover\:text-gov-gold:hover { color: #8A6320; }
+:root:not(.dark) .group:hover .group-hover\:text-gov-gold { color: #8A6320; }
+
+/* ── Chart axis labels ───────────────────────────────────────────────
+   Recharts takes `tick={{ fill }}` and writes it as an SVG presentation
+   attribute. Those fills are hardcoded greys (#6B7280, #9CA3AF) chosen
+   against the dark chart surface; on the cream light theme they measure
+   2.24-4.26:1, so axis labels were unreadable in light mode.
+
+   A CSS `fill` declaration outranks a presentation attribute, so this
+   remaps them to the theme-aware muted token in both themes. Scoped by
+   attribute value on purpose: the gold ticks (#D9A441) mark the
+   debt-to-GDP axis and must keep their colour cue. */
+.recharts-text[fill='#6B7280'],
+.recharts-text[fill='#9CA3AF'] {
+  fill: rgb(var(--c-neutral-muted));
+}
+
+/* Gold axis ticks. Excluded from the grey remap above because the colour
+   carries meaning — it marks the debt-to-GDP axis — but #D9A441 measures
+   2.15:1 on the cream theme. Deepened for light mode only, so the cue
+   survives and the label becomes readable. */
+:root:not(.dark) .recharts-text[fill='#D9A441'] {
+  fill: #8A6320;
+}
+
+/* ── Hardcoded Tailwind greys ────────────────────────────────────────
+   99 uses of text-gray-400 and 217 of text-gray-500, each paired with a
+   dark: variant, so these values only ever paint on the LIGHT theme —
+   where gray-400 measures 2.43:1 and gray-500 4.26:1 against the cream
+   surfaces. Both are remapped to the muted token (5.02:1).
+
+   This collapses two grey tiers into one. That is a deliberate trade: the
+   visual difference between them was already slight, and one readable tone
+   beats two where the lighter is unreadable. Components that need a
+   genuine second tier should use opacity on the token rather than
+   reaching for another hardcoded grey. */
+:root:not(.dark) .text-gray-400,
+:root:not(.dark) .text-gray-500 {
+  color: rgb(var(--c-neutral-muted));
+}
+
+@layer components {
+  .audit-panel {
+    @apply min-w-0 rounded border border-neutral-border bg-surface-base;
+  }
+
+  .audit-control {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded border
+           border-neutral-border px-3 text-sm font-semibold text-neutral-text
+           hover:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .audit-figure {
+    @apply font-display font-semibold leading-none;
+    font-variant-numeric: proportional-nums;
+  }
+
+  .audit-receipt {
+    @apply inline-flex min-h-11 max-w-full items-center gap-2 text-sm
+           font-medium text-neutral-text underline decoration-neutral-border underline-offset-4
+           hover:decoration-current;
+  }
+}
+
+.audit-sheet::backdrop {
+  background: rgb(16 27 20 / 55%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .audit-sheet[open] {
+    animation: audit-sheet-open 220ms ease-out;
+  }
+
+  @keyframes audit-sheet-open {
+    from { opacity: 0.85; transform: translateY(1rem); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+.redesign-section-layout .page-shell-content [id] {
+  scroll-margin-top: 7.5rem;
 }

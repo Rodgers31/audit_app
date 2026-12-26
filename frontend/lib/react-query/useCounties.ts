@@ -3,6 +3,7 @@
  */
 import { AccountabilityScorecard, CountyComprehensive } from '@/types';
 import { useInfiniteQuery, useQuery, UseQueryOptions } from '@tanstack/react-query';
+import { SSR_HYDRATED_STALE_TIME_MS } from './isr';
 import {
   getCounties,
   getCountiesPaginated,
@@ -17,12 +18,49 @@ import {
 } from '../api/counties';
 import { CountyFilters, CountyResponse } from '../api/types';
 
+/** Key prefix for the filtered county list. */
+export const COUNTIES_FILTERED_KEY_ROOT = ['counties', 'filtered'] as const;
+
+/**
+ * Cache key for the filtered county list.
+ *
+ * Shared by the client hook and by the server components that prefetch the
+ * list (`app/page.tsx`, `app/counties/page.tsx`) so the two cannot drift —
+ * when they do, the SSR payload is stranded in the HTML under a key nobody
+ * reads and the page falls back to a client fetch.
+ *
+ * Filters are normalised first: React Query hashes keys with JSON.stringify,
+ * which renders `undefined` as `null` but an all-undefined object as `{}`, so
+ * `getCounties(undefined)` and `getCounties({fiscalYear: undefined})` — which
+ * issue the byte-identical request — were landing on two different cache
+ * entries. `CountiesPageClient` calls `useCounties({fiscalYear: pickedYear})`
+ * with `pickedYear` undefined on first render; without this collapse it never
+ * found what `app/counties/page.tsx` had just prefetched for it.
+ */
+export const countiesFilteredKey = (filters?: CountyFilters) =>
+  ['counties', 'filtered', normalizeCountyFilters(filters)] as const;
+
+/**
+ * Drop keys whose value is `undefined`, and collapse an object with nothing
+ * left onto `undefined`.
+ *
+ * Only `undefined` is dropped. Every param `getCounties` sends is guarded by a
+ * truthiness check on a *defined* value, so this cannot change which request a
+ * key stands for — it only stops two spellings of "no filters" from splitting
+ * the cache.
+ */
+function normalizeCountyFilters(filters?: CountyFilters): CountyFilters | undefined {
+  if (!filters) return undefined;
+  const entries = Object.entries(filters).filter(([, v]) => v !== undefined);
+  return entries.length ? (Object.fromEntries(entries) as CountyFilters) : undefined;
+}
+
 // Query keys for counties
 const QUERY_KEYS = {
   counties: ['counties'] as const,
   county: (id: string) => ['counties', id] as const,
   countyByCode: (code: string) => ['counties', 'code', code] as const,
-  countiesFiltered: (filters?: CountyFilters) => ['counties', 'filtered', filters] as const,
+  countiesFiltered: countiesFilteredKey,
   countiesSearch: (query: string) => ['counties', 'search', query] as const,
   topPerforming: (limit: number) => ['counties', 'top-performing', limit] as const,
   flagged: ['counties', 'flagged'] as const,
@@ -37,8 +75,8 @@ export const useCounties = (
 ) => {
   return useQuery({
     queryKey: QUERY_KEYS.countiesFiltered(filters),
-    queryFn: () => getCounties(filters),
-    staleTime: 30 * 60 * 1000, // 30 minutes — county list rarely changes
+    queryFn: ({ signal }) => getCounties(filters, signal),
+    staleTime: SSR_HYDRATED_STALE_TIME_MS, // read from SSR state; see ./isr
     ...options,
   });
 };
@@ -50,7 +88,7 @@ export const useCounty = (
 ) => {
   return useQuery({
     queryKey: QUERY_KEYS.county(id),
-    queryFn: () => getCounty(id),
+    queryFn: ({ signal }) => getCounty(id, signal),
     enabled: !!id,
     staleTime: 10 * 60 * 1000, // 10 minutes
     ...options,
@@ -64,7 +102,7 @@ export const useCountyByCode = (
 ) => {
   return useQuery({
     queryKey: QUERY_KEYS.countyByCode(code),
-    queryFn: () => getCountyByCode(code),
+    queryFn: ({ signal }) => getCountyByCode(code, signal),
     enabled: !!code,
     staleTime: 10 * 60 * 1000, // 10 minutes
     ...options,
@@ -78,7 +116,7 @@ export const useCountiesInfinite = (
 ) => {
   return useInfiniteQuery({
     queryKey: ['counties', 'infinite', limit, filters],
-    queryFn: ({ pageParam = 1 }) => getCountiesPaginated(pageParam, limit, filters),
+    queryFn: ({ pageParam = 1, signal }) => getCountiesPaginated(pageParam, limit, filters, signal),
     getNextPageParam: (lastPage) => {
       if (lastPage.pagination.page < lastPage.pagination.totalPages) {
         return lastPage.pagination.page + 1;
@@ -97,7 +135,7 @@ export const useCountiesSearch = (
 ) => {
   return useQuery({
     queryKey: QUERY_KEYS.countiesSearch(query),
-    queryFn: () => searchCounties(query),
+    queryFn: ({ signal }) => searchCounties(query, signal),
     enabled: query.length > 2, // Only search if query is longer than 2 characters
     staleTime: 2 * 60 * 1000, // 2 minutes for search results
     ...options,
@@ -111,7 +149,7 @@ export const useTopPerformingCounties = (
 ) => {
   return useQuery({
     queryKey: QUERY_KEYS.topPerforming(limit),
-    queryFn: () => getTopPerformingCounties(limit),
+    queryFn: ({ signal }) => getTopPerformingCounties(limit, signal),
     staleTime: 15 * 60 * 1000, // 15 minutes
     ...options,
   });
@@ -123,7 +161,7 @@ export const useFlaggedCounties = (
 ) => {
   return useQuery({
     queryKey: QUERY_KEYS.flagged,
-    queryFn: getFlaggedCounties,
+    queryFn: ({ signal }) => getFlaggedCounties(signal),
     staleTime: 5 * 60 * 1000, // 5 minutes
     ...options,
   });
@@ -136,7 +174,7 @@ export const useCountyFinancialSummary = (
 ) => {
   return useQuery({
     queryKey: QUERY_KEYS.financialSummary(id),
-    queryFn: () => getCountyFinancialSummary(id),
+    queryFn: ({ signal }) => getCountyFinancialSummary(id, signal),
     enabled: !!id,
     staleTime: 10 * 60 * 1000, // 10 minutes
     ...options,
@@ -150,7 +188,7 @@ export const useCountyAccountability = (
 ) => {
   return useQuery({
     queryKey: QUERY_KEYS.accountability(id),
-    queryFn: () => getCountyAccountability(id),
+    queryFn: ({ signal }) => getCountyAccountability(id, signal),
     enabled: !!id,
     staleTime: 10 * 60 * 1000,
     ...options,
@@ -165,7 +203,7 @@ export const useCountyComprehensive = (
 ) => {
   return useQuery({
     queryKey: ['counties', id, 'comprehensive', fiscalYear ?? null] as const,
-    queryFn: () => getCountyComprehensive(id, fiscalYear),
+    queryFn: ({ signal }) => getCountyComprehensive(id, fiscalYear, signal),
     enabled: !!id,
     staleTime: 10 * 60 * 1000, // 10 minutes
     ...options,

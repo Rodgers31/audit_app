@@ -33,12 +33,12 @@ export default function ErrorCard({
         <AlertTriangle className='w-4 h-4 text-red-500/70 flex-shrink-0' />
         <div className='flex-1 min-w-0'>
           <p className='text-xs font-medium text-gov-dark dark:text-white'>{title}</p>
-          <p className='text-[11px] text-gov-dark/50 dark:text-white/50'>{message}</p>
+          <p className='text-xs text-gov-dark/50 dark:text-white/50'>{message}</p>
         </div>
         {onRetry && (
           <button
             onClick={onRetry}
-            className='flex items-center gap-1 text-[11px] font-medium text-red-600 hover:text-red-700 transition-colors flex-shrink-0'>
+            className='flex items-center gap-1 text-xs font-medium text-red-600 hover:text-red-700 transition-colors flex-shrink-0'>
             <RefreshCw className='w-3 h-3' />
             Retry
           </button>

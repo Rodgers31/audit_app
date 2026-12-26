@@ -1,23 +1,29 @@
+import { CorrectionsAvailability } from '@/components/corrections/CorrectionsAvailability';
+import { builtCorrectionsTransport } from './corrections/draft-mode';
 import Footer from '@/components/Footer';
 import Navigation from '@/components/Navigation';
 import { AuthProvider } from '@/lib/auth/AuthProvider';
 import { WatchlistProvider } from '@/lib/auth/WatchlistProvider';
 import { LangProvider } from '@/lib/i18n/LangProvider';
 import NavTrailTracker from '@/lib/navigation/NavTrailTracker';
+import WakePage from '@/lib/navigation/WakePage';
 import { QueryProvider } from '@/lib/react-query/QueryProvider';
 import { Suspense } from 'react';
-import { Analytics } from '@vercel/analytics/react';
-import { SpeedInsights } from '@vercel/speed-insights/next';
+import PrivacyCollectors from '@/components/PrivacyCollectors';
 import type { Metadata } from 'next';
+import Script from 'next/script';
+import { HISTORY_BRIDGE_BOOTSTRAP } from '@/lib/navigation/historyBridge';
 import './globals.css';
+import { barlowCondensed, ibmPlexMono, publicSans } from './fonts';
+
+const publicDescription = 'Explore Kenya’s national debt, budgets, county spending and audit findings from official records.';
 
 export const metadata: Metadata = {
   title: {
     default: 'AuditGava — Kenya Public Money Tracker',
     template: '%s | AuditGava',
   },
-  description:
-    'Where your taxes go — Kenya government financial transparency, updated nightly from official sources',
+  description: publicDescription,
   keywords: [
     'government',
     'transparency',
@@ -31,8 +37,7 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://auditgava.com'),
   openGraph: {
     title: 'AuditGava — Kenya Public Money Tracker',
-    description:
-      "Track Kenya's national debt, county budgets, and government spending — updated nightly from official sources.",
+    description: publicDescription,
     url: 'https://auditgava.com',
     siteName: 'AuditGava',
     images: [
@@ -49,8 +54,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'AuditGava — Kenya Public Money Tracker',
-    description:
-      "Track Kenya's national debt, county budgets, and government spending — updated nightly from official sources.",
+    description: publicDescription,
     images: ['/og-image.png'],
   },
 };
@@ -66,8 +70,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     // Swallow URL parse errors — falls back to no preconnect.
   }
   return (
-    <html lang='en' suppressHydrationWarning>
+    <html lang='en' className={`${publicSans.variable} ${barlowCondensed.variable} ${ibmPlexMono.variable}`} suppressHydrationWarning>
       <head>
+        <Script id='auditgava-history-bridge' strategy='beforeInteractive'>
+          {HISTORY_BRIDGE_BOOTSTRAP}
+        </Script>
         {/* No-flash dark-mode bootstrap.
             Runs synchronously BEFORE the body paints so the right
             ``dark`` class is on <html> from the very first frame —
@@ -88,30 +95,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <link rel='dns-prefetch' href={apiOrigin} />
           </>
         )}
-        {/* Above-the-fold LCP image — preload so it begins downloading
-            in parallel with the CSS / JS chunks. The ``media`` attribute
-            ensures only the variant matching the user's current colour
-            scheme is downloaded — no double-fetch on dark-mode systems. */}
-        <link
-          rel='preload'
-          as='image'
-          href='/kenya_bg_top.jpg'
-          media='(prefers-color-scheme: light)'
-        />
-        <link
-          rel='preload'
-          as='image'
-          href='/kenya_bg_top_dk.jpg'
-          media='(prefers-color-scheme: dark)'
-        />
       </head>
       <body
-        className='bg-gov-sand antialiased'
+        className='auditgava-ui bg-gov-sand antialiased'
         suppressHydrationWarning>
         {/* Skip-to-main link. Sighted users never see this (sr-only
             until focused); keyboard users can jump past the fixed
-            header in one Tab press. Lands on #main-content which
-            PageShell and the home dashboard mark up. */}
+            header in one Tab press. The main landmark can receive focus
+            when the skip link is activated. */}
         <a
           href='#main-content'
           className='sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:bg-gov-forest focus:text-white focus:px-4 focus:py-2 focus:rounded-lg focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-white'>
@@ -126,18 +117,22 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                     to pop history (restoring state) or push a fresh URL. */}
                 <Suspense fallback={null}>
                   <NavTrailTracker />
+                  <WakePage />
                 </Suspense>
-                <Navigation />
-                <div id='main-content' className='relative z-[1]'>
-                  {children}
-                </div>
-                <Footer />
+                <CorrectionsAvailability transport={builtCorrectionsTransport()}>
+                  <Navigation />
+                  <main id='main-content' tabIndex={-1} className='relative z-[1]'>
+                    {children}
+                  </main>
+                  <Footer />
+                </CorrectionsAvailability>
               </WatchlistProvider>
             </AuthProvider>
           </LangProvider>
         </QueryProvider>
-        <Analytics />
-        <SpeedInsights />
+        <Suspense fallback={null}>
+          <PrivacyCollectors />
+        </Suspense>
       </body>
     </html>
   );

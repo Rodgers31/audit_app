@@ -1,18 +1,11 @@
-/**
- * /learn/quiz — Dedicated quiz games page.
- */
-'use client';
+import type { Metadata } from 'next';
+import LiveQuiz from './LiveQuiz';
 
-import PageShell from '@/components/layout/PageShell';
-import QuizGame from '@/components/learn/QuizGame';
+export const metadata: Metadata = {
+  title: 'Test what you know',
+  description: 'Four new questions every day about Kenya’s Constitution, government and public money. Every answer shows where it comes from.',
+};
 
 export default function QuizPage() {
-  return (
-    <PageShell
-      title='Quiz Games'
-      subtitle='Test your knowledge of the Kenyan Constitution, government structure, public finance, devolution, rights, and accountability'
-      back={{ href: '/learn', label: 'Back to Learning Hub' }}>
-      <QuizGame />
-    </PageShell>
-  );
+  return <LiveQuiz />;
 }

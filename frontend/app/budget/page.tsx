@@ -1,53 +1,59 @@
-/**
- * Budget & Spending — Server Component with SSR data prefetching.
- *
- * Pre-fetches the 3 budget endpoints in parallel on the server, then
- * passes the dehydrated cache to the client component via HydrationBoundary.
- * Zero loading spinners on first paint. Mirrors the /debt SSR pattern.
- */
-import { getBudgetEnhanced, getBudgetOverview } from '@/lib/api/budget';
-import { getFiscalSummary } from '@/lib/api/fiscal';
-import { getQueryClient } from '@/lib/react-query/getQueryClient';
-import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
-import { Metadata } from 'next';
-import BudgetSpendingPage from './BudgetPageClient';
+import { cache } from 'react';
+import type { Metadata } from 'next';
+import { HydrationBoundary, type QueryClient } from '@tanstack/react-query';
+import type { BudgetPeriods } from '@/lib/api/budgetRecords';
+import type { FiscalYear, FiscalYears } from '@/lib/api/fiscalYears';
+import { askedYear, ministryReport, yearToShow } from '@/lib/fiscal/budgetYear';
+import { fromSnapshot, pageSnapshot } from '@/lib/fiscal/pageSnapshot';
+import { amountInWords } from '@/lib/fiscal/say';
+import { BUDGET_PAGE } from '@/lib/i18n/messages/budgetPage';
+import { fillWord } from '@/lib/i18n/words';
+import { prefetchRecords } from '@/lib/react-query/recordsQuery';
+import { budgetRecordQueries } from '@/lib/react-query/useBudgetRecords';
+import { fiscalYearQueries } from '@/lib/react-query/useFiscalYears';
+import BudgetPageClient from './BudgetPageClient';
 
-export const metadata: Metadata = {
-  title: 'Budget & Spending — AuditGava',
-  description:
-    "How Kenya spends its national budget. Sector allocations, execution rates, revenue sources, and fiscal trends from official government reports.",
-};
+type Props = { searchParams?: Promise<Record<string, string | string[] | undefined>> };
 
-const SSR_TIMEOUT_MS = 5000;
+/** The two lists say which year to read, and which report holds its ministries. Then both are read together. */
+async function read(client: QueryClient, asked: string | null) {
+  await prefetchRecords(client, [fiscalYearQueries.list(), budgetRecordQueries.periods()], 4000);
+  const year = yearToShow(asked, client.getQueryData<FiscalYears>(fiscalYearQueries.list().queryKey));
+  if (!year) return;
+  const periods = client.getQueryData<BudgetPeriods>(budgetRecordQueries.periods().queryKey);
+  const report = periods && ministryReport(year, periods);
+  await prefetchRecords(client, [fiscalYearQueries.year(year), ...(report ? [budgetRecordQueries.national(report)] : [])], 4000);
+}
 
-export default async function BudgetPage() {
-  const queryClient = getQueryClient();
+const snapshotFor = cache((asked: string | null) => pageSnapshot(`budget-page-${asked ?? 'newest'}`, client => read(client, asked), client => {
+  const year = yearToShow(asked, client.getQueryData<FiscalYears>(fiscalYearQueries.list().queryKey));
+  return !!year && client.getQueryData(fiscalYearQueries.year(year).queryKey) !== undefined;
+}));
 
-  try {
-    await Promise.race([
-      Promise.allSettled([
-        queryClient.prefetchQuery({
-          queryKey: ['budget', 'overview'],
-          queryFn: () => getBudgetOverview(),
-        }),
-        queryClient.prefetchQuery({
-          queryKey: ['budget', 'enhanced'],
-          queryFn: () => getBudgetEnhanced(),
-        }),
-        queryClient.prefetchQuery({
-          queryKey: ['fiscal', 'summary'],
-          queryFn: () => getFiscalSummary(),
-        }),
-      ]),
-      new Promise((resolve) => setTimeout(resolve, SSR_TIMEOUT_MS)),
-    ]);
-  } catch {
-    // Timeout or SSR error — client React Query will handle it
-  }
+const askedIn = async (searchParams: Props['searchParams']) => askedYear((await searchParams)?.year);
 
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const asked = await askedIn(searchParams);
+  const snapshot = await snapshotFor(asked);
+  const path = yearToShow(asked, fromSnapshot<FiscalYears>(snapshot, fiscalYearQueries.list().queryKey));
+  const year = path ? fromSnapshot<FiscalYear>(snapshot, fiscalYearQueries.year(path).queryKey) : undefined;
+  const say = (words: keyof typeof BUDGET_PAGE, values?: Record<string, string>) => fillWord(BUDGET_PAGE[words], 'en', values);
+  const plan = year?.status === 'planned';
+  const title = year ? say('browserTitle', { title: say(plan ? 'titlePlan' : 'titleDone'), year: year.year }) : say('titlePlan');
+  const line = year ? `${say(plan ? 'linePlan' : 'lineDone', { amount: amountInWords(year.spending.amount_kes, 'en')!, year: year.year })} ` : '';
+  const description = `${line}See where the money comes from, what ministries do with it, and what the auditor questioned.`;
+  const url = asked && path === asked ? `/budget?year=${path}` : '/budget';
+  return {
+    title, description,
+    openGraph: { title, description, url, siteName: 'AuditGava', locale: 'en_KE', type: 'website', images: ['/og-image.png'] },
+    twitter: { card: 'summary_large_image', title, description, images: ['/og-image.png'] },
+  };
+}
+
+export default async function BudgetPage({ searchParams }: Props) {
   return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
-      <BudgetSpendingPage />
+    <HydrationBoundary state={await snapshotFor(await askedIn(searchParams))}>
+      <BudgetPageClient />
     </HydrationBoundary>
   );
 }

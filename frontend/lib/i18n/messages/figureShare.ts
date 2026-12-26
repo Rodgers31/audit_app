@@ -1,0 +1,18 @@
+export const FIGURE_SHARE_MESSAGES = {
+  open: { en: 'Share this figure', sw: 'Shiriki takwimu hii', plain: 'Share this figure' },
+  chooseFigure: { en: 'Figure to share', sw: 'Takwimu ya kushiriki', plain: 'Figure to share' },
+  pdfPage: { en: 'PDF page {page}', sw: 'PDF uk. {page}', plain: 'PDF page {page}' },
+  card: { en: 'Figure to share', sw: 'Takwimu ya kushiriki', plain: 'Figure to share' },
+  missingFigure: { en: 'There is no published figure to share.', sw: 'Takwimu ya umma haipatikani.', plain: 'There is no published figure to share.' },
+  missingSource: { en: 'The figure needs a source and reporting period.', sw: 'Taarifa za chanzo na kipindi cha ripoti hazijakamilika.', plain: 'The figure needs a source and reporting period.' },
+  invalidSource: { en: 'The source link is invalid.', sw: 'Kiungo cha chanzo si halali.', plain: 'The source link is invalid.' },
+  prepare: { en: 'Make image', sw: 'Andaa picha', plain: 'Make image' },
+  prepareAgain: { en: 'Make image again', sw: 'Andaa tena', plain: 'Make image again' },
+  preparing: { en: 'Making image…', sw: 'Inaandaa picha…', plain: 'Making image…' },
+  prepareFailed: { en: 'We could not make the image. Try again.', sw: 'Picha haikuweza kuandaliwa. Jaribu tena.', plain: 'We could not make the image. Try again.' },
+  share: { en: 'Share image', sw: 'Shiriki picha', plain: 'Share image' },
+  download: { en: 'Download image', sw: 'Pakua picha', plain: 'Download image' },
+  readyShare: { en: 'You can now share or download the image.', sw: 'Picha iko tayari kushiriki au kupakua.', plain: 'You can now share or download the image.' },
+  readyDownload: { en: 'You can now download the image.', sw: 'Picha iko tayari kupakuliwa.', plain: 'You can now download the image.' },
+  shareFailed: { en: 'Download the image to share it from your device.', sw: 'Ushiriki wa faili haukuweza kufunguka. Pakua picha ili kuishiriki.', plain: 'Download the image to share it from your device.' },
+} as const;

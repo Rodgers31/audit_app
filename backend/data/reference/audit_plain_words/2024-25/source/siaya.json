@@ -1,0 +1,264 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "county",
+ "county": "siaya",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on county governments, county executives, 2024/25",
+   "sha256": "033e2aa26aa77351ec46f062573f25ede47d3e3a99978aeacf9a66af5ba717a5",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf"
+  },
+  {
+   "title": "Auditor-General's report on county governments, county assemblies, 2024/25",
+   "sha256": "aa72b0a512fe01ce8f40b9ed8597bd78657a9f441a8daf4963b07e661104d896",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-ASSEMBLIES-2024-2025-1.pdf"
+  }
+ ],
+ "findings": {
+  "oag:033e2aa26aa7:p542:1113": {
+   "office": "County Executive of Siaya",
+   "heading": "Inaccuracies in Employee Costs",
+   "text": "Inaccuracies in Employee Costs The statement of financial performance and as disclosed in Note 9 to the financial statements reflects an amount of Kshs.2,975,810,506 in respect of employees’ costs. However, review of monthly payroll summaries revealed employees’ costs amounting to Kshs.3,396,136,478, resulting in unreconciled variance of Kshs.420,325,972. In the circumstances, the accuracy and completeness of employees’ costs amounting to Kshs.2,975,810,506 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p542:1114": {
+   "office": "County Executive of Siaya",
+   "heading": "Unapproved and Unreconciled Salary Arrears Payments",
+   "text": "Unapproved and Unreconciled Salary Arrears Payments The statement of financial performance and as disclosed in Note 9 to the financial statements reflects an amount of Kshs.2,975,810,506 in respect of employee costs. Included in these payments were salary arrears amounting to Kshs.99,694,941 which were paid to employees across various Departments. However, no evidence of approval was provided in support of the payments. Further, no reconciliation on staff arrears schedule payable in each month, the nature of arrears paid and the period the arrears relate to was provided for audit. In addition, there was no ageing analysis of staff arrears to support the expenditure since all salaries were remitted monthly to employees through the Integrated Payroll and Personnel Database (IPPD) system. In the circumstances, the accuracy and regularity of the employee costs amounting to Kshs.99,694,941 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p542:1115": {
+   "office": "County Executive of Siaya",
+   "heading": "Unsupported Insurance Costs",
+   "text": "Unsupported Insurance Costs The statement of financial performance and as disclosed in Note 10 to the financial statements reflects an amount of Kshs.2,023,283,907 in respect of use of goods and services. Included in this amount is insurance costs amounting to Kshs.404,537,414, out of which an expenditure of Kshs.30,000,000 was paid to an insurance brokerage firm for provision of staff medical insurance cover. Management provided quotations and cover notes for the financial year 2014/2015 (ten (10) years ago), which indicated that the sum insured covered one thousand and seven hundred (1,700) employees. However, documents relating to the policy and the contract agreement indicating the details of premium payable, nature of risk covered, extent of coverage and any other services were not provided for audit. In addition, Management did not provide evidence on how the staff members were identified and selected. In the circumstances, the accuracy and completeness of insurance costs amounting to Kshs.30,000,000 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p543:1116": {
+   "office": "County Executive of Siaya",
+   "heading": "Irregular Payments to Members of the County Assembly",
+   "text": "Irregular Payments to Members of the County Assembly The statement of financial performance reflects use of goods and services expenditure amounting to Kshs.2,023,283,907 which as disclosed in Note 10 to the financial statements includes domestic travel and subsistence amount of Kshs.323,767,894. Review of records revealed payment of cash allowances amounting to Kshs.1,713,600 to Members of the County Assembly (MCAs) for a consultative meeting in Kisumu regarding the Siaya County Annual Development Plan. However, these payments which ought to have been paid by the County Assembly, were irregularly charged to the County Executive without. In the circumstances, the regularity of the domestic travel and subsistence expenditure amount of Kshs.1,713,600 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p543:1117": {
+   "office": "County Executive of Siaya",
+   "heading": "Unconfirmed Trade and Other Payables",
+   "text": "Unconfirmed Trade and Other Payables The statement of financial position and as disclosed in Note 32 to the financial statements reflects a balance of Kshs.1,889,967,165 in respect of trade and other payables. However, the balance includes an amount of Kshs.14,925,862 in respect of provision of security and cleaning services which was not supported by Local Service Orders (LSOs), Inspection and Acceptance Reports, job cards for cleaning works done and work attendance register. In the circumstances, the accuracy and completeness of the trade and other payables balance of Kshs.14,925,862 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p543:1118": {
+   "office": "County Executive of Siaya",
+   "heading": "Non-Compliance with Transitional International Public Sector Accounting",
+   "text": "Non-Compliance with Transitional International Public Sector Accounting Standards Requirements Note 2 to Financial Statements on Statement of Compliance and Basis of Preparation of the financial statements. Management has taken advantage of the transitional provisions under International Public Sector Accounting Standards (IPSAS 33). However, Management has not indicated the elements of the financial statements that have not been recognized and the steps being taken towards full compliance with IPSAS Accrual. In the circumstances, the financial statements presentation and disclosure could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p543:1119": {
+   "office": "County Executive of Siaya",
+   "heading": "Variance in Transfers from County Revenue Fund",
+   "text": "Variance in Transfers from County Revenue Fund The statement of financial performance reflects an amount of Kshs.6,958,101,730 in respect of transfers from County Revenue Fund (CRF). However, CRF statement of financial performance reflects transfers to County Executive amounting to Kshs.6,982,478,853 resulting in unreconciled variance of Kshs.24,377,123. In the circumstances, the accuracy and completeness of the transfers from County Revenue Fund amounting to Kshs.24,377,123 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p544:1120": {
+   "office": "County Executive of Siaya",
+   "heading": "Inaccuracies in Outstanding Imprest Amounts",
+   "text": "Inaccuracies in Outstanding Imprest Amounts The statement of financial position and as disclosed in Note 22 to the financial statements reflects receivables from exchange transactions balance of Kshs.4,551,674. The balance relates to temporary imprest due for surrender on or before 30 June, 2024 and had not been surrendered by the time of audit. Further, the statement of financial position reflect a balance of Kshs.4,551,674 while the imprest register reflected an outstanding imprest amount of Kshs.4,005,674 resulting in an unreconciled variance of Kshs.546,000. In the circumstances, the accuracy and completeness of the outstanding imprest amount of Kshs.546,000 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p544:1121": {
+   "office": "County Executive of Siaya",
+   "heading": "Unexplained Voided Transactions",
+   "text": "Unexplained Voided Transactions Review of financial records revealed that two thousand three hundred and twenty-three (2,323) transactions in Integrated Financial Management Information System (IFMIS) amounting to Kshs.4,081,328,220 were voided. However, no evidence was provided to confirm that the Controller of Budget was informed of the voiding of the payments so as to make necessary adjustments and approvals. In the circumstances, completeness and regularity of the voided transactions amounting to Kshs.4,081,328,220 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p544:1122": {
+   "office": "County Executive of Siaya",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts reflects final receipts budget and actual amounts on comparable basis amounts of Kshs.9,602,122,988 and Kshs.7,458,918,285 respectively, resulting in an under-funding of Kshs.2,143,204,703 or 22% of the budget. However, the County Executive spent an amount of Kshs.7,486,087,487 against actual receipts of Kshs.7,458,918,285, resulting in over-utilization of Kshs.27,169,202. The under-funding affected the implementation of planned activities and programmes and may have impacted negatively on service delivery to the public. My opinion is not modified in respect of this matter."
+  },
+  "oag:033e2aa26aa7:p544:1123": {
+   "office": "County Executive of Siaya",
+   "heading": "Failure to Disburse Climate Change Funds",
+   "text": "Failure to Disburse Climate Change Funds Review of the programme-based budget revealed that the Climate Change Fund had a budget estimate of Kshs.137,000,000 under grant from The National Government for Financing Locall-Led Climate Action (FLLoCA). However, the Fund did not receive any grants from The National Treasury during the year under review."
+  },
+  "oag:033e2aa26aa7:p545:1124": {
+   "office": "County Executive of Siaya",
+   "heading": "Unresolved Prior Year Matters",
+   "text": "Unresolved Prior Year Matters In the previous year audit report, several issues were raised under the Report on Financial Statements, Lawfulness and Effectiveness in Use of Public Resources, and Effectiveness of Internal Controls, Risk Management and Governance. Review of the status during in 2024/2025 revealed that thirty (30) issues listed at the end of this report remained unresolved as at 30 June, 2025."
+  },
+  "oag:033e2aa26aa7:p545:1126": {
+   "office": "County Executive of Siaya",
+   "heading": "Failure to Operationalize Climate Change Regulations",
+   "text": "Failure to Operationalize Climate Change Regulations The statement of financial performance and as disclosed in Note 13 to the financial statements reflects an amount of Kshs.301,184,243 in respect of other grants and subsidies which includes an amount of Kshs.132,573,505 in respect of Climate Change Fund. The Siaya County Climate Change Fund was enacted through an Act of County Assembly on 28 October, 2021. However, Management was yet to operationalize the regulations. This was contrary to Section 31 of the Siaya County Climate Change Act, 2021, which states that ‘’the County Executive Committee Member for the time being responsible for climate change affairs shall in consultation with the steering committee and, with the approval of the County Assembly make Regulations for the better carrying into effect the provisions of this Act’’. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p545:1127": {
+   "office": "County Executive of Siaya",
+   "heading": "Non-Compliance with Persons with Disabilities Act, 2025",
+   "text": "Non-Compliance with Persons with Disabilities Act, 2025 Review of payroll records revealed that the County Executive had two thousand eight hundred and sixty-five (2,865) employees as at 30 May, 2025, out of whom only sixteen (16) employees or 0.56% were persons with disabilities. This was contrary to Section 5(1)(e) of the Persons with disabilities Act, 2025 which provides that every county government shall promote the inclusion of persons with disabilities in the county public service by putting in place measures to ensure that at least five per centum of the employment positions are filled by persons with disabilities. Further, physical inspection of County Executive’s infrastructure carried out in June, 2025 revealed that most of the Departmental offices did not have suitable ramps, accessible toilets and lifts. This was contrary to Section 5(1) of the Persons with Disabilities Act, 2025 on provision and modification of facilities in the work place as may reasonably be required to accommodate persons with disabilities. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p546:1128": {
+   "office": "County Executive of Siaya",
+   "heading": "Non-Compliance with the Law on Staff Ethnic Composition",
+   "text": "Non-Compliance with the Law on Staff Ethnic Composition Review of the County Executive’s payroll records indicated that out of two thousand seven hundred and ninety-four (2,794) employees, two thousand five hundred and four (2,504) or approximately 90% of the total number were from the dominant ethnic community in the County. This was contrary to Section 7(1) and (2) of the National Cohesion and Integration Act, 2008 which provides that no one community should hold more than thirty percent (30%) of the positions. Although Management indicated that majority of the County employees were inherited from the defunct Local Authority who were mainly from one (1) ethnic community, no effort has been taken to address the issue.” In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p546:1129": {
+   "office": "County Executive of Siaya",
+   "heading": "Non-Compliance With the Law on Affirmative Action",
+   "text": "Non-Compliance With the Law on Affirmative Action Review of procurement and payment records and other relevant supporting documents revealed that Management did not allocate at least 30% of its annual procurement budget to enterprises owned by youth, women and persons with disabilities. This was contrary to Regulation 149 of the Public Procurement and Asset Disposal Regulations, 2020 which states that “an Accounting Officer of a procuring entity shall, when processing procurement under Section 157(5) of the Act, allocate at least thirty percent (30%) of its annual procurement budget for the purposes of procuring goods, works and services from enterprises owned by youth, women and persons with disabilities”. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p546:1130": {
+   "office": "County Executive of Siaya",
+   "heading": "Non-Compliant with the Public Procurement and Disposal Act, 2015",
+   "text": "Non-Compliant with the Public Procurement and Disposal Act, 2015 Review of procurement records revealed that County Executive contracted a firm to supply and deliver computers and its accessories for the Integrated Revenue Management System under framework contract arrangements at a contract sum of Kshs.20,536,439. However, no evidence was provided for audit to show that Management prepared an annual value for money assessment to determine whether the terms in the Framework Agreement remained competitive. This was contrary to Section 114 (2) of the Public Procurement and Asset Disposal Act, 2015 which states that ‘’the maximum term for the framework agreement shall be three years and, for agreements exceeding one year, a value for money assessment undertaken annually to determine whether the terms designated in the framework agreement remain competitive’’. Further, no evidence was provided to indicate that the Accounting Officer reported the contracts awarded to Public Procurement Regulatory Authority as required in Section 138(2) of the Public Procurement and Asset Disposal Act, 2015. In the circumstances, value for money on the expenditure amounting to Kshs.20,536,439 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p547:1131": {
+   "office": "County Executive of Siaya",
+   "heading": "Delay in Construction of Siaya County Aggregation and Industrial Park",
+   "text": "Delay in Construction of Siaya County Aggregation and Industrial Park The County Executive through the Department for Trade, Cooperatives, Investment and Industries awarded a tender for the construction of County Aggregation and Industrial Park to a local firm at a cost of Kshs.483,688,922 in September, 2023. This project was to be co-funded by the County Executive and the National Government through the Department for Trade and Industrialization shared equally. However, review of the project’s cashbook revealed that the National Government had made a transfer of only Kshs.62,500,000 as at 30 March, 2025 leaving a balance of Kshs.179,344,461 or 74% of the share for funding. Further, schedule one (1) of the framework required that the Industrial Park should have a minimum area of ten (10) hectares, accessible to major transport facilities with clear status of ownership and that the Industrial Park should have basic facilities such as roads, electricity, water and sewerage. However, the identified location of the project lacked the required facilities. In addition, review of the Project Progress Report dated 9 September, 2024, revealed that the overall project completion was at 12%. Therefore, the project was behind schedule since forty-eight (48) weeks had lapsed against the initial approved contract period of eighty (80) weeks translating to 60% of the initial contract period. Management did not provide any evidence to explain the delays in completion. Physical inspection carried out in October, 2025 revealed that the contractor was not on site and the project had stalled. In the circumstances, value for money for the expenditure of Kshs.62,500,000 incurred on the project could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p547:1132": {
+   "office": "County Executive of Siaya",
+   "heading": "Delay in Construction of Early Childhood Development Education Block at",
+   "text": "Delay in Construction of Early Childhood Development Education Block at Maranyona Primary School Review of procurement records revealed that during the 2022/2023 financial year, the County Executive awarded a contract for construction of Early Childhood Development Education (ECDE) Block at Maranyona Primary School at a contract sum of Kshs.4,134,669 for a period of twelve (12) weeks commencing May, 2023. However, physical inspection carried out in July, 2025 revealed that the contract was yet to be completed over twenty-five (25) months from the contract date. Further, works relating to painting, tiling, glass fixing and construction of latrine were incomplete despite the expiry of the project duration and no evidence was provided for audit in respect of the extension of the project period. This was contrary to Section 139 (2) (a) of the Public Procurement and Asset Disposal Act, 2015 which requires an Accounting Officer of a procuring entity to approve extension of contract period on the recommendation of an evaluation committee and be justified by the tenderer. In the circumstances, value for money for the expenditure amount of Kshs.4,134,669 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p548:1133": {
+   "office": "County Executive of Siaya",
+   "heading": "Irregular Tender Variation of the completion of Early Childhood",
+   "text": "Irregular Tender Variation of the completion of Early Childhood Development Education (ECDE) Classrooms at Nyandheho Primary School Management through the Department for Education entered into a contract for the proposed at a total cost amounting to Kshs.2,985,462. Review of supporting documents revealed that Management varied the project by an amount of Kshs.265,542. However, there was no evidence to indicate that the cost variation was evaluated and approved. This was contrary to Section 139(1) of the Public Procurement and Asset Disposal Act, 2015 which provides that an amendment or a variation to a contract resulting from a procurement proceeding is effective only if the variation or amendment has been approved in writing by the respective tender awarding authority within a procuring entity. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p548:1134": {
+   "office": "County Executive of Siaya",
+   "heading": "Stalled Completion of Early Childhood Development Education Block at",
+   "text": "Stalled Completion of Early Childhood Development Education Block at Nyabera Primary School The County Executive engaged a company for the proposed completion of Early Childhood Development Education (ECDE) Block at Nyabera Primary School at a contract sum of Kshs.4,307,957. The project commenced on 9 March, 2022 and was scheduled for completion in June, 2022 with a project period of twelve (12) weeks. Review of procurement records revealed that the contractor had requested for an extension which was granted on 21 December, 2023 for a period of three (3) weeks. However, as at July, 2025 the project had stalled with the delay exceeding the original contract period by seventeen (17) months. The contractor was not on site, and the project location was in a state of neglect. No evidence was provided on measures being taken to complete the project. In the circumstances, the value for money on the funds spent on the project could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p548:1135": {
+   "office": "County Executive of Siaya",
+   "heading": "Failure to Install Medical Equipment",
+   "text": "Failure to Install Medical Equipment Review of procurement records revealed that County Executive through the Department for Health awarded a tender to a company to supply, deliver and install medical equipment at Siaya Hospital Theatre Complex at a cost of Kshs.22,974,650 in January, 2025. Stores records revealed that the equipment was delivered and received in the stores on 6 February, 2025. Review of payment records indicated that the County Executive had paid the contractor an amount of Kshs.20,477,338 or 89% of the contract sum. However, physical inspection carried out in October, 2025 revealed that the medical equipment was yet to be installed and commissioned eight (8) months after delivery with some of them stored in the open and unsecured spaces exposing them to dust, moisture and physical deterioration. In the circumstances, value for money on the expenditure amounting to Kshs.20,477,338 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p549:1136": {
+   "office": "County Executive of Siaya",
+   "heading": "Unutilized County Facilities",
+   "text": "Unutilized County Facilities The County Executive awarded a contract for proposed construction of maternity block at Malunga Dispensary at a cost of Kshs.4,400,000. However, physical inspection in July, 2025 revealed that the facility was complete but not in use. Further, Management through the Department for Environment, Water, and Natural Resources awarded a contract to drill and equip two (2) boreholes in Ligose Primary and Ligala Dispensary at a contract cost of Kshs.5,819,100. However, physical inspection carried out in July, 2025 revealed that the borehole at Ligose Primary School was non- operational due to vandalism while the borehole at Ligala Primary School had evidence of piping leakages and corroded steel rails supporting the overhead tank as a result of poor paint works posing structural integrity risks. In addition, Management awarded a contract for drilling and equipping of a borehole at Yenga. However, physical inspection of the project in October, 2025 revealed that the borehole was not functional due to lack of water from the elevated storage tank to the outlet tank. The paint works on the steel rails supporting the elevated tank were poorly done, thus exposing them to corrosion. In the circumstances, value for money for the expenditure amounting to Kshs.10,219,100 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p549:1137": {
+   "office": "County Executive of Siaya",
+   "heading": "Irregular Payment of Allowances",
+   "text": "Irregular Payment of Allowances Review of the Integrated Payroll and Personnel Database (IPPD) and Government Human Resource Information System (GHRIS) records revealed that several officers were overpaid house allowances amounting to Kshs.22,331,251 in excess of their approved job grade entitlement as prescribed by the Salaries and Renumeration Commission. Further, payroll records revealed that medical personnel were paid emergency call allowances at rates exceeding those approved by the salaries and Renumeration Commission (SRC) circular Ref: SRC/TS/CGOVT/3/61 Vol.III/(136) dated 14 September, 2016 which states that ‘’emergency call allowance is payable at the rate Kshs.30,000’’. No evidence was provided to confirm that the staff were either medical doctors, dentists or pharmacists deployed in the County hospitals as stipulated by the SRC Circular on health workers allowances. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p549:1138": {
+   "office": "County Executive of Siaya",
+   "heading": "Non-Adherence to Approved Staff Establishment",
+   "text": "Non-Adherence to Approved Staff Establishment Review of the County staff establishment revealed that Management approved three (3) and one (1) staff in respect of Job Groups A and B respectively. However, review of the May, 2025 GHRIS payroll data revealed that the County had two hundred and seventy- six (276) employees in Job Group A and fifteen (15) employees in Job Group B, resulting in excess staff by two hundred and seventy-three (273) and fourteen (14) staff respectively. Further audit review of the Integrated Payroll and Personnel Database (IPPD) records for the month of June, 2025, revealed that job designations for sixteen (16) officers were not defined in the database. This was contrary to Section B.3 of the County Public Service Human Resource Manual, 2013 which provides that all appointments and designations must be based on an approved staff establishment and any creation or re-designation of positions must be authorized by the Board in accordance with the existing organizational structure and mandates. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p550:1139": {
+   "office": "County Executive of Siaya",
+   "heading": "Employees Without Personal Numbers",
+   "text": "Employees Without Personal Numbers Review of payroll records and Departmental returns revealed that a total of four hundred and forty-nine (449) employees did not have personal numbers assigned to them. No explanation was provided why personal numbers were not issued. This was contrary to Part 3.1 (vi) of the Payroll Management Policy for the Public Service, 2024, which states that “all public service employees whose salaries are paid from the consolidated fund shall be issued with a Unified Payroll Number (UPN)”. UPN is a unique identifier for public service employees that track employment history across public service organizations from entry to exit. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p550:1140": {
+   "office": "County Executive of Siaya",
+   "heading": "Unsupported Recruitment of Employees",
+   "text": "Unsupported Recruitment of Employees Review of the human resource records and correspondences maintained by the Siaya County Public Service Board revealed that six hundred and eight (608) employees were appointed between 7 January and 10 February, 2025. However, supporting documents such as advertisements, shortlisting records, interview minutes, and appointment letters were not provided for audit. Management explained that the records of the County Public Service Board were submitted to the Ethics and Anti-Corruption Commission (EACC), as per the copy of inventory dated 24 September, 2025. In the circumstances, the regularity in recruitment of new employees could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p550:1141": {
+   "office": "County Executive of Siaya",
+   "heading": "Failure to Provide Staff Appointment and Posting Documents",
+   "text": "Failure to Provide Staff Appointment and Posting Documents Review of sampled personnel records revealed that the County Executive appointed nineteen (19) health officers. However, appointment and deployment letters of twelve (12) officers were not provided for audit. Further, another sample of personnel files of six (6) health officers requested for audit were not provided. This was contrary to Section 9(1)(e) of the Public Audit Act, 2015 which states that ‘’without prejudice to the powers given under the Constitution and this Act and for the purposes of carrying out his or her duties effectively, the Auditor-General, or an officer authorized for the purpose of this Act, shall have powers of unrestricted access to all books, records, returns, reports, electronic or otherwise and other documents of entities listed under Article 229(4) of the Constitution’’. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p551:1142": {
+   "office": "County Executive of Siaya",
+   "heading": "Irregularities in the Construction of Modern Early Childhood Development",
+   "text": "Irregularities in the Construction of Modern Early Childhood Development Education Centre in Bondo Sub-County The County Executive entered into a contract for the construction of a modern Early Childhood Development Education (ECDE) Centre in Bondo Sub-County. Review of payment records and documents revealed that Management made an advance payment amounting to Kshs.10,931,825 or 20% of the contract sum in accordance with the special conditions of the contract. However, the justification on the Payment, Project Implementation Status Report and details of the mobilization of plant, equipment and materials to the site were not provided for audit. Physical inspection conducted in July and October, 2025 revealed unauthorized alterations in the construction including use of steel nails instead of U-bolt cups for fixing galvanized corrugated iron sheets, alterations in window installations and rafters in roof trusses were spaced 4.4 meters apart instead of the two (2) meters specified in the Bills of Quantities. No documentary evidence for approval of the changes by the Accounting Officer was provided to justify these changes. This was contrary to Section 151 2(a) and (b) of the Public Procurement and Asset Disposal Act, 2015 which provides that the Accounting Officer shall be responsible for monitoring the performance of the contractor, to ensure that all delivery or performance obligations are met or appropriate action taken by the procuring entity in the event of obligations not being met; ensure that there is right quality and within the time frame, where required. In the circumstances, value for money for the expenditure amounting to Kshs.10,931,825 could not be confirmed and Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p551:1143": {
+   "office": "County Executive of Siaya",
+   "heading": "Delayed Supply, Delivery, Installation and Commissioning of Mortuary Cold-",
+   "text": "Delayed Supply, Delivery, Installation and Commissioning of Mortuary Cold- Room Plant Review of procurement records revealed that the County Executive contracted a company for the supply, delivery, installation and commissioning of a mortuary cold-room plant at Bondo Sub-County Hospital at a contract sum of Kshs.54,685,880. The contract was awarded on 4 April, 2024 for a period of twelve (12) weeks with an expected completion date of 27 June, 2024. However, as at the time of the audit in October, 2025, the cold room plant had not been installed. This was contrary to Section 151 2(a) and (b) of the Public Procurement and Asset Disposal Act 2015, which requires the implementing team to monitor contract performance and ensure that all required milestones are properly maintained. Further, although the Contractor was on site, the contract period had lapsed, no extension had been requested and granted. This was contrary to Section 139(2) of the Public Procurement and Asset Disposal Act, 2015 which requires approval of contract extensions by the Accounting Officer. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p552:1144": {
+   "office": "County Executive of Siaya",
+   "heading": "Non-Compliance with Fiscal Responsibility Principles on Wages",
+   "text": "Non-Compliance with Fiscal Responsibility Principles on Wages The statement of financial performance and as disclosed in Note 9 to the financial statements reflects employees’ amounting to Kshs.2,975,810,507 representing 43% of the total receipts amount of Kshs.6,958,101,730. This was contrary to Regulation 25(1)(a) and (b) of the Public Finance Management (County Governments) Regulations, 2015 which requires that the County Government’s expenditure on wages and benefits for its public officers shall not exceed 35% of the County Government’s total revenue. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p552:1145": {
+   "office": "County Executive of Siaya",
+   "heading": "Non-Compliance with Fiscal Responsibility Principles on Debt",
+   "text": "Non-Compliance with Fiscal Responsibility Principles on Debt The statement of financial position reflects total liabilities totalling Kshs.1,891,436,239 representing 27% of the total revenue amount of Kshs.6,958,101,730. This was contrary to Regulation 25(1)(d) of Public Finance Management (County Governments) Regulations, 2015 which provides that the County public debt shall never exceed twenty (20%) percent of the County Governments total revenue at any one time. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p552:1146": {
+   "office": "County Executive of Siaya",
+   "heading": "Long Outstanding Trade and Other Payables",
+   "text": "Long Outstanding Trade and Other Payables The statement of financial position and as disclosed in Note 32 to the financial statements reflects trade and other payables balance of Kshs.1,889,967,165. Review of pending bills schedule revealed that bills totalling Kshs.184,615,904 were brought forward from prior years. However, pending payables dating back to ten (10) years have not been settled and no reason has been provided for the failure to pay the bills. This was contrary to Regulation 41(2) of the Public Finance Management (County Governments) Regulations, 2015 which states that ‘’debt service payments shall be a first charge on the County Revenue Fund and the Accounting Officer shall ensure this is done to the extent possible that the county government does not default on debt obligations’’. Further, failure to settle bills during the year to which they relate distorts the financial statements and adversely affects the budgetary provisions for the subsequent years as they form a first charge. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p553:1148": {
+   "office": "County Executive of Siaya",
+   "heading": "Weaknesses in Internal Audit Function",
+   "text": "Weaknesses in Internal Audit Function Review of the Internal Audit Function and governance revealed that the County Executive had an Internal Audit Function in place with a total staff of twelve (12) officers including five (5) support staff instead of the approved staff establishment of nineteen (19) technical officers resulting in understaffing by seven (7) officers. Further, the staff were not members of professional bodies such as Institute of Certified Public Accountants of Kenya and Institute of Internal Auditors but were accountants seconded from the Finance Department. Information obtained from the Management indicated that the officers carrying out duties of the internal audit were employed as ward administrators and deployed to the Unit casting doubt on the effectiveness of the internal audit function. In addition, review of the programme-based budget revealed that the Department’s budget was reduced from Kshs.11,539,329 to Kshs.8,139,329. This allocation included Kshs.3,006,620 to the Audit Committee. Further, the Internal Audit Function submitted to Management four (4) audit reports on various Departments and sections outlining the recommendations to be implemented by the Management. However, Management did not provide evidence on the implementation of the audit recommendations. In the circumstances, the effectiveness of the Internal Audit Function and risk governance of the County could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p553:1149": {
+   "office": "County Executive of Siaya",
+   "heading": "Weakness in Information Communication Technology Internal Control",
+   "text": "Weakness in Information Communication Technology Internal Control Management did not have an approved Information Commutation Technology (ICT) Strategic Plan for governance and management of Information Communication Technology ((ICT) resources. In addition, there was no evidence of an ICT steering committee in place to assist in the development of ICT Policy framework to enable Management realize long-term ICT strategic goals. There was also no formal, documentation to confirm that emergency procedures had been tested. Further, there was no evidence of disaster recovery plans inform of backups stored in a secure off-site location to allow for business continuity in the event of an unforeseen disaster(s). In the circumstances, effectiveness on the ICT controls and governance could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p554:1150": {
+   "office": "County Executive of Siaya",
+   "heading": "Irregular Double Payment of Salary",
+   "text": "Irregular Double Payment of Salary Review of the Integrated Payroll and Personnel Data (IPPD) records and manual payrolls at the Siaya County Referral Hospital revealed that a staff member was paid both as a casual and a permanent and pensionable employee. This resulted in double payment to the officer. In the circumstances, effectiveness in internal controls in management of payroll could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p554:1151": {
+   "office": "County Executive of Siaya",
+   "heading": "Lack of Human Resource Plans and Policies",
+   "text": "Lack of Human Resource Plans and Policies Review of human resources records revealed that the County Executive lacked an Annual Recruitment Plan, Career Progression Guidelines and Human Resource Plans. It was therefore not possible to confirm the appropriateness of the current staffing level for achieving the County Executive’s strategic objectives. In the circumstances, the existence of an effective control mechanisms on human resource management could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p200:543": {
+   "office": "County Assembly of Siaya",
+   "heading": "Inaccuracies in Compensation of Employees",
+   "text": "Inaccuracies in Compensation of Employees The statement of financial performance and as disclosed in Note 9 to the financial statements reflects compensation of employees cost of Kshs.330,320,412. The cost includes basic wages for temporary employees amounting to Kshs.37,958,700. However, review of payment records revealed that an amount of Kshs.8,845,200 relating to Ward and general office operations was erroneously charged to the compensation of employees. In the circumstances, the accuracy and completeness of compensation of employees cost of Kshs.330,320,412 could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p200:544": {
+   "office": "County Assembly of Siaya",
+   "heading": "Unsupported Property, Plant and Equipment",
+   "text": "Unsupported Property, Plant and Equipment The statement of financial position and as disclosed in Note 15 to the financial statements reflects a balance of Kshs.144,656,958 in respect of property, plant and equipment. Included in the balance are additions during the year balances of Kshs.61,671,808 for buildings, Kshs.6,998,544 for solar power systems, Kshs.92,000 for furniture and fittings, Kshs.55,060,683 for computers and ICT equipment and Kshs.18,787,765 for work in progress all totalling Kshs.142,610,800. However, review of the expenditure records revealed that Management had not disclosed the depreciation policy being applied or deprecation charge on the asset balance of Kshs.144,656,958. Further, included in additions to buildings are balances of Kshs.7,197,092 and Kshs.7,589,949 paid for the construction of Ward Office Hall at East Yimbo and South Uyoma respectively. However, ownership documents were not provided for audit review. In the circumstances, the accuracy and ownership of property, plant and equipment balance of Kshs.144,656,958 could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p200:545": {
+   "office": "County Assembly of Siaya",
+   "heading": "Non-Compliance with Transitional IPSAS Reporting Requirements",
+   "text": "Non-Compliance with Transitional IPSAS Reporting Requirements Note 2 to Financial Statements on Statement of Compliance and Basis of Preparation of the financial statements, reflects that the County Assembly has taken advantage of the transitional provisions under IPSAS 33. However, Management had not indicated the elements of the financial statements that have not been recognized and the steps being taken towards full compliance with IPSAS Accrual. Further, Management did not indicate the elements of the financial statements that had not been recognized as result of taking advantage of the transition provisions outlined in IPSAS 33 on First Time Adoption of Accrual Basis IPSAS. In the circumstances, presentation and disclosure of the financial statements could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p201:546": {
+   "office": "County Assembly of Siaya",
+   "heading": "Variances in Transfer of Funds between County Revenue Fund and County",
+   "text": "Variances in Transfer of Funds between County Revenue Fund and County Assembly The statement of financial performance reflects an amount of Kshs.928,422,195 in respect of transfers from County Revenue Fund. However, review of the County Revenue Fund statement of financial performance reflects an amount of Kshs.952,156,207 resulting in an unexplained and unreconciled variance of Kshs.23,734,012. In the circumstances, the accuracy and completeness of transfers from County Revenue Fund amounting to Kshs.928,422,195 could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p201:547": {
+   "office": "County Assembly of Siaya",
+   "heading": "Unresolved Prior Year Matters",
+   "text": "Unresolved Prior Year Matters In the previous year’s audit report, several issues were raised under Report on Financial Statements, Report on Lawfulness and Effectiveness in Use of Public Resources and"
+  },
+  "oag:aa72b0a512fe:p202:549": {
+   "office": "County Assembly of Siaya",
+   "heading": "Non-Compliance with the Law on Staff Ethnic Composition",
+   "text": "Non-Compliance with the Law on Staff Ethnic Composition Review of the staff bio data, revealed that the County Assembly had two hundred and sixty-eight (268) members of staff, out of whom two hundred and fifty (250) or 93% members of staff were from the dominant ethnic community in the County. This was contrary to Section 7(1) and (2) of the National Cohesion and Integration Act, 2008 which states that, “no public establishment shall have more than one third of its staff from the same ethnic community”. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p202:550": {
+   "office": "County Assembly of Siaya",
+   "heading": "Non-Compliance with a Third Rule on Basic Salary",
+   "text": "Non-Compliance with a Third Rule on Basic Salary Review of the County Assembly payroll records revealed that July, 2024 to June, 2025 various officers were earning less than a third of their basic salaries. This was contrary to Section 19(3) of the Employment Act, 2007 which states that without prejudice to any right of recovery of any debt due, and notwithstanding the provisions of any other written law, the total amount of all deductions which under the provisions of Subsection (1), may be made by an employer from the wages of his employee at any one time shall not exceed two-thirds of such wages. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p202:551": {
+   "office": "County Assembly of Siaya",
+   "heading": "Non-Compliance with the Persons with Disabilities Act, 2025",
+   "text": "Non-Compliance with the Persons with Disabilities Act, 2025 During the year under review, the total number of employees on the County Assembly’s payroll was two hundred and sixty-eight (268), out of whom only four (4) or 1% were persons with disabilities. This was contrary to Section 5(1)(e) of the Persons with Disabilities Act, 2025 which states that ‘every county government shall promote the inclusion of persons with disabilities in the county public service by putting in place measures to ensure that at least five per centum of the employment positions are filled by persons with disabilities’. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p202:552": {
+   "office": "County Assembly of Siaya",
+   "heading": "Non-Compliance with the Training Needs Assessment Policy",
+   "text": "Non-Compliance with the Training Needs Assessment Policy Review of personnel records revealed that Management carried out a Training Needs Assessment for the 2022 – 2027 period covering, which was a five (5) year period. This was contrary to Section 7.2 of the County Assembly Human Resource Policies and Procedures Manual which provides that Training Needs Assessment be conducted after every two (2) years. In the circumstances, Management was in breach of the Human Resource Policies and Procedures Manual."
+  },
+  "oag:aa72b0a512fe:p203:553": {
+   "office": "County Assembly of Siaya",
+   "heading": "Non-Compliance with the Public Procurement Capacity Building Levy",
+   "text": "Non-Compliance with the Public Procurement Capacity Building Levy Order, 2023 Review of records revealed that Management failed to deduct, remit and file returns as per the requirements of the Public Procurement Capacity Building Levy Order, 2023 (Legal Notice No. 206 of 6 November, 2023) which provides that there shall be paid a levy by a supplier on all procurement contracts signed between the supplier and a procuring entity, at the rate of point zero three per cent (0.03%) of the value of the signed contract, exclusive of applicable taxes. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p203:554": {
+   "office": "County Assembly of Siaya",
+   "heading": "Weaknesses in Stores Management",
+   "text": "Weaknesses in Stores Management Review of the stores records and a physical inspection revealed that Half-Yearly Reports were not provided by the officer-in-charge of stores of any obsolete and unserviceable stores. The stores were not labelled and kept properly in an organised manner to enable access and items were kept in a small room that was not well ventilated. This was contrary to the Regulation 172(a), (b) and (c) of the Public Procurement and Asset Disposal Regulations, 2020 which states that “the officer in charge of stores of a procuring entity shall ensure that the store-rooms are kept clean, properly ventilated and in good condition and that the stores are well arranged and easy to access and inspect the store-rooms regularly and report to the head of the procurement function in case of any loss, leakage, damage or deterioration and report half-yearly in writing to the head of the procurement function of any obsolete or unserviceable stores”. In the circumstances, the effectiveness of the store management system could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p203:555": {
+   "office": "County Assembly of Siaya",
+   "heading": "Lack of Repairs, Maintenance and Replacement Records",
+   "text": "Lack of Repairs, Maintenance and Replacement Records During the year under review, it was observed that there was no register kept for maintenance, repairs and replacement in respect of each motor vehicle, plant and equipment. This was contrary to Regulation 174(3) of the Public Procurement and Asset Disposal Regulations, 2020 which requires that the officer in charge of matters relating to transport in the procuring entity shall prepare a record of maintenance, repairs and replacement in respect of each motor vehicle, plant and equipment which shall be submitted to the accounting officer in a format to be provided by the Authority. In the circumstances, the existence of an effective mechanism to safeguard public assets could not be confirmed."
+  }
+ }
+}

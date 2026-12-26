@@ -1,0 +1,144 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "county",
+ "county": "lamu",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on county governments, county executives, 2024/25",
+   "sha256": "033e2aa26aa77351ec46f062573f25ede47d3e3a99978aeacf9a66af5ba717a5",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf"
+  },
+  {
+   "title": "Auditor-General's report on county governments, county assemblies, 2024/25",
+   "sha256": "aa72b0a512fe01ce8f40b9ed8597bd78657a9f441a8daf4963b07e661104d896",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-ASSEMBLIES-2024-2025-1.pdf"
+  }
+ ],
+ "findings": {
+  "oag:033e2aa26aa7:p59:101": {
+   "office": "County Executive of Lamu",
+   "heading": "Non-Compliance with Transitional IPSAS Reporting Requirements",
+   "text": "Non-Compliance with Transitional IPSAS Reporting Requirements Management having taken advantage of the transitional provisions under IPSAS 33 have not indicated the elements of the financial statements that have not been recognized and the steps being taken towards full compliance with IPSAS Accrual under Note 2 to the financial statements. In the circumstances, the financial statements as prepared and presented were not in compliance with the IPSAS reporting framework."
+  },
+  "oag:033e2aa26aa7:p59:102": {
+   "office": "County Executive of Lamu",
+   "heading": "Unsupported Trade and Other Payables Balance",
+   "text": "Unsupported Trade and Other Payables Balance The statement of financial position reflects trade and other payables balance of Kshs.31,529,691 as disclosed in Note 32 to the financial statements. Included in this balance is an amount of Kshs.8,663,719 or approximately 27% relating to payables outstanding for over three (3) years. However, the supporting ledgers lacked key information such as payment voucher numbers, invoice numbers, local purchase and service orders (LPO/LSO) numbers and chargeable account in support of the accounts payables balance. In the circumstances, the accuracy and completeness of the trade and other payables balance of Kshs.8,663,719 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p59:103": {
+   "office": "County Executive of Lamu",
+   "heading": "Undisclosed Receivables from Non-Exchange Transactions",
+   "text": "Undisclosed Receivables from Non-Exchange Transactions The statement of financial position reflects Nil balance in respect of receivables from non- exchange transactions. However, exchequer releases totalling Kshs.675,122,501 were received after closure of the financial year resulting in misstatement of receivables from non-exchange transactions balance. In the circumstances, the accuracy of the nil balance of receivables from non-exchange transactions could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p59:104": {
+   "office": "County Executive of Lamu",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts reflects final revenue budget and actual on a comparable basis of Kshs.4,415,440,207 and Kshs.3,506,109,354 respectively resulting in an under-funding of Kshs.909,330,853 or 21% of the budget. Similarly, the County Executive made payments totalling Kshs.3,375,750,430 against actual receipts of Kshs.3,506,109,354, resulting in an under-utilization of Kshs.130,358,924 or 3% of actual receipts. The under-funding affected the planned activities and may have impacted negatively on service delivery to the public. My opinion is not modified in respect of this matter."
+  },
+  "oag:033e2aa26aa7:p60:105": {
+   "office": "County Executive of Lamu",
+   "heading": "Unresolved Prior Year Audit Matters",
+   "text": "Unresolved Prior Year Audit Matters In the previous year’s audit report several issues were raised under the Report on Financial Statements, Report on Lawfulness and Effectiveness in the Use of Public Resources, and Report on Effectiveness of Internal Control and Governance. However, review of the status during the audit of the County Executive in 2024/2025 revealed that twenty-four (24) issues as listed at the end of this report remained unresolved as at 30 June, 2025."
+  },
+  "oag:033e2aa26aa7:p60:107": {
+   "office": "County Executive of Lamu",
+   "heading": "Non-Compliance with the Fiscal Responsibility Principles on Wages",
+   "text": "Non-Compliance with the Fiscal Responsibility Principles on Wages The statement of financial performance reflects expenditure amounting to Kshs.1,767,878,774 in respect of compensation of employees representing 53% of the total county revenue of Kshs.3,321,485,468 which exceeded the set limit of 35%. Further, the budget on compensation of employees was Kshs.1,679,188,727 representing 38%. This was contrary to Regulation 25(1)(a) and (b) of the Public Finance Management (County Governments) Regulations, 2015 which provides that County Executive Committee Member with the approval of the County Assembly shall set a limit on the County Government’s expenditure on wages and benefits for its public officers pursuant to Section 107(2) of the Act and that the limit set shall not exceed thirty-five percent (35%) of the County Government’s total revenue. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p60:108": {
+   "office": "County Executive of Lamu",
+   "heading": "Non-Compliance with the Persons with Disabilities Act, 2025",
+   "text": "Non-Compliance with the Persons with Disabilities Act, 2025 Review of the Human Resource records revealed that the County Executive had, one thousand four hundred and sixty-one (1,461) staff. This number included twenty-four (24) members of staff from the special interest groups, which represents 1.6 % of the total members of staff instead of the required 5%. Further, the County Executive recruited one hundred and thirty (130) employees during the year. However, no person with disabilities was recruited. This was contrary to Section 5(1)(e) of the Persons with Disabilities Act, 2025 which states that every County Government shall promote the inclusion of persons with disabilities in the county public service by putting in place measures to ensure that at least five per centum of the employment positions are filled by persons with disabilities. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p61:109": {
+   "office": "County Executive of Lamu",
+   "heading": "Non-Compliance with the Law on Staff Ethnic Composition",
+   "text": "Non-Compliance with the Law on Staff Ethnic Composition Review of records provided for audit revealed that, the County Executive had one thousand, four hundred and sixty-one (1,461) employees out of whom, five hundred and thirty-five (535) staff are from the dominant ethnic community which represents (36.3%). This was contrary Section 7(2) of the National Cohesion and Integration Act, 2008 which requires public establishment not have more than one third of its staff from the same ethnic community. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p61:110": {
+   "office": "County Executive of Lamu",
+   "heading": "Irregular Payment of Salary",
+   "text": "Irregular Payment of Salary Review of payroll records and payment of salaries for the year revealed that the gross salaries for the Executive Committee Members were paid at rates applicable for 2023/2024 financial year instead of the rates applicable for 2024/2025. This was contrary to the provisions of the Kenya Gazette Vol.CXXV – NO. 177 dated 9 August, 2023 on remuneration and benefits for state officers in the Executive of the County Government provide the gross monthly remuneration structure to be implemented for the financial year 2024/2025, with effect from 1 July, 2024. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p61:111": {
+   "office": "County Executive of Lamu",
+   "heading": "Avoidable Expenditure",
+   "text": "Avoidable Expenditure Review of legal records established that an amount of Kshs.5,749,700 was paid to a private legal practitioner as legal fees. The court had ruled that the County Executive pays the plaintiff an amount of Kshs.3,938,604 less Pay-As-You-Earn (PAYE) by 1 October, 2021. However, Management paid a total of Kshs.5,749,700 as legal fees resulting to overpayment occasioned by accrued interest totalling Kshs.1,811,096 for failure to settle the claim in time. The amount would have been avoided had the County Executive settled the amount as ordered. Further, review of records revealed that expenditure totalling Kshs.7,169,709 was made to a widow of a former member of staff under work injury benefit who died in the line of duty in June, 2014. The total amount payable was Kshs.15,848,544 determined by the Directorate of Occupational Health and Safety Services Ministry of Labour. However, the failure to maintain an insurance policy with an insurer was not explained. This was contrary to Section 7(1) of the Work Injury Benefit Act, 2017 which provides that every employer shall obtain and maintain an insurance policy, with an insurer approved by the Minister in respect of any liability that the employer may incur under this Act to any of his employees. In the circumstances, effective Management of public could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p62:112": {
+   "office": "County Executive of Lamu",
+   "heading": "Irregular Expenditure on Specialized Materials and Services",
+   "text": "Irregular Expenditure on Specialized Materials and Services The statement of financial performance reflects expenditure on use of goods and services totalling Kshs.474,512,195 as disclosed in Note 10 to the financial statements. The expenditure includes an amount of Kshs.71,723,679 in respect of specialized materials and services out of which an amount of Kshs.9,407,455 was spent on knitting of tour guides track suits, soccer ball, fishing nets and supply and delivery of jua kali tools and equipment. However, even though the County Executive established a Youth Development Fund, Gender and Social Development Fund, Fisheries Development Agency and disabilities Fund through specific Acts of the County Assembly, the expenditure was wrongly charged to the County Executive operations. This was contrary to Section 139 of the Public Finance Management Act, 2012 which provides that regulations approved by the County Assembly shall provide for the administration, control and management of grants, including requirements for grant agreements binding on grant recipients that specify the terms and conditions to which the grant is subject. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p62:113": {
+   "office": "County Executive of Lamu",
+   "heading": "Irregular Procurement of Fuel, Oil and Lubricants",
+   "text": "Irregular Procurement of Fuel, Oil and Lubricants The statement of financial performance reflects expenditure on use of goods and services totalling Kshs.474,512,195 as disclosed in Note 10 to the financial statements. The expenditure includes an amount of Kshs.67,560,295 in respect to fuel, oil and lubricants. Review of the procurement documents revealed that the County Executive procured fuel, oil and lubricants through request for quotations. This was contrary to the provisions of Regulation 91 of the Public Procurement and Asset Disposal Regulations, 2020 which provides that a procuring entity that procures using the request for quotations method pursuant to Section 105 of the Act, shall be subject to the procurement threshold in the Second Schedule which provides that for goods, works and services, the maximum level of expenditure under this method is Kshs.3,000,000 per request for quotation. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p62:114": {
+   "office": "County Executive of Lamu",
+   "heading": "Irregular Payments of Subscriptions",
+   "text": "Irregular Payments of Subscriptions Review of the documents provided for audit revealed that an amount of Kshs.3,000,000 was paid to the Council of Governors (COG) and an amount of Kshs.1,000,000 to the Frontier Counties Development Council (FCDC). This was contrary to Section 37 of the Intergovernmental Relations Act, 2012 which provides that the operational expenses in respect of the structures and institutions established in this Act shall be provided for in the annual estimates of the revenue and expenditure of the National Government to cater for the Summit, the Council of County Governors, the Technical Committee, Secretariat and the sectoral working group established by the Technical Committee and the sectoral working groups established by the Council. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p63:115": {
+   "office": "County Executive of Lamu",
+   "heading": "Irregular Expenditure on Medical Expenses",
+   "text": "Irregular Expenditure on Medical Expenses The statement of financial performance reflects expenditure totalling Kshs.1,767,878,774 in respect of employee costs as disclosed in Note 9 to the financial statements. Included in this expenditure is an amount of Kshs.10,583,965 on pension and other social security contributions. Review of records revealed that Management made two (2) payments totalling Kshs.9,000,000 to an insurance service provider in respect of excess medical bills for a former staff. However, the payments were wrongly charged to personnel allowances paid as reimbursements instead of being charged to employer contributions to Compulsory Health Insurance Schemes. Further, even though the payments were approved by the County Executive Committee as ex gratia payments and approval from the Controller of Budget sought to pay the same to Nairobi Hospital, the payments were instead made to the insurance service provider without a valid contract agreement. This was contrary to Section 135(1) of the Public Procurement and Asset Disposal Act, 2015 provides that the existence of a contract shall be confirmed through the signature of a contract document incorporating all agreements between the parties and such contract shall be signed by the Accounting Officer of the procuring entity and the successful tenderer. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p63:116": {
+   "office": "County Executive of Lamu",
+   "heading": "Delayed Projects",
+   "text": "Delayed Projects 116.1. Delayed Construction of County Headquarters As previously reported, a contract to construct the County Headquarters at Mokowe was signed on 24 June, 2019 at a contract sum of Kshs.126,823,550 for a contract period of two (2) years up to 24 June, 2021. The construction was to be undertaken in partnership with the National Government through the State Department for Public Works according to a February, 2018 Memorandum of Understanding (MOU). The MOU provided that the project was to be implemented with funding by partners in the MOU where the County was to fund 30% of the cost of the project and National Government to provide counter funding of 70%. According to payment records, the County Executive had made payments of Kshs.31,987,330 while the National Government had paid an amount of Kshs.11,079,962 which translates to total payments of Kshs.43,067,292 or 34% of the contract sum. However, physical verification of the project carried out in May, 2025 revealed that the contractor requested and obtained an extension of project contract period up to 2 November, 2023. However, no additional works had been done since contract extension period to date and extension of the contract beyond 2 November, 2023 was not provided for verification. Management did not also set aside funds in its budget estimates for implementation of the project, and no additional funding to the project was received from the National Government during the year under review. 116.2. Delay in the Construction of the Governor’s Residence The County Executive paid a contractor an amount of Kshs.3,107,637 in respect to construction of the Governor’s Residence. Review of the project file revealed that, a Memorandum of Understanding between the County Government and National Government signed on 31 March, 2021 allocated two (2) acres of land for the construction of the residence. The contract was signed on 16 February, 2023 between the County Government and the contractor at a contract sum of Kshs.44,090,373 with a completion period of twelve (12) months. The contract completion period was later extended to 1 March, 2024. However, audit inspection of the project conducted in 21 May, 2025 revealed that the project was still not complete. 116.3. Delay in Completion of Faza Sub-County Headquarters The County Executive paid a contractor an amount of Kshs.9,322,252 in respect to construction of the Faza Sub-County headquarters bringing the total paid for the project to Kshs.106,307,170 or approximately 54% of the contract sum. As previously reported, review of the project file revealed that the Management signed a contract agreement on 23 January, 2023 for a contract sum of Kshs.195,219,070 and a contract completion period of twelve (12) Months. Further, a Memorandum of Understanding between the National Government and the County Government provided for audit indicated that the cost of the project was to be shared in the ratio of 7 to 3 between the National and County Governments. However, as at the time of the audit the project was still incomplete. In the circumstances, the value for money on the expenditure on the projects may not be achieved."
+  },
+  "oag:033e2aa26aa7:p64:117": {
+   "office": "County Executive of Lamu",
+   "heading": "Failure to Establish the Office of the County Attorney",
+   "text": "Failure to Establish the Office of the County Attorney The County Executive has not established the Office of the County Attorney. This was contrary to Section 4(1) and (2)(a)(b)(c) of the County Attorney Act, 2020 which guides that there is established in each County the Office of the County Attorney, which is an office in the County Public Service. The Office shall consist of the County Attorney the County Solicitor and such other number of County Legal Counsel as the County Attorney may, in consultation with the County Public Service Board, consider necessary. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p27:41": {
+   "office": "County Assembly of Lamu",
+   "heading": "Non-Compliance with Transitional IPSAS Reporting Requirements",
+   "text": "Non-Compliance with Transitional IPSAS Reporting Requirements Note 2 to Financial Statements provides the Statement of Compliance and Basis of Preparation of the financial statements. However, Management having taken advantage of the transitional provisions under IPSAS 33 has not indicated the elements of the financial statements that have not been recognized and the steps being taken towards full compliance with IPSAS Accrual. In the circumstances, the financial statements as prepared and presented are not in compliance with IPSAS reporting framework."
+  },
+  "oag:aa72b0a512fe:p27:42": {
+   "office": "County Assembly of Lamu",
+   "heading": "Inaccuracies in Revenue from Non-Exchange Transactions",
+   "text": "Inaccuracies in Revenue from Non-Exchange Transactions The statement of financial performance reflects transfers from County Revenue Fund (CRF) amount of Kshs.424,072,974. However, the amount differed with the Fund’s financial statements amount of Kshs.423,978,090 resulting to an unreconciled variance of Kshs.94,884. In the circumstances, the accuracy and completeness of transfers from County Revenue Fund amount of Kshs.424,072,974 could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p27:43": {
+   "office": "County Assembly of Lamu",
+   "heading": "Inaccuracies in Property, Plant and Equipment",
+   "text": "Inaccuracies in Property, Plant and Equipment The statement of financial position reflects property, plant and equipment balance of Kshs.15,916,200 as disclosed in Note 26 to the financial statements. However, the balance excludes prior year historical cost balance of Kshs.607,430,275. Further, Management did not provide a detailed listing of all assets indicating their description, date of acquisition, cost, and supporting ownership documents such as title deeds for the land. In the circumstances, the accuracy, completeness and ownership of property, plant and equipment balance of Kshs.15,916,200 could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p27:44": {
+   "office": "County Assembly of Lamu",
+   "heading": "Inaccuracies in the Expenditure",
+   "text": "Inaccuracies in the Expenditure The statement of comparison of budget and actual amounts reflects total actual expenditure amount of Kshs.423,803,983 comprising of recurrent expenses amounting to Kshs.407,887,783 and development expenses amounting to Kshs.15,916,200. However, analysis of the Integrated Financial Management Information System (IFMIS) payments revealed that seventeen (17) transactions totalling Kshs.11,831,602 were voided during the year. However, no reconciliation against Controller of Budget (CoB) funding request approvals was provided. Further, analysis of the Local Purchase/Service Orders (LPO/LSO) processed against the invoices generated revealed that there were seventeen (17) invoices amounting to Kshs.23,329,101 that differed with LPO/LSO amount of Kshs.11,286,115 resulting in an unreconciled variance of Kshs.12,042,986. In addition, analysis of the IFMIS Payment Reports processed against the payments made revealed that there were 851 transactions amounting to Kshs.480,269,572 paid but not captured in payment details as at 30 June, 2025. In the circumstances, the accuracy, completeness and regularity of the expenditure reflected in the financial statements could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p28:45": {
+   "office": "County Assembly of Lamu",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts reflects final receipts budget and actual on comparable basis of Kshs.571,368,427 and Kshs.426,911,860 respectively resulting to an under-funding of Kshs.144,456,567 or 25 % of the budget. However, the County Assembly spent an amount of Kshs.423,803,983 against actual receipts of Kshs.426,911,860 resulting to under-utilization of Kshs.3,104,847. The under-funding affected the planned activities and may have impacted negatively on service delivery to the public. My opinion is not modified in respect of this matter."
+  },
+  "oag:aa72b0a512fe:p28:46": {
+   "office": "County Assembly of Lamu",
+   "heading": "Unresolved Prior Year Audit Matters",
+   "text": "Unresolved Prior Year Audit Matters In the previous year’s audit report several issues were raised under the Report on Financial Statements and the Report on Lawfulness and Effectiveness in the Use of Public Resources as shown below. However, the four (4) issues shown below had not been resolved as at 30 June, 2025. No. Audit Issues for 2023/2024 1. Variance between Financial Statements and IFMIS 2. Inaccuracies in the Financial Statements 3. Lack of Internal Audit Function and Audit Committee 4. Lack of Ownership Documents"
+  },
+  "oag:aa72b0a512fe:p29:48": {
+   "office": "County Assembly of Lamu",
+   "heading": "Budget Variations Above the Set Thresholds",
+   "text": "Budget Variations Above the Set Thresholds The approved budget estimates provided for audit revealed that thirty-five (35) expenditure items with original budget of Kshs.286,666,390 were adjusted to an amount of Kshs.253,363,580 in the supplementary budget resulting to a decrease of Kshs.33,302,810. The adjustment made were in excess of ten (10%) percent limit on the original budget. This was contrary to Regulation 39(9) of the Public Finance Management (County Governments) Regulations, 2015 which states that in approving any estimates under Sections 135 and 154 of the Act, the County Assembly approval shall not exceed ten (10%) percent of the approved budget estimates of a program of Sub-Vote unless it is for an unforeseen and unavoidable need as defined in Section 112 of the Act. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p29:49": {
+   "office": "County Assembly of Lamu",
+   "heading": "Non-Compliance with the Public Sector Accounting Standards Board",
+   "text": "Non-Compliance with the Public Sector Accounting Standards Board Reporting Requirements Review of the annual report and financial statements with the template issued by Public Sector Accounting Standards Board Reporting (PSASB): revealed that, table of contents reflects eighteen (18) items instead of fifteen (15) as recommended by the reporting template. In addition, report on projects implemented during the year as well as the transfers from other Government entities were not included in the financial statements. Also the financial statements reflect appendices from page 9 to 22 instead of after page 68. In the circumstances, presentation of the financial statements is not consistent with the PSASB’s reporting template requirements."
+  },
+  "oag:aa72b0a512fe:p29:50": {
+   "office": "County Assembly of Lamu",
+   "heading": "Failure to Constitute the Transition to Accrual Accounting Committee",
+   "text": "Failure to Constitute the Transition to Accrual Accounting Committee Management did not establish Cash to Accrual Transition Committee at the County Assembly. This was contrary to The National Treasury Circular No. 03/2025 dated 14 April, 2025 paragraph 2.1.1 which guided on formation of an entity steering committee. In the circumstances, effectiveness of the transition from cash based to accrual-based reporting framework could not be confirmed."
+  }
+ }
+}

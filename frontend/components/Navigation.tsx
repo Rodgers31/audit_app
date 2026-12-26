@@ -2,334 +2,282 @@
 
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { useLang } from '@/lib/i18n/LangProvider';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Bell, Bookmark, Grid, LogIn, LogOut, Menu, Settings, X } from 'lucide-react';
+import type { TranslationKey } from '@/lib/i18n/messages';
+import { ACCOUNT_MESSAGES } from '@/lib/i18n/messages/account';
+import { PUBLIC_SEARCH_MESSAGES } from '@/lib/i18n/messages/publicSearch';
+import { Menu, Search, X } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import AuthModal from './AuthModal';
 import LangSwitcher from './LangSwitcher';
+import PhoneMenu from './phone-menu/PhoneMenu';
+import styles from './Navigation.module.css';
 import ThemeToggle from './ThemeToggle';
 
+const PublicSearch = dynamic(() => import('./search/PublicSearch'));
+
+const PRIMARY: { href: string; name: TranslationKey }[] = [
+  { href: '/debt', name: 'shell.debt' },
+  { href: '/budget', name: 'shell.budget' },
+  { href: '/counties', name: 'shell.counties' },
+  { href: '/transparency', name: 'shell.transparency' },
+  { href: '/audits', name: 'shell.audits_short' },
+  { href: '/learn', name: 'shell.learn' },
+];
+/** Marks the history entry the open menu adds, so the phone's back button closes the menu. */
+const MENU_ENTRY = 'auditgavaMenu';
+const subscribeToHydration = () => () => {};
+const hydratedSnapshot = () => true;
+const serverSnapshot = () => false;
+
+const ACCOUNT_LINKS = [
+  { href: '/account', name: 'shell.account_settings' },
+  { href: '/account?tab=watchlist', name: 'shell.watchlist' },
+  { href: '/account?tab=alerts', name: 'shell.alerts' },
+] as const;
+
+function KiswahiliOffer() {
+  const { ready, setLang, t } = useLang();
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    if (!ready || !navigator.languages.some(language => /^sw(?:-|$)/i.test(language))) return;
+    try {
+      setVisible(!localStorage.getItem('auditgava-lang') && !localStorage.getItem('auditgava-sw-offer'));
+    } catch {
+      setVisible(true);
+    }
+  }, [ready]);
+  if (!visible) return null;
+
+  const choose = (language: 'en' | 'sw') => {
+    setLang(language);
+    setVisible(false);
+    try { localStorage.setItem('auditgava-sw-offer', '1'); } catch { /* Choice remains in memory. */ }
+  };
+
+  return (
+    <aside lang='sw' className='public-language-offer border-b border-neutral-border bg-gov-dark py-3 text-gov-cream'>
+      <div className='mx-auto flex max-w-screen-xl flex-wrap items-center gap-2 px-4 text-sm sm:px-6'>
+        <p className='min-w-0 grow basis-full font-semibold sm:basis-auto'>{t('shell.sw_offer')}</p>
+        <button type='button' className='audit-control max-w-full border-gov-cream/40 bg-gov-cream text-gov-dark hover:bg-white' onClick={() => choose('sw')}>{t('shell.use_sw')}</button>
+        <button type='button' className='audit-control max-w-full border-gov-cream/40 text-gov-cream hover:bg-white/10' onClick={() => choose('en')}>{t('shell.keep_english')}</button>
+      </div>
+    </aside>
+  );
+}
+
 export default function Navigation() {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? '';
+  const privateShell = ['/admin', '/status'].some(route => pathname === route || pathname.startsWith(`${route}/`));
+  return privateShell ? null : <PublicNavigation pathname={pathname} />;
+}
+
+function PublicNavigation({ pathname }: { pathname: string }) {
   const { user, isAuthenticated, isLoading, logout } = useAuth();
-  const { t } = useLang();
-  const [scrolled, setScrolled] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const userMenuRef = useRef<HTMLDivElement>(null);
+  const hydrated = useSyncExternalStore(subscribeToHydration, hydratedSnapshot, serverSnapshot);
+  const { lang, t } = useLang();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authRequired, setAuthRequired] = useState(false);
+  const mobileToggle = useRef<HTMLButtonElement>(null);
+  const mobilePanel = useRef<HTMLDivElement>(null);
+  const searchToggle = useRef<HTMLButtonElement>(null);
+  const searchDialog = useRef<HTMLDialogElement>(null);
+  const account = useRef<HTMLDetailsElement>(null);
+  const language = useRef<HTMLDetailsElement>(null);
+  const searchLabel = PUBLIC_SEARCH_MESSAGES.label[lang];
 
-  // Handle scroll effect for glassmorphism intensity
+  /** Closes the menu where it was opened, and takes back the entry it added. */
+  function closeMenu() {
+    setMobileOpen(false);
+    if (window.history.state?.[MENU_ENTRY]) window.history.back();
+  }
+
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 20);
+    const openAuth = () => {
+      setMobileOpen(false);
+      searchDialog.current?.close();
+      if (language.current) language.current.open = false;
+      setAuthOpen(true);
     };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    // A page that needs an account sends the reader to /?authRequired=1.
+    if (new URLSearchParams(window.location.search).get('authRequired') === '1') {
+      setAuthRequired(true);
+      openAuth();
+    }
+    window.addEventListener('open-auth-modal', openAuth);
+    return () => window.removeEventListener('open-auth-modal', openAuth);
   }, []);
 
-  // Close user menu on outside click
   useEffect(() => {
-    const handleClick = (e: MouseEvent) => {
-      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
-        setUserMenuOpen(false);
-      }
-    };
-    if (userMenuOpen) document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, [userMenuOpen]);
-
-  // Listen for global "open-auth-modal" events (dispatched by WatchButton etc.)
-  useEffect(() => {
-    const openModal = () => setAuthModalOpen(true);
-    window.addEventListener('open-auth-modal', openModal);
-    return () => window.removeEventListener('open-auth-modal', openModal);
-  }, []);
-
-  // Mobile menu modality: close on ESC, restore focus to the toggle
-  // button when dismissed, and lock background scroll while open.
-  const mobileToggleRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!mobileMenuOpen) return;
-
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileMenuOpen(false);
-    };
-    document.addEventListener('keydown', onKey);
-
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prevOverflow;
-      // Restore focus to the toggle button once the overlay closes,
-      // so keyboard users aren't dumped back at the top of <body>.
-      mobileToggleRef.current?.focus();
-    };
-  }, [mobileMenuOpen]);
-
-  // Close mobile menu whenever the pathname changes — e.g. user taps
-  // a nav link and navigates away.
-  useEffect(() => {
-    setMobileMenuOpen(false);
+    setMobileOpen(false);
+    if (searchDialog.current?.open) searchDialog.current.close();
+    if (account.current) account.current.open = false;
   }, [pathname]);
 
-  const navItems = [
-    { href: '/', label: t('nav.dashboard') },
-    { href: '/debt', label: t('nav.debt') },
-    { href: '/budget', label: t('nav.budget') },
-    { href: '/counties', label: t('nav.counties') },
-    { href: '/transparency', label: t('nav.transparency') },
-    { href: '/learn', label: t('nav.learn') },
-  ];
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const controls = () => Array.from(mobilePanel.current?.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input[type="search"], input[type="radio"]:checked',
+    ) ?? []);
+    // The menu itself, not the search box: focus there would open the phone's keyboard.
+    mobilePanel.current?.focus({ preventScroll: true });
+    const bodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const keys = (event: KeyboardEvent) => {
+      // The search box takes the first Escape when something is typed.
+      if (event.key === 'Escape' && !event.defaultPrevented && !event.isComposing) closeMenu();
+      if (event.key !== 'Tab') return;
+      const focusable = controls();
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === mobilePanel.current)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    const toggle = mobileToggle.current;
+    const resize = new ResizeObserver(() => {
+      if (!toggle?.getClientRects().length) closeMenu();
+    });
+    if (toggle) resize.observe(toggle);
+    const back = () => setMobileOpen(false);
+    window.addEventListener('popstate', back);
+    document.addEventListener('keydown', keys);
+
+    return () => {
+      document.body.style.overflow = bodyOverflow;
+      window.removeEventListener('popstate', back);
+      document.removeEventListener('keydown', keys);
+      resize.disconnect();
+      mobileToggle.current?.focus({ preventScroll: true });
+    };
+  }, [mobileOpen]);
+
+  function openMenu() {
+    if (!window.history.state?.[MENU_ENTRY]) window.history.pushState({ ...window.history.state, [MENU_ENTRY]: true }, '');
+    setMobileOpen(true);
+  }
+
+  function openSearch() {
+    searchToggle.current?.focus();
+    searchDialog.current?.showModal();
+    setSearchOpen(true);
+  }
+
+  function closeSearch() {
+    setSearchOpen(false);
+    const toggle = searchToggle.current?.getClientRects().length ? searchToggle : mobileToggle;
+    toggle.current?.focus();
+  }
+
+  // Money not accounted for keeps its old address, but it is one of the audit pages.
+  const active = (href: string) => [href, ...(href === '/audits' ? ['/accountability'] : [])]
+    .some(path => pathname === path || pathname.startsWith(`${path}/`));
+  function signIn() {
+    if (mobileOpen) closeMenu();
+    if (language.current) language.current.open = false;
+    setAuthOpen(true);
+  }
+  function signOut() {
+    logout();
+    if (account.current) account.current.open = false;
+    setMobileOpen(false);
+  }
 
   return (
     <>
-      <motion.header
-        initial={{ y: -100 }}
-        animate={{ y: 0 }}
-        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-          scrolled
-            ? 'bg-gov-dark/90 backdrop-blur-xl shadow-[0_1px_24px_rgba(0,0,0,0.35)] py-3'
-            : 'bg-gradient-to-b from-black/30 via-black/10 to-transparent backdrop-blur-[2px] py-5'
-        }`}>
-        {/* Subtle gold hairline at the bottom — only when scrolled, matches PageShell */}
-        {scrolled && (
-          <div
-            aria-hidden
-            className='pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-gov-gold/40 to-transparent'
-          />
-        )}
-        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 md:gap-4 xl:gap-8'>
-          {/* Left: Brand */}
-          <Link
-            href='/'
-            className='flex items-center gap-3 group relative z-50 shrink-0'>
-            <div className='w-10 h-10 rounded-full bg-white/10 flex items-center justify-center border border-white/20 backdrop-blur-sm group-hover:bg-white/20 transition-colors relative overflow-hidden shadow-lg'>
-              <span className='text-xl relative z-10' suppressHydrationWarning>
-                🇰🇪
-              </span>
-              {/* Shine effect */}
-              <div className='absolute inset-0 bg-gradient-to-tr from-transparent via-white/20 to-transparent translate-y-full group-hover:translate-y-0 transition-transform duration-500' />
-            </div>
-            <span className='text-white font-bold tracking-tight text-[15px] lg:text-base drop-shadow-md hidden sm:block whitespace-nowrap'>
-              Kenya Public Money
+      <header className={`${styles.header} fixed inset-x-0 top-0 z-50 isolate bg-surface-base`}>
+        <div className={`${styles.bar} mx-auto flex h-16 max-w-[80rem] items-stretch justify-between gap-2 px-4 sm:px-6`}>
+          <Link href='/' className='flex shrink-0 items-center gap-2'>
+            <span aria-hidden='true' className='grid h-9 w-9 shrink-0 place-items-center rounded border-l-[3px] border-gov-copper bg-gov-dark font-display text-xl font-bold text-white'>AG</span>
+            <span className={`${styles.wordmark} leading-none`}>
+              <span className='block font-display text-[22px] font-bold uppercase'>AuditGava</span>
+              <span aria-hidden='true' className={`${styles.brandLine} mt-1 text-audit-label leading-none text-neutral-muted`}>{t('shell.brand_line')}</span>
             </span>
           </Link>
-
-          {/* Center: Desktop Navigation */}
-          {/* The desktop nav has 6 items + padding that don't fit under ~1024px
-              (at md=768px the Sign In button on the right was rendering at
-              x=972 — clipped off the viewport). Switched the breakpoint from
-              md to lg so tablets get the hamburger menu instead. */}
-          <nav className='hidden lg:flex items-center gap-0.5 bg-white/[0.07] backdrop-blur-md px-1.5 py-1.5 rounded-full ring-1 ring-inset ring-white/15 shadow-[0_4px_20px_rgba(0,0,0,0.25)]'>
-            {navItems.map((item) => {
-              const isActive = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`relative px-2.5 xl:px-4 py-1.5 rounded-full text-[12px] xl:text-sm font-medium transition-all duration-300 whitespace-nowrap ${
-                    isActive ? 'text-gov-dark dark:text-white' : 'text-white/80 hover:text-white hover:bg-white/10'
-                  }`}>
-                  {isActive && (
-                    <motion.div
-                      layoutId='nav-pill'
-                      className='absolute inset-0 bg-gov-sage shadow-sm rounded-full'
-                      transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-                    />
-                  )}
-                  <span className='relative z-10'>{item.label}</span>
-                </Link>
-              );
-            })}
+          <nav aria-label={t('shell.primary_nav')} className={`${styles.desktop} ${styles.primary} min-w-0 items-stretch justify-center`}>
+            {PRIMARY.map(({ href, name }) => (
+              <Link key={href} href={href} aria-current={active(href) ? 'page' : undefined}
+                className={`grid min-h-11 place-items-center border-b-[3px] border-t-[3px] border-t-transparent px-1.5 xl:px-2.5 text-center text-sm font-semibold hover:bg-surface-sunken ${active(href) ? 'border-b-signal-good' : 'border-b-transparent'}`}>
+                {t(name)}
+              </Link>
+            ))}
           </nav>
-
-          {/* Right: Auth / Profile & Menu */}
-          <div className='flex items-center gap-2 md:gap-3 relative z-50 shrink-0'>
-            <div className='hidden lg:block'>
-              <LangSwitcher />
-            </div>
+          <div className={`${styles.desktop} shrink-0 items-center gap-2`}>
+            <details ref={language} className='group relative' onKeyDown={event => {
+              if (event.key === 'Escape') {
+                event.currentTarget.open = false;
+                event.currentTarget.querySelector('summary')?.focus();
+              }
+            }}>
+              <summary className='audit-control cursor-pointer list-none px-2'>{t('lang.label')}</summary>
+              <div className='audit-panel absolute right-0 top-full mt-1 w-max max-w-[calc(100vw-2rem)] p-3 shadow-elevated'><LangSwitcher /></div>
+            </details>
             <ThemeToggle />
-            <button className='p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/80 hover:text-white transition-colors border border-white/10 backdrop-blur-sm hidden xl:flex items-center justify-center group'>
-              <Grid className='w-5 h-5 group-hover:rotate-90 transition-transform duration-300' />
-            </button>
-
-            {/* Auth-aware user button */}
-            {isLoading ? (
-              <div className='w-10 h-10 rounded-full bg-white/10 animate-pulse' />
-            ) : isAuthenticated && user ? (
-              <div className='relative' ref={userMenuRef}>
-                <button
-                  onClick={() => setUserMenuOpen(!userMenuOpen)}
-                  aria-haspopup='true'
-                  aria-expanded={userMenuOpen}
-                  aria-label='User menu'
-                  className='w-10 h-10 rounded-full bg-gradient-to-br from-gov-sage to-gov-forest border-2 border-white/20 flex items-center justify-center shadow-lg overflow-hidden relative transition-transform hover:scale-105 active:scale-95'>
-                  <span className='text-white font-bold text-sm'>
-                    {(user.display_name || user.email)[0].toUpperCase()}
-                  </span>
-                </button>
-                {/* green active dot */}
-                <div className='absolute bottom-0 right-0 w-3 h-3 bg-green-400 rounded-full border-2 border-gov-dark' />
-
-                {/* Dropdown */}
-                <AnimatePresence>
-                  {userMenuOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 8, scale: 0.95 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 8, scale: 0.95 }}
-                      transition={{ duration: 0.15 }}
-                      className='absolute right-0 top-14 w-64 bg-gov-dark/95 backdrop-blur-xl border border-white/15 rounded-2xl shadow-2xl overflow-hidden'
-                      role='menu'
-                      aria-label='User menu'>
-                      {/* User info */}
-                      <div className='p-4 border-b border-white/10'>
-                        <p className='text-white font-semibold text-sm truncate'>
-                          {user.display_name || 'Citizen'}
-                        </p>
-                        <p className='text-white/50 text-xs truncate'>{user.email}</p>
-                      </div>
-                      {/* Links */}
-                      <div className='py-1'>
-                        <Link
-                          href='/account'
-                          onClick={() => setUserMenuOpen(false)}
-                          className='flex items-center gap-3 px-4 py-2.5 text-sm text-white/80 hover:text-white hover:bg-white/10 transition-colors'>
-                          <Settings className='w-4 h-4' />
-                          Account & Settings
-                        </Link>
-                        <Link
-                          href='/account?tab=watchlist'
-                          onClick={() => setUserMenuOpen(false)}
-                          className='flex items-center gap-3 px-4 py-2.5 text-sm text-white/80 hover:text-white hover:bg-white/10 transition-colors'>
-                          <Bookmark className='w-4 h-4' />
-                          My Watchlist
-                        </Link>
-                        <Link
-                          href='/account?tab=alerts'
-                          onClick={() => setUserMenuOpen(false)}
-                          className='flex items-center gap-3 px-4 py-2.5 text-sm text-white/80 hover:text-white hover:bg-white/10 transition-colors'>
-                          <Bell className='w-4 h-4' />
-                          Alerts
-                        </Link>
-                      </div>
-                      {/* Logout */}
-                      <div className='p-2 border-t border-white/10'>
-                        <button
-                          onClick={() => {
-                            logout();
-                            setUserMenuOpen(false);
-                          }}
-                          className='flex items-center gap-3 w-full px-3 py-2.5 text-sm text-gov-copper hover:bg-gov-copper/10 rounded-xl transition-colors'>
-                          <LogOut className='w-4 h-4' />
-                          Sign Out
-                        </button>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            ) : (
-              <button
-                onClick={() => setAuthModalOpen(true)}
-                className='flex items-center gap-2 px-4 py-2 rounded-full bg-gov-sage/80 hover:bg-gov-sage text-white text-sm font-medium transition-all border border-gov-sage/40 shadow-md hover:shadow-lg active:scale-95'>
-                <LogIn className='w-4 h-4' />
-                <span className='hidden sm:inline'>{t('nav.sign_in')}</span>
-              </button>
-            )}
-
-            <button
-              ref={mobileToggleRef}
-              className='lg:hidden p-2 text-white/90 hover:text-white bg-white/10 rounded-full backdrop-blur-md'
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              aria-expanded={mobileMenuOpen}
-              aria-controls='mobile-menu'
-              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}>
-              {mobileMenuOpen ? <X className='w-6 h-6' /> : <Menu className='w-6 h-6' />}
+            {!isLoading && (isAuthenticated && user ? (
+              <details ref={account} className='relative' onBlur={event => {
+                if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+              }} onKeyDown={event => {
+                if (event.key === 'Escape') {
+                  event.currentTarget.open = false;
+                  event.currentTarget.querySelector('summary')?.focus();
+                }
+              }}>
+                <summary aria-label={t('shell.account')} className='audit-control min-w-11 cursor-pointer list-none px-1'>
+                  {(user.display_name || user.email || '?').charAt(0).toUpperCase()}
+                </summary>
+                <div className='audit-panel absolute right-0 top-full mt-1 w-60 p-3 text-sm shadow-elevated'>
+                  <p className='truncate font-semibold'>{user.display_name || t('shell.citizen')}</p>
+                  <p className='truncate text-neutral-muted'>{user.email}</p>
+                  {ACCOUNT_LINKS.map(({ href, name }) => <Link className='audit-receipt flex' href={href} key={href}>{t(name)}</Link>)}
+                  <button type='button' className='audit-control' onClick={signOut}>{t('shell.sign_out')}</button>
+                </div>
+              </details>
+            ) : <button type='button' className='audit-control px-2' onClick={signIn}>{t('shell.sign_in')}</button>)}
+            <button ref={searchToggle} type='button' className='audit-control min-w-11 px-0'
+              disabled={!hydrated} onClick={openSearch} aria-haspopup='dialog' aria-label={searchLabel}>
+              <Search size={19} aria-hidden='true' />
             </button>
           </div>
+          <button ref={mobileToggle} type='button' className={`${styles.mobileToggle} audit-control shrink-0 self-center`}
+            disabled={!hydrated} onClick={() => mobileOpen ? closeMenu() : openMenu()} aria-expanded={mobileOpen}
+            aria-controls={mobileOpen ? 'auditgava-mobile-menu' : undefined} aria-label={t(mobileOpen ? 'shell.close_menu' : 'shell.open_menu')}>
+            <Menu size={19} aria-hidden='true' /> {t('shell.menu')}
+          </button>
         </div>
-      </motion.header>
+        <div aria-hidden='true' className={styles.flag} />
+      </header>
+      <KiswahiliOffer />
 
-      {/* Mobile Menu Overlay */}
-      <AnimatePresence>
-        {mobileMenuOpen && (
-          <motion.div
-            id='mobile-menu'
-            role='dialog'
-            aria-modal='true'
-            aria-label='Mobile navigation'
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            className='fixed inset-0 z-40 pt-24 px-6 lg:hidden flex flex-col items-center space-y-8'
-            style={{ backgroundColor: '#0F1A12' }}
-            onClick={(e) => {
-              // Click outside any nav item → close. Inner buttons/links
-              // stop propagation via their own handlers.
-              if (e.target === e.currentTarget) setMobileMenuOpen(false);
-            }}>
-            {navItems.map((item) => {
-              const isActive = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`text-2xl font-bold transition-colors ${
-                    isActive ? 'text-gov-gold' : 'text-gov-sage hover:text-gov-gold'
-                  }`}
-                  onClick={() => setMobileMenuOpen(false)}>
-                  {item.label}
-                </Link>
-              );
-            })}
-            <div className='w-16 h-1 bg-gov-sage/30 rounded-full mt-8' />
-            <LangSwitcher />
+      <dialog ref={searchDialog} aria-label={searchLabel} onClose={closeSearch} onKeyDown={event => {
+        if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+          event.preventDefault();
+          event.currentTarget.close();
+        }
+      }}
+        className='mx-auto mt-20 max-h-[calc(100dvh-6rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto overscroll-contain rounded border border-neutral-border bg-surface-base text-neutral-text shadow-elevated backdrop:bg-gov-dark/55'>
+        <div className='flex justify-end px-3 pt-3'>
+          <button type='button' className='audit-control min-w-11 px-0'
+            aria-label={PUBLIC_SEARCH_MESSAGES.close[lang]} onClick={() => searchDialog.current?.close()}>
+            <X size={20} aria-hidden='true' />
+          </button>
+        </div>
+        {searchOpen && <PublicSearch autoFocus onNavigate={() => searchDialog.current?.close()} />}
+      </dialog>
 
-            {/* Mobile auth links */}
-            {isAuthenticated ? (
-              <>
-                <Link
-                  href='/account'
-                  className='text-lg font-semibold text-gov-gold hover:text-gov-warning transition-colors'
-                  onClick={() => setMobileMenuOpen(false)}>
-                  My Account
-                </Link>
-                <button
-                  onClick={() => {
-                    logout();
-                    setMobileMenuOpen(false);
-                  }}
-                  className='text-lg font-semibold text-gov-copper hover:text-gov-copper/80 transition-colors'>
-                  Sign Out
-                </button>
-              </>
-            ) : (
-              <button
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setAuthModalOpen(true);
-                }}
-                className='text-lg font-semibold text-gov-gold hover:text-gov-warning transition-colors'>
-                Sign In / Register
-              </button>
-            )}
-
-            <div className='text-gov-sage/60 text-sm font-medium uppercase tracking-widest'>
-              Republic of Kenya
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Auth Modal */}
-      <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
+      {mobileOpen && <PhoneMenu ref={mobilePanel} pathname={pathname} signedIn={isLoading ? null : isAuthenticated}
+        onSignIn={signIn} onClose={closeMenu} onLeave={() => setMobileOpen(false)} />}
+      <AuthModal isOpen={authOpen} onClose={() => { setAuthOpen(false); setAuthRequired(false); }}
+        next={authRequired ? '/account' : pathname || '/'} line={authRequired ? ACCOUNT_MESSAGES.signInAccount[lang] : undefined} />
     </>
   );
 }

@@ -1,0 +1,223 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "county",
+ "county": "makueni",
+ "written_on": "2026-12-23",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on county governments, county executives, 2024/25",
+   "sha256": "033e2aa26aa77351ec46f062573f25ede47d3e3a99978aeacf9a66af5ba717a5",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf"
+  },
+  {
+   "title": "Auditor-General's report on county governments, county assemblies, 2024/25",
+   "sha256": "aa72b0a512fe01ce8f40b9ed8597bd78657a9f441a8daf4963b07e661104d896",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-ASSEMBLIES-2024-2025-1.pdf"
+  }
+ ],
+ "findings": {
+  "oag:033e2aa26aa7:p186:411": {
+   "title": "The county got less money than it planned for",
+   "happened": "The county planned for KES 10.7B and got KES 8.87B. It spent KES 8.71B of that.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The gap affected planned work and may have hurt services."
+   },
+   "answer": null,
+   "quote": "The statement of comparison of budget and actual amounts reflects final revenue budget and actual on comparable basis amounts of Kshs.10,742,471,512 and Kshs.8,872,507,510 respectively resulting in under-funding of Kshs.1,869,964,002 or 17% of the budget.",
+   "amount": 1869964002,
+   "amount_label": "Not received",
+   "parts": [
+    {
+     "label": "Received",
+     "kes": 8872507510,
+     "wrong": false
+    },
+    {
+     "label": "Not received",
+     "kes": 1869964002,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:033e2aa26aa7:p186:412": {
+   "title": "Bills left unpaid for more than a year",
+   "happened": "The county owes KES 773.7M in all. KES 138.6M of it has waited for more than a year.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "Old bills take money from the next year’s budget."
+   },
+   "answer": "It did not say what it is doing to pay them.",
+   "quote": "Review of the supporting documents and ageing analysis revealed that trade and other payables amounting to Kshs.138,604,174 have been outstanding for a period of more than one (1) year.",
+   "amount": 138604174,
+   "amount_label": "Still owed",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p187:414": {
+   "title": "Staff pay takes 51% of the county’s income",
+   "happened": "The county spent KES 4.43B on staff out of KES 8.67B it received. The auditor raised this before.",
+   "second": {
+    "label": "The rule",
+    "text": "Staff pay may not take more than 35% of a county’s income."
+   },
+   "answer": "It said pay rose because of national pay orders and an agreement with health workers.",
+   "quote": "As previously reported, the statement of financial performance and as disclosed in Note 9 to the financial statements reflects employees’ costs totalling Kshs.4,426,652,436 which represents approximately 51% of the total revenue amount of Kshs.8,674,598,107.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p187:415": {
+   "title": "93% of staff come from one community",
+   "happened": "Of 3,863 staff, 3,585 are from the county’s largest community. So are 94 of the 106 people hired this year.",
+   "second": {
+    "label": "The rule",
+    "text": "No community may hold more than a third of the jobs."
+   },
+   "answer": "It said it advertised the jobs widely, but this did not work.",
+   "quote": "As previously reported, review of master roll and other staff records revealed that the County Executive had three thousand eight hundred and sixty-three (3,863) employees out of which three thousand five hundred and eighty-five (3,585) or approximately 93% of the total workforce were from the dominant ethnic community in the County.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p188:416": {
+   "title": "Only 3 of 106 new staff are people with disabilities",
+   "happened": "Among 123 senior managers, only 2 are people with disabilities.",
+   "second": {
+    "label": "The rule",
+    "text": "At least 5 of every 100 jobs should go to people with disabilities."
+   },
+   "answer": "It gave no explanation.",
+   "quote": "As previously reported, during the year under review, the County Executive recruited a total of one hundred and six (106) employees, out of which three (3) were persons with disabilities, which translates to approximately 3% of the new staff.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p188:417": {
+   "title": "A children’s centre and an irrigation project, built but not in use",
+   "happened": "The county paid KES 6.4M for the Kathambalani irrigation project, and it was not fully working. A child protection centre had its last works finished in April 2025, but had not opened.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the public got value for the money."
+   },
+   "answer": null,
+   "quote": "However, physical verification revealed that the Project had not been fully operationalized, despite the County Executive having paid the entire contract sum of Kshs.6,390,017.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p189:418": {
+   "title": "A dam project held up by a land dispute",
+   "happened": "The Mulima dam works were due to end in June 2025. The pump house was about 60% done. The county also had no permit to use the forest land.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the public got value for the money."
+   },
+   "answer": null,
+   "quote": "Further, review of the project file revealed that there was a land dispute at the dam construction site. In addition, the County Executive had not obtained the necessary permits from the Kenya Forest Service for the use of the forest land prior to project implementation.",
+   "amount": 34470879,
+   "amount_label": "Contract",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p189:419": {
+   "title": "24 planned projects never started",
+   "happened": "The county planned 761 projects for the year. 102 were still going on, 24 had not started and one had stopped.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The public did not get value for money from the projects that stopped or never began."
+   },
+   "answer": "It did not say what it will do to finish them.",
+   "quote": "Review of the County’s Annual Progress Report revealed that one hundred and two (102) projects with a budgeted cost of Kshs.865,777,653 were ongoing, twenty- four (24) projects budgeted at Kshs.82,066,179 had not started, while one (1) project costing Kshs.500,000 had stalled.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p189:420": {
+   "title": "The office that checks the county’s spending has 6 of 28 staff",
+   "happened": "The internal audit office should have 28 people. 22 of those jobs are empty.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the office does its work well."
+   },
+   "answer": null,
+   "quote": "However, review of the staff establishment revealed that the Directorate had an approved staff establishment of twenty-eight (28) employees whereas the actual number in position is six (6), resulting in under-staffing by twenty-two (22) officers.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p76:184": {
+   "title": "Training costs recorded as hospitality",
+   "happened": "The assembly put KES 4.8M of training costs under hospitality in its accounts.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The amount shown for hospitality could not be confirmed."
+   },
+   "answer": null,
+   "quote": "However, review of supporting documents including payment vouchers revealed that the expenditure included an amount of Kshs.4,785,096 which was wrongly charged to hospitality instead of training expenses.",
+   "amount": 4785096,
+   "amount_label": "Recorded in the wrong place",
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p76:186": {
+   "title": "Ward offices spent more than the limit",
+   "happened": "The assembly spent KES 109.8M on staff and running costs in 48 ward offices. The limit was KES 68.2M.",
+   "second": {
+    "label": "The rule",
+    "text": "A national commission sets how much each ward may spend."
+   },
+   "answer": null,
+   "quote": "The payment made to the Wards during the year under review of Kshs.109,847,418 was also in excess of the Ward expenditure ceiling of Kshs.68,159,808 by an amount of Kshs.41,687,610.",
+   "amount": 41687610,
+   "amount_label": "Over the limit",
+   "parts": [
+    {
+     "label": "The limit",
+     "kes": 68159808,
+     "wrong": false
+    },
+    {
+     "label": "Over the limit",
+     "kes": 41687610,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:aa72b0a512fe:p76:187": {
+   "title": "Members paid KES 70,000 for each public meeting, at a rate nobody set",
+   "happened": "Members of the assembly and the Speaker got KES 70,000 for each public meeting or project visit. They also got up to KES 16,000 for transport.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken. The pay commission has not set this rate."
+   },
+   "answer": "It gave no papers to support the transport rates.",
+   "quote": "Review of documents including payment vouchers revealed that Members of the County Assembly (MCAs) and the Speaker were paid an amount of Kshs.70,000 each for every public participation and oversight activity undertaken. However, the rate is not specified by Salaries and Remuneration Commission in the Gazette Notice on Remuneration and Benefits for State Officers dated 9 August, 2022.",
+   "amount": 31548700,
+   "amount_label": "Spent on these activities",
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p77:188": {
+   "title": "Membership fees the assembly should not have paid",
+   "happened": "The assembly paid KES 6.0M to a forum of county assemblies and KES 750,000 to a society of clerks.",
+   "second": {
+    "label": "The rule",
+    "text": "The national government’s budget should pay for the running costs of such bodies."
+   },
+   "answer": null,
+   "quote": "Included in the operating expenses is an amount of Kshs.6,742,220 being payment of Kshs.750,000 and Kshs.5,992,220 to Society of Clerks At-The-Table (SOCATT) and the County Assembly Forum, respectively.",
+   "amount": 6742220,
+   "amount_label": "Paid",
+   "parts": [
+    {
+     "label": "Forum of county assemblies",
+     "kes": 5992220,
+     "wrong": false
+    },
+    {
+     "label": "Society of clerks",
+     "kes": 750000,
+     "wrong": false
+    }
+   ]
+  }
+ },
+ "left_out": {}
+}

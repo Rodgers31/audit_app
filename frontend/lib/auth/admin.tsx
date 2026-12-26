@@ -11,28 +11,31 @@
 'use client';
 
 import { useAuth } from '@/lib/auth/AuthProvider';
+import { validRoles } from '@/lib/auth/roles';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 /* ───── Hook: useAdmin ───── */
 export function useAdmin() {
-  const { user, isAuthenticated, isLoading } = useAuth();
+  const { user, authUser, isAuthenticated, isLoading } = useAuth();
 
-  const isAdmin = !isLoading && isAuthenticated && !!user?.roles?.includes('admin');
+  const roles = validRoles(user?.roles) && (!authUser || user?.id === authUser.id) ? user.roles : [];
+  const isAdmin = !isLoading && isAuthenticated && roles.includes('admin');
 
   return {
     isAdmin,
     isLoading,
     isAuthenticated,
-    roles: user?.roles ?? [],
+    roles,
   };
 }
 
 /* ───── Hook: check any role ───── */
 export function useHasRole(role: string) {
-  const { user, isAuthenticated, isLoading } = useAuth();
+  const { user, authUser, isAuthenticated, isLoading } = useAuth();
 
-  const hasRole = !isLoading && isAuthenticated && !!user?.roles?.includes(role);
+  const roles = validRoles(user?.roles) && (!authUser || user?.id === authUser.id) ? user.roles : [];
+  const hasRole = !isLoading && isAuthenticated && roles.includes(role);
 
   return { hasRole, isLoading, isAuthenticated };
 }
@@ -59,14 +62,10 @@ export function AdminGuard({
     }
   }, [mounted, isLoading, isAdmin, router]);
 
-  // During SSR and initial hydration, render children to avoid mismatch.
-  // The middleware already handles server-side admin route protection.
-  if (!mounted) {
-    return <>{children}</>;
-  }
-
-  // Still loading auth state
-  if (isLoading) {
+  // Keep SSR and initial hydration on the same placeholder. Rendering the
+  // page first would remove its hero/controls during auth restoration and
+  // mount the whole subtree a second time once the profile is verified.
+  if (!mounted || isLoading) {
     return (
       fallback ?? (
         <div className='min-h-screen flex items-center justify-center bg-gov-cream'>
