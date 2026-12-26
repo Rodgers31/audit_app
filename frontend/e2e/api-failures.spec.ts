@@ -1,66 +1,46 @@
-/**
- * Error-state coverage.
- *
- * Intentionally mocks every `/api/v1/*` endpoint to 500 and asserts
- * that each page degrades gracefully — the user sees some kind of
- * error message instead of a blank white screen or a thrown React
- * error boundary.
- */
 import { expect, test } from '@playwright/test';
-import { registerFailingApiMocks } from './utils/apiMocks';
+import { openPage } from './utils/countyRecords';
 
-const PAGES_WITH_DATA = [
-  '/counties',
-  '/counties/001',
-  '/sectors',
-  '/sources',
-  '/accountability/missing-funds',
-  '/debt',
-  '/budget',
-];
-
-test.describe('API failures', () => {
-  test.beforeEach(async ({ page }) => {
-    await registerFailingApiMocks(page);
-  });
-
-  for (const path of PAGES_WITH_DATA) {
-    test(`${path} — does not crash when every endpoint returns 500`, async ({ page }) => {
-      const errors: string[] = [];
-      page.on('pageerror', (err) => errors.push(err.message));
-
-      await page.goto(path);
-
-      // Page renders *something* — header + footer must still be there.
-      await expect(page.getByRole('banner')).toBeVisible({ timeout: 15_000 });
-      await expect(page.getByRole('contentinfo')).toBeVisible();
-
-      // An error banner, "failed to load" copy, or a retry button is
-      // acceptable — anything but a React crash.
-      await expect(page.locator('body')).toContainText(
-        /Failed to load|unavailable|error|Something went wrong|try again|retry/i,
-        { timeout: 15_000 }
-      );
-
-      // No uncaught React errors should bubble
-      expect(errors).toEqual([]);
+for (const path of ['/counties', '/counties/001', '/transparency', '/sources', '/accountability/unaccounted-funds', '/debt', '/budget']) {
+  test(`${path} — handles failed browser reads without certifying unavailable data`, async ({ page }) => {
+    const errors: string[] = []; page.on('pageerror', err => errors.push(err.message));
+    let calls = 0;
+    // The server already sent these pages their figures. Two hours on, the browser asks again.
+    const sent = {
+      '/counties': 'Only 1 of 47 counties got a clean report', '/counties/001': 'Nairobi County',
+      '/transparency': 'Where did the counties’ money go?',
+      '/budget': /plans to spend KES 4\.79 trillion/, '/debt': /KES 13\.53 trillion on 30 September 2026/,
+      '/accountability/unaccounted-funds': 'Amounts are not added up.',
+      '/sources': '3 months to 30 September 2026',
+    }[path];
+    if (sent) await page.clock.setFixedTime(new Date(Date.now() + 2 * 60 * 60 * 1000));
+    await page.route('**/api/v1/**', route => {
+      calls++;
+      return route.fulfill({ status: 500, json: { detail: 'Synthetic failed read' } });
     });
-  }
-});
-
-test.describe('Slow network', () => {
-  test('/counties shows a loading state before data arrives', async ({ page }) => {
-    // Delay every API response by 3 s — long enough to see the loader.
-    await page.route('**/api/v1/**', async (route) => {
-      await new Promise((r) => setTimeout(r, 3000));
-      return route.continue();
-    });
-
-    await page.goto('/counties');
-
-    // At least one of the common loading indicators should appear first.
-    await expect(
-      page.locator('[class*="animate-spin"], [class*="Skeleton"], [class*="skeleton"]').first()
-    ).toBeVisible({ timeout: 5_000 });
+    await page.goto(path);
+    await expect.poll(() => calls).toBeGreaterThan(0);
+    if (sent) {
+      // A failed read must not replace a good figure, nor turn one into a zero.
+      await expect(page.getByText(sent).first()).toBeVisible();
+      await expect(page.getByRole('main')).not.toContainText(/KES 0(?![.\d])|NaN/);
+    } else {
+      await expect(page.locator('body')).toContainText(/Failed to load|unavailable|could not|error|Something went wrong|try again|retry|No data/i);
+    }
+    await expect(page.getByRole('banner')).toBeVisible();
+    await expect(page.getByRole('contentinfo')).toBeVisible();
+    expect(errors).toEqual([]);
   });
+}
+
+test('/transparency shows a loading state before a new year arrives', async ({ page }) => {
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await openPage(page, '/transparency');
+  await page.route(url => url.pathname === '/api/v1/budget-records/counties', async route => { await pending; await route.continue(); });
+  await page.getByRole('combobox', { name: 'Year' }).selectOption('2024-25');
+  await expect(page.getByText('Loading the counties’ figures')).toBeAttached();
+  await expect(page.getByRole('main')).not.toContainText(/KES|Did not load/);
+  release();
+  await expect(page.getByText('Counties were given KES 602 billion in 2024/25, and spent 471 billion.')).toBeVisible();
 });

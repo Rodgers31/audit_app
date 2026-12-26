@@ -1,18 +1,11 @@
-/**
- * /learn/government — Interactive government structure explorer.
- */
-'use client';
+import WhoDoesWhat from '@/components/learn/WhoDoesWhat';
+import type { Metadata } from 'next';
 
-import PageShell from '@/components/layout/PageShell';
-import GovernmentExplorer from '@/components/learn/GovernmentExplorer';
+export const metadata: Metadata = {
+  title: 'Who does what',
+  description: 'Which part of Kenya’s government must fix a problem, who to ask next, and how public money gets from plan to spending.',
+};
 
-export default function GovernmentPage() {
-  return (
-    <PageShell
-      title='How Kenya Is Governed'
-      subtitle='Explore the three arms of government and how power is shared between national and county level under the 2010 Constitution'
-      back={{ href: '/learn', label: 'Back to Learning Hub' }}>
-      <GovernmentExplorer />
-    </PageShell>
-  );
+export default function WhoDoesWhatPage() {
+  return <WhoDoesWhat />;
 }

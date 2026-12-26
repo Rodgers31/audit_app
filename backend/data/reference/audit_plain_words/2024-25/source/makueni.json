@@ -1,0 +1,84 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "county",
+ "county": "makueni",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on county governments, county executives, 2024/25",
+   "sha256": "033e2aa26aa77351ec46f062573f25ede47d3e3a99978aeacf9a66af5ba717a5",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf"
+  },
+  {
+   "title": "Auditor-General's report on county governments, county assemblies, 2024/25",
+   "sha256": "aa72b0a512fe01ce8f40b9ed8597bd78657a9f441a8daf4963b07e661104d896",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-ASSEMBLIES-2024-2025-1.pdf"
+  }
+ ],
+ "findings": {
+  "oag:033e2aa26aa7:p186:411": {
+   "office": "County Executive of Makueni",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts reflects final revenue budget and actual on comparable basis amounts of Kshs.10,742,471,512 and Kshs.8,872,507,510 respectively resulting in under-funding of Kshs.1,869,964,002 or 17% of the budget. However, the County Executive spent an amount of Kshs.8,710,124,639 against the actual receipts of Kshs. 8,872,507,510 resulting in a underspending of Kshs.162,382,871 or 2% of the actual receipts. The under-funding affected the planned activities and may have impacted negatively on service delivery to the public."
+  },
+  "oag:033e2aa26aa7:p186:412": {
+   "office": "County Executive of Makueni",
+   "heading": "Long Outstanding Trade and Other Payables",
+   "text": "Long Outstanding Trade and Other Payables The statement of financial position and as disclosed in Note 32 to the financial statements reflects trade and other payables balance of Kshs.773,724,216 which includes balances of Kshs.265,420,905, Kshs.374,948,836 and Kshs.133,354,475 in respect of trade payables, employee payables and deposits and retentions respectively. Review of the supporting documents and ageing analysis revealed that trade and other payables amounting to Kshs.138,604,174 have been outstanding for a period of more than one (1) year. Management did not provide measures put in place to settle the long outstanding trade and other payables. Further, failure to settle bills during the year to which they relate distorts the financial statements and adversely affects the budgetary provisions for the subsequent year as they form the first charge. My opinion is not modified in respect of these matters."
+  },
+  "oag:033e2aa26aa7:p187:414": {
+   "office": "County Executive of Makueni",
+   "heading": "Non-Compliance with Fiscal Responsibility Principles on Wages",
+   "text": "Non-Compliance with Fiscal Responsibility Principles on Wages As previously reported, the statement of financial performance and as disclosed in Note 9 to the financial statements reflects employees’ costs totalling Kshs.4,426,652,436 which represents approximately 51% of the total revenue amount of Kshs.8,674,598,107. This was contrary to Regulation 25(1)(a) and (b) of the Public Finance Management (County Governments) Regulations, 2015 and Section 107(2)(c) of the Public Finance Management Act, 2012 which require that the County Government’s expenditure on wages and benefits for its public officers shall not exceed 35% of the County Government’s total revenue. Although Management indicated that the increase in wage bill was as a result of various policies and legal requirements such as mandatory wage increase as per the Salaries and Remuneration Commission (SRC) circulars and implementation of the Health Workers' Collective Bargaining Agreement (CBA), no measures have been put in place to address the matter. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p187:415": {
+   "office": "County Executive of Makueni",
+   "heading": "Non-Compliance with Law on Staff Ethnic Composition",
+   "text": "Non-Compliance with Law on Staff Ethnic Composition As previously reported, review of master roll and other staff records revealed that the County Executive had three thousand eight hundred and sixty-three (3,863) employees out of which three thousand five hundred and eighty-five (3,585) or approximately 93% of the total workforce were from the dominant ethnic community in the County. This was contrary to Section 7(1) and (2) of the National Cohesion and Integration Act, 2008 states that, all public offices shall seek to represent the diversity of the people of Kenya in the employment of staff and that no public Institution shall have more than one-third of its staff establishment from the same ethnic community. Further, one hundred and six (106) employees were recruited during the year under review out of which ninety-four (94) or approximately 89% of the newly recruited staff were from the dominant ethnic community in the County. This was contrary to Section 65(1)(e) of the County Governments Act, 2012 which requires that at least thirty percent of the vacant posts at entry level are filled by candidates who are not from the dominant ethnic community in the County. Although Management indicated that they made deliberate effort to have a wider circulation of the advertisements for the posts and encouraged other community members to apply, the outcome was not positive. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p188:416": {
+   "office": "County Executive of Makueni",
+   "heading": "Non-Compliance with Persons with Disabilities Act, 2025",
+   "text": "Non-Compliance with Persons with Disabilities Act, 2025 As previously reported, during the year under review, the County Executive recruited a total of one hundred and six (106) employees, out of which three (3) were persons with disabilities, which translates to approximately 3% of the new staff. No explanation was provided for failure to meet the threshold of 5% as stipulated in Section 5(1)(e) of the Persons with Disabilities Act, 2025 which states that every county government shall promote the inclusion of persons with disabilities in the county public service by putting in place measures to ensure that at least five per centum of the employment positions are filled by persons with disabilities. Further, among the one hundred and twenty-three (123) employees in senior management positions, only two (2) are persons with disabilities. This indicates under- representation of persons with disabilities in both general workforce and in governance and leadership roles within the County Executive. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p188:417": {
+   "office": "County Executive of Makueni",
+   "heading": "Failure to Operationalize Completed Projects",
+   "text": "Failure to Operationalize Completed Projects 417.1. Kathambalani Drift and Sump The County Executive through the Department for Agriculture, Livestock, Fisheries and Cooperative Development entered into a contract for the construction of Kathambalani Irrigation Project on 30 May, 2024 at a contract sum of Kshs.6,390,017. The project was inspected on 4 September, 2024 and full payment was made on 27 January, 2025. However, physical verification revealed that the Project had not been fully operationalized, despite the County Executive having paid the entire contract sum of Kshs.6,390,017. 417.2. Makueni Child Protection and Development Center The County Executive through the Department of Gender, Children, Youth, Sports and Social services entered into a contract for the construction of a manager’s house at Makueni Child Protection and Development Center (MCCPDC) (Phase V) on 17 April, 2024 at a contract sum of Kshs.2,913,165 and was completed on 10 February, 2025. Further, the Department awarded a contract on 14 March, 2025 for the installation of Solar System for the operationalization of the Center at a contract sum of Kshs.2,782,010. The project was completed on 7 April, 2025. Project inspection revealed that the two (2) projects were complete. However, despite having in place a committee composed of members from the State Department for Social Protection and the County Government of Makueni to fast-track operationalization process, the center had not been operationalized. In the circumstances, the value for money from the above non-operational projects completed could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p189:418": {
+   "office": "County Executive of Makueni",
+   "heading": "Delay in Completion of Project - Mulima Earth Dam Project",
+   "text": "Delay in Completion of Project - Mulima Earth Dam Project The County Executive entered into a contract for the construction of Mulima Water project Phase II on 9 January, 2025 at a contract sum of Kshs.34,470,879 for a period of five (5) months with expected completion date of 30 June, 2025. Review of minutes of site visit revealed that the project was ongoing and the pump house was approximately 60% complete while the stilling well and chemical dosing channel was at approximately 70% complete. Further, review of the project file revealed that there was a land dispute at the dam construction site. In addition, the County Executive had not obtained the necessary permits from the Kenya Forest Service for the use of the forest land prior to project implementation. In the circumstances, the value for money from the incomplete project could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p189:419": {
+   "office": "County Executive of Makueni",
+   "heading": "Non-Implementation of Approved Projects",
+   "text": "Non-Implementation of Approved Projects The County Executive planned to implement seven hundred and sixty-one (761) projects with a budgeted expenditure totalling Kshs.3,438,686,936 for the year ended 30 June, 2025. Review of the County’s Annual Progress Report revealed that one hundred and two (102) projects with a budgeted cost of Kshs.865,777,653 were ongoing, twenty- four (24) projects budgeted at Kshs.82,066,179 had not started, while one (1) project costing Kshs.500,000 had stalled. Management did not provide measures put in place to complete the projects as listed at the end of this report. In the circumstances, the public did not get value for money in respect of stalled or projects not started."
+  },
+  "oag:033e2aa26aa7:p189:420": {
+   "office": "County Executive of Makueni",
+   "heading": "Under-Staffing of Internal Audit Unit",
+   "text": "Under-Staffing of Internal Audit Unit As previously reported, the approved County Executive staff establishment provides for the Internal Audit Department headed by a director. The Directorate has two (2) divisions, including Internal Audit and Internal Control, Policies and Systems Divisions, each headed by a Deputy Director. However, review of the staff establishment revealed that the Directorate had an approved staff establishment of twenty-eight (28) employees whereas the actual number in position is six (6), resulting in under-staffing by twenty-two (22) officers. In the circumstances, the effectiveness of Internal Audit Unit could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p76:184": {
+   "office": "County Assembly of Makueni",
+   "heading": "Misclassification in Use of Goods and Services",
+   "text": "Misclassification in Use of Goods and Services The statement of financial performance and as disclosed in Note 10 to the financial statements reflect use of goods and services totalling Kshs.413,695,856. Included in the expenditure is an amount of Kshs.33,040,734 relating to hospitality, supplies and services. However, review of supporting documents including payment vouchers revealed that the expenditure included an amount of Kshs.4,785,096 which was wrongly charged to hospitality instead of training expenses. In the circumstances, the accuracy and completeness of hospitality, supplies and services totalling Kshs.33,040,734 could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p76:186": {
+   "office": "County Assembly of Makueni",
+   "heading": "Non-Compliance with the Commission on Revenue Allocation Ceilings on",
+   "text": "Non-Compliance with the Commission on Revenue Allocation Ceilings on Ward Expenditure The statement of financial performance and as disclosed in Notes 9 and 10 to the financial statements reflects an amount of Kshs.54,059,086 and Kshs.143,098,129 in respect of basic wages of temporary employees and other operating expenses, respectively. Included in the expenditure is an amount of Kshs.53,549,086 and Kshs.56,298,332 totalling Kshs.109,847,418 paid to staff at the Wards as operating expenses and maintenance costs, from the forty-eight (48) wards. The amount was in excess of the approved ceiling by the Commission on Revenue Allocation (CRA) of Kshs.118,333 per month per Ward (MCA) as per Circular No.CRA/CSO/CMG/9/VOL V/59. The payment made to the Wards during the year under review of Kshs.109,847,418 was also in excess of the Ward expenditure ceiling of Kshs.68,159,808 by an amount of Kshs.41,687,610. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p76:187": {
+   "office": "County Assembly of Makueni",
+   "heading": "Irregular Payments During Oversight and Public Participation",
+   "text": "Irregular Payments During Oversight and Public Participation As previously reported, the statement of financial performance and as disclosed in Note 10 to the financial statements reflects an amount of Kshs.413,695,856 under use of goods and services which includes an amount of Kshs.143,098,129 in respect of other operating expenses. Included in other operating expenses is an amount of Kshs.31,548,700 incurred on oversight and public participation activities. Review of documents including payment vouchers revealed that Members of the County Assembly (MCAs) and the Speaker were paid an amount of Kshs.70,000 each for every public participation and oversight activity undertaken. However, the rate is not specified by Salaries and Remuneration Commission in the Gazette Notice on Remuneration and Benefits for State Officers dated 9 August, 2022. In addition, each participating MCA was paid transport facilitation allowance of Kshs.8,000 (one way) and Kshs.16,000 (return). No document was provided for audit review to support the rates used for transport facilitation. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p77:188": {
+   "office": "County Assembly of Makueni",
+   "heading": "Irregular Payment of Subscriptions",
+   "text": "Irregular Payment of Subscriptions The statement of financial performance and as disclosed in Note 10 to the financial statements reflect a balance of Kshs.413,695,856 in respect of use of goods and services which includes an amount of Kshs.143,098,129 for other operating expenses. Included in the operating expenses is an amount of Kshs.6,742,220 being payment of Kshs.750,000 and Kshs.5,992,220 to Society of Clerks At-The-Table (SOCATT) and the County Assembly Forum, respectively. This was contrary to Section 37 of the Intergovernmental Relations Act, 2012 which states that the operational expenses in respect of the structures and institutions established in the Act shall be provided for in the annual estimates of the revenue and expenditure of the National Government. In the circumstances, Management was in breach of the law."
+  }
+ }
+}

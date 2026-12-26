@@ -1,46 +1,29 @@
 /**
- * County Explorer — Server Component with SSR data prefetching.
+ * Counties: how each county is doing, by four questions.
  *
- * Pre-fetches the counties list on the server so the page renders
- * immediately with data — no loading spinner on first paint.
- *
- * Mirrors the homepage SSR pattern. On subsequent client-side navigations
- * React Query serves from its in-memory cache (staleTime 30min).
+ * The figures are read on the server, so the page arrives with them. The
+ * question, the region and the county are in the address, and the server draws
+ * the one that was asked for.
  */
-import { Metadata } from 'next';
-import { getCounties } from '@/lib/api/counties';
-import { getQueryClient } from '@/lib/react-query/getQueryClient';
-import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
-import CountyExplorerPage from './CountiesPageClient';
+import type { Metadata } from 'next';
+import { HydrationBoundary } from '@tanstack/react-query';
+import { countySnapshot } from '@/lib/counties/snapshot';
+import CountiesPageClient from './CountiesPageClient';
+import { FIRST_PAIR, firstQueries, quoteQueries } from './countiesQueries';
+
+const title = 'How is my county doing? All 47 counties';
+const description = 'See the auditor’s verdict, how much of its budget was spent, the unpaid bills and the budget for each person in every one of Kenya’s 47 counties, with the page of the official report.';
 
 export const metadata: Metadata = {
-  title: 'County Explorer — AuditGava',
-  description:
-    'Compare all 47 Kenyan counties by budget, spending efficiency, audit findings, and financial health. County budget/debt figures are modelled estimates (CRA equitable-share formula); audit findings are from the Office of the Auditor-General.',
+  title: { absolute: `${title} | AuditGava` },
+  description,
+  alternates: { canonical: '/counties' },
+  openGraph: { title, description, url: '/counties' },
+  twitter: { title, description },
 };
 
-const SSR_TIMEOUT_MS = 5000;
+const readSnapshot = countySnapshot('counties', firstQueries, client => quoteQueries(client, FIRST_PAIR));
 
 export default async function CountiesPage() {
-  const queryClient = getQueryClient();
-
-  try {
-    await Promise.race([
-      Promise.allSettled([
-        queryClient.prefetchQuery({
-          queryKey: ['counties', 'filtered', undefined],
-          queryFn: () => getCounties(),
-        }),
-      ]),
-      new Promise((resolve) => setTimeout(resolve, SSR_TIMEOUT_MS)),
-    ]);
-  } catch {
-    // Timeout or SSR error — client React Query will handle it
-  }
-
-  return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
-      <CountyExplorerPage />
-    </HydrationBoundary>
-  );
+  return <HydrationBoundary state={await readSnapshot()}><CountiesPageClient /></HydrationBoundary>;
 }

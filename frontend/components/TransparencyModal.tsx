@@ -1,5 +1,6 @@
 'use client';
 
+import { countyBudget } from '@/lib/countyFigures';
 import { useCountyAuditsEnriched } from '@/lib/react-query';
 import { County } from '@/types';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -24,6 +25,8 @@ interface TransparencyModalProps {
 
 export default function TransparencyModal({ isOpen, onClose, county }: TransparencyModalProps) {
   const [view, setView] = React.useState<'main' | 'contact' | 'budget' | 'report'>('main');
+  // undefined when the API published no budget — every render site shows "—".
+  const budgetFigure = countyBudget(county) ?? county.budget_2025 ?? undefined;
   const [showAllQueries, setShowAllQueries] = React.useState(false);
 
   // Fetch enriched audits when modal is open and on report view
@@ -31,13 +34,26 @@ export default function TransparencyModal({ isOpen, onClose, county }: Transpare
     enabled: isOpen, // prefetch on open
   });
 
-  // Calculate transparency metrics from real data
+  // Calculate transparency metrics. Uses the real OAG rating when the
+  // audits pipeline has provided one, otherwise the derived fiscal grade
+  // (budget-utilisation based). No letter-grade default: when neither
+  // exists the score falls back to its neutral base rather than
+  // pretending a "B" rating exists.
   const calculateTransparencyScore = () => {
-    const auditGrade = county.audit_rating || 'B';
+    const grade = county.audit_rating || county.fiscal_grade || '';
     const budgetUtilization = county.budget_2025 ? 75 : 60; // Mock calculation
-    const baseScore = auditGrade === 'A-' ? 85 : auditGrade.startsWith('B+') ? 80 : 75;
+    const baseScore = grade === 'A-' ? 85 : grade.startsWith('B+') ? 80 : 75;
     return Math.min(95, baseScore + (budgetUtilization > 80 ? 10 : 0));
   };
+
+  /**
+   * How many residents a focus area touches — or `null` when nobody has
+   * counted them. Every one of these is a share of the county's population,
+   * so an absent census row makes the whole head-count unavailable rather
+   * than zero: "Affects ~0 citizens" is a claim about a real place.
+   */
+  const affected = (share: number): number | null =>
+    county.population != null ? Math.floor(county.population * share) : null;
 
   // Generate citizen-impact focus areas
   const getCitizenImpactIssues = () => {
@@ -48,14 +64,14 @@ export default function TransparencyModal({ isOpen, onClose, county }: Transpare
           category: 'Budget Execution',
           status: 'good',
           impact: 'Development projects delivered on time',
-          citizens_affected: Math.floor(county.population * 0.8),
+          citizens_affected: affected(0.8),
           icon: TrendingUp,
         },
         {
           category: 'Public Procurement',
           status: 'good',
           impact: 'Transparent tender processes saving taxpayer money',
-          citizens_affected: county.population,
+          citizens_affected: affected(1),
           icon: DollarSign,
         },
       ];
@@ -65,21 +81,21 @@ export default function TransparencyModal({ isOpen, onClose, county }: Transpare
           category: 'Budget Delays',
           status: 'concern',
           impact: 'Delayed infrastructure projects affecting daily commute',
-          citizens_affected: Math.floor(county.population * 0.6),
+          citizens_affected: affected(0.6),
           icon: TrendingDown,
         },
         {
           category: 'Procurement Issues',
           status: 'concern',
           impact: 'Questionable tender awards requiring investigation',
-          citizens_affected: county.population,
+          citizens_affected: affected(1),
           icon: AlertTriangle,
         },
         {
           category: 'Revenue Collection',
           status: 'attention',
           impact: 'Lower local revenue affecting service delivery',
-          citizens_affected: Math.floor(county.population * 0.4),
+          citizens_affected: affected(0.4),
           icon: Gavel,
         },
       ];
@@ -191,25 +207,30 @@ export default function TransparencyModal({ isOpen, onClose, county }: Transpare
                         </div>
                         <div className='text-gray-600 dark:text-neutral-muted'>out of 100</div>
                         <div className='text-sm text-gray-500 dark:text-neutral-muted/80 mt-2'>
-                          Based on audit rating: {county.audit_rating || 'B'}
+                          Based on {county.audit_rating ? 'audit rating' : 'fiscal grade (est.)'}:{' '}
+                          {county.audit_rating || county.fiscal_grade || '—'}
                         </div>
                       </div>
 
                       <div className='space-y-3'>
                         <div className='flex justify-between'>
-                          <span className='text-gray-600 dark:text-neutral-muted'>Audit Performance</span>
-                          <span className='font-semibold'>{county.audit_rating || 'B'}</span>
+                          <span className='text-gray-600 dark:text-neutral-muted'>
+                            {county.audit_rating ? 'Audit Performance' : 'Fiscal Grade (est.)'}
+                          </span>
+                          <span className='font-semibold'>
+                            {county.audit_rating || county.fiscal_grade || '—'}
+                          </span>
                         </div>
                         <div className='flex justify-between'>
                           <span className='text-gray-600 dark:text-neutral-muted'>Budget Size</span>
                           <span className='font-semibold'>
-                            {formatCurrency(county.budget_2025 || county.totalBudget || 0)}
+                            {budgetFigure != null ? formatCurrency(budgetFigure) : '—'}
                           </span>
                         </div>
                         <div className='flex justify-between'>
                           <span className='text-gray-600 dark:text-neutral-muted'>Citizens Served</span>
                           <span className='font-semibold'>
-                            {county.population?.toLocaleString()}
+                            {county.population != null ? county.population.toLocaleString() : '—'}
                           </span>
                         </div>
                       </div>
@@ -247,9 +268,11 @@ export default function TransparencyModal({ isOpen, onClose, county }: Transpare
                                     {impact.category}
                                   </h4>
                                   <p className='text-gray-700 dark:text-neutral-muted text-sm mb-2'>{impact.impact}</p>
-                                  <div className='text-xs text-gray-500 dark:text-neutral-muted/80'>
-                                    Affects ~{impact.citizens_affected.toLocaleString()} citizens
-                                  </div>
+                                  {impact.citizens_affected != null && (
+                                    <div className='text-xs text-gray-500 dark:text-neutral-muted/80'>
+                                      Affects ~{impact.citizens_affected.toLocaleString()} citizens
+                                    </div>
+                                  )}
                                 </div>
                               </div>
                             </motion.div>
@@ -295,13 +318,15 @@ export default function TransparencyModal({ isOpen, onClose, county }: Transpare
                     <h3 className='text-xl font-bold text-purple-900 mb-2'>Audit Report Summary</h3>
                     <p className='text-purple-800 mb-4'>
                       Latest audit rating:{' '}
-                      <span className='font-semibold'>{county.audit_rating}</span>
+                      <span className='font-semibold'>
+                        {county.audit_rating || 'Pending — not yet audited/ingested'}
+                      </span>
                     </p>
                     <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
                       <div className='bg-white dark:bg-surface-base rounded-xl p-4 border'>
                         <div className='text-sm text-gray-500 dark:text-neutral-muted/80'>Budget Size</div>
                         <div className='text-lg font-semibold'>
-                          {formatCurrency(county.budget_2025 || county.totalBudget || 0)}
+                          {budgetFigure != null ? formatCurrency(budgetFigure) : '—'}
                         </div>
                       </div>
                       <div className='bg-white dark:bg-surface-base rounded-xl p-4 border'>
@@ -468,7 +493,7 @@ export default function TransparencyModal({ isOpen, onClose, county }: Transpare
                       <div className='bg-white dark:bg-surface-base rounded-xl p-4 border'>
                         <div className='text-sm text-gray-500 dark:text-neutral-muted/80'>Total Budget</div>
                         <div className='text-lg font-semibold'>
-                          {formatCurrency(county.budget_2025 || county.totalBudget || 0)}
+                          {budgetFigure != null ? formatCurrency(budgetFigure) : '—'}
                         </div>
                       </div>
                       <div className='bg-white dark:bg-surface-base rounded-xl p-4 border'>
@@ -558,7 +583,7 @@ export default function TransparencyModal({ isOpen, onClose, county }: Transpare
 
 I am requesting clarification on the ${new Date().getFullYear()} budget execution and recent audit findings for ${
                           county.name
-                        } County (rating: ${county.audit_rating}). Please share:
+                        } County${county.audit_rating ? ` (audit rating: ${county.audit_rating})` : ''}. Please share:
 • Status of pending audit issues and corrective actions
 • Budget utilization and priority projects
 • Channels for citizen feedback

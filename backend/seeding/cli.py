@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import logging
+import math
+import os
 import signal
 import sys
 import threading
@@ -23,6 +26,110 @@ from .config import SeedingSettings, get_settings
 from .logging import configure_logging
 from .registries import REGISTRY, load_builtin_domains
 from .types import DomainRunContext, DomainRunResult
+from . import freshness
+
+#: Module-level logger for helpers that run outside ``run_seed_command``'s
+#: locally-configured one. ``configure_logging`` attaches handlers to the
+#: "seeding" root, so records emitted here land in the same place.
+logger = logging.getLogger("seeding")
+
+
+def _knbs_failed_check(session, progress):
+    from .domains.opendata import last_recorded_edition
+    from .domains.opendata.discovery import FAILURE_RECEIPT_VERSION
+
+    try:
+        # A failed historical lookup must leave the actual FAILED job writable.
+        with session.begin_nested():
+            recorded = last_recorded_edition(session)
+    except Exception:
+        logger.warning("Unable to read last recorded KNBS edition for failed check")
+        recorded = None
+    if progress.checked_at is None:
+        status = "not_checked"
+    elif progress.completed:
+        status = "ingestion_failed"
+    else:
+        status = "check_failed"
+    return {
+        "version": FAILURE_RECEIPT_VERSION,
+        "status": status,
+        "checked_at": progress.checked_at.isoformat() if progress.checked_at is not None else None,
+        "public_qualification": "not_granted",
+        "last_recorded_edition": recorded,
+    }
+
+
+def _validate_domain_result(result, *, domain, dry_run, started_at):
+    """Validate the returned object before it can authorize a terminal write.
+
+    Pydantic copies/constructs and later mutation bypass model validation. Do
+    not coerce their values or mistake a missing return for an empty inventory.
+    This is execution accounting; source completeness is a separate gate.
+    """
+    def refuse(reason):
+        raise ValueError(f"Invalid domain result: {reason}")
+
+    if type(result) is not DomainRunResult:
+        refuse("DomainRunResult required")
+    if result.model_extra:
+        refuse("unknown result fields")
+    if type(result.domain) is not str or result.domain != domain:
+        refuse("domain mismatch")
+    if type(result.dry_run) is not bool or result.dry_run is not dry_run:
+        refuse("dry-run intent mismatch")
+    counters = (result.items_processed, result.items_created, result.items_updated)
+    if any(type(value) is not int or not 0 <= value <= 2147483647 for value in counters):
+        refuse("bounded integer counters required")
+    if result.items_created + result.items_updated > result.items_processed:
+        refuse("changes exceed processed inventory")
+    if type(result.errors) is not list or any(type(error) is not str or not error.strip() for error in result.errors):
+        refuse("error list required")
+    if type(result.metadata) is not dict:
+        refuse("metadata object required")
+    if result.metadata.keys() & {
+        "seeding_claim_id", "dispatch_command_id", "dispatch_claim_token",
+        "execution_plan", "receipt_retention", "source_mode", "source_detail",
+        "source_fallback_reason", "publisher_edition", "since", "release_discovery_failure",
+    }:
+        refuse("runner-owned metadata")
+
+    def json_value(value, ancestors, depth=0):
+        if depth > 64:
+            refuse("metadata nesting exceeds 64 levels")
+        if type(value) in (str, int, bool, type(None)):
+            return
+        if type(value) is float and math.isfinite(value):
+            return
+        if type(value) not in (dict, list) or id(value) in ancestors:
+            refuse("finite JSON metadata required")
+        if type(value) is dict and any(type(key) is not str for key in value):
+            refuse("string metadata keys required")
+        children = value.values() if type(value) is dict else value
+        for child in children:
+            json_value(child, ancestors | {id(value)}, depth + 1)
+
+    json_value(result.metadata, set())
+    for stamp in (result.started_at, result.finished_at):
+        if not isinstance(stamp, datetime) or stamp.tzinfo is None or stamp.utcoffset() is None:
+            refuse("aware result timestamps required")
+    if not started_at <= result.started_at <= result.finished_at <= datetime.now(timezone.utc):
+        refuse("incoherent result timestamps")
+    discovery_only = (
+        domain == "audits" and dry_run is True and counters == (0, 0, 0)
+        and result.metadata.get("dry_run_plan") == {
+            "mode": "discovery_only", "extraction": "not_requested",
+            "publication": "not_requested",
+        }
+    )
+    if "dry_run_plan" in result.metadata and not discovery_only:
+        refuse("unsupported discovery-only plan")
+    source = freshness.get(domain)
+    fixture_failure = (source.get("mode") == freshness.FIXTURE
+                       and type(source.get("reason")) is str and bool(source["reason"].strip()))
+    if result.items_processed == 0 and not result.errors and not discovery_only and not fixture_failure:
+        refuse("no processed inventory")
+    return discovery_only
 
 
 def _parse_since(value: Optional[str]) -> Optional[datetime]:
@@ -115,9 +222,116 @@ def _domain_timeout(seconds: int) -> Iterator[None]:
         signal.signal(signal.SIGALRM, previous)
 
 
+def _post_commit_generation(factory, *, domain, ingestion_id, dry_run, deadline=None):
+    """Hard phase caps share one deadline; later timeout preserves financial work."""
+    from .generation_dispatch import COUNTERS, dispatch_committed_generation, dispatch_committed_report_generation, record_generation_timeout
+    from .generation_limits import bounded_generation_envelope_seconds, generation_phase_seconds
+    include_reports = os.environ.get('SOCIAL_REPORT_GENERATION_ENABLED','false') != 'false'
+    remaining = None
+    if deadline is not None:
+        if type(deadline) not in (int, float):
+            raise ValueError('Finite run deadline required')
+        try:
+            remaining = deadline-time.monotonic()
+        except OverflowError:
+            raise ValueError('Finite run deadline required') from None
+    budget = bounded_generation_envelope_seconds(domain, include_reports=include_reports,
+        remaining_seconds=remaining)
+    if budget == 0:
+        if dry_run is not False or os.environ.get('SOCIAL_GENERATION_HOOK_ENABLED','false') == 'false':
+            return
+        # No phase started. Preserve that known zero outcome rather than entering
+        # the zero-second alarm path (which deliberately disables SIGALRM).
+        record_generation_timeout(factory, domain=domain, ingestion_id=ingestion_id,
+            financial_outcome={'state':'unavailable', 'reason':'generation_run_budget_exhausted',
+                **dict.fromkeys(COUNTERS, 0)}, reports_started=False)
+        return
+    financial_outcome, reports_started = None, False
+    generation_deadline = time.monotonic()+budget
+    try:
+        # Source selection and outcome persistence are inside each dispatch.
+        # Neither may borrow the other phase's allowance or the cleanup reserve.
+        with _domain_timeout(min(budget, generation_phase_seconds(domain))):
+            financial_outcome = dispatch_committed_generation(factory, domain=domain,
+                ingestion_id=ingestion_id, dry_run=dry_run, include_reports=False)
+        if include_reports:
+            report_budget = min(generation_phase_seconds(domain, reports=True),
+                max(0, int(generation_deadline-time.monotonic())))
+            if report_budget == 0:
+                raise DomainTimeoutError('Generation run budget exhausted before reports')
+            reports_started = True
+            with _domain_timeout(report_budget):
+                dispatch_committed_report_generation(factory, domain=domain, ingestion_id=ingestion_id, dry_run=dry_run)
+    except DomainTimeoutError:
+        record_generation_timeout(factory, domain=domain, ingestion_id=ingestion_id,
+            financial_outcome=financial_outcome, reports_started=reports_started)
+
+
 def _ensure_db_sessionlocal() -> None:
     if SessionLocal is None:
         raise RuntimeError("SessionLocal could not be imported from database module")
+
+
+def _record_dropped_domains(names, total_budget: float, elapsed: float) -> None:
+    """Leave an ingestion_jobs row for each domain the budget never reached.
+
+    A domain that is never attempted used to write no row at all, so it was
+    absent from the nightly's "--- Ingestion Job Results ---" summary AND
+    invisible to ``check_ingestion_freshness``, which only judges domains that
+    reported a run. On 2026-09-06 the 03:19 nightly stopped in
+    ``pending_bills`` and silently dropped ``population``,
+    ``revenue_by_source`` and ``stalled_projects``; the step's only red came
+    from an unrelated bootstrap failure, and without it the run would have
+    printed "All domains completed successfully."
+
+    FAILED, not completed_with_errors: the workflow's exit-code check counts
+    only ``status == 'failed'``, and a domain that did not run did not refresh.
+    Best-effort — never mask the truncation itself by raising here.
+    """
+    _record_not_run(
+        names,
+        f"not run: global seed budget of {total_budget:.0f}s was exhausted after {elapsed:.0f}s",
+        {"dropped_by_global_budget": True},
+        dry_run=False,
+        reason="the global budget",
+    )
+
+
+def _record_not_run(names, error: str, meta: dict, *, dry_run: bool, reason: str) -> None:
+    """FAILED ``ingestion_jobs`` row per domain this invocation never ran (see above)."""
+    if not names:
+        return
+    try:
+        _ensure_db_sessionlocal()
+        assert SessionLocal is not None
+        now = datetime.now(timezone.utc)
+        from models import IngestionJob, IngestionStatus
+        from services.receipt_retention import not_observed_summary
+
+        with SessionLocal() as session:
+            for name in names:
+                session.add(
+                    IngestionJob(
+                        domain=name,
+                        status=IngestionStatus.FAILED,
+                        dry_run=dry_run,
+                        started_at=now,
+                        finished_at=now,
+                        items_processed=0,
+                        items_created=0,
+                        items_updated=0,
+                        errors=[error],
+                        meta={**meta, "receipt_retention": not_observed_summary()},
+                    )
+                )
+            session.commit()
+    except Exception:  # pragma: no cover - best-effort bookkeeping
+        logger.exception(
+            "Could not record %d domain(s) not run because of %s: %s",
+            len(names),
+            reason,
+            ", ".join(names),
+        )
 
 
 def run_seed_command(args: argparse.Namespace, settings: SeedingSettings) -> int:
@@ -131,18 +345,54 @@ def run_seed_command(args: argparse.Namespace, settings: SeedingSettings) -> int
         logger.error("Domain validation failed", extra={"error": str(exc)})
         return 1
 
+    from .domains.audits.scope import (
+        read_manifest,
+        parse_manifest,
+        receipt_for,
+        AuditSourceScopeError,
+    )
+
+    try:
+        manifest_path = getattr(args, "audits_source_manifest", None)
+        source_manifest = (
+            read_manifest(manifest_path) if manifest_path is not None else None
+        )
+        source_entries = parse_manifest(source_manifest)
+        observe_listing = getattr(args, "audits_observe_listing", False)
+        if observe_listing and source_entries is None:
+            raise AuditSourceScopeError(
+                "--audits-observe-listing requires --audits-source-manifest"
+            )
+        if source_entries is not None and (args.all or list(domains) != ["audits"]):
+            raise AuditSourceScopeError(
+                "--audits-source-manifest requires only --domain audits"
+            )
+    except AuditSourceScopeError as exc:
+        logger.error("Audit source scope refused: %s", exc)
+        return 1
+
+    dry_run = settings.dry_run_default if args.dry_run is None else args.dry_run
+    review_id = getattr(args, "audits_reconciliation_review", None)
+    if review_id is not None:
+        from .extractors.reviewed_proposals import REVIEW_IDS
+        if review_id not in REVIEW_IDS or "audits" not in domains or dry_run:
+            logger.error("Source-checked review requires a live audits selection")
+            return 1
     if not domains:
         logger.warning("No domains registered - nothing to do")
         return 0
 
     since = _parse_since(args.since)
-    dry_run = settings.dry_run_default if args.dry_run is None else args.dry_run
+    if observe_listing and dry_run:
+        logger.error("--audits-observe-listing requires --no-dry-run")
+        return 1
 
     status = 0
 
     # Materialise so we can index / slice / len for "remaining domains"
     # reporting, regardless of what _collect_domains returned.
     domains = list(domains)
+    planned_domains = list(domains)
 
     # Global wall-clock budget for the whole `seed --all` run. The per-domain
     # SIGALRM guard below caps any single stuck domain, but it does nothing
@@ -154,6 +404,33 @@ def run_seed_command(args: argparse.Namespace, settings: SeedingSettings) -> int
     total_budget = settings.total_timeout_seconds
     loop_start = time.monotonic()
     deadline = loop_start + total_budget if total_budget > 0 else None
+    fair_progress = (getattr(args, "fair_progress", False) is True
+                     and total_budget > 0 and len(domains) > 1 and not dry_run)
+    if fair_progress:
+        from .fair_progress import admission_order
+        try:
+            _ensure_db_sessionlocal()
+            domains = admission_order(SessionLocal, domains)
+        except Exception:
+            logger.error("Bounded admission history unavailable; no domain started")
+            _record_not_run(domains,
+                "not run: bounded admission history unavailable",
+                {"admission_history_refused": True}, dry_run=dry_run,
+                reason="unavailable admission history")
+            return 1
+    if review_id is not None:
+        # These explicit, one-off source repairs must get an opportunity.
+        # Ordinary scheduled rotation and its persisted history stay intact.
+        priority = [d for d in ("audits", "counties_budget") if d in domains]
+        domains = [*priority, *(d for d in domains if d not in priority)]
+    execution_plan = {
+        "strategy": "least_recent_real_admission" if fair_progress else "requested_order",
+        "planned_domains": planned_domains,
+        "execution_order": domains,
+        "total_budget_seconds": total_budget,
+        "audits_reconciliation_review": review_id,
+    }
+    logger.info("Bounded domain admission plan", extra={"execution_plan": execution_plan})
 
     for index, domain in enumerate(domains):
         if deadline is not None and time.monotonic() >= deadline:
@@ -167,6 +444,14 @@ def run_seed_command(args: argparse.Namespace, settings: SeedingSettings) -> int
                 ", ".join(skipped),
                 extra={"skipped_domains": skipped},
             )
+            # A partial run is not a successful one. Recorded and non-zero so
+            # the drop is named in the summary and reddens the step; the
+            # validation job is kept running by seed.yml's `!cancelled()`
+            # rather than by this run misreporting itself.
+            _record_dropped_domains(
+                skipped, total_budget, time.monotonic() - loop_start
+            )
+            status = 1
             break
 
         handler = REGISTRY.get(domain)
@@ -178,189 +463,362 @@ def run_seed_command(args: argparse.Namespace, settings: SeedingSettings) -> int
             status = 1
             continue
 
+        # Clear any provenance recorded by a previous domain so this run's
+        # live-vs-fixture verdict cannot inherit a stale one.
+        freshness.reset(domain)
+
         started_at = datetime.now(timezone.utc)
         result: Optional[DomainRunResult] = None
         job_id: Optional[int] = None
         # Set inside the try once we know the time left; referenced in the
         # except handler, so it must exist even if we fail before computing it.
         global_capped = False
+        budget_exhausted = False
+        context = DomainRunContext(
+            since=since,
+            dry_run=dry_run,
+            audits_source_manifest=source_manifest,
+            audits_observe_listing=observe_listing,
+            audits_reconciliation_review=review_id,
+            audits_source_receipt=receipt_for(source_entries, raw=source_manifest)
+            if source_entries is not None
+            else None,
+        )
 
         _ensure_db_sessionlocal()
         assert SessionLocal is not None  # for type-checkers
 
-        with SessionLocal() as session:
-            try:
-                # Create ingestion job record
-                from models import IngestionJob, IngestionStatus
+        from .exclusion import enter_domain  # imports models; keep CLI import cheap
 
-                job = IngestionJob(
-                    domain=domain,
-                    status=IngestionStatus.RUNNING,
-                    dry_run=dry_run,
-                    started_at=started_at,
-                    items_processed=0,
-                    items_created=0,
-                    items_updated=0,
-                    errors=[],
-                    meta={"since": since.isoformat() if since else None},
-                )
-                session.add(job)
-                session.flush()
-                job_id = job.id
-                # Commit the RUNNING record immediately so it survives a
-                # later session.rollback() (e.g. on DomainTimeoutError or
-                # any other handler exception). Without this commit the
-                # job insert is inside the same transaction as the handler
-                # work, so rollback erases it and error_session.get(…)
-                # returns None, leaving no trace of the failed domain run.
-                session.commit()
+        try:
+            ownership = enter_domain(SessionLocal, domain, dry_run)
+        except Exception:
+            logger.error("Domain ownership unavailable; no handler started", extra={"domain": domain})
+            # Visible in the run summary and freshness checks, like a budget drop.
+            _record_not_run(
+                [domain],
+                "not run: domain ownership unavailable; reconcile retained execution",
+                {"ownership_refused": True},
+                dry_run=dry_run,
+                reason="unavailable domain ownership",
+            )
+            status = 1
+            continue
+        # The observation starts once ownership is held, so acquisition latency
+        # never counts against the claim/observation timing check.
+        started_at = datetime.now(timezone.utc)
+        context.ownership = ownership
 
-                context = DomainRunContext(since=since, dry_run=dry_run, job_id=job_id)
+        retention_scope = None
+        try:
+            from services.receipt_retention import RetentionScope
+            retention_scope = RetentionScope()
+            with SessionLocal() as session:
+                try:
+                    # Create ingestion job record
+                    from models import IngestionJob, IngestionStatus
 
-                # Per-domain timeout so one stuck domain (e.g. a stalled
-                # PDF parse in counties_budget) can't take down the whole
-                # `seed --all` run. Falls through to the except below,
-                # which rolls back the session, marks the job FAILED,
-                # and lets the outer loop move to the next domain.
-                #
-                # If a global budget is active, cap this domain's alarm at the
-                # time remaining so the in-flight domain can't push the run past
-                # the global deadline. `global_capped` records that the global
-                # budget (not this domain's own budget) is the binding limit, so
-                # a resulting timeout is treated as a clean stop, not a failure.
-                domain_budget = settings.domain_timeout_seconds
-                if deadline is not None:
-                    remaining = int(deadline - time.monotonic())
-                    if remaining < domain_budget:
-                        domain_budget = max(1, remaining)
-                        global_capped = True
-
-                with _domain_timeout(domain_budget):
-                    result = handler(session=session, settings=settings, context=context)
-
-                # Update job with results
-                job.finished_at = datetime.now(timezone.utc)
-                job.items_processed = result.items_processed if result else 0
-                job.items_created = result.items_created if result else 0
-                job.items_updated = result.items_updated if result else 0
-                job.errors = result.errors if result else []
-                if result and result.metadata:
-                    job.meta = dict(job.meta or {})
-                    job.meta.update(result.metadata)
-
-                if result and result.errors:
-                    job.status = IngestionStatus.COMPLETED_WITH_ERRORS
-                else:
-                    job.status = IngestionStatus.COMPLETED
-
-                if dry_run:
-                    finished_at_dry = datetime.now(timezone.utc)
-                    session.rollback()
-                    logger.info(
-                        "Dry run - rolled back all changes", extra={"domain": domain}
+                    job = IngestionJob(
+                        domain=domain,
+                        status=IngestionStatus.RUNNING,
+                        dry_run=dry_run,
+                        started_at=started_at,
+                        items_processed=0,
+                        items_created=0,
+                        items_updated=0,
+                        errors=[],
+                        meta={
+                            "since": since.isoformat() if since else None,
+                            "seeding_claim_id": str(ownership.identity),
+                            **(
+                                {"audit_source_scope": context.audits_source_receipt}
+                                if context.audits_source_receipt is not None
+                                else {}
+                            ),
+                        },
                     )
-                    # The rollback above also undoes the in-flight job status
-                    # update (job was committed as RUNNING before the handler
-                    # ran). Persist the final status in a separate session so
-                    # the record doesn't stay orphaned in RUNNING state.
-                    if job_id:
-                        final_status = (
-                            IngestionStatus.COMPLETED_WITH_ERRORS
-                            if result and result.errors
-                            else IngestionStatus.COMPLETED
-                        )
-                        try:
-                            with SessionLocal() as status_session:
-                                dry_job = status_session.get(IngestionJob, job_id)
-                                if dry_job:
-                                    dry_job.status = final_status
-                                    dry_job.finished_at = finished_at_dry
-                                    dry_job.items_processed = (
-                                        result.items_processed if result else 0
-                                    )
-                                    dry_job.items_created = (
-                                        result.items_created if result else 0
-                                    )
-                                    dry_job.items_updated = (
-                                        result.items_updated if result else 0
-                                    )
-                                    dry_job.errors = result.errors if result else []
-                                    status_session.commit()
-                        except Exception:  # pragma: no cover - best-effort
-                            logger.warning(
-                                "Failed to update dry-run job status",
-                                extra={"domain": domain, "job_id": job_id},
-                                exc_info=True,
-                            )
-                else:
+                    session.add(job)
+                    session.flush()
+                    job_id = job.id
+                    # Commit the RUNNING record immediately so it survives a
+                    # later session.rollback() (e.g. on DomainTimeoutError or
+                    # any other handler exception). Without this commit the
+                    # job insert is inside the same transaction as the handler
+                    # work, so rollback erases it and error_session.get(…)
+                    # returns None, leaving no trace of the failed domain run.
                     session.commit()
-                    logger.info(
-                        "Committed changes", extra={"domain": domain, "job_id": job_id}
-                    )
 
-            # DomainTimeoutError is a BaseException (so fetchers' ``except
-            # Exception`` can't swallow it), so catch it explicitly alongside
-            # Exception here — the handler below already branches on its type.
-            except (DomainTimeoutError, Exception) as exc:
-                session.rollback()
+                    context.job_id = job_id
 
-                # A DomainTimeoutError raised because the *global* budget capped
-                # this domain's alarm is an expected, clean "out of time" stop —
-                # not a domain failure. Record it as non-fatal so the CI step
-                # stays green (and the validation job still runs), then stop the
-                # loop. A timeout from the domain's *own* budget falls through to
-                # the failure handling below, exactly as before.
-                if global_capped and isinstance(exc, DomainTimeoutError):
-                    logger.warning(
-                        "Global seed budget exhausted during '%s' (%.0fs elapsed); "
-                        "stopping run cleanly",
-                        domain,
-                        time.monotonic() - loop_start,
-                    )
-                    if job_id:
-                        try:
-                            with SessionLocal() as budget_session:
-                                from models import IngestionJob, IngestionStatus
+                    # Per-domain timeout so one stuck domain (e.g. a stalled
+                    # PDF parse in counties_budget) can't take down the whole
+                    # `seed --all` run. Falls through to the except below,
+                    # which rolls back the session, marks the job FAILED,
+                    # and lets the outer loop move to the next domain.
+                    #
+                    # If a global budget is active, cap this domain's alarm at the
+                    # time remaining so the in-flight domain can't push the run past
+                    # the global deadline. `global_capped` records that the global
+                    # budget (not this domain's own budget) is the binding limit, so
+                    # a resulting timeout is treated as a clean stop, not a failure.
+                    domain_budget = settings.domain_timeout_seconds
+                    if deadline is not None:
+                        remaining = int(deadline - time.monotonic())
+                        if remaining < domain_budget:
+                            domain_budget = max(1, remaining)
+                            global_capped = True
 
-                                stopped_job = budget_session.get(IngestionJob, job_id)
-                                if stopped_job:
-                                    stopped_job.status = (
-                                        IngestionStatus.COMPLETED_WITH_ERRORS
-                                    )
-                                    stopped_job.finished_at = datetime.now(timezone.utc)
-                                    stopped_job.errors = [
-                                        "stopped: global seed budget exhausted"
-                                    ]
-                                    budget_session.commit()
-                        except Exception:  # pragma: no cover - best-effort
-                            pass
-                    break
+                    with _domain_timeout(domain_budget):
+                        result = handler(session=session, settings=settings, context=context)
+                        discovery_only = _validate_domain_result(
+                            result, domain=domain, dry_run=dry_run, started_at=started_at)
+                    if context.audits_source_receipt is not None:
+                        receipt = context.audits_source_receipt
+                        if receipt["deferred"] or receipt["refused"]:
+                            status = 1
 
-                logger.exception(
-                    "Domain run failed", extra={"domain": domain, "error": str(exc)}
-                )
+                    if domain in {"national_budget", "revenue_by_source", "audits", "pending_bills"}:
+                        from .native_report_authority import lock_native_domain
+                        lock_native_domain(session, domain)
+                    # Update job with results
+                    job.finished_at = datetime.now(timezone.utc)
+                    job.items_processed = result.items_processed
+                    job.items_created = result.items_created
+                    job.items_updated = result.items_updated
+                    job.errors = result.errors
+                    if result.metadata:
+                        job.meta = dict(job.meta or {})
+                        job.meta.update(result.metadata)
+
+                    # Record WHERE the data came from. A domain that silently
+                    # served a git-tracked fixture used to be indistinguishable
+                    # from one that reached the publisher and found nothing new —
+                    # that is how three domains stayed frozen for months while
+                    # the nightly reported [OK] (see seeding/freshness.py).
+                    provenance = freshness.get(domain)
+                    job.meta = dict(job.meta or {})
+                    # Running observations have an exact ownership shape.
+                    # Add scheduling telemetry only after the handler returns.
+                    job.meta["execution_plan"] = execution_plan
+                    job.meta["source_mode"] = provenance.get("mode")
+                    job.meta["receipt_retention"] = retention_scope.summary()
+                    if provenance.get("reason"):
+                        job.meta["source_fallback_reason"] = provenance["reason"]
+                    if provenance.get("detail"):
+                        job.meta["source_detail"] = provenance["detail"]
+                    # What the publisher lists as its newest edition, when the domain
+                    # discovers editions — read by seeding.edition_gates, which goes
+                    # red when that is newer than what the database holds.
+                    edition = freshness.get_publisher_edition(domain)
+                    if edition:
+                        job.meta["publisher_edition"] = edition
+
+                    if result.errors:
+                        job.status = IngestionStatus.COMPLETED_WITH_ERRORS
+                    elif provenance.get("mode") == freshness.FIXTURE and not freshness.is_curated_reference(
+                        domain, provenance.get("mode"), provenance.get("reason")
+                    ):
+                        # Not an error, but NOT a clean success either: nothing
+                        # authoritative was ingested. Surfacing it as
+                        # completed_with_errors makes the nightly print [WARN]
+                        # instead of [OK] without failing the whole run.
+                        job.status = IngestionStatus.COMPLETED_WITH_ERRORS
+                        served = (f"served from fixture, not the publisher "
+                                  f"(reason={provenance.get('reason')})")
+                        job.errors = list(job.errors or []) + [served]
+                        freshness.explain_no_answer(domain, served)
+                    else:
+                        job.status = IngestionStatus.COMPLETED
+
+                    from . import publisher_outage
+                    silent = freshness.get_no_answer(domain)
+                    if silent:
+                        job.meta = {**(job.meta or {}), publisher_outage.KEY: silent}
+                    # Explicit zero-work failure reports remain visible as
+                    # completed_with_errors, but cannot certify CLI execution.
+                    # A publisher that did not answer is not a failed command:
+                    # its earlier rows stand, and the gates name the gap.
+                    if (result.items_processed == 0 and not discovery_only
+                            and not publisher_outage.kept_through_outage(job)):
+                        status = 1
+
+                    # Fixed-size skip/pending receipts reuse the existing job write.
+                    # Disabled hooks import no social schema and open no reader.
+                    from .generation_capabilities import skipped_generation
+                    job.meta = {**(job.meta or {}), **skipped_generation(
+                        domain, dry_run=dry_run, source_mode=provenance.get('mode'),
+                        completed=job.status == IngestionStatus.COMPLETED)}
+
+                    if dry_run:
+                        finished_at_dry = datetime.now(timezone.utc)
+                        # Keep the source/result receipts before rollback expires
+                        # the ORM job. Dry-run jobs must retain failure telemetry.
+                        dry_metadata = dict(job.meta or {})
+                        dry_status = job.status
+                        dry_errors = list(job.errors or [])
+                        session.rollback()
+                        logger.info(
+                            "Dry run - rolled back all changes", extra={"domain": domain}
+                        )
+                        # The rollback above also undoes the in-flight job status
+                        # update (job was committed as RUNNING before the handler
+                        # ran). Persist the final status in a separate session so
+                        # the record doesn't stay orphaned in RUNNING state.
+                        if job_id:
+                            try:
+                                with SessionLocal() as status_session:
+                                    dry_job = status_session.get(IngestionJob, job_id)
+                                    if dry_job:
+                                        dry_job.status = dry_status
+                                        dry_job.finished_at = finished_at_dry
+                                        dry_job.items_processed = result.items_processed
+                                        dry_job.items_created = result.items_created
+                                        dry_job.items_updated = result.items_updated
+                                        dry_job.errors = dry_errors
+                                        dry_job.meta = dry_metadata
+                                        status_session.commit()
+                            except Exception:  # pragma: no cover - best-effort
+                                logger.warning(
+                                    "Failed to update dry-run job status",
+                                    extra={"domain": domain, "job_id": job_id},
+                                    exc_info=True,
+                                )
+                    else:
+                        session.commit()
+                        logger.info(
+                            "Committed changes", extra={"domain": domain, "job_id": job_id}
+                        )
+
+                # DomainTimeoutError is a BaseException (so fetchers' ``except
+                # Exception`` can't swallow it), so catch it explicitly alongside
+                # Exception here — the handler below already branches on its type.
+                except (DomainTimeoutError, Exception) as exc:
+                    session.rollback()
+
+                    # A DomainTimeoutError raised because the *global* budget capped
+                    # this domain's alarm is an expected, clean "out of time" stop —
+                    # not a domain failure. Record it as non-fatal so the CI step
+                    # stays green (and the validation job still runs), then stop the
+                    # loop. A timeout from the domain's *own* budget falls through to
+                    # the failure handling below, exactly as before.
+                    if global_capped and isinstance(exc, DomainTimeoutError):
+                        logger.warning(
+                            "Global seed budget exhausted during '%s' (%.0fs elapsed); "
+                            "stopping run cleanly",
+                            domain,
+                            time.monotonic() - loop_start,
+                        )
+                        if job_id:
+                            try:
+                                with SessionLocal() as budget_session:
+                                    from models import IngestionJob, IngestionStatus
+
+                                    stopped_job = budget_session.get(IngestionJob, job_id)
+                                    if stopped_job:
+                                        # FAILED, not completed_with_errors: this
+                                        # domain did not refresh. As a [WARN] it
+                                        # was not counted by the workflow's
+                                        # exit-code check, so a truncated run
+                                        # reported success.
+                                        stopped_job.status = IngestionStatus.FAILED
+                                        stopped_job.finished_at = datetime.now(timezone.utc)
+                                        stopped_job.meta = {**(stopped_job.meta or {}), "execution_plan": execution_plan,
+                                                            "receipt_retention": retention_scope.summary()}
+                                        if context.audits_source_receipt is not None:
+                                            stopped_job.meta = {
+                                                **(stopped_job.meta or {}),
+                                                "audit_source_scope": context.audits_source_receipt,
+                                            }
+                                        stopped_job.errors = [
+                                            "stopped: global seed budget exhausted"
+                                        ]
+                                        budget_session.commit()
+                            except Exception:  # pragma: no cover - best-effort
+                                pass
+                        _record_dropped_domains(
+                            domains[index + 1 :],
+                            total_budget,
+                            time.monotonic() - loop_start,
+                        )
+                        status = 1
+                        # Stop only after this domain's ownership is settled
+                        # below; the timeout unwound its handler in this thread.
+                        budget_exhausted = True
+                    else:
+                        logger.exception(
+                            "Domain run failed", extra={"domain": domain, "error": str(exc)}
+                        )
+                        status = 1
+
+                        # Try to update job status even on failure
+                        if job_id:
+                            try:
+                                with SessionLocal() as error_session:
+                                    from models import IngestionJob, IngestionStatus
+
+                                    failed_job = error_session.get(IngestionJob, job_id)
+                                    if failed_job:
+                                        finished = datetime.now(timezone.utc)
+                                        if domain == "opendata" and context.knbs_discovery is not None:
+                                            receipt = _knbs_failed_check(error_session, context.knbs_discovery)
+                                            failed_job.meta = {**(failed_job.meta or {}), "release_discovery_failure": receipt}
+                                        failed_job.status = IngestionStatus.FAILED
+                                        failed_job.finished_at = finished
+                                        failed_job.errors = [str(exc)]
+                                        failed_job.meta = {**(failed_job.meta or {}), "execution_plan": execution_plan,
+                                                           "receipt_retention": retention_scope.summary()}
+                                        if context.audits_source_receipt is not None:
+                                            failed_job.meta = {
+                                                **(failed_job.meta or {}),
+                                                "audit_source_scope": context.audits_source_receipt,
+                                            }
+                                        # A run that discovered a newer edition and then
+                                        # failed is the case the edition gate exists
+                                        # for; keep what it saw.
+                                        edition = freshness.get_publisher_edition(domain)
+                                        if edition:
+                                            failed_job.meta = {
+                                                **(failed_job.meta or {}),
+                                                "publisher_edition": edition,
+                                            }
+                                        error_session.commit()
+                            except Exception:  # pragma: no cover
+                                pass
+
+                        result = DomainRunResult.empty(
+                            domain=domain,
+                            dry_run=dry_run,
+                            started_at=started_at,
+                        ).with_error(str(exc))
+
+            # Facts and the native observation are committed and their session
+            # closed before the optional generated-draft transaction can begin.
+            retention_scope.close()
+            from .generation_capabilities import capability
+            generation = capability(domain)
+            if (not dry_run and (generation.financial or generation.reports) and job_id is not None
+                    and result is not None and not result.errors
+                    and freshness.get(domain).get("mode") == freshness.LIVE
+                    and os.environ.get("SOCIAL_GENERATION_HOOK_ENABLED", "false") != "false"):
+                _post_commit_generation(SessionLocal, domain=domain, ingestion_id=job_id, dry_run=dry_run,
+                    **({'deadline':deadline} if deadline is not None else {}))
+
+            # Session closure and a coherent persisted observation are required.
+            # A process exit or an expired connection/lease cannot reach this ack.
+            ownership.acknowledge(job_id)
+        except Exception:
+            logger.error("Execution unverified; domain ownership retained", extra={"domain": domain})
+            status = 1
+        finally:
+            if retention_scope is not None:
+                retention_scope.close()
+            try:
+                ownership.close()
+            except Exception:
+                logger.error("Execution connection lost; inspect retained ownership", extra={"domain": domain})
                 status = 1
-
-                # Try to update job status even on failure
-                if job_id:
-                    try:
-                        with SessionLocal() as error_session:
-                            from models import IngestionJob, IngestionStatus
-
-                            failed_job = error_session.get(IngestionJob, job_id)
-                            if failed_job:
-                                failed_job.status = IngestionStatus.FAILED
-                                failed_job.finished_at = datetime.now(timezone.utc)
-                                failed_job.errors = [str(exc)]
-                                error_session.commit()
-                    except Exception:  # pragma: no cover
-                        pass
-
-                result = DomainRunResult.empty(
-                    domain=domain,
-                    dry_run=dry_run,
-                    started_at=started_at,
-                ).with_error(str(exc))
+        if budget_exhausted:
+            break
 
         finished_at = datetime.now(timezone.utc)
         if result is None:
@@ -400,6 +858,25 @@ def build_parser() -> argparse.ArgumentParser:
     seed_parser.add_argument(
         "--since",
         help="ISO timestamp or YYYY-MM-DD to limit ingestion to recent records",
+    )
+    seed_parser.add_argument(
+        "--audits-source-manifest",
+        type=Path,
+        help="Restrict audits to an exact reviewed five-edition readiness or four-edition catalogue manifest (not live approval)",
+    )
+    seed_parser.add_argument(
+        "--audits-observe-listing",
+        action="store_true",
+        help="Observe current county year pages and verify adopted unselected volumes; requires bounded manifest",
+    )
+    seed_parser.add_argument(
+        "--audits-reconciliation-review",
+        choices=("oag-2542-20261026",),
+        help="Apply only this source-checked repair receipt; never a nightly default",
+    )
+    seed_parser.add_argument(
+        "--fair-progress", action="store_true",
+        help="Admit least-recently entered live legacy domains first within the same budget",
     )
     seed_parser.add_argument(
         "--config",

@@ -8,7 +8,8 @@ Kenya specifically the following four are available:
   - NGDPD        — Nominal GDP, current prices (USD billions)
   - NGDP_RPCH    — Real GDP growth rate, annual %
 
-Years are 2018–2030 (historical + current + IMF's forward projections).
+Request the full available time series, including historical observations and
+projections. A bounded dashboard window would omit previously retained years.
 
 Note on User-Agent: IMF's edge filters out non-canonical UAs (tested
 empirically — ``Mozilla/5.0`` and ``KenyaAuditApp/1.0`` both return
@@ -20,14 +21,21 @@ app identifier + a GitHub URL so site operators can reach us.
 from __future__ import annotations
 
 import logging
+from html.parser import HTMLParser
+import re
 from typing import Any, Dict
+from urllib.parse import urljoin, urlsplit
 
 from ...config import SeedingSettings
 from ...http_client import SeedingHttpClient
+from services.weo_releases import WORKBOOK_RELEASES, WorkbookRelease
+from .workbook import parse_workbook
 
 logger = logging.getLogger("seeding.imf_weo.fetcher")
 
 _BASE_URL = "https://www.imf.org/external/datamapper/api/v1"
+WEO_CATALOGUE_URL = "https://data.imf.org/datasets/WEO"
+
 
 # ── Indicators ────────────────────────────────────────────────────
 INDICATORS: tuple[str, ...] = (
@@ -39,10 +47,6 @@ INDICATORS: tuple[str, ...] = (
 
 # Start with Kenya only. Easy to widen later for peer comparisons.
 COUNTRIES: tuple[str, ...] = ("KEN",)
-
-# Year window we care about for the dashboard (past + current + near
-# projections). IMF covers wider ranges but we don't need that now.
-_PERIODS = ",".join(str(y) for y in range(2018, 2031))
 
 # Must start with a known HTTP-client token so the IMF edge does not
 # 403 us. See module docstring.
@@ -64,16 +68,52 @@ def fetch_imf_weo(
           ...
         }
 
-    Raises on network failure; caller logs and skips.
+    The caller handles a failed acquisition and selects the workbook when eligible.
     """
+    from ...freshness import mark_live
+
     results: Dict[str, Dict[str, Any]] = {}
     countries = "/".join(COUNTRIES)
     for indicator in INDICATORS:
-        url = f"{_BASE_URL}/{indicator}/{countries}?periods={_PERIODS}"
+        url = f"{_BASE_URL}/{indicator}/{countries}"
         logger.info("Fetching IMF WEO %s for %s", indicator, countries)
-        # Override the seeder's default UA only for this call — other
-        # sources might have their own constraints.
         response = client.get(url, headers={"User-Agent": _IMF_UA})
         response.raise_for_status()
         results[indicator] = response.json()
+    mark_live(
+        "imf_weo",
+        detail=(
+            f"IMF DataMapper: {len(results)}/{len(INDICATORS)} indicator(s) "
+            f"for {countries}"
+        ),
+    )
     return results
+
+
+def fetch_reviewed_workbook(client: SeedingHttpClient) -> tuple[WorkbookRelease, Dict[str, Dict[str, Any]]]:
+    """Only use the reviewed workbook while the publisher lists it as current."""
+    class CurrentWorkbooks(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.links = set()
+
+        def handle_starttag(self, tag, attrs):
+            if tag != 'a':
+                return
+            href = dict(attrs).get('href')
+            if href:
+                url = urljoin(WEO_CATALOGUE_URL, href)
+                if re.search(r'/WEO[A-Za-z]{3}\d{4}all\.xlsx$', urlsplit(url).path):
+                    self.links.add(url)
+
+    catalogue = client.get(WEO_CATALOGUE_URL, max_seconds=16, max_bytes=2 * 1024**2,
+                           allowed_hosts={'data.imf.org'})
+    parser = CurrentWorkbooks()
+    parser.feed(catalogue.text)
+    releases = [release for release in WORKBOOK_RELEASES if parser.links == {release.url}]
+    if not releases:
+        raise ValueError('IMF WEO catalogue no longer identifies the reviewed workbook as current')
+    release, = releases
+    workbook = client.get(release.url, max_seconds=45, max_bytes=release.size,
+                          allowed_hosts={'data.imf.org'})
+    return release, parse_workbook(workbook.content, release)

@@ -7,12 +7,12 @@
  * the BudgetFlowHero so the entire narrative re-renders against whichever
  * year the user picks.
  *
- * The "current" year (from fiscal.current) gets a subtle live badge; past
- * years are neutral pills. Everything animates with framer-motion.
+ * The current-year indicator is static so the labels are fully visible
+ * while the selector hydrates.
  */
 
-import { motion } from 'framer-motion';
-import { CalendarRange, Radio } from 'lucide-react';
+import { CalendarRange } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 export interface FiscalYearOption {
   fiscal_year: string;
@@ -26,23 +26,25 @@ interface Props {
 }
 
 export default function FiscalYearPicker({ years, selected, onSelect }: Props) {
+  // The server-rendered year controls are visible before React attaches their
+  // handlers. Accepting a click then silently loses the reader's selection.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => { setHydrated(true); }, []);
+
   if (!years || years.length < 2) return null;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35 }}
+    <div
       className='rounded-xl bg-white dark:bg-surface-base border border-neutral-border/40 shadow-surface p-3 sm:p-4 flex flex-wrap items-center gap-2'>
       <div className='flex items-center gap-2 pr-2 sm:border-r border-neutral-border/40'>
         <div className='w-8 h-8 rounded-lg bg-gov-forest/10 text-gov-forest dark:text-emerald-100 flex items-center justify-center'>
           <CalendarRange size={16} />
         </div>
         <div className='hidden sm:block'>
-          <div className='text-[10px] uppercase tracking-wider font-semibold text-gov-forest/80 dark:text-emerald-100/80'>
+          <div className='text-xs uppercase tracking-wider font-semibold text-gov-forest/80 dark:text-emerald-100/80'>
             Fiscal year
           </div>
-          <div className='text-[11px] text-neutral-muted leading-tight'>
+          <div className='text-xs text-neutral-muted leading-tight'>
             Pick a year to drive the whole page
           </div>
         </div>
@@ -56,33 +58,24 @@ export default function FiscalYearPicker({ years, selected, onSelect }: Props) {
             <button
               key={y.fiscal_year}
               type='button'
+              disabled={!hydrated}
               onClick={() => onSelect(y.fiscal_year)}
               aria-pressed={isActive}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[12px] font-semibold transition-all tabular-nums ${
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-semibold tabular-nums transition-colors ${
                 isActive
                   ? 'bg-gov-forest text-white border-gov-forest shadow-sm'
                   : 'bg-white dark:bg-surface-base text-gov-dark dark:text-white border-neutral-border/50 hover:border-gov-forest/40 hover:bg-gov-forest/5'
               }`}>
               {isCurrent && (
                 <span
-                  className={`relative flex h-1.5 w-1.5 ${isActive ? '' : 'text-gov-forest dark:text-emerald-100'}`}
-                  aria-hidden='true'>
-                  <span
-                    className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-60 ${
-                      isActive ? 'bg-white dark:bg-surface-base' : 'bg-gov-forest'
-                    }`}
-                  />
-                  <span
-                    className={`relative inline-flex rounded-full h-1.5 w-1.5 ${
-                      isActive ? 'bg-white dark:bg-surface-base' : 'bg-gov-forest'
-                    }`}
-                  />
-                </span>
+                  className={`h-1.5 w-1.5 rounded-full ${isActive ? 'bg-white dark:bg-surface-base' : 'bg-gov-forest dark:bg-emerald-100'}`}
+                  aria-hidden='true'
+                />
               )}
               FY{y.fiscal_year.replace(/^FY\s*/i, '')}
               {isCurrent && (
                 <span
-                  className={`hidden sm:inline text-[9.5px] uppercase tracking-wider font-medium ${
+                  className={`hidden sm:inline text-xs uppercase tracking-wider font-medium ${
                     isActive ? 'text-white/80' : 'text-gov-forest/80 dark:text-emerald-100/80'
                   }`}>
                   current
@@ -92,6 +85,6 @@ export default function FiscalYearPicker({ years, selected, onSelect }: Props) {
           );
         })}
       </div>
-    </motion.div>
+    </div>
   );
 }

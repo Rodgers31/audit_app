@@ -26,6 +26,7 @@ class PersistenceStats:
     updated: int = 0
     skipped: int = 0
     errors: List[str] = field(default_factory=list)
+    unchanged: int = 0
 
 
 def _ensure_source_document(
@@ -231,5 +232,4 @@ def persist_audit_records(
     return stats
 
 
-__all__ = ["PersistenceStats", "persist_audit_records"]
 __all__ = ["PersistenceStats", "persist_audit_records"]

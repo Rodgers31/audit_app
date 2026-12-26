@@ -7,7 +7,7 @@ Added April-2026 after a live-seed smoke test revealed:
     reliably and is the preferred discovery path.
 
 These tests lock in the contract so regressions on either path are
-caught locally rather than silently falling through to the fixture.
+caught locally rather than silently writing nothing.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ import httpx
 import pytest
 from seeding.config import SeedingSettings
 from seeding.domains.counties_budget import fetcher as cb_fetcher
-from seeding.http_client import SeedingHttpClient
+from seeding.http_client import PdfDownloadError, SeedingHttpClient
 
 
 @pytest.fixture()
@@ -302,20 +302,21 @@ class TestHtmlFallback:
             for r in html_probes
         )
 
-    def test_html_fallback_returns_none_when_all_pages_unreachable(
-        self, settings
-    ):
-        """If every landing URL 415s or 5xxs, return None rather than
-        raising — the outer fetcher then falls through to the fixture."""
+    def test_html_fallback_raises_when_all_pages_unreachable(self, settings):
+        """If every landing URL 415s or 5xxs, raise CobSourceUnreachable.
+
+        This used to return None, and the outer fetcher recorded that as
+        `parser_returned_nothing` — so the 2026-09-04 expired-certificate
+        outage was filed as a parser bug and the gate reported it that way for
+        18 runs. It is now recorded as `source_unreachable`, which names whose problem it is.
+        """
 
         def handler(request: httpx.Request) -> httpx.Response:
             return httpx.Response(415, request=request)
 
         with _make_client(settings, handler) as client:
-            url = cb_fetcher._discover_latest_county_birr_via_html(
-                client, settings
-            )
-        assert url is None
+            with pytest.raises(cb_fetcher.CobSourceUnreachable):
+                cb_fetcher._discover_latest_county_birr_via_html(client, settings)
 
 
 class TestWpdmLinkParsing:
@@ -424,3 +425,38 @@ class TestFetchBudgetPayloadStrategyOrder:
         assert not any(
             "/publications/" in u or "/reports/" in u for u in seen_urls
         )
+
+
+class TestSlowDownloadDoesNotStopTheRun:
+    """Issue #119: a slow-CDN PDF download must be recorded, not hard-fail the
+    domain. Nothing stands in for the report (#1324). The download cap raises a plain PdfDownloadError,
+    which fetch_budget_payload's `except Exception` catches — unlike the CLI's
+    DomainTimeoutError (a BaseException) which would abort the whole run."""
+
+    def test_download_timeout_is_recorded_and_writes_nothing(self, settings):
+        def handler(request: httpx.Request) -> httpx.Response:
+            # Discovery/probe traffic is stubbed out below; nothing should
+            # actually reach the network for the download itself.
+            return httpx.Response(200, json=[], request=request)
+
+        fake_pdf_url = "https://cob.go.ke/download/county-birr?wpdmdl=16378"
+        with _make_client(settings, handler) as client:
+            with patch.object(
+                cb_fetcher,
+                "_discover_latest_county_birr_via_wp_api",
+                return_value=fake_pdf_url,
+            ), patch.object(
+                client,
+                "download_to_file",
+                side_effect=PdfDownloadError(
+                    "download exceeded 180s wall-clock cap after 4096 bytes"
+                ),
+            ):
+                payload = cb_fetcher.fetch_budget_payload(client, settings)
+
+        # No exception propagated, no invented rows, and the reason is kept.
+        assert payload == []
+        from seeding import freshness
+
+        assert freshness.get("counties_budget")["mode"] == "refused"
+        assert freshness.get("counties_budget")["reason"] == "live_fetch_failed"

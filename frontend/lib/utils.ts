@@ -33,6 +33,24 @@ export function fmtKES(val: number): string {
 }
 
 /**
+ * Normalise a money value from /debt/timeline or /fiscal/summary to raw KES.
+ *
+ * Since the stage1 3a migration those endpoints store and serve raw KES and
+ * DECLARE it with a per-row `unit: "KES"` field. A pre-migration backend
+ * serves bare billions with no unit field — the one legacy case this
+ * converts. The decision is made on the declared unit, never by guessing a
+ * value's magnitude (F5.5: undeclared units are how the homepage was once
+ * wrong by 10⁹).
+ */
+export function toRawKES(
+  value: number | null | undefined,
+  unit?: string | null
+): number | null {
+  if (value == null || Number.isNaN(value)) return null;
+  return unit === 'KES' ? value : value * 1e9;
+}
+
+/**
  * Format a **billion KES** value into a short human-readable string.
  * Input: billions (e.g. 3310 meaning KES 3.31 trillion) → "3.31T"
  *
@@ -64,83 +82,4 @@ export function formatPercentage(value: number): string {
 
 export function formatNumber(value: number): string {
   return numeral(value).format('0,0');
-}
-
-/**
- * Canonical debt-to-GDP risk thresholds used across the UI.
- *
- *   Low      <  40%   — roughly aligned with EAC convergence (50%).
- *   Moderate 40\u201355%   — below the IMF LIC warning line.
- *   High     \u2265 55%    — the IMF Debt Sustainability Analysis treats
- *                        debt/GDP > 55% as elevated risk for
- *                        low-income countries like Kenya. This is the
- *                        number surfaced throughout the /debt page
- *                        (see InfoTip "imf-threshold").
- *
- * Keep every UI component importing from here so thresholds never
- * drift between widgets. If the IMF revises its guidance, update
- * MODERATE_MAX in this one spot.
- */
-export const DEBT_RISK_THRESHOLDS = {
-  LOW_MAX: 40,
-  MODERATE_MAX: 60,
-} as const;
-
-/**
- * Return a short risk label ('Low' | 'Moderate' | 'High') for a given
- * debt-to-GDP ratio. Undefined / null / NaN inputs fall through to
- * 'Moderate' so the UI has a sensible default before data loads.
- */
-export function classifyDebtRisk(
-  debtToGdpRatio: number | null | undefined,
-): 'Low' | 'Moderate' | 'High' {
-  if (debtToGdpRatio == null || Number.isNaN(debtToGdpRatio)) return 'Moderate';
-  if (debtToGdpRatio < DEBT_RISK_THRESHOLDS.LOW_MAX) return 'Low';
-  if (debtToGdpRatio < DEBT_RISK_THRESHOLDS.MODERATE_MAX) return 'Moderate';
-  return 'High';
-}
-
-export function getDebtRiskColor(debtToGdpRatio: number): string {
-  const band = classifyDebtRisk(debtToGdpRatio);
-  if (band === 'Low') return 'text-brand-500';
-  if (band === 'Moderate') return 'text-caution';
-  return 'text-risk';
-}
-
-export function getDebtRiskLevel(debtToGdpRatio: number): string {
-  return `${classifyDebtRisk(debtToGdpRatio)} Risk`;
-}
-
-/**
- * Return the current Kenyan fiscal year label (e.g. "2024/25").
- * Kenya FY runs July 1 – June 30.
- */
-export function getCurrentFiscalYear(): string {
-  const now = new Date();
-  const startYear = now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
-  return `${startYear}/${String(startYear + 1).slice(-2)}`;
-}
-
-/**
- * Return the latest *completed* (reported) Kenyan fiscal year — i.e. the one
- * prior to the currently active FY. Execution data (actual spending, audits)
- * isn't published until well after year-end, so UI defaults that require
- * actuals should use this, not `getCurrentFiscalYear()`.
- */
-export function getLatestReportedFiscalYear(): string {
-  const now = new Date();
-  const startYear = now.getMonth() >= 6 ? now.getFullYear() - 1 : now.getFullYear() - 2;
-  return `${startYear}/${String(startYear + 1).slice(-2)}`;
-}
-
-/**
- * Generate an array of Kenyan fiscal year labels starting from the current year going back.
- */
-export function generateFiscalYears(count = 5): string[] {
-  const now = new Date();
-  let startYear = now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
-  return Array.from({ length: count }, (_, i) => {
-    const y = startYear - i;
-    return `${y}/${String(y + 1).slice(-2)}`;
-  });
 }

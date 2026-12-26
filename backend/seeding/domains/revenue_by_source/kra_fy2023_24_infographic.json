@@ -1,0 +1,65 @@
+{
+  "period": "FY 2023/24",
+  "press_publication_date": "2024-07-08",
+  "press_edition_sha256": "bf3ff3787bd3ac6a3f24c2484f57429e97c7e82d62194945c44e64c3996d4dcd",
+  "infographic_sha256": "f8428eea01f64fa0ca39269861c065a1f6d2b957b3b4020e01d88fa5f8ef81ed",
+  "infographic_bytes": 8294422,
+  "cells": {
+    "Total KRA Collections": {
+      "press_prefix": "Revenue mobilization for the financial year 2023/2024",
+      "field": "FY23/24 revenue collected",
+      "box_per_thousand": [420, 161, 683, 191],
+      "raw_value": "2.407",
+      "raw_unit": "trillion_KES"
+    },
+    "Total Exchequer Revenue": {
+      "press_prefix": "The Exchequer revenue grew",
+      "field": "Exchequer Revenue",
+      "box_per_thousand": [513, 350, 737, 404],
+      "raw_value": "2.223",
+      "raw_unit": "trillion_KES"
+    },
+    "Total Agency Revenue": {
+      "press_prefix": "Additionally, KRA collects revenue on behalf of other government agencies",
+      "field": "Agency Fees",
+      "box_per_thousand": [824, 349, 995, 405],
+      "raw_value": "184.036",
+      "raw_unit": "billion_KES"
+    },
+    "Customs & Import Duty": {
+      "press_prefix": "Customs Revenue recorded a performance rate",
+      "field": "Customs Taxes",
+      "box_per_thousand": [317, 351, 486, 399],
+      "raw_value": "791.368",
+      "raw_unit": "billion_KES"
+    },
+    "VAT": {
+      "press_prefix": "Domestic VAT: Domestic VAT collection stood",
+      "field": "Domestic VAT",
+      "box_per_thousand": [172, 652, 317, 689],
+      "raw_value": "314.157",
+      "raw_unit": "billion_KES"
+    },
+    "Corporation Tax": {
+      "press_prefix": "Corporation Tax: Corporation tax performed",
+      "field": "Corporation Tax",
+      "box_per_thousand": [335, 651, 483, 690],
+      "raw_value": "278.156",
+      "raw_unit": "billion_KES"
+    },
+    "PAYE": {
+      "press_prefix": "Pay As You Earn (P.A.YE):",
+      "field": "PAYE",
+      "box_per_thousand": [496, 651, 648, 690],
+      "raw_value": "543.186",
+      "raw_unit": "billion_KES"
+    },
+    "Excise Duty": {
+      "press_prefix": "Domestic Excise : The tax head recorded",
+      "field": "Domestic Excise",
+      "box_per_thousand": [682, 651, 832, 690],
+      "raw_value": "73.624",
+      "raw_unit": "billion_KES"
+    }
+  }
+}

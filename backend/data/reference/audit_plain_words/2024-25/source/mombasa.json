@@ -1,0 +1,119 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "county",
+ "county": "mombasa",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on county governments, county executives, 2024/25",
+   "sha256": "033e2aa26aa77351ec46f062573f25ede47d3e3a99978aeacf9a66af5ba717a5",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf"
+  },
+  {
+   "title": "Auditor-General's report on county governments, county assemblies, 2024/25",
+   "sha256": "aa72b0a512fe01ce8f40b9ed8597bd78657a9f441a8daf4963b07e661104d896",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-ASSEMBLIES-2024-2025-1.pdf"
+  }
+ ],
+ "findings": {
+  "oag:033e2aa26aa7:p14:1": {
+   "office": "County Executive of Mombasa",
+   "heading": "Unsupported Expenditure",
+   "text": "Unsupported Expenditure 1.1. Other Operating Expenses The statement of financial performance and Note 10 to the financial statements reflect use of goods and services amount of Kshs.2,077,735,712 which includes Kshs.450,197,871 in respect of other operating expenses including bank charges. The amount includes Kshs.157,990,472 monthly commissions of 5% on revenue collection. However, the expenditure was not supported by monthly invoices, revenue collection reports and transfer certificates as required by the terms of the contract. Further, schedules indicating total revenue collected translating to payments of the commission amounting to Kshs.157,990,472 were not provided for audit. In the circumstances, the accuracy and completeness of other operating expenses amount of Kshs.157,990,472 could not be confirmed. 1.2. Domestic Travel and Subsistence The statement of financial performance and Note 10 to the financial statements reflect use of goods and services amount of Kshs.2,077,735,712 which includes Kshs.171,084,442 in respect of domestic travel and subsistence. The domestic travel and subsistence amount includes Kshs.3,064,500 which was not supported by payment vouchers and imprest surrender documents. In the circumstances, the accuracy and completeness of the expenditure amounting to Kshs.3,064,500 on domestic travel and subsistence could not be confirmed. 1.3. Other Grants and Transfers The statement of financial performance and Note 13 to the financial statements reflect other grants and subsidies amount of Kshs.2,277,054,206 which includes an amount of Kshs.1,854,454,766 in respect of transfers to semi-autonomous agencies. Included in the amount is an expenditure of Kshs.95,112,201 in respect of under five children health programs reimbursed to various health facilities. However, reimbursements totalling Kshs.34,112,201 were not supported by lists of beneficiaries and cost breakdown incurred per child and facility. Further, a transfer of Kshs.61,000,000 to the Coast General Teaching and Referral Hospital was not supported by an approved grant agreement, expenditure reports and acknowledgment receipts. In the circumstances, the accuracy and completeness of transfers to semi-automous agencies amount of Kshs.34,112,201 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p15:2": {
+   "office": "County Executive of Mombasa",
+   "heading": "Inaccuracies in Cash and Cash Equivalents",
+   "text": "Inaccuracies in Cash and Cash Equivalents The statement of financial position and Note 21 to the financial statements reflect cash and cash equivalents balance of Kshs.112,940,542. Review of bank reconciliation statements, cash books and supporting schedules revealed the following inaccuracies: (i) The balance includes unpresented cheques totalling Kshs.78,161,607 which were outstanding for more than six (6) months and were thus stale. However, no adjustments were made to reverse the entries in the respective cash books; (ii) Variances totalling Kshs.63,963,725 were noted between the closing cash book balances and financial statements balances for two (2) bank accounts held in Central Bank of Kenya in respect of Deposits and Public Health Care, explanation or reconciliations were not provided for audit; (iii) The cash and cash equivalents balance includes unsupported balance of Kshs.1,064,900 held in Local Authority Service Delivery Action Plan account. However, the cash book, bank statement, bank reconciliation statements and certificate of bank balance for the account were not provided for audit. Further, salary account and donation account were not supported by certificates of bank balance; and, (iv) Management did not appoint a board of survey to conduct cash count and confirm the cash in hand and bank balances as at 30 June, 2025. In the circumstances, the accuracy and completeness of cash and cash equivalents balance of Kshs.112,940,542 as at 30 June, 2025 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p15:3": {
+   "office": "County Executive of Mombasa",
+   "heading": "Unsupported Property, Plant and Equipment Balance",
+   "text": "Unsupported Property, Plant and Equipment Balance The statement of financial position and Note 26 to the financial statements reflect property, plant and equipment balance of Kshs.2,079,927,207. The balance includes land valued at Kshs.117,000,000 which was not supported by title deeds or land ownership documents. In the circumstances, the accuracy and ownership of the land valued at Kshs.117,000,000 as at 30 June, 2025 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p15:4": {
+   "office": "County Executive of Mombasa",
+   "heading": "Unsupported Long Outstanding Legal Fees",
+   "text": "Unsupported Long Outstanding Legal Fees The statement of financial position and Note 32 to the financial statements reflects trade and other payables balance of Kshs.3,803,407,106 which includes Kshs.158,166,016 relating to legal fees which had been outstanding for several years. Further, review of litigation records revealed that the long outstanding legal fees owed to four (4) law firms totalling Kshs.143,570,000 were not supported with relevant documents such as court decrees, fee notes and evidence of services rendered. Failure to honour court rulings has resulted in the accrual of penalties, interest, and decretal costs, thereby increasing the County Executive’s financial exposure. In the circumstances, the accuracy and completeness of the long outstanding legal fees of Kshs.158,166,016 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p16:5": {
+   "office": "County Executive of Mombasa",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts reflects final receipt budget and actual on comparable basis of Kshs.16,539,154,106 and Kshs.13,061,111,499 respectively resulting in under-funding of Kshs.3,478,042,607 or 21% of the budget. However, the County Executive spent an amount of Kshs.12,947,457,782 against actual receipts of Kshs.13,061,111,499 resulting in under-utilization of Kshs.113,653,718 or 1% of the actual receipts. The under-funding affected the planned activities and may have impacted negatively on service delivery to the public. My opinion is not modified in respect of this matter."
+  },
+  "oag:033e2aa26aa7:p16:6": {
+   "office": "County Executive of Mombasa",
+   "heading": "Unresolved Prior Year Matters",
+   "text": "Unresolved Prior Year Matters In the audit report of the previous year, several issues were raised under the Reports on Financial Statements, Lawfulness and Effectiveness in the Use of Public Resources, and"
+  },
+  "oag:033e2aa26aa7:p16:8": {
+   "office": "County Executive of Mombasa",
+   "heading": "Irregular Payment to the Council of Governors",
+   "text": "Irregular Payment to the Council of Governors Review of expenditure records provided for audit revealed that the County Executive paid an amount of Kshs.4,000,000 to the Council of Governors as intergovernmental contribution for the financial years 2022/2023 and 2023/2024. This was contrary to Section 37 of the Intergovernmental Relations Act, 2012, which provides that the operational costs of the Council of Governors should be funded from allocations of the National Government. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p17:9": {
+   "office": "County Executive of Mombasa",
+   "heading": "Failure to Submit the Financial Statements of Coast General Teaching and",
+   "text": "Failure to Submit the Financial Statements of Coast General Teaching and Referral Hospital The Coast General Teaching and Referral Hospital an entity of the County Government of Mombasa did not submit financial statements for audit for the year ended 30 June, 2025. This was contrary to Section 149(2) (k) of the Public Finance Management Act, 2012 which requires an accounting officer not later than three months after the end of each financial year to prepare annual financial statements for that financial year and submit them to the Auditor-General for audit, with a copy to the County Treasury. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p17:10": {
+   "office": "County Executive of Mombasa",
+   "heading": "Irregular Use of Direct Procurement Method",
+   "text": "Irregular Use of Direct Procurement Method Procurement records provided for audit of procurement for ten-tonne compactors at a cost of Kshs.95,127,712 revealed that the procurement was not included in the departmental procurement plan. In addition, no professional opinion was issued to the accounting officer for approval and the tender evaluation minutes were not signed by the committee members. Further, procurement records also indicated that the machines were procured through direct procurement without justification as required under Section 103 of the Public Procurement and Asset Disposal Act, 2015 which requires that a procuring entity may use direct procurement as allowed under sub-section (2) as long as the purpose is not to avoid competition. No justification and approval by the tender committee was provided for review. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p17:11": {
+   "office": "County Executive of Mombasa",
+   "heading": "Non-Compliance with Fiscal Responsibility Principles on Wages",
+   "text": "Non-Compliance with Fiscal Responsibility Principles on Wages The statement of financial performance and Note 9 to the financial statements reflect an amount of Kshs.6,535,058,196 in respect of employee costs representing 45% of the total revenue of Kshs.12,882,019,063. This was contrary to Regulation 25(1)(b) of the Public Finance Management (County Governments) Regulations, 2015, which stipulates that the County Government’s expenditure on wages and benefits for public officers shall not exceed thirty-five percent (35%) of the County Government’s total revenue. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p17:12": {
+   "office": "County Executive of Mombasa",
+   "heading": "Non-Compliance with the Law on Staff Ethnic Composition",
+   "text": "Non-Compliance with the Law on Staff Ethnic Composition Review of human resource records provided for audit revealed that the County Executive had five thousand two hundred and forty (5,240) staff out of whom two thousand two hundred and four (2,204) representing 41% were from the dominant ethnic community in the County. This was contrary to Section 7(2) of the National Cohesion and Integration Act, 2008 which requires that no public establishment shall have more than one third of its staff from the same ethnic community. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p18:13": {
+   "office": "County Executive of Mombasa",
+   "heading": "Delayed Implementation of Projects",
+   "text": "Delayed Implementation of Projects 13.1. County Aggregation and Industrial Park The statement of financial position and Note 26 to the financial statements reflect Kshs.2,079,927,207 in respect of property, plant and equipment. The balance includes Kshs.360,577,208 in respect of work in progress out of which Kshs.68,098,539 was incurred on construction of County Aggregarion and Industrial Park. The County Executive awarded a tender to a firm at a contract sum of Kshs.461,219,071 for a period of twenty-eight (28) weeks with expected completion date of 22 November, 2024. The project was not completed on time and an extension of twenty-four (24) weeks was sought and approved. However, as at the time of audit in June, 2025 the contract duration had lapsed and the contractor was on site without an approved extension. 13.2. Construction of Early Childhood Development Education Centres Review of procurement records revealed that the County Executive awarded a tender to a firm at a contract sum of Kshs.17,722,207 for the construction of Early Childhood Development Education Centres (ECDE) at Amani Primary School. The Contractor had been paid an amount of Kshs.5,860,582 as at 30 June, 2025. However, physical inspection of the project in May, 2025 and review of site meeting minutes revealed that the project was incomplete at an estimated 40% completion level with construction having reached the slab level and contract time lapsed without evidence of extension. Further, another contract was awarded to a firm for the construction of four (4) classrooms, administration offices, staffroom, kitchen store, dining area, six (6) learner toilets, two (2) staff toilets, two (2) PWD toilets, borehole, sewer management, playing court, boundary wall, and water tower at Majaoni Primary Schook for a contract sum of Kshs.21,601,440 on 20 March, 2020. Review of expenditure records including interim payment certificates showed that a total of Kshs.10,100,860 had been paid to the contractor as at 30 June, 2025. However, the payments were not supported by the requisite documents including engineer’s certificates and site meeting minutes approving the works for payment. Further, physical inspection during the month of May, 2025 established that six (6) classrooms were incomplete, borehole, sewer management, playing court, boundary wall, and water tower works had not commenced. 13.3. Contract for Provision of Integrated Smart City Surveillance System The County Executive awarded a contract for provision of integrated smart city surveillance system at a contract sum of Kshs.94,044,042. The contract was signed on 4 March, 2024 and a total of Kshs.55,617,616 had been paid at the time of audit. Review of the progress report dated 23 May, 2025 and minutes of departmental meeting held on 26 May, 2025 showed that the project had delayed and no evidence of extension was provided for audit. Further, special conditions of the contract required that installation of equipment be completed within twenty (25) days of delivery, yet as at June, 2025, no evidence of completion or commissioning of installations was provided for audit. In addition, performance guarantee provided for audit had expired on 28 February, 2025 and the same had not been renewed at the time of audit. In the circumstances, delayed implementation of the projects negatively affected service delivery to the public and value for money could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p19:14": {
+   "office": "County Executive of Mombasa",
+   "heading": "Lack of Finance Policy and Procedure Manual",
+   "text": "Lack of Finance Policy and Procedure Manual During the year under review, the County Executive did not have a Finance Management Policy and Procedures Manual to guide on financial management and operations. There were no standardized procedures governing key financial management processes, including budgeting, expenditure control, accounting, financial reporting, and use of the Government standard chart of accounts. In the circumstances, the effectiveness of internal controls and risk management could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p19:15": {
+   "office": "County Executive of Mombasa",
+   "heading": "Lack of a Fixed Assets Register",
+   "text": "Lack of a Fixed Assets Register Review of the County Executive financial report indicated that property, plant and equipment increased during the year under review by a balance of Kshs.423,835,767. However, the fixed assets register was not maintained to record, classify, and track assets owned by the County Executive. In the circumstances, the effectiveness of internal controls on the management of assets could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p19:16": {
+   "office": "County Executive of Mombasa",
+   "heading": "Lack of Climate Change Mitigation Policy and Weak Environmental",
+   "text": "Lack of Climate Change Mitigation Policy and Weak Environmental Governance Review of the County Executive policy and planning documents and discussions with Management revealed that the County Executive had not developed or approved a Climate Change Mitigation and Adaptation Policy to guide the planning, implementation, and monitoring of climate-related interventions. Further, no specific budgetary provisions were made during the year under review to finance climate change mitigation, adaptation, or resilience-building activities as required by national frameworks. In addition, the County Executive lacked a structured environmental governance framework, including designated units or committees responsible for coordinating sustainability programs, monitoring environmental indicators, and preparing periodic sustainability or environmental impact reports. ln the circumstances, the effectiveness of policies, dedicated budgets, and governance structures on climate change mitigation could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p20:17": {
+   "office": "County Executive of Mombasa",
+   "heading": "Lack of a Comprehensive Policy on Corporate Social Responsibility",
+   "text": "Lack of a Comprehensive Policy on Corporate Social Responsibility Review of policy records established that the County Executive had not developed or adopted a formal policy on Corporate Social Responsibility (CSR) to guide the planning, approval, implementation, and reporting of CSR activities. In the absence of a comprehensive policy framework; there were no clear criteria or priorities for selecting CSR initiatives or beneficiaries, no standard procedures for budgeting, executing, or monitoring CSR projects and contributions and reporting mechanisms and accountability structures for CSR spending are inadequate. In the circumstances, the effectiveness of the oversight of CSR activities could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p20:18": {
+   "office": "County Executive of Mombasa",
+   "heading": "Lack of Formal Information and Communication Technology Policy",
+   "text": "Lack of Formal Information and Communication Technology Policy Review of policy records revealed that there was no approved Information and Communication Technology (ICT) Policy, Data Recovery Plan (DRP) and ICT Security Policy. The policies are essential for the effective and efficient management of the County’s ICT resources to ensure that data stored in its systems does not lose its integrity and is readily available when required. In addition, the County Executive had not installed antivirus programs in its systems and did not have mechanisms for ensuring that all systems software remains up-to-date with security. In the circumstances, the effectiveness of internal controls on ICT and its governance could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p14:2": {
+   "office": "County Assembly of Mombasa",
+   "heading": "Unresolved Prior Year’s Audit Matters",
+   "text": "Unresolved Prior Year’s Audit Matters In the previous year’s audit report, several issues were raised under the Report on the Financial Statements and Report on Lawfulness and Effectiveness in Use of Public Resources. Review of the status during the audit in 2024/2025 revealed that the following six (6) issues remained unresolved as at 30 June, 2025: No. Audit Issues for 2023/2024 1. Unsupported cash and cash equivalents 2. Inaccurate statement of financial assets and liabilities 3. Inaccurate statement of cash flows 4. Inaccurate statement of comparison of budget and actual amounts 5. Employees over sixty (60) years 6. Non-compliance with the law on ethnic composition"
+  },
+  "oag:aa72b0a512fe:p14:4": {
+   "office": "County Assembly of Mombasa",
+   "heading": "Non-Compliance with the Law on Staff Ethnic Composition",
+   "text": "Non-Compliance with the Law on Staff Ethnic Composition Review of personnel records for the year under review indicated that the County Assembly had sixty-nine (69) or 46% permanent and pensionable staff from the dominant community in the County. The staff composition at various levels were thirteen (13) or 33% at top management, thirty-seven (37) or 47% at middle management and nineteen (19) or 24% at low management. Further, among the contractual/temporary employee’s the dominant community constituted sixty-seven (67) or 80% of the workforce in that category. This was contrary to Section 7(1) and (2) of the National Cohesion and Integration Act, 2008 which stipulates that no public establishment should employ more than one-third of its staff from the same ethnic community. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p15:5": {
+   "office": "County Assembly of Mombasa",
+   "heading": "Non-Compliance with the Law on Staff Retirement Age",
+   "text": "Non-Compliance with the Law on Staff Retirement Age Review of human resource records revealed that the County Assembly had one (1) employee who had exceeded the retirement age of sixty (60) years. The officer was awarded a contract extending his term in office beyond the mandatory retirement age of sixty (60) years and was not in the category of people living with disabilities. This was contrary to Section 80(10) (a) and (b) of the Public Services Commission Act, 2017 which requires an officer to retire from the service with effect from the date of attaining the mandatory retirement age. Further, the Commission or other appointing authority is prohibited from extending the services of such retired public officer beyond the mandatory retirement age. In the circumstances, Management was in breach of the law."
+  }
+ }
+}

@@ -89,6 +89,7 @@ export interface SearchHit {
 export interface RunSearchResult {
   mode: 'article' | 'keyword' | 'too-short' | 'empty';
   hits: SearchHit[];
+  highlightTerms?: string[];
 }
 
 /* ───────────────────────── Parsing ───────────────────────── */
@@ -184,7 +185,10 @@ async function getIndex(): Promise<Index> {
     }
     mini.addAll(rows);
     return { mini, byId };
-  })();
+  })().catch((error: unknown) => {
+    INDEX_PROMISE = null;
+    throw error;
+  });
   return INDEX_PROMISE;
 }
 
@@ -310,7 +314,7 @@ function reciprocalRankFusion(
 }
 
 /**
- * One-shot search used by autocomplete boxes.
+ * One-shot article search. The reader opts into lexical matches and excerpts.
  *
  *   mode === 'article'     → a valid article number parsed from the query.
  *   mode === 'keyword'     → hybrid BM25 ⊕ semantic (or BM25-only on server).
@@ -319,7 +323,8 @@ function reciprocalRankFusion(
  */
 export async function runSearch(
   rawQuery: string,
-  limit = 20
+  limit = 20,
+  { includeSemantic = true }: { includeSemantic?: boolean } = {}
 ): Promise<RunSearchResult> {
   const q = rawQuery.trim();
   if (q.length === 0) return { mode: 'empty', hits: [] };
@@ -354,7 +359,7 @@ export async function runSearch(
   const semanticLimit = Math.max(limit, 30);
   const [bm25Results, semResults] = await Promise.all([
     Promise.resolve(mini.search(q) as SearchResult[]),
-    semanticSearch(q, semanticLimit).catch(() => [] as SemanticHit[]),
+    includeSemantic ? semanticSearch(q, semanticLimit).catch(() => [] as SemanticHit[]) : [],
   ]);
 
   // Track matched BM25 terms per row for excerpt highlighting. Semantic
@@ -423,7 +428,10 @@ export async function runSearch(
     }
   }
 
-  return { mode: 'keyword', hits };
+  const highlightTerms = includeSemantic ? undefined : Array.from(new Set(
+    (q.toLowerCase().match(/[a-z0-9]{3,}/g) ?? []).filter((term) => !STOP_WORDS.has(term))
+  ));
+  return { mode: 'keyword', hits, highlightTerms };
 }
 
 /* ───────────────────────── Test-only helpers ───────────────────────── */
@@ -431,4 +439,48 @@ export async function runSearch(
 /** Reset the memoised index — used by unit tests between cases. */
 export function __resetIndex() {
   INDEX_PROMISE = null;
+}
+
+/* ───────────────────────── Every article that uses the words ───────────────────────── */
+
+export interface Mention {
+  chapter: number;
+  article: number;
+  title: string;
+  /** The official words around the first match */
+  excerpt: string;
+}
+
+const straight = (text: string) => text.replace(/[’‘]/g, "'").toLowerCase();
+
+/** The official words around `word`, cut between words. */
+function around(text: string, pattern: RegExp): string {
+  const found = Math.max(0, straight(text).search(pattern));
+  const start = found < 70 ? 0 : text.indexOf(' ', found - 60) + 1;
+  const end = text.length < start + 170 ? text.length : text.lastIndexOf(' ', start + 165);
+  return `${start ? '… ' : ''}${text.slice(start, end)}${end < text.length ? ' …' : ''}`;
+}
+
+/** Every article whose title, official text or plain words use all the words, the closest first. */
+export async function articlesMentioning(query: string): Promise<Mention[]> {
+  const words = straight(query).split(/\s+/).filter(Boolean)
+    // `\b`, not a look-behind: iPhones older than iOS 16.4 can't read one, and the search would fail.
+    .map(word => new RegExp(`${/^[a-z0-9]/.test(word) ? '\\b' : ''}${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+  if (!words.length) return [];
+  const found: (Mention & { score: number })[] = [];
+  for (const chapter of await loadAllChapters()) {
+    for (const article of chapter.articles) {
+      const official = article.paragraphs.join(' ');
+      const places = [[straight(article.title), 6], [straight(article.summary ?? ''), 2], [straight(official), 1]] as const;
+      if (!words.every(word => places.some(([text]) => word.test(text)))) continue;
+      found.push({
+        chapter: chapter.number,
+        article: article.number,
+        title: article.title,
+        excerpt: around(official, words[0]!),
+        score: words.reduce((sum, word) => sum + places.reduce((part, [text, weight]) => part + (word.test(text) ? weight : 0), 0), 0),
+      });
+    }
+  }
+  return found.sort((a, b) => b.score - a.score || a.article - b.article);
 }

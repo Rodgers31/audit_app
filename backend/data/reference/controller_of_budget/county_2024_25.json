@@ -1,0 +1,2384 @@
+{
+ "schema": 1,
+ "key": "county_2024_25",
+ "publisher": "Controller of Budget",
+ "money_unit": "KES",
+ "sha256": "825edf1e1a347016a61477002471761e5f826e540ac153d74764087bb920b213",
+ "url": "https://cob.go.ke/download/county-governments-budget-implementation-review-report-fy-2024-25/?wpdmdl=16263",
+ "title": "County Governments Budget Implementation Review Report FY 2024/25",
+ "published": "2025-09-17",
+ "level": "county",
+ "year": "2024/25",
+ "part": null,
+ "covers_from": "2024-07-01",
+ "covers_to": "2025-06-30",
+ "bytes": 47341631,
+ "tables": {
+  "own_income": {
+   "table": "Table 2.1",
+   "pages": [
+    46,
+    47
+   ],
+   "rows": {
+    "baringo": {
+     "page": 46,
+     "target_ordinary": 380100000,
+     "target_hospital": 220000000,
+     "target": 600100000,
+     "raised_ordinary": 250260000,
+     "raised_hospital": 210870000,
+     "raised": 461130000
+    },
+    "bomet": {
+     "page": 46,
+     "target_ordinary": 255750000,
+     "target_hospital": 227000000,
+     "target": 482750000,
+     "raised_ordinary": 156150000,
+     "raised_hospital": 211610000,
+     "raised": 367770000
+    },
+    "bungoma": {
+     "page": 46,
+     "target_ordinary": 1042460000,
+     "target_hospital": 735470000,
+     "target": 1777930000,
+     "raised_ordinary": 485530000,
+     "raised_hospital": 663260000,
+     "raised": 1148790000
+    },
+    "busia": {
+     "page": 46,
+     "target_ordinary": 467300000,
+     "target_hospital": 229710000,
+     "target": 697010000,
+     "raised_ordinary": 266930000,
+     "raised_hospital": 239050000,
+     "raised": 505980000
+    },
+    "elgeyo-marakwet": {
+     "page": 46,
+     "target_ordinary": 107430000,
+     "target_hospital": 245000000,
+     "target": 352430000,
+     "raised_ordinary": 79470000,
+     "raised_hospital": 288020000,
+     "raised": 367490000
+    },
+    "embu": {
+     "page": 46,
+     "target_ordinary": 827380000,
+     "target_hospital": 476050000,
+     "target": 1303420000,
+     "raised_ordinary": 399240000,
+     "raised_hospital": 517750000,
+     "raised": 916990000
+    },
+    "garissa": {
+     "page": 46,
+     "target_ordinary": 160000000,
+     "target_hospital": 240000000,
+     "target": 400000000,
+     "raised_ordinary": 94720000,
+     "raised_hospital": 384150000,
+     "raised": 478870000
+    },
+    "homa-bay": {
+     "page": 46,
+     "target_ordinary": 501740000,
+     "target_hospital": 981070000,
+     "target": 1482810000,
+     "raised_ordinary": 390670000,
+     "raised_hospital": 1099710000,
+     "raised": 1490380000
+    },
+    "isiolo": {
+     "page": 46,
+     "target_ordinary": 271210000,
+     "target_hospital": 100000000,
+     "target": 371210000,
+     "raised_ordinary": 151260000,
+     "raised_hospital": 64890000,
+     "raised": 216150000
+    },
+    "kajiado": {
+     "page": 46,
+     "target_ordinary": 1200000000,
+     "target_hospital": 440000000,
+     "target": 1640000000,
+     "raised_ordinary": 591140000,
+     "raised_hospital": 316400000,
+     "raised": 907540000
+    },
+    "kakamega": {
+     "page": 46,
+     "target_ordinary": 1359000000,
+     "target_hospital": 841000000,
+     "target": 2200000000,
+     "raised_ordinary": 543130000,
+     "raised_hospital": 894800000,
+     "raised": 1437930000
+    },
+    "kericho": {
+     "page": 46,
+     "target_ordinary": 576240000,
+     "target_hospital": 646360000,
+     "target": 1222600000,
+     "raised_ordinary": 396750000,
+     "raised_hospital": 682900000,
+     "raised": 1079650000
+    },
+    "kiambu": {
+     "page": 46,
+     "target_ordinary": 5450940000,
+     "target_hospital": 1800000000,
+     "target": 7250940000,
+     "raised_ordinary": 3243450000,
+     "raised_hospital": 1816890000,
+     "raised": 5060340000
+    },
+    "kilifi": {
+     "page": 46,
+     "target_ordinary": 1570800000,
+     "target_hospital": 400000000,
+     "target": 1970800000,
+     "raised_ordinary": 888260000,
+     "raised_hospital": 622110000,
+     "raised": 1510380000
+    },
+    "kirinyaga": {
+     "page": 47,
+     "target_ordinary": 430450000,
+     "target_hospital": 218000000,
+     "target": 648450000,
+     "raised_ordinary": 362600000,
+     "raised_hospital": 431520000,
+     "raised": 794120000
+    },
+    "kisii": {
+     "page": 47,
+     "target_ordinary": 865000000,
+     "target_hospital": 0,
+     "target": 865000000,
+     "raised_ordinary": 556540000,
+     "raised_hospital": 982090000,
+     "raised": 1538640000
+    },
+    "kisumu": {
+     "page": 47,
+     "target_ordinary": 2871950000,
+     "target_hospital": 932120000,
+     "target": 3804070000,
+     "raised_ordinary": 803360000,
+     "raised_hospital": 1659670000,
+     "raised": 2463030000
+    },
+    "kitui": {
+     "page": 47,
+     "target_ordinary": 264110000,
+     "target_hospital": 754390000,
+     "target": 1018500000,
+     "raised_ordinary": 264110000,
+     "raised_hospital": 631300000,
+     "raised": 895420000
+    },
+    "kwale": {
+     "page": 47,
+     "target_ordinary": 350000000,
+     "target_hospital": 300000000,
+     "target": 650000000,
+     "raised_ordinary": 293210000,
+     "raised_hospital": 242570000,
+     "raised": 535780000
+    },
+    "laikipia": {
+     "page": 47,
+     "target_ordinary": 842500000,
+     "target_hospital": 602500000,
+     "target": 1445000000,
+     "raised_ordinary": 573090000,
+     "raised_hospital": 695970000,
+     "raised": 1269060000
+    },
+    "lamu": {
+     "page": 47,
+     "target_ordinary": 120000000,
+     "target_hospital": 130000000,
+     "target": 250000000,
+     "raised_ordinary": 92130000,
+     "raised_hospital": 139120000,
+     "raised": 231240000
+    },
+    "machakos": {
+     "page": 47,
+     "target_ordinary": 3021920000,
+     "target_hospital": 903880000,
+     "target": 3925790000,
+     "raised_ordinary": 1426150000,
+     "raised_hospital": 755680000,
+     "raised": 2181840000
+    },
+    "makueni": {
+     "page": 47,
+     "target_ordinary": 905180000,
+     "target_hospital": 566260000,
+     "target": 1471430000,
+     "raised_ordinary": 512220000,
+     "raised_hospital": 773590000,
+     "raised": 1285800000
+    },
+    "mandera": {
+     "page": 47,
+     "target_ordinary": 298210000,
+     "target_hospital": 51790000,
+     "target": 350000000,
+     "raised_ordinary": 206590000,
+     "raised_hospital": 224590000,
+     "raised": 431170000
+    },
+    "marsabit": {
+     "page": 47,
+     "target_ordinary": 110000000,
+     "target_hospital": 141160000,
+     "target": 251160000,
+     "raised_ordinary": 80980000,
+     "raised_hospital": 104430000,
+     "raised": 185420000
+    },
+    "meru": {
+     "page": 47,
+     "target_ordinary": 547000000,
+     "target_hospital": 550000000,
+     "target": 1097000000,
+     "raised_ordinary": 404820000,
+     "raised_hospital": 758500000,
+     "raised": 1163320000
+    },
+    "migori": {
+     "page": 47,
+     "target_ordinary": 550000000,
+     "target_hospital": 250000000,
+     "target": 800000000,
+     "raised_ordinary": 337360000,
+     "raised_hospital": 354190000,
+     "raised": 691560000
+    },
+    "mombasa": {
+     "page": 47,
+     "target_ordinary": 5680660000,
+     "target_hospital": 1250000000,
+     "target": 6930660000,
+     "raised_ordinary": 4208730000,
+     "raised_hospital": 916990000,
+     "raised": 5125710000
+    },
+    "muranga": {
+     "page": 47,
+     "target_ordinary": 850000000,
+     "target_hospital": 750000000,
+     "target": 1600000000,
+     "raised_ordinary": 785140000,
+     "raised_hospital": 534640000,
+     "raised": 1319780000
+    },
+    "nairobi": {
+     "page": 47,
+     "target_ordinary": 20060930000,
+     "target_hospital": 0,
+     "target": 20060930000,
+     "raised_ordinary": 11790750000,
+     "raised_hospital": 1398050000,
+     "raised": 13188790000
+    },
+    "nakuru": {
+     "page": 47,
+     "target_ordinary": 2448760000,
+     "target_hospital": 1997210000,
+     "target": 4445970000,
+     "raised_ordinary": 1850140000,
+     "raised_hospital": 1797790000,
+     "raised": 3647920000
+    },
+    "nandi": {
+     "page": 47,
+     "target_ordinary": 508940000,
+     "target_hospital": 335230000,
+     "target": 844170000,
+     "raised_ordinary": 374680000,
+     "raised_hospital": 391020000,
+     "raised": 765700000
+    },
+    "narok": {
+     "page": 47,
+     "target_ordinary": 5911050000,
+     "target_hospital": 120950000,
+     "target": 6032000000,
+     "raised_ordinary": 5512530000,
+     "raised_hospital": 152530000,
+     "raised": 5665060000
+    },
+    "nyamira": {
+     "page": 47,
+     "target_ordinary": 400000000,
+     "target_hospital": 450000000,
+     "target": 850000000,
+     "raised_ordinary": 134530000,
+     "raised_hospital": 606600000,
+     "raised": 741130000
+    },
+    "nyandarua": {
+     "page": 47,
+     "target_ordinary": 600000000,
+     "target_hospital": 250000000,
+     "target": 850000000,
+     "raised_ordinary": 370710000,
+     "raised_hospital": 282530000,
+     "raised": 653240000
+    },
+    "nyeri": {
+     "page": 47,
+     "target_ordinary": 800000000,
+     "target_hospital": 836300000,
+     "target": 1636300000,
+     "raised_ordinary": 683880000,
+     "raised_hospital": 769200000,
+     "raised": 1453080000
+    },
+    "samburu": {
+     "page": 47,
+     "target_ordinary": 262930000,
+     "target_hospital": 18700000,
+     "target": 281630000,
+     "raised_ordinary": 300420000,
+     "raised_hospital": 9410000,
+     "raised": 309830000
+    },
+    "siaya": {
+     "page": 47,
+     "target_ordinary": 643390000,
+     "target_hospital": 283950000,
+     "target": 927340000,
+     "raised_ordinary": 236840000,
+     "raised_hospital": 199840000,
+     "raised": 436680000
+    },
+    "taita-taveta": {
+     "page": 47,
+     "target_ordinary": 600000000,
+     "target_hospital": 250000000,
+     "target": 850000000,
+     "raised_ordinary": 318640000,
+     "raised_hospital": 229350000,
+     "raised": 547990000
+    },
+    "tana-river": {
+     "page": 47,
+     "target_ordinary": 149150000,
+     "target_hospital": 3960000,
+     "target": 153110000,
+     "raised_ordinary": 199270000,
+     "raised_hospital": 3960000,
+     "raised": 203230000
+    },
+    "tharaka-nithi": {
+     "page": 47,
+     "target_ordinary": 285000000,
+     "target_hospital": 200000000,
+     "target": 485000000,
+     "raised_ordinary": 238280000,
+     "raised_hospital": 243510000,
+     "raised": 481790000
+    },
+    "trans-nzoia": {
+     "page": 47,
+     "target_ordinary": 368300000,
+     "target_hospital": 311700000,
+     "target": 680000000,
+     "raised_ordinary": 288470000,
+     "raised_hospital": 251450000,
+     "raised": 539920000
+    },
+    "turkana": {
+     "page": 47,
+     "target_ordinary": 241000000,
+     "target_hospital": 159000000,
+     "target": 400000000,
+     "raised_ordinary": 171140000,
+     "raised_hospital": 229690000,
+     "raised": 400830000
+    },
+    "uasin-gishu": {
+     "page": 47,
+     "target_ordinary": 1395000000,
+     "target_hospital": 79150000,
+     "target": 1474150000,
+     "raised_ordinary": 1010390000,
+     "raised_hospital": 233040000,
+     "raised": 1243440000
+    },
+    "vihiga": {
+     "page": 47,
+     "target_ordinary": 163510000,
+     "target_hospital": 176490000,
+     "target": 340000000,
+     "raised_ordinary": 186470000,
+     "raised_hospital": 211390000,
+     "raised": 397860000
+    },
+    "wajir": {
+     "page": 47,
+     "target_ordinary": 90000000,
+     "target_hospital": 180000000,
+     "target": 270000000,
+     "raised_ordinary": 113370000,
+     "raised_hospital": 218350000,
+     "raised": 331720000
+    },
+    "west-pokot": {
+     "page": 47,
+     "target_ordinary": 97200000,
+     "target_hospital": 132800000,
+     "target": 230000000,
+     "raised_ordinary": 85670000,
+     "raised_hospital": 142410000,
+     "raised": 228080000
+    }
+   },
+   "printed_total": {
+    "page": 47,
+    "target_ordinary": 66902480000,
+    "target_hospital": 20767180000,
+    "target": 87669660000,
+    "raised_ordinary": 42710210000,
+    "raised_hospital": 24587350000,
+    "raised": 67297560000
+   },
+   "rows_differ_from_printed_total": {}
+  },
+  "spending": {
+   "table": "Table 2.4",
+   "pages": [
+    51,
+    52
+   ],
+   "rows": {
+    "baringo": {
+     "page": 51,
+     "salaries": 3958860000,
+     "running_costs": 1572230000,
+     "recurrent_spent": 5531090000,
+     "development_spent": 1680210000,
+     "spent": 7211310000
+    },
+    "bomet": {
+     "page": 51,
+     "salaries": 3752790000,
+     "running_costs": 2069180000,
+     "recurrent_spent": 5821970000,
+     "development_spent": 2054410000,
+     "spent": 7876380000
+    },
+    "bungoma": {
+     "page": 51,
+     "salaries": 6313620000,
+     "running_costs": 2389370000,
+     "recurrent_spent": 8702990000,
+     "development_spent": 3789780000,
+     "spent": 12492780000
+    },
+    "busia": {
+     "page": 51,
+     "salaries": 3639950000,
+     "running_costs": 1980860000,
+     "recurrent_spent": 5620810000,
+     "development_spent": 2684310000,
+     "spent": 8305120000
+    },
+    "elgeyo-marakwet": {
+     "page": 51,
+     "salaries": 2977610000,
+     "running_costs": 1528540000,
+     "recurrent_spent": 4506150000,
+     "development_spent": 1222120000,
+     "spent": 5728280000
+    },
+    "embu": {
+     "page": 51,
+     "salaries": 3690080000,
+     "running_costs": 1031490000,
+     "recurrent_spent": 4721580000,
+     "development_spent": 1631350000,
+     "spent": 6352930000
+    },
+    "garissa": {
+     "page": 51,
+     "salaries": 4550470000,
+     "running_costs": 2223770000,
+     "recurrent_spent": 6774240000,
+     "development_spent": 3130210000,
+     "spent": 9904450000
+    },
+    "homa-bay": {
+     "page": 51,
+     "salaries": 5878470000,
+     "running_costs": 1312000000,
+     "recurrent_spent": 7190470000,
+     "development_spent": 3562220000,
+     "spent": 10752690000
+    },
+    "isiolo": {
+     "page": 51,
+     "salaries": 2073670000,
+     "running_costs": 932250000,
+     "recurrent_spent": 3005920000,
+     "development_spent": 1292040000,
+     "spent": 4297960000
+    },
+    "kajiado": {
+     "page": 51,
+     "salaries": 5255170000,
+     "running_costs": 2592350000,
+     "recurrent_spent": 7847520000,
+     "development_spent": 1779550000,
+     "spent": 9627070000
+    },
+    "kakamega": {
+     "page": 51,
+     "salaries": 6915340000,
+     "running_costs": 4168120000,
+     "recurrent_spent": 11083460000,
+     "development_spent": 3264010000,
+     "spent": 14347460000
+    },
+    "kericho": {
+     "page": 51,
+     "salaries": 3770830000,
+     "running_costs": 1626380000,
+     "recurrent_spent": 5397210000,
+     "development_spent": 2578830000,
+     "spent": 7976040000
+    },
+    "kiambu": {
+     "page": 51,
+     "salaries": 7882920000,
+     "running_costs": 5660190000,
+     "recurrent_spent": 13543100000,
+     "development_spent": 2952470000,
+     "spent": 16495580000
+    },
+    "kilifi": {
+     "page": 51,
+     "salaries": 4644590000,
+     "running_costs": 4582450000,
+     "recurrent_spent": 9227030000,
+     "development_spent": 6705070000,
+     "spent": 15932100000
+    },
+    "kirinyaga": {
+     "page": 51,
+     "salaries": 2827760000,
+     "running_costs": 1692360000,
+     "recurrent_spent": 4520130000,
+     "development_spent": 2146400000,
+     "spent": 6666530000
+    },
+    "kisii": {
+     "page": 51,
+     "salaries": 5642120000,
+     "running_costs": 1864870000,
+     "recurrent_spent": 7506990000,
+     "development_spent": 2456170000,
+     "spent": 9963150000
+    },
+    "kisumu": {
+     "page": 51,
+     "salaries": 5947420000,
+     "running_costs": 1952420000,
+     "recurrent_spent": 7899840000,
+     "development_spent": 1567990000,
+     "spent": 9467840000
+    },
+    "kitui": {
+     "page": 51,
+     "salaries": 5485800000,
+     "running_costs": 3696650000,
+     "recurrent_spent": 9182450000,
+     "development_spent": 3277210000,
+     "spent": 12459660000
+    },
+    "kwale": {
+     "page": 51,
+     "salaries": 4118630000,
+     "running_costs": 2887590000,
+     "recurrent_spent": 7006220000,
+     "development_spent": 3078800000,
+     "spent": 10085020000
+    },
+    "laikipia": {
+     "page": 51,
+     "salaries": 3499520000,
+     "running_costs": 1145120000,
+     "recurrent_spent": 4644640000,
+     "development_spent": 1604790000,
+     "spent": 6249430000
+    },
+    "lamu": {
+     "page": 51,
+     "salaries": 1925320000,
+     "running_costs": 886550000,
+     "recurrent_spent": 2811870000,
+     "development_spent": 1016590000,
+     "spent": 3828460000
+    },
+    "machakos": {
+     "page": 51,
+     "salaries": 7028990000,
+     "running_costs": 2834900000,
+     "recurrent_spent": 9863890000,
+     "development_spent": 1943560000,
+     "spent": 11807440000
+    },
+    "makueni": {
+     "page": 52,
+     "salaries": 4891500000,
+     "running_costs": 2569230000,
+     "recurrent_spent": 7460730000,
+     "development_spent": 2621370000,
+     "spent": 10082100000
+    },
+    "mandera": {
+     "page": 52,
+     "salaries": 5027940000,
+     "running_costs": 3618090000,
+     "recurrent_spent": 8646030000,
+     "development_spent": 4067140000,
+     "spent": 12713170000
+    },
+    "marsabit": {
+     "page": 52,
+     "salaries": 3913120000,
+     "running_costs": 1697940000,
+     "recurrent_spent": 5611060000,
+     "development_spent": 3014550000,
+     "spent": 8625610000
+    },
+    "meru": {
+     "page": 52,
+     "salaries": 5290730000,
+     "running_costs": 3511680000,
+     "recurrent_spent": 8802410000,
+     "development_spent": 2844650000,
+     "spent": 11647060000
+    },
+    "migori": {
+     "page": 52,
+     "salaries": 3743110000,
+     "running_costs": 3586700000,
+     "recurrent_spent": 7329820000,
+     "development_spent": 2790610000,
+     "spent": 10120430000
+    },
+    "mombasa": {
+     "page": 52,
+     "salaries": 6935080000,
+     "running_costs": 2950680000,
+     "recurrent_spent": 9885760000,
+     "development_spent": 3430470000,
+     "spent": 13316230000
+    },
+    "muranga": {
+     "page": 52,
+     "salaries": 4642440000,
+     "running_costs": 2263520000,
+     "recurrent_spent": 6905960000,
+     "development_spent": 2278760000,
+     "spent": 9184720000
+    },
+    "nairobi": {
+     "page": 52,
+     "salaries": 18302280000,
+     "running_costs": 11130820000,
+     "recurrent_spent": 29433110000,
+     "development_spent": 4090360000,
+     "spent": 33523470000
+    },
+    "nakuru": {
+     "page": 52,
+     "salaries": 6466880000,
+     "running_costs": 5562470000,
+     "recurrent_spent": 12029350000,
+     "development_spent": 3936020000,
+     "spent": 15965370000
+    },
+    "nandi": {
+     "page": 52,
+     "salaries": 3002420000,
+     "running_costs": 3647400000,
+     "recurrent_spent": 6649820000,
+     "development_spent": 3335120000,
+     "spent": 9984940000
+    },
+    "narok": {
+     "page": 52,
+     "salaries": 5548940000,
+     "running_costs": 6329060000,
+     "recurrent_spent": 11878000000,
+     "development_spent": 3960270000,
+     "spent": 15838270000
+    },
+    "nyamira": {
+     "page": 52,
+     "salaries": 3453790000,
+     "running_costs": 1150830000,
+     "recurrent_spent": 4604620000,
+     "development_spent": 1052120000,
+     "spent": 5656740000
+    },
+    "nyandarua": {
+     "page": 52,
+     "salaries": 2619690000,
+     "running_costs": 2484460000,
+     "recurrent_spent": 5104140000,
+     "development_spent": 1955580000,
+     "spent": 7059730000
+    },
+    "nyeri": {
+     "page": 52,
+     "salaries": 4505890000,
+     "running_costs": 1432670000,
+     "recurrent_spent": 5938560000,
+     "development_spent": 1973080000,
+     "spent": 7911640000
+    },
+    "samburu": {
+     "page": 52,
+     "salaries": 2791590000,
+     "running_costs": 2119090000,
+     "recurrent_spent": 4910670000,
+     "development_spent": 1596790000,
+     "spent": 6507460000
+    },
+    "siaya": {
+     "page": 52,
+     "salaries": 2709810000,
+     "running_costs": 2282170000,
+     "recurrent_spent": 4991980000,
+     "development_spent": 2756670000,
+     "spent": 7748650000
+    },
+    "taita-taveta": {
+     "page": 52,
+     "salaries": 3576320000,
+     "running_costs": 1526700000,
+     "recurrent_spent": 5103020000,
+     "development_spent": 1504710000,
+     "spent": 6607730000
+    },
+    "tana-river": {
+     "page": 52,
+     "salaries": 2396220000,
+     "running_costs": 2245810000,
+     "recurrent_spent": 4642020000,
+     "development_spent": 2063880000,
+     "spent": 6705900000
+    },
+    "tharaka-nithi": {
+     "page": 52,
+     "salaries": 2997340000,
+     "running_costs": 1231900000,
+     "recurrent_spent": 4229240000,
+     "development_spent": 1233390000,
+     "spent": 5462630000
+    },
+    "trans-nzoia": {
+     "page": 52,
+     "salaries": 3813380000,
+     "running_costs": 2097860000,
+     "recurrent_spent": 5911240000,
+     "development_spent": 3363860000,
+     "spent": 9275110000
+    },
+    "turkana": {
+     "page": 52,
+     "salaries": 5996800000,
+     "running_costs": 3258850000,
+     "recurrent_spent": 9255650000,
+     "development_spent": 4293020000,
+     "spent": 13548660000
+    },
+    "uasin-gishu": {
+     "page": 52,
+     "salaries": 4826820000,
+     "running_costs": 2712060000,
+     "recurrent_spent": 7538880000,
+     "development_spent": 3593320000,
+     "spent": 11132210000
+    },
+    "vihiga": {
+     "page": 52,
+     "salaries": 3117450000,
+     "running_costs": 1186090000,
+     "recurrent_spent": 4303540000,
+     "development_spent": 1307410000,
+     "spent": 5610940000
+    },
+    "wajir": {
+     "page": 52,
+     "salaries": 4935240000,
+     "running_costs": 2874870000,
+     "recurrent_spent": 7810110000,
+     "development_spent": 3644910000,
+     "spent": 11455020000
+    },
+    "west-pokot": {
+     "page": 52,
+     "salaries": 3354750000,
+     "running_costs": 2238100000,
+     "recurrent_spent": 5592850000,
+     "development_spent": 1631040000,
+     "spent": 7223890000
+    }
+   },
+   "printed_total": {
+    "page": 52,
+    "salaries": 220639470000,
+    "running_costs": 126338670000,
+    "recurrent_spent": 346978140000,
+    "development_spent": 123757220000,
+    "spent": 470735360000
+   },
+   "rows_differ_from_printed_total": {}
+  },
+  "budget": {
+   "table": "Table 2.5",
+   "pages": [
+    52,
+    53
+   ],
+   "rows": {
+    "baringo": {
+     "page": 52,
+     "recurrent_budget": 5793710000,
+     "development_budget": 3190040000,
+     "budget": 8983760000,
+     "recurrent_spent": 5531090000,
+     "development_spent": 1680210000,
+     "spent": 7211310000,
+     "recurrent_rate": 95.0,
+     "development_rate": 53.0,
+     "rate": 80.0
+    },
+    "bomet": {
+     "page": 52,
+     "recurrent_budget": 6466840000,
+     "development_budget": 3364860000,
+     "budget": 9831700000,
+     "recurrent_spent": 5821970000,
+     "development_spent": 2054410000,
+     "spent": 7876380000,
+     "recurrent_rate": 90.0,
+     "development_rate": 61.0,
+     "rate": 80.0
+    },
+    "bungoma": {
+     "page": 52,
+     "recurrent_budget": 10078610000,
+     "development_budget": 6625860000,
+     "budget": 16704460000,
+     "recurrent_spent": 8702990000,
+     "development_spent": 3789780000,
+     "spent": 12492780000,
+     "recurrent_rate": 86.0,
+     "development_rate": 57.0,
+     "rate": 75.0
+    },
+    "busia": {
+     "page": 52,
+     "recurrent_budget": 6864200000,
+     "development_budget": 3905950000,
+     "budget": 10770150000,
+     "recurrent_spent": 5620810000,
+     "development_spent": 2684310000,
+     "spent": 8305120000,
+     "recurrent_rate": 82.0,
+     "development_rate": 69.0,
+     "rate": 77.0
+    },
+    "elgeyo-marakwet": {
+     "page": 52,
+     "recurrent_budget": 4752780000,
+     "development_budget": 3147090000,
+     "budget": 7899870000,
+     "recurrent_spent": 4506150000,
+     "development_spent": 1222120000,
+     "spent": 5728280000,
+     "recurrent_rate": 95.0,
+     "development_rate": 39.0,
+     "rate": 73.0
+    },
+    "embu": {
+     "page": 52,
+     "recurrent_budget": 5711810000,
+     "development_budget": 2821730000,
+     "budget": 8533540000,
+     "recurrent_spent": 4721580000,
+     "development_spent": 1631350000,
+     "spent": 6352930000,
+     "recurrent_rate": 83.0,
+     "development_rate": 58.0,
+     "rate": 74.0
+    },
+    "garissa": {
+     "page": 53,
+     "recurrent_budget": 7343730000,
+     "development_budget": 4662070000,
+     "budget": 12005810000,
+     "recurrent_spent": 6774240000,
+     "development_spent": 3130210000,
+     "spent": 9904450000,
+     "recurrent_rate": 92.0,
+     "development_rate": 67.0,
+     "rate": 82.0
+    },
+    "homa-bay": {
+     "page": 53,
+     "recurrent_budget": 7939420000,
+     "development_budget": 5191150000,
+     "budget": 13130570000,
+     "recurrent_spent": 7190470000,
+     "development_spent": 3562220000,
+     "spent": 10752690000,
+     "recurrent_rate": 91.0,
+     "development_rate": 69.0,
+     "rate": 82.0
+    },
+    "isiolo": {
+     "page": 53,
+     "recurrent_budget": 4317320000,
+     "development_budget": 2487730000,
+     "budget": 6805050000,
+     "recurrent_spent": 3005920000,
+     "development_spent": 1292040000,
+     "spent": 4297960000,
+     "recurrent_rate": 70.0,
+     "development_rate": 52.0,
+     "rate": 63.0
+    },
+    "kajiado": {
+     "page": 53,
+     "recurrent_budget": 8949650000,
+     "development_budget": 3836830000,
+     "budget": 12786470000,
+     "recurrent_spent": 7847520000,
+     "development_spent": 1779550000,
+     "spent": 9627070000,
+     "recurrent_rate": 88.0,
+     "development_rate": 46.0,
+     "rate": 75.0
+    },
+    "kakamega": {
+     "page": 53,
+     "recurrent_budget": 12243580000,
+     "development_budget": 5403210000,
+     "budget": 17646790000,
+     "recurrent_spent": 11083460000,
+     "development_spent": 3264010000,
+     "spent": 14347460000,
+     "recurrent_rate": 91.0,
+     "development_rate": 60.0,
+     "rate": 81.0
+    },
+    "kericho": {
+     "page": 53,
+     "recurrent_budget": 6195650000,
+     "development_budget": 3561280000,
+     "budget": 9756940000,
+     "recurrent_spent": 5397210000,
+     "development_spent": 2578830000,
+     "spent": 7976040000,
+     "recurrent_rate": 87.0,
+     "development_rate": 72.0,
+     "rate": 82.0
+    },
+    "kiambu": {
+     "page": 53,
+     "recurrent_budget": 15518880000,
+     "development_budget": 7961500000,
+     "budget": 23480380000,
+     "recurrent_spent": 13543100000,
+     "development_spent": 2952470000,
+     "spent": 16495580000,
+     "recurrent_rate": 87.0,
+     "development_rate": 37.0,
+     "rate": 70.0
+    },
+    "kilifi": {
+     "page": 53,
+     "recurrent_budget": 9966390000,
+     "development_budget": 11440100000,
+     "budget": 21406500000,
+     "recurrent_spent": 9227030000,
+     "development_spent": 6705070000,
+     "spent": 15932100000,
+     "recurrent_rate": 93.0,
+     "development_rate": 59.0,
+     "rate": 74.0
+    },
+    "kirinyaga": {
+     "page": 53,
+     "recurrent_budget": 4931590000,
+     "development_budget": 2994120000,
+     "budget": 7925710000,
+     "recurrent_spent": 4520130000,
+     "development_spent": 2146400000,
+     "spent": 6666530000,
+     "recurrent_rate": 92.0,
+     "development_rate": 72.0,
+     "rate": 84.0
+    },
+    "kisii": {
+     "page": 53,
+     "recurrent_budget": 9009240000,
+     "development_budget": 6146120000,
+     "budget": 15155350000,
+     "recurrent_spent": 7506990000,
+     "development_spent": 2456170000,
+     "spent": 9963150000,
+     "recurrent_rate": 83.0,
+     "development_rate": 40.0,
+     "rate": 66.0
+    },
+    "kisumu": {
+     "page": 53,
+     "recurrent_budget": 9885390000,
+     "development_budget": 5428940000,
+     "budget": 15314330000,
+     "recurrent_spent": 7899840000,
+     "development_spent": 1567990000,
+     "spent": 9467840000,
+     "recurrent_rate": 80.0,
+     "development_rate": 29.0,
+     "rate": 62.0
+    },
+    "kitui": {
+     "page": 53,
+     "recurrent_budget": 9553600000,
+     "development_budget": 4751750000,
+     "budget": 14305360000,
+     "recurrent_spent": 9182450000,
+     "development_spent": 3277210000,
+     "spent": 12459660000,
+     "recurrent_rate": 96.0,
+     "development_rate": 69.0,
+     "rate": 87.0
+    },
+    "kwale": {
+     "page": 53,
+     "recurrent_budget": 7922610000,
+     "development_budget": 6953450000,
+     "budget": 14876060000,
+     "recurrent_spent": 7006220000,
+     "development_spent": 3078800000,
+     "spent": 10085020000,
+     "recurrent_rate": 88.0,
+     "development_rate": 44.0,
+     "rate": 68.0
+    },
+    "laikipia": {
+     "page": 53,
+     "recurrent_budget": 5003700000,
+     "development_budget": 3475840000,
+     "budget": 8479540000,
+     "recurrent_spent": 4644640000,
+     "development_spent": 1604790000,
+     "spent": 6249430000,
+     "recurrent_rate": 93.0,
+     "development_rate": 46.0,
+     "rate": 74.0
+    },
+    "lamu": {
+     "page": 53,
+     "recurrent_budget": 3084930000,
+     "development_budget": 1903720000,
+     "budget": 4988650000,
+     "recurrent_spent": 2811870000,
+     "development_spent": 1016590000,
+     "spent": 3828460000,
+     "recurrent_rate": 91.0,
+     "development_rate": 53.0,
+     "rate": 77.0
+    },
+    "machakos": {
+     "page": 53,
+     "recurrent_budget": 10874420000,
+     "development_budget": 4747750000,
+     "budget": 15622160000,
+     "recurrent_spent": 9863890000,
+     "development_spent": 1943560000,
+     "spent": 11807440000,
+     "recurrent_rate": 91.0,
+     "development_rate": 41.0,
+     "rate": 76.0
+    },
+    "makueni": {
+     "page": 53,
+     "recurrent_budget": 7901910000,
+     "development_budget": 3678310000,
+     "budget": 11580210000,
+     "recurrent_spent": 7460730000,
+     "development_spent": 2621370000,
+     "spent": 10082100000,
+     "recurrent_rate": 94.0,
+     "development_rate": 71.0,
+     "rate": 87.0
+    },
+    "mandera": {
+     "page": 53,
+     "recurrent_budget": 8912270000,
+     "development_budget": 5655280000,
+     "budget": 14567550000,
+     "recurrent_spent": 8646030000,
+     "development_spent": 4067140000,
+     "spent": 12713170000,
+     "recurrent_rate": 97.0,
+     "development_rate": 72.0,
+     "rate": 87.0
+    },
+    "marsabit": {
+     "page": 53,
+     "recurrent_budget": 6044950000,
+     "development_budget": 4273660000,
+     "budget": 10318610000,
+     "recurrent_spent": 5611060000,
+     "development_spent": 3014550000,
+     "spent": 8625610000,
+     "recurrent_rate": 93.0,
+     "development_rate": 71.0,
+     "rate": 84.0
+    },
+    "meru": {
+     "page": 53,
+     "recurrent_budget": 9226150000,
+     "development_budget": 3882800000,
+     "budget": 13108950000,
+     "recurrent_spent": 8802410000,
+     "development_spent": 2844650000,
+     "spent": 11647060000,
+     "recurrent_rate": 95.0,
+     "development_rate": 73.0,
+     "rate": 89.0
+    },
+    "migori": {
+     "page": 53,
+     "recurrent_budget": 7680600000,
+     "development_budget": 4466410000,
+     "budget": 12147010000,
+     "recurrent_spent": 7329820000,
+     "development_spent": 2790610000,
+     "spent": 10120430000,
+     "recurrent_rate": 95.0,
+     "development_rate": 62.0,
+     "rate": 83.0
+    },
+    "mombasa": {
+     "page": 53,
+     "recurrent_budget": 11838090000,
+     "development_budget": 5521910000,
+     "budget": 17360000000,
+     "recurrent_spent": 9885760000,
+     "development_spent": 3430470000,
+     "spent": 13316230000,
+     "recurrent_rate": 84.0,
+     "development_rate": 62.0,
+     "rate": 77.0
+    },
+    "muranga": {
+     "page": 53,
+     "recurrent_budget": 7525450000,
+     "development_budget": 3218200000,
+     "budget": 10743650000,
+     "recurrent_spent": 6905960000,
+     "development_spent": 2278760000,
+     "spent": 9184720000,
+     "recurrent_rate": 92.0,
+     "development_rate": 71.0,
+     "rate": 85.0
+    },
+    "nairobi": {
+     "page": 53,
+     "recurrent_budget": 29304730000,
+     "development_budget": 14259540000,
+     "budget": 43564270000,
+     "recurrent_spent": 29433110000,
+     "development_spent": 4090360000,
+     "spent": 33523470000,
+     "recurrent_rate": 100.0,
+     "development_rate": 29.0,
+     "rate": 77.0
+    },
+    "nakuru": {
+     "page": 53,
+     "recurrent_budget": 14670260000,
+     "development_budget": 9310140000,
+     "budget": 23980400000,
+     "recurrent_spent": 12029350000,
+     "development_spent": 3936020000,
+     "spent": 15965370000,
+     "recurrent_rate": 82.0,
+     "development_rate": 42.0,
+     "rate": 67.0
+    },
+    "nandi": {
+     "page": 53,
+     "recurrent_budget": 6493550000,
+     "development_budget": 3694680000,
+     "budget": 10188220000,
+     "recurrent_spent": 6649820000,
+     "development_spent": 3335120000,
+     "spent": 9984940000,
+     "recurrent_rate": 102.0,
+     "development_rate": 90.0,
+     "rate": 98.0
+    },
+    "narok": {
+     "page": 53,
+     "recurrent_budget": 12233880000,
+     "development_budget": 5333640000,
+     "budget": 17567520000,
+     "recurrent_spent": 11878000000,
+     "development_spent": 3960270000,
+     "spent": 15838270000,
+     "recurrent_rate": 97.0,
+     "development_rate": 74.0,
+     "rate": 90.0
+    },
+    "nyamira": {
+     "page": 53,
+     "recurrent_budget": 5232290000,
+     "development_budget": 2870610000,
+     "budget": 8102900000,
+     "recurrent_spent": 4604620000,
+     "development_spent": 1052120000,
+     "spent": 5656740000,
+     "recurrent_rate": 88.0,
+     "development_rate": 37.0,
+     "rate": 70.0
+    },
+    "nyandarua": {
+     "page": 53,
+     "recurrent_budget": 5607900000,
+     "development_budget": 3171860000,
+     "budget": 8779760000,
+     "recurrent_spent": 5104140000,
+     "development_spent": 1955580000,
+     "spent": 7059730000,
+     "recurrent_rate": 91.0,
+     "development_rate": 62.0,
+     "rate": 80.0
+    },
+    "nyeri": {
+     "page": 53,
+     "recurrent_budget": 6101680000,
+     "development_budget": 2902360000,
+     "budget": 9004030000,
+     "recurrent_spent": 5938560000,
+     "development_spent": 1973080000,
+     "spent": 7911640000,
+     "recurrent_rate": 97.0,
+     "development_rate": 68.0,
+     "rate": 88.0
+    },
+    "samburu": {
+     "page": 53,
+     "recurrent_budget": 5137230000,
+     "development_budget": 2244980000,
+     "budget": 7382220000,
+     "recurrent_spent": 4910670000,
+     "development_spent": 1596790000,
+     "spent": 6507460000,
+     "recurrent_rate": 96.0,
+     "development_rate": 71.0,
+     "rate": 88.0
+    },
+    "siaya": {
+     "page": 53,
+     "recurrent_budget": 6073310000,
+     "development_budget": 4874830000,
+     "budget": 10948130000,
+     "recurrent_spent": 4991980000,
+     "development_spent": 2756670000,
+     "spent": 7748650000,
+     "recurrent_rate": 82.0,
+     "development_rate": 57.0,
+     "rate": 71.0
+    },
+    "taita-taveta": {
+     "page": 53,
+     "recurrent_budget": 5773500000,
+     "development_budget": 2406200000,
+     "budget": 8179700000,
+     "recurrent_spent": 5103020000,
+     "development_spent": 1504710000,
+     "spent": 6607730000,
+     "recurrent_rate": 88.0,
+     "development_rate": 63.0,
+     "rate": 81.0
+    },
+    "tana-river": {
+     "page": 53,
+     "recurrent_budget": 5521700000,
+     "development_budget": 3656020000,
+     "budget": 9177720000,
+     "recurrent_spent": 4642020000,
+     "development_spent": 2063880000,
+     "spent": 6705900000,
+     "recurrent_rate": 84.0,
+     "development_rate": 56.0,
+     "rate": 73.0
+    },
+    "tharaka-nithi": {
+     "page": 53,
+     "recurrent_budget": 4614640000,
+     "development_budget": 2391040000,
+     "budget": 7005680000,
+     "recurrent_spent": 4229240000,
+     "development_spent": 1233390000,
+     "spent": 5462630000,
+     "recurrent_rate": 92.0,
+     "development_rate": 52.0,
+     "rate": 78.0
+    },
+    "trans-nzoia": {
+     "page": 53,
+     "recurrent_budget": 6111990000,
+     "development_budget": 4343030000,
+     "budget": 10455020000,
+     "recurrent_spent": 5911240000,
+     "development_spent": 3363860000,
+     "spent": 9275110000,
+     "recurrent_rate": 97.0,
+     "development_rate": 77.0,
+     "rate": 89.0
+    },
+    "turkana": {
+     "page": 53,
+     "recurrent_budget": 10569310000,
+     "development_budget": 6644280000,
+     "budget": 17213590000,
+     "recurrent_spent": 9255650000,
+     "development_spent": 4293020000,
+     "spent": 13548660000,
+     "recurrent_rate": 88.0,
+     "development_rate": 65.0,
+     "rate": 79.0
+    },
+    "uasin-gishu": {
+     "page": 53,
+     "recurrent_budget": 8820740000,
+     "development_budget": 6359050000,
+     "budget": 15179790000,
+     "recurrent_spent": 7538880000,
+     "development_spent": 3593320000,
+     "spent": 11132210000,
+     "recurrent_rate": 85.0,
+     "development_rate": 57.0,
+     "rate": 73.0
+    },
+    "vihiga": {
+     "page": 53,
+     "recurrent_budget": 4819130000,
+     "development_budget": 2286770000,
+     "budget": 7105900000,
+     "recurrent_spent": 4303540000,
+     "development_spent": 1307410000,
+     "spent": 5610940000,
+     "recurrent_rate": 89.0,
+     "development_rate": 57.0,
+     "rate": 79.0
+    },
+    "wajir": {
+     "page": 53,
+     "recurrent_budget": 8377480000,
+     "development_budget": 5140140000,
+     "budget": 13517620000,
+     "recurrent_spent": 7810110000,
+     "development_spent": 3644910000,
+     "spent": 11455020000,
+     "recurrent_rate": 93.0,
+     "development_rate": 71.0,
+     "rate": 85.0
+    },
+    "west-pokot": {
+     "page": 53,
+     "recurrent_budget": 5698730000,
+     "development_budget": 2402780000,
+     "budget": 8101510000,
+     "recurrent_spent": 5592850000,
+     "development_spent": 1631040000,
+     "spent": 7223890000,
+     "recurrent_rate": 98.0,
+     "development_rate": 68.0,
+     "rate": 89.0
+    }
+   },
+   "printed_total": {
+    "page": 53,
+    "recurrent_budget": 382699530000,
+    "development_budget": 218989610000,
+    "budget": 601689140000,
+    "recurrent_spent": 346978140000,
+    "development_spent": 123757220000,
+    "spent": 470735360000,
+    "recurrent_rate": 91.0,
+    "development_rate": 57.0,
+    "rate": 78.0
+   },
+   "rows_differ_from_printed_total": {}
+  },
+  "unpaid_bills": {
+   "table": "Table 2.9",
+   "pages": [
+    58,
+    59
+   ],
+   "rows": {
+    "baringo": {
+     "page": 58,
+     "executive_recurrent": 202300000,
+     "executive_development": 143900000,
+     "executive": 346300000,
+     "assembly_recurrent": 0,
+     "assembly_development": 0,
+     "assembly": 0,
+     "total": 346300000,
+     "budget": 8983760000
+    },
+    "bomet": {
+     "page": 58,
+     "executive_recurrent": 600000000,
+     "executive_development": 857400000,
+     "executive": 1457400000,
+     "assembly_recurrent": 20100000,
+     "assembly_development": 45800000,
+     "assembly": 65900000,
+     "total": 1523200000,
+     "budget": 9831700000
+    },
+    "bungoma": {
+     "page": 58,
+     "executive_recurrent": 2227500000,
+     "executive_development": 1368500000,
+     "executive": 3596000000,
+     "assembly_recurrent": 14700000,
+     "assembly_development": 0,
+     "assembly": 14700000,
+     "total": 3610700000,
+     "budget": 16704460000
+    },
+    "busia": {
+     "page": 58,
+     "executive_recurrent": 1382300000,
+     "executive_development": 1258900000,
+     "executive": 2641200000,
+     "assembly_recurrent": 620500000,
+     "assembly_development": 0,
+     "assembly": 620500000,
+     "total": 3261700000,
+     "budget": 10770150000
+    },
+    "elgeyo-marakwet": {
+     "page": 58,
+     "executive_recurrent": 3100000,
+     "executive_development": 9100000,
+     "executive": 12100000,
+     "assembly_recurrent": 0,
+     "assembly_development": 0,
+     "assembly": 0,
+     "total": 12100000,
+     "budget": 7899870000
+    },
+    "embu": {
+     "page": 58,
+     "executive_recurrent": 924200000,
+     "executive_development": 822700000,
+     "executive": 1746900000,
+     "assembly_recurrent": 16200000,
+     "assembly_development": 0,
+     "assembly": 16200000,
+     "total": 1763100000,
+     "budget": 8533540000
+    },
+    "garissa": {
+     "page": 59,
+     "executive_recurrent": 747200000,
+     "executive_development": 1677400000,
+     "executive": 2424600000,
+     "assembly_recurrent": 116300000,
+     "assembly_development": 45000000,
+     "assembly": 161300000,
+     "total": 2585900000,
+     "budget": 12005810000
+    },
+    "homa-bay": {
+     "page": 59,
+     "executive_recurrent": 715100000,
+     "executive_development": 726100000,
+     "executive": 1441300000,
+     "assembly_recurrent": 102600000,
+     "assembly_development": 94300000,
+     "assembly": 197000000,
+     "total": 1638200000,
+     "budget": 13130570000
+    },
+    "isiolo": {
+     "page": 59,
+     "executive_recurrent": 786900000,
+     "executive_development": 209800000,
+     "executive": 996700000,
+     "assembly_recurrent": 5800000,
+     "assembly_development": 8100000,
+     "assembly": 13900000,
+     "total": 1010600000,
+     "budget": 6805050000
+    },
+    "kajiado": {
+     "page": 59,
+     "executive_recurrent": 1087500000,
+     "executive_development": 1458200000,
+     "executive": 2545700000,
+     "assembly_recurrent": 30600000,
+     "assembly_development": 69600000,
+     "assembly": 100200000,
+     "total": 2646000000,
+     "budget": 12786470000
+    },
+    "kakamega": {
+     "page": 59,
+     "executive_recurrent": 773600000,
+     "executive_development": 938200000,
+     "executive": 1711900000,
+     "assembly_recurrent": 454400000,
+     "assembly_development": 0,
+     "assembly": 454400000,
+     "total": 2166300000,
+     "budget": 17646790000
+    },
+    "kericho": {
+     "page": 59,
+     "executive_recurrent": 661300000,
+     "executive_development": 1367000000,
+     "executive": 2028300000,
+     "assembly_recurrent": 0,
+     "assembly_development": 53800000,
+     "assembly": 53800000,
+     "total": 2082100000,
+     "budget": 9756940000
+    },
+    "kiambu": {
+     "page": 59,
+     "executive_recurrent": 4259900000,
+     "executive_development": 3352700000,
+     "executive": 7612600000,
+     "assembly_recurrent": 244000000,
+     "assembly_development": 31200000,
+     "assembly": 275200000,
+     "total": 7887900000,
+     "budget": 23480380000
+    },
+    "kilifi": {
+     "page": 59,
+     "executive_recurrent": 3820100000,
+     "executive_development": 5367400000,
+     "executive": 9187400000,
+     "assembly_recurrent": 68200000,
+     "assembly_development": 0,
+     "assembly": 68200000,
+     "total": 9255600000,
+     "budget": 21406500000
+    },
+    "kirinyaga": {
+     "page": 59,
+     "executive_recurrent": 316200000,
+     "executive_development": 486700000,
+     "executive": 802900000,
+     "assembly_recurrent": 0,
+     "assembly_development": 0,
+     "assembly": 0,
+     "total": 802900000,
+     "budget": 7925710000
+    },
+    "kisii": {
+     "page": 59,
+     "executive_recurrent": 594500000,
+     "executive_development": 401800000,
+     "executive": 996300000,
+     "assembly_recurrent": 8200000,
+     "assembly_development": 28400000,
+     "assembly": 36600000,
+     "total": 1033000000,
+     "budget": 15155350000
+    },
+    "kisumu": {
+     "page": 59,
+     "executive_recurrent": 507800000,
+     "executive_development": 838000000,
+     "executive": 1345900000,
+     "assembly_recurrent": 2500000,
+     "assembly_development": 2100000,
+     "assembly": 4600000,
+     "total": 1350500000,
+     "budget": 15314330000
+    },
+    "kitui": {
+     "page": 59,
+     "executive_recurrent": 173700000,
+     "executive_development": 56100000,
+     "executive": 229900000,
+     "assembly_recurrent": 0,
+     "assembly_development": 0,
+     "assembly": 0,
+     "total": 229900000,
+     "budget": 14305360000
+    },
+    "kwale": {
+     "page": 59,
+     "executive_recurrent": 654500000,
+     "executive_development": 915500000,
+     "executive": 1570000000,
+     "assembly_recurrent": 187500000,
+     "assembly_development": 142100000,
+     "assembly": 329600000,
+     "total": 1899600000,
+     "budget": 14876060000
+    },
+    "laikipia": {
+     "page": 59,
+     "executive_recurrent": 856300000,
+     "executive_development": 999700000,
+     "executive": 1856000000,
+     "assembly_recurrent": 10400000,
+     "assembly_development": null,
+     "assembly": 10400000,
+     "total": 1866400000,
+     "budget": 8479540000
+    },
+    "lamu": {
+     "page": 59,
+     "executive_recurrent": 32100000,
+     "executive_development": 0,
+     "executive": 32100000,
+     "assembly_recurrent": null,
+     "assembly_development": null,
+     "assembly": 0,
+     "total": 32100000,
+     "budget": 4988650000
+    },
+    "machakos": {
+     "page": 59,
+     "executive_recurrent": 3785100000,
+     "executive_development": 2695100000,
+     "executive": 6480100000,
+     "assembly_recurrent": 251700000,
+     "assembly_development": 1900000,
+     "assembly": 253600000,
+     "total": 6733800000,
+     "budget": 15622160000
+    },
+    "makueni": {
+     "page": 59,
+     "executive_recurrent": 558000000,
+     "executive_development": 98600000,
+     "executive": 656600000,
+     "assembly_recurrent": 161500000,
+     "assembly_development": null,
+     "assembly": 161500000,
+     "total": 818200000,
+     "budget": 11580210000
+    },
+    "mandera": {
+     "page": 59,
+     "executive_recurrent": 968300000,
+     "executive_development": 1525400000,
+     "executive": 2493700000,
+     "assembly_recurrent": null,
+     "assembly_development": 6100000,
+     "assembly": 6100000,
+     "total": 2499800000,
+     "budget": 14567550000
+    },
+    "marsabit": {
+     "page": 59,
+     "executive_recurrent": 532500000,
+     "executive_development": 700200000,
+     "executive": 1232600000,
+     "assembly_recurrent": 30600000,
+     "assembly_development": 170600000,
+     "assembly": 201200000,
+     "total": 1433800000,
+     "budget": 10318610000
+    },
+    "meru": {
+     "page": 59,
+     "executive_recurrent": 829700000,
+     "executive_development": 848700000,
+     "executive": 1678400000,
+     "assembly_recurrent": 63500000,
+     "assembly_development": null,
+     "assembly": 63500000,
+     "total": 1741900000,
+     "budget": 13108950000
+    },
+    "migori": {
+     "page": 59,
+     "executive_recurrent": 475900000,
+     "executive_development": 361400000,
+     "executive": 837200000,
+     "assembly_recurrent": 184600000,
+     "assembly_development": 36400000,
+     "assembly": 220900000,
+     "total": 1058100000,
+     "budget": 12147010000
+    },
+    "mombasa": {
+     "page": 59,
+     "executive_recurrent": 2439400000,
+     "executive_development": 1310800000,
+     "executive": 3750100000,
+     "assembly_recurrent": 117500000,
+     "assembly_development": null,
+     "assembly": 117500000,
+     "total": 3867700000,
+     "budget": 17360000000
+    },
+    "muranga": {
+     "page": 59,
+     "executive_recurrent": 1588100000,
+     "executive_development": 333400000,
+     "executive": 1921500000,
+     "assembly_recurrent": 72200000,
+     "assembly_development": null,
+     "assembly": 72200000,
+     "total": 1993700000,
+     "budget": 10743650000
+    },
+    "nairobi": {
+     "page": 59,
+     "executive_recurrent": 78949100000,
+     "executive_development": 7169400000,
+     "executive": 86118600000,
+     "assembly_recurrent": 650600000,
+     "assembly_development": null,
+     "assembly": 650600000,
+     "total": 86769200000,
+     "budget": 43564270000
+    },
+    "nakuru": {
+     "page": 59,
+     "executive_recurrent": 2850400000,
+     "executive_development": 668700000,
+     "executive": 3519200000,
+     "assembly_recurrent": 158000000,
+     "assembly_development": null,
+     "assembly": 158000000,
+     "total": 3677200000,
+     "budget": 23980400000
+    },
+    "nandi": {
+     "page": 59,
+     "executive_recurrent": 476000000,
+     "executive_development": 495700000,
+     "executive": 971700000,
+     "assembly_recurrent": 0,
+     "assembly_development": 13500000,
+     "assembly": 13500000,
+     "total": 985100000,
+     "budget": 10188220000
+    },
+    "narok": {
+     "page": 59,
+     "executive_recurrent": 3962600000,
+     "executive_development": 2188900000,
+     "executive": 6151500000,
+     "assembly_recurrent": null,
+     "assembly_development": null,
+     "assembly": null,
+     "total": 6151500000,
+     "budget": 17567520000
+    },
+    "nyamira": {
+     "page": 59,
+     "executive_recurrent": 218000000,
+     "executive_development": 114200000,
+     "executive": 332200000,
+     "assembly_recurrent": 0,
+     "assembly_development": 8200000,
+     "assembly": 8200000,
+     "total": 340400000,
+     "budget": 8102900000
+    },
+    "nyandarua": {
+     "page": 59,
+     "executive_recurrent": 571600000,
+     "executive_development": 869100000,
+     "executive": 1440700000,
+     "assembly_recurrent": 71300000,
+     "assembly_development": null,
+     "assembly": 71300000,
+     "total": 1512000000,
+     "budget": 8779760000
+    },
+    "nyeri": {
+     "page": 59,
+     "executive_recurrent": 321100000,
+     "executive_development": 27800000,
+     "executive": 348900000,
+     "assembly_recurrent": 6000000,
+     "assembly_development": null,
+     "assembly": 6000000,
+     "total": 354900000,
+     "budget": 9004030000
+    },
+    "samburu": {
+     "page": 59,
+     "executive_recurrent": 35000000,
+     "executive_development": 140600000,
+     "executive": 175500000,
+     "assembly_recurrent": 46400000,
+     "assembly_development": 9300000,
+     "assembly": 55700000,
+     "total": 231300000,
+     "budget": 7382220000
+    },
+    "siaya": {
+     "page": 59,
+     "executive_recurrent": 832900000,
+     "executive_development": 1057000000,
+     "executive": 1890000000,
+     "assembly_recurrent": null,
+     "assembly_development": null,
+     "assembly": 0,
+     "total": 1890000000,
+     "budget": 10948130000
+    },
+    "taita-taveta": {
+     "page": 59,
+     "executive_recurrent": 1364400000,
+     "executive_development": 653100000,
+     "executive": 2017500000,
+     "assembly_recurrent": 38400000,
+     "assembly_development": null,
+     "assembly": 38400000,
+     "total": 2055900000,
+     "budget": 8179700000
+    },
+    "tana-river": {
+     "page": 59,
+     "executive_recurrent": 1293180000,
+     "executive_development": 1060060000,
+     "executive": 2353250000,
+     "assembly_recurrent": 0,
+     "assembly_development": null,
+     "assembly": 0,
+     "total": 2353250000,
+     "budget": 9177720000
+    },
+    "tharaka-nithi": {
+     "page": 59,
+     "executive_recurrent": 468600000,
+     "executive_development": 176200000,
+     "executive": 644700000,
+     "assembly_recurrent": 82900000,
+     "assembly_development": 13900000,
+     "assembly": 96800000,
+     "total": 741600000,
+     "budget": 7005680000
+    },
+    "trans-nzoia": {
+     "page": 59,
+     "executive_recurrent": 805400000,
+     "executive_development": 703000000,
+     "executive": 1508400000,
+     "assembly_recurrent": null,
+     "assembly_development": null,
+     "assembly": 0,
+     "total": 1508400000,
+     "budget": 10455020000
+    },
+    "turkana": {
+     "page": 59,
+     "executive_recurrent": 43600000,
+     "executive_development": 1141500000,
+     "executive": 1185100000,
+     "assembly_recurrent": null,
+     "assembly_development": 144300000,
+     "assembly": 144300000,
+     "total": 1329300000,
+     "budget": 17213590000
+    },
+    "uasin-gishu": {
+     "page": 59,
+     "executive_recurrent": 199700000,
+     "executive_development": 863600000,
+     "executive": 1063200000,
+     "assembly_recurrent": 57700000,
+     "assembly_development": null,
+     "assembly": 57700000,
+     "total": 1121000000,
+     "budget": 15179790000
+    },
+    "vihiga": {
+     "page": 59,
+     "executive_recurrent": 211200000,
+     "executive_development": 621000000,
+     "executive": 832200000,
+     "assembly_recurrent": null,
+     "assembly_development": null,
+     "assembly": 0,
+     "total": 832200000,
+     "budget": 7105900000
+    },
+    "wajir": {
+     "page": 59,
+     "executive_recurrent": 1324100000,
+     "executive_development": 2155000000,
+     "executive": 3479100000,
+     "assembly_recurrent": 233500000,
+     "assembly_development": null,
+     "assembly": 233500000,
+     "total": 3712600000,
+     "budget": 13517620000
+    },
+    "west-pokot": {
+     "page": 59,
+     "executive_recurrent": 215300000,
+     "executive_development": 75000000,
+     "executive": 290300000,
+     "assembly_recurrent": 21500000,
+     "assembly_development": null,
+     "assembly": 21500000,
+     "total": 311800000,
+     "budget": 8101510000
+    }
+   },
+   "printed_total": {
+    "page": 59,
+    "executive_recurrent": 126645280000,
+    "executive_development": 51308560000,
+    "executive": 177953750000,
+    "assembly_recurrent": 4149900000,
+    "assembly_development": 924600000,
+    "assembly": 5074500000,
+    "total": 183028750000,
+    "budget": 601689110000
+   },
+   "rows_differ_from_printed_total": {}
+  },
+  "bill_ages_both": {
+   "table": "Table 2.10",
+   "pages": [
+    60,
+    61
+   ],
+   "rows": {
+    "baringo": {
+     "page": 60,
+     "under_1_year": 346270000,
+     "from_1_to_2_years": 0,
+     "from_2_to_3_years": 0,
+     "over_3_years": 0,
+     "total": 346270000
+    },
+    "bomet": {
+     "page": 60,
+     "under_1_year": 1075630000,
+     "from_1_to_2_years": 64560000,
+     "from_2_to_3_years": 189930000,
+     "over_3_years": 214210000,
+     "total": 1544330000
+    },
+    "bungoma": {
+     "page": 60,
+     "under_1_year": 1627370000,
+     "from_1_to_2_years": 393550000,
+     "from_2_to_3_years": 497030000,
+     "over_3_years": 1093430000,
+     "total": 3611390000
+    },
+    "busia": {
+     "page": 60,
+     "under_1_year": 1337770000,
+     "from_1_to_2_years": 1070660000,
+     "from_2_to_3_years": 277850000,
+     "over_3_years": 575450000,
+     "total": 3261730000
+    },
+    "elgeyo-marakwet": {
+     "page": 60,
+     "under_1_year": 9950000,
+     "from_1_to_2_years": 2190000,
+     "from_2_to_3_years": 0,
+     "over_3_years": 0,
+     "total": 12140000
+    },
+    "embu": {
+     "page": 60,
+     "under_1_year": 473940000,
+     "from_1_to_2_years": 375750000,
+     "from_2_to_3_years": 0,
+     "over_3_years": 913400000,
+     "total": 1763080000
+    },
+    "garissa": {
+     "page": 60,
+     "under_1_year": 1106230000,
+     "from_1_to_2_years": 371710000,
+     "from_2_to_3_years": 310620000,
+     "over_3_years": 797350000,
+     "total": 2585910000
+    },
+    "homa-bay": {
+     "page": 60,
+     "under_1_year": 1351970000,
+     "from_1_to_2_years": 106330000,
+     "from_2_to_3_years": 40550000,
+     "over_3_years": 139380000,
+     "total": 1638230000
+    },
+    "isiolo": {
+     "page": 60,
+     "under_1_year": 423120000,
+     "from_1_to_2_years": 209380000,
+     "from_2_to_3_years": 249810000,
+     "over_3_years": 114350000,
+     "total": 996660000
+    },
+    "kajiado": {
+     "page": 60,
+     "under_1_year": 791220000,
+     "from_1_to_2_years": 824530000,
+     "from_2_to_3_years": 366390000,
+     "over_3_years": 663810000,
+     "total": 2645950000
+    },
+    "kakamega": {
+     "page": 60,
+     "under_1_year": null,
+     "from_1_to_2_years": null,
+     "from_2_to_3_years": null,
+     "over_3_years": null,
+     "total": 2166310000
+    },
+    "kericho": {
+     "page": 60,
+     "under_1_year": 1563720000,
+     "from_1_to_2_years": 259660000,
+     "from_2_to_3_years": 258740000,
+     "over_3_years": 0,
+     "total": 2082110000
+    },
+    "kiambu": {
+     "page": 60,
+     "under_1_year": 2279350000,
+     "from_1_to_2_years": 789130000,
+     "from_2_to_3_years": 1015340000,
+     "over_3_years": 3804050000,
+     "total": 7887880000
+    },
+    "kilifi": {
+     "page": 60,
+     "under_1_year": 1953650000,
+     "from_1_to_2_years": 4008150000,
+     "from_2_to_3_years": 1887750000,
+     "over_3_years": 1406070000,
+     "total": 9255630000
+    },
+    "kirinyaga": {
+     "page": 60,
+     "under_1_year": 85300000,
+     "from_1_to_2_years": 0,
+     "from_2_to_3_years": 0,
+     "over_3_years": 717620000,
+     "total": 802920000
+    },
+    "kisii": {
+     "page": 60,
+     "under_1_year": 652280000,
+     "from_1_to_2_years": 0,
+     "from_2_to_3_years": 380670000,
+     "over_3_years": 0,
+     "total": 1032960000
+    },
+    "kisumu": {
+     "page": 60,
+     "under_1_year": null,
+     "from_1_to_2_years": 432490000,
+     "from_2_to_3_years": 639910000,
+     "over_3_years": 278080000,
+     "total": 1350490000
+    },
+    "kitui": {
+     "page": 60,
+     "under_1_year": 229850000,
+     "from_1_to_2_years": 0,
+     "from_2_to_3_years": 0,
+     "over_3_years": 0,
+     "total": 229850000
+    },
+    "kwale": {
+     "page": 60,
+     "under_1_year": 1579410000,
+     "from_1_to_2_years": 318960000,
+     "from_2_to_3_years": 390000,
+     "over_3_years": 840000,
+     "total": 1899600000
+    },
+    "laikipia": {
+     "page": 60,
+     "under_1_year": 212490000,
+     "from_1_to_2_years": 269250000,
+     "from_2_to_3_years": 882690000,
+     "over_3_years": 501960000,
+     "total": 1866400000
+    },
+    "lamu": {
+     "page": 60,
+     "under_1_year": 29950000,
+     "from_1_to_2_years": 2160000,
+     "from_2_to_3_years": 0,
+     "over_3_years": 0,
+     "total": 32110000
+    },
+    "machakos": {
+     "page": 60,
+     "under_1_year": 2567660000,
+     "from_1_to_2_years": 868040000,
+     "from_2_to_3_years": 989500000,
+     "over_3_years": 2306620000,
+     "total": 6731820000
+    },
+    "makueni": {
+     "page": 60,
+     "under_1_year": 745870000,
+     "from_1_to_2_years": 28900000,
+     "from_2_to_3_years": 41420000,
+     "over_3_years": 1990000,
+     "total": 818170000
+    },
+    "mandera": {
+     "page": 60,
+     "under_1_year": 1238720000,
+     "from_1_to_2_years": 0,
+     "from_2_to_3_years": 1261040000,
+     "over_3_years": 0,
+     "total": 2499760000
+    },
+    "marsabit": {
+     "page": 60,
+     "under_1_year": 661130000,
+     "from_1_to_2_years": 73690000,
+     "from_2_to_3_years": 156770000,
+     "over_3_years": 542190000,
+     "total": 1433780000
+    },
+    "meru": {
+     "page": 60,
+     "under_1_year": 1218250000,
+     "from_1_to_2_years": 118640000,
+     "from_2_to_3_years": 156060000,
+     "over_3_years": 248980000,
+     "total": 1741930000
+    },
+    "migori": {
+     "page": 60,
+     "under_1_year": 391680000,
+     "from_1_to_2_years": 204130000,
+     "from_2_to_3_years": 342780000,
+     "over_3_years": 119570000,
+     "total": 1058150000
+    },
+    "mombasa": {
+     "page": 60,
+     "under_1_year": 777870000,
+     "from_1_to_2_years": 2550000,
+     "from_2_to_3_years": 0,
+     "over_3_years": 3087230000,
+     "total": 3867650000
+    },
+    "muranga": {
+     "page": 60,
+     "under_1_year": 1170210000,
+     "from_1_to_2_years": 262450000,
+     "from_2_to_3_years": 53930000,
+     "over_3_years": 434900000,
+     "total": 1921490000
+    },
+    "nairobi": {
+     "page": 60,
+     "under_1_year": 12610710000,
+     "from_1_to_2_years": 3694860000,
+     "from_2_to_3_years": 8083280000,
+     "over_3_years": 62380300000,
+     "total": 86769150000
+    },
+    "nakuru": {
+     "page": 60,
+     "under_1_year": 634790000,
+     "from_1_to_2_years": 1695460000,
+     "from_2_to_3_years": 278340000,
+     "over_3_years": 1068580000,
+     "total": 3677160000
+    },
+    "nandi": {
+     "page": 60,
+     "under_1_year": 982100000,
+     "from_1_to_2_years": 0,
+     "from_2_to_3_years": 0,
+     "over_3_years": 3020000,
+     "total": 985120000
+    },
+    "narok": {
+     "page": 60,
+     "under_1_year": null,
+     "from_1_to_2_years": null,
+     "from_2_to_3_years": null,
+     "over_3_years": null,
+     "total": 6151500000
+    },
+    "nyamira": {
+     "page": 60,
+     "under_1_year": null,
+     "from_1_to_2_years": 191250000,
+     "from_2_to_3_years": 45500000,
+     "over_3_years": 103750000,
+     "total": 340500000
+    },
+    "nyandarua": {
+     "page": 60,
+     "under_1_year": 727460000,
+     "from_1_to_2_years": 419070000,
+     "from_2_to_3_years": null,
+     "over_3_years": 365480000,
+     "total": 1512010000
+    },
+    "nyeri": {
+     "page": 60,
+     "under_1_year": 265580000,
+     "from_1_to_2_years": 64870000,
+     "from_2_to_3_years": 4070000,
+     "over_3_years": 20380000,
+     "total": 354910000
+    },
+    "samburu": {
+     "page": 60,
+     "under_1_year": 55740000,
+     "from_1_to_2_years": 50190000,
+     "from_2_to_3_years": 125330000,
+     "over_3_years": null,
+     "total": 231260000
+    },
+    "siaya": {
+     "page": 60,
+     "under_1_year": 1636170000,
+     "from_1_to_2_years": 110450000,
+     "from_2_to_3_years": 86540000,
+     "over_3_years": 56800000,
+     "total": 1889970000
+    },
+    "taita-taveta": {
+     "page": 60,
+     "under_1_year": 251050000,
+     "from_1_to_2_years": 428400000,
+     "from_2_to_3_years": 426730000,
+     "over_3_years": 949700000,
+     "total": 2055880000
+    },
+    "tana-river": {
+     "page": 60,
+     "under_1_year": 794600000,
+     "from_1_to_2_years": 521100000,
+     "from_2_to_3_years": 533140000,
+     "over_3_years": 504400000,
+     "total": 2353250000
+    },
+    "tharaka-nithi": {
+     "page": 61,
+     "under_1_year": 352480000,
+     "from_1_to_2_years": 165630000,
+     "from_2_to_3_years": 56740000,
+     "over_3_years": 162730000,
+     "total": 737580000
+    },
+    "trans-nzoia": {
+     "page": 61,
+     "under_1_year": 455440000,
+     "from_1_to_2_years": 728570000,
+     "from_2_to_3_years": 324410000,
+     "over_3_years": 0,
+     "total": 1508410000
+    },
+    "turkana": {
+     "page": 61,
+     "under_1_year": 1312710000,
+     "from_1_to_2_years": 12320000,
+     "from_2_to_3_years": 3277460,
+     "over_3_years": 1030000,
+     "total": 1329340000
+    },
+    "uasin-gishu": {
+     "page": 61,
+     "under_1_year": 791580000,
+     "from_1_to_2_years": 225660000,
+     "from_2_to_3_years": 12930000,
+     "over_3_years": 90790000,
+     "total": 1120960000
+    },
+    "vihiga": {
+     "page": 61,
+     "under_1_year": 0,
+     "from_1_to_2_years": 384030000,
+     "from_2_to_3_years": 356700000,
+     "over_3_years": 91480000,
+     "total": 832210000
+    },
+    "wajir": {
+     "page": 61,
+     "under_1_year": 2013960000,
+     "from_1_to_2_years": 30870000,
+     "from_2_to_3_years": 11570000,
+     "over_3_years": 1656240000,
+     "total": 3712650000
+    },
+    "west-pokot": {
+     "page": 61,
+     "under_1_year": 99910000,
+     "from_1_to_2_years": 1730000,
+     "from_2_to_3_years": 0,
+     "over_3_years": 3880000,
+     "total": 311800000
+    }
+   },
+   "printed_total": {
+    "page": 61,
+    "under_1_year": 48885140000,
+    "from_1_to_2_years": 19781320000,
+    "from_2_to_3_years": 20344450000,
+    "over_3_years": 85420040000,
+    "total": 182958360000
+   },
+   "rows_differ_from_printed_total": {
+    "from_2_to_3_years": 3277460
+   },
+   "misprints": [
+    {
+     "county": "turkana",
+     "column": "from_2_to_3_years",
+     "page": 61,
+     "printed": "3,277,460",
+     "note": "Printed in shillings, where the rest of the table is in millions. Read that way, the row adds up to its own total."
+    }
+   ]
+  }
+ },
+ "notes": []
+}

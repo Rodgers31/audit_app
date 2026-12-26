@@ -13,7 +13,7 @@ import type { Locator, Page } from '@playwright/test';
 export const nav = {
   root: (page: Page): Locator => page.getByRole('banner').locator('header, nav').first(),
   home: (page: Page): Locator =>
-    page.getByRole('link', { name: /^(Dashboard|Home|Dashibodi)$/i }).first(),
+    page.locator('header').first().getByRole('link', { name: 'AuditGava', exact: true }),
   debt: (page: Page): Locator =>
     page
       .getByRole('link', { name: /^(National Debt|Deni la Taifa|Money Kenya Owes)$/i })
@@ -21,7 +21,7 @@ export const nav = {
   budget: (page: Page): Locator =>
     page
       .getByRole('link', {
-        name: /^(Budget & Spending|Bajeti na Matumizi|The Budget)$/i,
+        name: /^(Budget|Bajeti|Budget & Spending|Bajeti na Matumizi)$/i,
       })
       .first(),
   counties: (page: Page): Locator =>
@@ -46,28 +46,28 @@ export const langSwitcher = {
   root: (page: Page): Locator =>
     page.getByRole('radiogroup', { name: /Language|Lugha/i }).first(),
   en: (page: Page): Locator =>
-    langSwitcher.root(page).getByRole('radio', { name: /^EN$/ }),
+    langSwitcher.root(page).getByRole('radio', { name: /^English$/ }),
   sw: (page: Page): Locator =>
-    langSwitcher.root(page).getByRole('radio', { name: /^SW$/ }),
+    langSwitcher.root(page).getByRole('radio', { name: /^Kiswahili$/ }),
   plain: (page: Page): Locator =>
-    langSwitcher.root(page).getByRole('radio', { name: /^Aa$/ }),
+    langSwitcher.root(page).getByRole('radio', { name: /^Plain English$/ }),
 };
 
 /* ═══════════ County detail tabs ═══════════ */
 
 export const countyTabs = {
   overview: (page: Page): Locator =>
-    page.getByRole('button', { name: /^(Overview|Muhtasari)$/ }),
+    page.getByRole('tab', { name: /^(Overview|Muhtasari)$/ }),
   followTheMoney: (page: Page): Locator =>
-    page.getByRole('button', { name: /^(Follow the Money|Fuatilia Pesa)$/ }),
+    page.getByRole('tab', { name: /^(Money|Fedha)$/ }),
   budgetDebt: (page: Page): Locator =>
-    page.getByRole('button', { name: /^(Budget & Debt|Bajeti na Deni)$/ }),
+    page.getByRole('tab', { name: /^(Budget|Bajeti)$/ }),
   auditFindings: (page: Page): Locator =>
-    page.getByRole('button', { name: /^(Audit Findings|Matokeo ya Ukaguzi)$/ }),
+    page.getByRole('tab', { name: /^(Audit|Ukaguzi)$/ }),
   accountability: (page: Page): Locator =>
-    page.getByRole('button', { name: /^(Accountability|Uwajibikaji)$/ }),
+    page.getByRole('tab', { name: /^(Score|Alama)$/ }),
   projects: (page: Page): Locator =>
-    page.getByRole('button', { name: /^(Projects|Miradi)$/ }),
+    page.getByRole('tab', { name: /^(Projects|Miradi)$/ }),
 };
 
 /* ═══════════ PageShell (used on every sub-page) ═══════════ */
@@ -94,16 +94,8 @@ export const waterfall = {
     page.getByRole('link', { name: /CoB.*Budget Implementation Review/i }).first(),
 };
 
-/* ═══════════ Convenience: wait until the app's core scaffolding is ready.
- *
- * Next.js hydrates progressively; tests that click something 50ms after
- * `page.goto` often hit a pre-hydration DOM and the click is a no-op.
- * This helper waits for the nav to be both visible AND interactive.
- */
+/** Wait for the visible page shell; this does not certify hydration. */
 export async function waitForAppReady(page: Page): Promise<void> {
   await page.waitForLoadState('domcontentloaded');
-  // Nav link in the header is the earliest-rendered interactive element
-  // on every page; once it responds to hover the app is hydrated.
-  const home = nav.counties(page);
-  await home.waitFor({ state: 'visible', timeout: 15_000 });
+  await page.getByRole('banner').waitFor({ state: 'visible', timeout: 15_000 });
 }
