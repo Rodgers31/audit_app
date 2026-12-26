@@ -33,6 +33,13 @@ from services.response_receipts import capture_response
 
 logger = logging.getLogger("seeding.http")
 
+#: How long a download waits for a site to open a connection. Short, so a dead
+#: site costs little.
+_CONNECT_SECONDS = 15.0
+#: The Controller of Budget's site took 17 to 29 seconds to open a new connection
+#: in November and December 2026, so at 15 nearly every try was wasted.
+_SLOW_TO_CONNECT = {"cob.go.ke": 40.0, "www.cob.go.ke": 40.0}
+
 
 class PdfDownloadError(Exception):
     """A streamed PDF download failed (timeout, oversize, or non-PDF body).
@@ -372,7 +379,7 @@ class SeedingHttpClient(AbstractContextManager["SeedingHttpClient"]):
         *,
         max_seconds: float,
         max_bytes: Optional[int] = None,
-        connect_timeout_seconds: float = 15.0,
+        connect_timeout_seconds: Optional[float] = None,
         headers: Optional[Dict[str, str]] = None,
         raise_for_status: bool = True,
         resume_part: Optional[Path] = None,
@@ -398,8 +405,8 @@ class SeedingHttpClient(AbstractContextManager["SeedingHttpClient"]):
 
         Reconnects share the wall-clock and cumulative byte caps, with at most
         the configured transient attempts. Per-operation timeouts are capped
-        by remaining time. Callers can allow a slower handshake with
-        ``connect_timeout_seconds``. Partial bodies may resume under the rules below.
+        by remaining time. A site gets ``_CONNECT_SECONDS`` to open a
+        connection unless ``connect_timeout_seconds`` says otherwise. Partial bodies may resume under the rules below.
 
         Redirects are refused before their target is resolved or contacted,
         regardless of the injected/default client's redirect policy. A caller
@@ -442,6 +449,8 @@ class SeedingHttpClient(AbstractContextManager["SeedingHttpClient"]):
         replaced by the two checks above, which run on every resume.
         """
         _positive_bound(max_seconds, "max_seconds")
+        if connect_timeout_seconds is None:
+            connect_timeout_seconds = _SLOW_TO_CONNECT.get(httpx.URL(url).host, _CONNECT_SECONDS)
         _positive_bound(connect_timeout_seconds, "connect_timeout_seconds")
         if max_bytes is not None:
             _positive_bound(max_bytes, "max_bytes", integer=True)

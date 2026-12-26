@@ -312,9 +312,6 @@ def _fetch_annual_sector_expenditure(
         ttl_seconds=settings.pdf_cache_ttl_seconds,
         max_seconds=settings.pdf_download_timeout_seconds,
         max_bytes=settings.pdf_download_max_bytes,
-        # CoB's FY 2025/26 annual download completed TLS in 28.4 seconds.
-        # The transfer still shares the overall PDF download deadline.
-        connect_timeout_seconds=40.0,
     )
     native_context = dict(session=session, context=context, domain='national_budget') if session is not None else {}
     receipt = receipt_for_pdf(client, settings, pdf_path, report.url, "cob-annual-sector-v1", **native_context)
