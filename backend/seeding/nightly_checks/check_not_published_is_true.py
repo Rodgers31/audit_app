@@ -25,6 +25,9 @@ _NATIONAL_LISTS = (
     "https://cob.go.ke/publications/national-government-budget-implementation-review-reports/",
 )
 _LISTS = {"county": (LISTING_URL, REPORTS_LISTING_URL), "national": _NATIONAL_LISTS}
+#: On 26 December 2026 this site took up to 27 seconds to open a connection and
+#: 33 to answer. The check waited 15, so it never got a list to read.
+_WAIT_SECONDS = 60
 _YEAR = re.compile(r"(?:fy|financial-year)-?(20\d\d)-(?:20)?(\d\d)(?!\d)")
 _PARTS = ((3, ("first-quarter", "first-three-months")), (6, ("half", "six-months")), (9, ("nine-months",)))
 _MONTHS = {3: "the first 3 months of ", 6: "the first half of ", 9: "the first 9 months of ", 12: ""}
@@ -107,7 +110,7 @@ def _in_use(level: str):
 def _read(url: str) -> str:
     import httpx
 
-    response = httpx.get(url, headers=HTML_HEADERS, timeout=15, follow_redirects=True)
+    response = httpx.get(url, headers=HTML_HEADERS, timeout=_WAIT_SECONDS, follow_redirects=True)
     response.raise_for_status()
     return response.text
 
