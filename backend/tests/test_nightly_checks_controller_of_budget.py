@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from pathlib import Path
 
+import httpx
 import pytest
+import yaml
 from models import (
     BudgetLine, DebtCategory, Entity, EntityType, FiscalPeriod, Loan, SourceDocument,
 )
@@ -99,6 +102,25 @@ def test_a_list_that_cannot_be_read_is_not_a_pass():
     assert len(blanks.newer_reports(down)) == 2
     # What cob.go.ke really answered on 23 December 2026: 200, and nothing in it.
     assert len(blanks.newer_reports(lambda _url: "")) == 2
+
+
+def test_a_slow_site_is_waited_for_inside_the_steps_own_limit(monkeypatch):
+    """26 December 2026: 27 seconds to connect and 33 to answer, and the check gave up at 15."""
+    waits = []
+
+    def slow(url, *, timeout, **_):
+        waits.append(timeout)
+        if timeout < 45:
+            raise httpx.ConnectTimeout("_ssl.c:994: The handshake operation timed out")
+        return httpx.Response(200, request=httpx.Request("GET", url), text=NATIONAL_Q1 if "national" in url else COUNTY_Q1)
+
+    monkeypatch.setattr(httpx, "get", slow)
+    assert blanks.newer_reports() == []
+    # The county and national lists are read side by side, and each may try both its addresses.
+    workflow = yaml.safe_load((Path(__file__).parents[2] / ".github/workflows/seed.yml").read_text())
+    [step] = [s for job in workflow["jobs"].values() for s in job.get("steps", []) if s.get("id") == "nightly_checks"]
+    addresses = max(map(len, blanks._LISTS.values()))
+    assert max(waits) * addresses + 60 <= step["timeout-minutes"] * 60
 
 
 @pytest.mark.parametrize("slug,expected", [
