@@ -36,8 +36,8 @@ logger = logging.getLogger("seeding.http")
 #: How long a download waits for a site to open a connection. Short, so a dead
 #: site costs little.
 _CONNECT_SECONDS = 15.0
-#: The Controller of Budget's site took 24 to 28 seconds each time it was
-#: measured in November and December 2026, so no try at 15 could work.
+#: The Controller of Budget's site took 17 to 29 seconds to open a new connection
+#: in November and December 2026, so at 15 nearly every try was wasted.
 _SLOW_TO_CONNECT = {"cob.go.ke": 40.0, "www.cob.go.ke": 40.0}
 
 
