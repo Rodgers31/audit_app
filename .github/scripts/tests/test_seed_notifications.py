@@ -21,6 +21,7 @@ def healthy(weekly=False):
     needs['source_plan']['outputs'] = {'domains': '["audits"]', 'bootstrap': str(weekly).lower()}
     needs['bootstrap']['result'] = 'success' if weekly else 'skipped'
     needs['healthcheck']['outputs'] = {'has_failures': 'false', 'unprobed': '0'}
+    needs['validate']['outputs'] = {'nightly_checks': 'success'}
     sha, plan = 'a'*40, 'b'*64
     needs['source_plan']['outputs'].update(source_sha=sha, plan_sha256=plan, dry_run='false')
     needs['migrate']['outputs'] = {'source_sha':sha,'schema_head':'a62e12020001'}
@@ -300,6 +301,49 @@ class NotificationTests(unittest.TestCase):
         result=execute(needs)
         self.assertEqual(result['calls'][-1]['method'],'create')
         self.assertIn('unverified plan',result['summary'])
+
+
+def treasury_down():
+    """The night of 27 December 2026 as it should have ended: Treasury's site answered 502."""
+    needs=healthy()
+    receipt=json.loads(needs['seed']['outputs']['report'])
+    receipt.update(classification='complete_with_gaps',selected_domains=['fiscal_summary'])
+    receipt['jobs'][0].update(domain='fiscal_summary',required_completion='incomplete',source_mode='partial',
+                              document_count=None,accepted_documents=None,publisher_unavailable=True)
+    needs['source_plan']['outputs']['domains']='["fiscal_summary"]'
+    needs['seed']['outputs'].update(report=json.dumps(receipt),classification='complete_with_gaps')
+    return needs
+
+
+class DoneWithGapsTests(unittest.TestCase):
+    def test_only_outside_sites_failed_so_the_night_is_done_and_the_gap_is_named(self):
+        result=execute(treasury_down())
+        self.assertFalse(result.get('failure'))
+        self.assertFalse(result['calls'])
+        self.assertIn('Done, with gaps. An outside site did not serve us: fiscal_summary.',result['summary'])
+        self.assertIn('success — done, with gaps: fiscal_summary',result['summary'])
+        self.assertIn('Source coverage: done, with gaps. Not served by the publisher of: fiscal_summary.',result['summary'])
+        self.assertIn('backend acknowledged; pages acknowledged',result['summary'])
+
+    def test_a_grade_that_does_not_fit_its_jobs_is_never_believed(self):
+        def forged(grade='complete_with_gaps', result='success', **job):
+            needs=treasury_down()
+            receipt=json.loads(needs['seed']['outputs']['report'])
+            receipt['classification']=grade
+            receipt['jobs'][0].update({k:v for k,v in job.items() if v is not None})
+            for key,value in job.items():
+                if value is None: del receipt['jobs'][0][key]
+            needs['seed']['outputs'].update(report=json.dumps(receipt),classification=grade)
+            needs['seed']['result']=result
+            return needs
+        for needs in [forged('complete'),forged('required_source_incomplete','failure'),forged(result='failure'),
+                      forged(publisher_unavailable=None),forged(publisher_unavailable='true'),forged(error_count=1),
+                      forged(processed=0,updated=0),forged(source_mode='live'),forged(required_completion='complete')]:
+            self.assertIn('not verified',execute(needs)['failure'])
+
+    def test_pages_that_did_not_refresh_still_fail_a_night_with_gaps(self):
+        needs=treasury_down(); needs['revalidate']={'result':'skipped','outputs':{}}
+        self.assertIn('not verified',execute(needs)['failure'])
 
 
 class CurrentRunReportTests(unittest.TestCase):

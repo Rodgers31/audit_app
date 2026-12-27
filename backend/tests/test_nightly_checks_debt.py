@@ -1,8 +1,10 @@
 """The two nightly checks on debt, Treasury and population figures."""
 from datetime import date
 
+import httpx
 import pytest
 
+from seeding.nightly_checks import Gap
 from seeding.nightly_checks import check_newest_edition as editions
 from seeding.nightly_checks import check_one_number as numbers
 
@@ -59,7 +61,17 @@ def test_a_newer_edition_is_named_beside_ours(publishers, key, listing, words):
 def test_a_list_we_cannot_read_is_a_problem_not_a_pass(publishers, broken):
     publishers["monthly-bulletins"] = broken
     problems = editions.run(None)
-    assert len(problems) == 1 and "can't tell" in problems[0]
+    assert len(problems) == 1 and "can't tell" in problems[0] and not isinstance(problems[0], Gap)
+
+
+@pytest.mark.parametrize("code,gap", [(502, True), (403, True), (404, False)])
+def test_only_a_site_that_did_not_serve_us_makes_a_list_a_gap(publishers, code, gap):
+    """Treasury's site has answered 502 since 24 December 2026."""
+    request = httpx.Request("GET", "https://www.treasury.go.ke/monthly-bulletins")
+    publishers["monthly-bulletins"] = httpx.HTTPStatusError(
+        "", request=request, response=httpx.Response(code, request=request))
+    [found] = editions.run(None)
+    assert isinstance(found, Gap) is gap and "September 2026 is still the newest" in found
 
 
 @pytest.fixture()

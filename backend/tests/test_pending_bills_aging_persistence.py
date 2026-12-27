@@ -532,7 +532,8 @@ def test_fetcher_default_and_opt_in_share_download_but_attest_fresh_payables(
         monkeypatch.delenv("SEED_PENDING_BILLS_AGING_ENABLED", raising=False)
     else:
         monkeypatch.setenv("SEED_PENDING_BILLS_AGING_ENABLED", flag)
-    client = SimpleNamespace(get=lambda *a, **kw: SimpleNamespace(text="inert listing"))
+    client = SimpleNamespace(get=lambda *a, **kw: SimpleNamespace(
+        text="<title>Office of the Controller of Budget</title>inert listing"))
     settings = SeedingSettings(
         _env_file=None,
         cache_path=tmp_path,

@@ -25,6 +25,7 @@ from tenacity import (
 
 from . import tls_chain
 from .config import SeedingSettings
+from .publisher_outage import TURNED_AWAY, what_it_said
 from .rate_limiter import RateLimiter
 from .storage import SimpleHTTPCache
 from .transport_budget import _wall_clock_budget
@@ -233,6 +234,8 @@ class SeedingHttpClient(AbstractContextManager["SeedingHttpClient"]):
                         method_upper, url, **kwargs
                     )
                 if raise_for_status:
+                    if response.status_code in TURNED_AWAY and not kwargs.get("stream"):
+                        self._logger.warning("%s turned us away: %s", url, what_it_said(response))
                     response.raise_for_status()
                 break
 

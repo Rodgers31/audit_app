@@ -11,6 +11,7 @@ import yaml
 from models import (
     BudgetLine, DebtCategory, Entity, EntityType, FiscalPeriod, Loan, SourceDocument,
 )
+from seeding.nightly_checks import Gap
 from seeding.nightly_checks import check_not_published_is_true as blanks
 from seeding.nightly_checks import check_tables_add_up as sums
 from services import budget_records
@@ -102,6 +103,25 @@ def test_a_list_that_cannot_be_read_is_not_a_pass():
     assert len(blanks.newer_reports(down)) == 2
     # What cob.go.ke really answered on 23 December 2026: 200, and nothing in it.
     assert len(blanks.newer_reports(lambda _url: "")) == 2
+
+
+@pytest.mark.parametrize("status,text,gap", [
+    (403, "Forbidden", True), (502, "Bad gateway", True),
+    (200, "", True), (200, "<title>One moment, please...</title>", True),
+    (404, "Not found", False), (200, "<title>County Reports - Office of the Controller of Budget</title>", False),
+])
+def test_only_a_list_the_site_did_not_serve_us_is_a_gap(monkeypatch, status, text, gap):
+    monkeypatch.setattr(httpx, "get", lambda url, **_: httpx.Response(
+        status, request=httpx.Request("GET", url), text=text))
+    found = blanks.newer_reports()
+    assert len(found) == 2 and all(isinstance(line, Gap) is gap for line in found)
+
+
+def test_one_address_that_answered_badly_is_enough_for_a_problem(monkeypatch):
+    def get(url, **_):
+        return httpx.Response(404 if "/reports/" in url else 502, request=httpx.Request("GET", url))
+    monkeypatch.setattr(httpx, "get", get)
+    assert not any(isinstance(line, Gap) for line in blanks.newer_reports())
 
 
 def test_a_slow_site_is_waited_for_inside_the_steps_own_limit(monkeypatch):

@@ -58,8 +58,9 @@ FY2122_HTML = """
     (502, od.OAG_ORIGIN, True),
     (httpx.ConnectTimeout, od.OAG_ORIGIN, True),
     (httpx.ReadTimeout, od.OAG_ORIGIN, True),
-    (403, od.OAG_ORIGIN, False),
+    (403, od.OAG_ORIGIN, True),
     (404, od.OAG_ORIGIN, False),
+    (403, "https://unrelated.example", False),
     (503, "https://unrelated.example", False),
     (httpx.ConnectTimeout, "https://unrelated.example", False),
 ])

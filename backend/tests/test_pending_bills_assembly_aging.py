@@ -225,7 +225,8 @@ def test_fetcher_assembly_flag_shares_one_download_and_fresh_parse(tmp_path,monk
     if assembly_flag is None: monkeypatch.delenv('SEED_PENDING_BILLS_ASSEMBLY_AGING_ENABLED',raising=False)
     else: monkeypatch.setenv('SEED_PENDING_BILLS_ASSEMBLY_AGING_ENABLED',assembly_flag)
     settings=SeedingSettings(_env_file=None,cache_path=tmp_path,live_pdf_fetch_enabled=True,parse_cache_enabled=True)
-    client=SimpleNamespace(get=lambda *a,**k:SimpleNamespace(text='inert listing'))
+    client=SimpleNamespace(get=lambda *a,**k:SimpleNamespace(
+        text='<title>Office of the Controller of Budget</title>inert listing'))
     result=fetcher.fetch_county_payables_payload(client,settings)
     assert downloads==[url]
     expected=(['county_executive'] if executive_flag=='true' else [])+([SCOPE] if assembly_flag=='true' else [])

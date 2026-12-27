@@ -81,8 +81,19 @@ def test_county_readers_find_the_same_edition_on_the_dedicated_alternate(setting
 def test_stalled_projects_receives_an_empty_inventory_when_both_catalogues_lack_editions(settings):
     from seeding.cob_cbirr import REPORTS_LISTING_URL, list_cbirr_editions
 
-    with _client(settings, lambda request: httpx.Response(200, text="<html>Maintenance</html>")) as client:
+    empty = "<html><title>County Reports - Office of the Controller of Budget</title>No reports</html>"
+    with _client(settings, lambda request: httpx.Response(200, text=empty)) as client:
         assert list_cbirr_editions(client, settings) == (REPORTS_LISTING_URL, [])
+
+
+def test_a_page_that_is_not_the_publishers_is_not_an_empty_catalogue(settings):
+    """27 December 2026: every address answered 200 with a page that wasn't theirs."""
+    from seeding.cob_cbirr import list_cbirr_editions
+    from seeding.publisher_outage import TurnedAway
+
+    with _client(settings, lambda request: httpx.Response(200, text="<html>Maintenance</html>")) as client:
+        with pytest.raises(TurnedAway, match="Maintenance"):
+            list_cbirr_editions(client, settings)
 
 
 class _Server:

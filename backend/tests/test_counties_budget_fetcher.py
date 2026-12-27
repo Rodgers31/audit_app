@@ -276,7 +276,8 @@ class TestHtmlFallback:
                 return httpx.Response(415, request=request)
             # Otherwise return a minimal HTML page with a county PDF link.
             body = (
-                '<html><body><a href="/wp-content/uploads/2025/03/'
+                '<html><title>County Reports - Office of the Controller of Budget</title>'
+                '<body><a href="/wp-content/uploads/2025/03/'
                 'consolidated-county-birr-q2.pdf">Latest</a></body></html>'
             )
             return httpx.Response(200, text=body, request=request)

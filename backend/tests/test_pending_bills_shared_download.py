@@ -12,7 +12,8 @@ from tests.test_pdf_resume import WHOLE, _FakeClient, _FakeStream, _client_wrapp
 
 def prepare(monkeypatch, settings, fake):
     client = _client_wrapper(fake)
-    monkeypatch.setattr(client, "get", lambda *a, **kw: SimpleNamespace(text="listing"))
+    monkeypatch.setattr(client, "get", lambda *a, **kw: SimpleNamespace(
+        text="<title>Office of the Controller of Budget</title>listing"))
     monkeypatch.setattr(fetcher, "year_end_cbirr_links", lambda text: [EDITION_URL])
     monkeypatch.setattr(pdf_download, "probe_fingerprint", lambda *a, **kw: "Final 5")
     cob_cbirr._FINGERPRINTS.clear()

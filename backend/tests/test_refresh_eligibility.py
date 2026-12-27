@@ -209,20 +209,22 @@ def test_known_native_hold_is_distinct_from_arbitrary_audit_failure():
     assert classify(jobs,plan,context)['cache_eligible'] is False
 
 
-def test_oag_503_keeps_audits_incomplete_but_allows_verified_cache_refresh():
+def test_oag_503_is_a_gap_and_allows_verified_cache_refresh():
     jobs, plan, context = audit_fixture()
     audit = jobs[0]
     audit.meta['documents'].pop()
     audit.errors = ['OAG county discovery: listing unreachable: HTTPStatusError: 503 Service Unavailable']
     audit.meta['oag_publisher_unavailable_errors'] = audit.errors.copy()
     report = classify(jobs, plan, context)
-    assert report['classification'] == 'required_source_incomplete', report
+    assert report['classification'] == 'complete_with_gaps', report
     assert report['jobs'][0]['required_completion'] == 'incomplete'
     assert report['cache_eligible'] is True
     needs = needs_fixture()
     needs['source_plan']['outputs'].update(domains=json.dumps(list(plan.domains)),
                                             plan_sha256=report['plan_sha256'])
-    needs['seed']['outputs'].update(report=json.dumps(report), plan_sha256=report['plan_sha256'])
+    needs['seed']['result'] = 'success'
+    needs['seed']['outputs'].update(report=json.dumps(report), plan_sha256=report['plan_sha256'],
+                                    classification='complete_with_gaps')
     assert selected(needs)
 
     for field, value in (('publisher_unavailable', 'true'), ('source_mode', 'live'),

@@ -88,7 +88,8 @@ def test_report_parse_cache_matches_each_writer_contract(monkeypatch, tmp_path, 
         monkeypatch.setattr(download, 'download_cbirr', lambda *a, **kw: SimpleNamespace(path=pdf))
         monkeypatch.setattr(parsers, 'CbirrYearEndPayablesParser', lambda *a: SimpleNamespace(parse=lambda: []))
         monkeypatch.setattr(pending, 'year_end_cbirr_links', lambda *a: [url])
-        client = SimpleNamespace(get=lambda *a, **kw: SimpleNamespace(text='Owned listing transport'),
+        client = SimpleNamespace(get=lambda *a, **kw: SimpleNamespace(
+            text='<title>Office of the Controller of Budget</title>Owned listing transport'),
                                  receipt_store=store, download_receipt=lambda _: receipt)
         run = lambda: pending.fetch_county_payables_payload(client, settings, context=context)
     if domain == 'pending_bills':
