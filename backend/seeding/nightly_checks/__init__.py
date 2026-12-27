@@ -5,6 +5,11 @@ what should be true, and ``run(session) -> list[str]``: an empty list passes,
 each string is one problem in plain words. The runner finds files by name, so
 adding a check never means editing this file or the workflow.
 
+A string that is a :class:`Gap` says an outside site did not serve us, so there
+was nothing to compare tonight. It is listed and does not turn the run red:
+``check_sources_read_this_week.py`` does that once a source has gone unread for
+a week. A page that opened and could not be read is a problem, not a gap.
+
 A check that can't be loaded, crashes, or answers with something else counts as
 a problem. The others still run. Each check gets the same read-only view of the
 database and nothing it does there is kept.
@@ -24,11 +29,16 @@ logger = logging.getLogger("seeding.nightly_checks")
 FOLDER = Path(__file__).parent
 
 
+class Gap(str):
+    """What we could not check tonight because an outside site did not serve us."""
+
+
 @dataclass
 class Outcome:
     check: str
     name: str
     problems: list[str] = field(default_factory=list)
+    gaps: list[str] = field(default_factory=list)
     seconds: float = 0.0
 
 
@@ -53,7 +63,8 @@ def _run_one(check: str, session, load) -> Outcome:
             if not isinstance(problems, list) or any(not isinstance(p, str) or not p.strip() for p in problems):
                 outcome.problems.append(f"{check}.py didn't answer with a list of plain sentences.")
             else:
-                outcome.problems.extend(problems)
+                for line in problems:
+                    (outcome.gaps if isinstance(line, Gap) else outcome.problems).append(str(line))
     except Exception as exc:
         # The class, not the message: a database error can carry its address.
         logger.exception("Nightly check %s stopped", check)
@@ -89,10 +100,10 @@ def run_checks(session_factory, *, folder: Path = FOLDER, load=None) -> list[Out
 def report(outcomes: list[Outcome]) -> str:
     lines = []
     for o in outcomes:
-        lines.append(f"[{'FAIL' if o.problems else 'OK'}] {o.name} ({o.seconds}s)")
-        lines.extend(f"    - {p}" for p in o.problems)
-    problems = sum(len(o.problems) for o in outcomes)
-    lines.append(f"{len(outcomes)} check(s), {problems} problem(s).")
+        lines.append(f"[{'FAIL' if o.problems else 'GAP' if o.gaps else 'OK'}] {o.name} ({o.seconds}s)")
+        lines.extend(f"    - {p}" for p in o.problems + o.gaps)
+    problems, gaps = (sum(len(getattr(o, kind)) for o in outcomes) for kind in ("problems", "gaps"))
+    lines.append(f"{len(outcomes)} check(s), {problems} problem(s), {gaps} thing(s) an outside site did not let us check.")
     return "\n".join(lines)
 
 
@@ -105,7 +116,7 @@ def main() -> int:
         return 1
     print(report(outcomes))
     if path := os.environ.get("GITHUB_OUTPUT"):
-        problems = [f"{o.name} {p}" for o in outcomes for p in o.problems]
         with open(path, "a", encoding="utf-8") as output:
-            output.write(f"problems={json.dumps(problems)}\n")
+            for kind in ("problems", "gaps"):
+                output.write(f"{kind}={json.dumps([f'{o.name} {p}' for o in outcomes for p in getattr(o, kind)])}\n")
     return 1 if any(o.problems for o in outcomes) else 0

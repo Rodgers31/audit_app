@@ -43,7 +43,7 @@ def _make_client(settings: SeedingSettings, handler) -> SeedingHttpClient:
 
 def _page_handler(request: httpx.Request) -> httpx.Response:
     # The COB reports-page fetch; discovery is patched, so any 200 is fine.
-    return httpx.Response(200, text="<html></html>", request=request)
+    return httpx.Response(200, text="<html><title>Office of the Controller of Budget</title></html>", request=request)
 
 
 @pytest.mark.parametrize(

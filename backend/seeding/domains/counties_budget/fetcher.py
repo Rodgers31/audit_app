@@ -24,6 +24,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from ... import publisher_outage
 from ...cob_cbirr import (
     REPORTS_LISTING_URL, county_report_urls, covers_part_of_a_year, full_year_links, parse_listing,
+    read_list_page,
 )
 from ...cob_discovery import discover_latest_cob_pdf_url
 from ...config import SeedingSettings
@@ -65,7 +66,6 @@ def _birr_amount_to_kes(value: float) -> float:
 _COB_COUNTY_BIRR_URLS = [
     "https://cob.go.ke/publications/consolidated-county-budget-implementation-review-reports/",
     "https://cob.go.ke/publications/county-reports/",
-    "https://cob.go.ke/reports/county-governments-budget-implementation-review-reports/",  # legacy
 ]
 
 # April-2026: the COB landing pages sit behind a CDN that rejects the
@@ -479,33 +479,24 @@ def _discover_latest_county_birr_via_html(
     for url in candidate_urls:
         try:
             logger.info("Fetching COB county BIRR reports page: %s", url)
-            # The COB CDN regularly takes ~25s to serve this page —
-            # the default seeder 30s is on the edge and flaps in CI.
-            response = client.get(
-                url,
-                raise_for_status=True,
-                headers=_COB_HTML_HEADERS,
-                timeout=60.0,
-            )
+            page = read_list_page(client, url, headers=_COB_HTML_HEADERS)
         except Exception as exc:
             reach_errors.append((url, f"{type(exc).__name__}: {exc}"))
             failures.append(exc)
             logger.warning("COB county page unavailable at %s: %s", url, exc)
             continue
-        if not response.text:
-            continue
         received_listing = True
         if url == REPORTS_LISTING_URL:
-            editions = [edition.url for edition in parse_listing(response.text)]
-            years = [link for link in full_year_links(response.text) if link in editions]
+            editions = [edition.url for edition in parse_listing(page)]
+            years = [link for link in full_year_links(page) if link in editions]
             if years or editions:
                 return (years or editions)[0]
         else:
             # A quarter is newer on the page but is not a newer year. Only a
             # page with no full year at all gives its newest part-year report,
             # whose cover files it under that part.
-            years = full_year_links(response.text)
-            pdf_url = years[0] if years else _discover_latest_county_birr_pdf(response.text, url)
+            years = full_year_links(page)
+            pdf_url = years[0] if years else _discover_latest_county_birr_pdf(page, url)
             if pdf_url:
                 return pdf_url
         logger.warning("No county BIRR PDF link found on COB reports page %s", url)

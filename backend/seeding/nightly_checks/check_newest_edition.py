@@ -1,8 +1,9 @@
 """Have the publishers released anything newer than the reports our debt and budget figures come from?
 
 The edition in use is read from ``data/reference/debt_records.json``, so
-updating that file is what clears a warning. A list we can't read is reported:
-silence would look like being up to date. The IMF's risk rating isn't checked
+updating that file is what clears a warning. A list we can't read is reported,
+because silence would look like being up to date: as a gap when the publisher's
+site did not serve us, and as a problem when its page opened and named no edition. The IMF's risk rating isn't checked
 here because imf.org refuses automated visits; ``services/imf_dsa.py`` dates it.
 """
 from __future__ import annotations
@@ -15,6 +16,8 @@ from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import unquote
 
 from seeding.cbk_catalogue import discover_cbk_bulletin
+from seeding.nightly_checks import Gap
+from seeding.publisher_outage import no_answer
 from services.fiscal_records import records
 
 logger = logging.getLogger("seeding.nightly_checks.newest_edition")
@@ -112,12 +115,13 @@ def _checks():
 
 
 def _find(find):
+    """The newest edition listed, and what kind of silence there was instead."""
     try:
-        return find()
+        return find(), None
     except Exception as exc:
         # The class only: a transport error can carry an address.
         logger.warning("a publisher's list was not read (%s)", type(exc).__name__)
-        return None
+        return None, no_answer(exc)
 
 
 def run(session) -> list[str]:
@@ -127,7 +131,11 @@ def run(session) -> list[str]:
         waiting = [None if find is _central_bank_newest else pool.submit(_find, find) for _, _, find, _ in checks]
         central_bank = _find(_central_bank_newest)
         newest_editions = [central_bank if job is None else job.result() for job in waiting]
-    for (label, used, _, say), newest in zip(checks, newest_editions):
+    for (label, used, _, say), (newest, silence) in zip(checks, newest_editions):
+        if silence:
+            problems.append(Gap(f"{label}: the publisher's site did not serve us its list ({silence}), so we can't tell "
+                                f"if {say(used)} is still the newest."))
+            continue
         if newest is None:
             problems.append(f"{label}: we couldn't read the publisher's list, so we can't tell if {say(used)} is still the newest.")
             continue

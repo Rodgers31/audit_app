@@ -76,10 +76,33 @@ def test_the_command_goes_red_and_hands_its_problems_to_the_last_job(monkeypatch
     monkeypatch.setitem(sys.modules, "database", SimpleNamespace(SessionLocal=None))
     monkeypatch.setattr(nc, "run_checks", lambda _: [nc.Outcome("check_a", "Links open.", ["One is\ndead."])])
     assert nc.main() == 1
-    assert json.loads(out.read_text().removeprefix("problems=")) == ["Links open. One is\ndead."]
+    assert handed_over(out) == {"problems": ["Links open. One is\ndead."], "gaps": []}
     assert "[FAIL] Links open." in capsys.readouterr().out
     monkeypatch.setattr(nc, "run_checks", lambda _: [])
     assert nc.main() == 1  # finding no check isn't passing
+
+
+def handed_over(out):
+    lines = dict(line.split("=", 1) for line in out.read_text().splitlines())
+    out.write_text("")
+    return {key: json.loads(value) for key, value in lines.items()}
+
+
+def test_an_outside_site_that_did_not_serve_us_is_listed_and_the_night_stays_green(monkeypatch, tmp_path, capsys):
+    out = tmp_path / "out"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out))
+    monkeypatch.setitem(sys.modules, "database", SimpleNamespace(SessionLocal=None))
+    (tmp_path / "checks").mkdir()
+    lines = [nc.Gap("Treasury did not serve us.")]
+    found = run(tmp_path / "checks", a=module(lines, "Newest."))["check_a"]
+    assert (found.problems, found.gaps) == ([], ["Treasury did not serve us."])
+    monkeypatch.setattr(nc, "run_checks", lambda _: [found])
+    assert nc.main() == 0
+    assert handed_over(out) == {"problems": [], "gaps": ["Newest. Treasury did not serve us."]}
+    assert "[GAP] Newest." in capsys.readouterr().out
+    # A gap never hides a problem found beside it.
+    found.problems.append("One is dead.")
+    assert nc.main() == 1 and handed_over(out)["problems"] == ["Newest. One is dead."]
 
 
 # ── every report link opens and is still the same file ───────────────────
@@ -117,6 +140,29 @@ def test_a_changed_file_a_dead_link_and_a_silent_page_are_each_named(site):
     assert sum("our page doesn't say" in p for p in found) == 8
 
 
+@pytest.mark.parametrize("code,gap", [(502, True), (403, True), (404, False)])
+def test_only_a_site_that_did_not_serve_us_makes_a_link_a_gap(site, code, gap):
+    def head(url):
+        raise httpx.HTTPStatusError("", request=httpx.Request("HEAD", url), response=httpx.Response(code))
+    site.head = head
+    found = problems(site)
+    assert found and all(isinstance(line, nc.Gap) is gap for line in found)
+
+
+def test_a_report_list_that_did_not_come_is_a_gap_and_one_we_could_not_read_is_not(site):
+    site.reading.errors[:] = ["reports page 1: ReadTimeout", "reports page 2: the page shows no report"]
+    site.reading.unavailable_errors[:] = ["reports page 1: ReadTimeout"]
+    assert [isinstance(line, nc.Gap) for line in problems(site)] == [True, False]
+
+
+def test_our_own_page_failing_is_never_called_the_publishers_gap(site):
+    def page(url):
+        raise httpx.HTTPStatusError("", request=httpx.Request("GET", url), response=httpx.Response(502))
+    site.page = page
+    found = problems(site)
+    assert found and not any(isinstance(line, nc.Gap) for line in found)
+
+
 def test_a_report_that_comes_back_online_is_reported(site):
     gone = next(r for r in reports() if not r.site_url)
     site.reading.reports["/audit-reports/back/view"] = SiteReport("/audit-reports/back/view", sha256=gone.sha256)
@@ -139,3 +185,10 @@ def test_a_problem_makes_the_run_red_without_holding_back_the_pages():
     last = last_job["steps"][-1]
     assert "validate" in last_job["needs"] and last["run"].rstrip().endswith("exit 1")
     assert last["if"] == "always() && needs.validate.outputs.nightly_checks == 'failure'"
+
+
+def test_the_last_job_lists_the_gaps():
+    jobs = yaml.safe_load((Path(__file__).parents[2] / ".github/workflows/seed.yml").read_text())["jobs"]
+    assert jobs["validate"]["outputs"]["nightly_gaps"] == "${{ steps.nightly_checks.outputs.gaps }}"
+    step = next(s for s in jobs["notify"]["steps"] if "NIGHTLY_GAPS" in s.get("env", {}))
+    assert "exit 1" not in step["run"] and "GITHUB_STEP_SUMMARY" in step["run"]

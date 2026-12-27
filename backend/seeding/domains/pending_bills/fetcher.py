@@ -675,7 +675,9 @@ def fetch_county_payables_payload(
         return None
 
     from ...parse_cache import parse_with_cache
-    from ...cob_cbirr import REPORTS_LISTING_URL, county_report_urls, download_cbirr, parse_listing
+    from ...cob_cbirr import (
+        REPORTS_LISTING_URL, county_report_urls, download_cbirr, parse_listing, read_list_page,
+    )
     from ...pdf_parsers import CbirrYearEndPayablesParser
     from ..counties_budget.fetcher import (
         _COB_COUNTY_BIRR_URLS,
@@ -691,17 +693,15 @@ def fetch_county_payables_payload(
         getattr(settings, "counties_budget_cob_reports_url", None), *_COB_COUNTY_BIRR_URLS,
     ):
         try:
-            response = client.get(
-                page_url, raise_for_status=True, headers=_COB_HTML_HEADERS, timeout=60.0
-            )
+            page = read_list_page(client, page_url, headers=_COB_HTML_HEADERS)
         except Exception as exc:
             reach_errors.append(f"{page_url}: {type(exc).__name__}: {exc}")
             failures.append(exc)
             continue
         received_listing = True
-        links = year_end_cbirr_links(response.text)
+        links = year_end_cbirr_links(page)
         if page_url == REPORTS_LISTING_URL:
-            consolidated = {edition.url for edition in parse_listing(response.text)}
+            consolidated = {edition.url for edition in parse_listing(page)}
             links = [url for url in links if url in consolidated]
         if links:
             break

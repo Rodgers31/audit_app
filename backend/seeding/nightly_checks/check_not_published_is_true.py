@@ -4,7 +4,9 @@ Two ways the words go wrong, and both have happened (#1324). The report prints
 the figure and the site drops it, or the publisher has put out a newer report
 that nobody has read. The report's tables are in
 ``data/reference/controller_of_budget``, so the first needs no download. A list
-that can't be read is reported: silence would look like having looked.
+that can't be read is reported, because silence would look like having looked:
+as a gap when the site did not serve us, and as a problem when its page opened
+and named no report.
 """
 from __future__ import annotations
 
@@ -14,6 +16,8 @@ import re
 
 from seeding.cob_cbirr import HTML_HEADERS, LISTING_URL, REPORTS_LISTING_URL
 from seeding.cob_discovery import _WPDM_RE
+from seeding.nightly_checks import Gap
+from seeding.publisher_outage import no_answer, own_page
 from services import budget_records
 
 logger = logging.getLogger("seeding.nightly_checks.not_published_is_true")
@@ -112,29 +116,39 @@ def _read(url: str) -> str:
 
     response = httpx.get(url, headers=HTML_HEADERS, timeout=_WAIT_SECONDS, follow_redirects=True)
     response.raise_for_status()
-    return response.text
+    return own_page(response, "Controller of Budget", or_any="wpdmdl=")
 
 
-def _listed(level: str, read) -> set:
-    """Every report on the publisher's list, from the first address that has any."""
+def _listed(level: str, read) -> tuple[set, str | None]:
+    """Every report on the publisher's list, from the first address that has any.
+
+    With none, also the kind of silence, if the site served us at no address.
+    """
+    silence = []
     for url in _LISTS[level]:
         try:
             page = read(url)
         except Exception as exc:
             logger.warning("Couldn't read %s (%s)", url, type(exc).__name__)
+            silence.append(no_answer(exc))
             continue
+        silence.append(None)
         slugs = [m["url"].split("?")[0] for m in _WPDM_RE.finditer(page)]
         found = {covers(s) for s in slugs if "budget-implementation-review" in s and level in s} - {None}
         if found:
-            return found
-    return set()
+            return found, None
+    return set(), silence[-1] if all(silence) else None
 
 
 def newer_reports(read=_read) -> list[str]:
     with ThreadPoolExecutor(max_workers=2) as pool:
         lists = dict(zip(_LISTS, pool.map(lambda level: _listed(level, read), _LISTS)))
     problems = []
-    for level, found in lists.items():
+    for level, (found, silence) in lists.items():
+        if silence:
+            problems.append(Gap(f"The Controller of Budget's site did not serve us its list of {level} reports "
+                                f"({silence}), so nobody has looked for a newer one."))
+            continue
         if not found:
             problems.append(f"Couldn't read the Controller of Budget's list of {level} reports, "
                             "so nobody has looked for a newer one.")
