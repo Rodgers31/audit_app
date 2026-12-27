@@ -17,7 +17,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from .freshness import is_curated_reference
-from .publisher_outage import kept_through_outage
+from .publisher_outage import kept_through_outage, noted
 from .source_plan import environment_plan, validate_plan
 from .refresh_completion import REQUIRED_DOMAINS, accepted_records, fiscal_components_complete, audit_inventory_complete, required_refresh_failures
 
@@ -332,6 +332,25 @@ def _fiscal_gap(job):
     return True
 
 
+def _fiscal_publisher_outage(job):
+    """Is every part Treasury's refresh missed one that Treasury did not send?
+
+    The fetcher names the parts whose list or file never came. Anything missing
+    beyond those was read and not understood, and that is ours to fix.
+    """
+    silent = set(noted(job))
+    if not silent or not _fiscal_gap(job):
+        return False
+    parts = job.meta['refresh_components']
+    framework = parts['framework']
+    unsent = {'no_current_edition_framework'}
+    if 'historical' in silent:
+        unsent.add('historical_treasury_sources_unconfirmed')
+    return (all(parts[key]['state'] == 'live' or key in silent for key in ('budget', 'revenue', 'framework'))
+            and all(status.startswith('unreadable(') for status in framework['unreadable_editions'].values())
+            and set(framework['unconfirmed_years'].values()) <= unsent)
+
+
 def load_current_jobs(session, floor):
     """Read jobs and their timestamps in the same snapshot as each other."""
     from sqlalchemy import func, select
@@ -467,6 +486,8 @@ def classify(jobs, plan, context, *, job_times=None):
                 # False claims of complete coverage are malformed, not the known subtype.
                 if completion['complete'] and required_state != 'complete':
                     reasons.append('completion_inconsistent')
+                if domain == 'fiscal_summary' and required_state == 'incomplete':
+                    publisher_unavailable = _fiscal_publisher_outage(job)
                 if (required_state == 'incomplete' and not (held or publisher_unavailable or put_off)
                         and not (domain == 'fiscal_summary' and _fiscal_gap(job))):
                     reasons.append('incomplete_subtype_unknown')
@@ -487,8 +508,12 @@ def classify(jobs, plan, context, *, job_times=None):
     if (len(domains) != len(plan.domains) or len(set(domains)) != len(domains)
             or set(domains) != set(plan.domains) or len(set(ids)) != len(ids)):
         reasons.append('selected_inventory_mismatch')
-    incomplete = any(row['required_completion'] == 'incomplete' for row in rows)
-    classification = 'unsafe' if reasons else ('required_source_incomplete' if incomplete else 'complete')
+    # An outside site that did not serve us is a gap to name, not a failed night.
+    # How long one may go unread is nightly_checks/check_sources_read_this_week.py's business.
+    gaps = [row for row in rows if row.get('publisher_unavailable')]
+    ours = [row for row in rows if row['required_completion'] == 'incomplete' and row not in gaps]
+    classification = ('unsafe' if reasons else 'required_source_incomplete' if ours
+                      else 'complete_with_gaps' if gaps else 'complete')
     return {'version': 1, 'generator_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), 'source_sha': sha if _hex(sha, 40) else None,
             'schema_head': SCHEMA_HEAD if context.get('schema_head') == SCHEMA_HEAD else None,
             'plan_sha256': identity, 'selected_domains': list(plan.domains), 'dry_run': plan.dry_run,

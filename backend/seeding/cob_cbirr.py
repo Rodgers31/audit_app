@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+from . import publisher_outage
 from .config import SeedingSettings
 from .http_client import SeedingHttpClient
 
@@ -80,6 +81,17 @@ class CbirrPdf:
     fingerprint: Optional[str]
 
 
+def read_list_page(client: SeedingHttpClient, url: str, *, headers: Optional[Dict[str, str]] = None) -> str:
+    """A page of the Controller of Budget's, or an exception saying why there is none.
+
+    Every list is read here, so a page that is not theirs is recognised
+    whichever domain asked.
+    """
+    # The site regularly takes 25 to 35 seconds to answer.
+    response = client.get(url, raise_for_status=True, headers=headers or HTML_HEADERS, timeout=60.0)
+    return publisher_outage.own_page(response, "Controller of Budget", or_any="wpdmdl=")
+
+
 def parse_listing(html: str) -> List[CbirrEdition]:
     """Every county BIRR edition linked from the listing, newest first.
 
@@ -136,24 +148,24 @@ def list_cbirr_editions(
     client: SeedingHttpClient, settings: SeedingSettings
 ) -> Tuple[str, List[CbirrEdition]]:
     """``(listing_url, editions newest first)``. Raises if unreachable."""
-    last_error = None
+    failures: List[Exception] = []
     empty_listing = None
     for url in county_report_urls(getattr(settings, "counties_budget_cob_reports_url", None)):
         try:
-            response = client.get(url, raise_for_status=True, headers=HTML_HEADERS, timeout=60.0)
+            page = read_list_page(client, url)
         except Exception as exc:
-            last_error = exc
+            failures.append(exc)
             logger.warning("COB county catalogue unavailable at %s: %s", url, exc)
             continue
-        editions = parse_listing(response.text)
+        editions = parse_listing(page)
         if editions:
             return url, editions
         empty_listing = url
         logger.warning("COB county catalogue contained no consolidated editions at %s", url)
     if empty_listing is not None:
         return empty_listing, []
-    assert last_error is not None
-    raise last_error
+    # An address that answered badly is ours to look at, so it speaks for the rest.
+    raise next((exc for exc in failures if publisher_outage.no_answer(exc) is None), failures[-1])
 
 
 #: One probe per URL per process. Two domains share one cache entry only if

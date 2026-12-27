@@ -2,7 +2,9 @@
 
 On 25 December 2026 cob.go.ke timed out. ``stalled_projects`` wrote nothing and
 kept its rows, as it should, and that one gap stopped the refresh of every page.
-A source that answered and could not be read must still stop it.
+On the 27th the same site was up and gave our machine another page for every
+address, and the same thing happened. A source that answered and could not be
+read must still stop it.
 """
 import argparse
 import copy
@@ -20,7 +22,7 @@ from seeding import cli, freshness, publisher_outage
 from seeding.config import SeedingSettings
 from seeding.current_run import classify, plan_identity
 from seeding.http_client import PdfDownloadError, PdfDownloadIncomplete
-from seeding.publisher_outage import KEY, kept_through_outage, no_answer
+from seeding.publisher_outage import KEY, TurnedAway, kept_through_outage, no_answer, what_it_said
 from seeding.source_plan import SourcePlan
 from seeding.staleness import check_ingestion_freshness, hollow_run_findings
 
@@ -45,7 +47,9 @@ def caused_by(cause):
     (httpx.RemoteProtocolError("peer closed connection"), "RemoteProtocolError"),
     (PdfDownloadIncomplete("download stalled at 0 bytes", bytes_downloaded=0), "PdfDownloadIncomplete"),
     (answered(502), "HTTP 502"), (caused_by(answered(503)), "HTTP 503"), (caused_by(TIMEOUT), "ConnectTimeout"),
-    (answered(403), None), (answered(404), None), (answered(307), None), (caused_by(answered(404)), None),
+    (answered(403), "HTTP 403"), (answered(401), "HTTP 401"), (caused_by(answered(429)), "HTTP 429"),
+    (TurnedAway("another page"), "TurnedAway"),
+    (answered(404), None), (answered(410), None), (answered(307), None), (caused_by(answered(404)), None),
     (PdfDownloadError("downloaded content is not a PDF"), None), (ValueError("timed out"), None), (None, None),
 ])
 def test_only_silence_counts_and_the_error_text_never_decides(exc, kind):
@@ -53,7 +57,7 @@ def test_only_silence_counts_and_the_error_text_never_decides(exc, kind):
 
 
 class Publisher:
-    """Every request meets the same end."""
+    """Every request meets the same end, or the one its address has."""
 
     receipt_store = None
 
@@ -66,10 +70,11 @@ class Publisher:
     def __exit__(self, *_):
         return False
 
-    def get(self, *_, **__):
-        if isinstance(self.end, Exception):
-            raise self.end
-        return self.end
+    def get(self, url="", *_, **__):
+        end = self.end(url) if callable(self.end) else self.end
+        if isinstance(end, Exception):
+            raise end
+        return end
 
     head = download_to_file = get
 
@@ -120,7 +125,7 @@ def test_a_domain_whose_publisher_is_silent_keeps_its_rows_and_the_command_succe
 
 @pytest.mark.parametrize("domain", SILENT_DOMAINS)
 def test_a_publisher_that_answered_badly_still_fails_the_command(nightly, domain):
-    code, job = nightly(domain, answered(403))
+    code, job = nightly(domain, answered(404))
     # Pending bills has always counted the 18 lines of its file as read; the
     # gate below, not the exit code, is what refuses them.
     assert code == (0 if domain == "pending_bills" else 1)
@@ -128,16 +133,59 @@ def test_a_publisher_that_answered_badly_still_fails_the_command(nightly, domain
     assert [f.level for f in hollow_run_findings([job])] == ["FAIL"]
 
 
-@pytest.mark.parametrize("domain", ["stalled_projects", "counties_budget"])
-def test_a_page_with_no_report_on_it_is_an_answer(nightly, domain):
-    page = httpx.Response(200, request=REQUEST, text="<html>Our new home page</html>")
+CONTROLLER_OF_BUDGET = ["stalled_projects", "counties_budget", "national_budget", "pending_bills"]
+BLOCKED = httpx.Response(200, request=REQUEST, text=(
+    "<html><head><title>One moment, please...</title><script>go('9f8e7d6c5b4a39281706')</script></head>"
+    "<body><p>Your address 203.0.113.77 was refused.</p> Reference 9f8e7d6c5b4a39281706</body></html>"))
+
+
+@pytest.mark.parametrize("end", [answered(403), BLOCKED], ids=["refused", "another page"])
+@pytest.mark.parametrize("domain", CONTROLLER_OF_BUDGET)
+def test_a_site_that_turns_us_away_is_a_gap_and_the_command_succeeds(nightly, domain, end):
+    """27 December 2026: the site was up, and served every machine but the one that loads the data."""
+    def that_night(url):
+        return end if "cob.go.ke" in url else answered(502)
+
+    nightly(domain, that_night)  # The rows it holds, which that night must leave alone.
+    code, job = nightly(domain, that_night)
+    assert (code, job.items_created, job.items_updated) == (0, 0, 0), (job.errors, job.meta)
+    assert kept_through_outage(job), (job.errors, job.meta)
+    assert [f.level for f in hollow_run_findings([job])] == ["WARN"]
+
+
+@pytest.mark.parametrize("domain", CONTROLLER_OF_BUDGET)
+def test_the_publishers_own_page_with_no_report_on_it_is_an_answer(nightly, domain):
+    """They may have moved the reports, and then our reading is what needs fixing."""
+    page = httpx.Response(200, request=REQUEST, text=(
+        "<html><title>County Reports &#8211; Office of the Controller of Budget</title>We have moved</html>"))
     code, job = nightly(domain, page)
-    assert code == 1 and KEY not in job.meta and not kept_through_outage(job)
+    assert KEY not in job.meta or not kept_through_outage(job)
+    assert [f.level for f in hollow_run_findings([job])] == ["FAIL"]
 
 
-@pytest.mark.parametrize("failures,kept", [((TIMEOUT, answered(502)), True), ((TIMEOUT, answered(403)), False),
-                                          ((answered(403), TIMEOUT), False)])
-def test_one_refusal_among_the_failures_means_the_publisher_answered(failures, kept):
+def test_what_a_refused_page_said_is_kept_without_addresses_or_ids():
+    said = what_it_said(BLOCKED)
+    assert "HTTP 200" in said and "One moment, please..." in said and "was refused" in said
+    assert "203.0.113.77" not in said and "9f8e7d6c5b4a39281706" not in said and "go(" not in said
+
+
+def test_a_refusal_is_written_down_by_the_client_itself(caplog):
+    from seeding.http_client import SeedingHttpClient
+
+    settings = SeedingSettings(_env_file=None, http_cache_enabled=False, max_retries=1)
+    with SeedingHttpClient(settings=settings) as client:
+        site = httpx.Client(transport=httpx.MockTransport(
+            lambda _request: httpx.Response(403, text="<title>403 Forbidden</title><h1>Access denied</h1>")))
+        client._client_for = lambda _url: site
+        with pytest.raises(httpx.HTTPStatusError):
+            client.get("https://publisher.example/list")
+    assert "https://publisher.example/list turned us away: HTTP 403" in caplog.text
+    assert "403 Forbidden" in caplog.text and "Access denied" in caplog.text
+
+
+@pytest.mark.parametrize("failures,kept", [((TIMEOUT, answered(502)), True), ((TIMEOUT, answered(403)), True),
+                                          ((TIMEOUT, answered(404)), False), ((answered(404), TIMEOUT), False)])
+def test_one_missing_page_among_the_failures_means_the_publisher_answered(failures, kept):
     freshness.reset("national_budget")
     assert publisher_outage.note("national_budget", *failures) is kept
     assert bool(freshness.get_no_answer("national_budget")) is kept
@@ -158,7 +206,7 @@ def test_national_budget_reports_that_never_arrived_are_told_from_unreadable_one
         return call
 
     freshness.reset("national_budget")
-    page = httpx.Response(200, request=REQUEST, text="<html></html>")
+    page = httpx.Response(200, request=REQUEST, text="<title>Office of the Controller of Budget</title>")
     report = SimpleNamespace(url="https://cob.go.ke/download/annual", fiscal_year="FY 2025/26")
     monkeypatch.setattr(fetcher, "discover_latest_annual_ng_birr", lambda *_: report)
     monkeypatch.setattr(fetcher, "_discover_latest_ng_birr_pdf",
@@ -208,7 +256,7 @@ def selected_with(report, plan, result):
 def test_a_silent_publisher_lets_the_pages_refresh_and_is_named_in_the_report():
     job, plan, context = silent_job()
     report = classify([job], plan, context)
-    assert (report["classification"], report["cache_eligible"], report["refusals"]) == ("complete", True, [])
+    assert (report["classification"], report["cache_eligible"], report["refusals"]) == ("complete_with_gaps", True, [])
     row = report["jobs"][0]
     assert (row["publisher_unavailable"], row["source_mode"], row["processed"], row["error_count"]) == (
         True, "refused", 0, 1)
@@ -221,6 +269,9 @@ def test_a_silent_publisher_lets_the_pages_refresh_and_is_named_in_the_report():
     unnamed = copy.deepcopy(report)
     del unnamed["jobs"][0]["publisher_unavailable"]
     assert not selected_with(unnamed, plan, "success")
+    for grade in ("complete", "required_source_incomplete"):
+        assert not selected_with({**report, "classification": grade}, plan, "success"), grade
+    assert not selected_with(report, plan, "failure")
 
 
 @pytest.mark.parametrize("changes", [
@@ -260,7 +311,7 @@ def test_a_source_that_answered_beside_a_silent_one_counts():
     job, plan, context = silent_job("national_gdp", items_processed=66, items_updated=3, meta={
         "source_mode": "partial", "source_fallback_reason": "poverty_fetch_failed"})
     report = classify([job], plan, context)
-    assert (report["classification"], report["cache_eligible"]) == ("complete", True)
+    assert (report["classification"], report["cache_eligible"]) == ("complete_with_gaps", True)
     assert selected_with(report, plan, "success")
 
 
@@ -279,12 +330,12 @@ def pending_job(national, counties, *, errors, mode):
     (0, 46, ["Fetch failed: timed out"], "partial"),
     (0, 0, ["Fetch failed: timed out", "County pending bills not read: timed out"], "refused"),
 ])
-def test_pending_bills_refresh_with_a_silent_half_and_the_night_still_says_so(national, counties, errors, mode):
+def test_pending_bills_with_a_silent_half_are_a_gap_and_not_a_failed_night(national, counties, errors, mode):
     job, plan, context = pending_job(national, counties, errors=errors, mode=mode)
     report = classify([job], plan, context)
-    assert (report["classification"], report["cache_eligible"]) == ("required_source_incomplete", True), report
+    assert (report["classification"], report["cache_eligible"]) == ("complete_with_gaps", True), report
     assert report["jobs"][0]["required_completion"] == "incomplete"
-    assert selected_with(report, plan, "failure")
+    assert selected_with(report, plan, "success") and not selected_with(report, plan, "failure")
 
 
 @pytest.mark.parametrize("break_it", [
@@ -299,6 +350,111 @@ def test_pending_bills_halves_must_add_up(break_it):
     job, plan, context = pending_job(2, 0, errors=["County pending bills not read: timed out"], mode="partial")
     break_it(job)
     assert classify([job], plan, context)["cache_eligible"] is False
+
+
+# ── Treasury ──────────────────────────────────────────────────────────────────
+#
+# Its site has answered 502 since 24 December 2026. The fiscal summary names the
+# parts it is short of; these check that only Treasury's silence is excused.
+
+FY = "FY 2022/23"
+SILENT_TREASURY = {"budget": {"state": "unavailable"},
+                   "revenue": {"state": "unavailable", "refreshed_years": [], "missing_years": [FY]},
+                   "framework": {"state": "unavailable", "unreadable_editions": {},
+                                 "unconfirmed_years": {FY: "no_current_edition_framework"}}}
+
+
+def fiscal_job(parts=(), silent=("budget", "revenue", "framework")):
+    jobs, plan, context = execution_fixture()
+    job = next(job for job in jobs if job.domain == "fiscal_summary")
+    job.meta["refresh_components"] = {**copy.deepcopy(SILENT_TREASURY), **dict(parts)}
+    if silent:
+        job.meta[KEY] = [{"kind": "HTTP 502", "error": part} for part in silent]
+    return jobs, plan, context
+
+
+def test_treasury_being_down_is_a_gap_and_not_a_failed_night():
+    jobs, plan, context = fiscal_job()
+    report = classify(jobs, plan, context)
+    assert (report["classification"], report["cache_eligible"]) == ("complete_with_gaps", True), report
+    assert [row["domain"] for row in report["jobs"] if row.get("publisher_unavailable")] == ["fiscal_summary"]
+    assert selected_with(report, plan, "success") and not selected_with(report, plan, "failure")
+
+
+READ = {"state": "live"}
+
+
+@pytest.mark.parametrize("parts,silent", [
+    ({}, ()),
+    ({}, ("budget", "revenue")),
+    ({}, ("budget", "framework")),
+    ({"framework": {**SILENT_TREASURY["framework"], "unconfirmed_years": {FY: "edition_prints_no_tax_row"}}},
+     ("budget", "revenue", "framework")),
+    ({"framework": {**SILENT_TREASURY["framework"], "unreadable_editions": {"https://t/x.pdf": "refused:no_annex"}}},
+     ("budget", "revenue", "framework")),
+    ({"framework": {**SILENT_TREASURY["framework"],
+                    "unconfirmed_years": {FY: "historical_treasury_sources_unconfirmed"}}},
+     ("budget", "revenue", "framework")),
+], ids=str)
+def test_a_treasury_paper_we_could_not_read_still_ends_the_night_red(parts, silent):
+    jobs, plan, context = fiscal_job(parts, silent)
+    report = classify(jobs, plan, context)
+    assert (report["classification"], report["cache_eligible"]) == ("required_source_incomplete", True), report
+    assert selected_with(report, plan, "failure") and not selected_with(report, plan, "success")
+
+
+def test_an_edition_that_never_came_is_treasurys_silence():
+    parts = {"budget": READ, "framework": {**SILENT_TREASURY["framework"], "state": "partial",
+                                           "unreadable_editions": {"https://t/x.pdf": "unreadable(ReadTimeout)"}}}
+    jobs, plan, context = fiscal_job(parts, ("revenue", "framework"))
+    assert classify(jobs, plan, context)["classification"] == "complete_with_gaps"
+
+
+def test_our_own_gap_beside_an_outside_one_still_ends_the_night_red():
+    jobs, plan, context = fiscal_job()
+    pending = next(job for job in jobs if job.domain == "pending_bills")
+    half = pending_job(2, 0, errors=["County pending bills not read: timed out"], mode="partial")[0]
+    pending.status, pending.errors, pending.meta = half.status, half.errors, {
+        **half.meta, "execution_plan": pending.meta["execution_plan"]}
+    pending.items_processed = pending.items_updated = 2
+    assert classify(jobs, plan, context)["classification"] == "complete_with_gaps"
+    fiscal = next(job for job in jobs if job.domain == "fiscal_summary")
+    del fiscal.meta[KEY]
+    assert classify(jobs, plan, context)["classification"] == "required_source_incomplete"
+
+
+@pytest.mark.parametrize("end,silent", [(answered(502), True), (answered(404), False)])
+def test_the_fiscal_summary_records_which_parts_treasury_did_not_send(monkeypatch, end, silent):
+    from seeding.domains.fiscal_summary import fetcher
+
+    settings = SeedingSettings(_env_file=None)
+    freshness.reset("fiscal_summary")
+    assert fetcher._fetch_budget_estimates(Publisher(end), settings)[0] is None
+    assert fetcher._fetch_revenue_estimates(Publisher(end), settings, "FY 2026/27")[0] is None
+    assert fetcher._fetch_budget_summary_editions(Publisher(end), settings)[0] == []
+    assert [row["error"] for row in freshness.get_no_answer("fiscal_summary")] == (
+        ["budget", "revenue", "framework"] if silent else [])
+
+
+@pytest.mark.parametrize("ends,silent", [
+    ((answered(502), TIMEOUT), True), ((answered(502), ValueError("no table")), False)])
+def test_one_edition_we_could_not_read_is_not_hidden_by_one_that_never_came(monkeypatch, tmp_path, ends, silent):
+    from seeding import pdf_download
+    from seeding.domains.fiscal_summary import fetcher
+
+    links = "".join(f'<a href="https://www.treasury.go.ke/x/Budget-Summary-for-the-FY-{year}-Budget.pdf">x</a>'
+                    for year in ("2031_32", "2032_33"))
+    left = list(ends)
+
+    def download(*_a, **_k):
+        raise left.pop(0)
+
+    monkeypatch.setattr(pdf_download, "get_or_download_pdf", download)
+    freshness.reset("fiscal_summary")
+    settings = SeedingSettings(_env_file=None, cache_path=tmp_path)
+    fetcher._fetch_budget_summary_editions(Publisher(httpx.Response(200, request=REQUEST, text=links)), settings)
+    assert not left
+    assert bool(freshness.get_no_answer("fiscal_summary")) is silent
 
 
 # ── the fourteen-day check ────────────────────────────────────────────────────
@@ -334,11 +490,12 @@ def verdict(rows):
     return check_ingestion_freshness(Window(rows), domains=["stalled_projects"])[0]
 
 
-def test_one_silent_night_is_a_warning_and_a_silent_fortnight_is_a_failure():
+def test_a_silent_publisher_never_holds_back_the_other_pages():
+    """After a week the run turns red once the pages are refreshed: test_sources_read_this_week.py."""
     found = verdict([night(0, silent=True), night(1, silent=False)])
     assert found.level == "WARN" and "did not answer on the newest run (PdfDownloadIncomplete)" in found.message
     assert verdict([night(0, silent=False), night(1, silent=True)]).level == "OK"
-    assert verdict([night(n, silent=True) for n in range(14)]).level == "FAIL"
+    assert verdict([night(n, silent=True) for n in range(14)]).level == "WARN"
     unread = night(0, silent=True)
     del unread.meta[KEY]
     assert verdict([unread, night(1, silent=False)]).level == "FAIL"

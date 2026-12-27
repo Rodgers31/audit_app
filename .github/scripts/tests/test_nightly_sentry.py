@@ -9,7 +9,7 @@ import unittest
 
 import yaml
 
-from test_seed_notifications import healthy
+from test_seed_notifications import healthy, treasury_down
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -23,8 +23,8 @@ CHECK_IN_ID = '67d90f50-e10c-4cb0-ac14-4cad66b156cc'
 DAILY, WEEKLY = '0 2 * * 1-6', '0 3 * * 0'
 
 
-def signed_needs(weekly=False):
-    needs = healthy(weekly)
+def signed_needs(weekly=False, needs=None):
+    needs = needs or healthy(weekly)
     receipt = json.loads(needs['seed']['outputs']['report'])
     receipt['generator_sha256'] = GENERATOR
     needs['seed']['outputs']['report'] = json.dumps(receipt)
@@ -134,11 +134,22 @@ class NightlySentryTests(unittest.TestCase):
             self.assertNotIn(KEY, logs)
             self.assertNotIn('audits', logs)
 
+    def test_a_night_with_only_outside_gaps_is_ok(self):
+        self.assertEqual(execute(FINISH, signed_needs(needs=treasury_down()))[0]['body']['status'], 'ok')
+
+    def test_a_nightly_check_that_found_a_problem_or_never_ran_reaches_sentry(self):
+        """They run after the pages refresh and turn the run red in its last job."""
+        for outcome in ('failure', 'cancelled', 'skipped', '', None):
+            for needs in (signed_needs(), signed_needs(needs=treasury_down())):
+                needs['validate']['outputs'] = {} if outcome is None else {'nightly_checks': outcome}
+                self.assertEqual(execute(FINISH, needs)[0]['body']['status'], 'error', outcome)
+
     def test_preserves_failed_required_source_even_with_acknowledged_refresh(self):
         for domain, extra in [
             ('fiscal_summary', {}),
-            ('audits', {'publisher_unavailable': True, 'status': 'completed_with_errors',
-                        'error_count': 3, 'document_count': 2, 'accepted_documents': 2}),
+            ('audits', {'status': 'completed_with_errors', 'error_count': 1, 'document_count': 3, 'accepted_documents': 2,
+                        'held_proposals': [dict(document_id=9, source_sha256='1' * 64, candidate_sha256='2' * 64,
+                                                previous_sha256='3' * 64, retirements=1, revisions=0)]}),
         ]:
             with self.subTest(domain=domain):
                 needs = signed_needs()

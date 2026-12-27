@@ -23,7 +23,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from ... import publisher_outage
 from ...cob_discovery import discover_latest_cob_pdf_url
-from ...cob_cbirr import HTML_HEADERS
+from ...cob_cbirr import read_list_page
 from ...config import SeedingSettings
 from ...native_financial_admission import source_admission_enabled
 from ...http_client import SeedingHttpClient
@@ -75,7 +75,7 @@ def fetch_national_budget_payload(
     for page_url in dict.fromkeys((settings.cob_birr_page_url, NATIONAL_REPORTS_LISTING_URL)):
         try:
             logger.info("Fetching COB NG-BIRR reports page: %s", page_url)
-            html = client.get(page_url, raise_for_status=True, headers=HTML_HEADERS).text
+            html = read_list_page(client, page_url)
         except Exception as exc:
             last_error = exc
             failures.append(exc)

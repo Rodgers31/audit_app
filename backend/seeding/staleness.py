@@ -1033,12 +1033,12 @@ def check_ingestion_freshness(
                 "newest run has unconfirmed source_mode; older live runs cannot confirm current provenance",
             ))
             continue
-        if "live" in modes and all(kept_through_outage(j) for j in latest_jobs):
-            # Its publisher did not answer tonight, and it has been read within
-            # the window. The earlier rows stand and are current enough to
-            # show, so this is a gap to name and not a reason to hold every
-            # other domain's pages back. A publisher silent for the whole
-            # window has no live run left here and fails below.
+        if all(kept_through_outage(j) for j in latest_jobs):
+            # Its publisher did not serve us tonight and the earlier rows
+            # stand. However long that lasts, it is no reason to hold every
+            # other domain's pages back, which is what a FAIL here does. The
+            # run turns red after a week unread, once the pages are refreshed:
+            # nightly_checks/check_sources_read_this_week.py.
             findings.append(Finding(
                 WARN, f"{domain} ingestion",
                 f"the publisher did not answer on the newest run ({_no_answer_kinds(latest_jobs)}); "

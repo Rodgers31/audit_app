@@ -27,7 +27,10 @@ function terminalStatus(env) {
     // A required-source hold can authorize a refresh of other data while
     // leaving the nightly failed. Use the writer's existing phase grading.
     const receipt = currentRun(needs, context);
-    return verifyRefresh(needs, context) && assess(needs, {}, receipt).problems.length === 0 ? 'ok' : 'error';
+    // The nightly checks run after the data is written and turn the run red in
+    // its last job, so the alarm asks for their result by name.
+    return verifyRefresh(needs, context) && assess(needs, {}, receipt).problems.length === 0 &&
+      needs.validate.outputs?.nightly_checks === 'success' ? 'ok' : 'error';
   } catch {
     return 'error';
   }

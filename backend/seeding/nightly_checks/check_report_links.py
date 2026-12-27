@@ -1,4 +1,8 @@
-"""Every Auditor-General report link we publish still opens the file we read."""
+"""Every Auditor-General report link we publish still opens the file we read.
+
+When the Auditor-General's site does not serve us, that is a gap: the link may
+be fine. A dead link, a changed file or our own page failing is a problem.
+"""
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
@@ -9,7 +13,9 @@ from sqlalchemy import func, select
 
 from seeding.config import SeedingSettings
 from seeding.http_client import create_http_client
+from seeding.nightly_checks import Gap
 from seeding.oag_discovery import MAX_AT_ONCE, fingerprint_of, read_site
+from seeding.publisher_outage import no_answer
 from services.audit_report_links import NOT_ONLINE, open_url, report_for_url, reports
 
 NAME = "Every report link opens and is still the same file."
@@ -55,14 +61,16 @@ def problems_with_links(cited, site_client, *, statement_page=_statement_page) -
             elif escape(NOT_ONLINE) not in statement_page(open_url(report)):
                 return f"{report.title}: our page doesn't say the report isn't online."
         except Exception as exc:
-            return f"{report.title}: the link doesn't open: {_why(exc)}."
+            said = f"{report.title}: the link doesn't open: {_why(exc)}."
+            return Gap(said) if report.site_url and no_answer(exc) else said
         return None
 
     with ThreadPoolExecutor(MAX_AT_ONCE) as pool:
         problems.extend(p for p in pool.map(check, reports()) if p)
 
     reading = read_site(site_client)
-    problems.extend(f"The Auditor-General's site couldn't be read in full: {e}" for e in reading.errors)
+    problems.extend((Gap if e in reading.unavailable_errors else str)(
+        f"The Auditor-General's site couldn't be read in full: {e}") for e in reading.errors)
     online = reading.by_fingerprint()
     problems.extend(
         f"{r.title} is on the Auditor-General's site again, at {online[r.sha256].url}. "

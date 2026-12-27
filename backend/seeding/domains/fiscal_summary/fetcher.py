@@ -12,6 +12,7 @@ import math
 import os
 from typing import Any, Dict, Optional
 
+from ... import publisher_outage
 from ...config import SeedingSettings
 from ...http_client import SeedingHttpClient
 from ...utils import load_json_resource
@@ -251,6 +252,7 @@ def fetch_fiscal_summary_payload(
             historical_outturn_verified = True
             refreshed_revenue_years.add(YEAR)
         except Exception as exc:
+            publisher_outage.note("fiscal_summary", exc, error="historical")
             logger.info("FY2022/23 Treasury actuals held: %s", type(exc).__name__)
         payload.setdefault("_run_facts", {})["historical_outturn"] = {
             "state": "verified" if historical_outturn_verified else "unconfirmed",
@@ -341,6 +343,7 @@ def _fetch_budget_estimates(
     try:
         response = client.get(page_url, raise_for_status=True)
     except Exception as exc:
+        publisher_outage.note("fiscal_summary", exc, error="budget")
         return None, f"listing_unreachable({type(exc).__name__})"
 
     found = discover_latest_pdf(
@@ -369,6 +372,7 @@ def _fetch_budget_estimates(
             max_bytes=settings.pdf_download_max_bytes,
         )
     except Exception as exc:
+        publisher_outage.note("fiscal_summary", exc, error="budget")
         return None, f"download_failed({type(exc).__name__})"
 
     try:
@@ -428,6 +432,7 @@ def _fetch_revenue_estimates(
     try:
         response = client.get(page_url, raise_for_status=True)
     except Exception as exc:
+        publisher_outage.note("fiscal_summary", exc, error="revenue")
         return None, f"listing_unreachable({type(exc).__name__})"
 
     found = discover_latest_pdf(
@@ -451,6 +456,7 @@ def _fetch_revenue_estimates(
             max_bytes=settings.pdf_download_max_bytes,
         )
     except Exception as exc:
+        publisher_outage.note("fiscal_summary", exc, error="revenue")
         return None, f"download_failed({type(exc).__name__})"
 
     try:
@@ -592,6 +598,7 @@ def _fetch_budget_summary_editions(client, settings):
     try:
         response = client.get(page_url, raise_for_status=True)
     except Exception as exc:
+        publisher_outage.note("fiscal_summary", exc, error="framework")
         facts["budget_summary_listing_status"] = f"unreachable({type(exc).__name__})"
         return [], facts
     facts["budget_summary_listing_status"] = "read"
@@ -631,6 +638,7 @@ def _fetch_budget_summary_editions(client, settings):
         links.append(absolute)
 
     editions = []
+    unread: list[Exception] = []
     for url in links:
         link_fy = parse_fiscal_year(url)
         entry: Dict[str, Any] = {"fiscal_year": link_fy}
@@ -641,6 +649,7 @@ def _fetch_budget_summary_editions(client, settings):
             except FiscalFrameworkError as exc:
                 entry["status"] = f"refused:{exc.reason}"
             except Exception as exc:
+                unread.append(exc)
                 entry["status"] = f"unreadable({type(exc).__name__})"
             # Historical budget originals establish edition coverage. Their
             # projected figures do not replace the qualified current rows.
@@ -665,6 +674,7 @@ def _fetch_budget_summary_editions(client, settings):
             except _UncacheableOCRResults as exc:
                 records = exc.records
         except Exception as exc:
+            unread.append(exc)
             entry["status"] = f"unreadable({type(exc).__name__})"
             continue
         pages = [r.get("text") or "" for r in sorted(records, key=lambda r: r["page"])]
@@ -686,6 +696,8 @@ def _fetch_budget_summary_editions(client, settings):
         entry["annex_page"] = edition.table.page
         entry["approved_column_score"] = list(edition.narrative_score)
         editions.append((url, edition))
+
+    publisher_outage.note("fiscal_summary", *unread, error="framework")
 
     # Newest year the LISTING names, readable or not. A dead link or an
     # unparseable edition still counts: it is a budget Treasury has

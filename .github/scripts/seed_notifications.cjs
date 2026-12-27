@@ -44,6 +44,11 @@ function validRetention(t) {
   return true;
 }
 
+// What the seed job must have ended with, for each grade that may refresh the
+// pages. Done with gaps is a success: only outside sites failed, and each is named.
+const SEED_RESULTS = {complete:'success', complete_with_gaps:'success', required_source_incomplete:'failure'};
+const gradedAs = (r, needs) => Object.hasOwn(SEED_RESULTS, r.classification) && needs.seed?.result === SEED_RESULTS[r.classification];
+
 function currentRun(needs, context) {
   const raw = needs.seed?.outputs?.report;
   if (typeof raw !== 'string' || raw.length > 60000) return null;
@@ -54,7 +59,7 @@ function currentRun(needs, context) {
       typeof r.bootstrap_selected !== 'boolean' || !count(r.job_floor) ||
       typeof r.cli_executed !== 'boolean' || typeof r.cli_exit_zero !== 'boolean' ||
       !(r.cli_exit === null || count(r.cli_exit) && r.cli_exit <= 255) || r.cli_exit_zero !== (r.cli_exit === 0) ||
-      typeof r.cache_eligible !== 'boolean' || !['complete','required_source_incomplete','unsafe'].includes(r.classification) ||
+      typeof r.cache_eligible !== 'boolean' || ![...Object.keys(SEED_RESULTS),'unsafe'].includes(r.classification) ||
       typeof r.run_id !== 'string' || r.run_id !== String(context.runId) ||
       typeof r.run_attempt !== 'string' || !/^[1-9][0-9]{0,4}$/.test(r.run_attempt) || r.run_attempt !== context.runAttempt ||
       !Array.isArray(r.selected_domains) || r.selected_domains.length < 1 || r.selected_domains.length > 18 ||
@@ -109,8 +114,12 @@ function currentRun(needs, context) {
       j.required_completion === (j.domain === 'pending_bills' ? 'incomplete' : 'not_required') &&
       (j.source_mode === 'partial' ? j.processed > 0 :
         ['refused','fixture'].includes(j.source_mode) && j.created+j.updated === 0);
+    // Treasury records its own gaps part by part and lists no error for them.
+    const treasury = j.domain === 'fiscal_summary' && j.required_completion === 'incomplete' &&
+      j.source_mode === 'partial' && j.held_proposals.length === 0 && j.processed > 0 &&
+      j.status === 'completed' && j.error_count === 0;
     const outage = hasOutage && j.publisher_unavailable === true &&
-      j.status === 'completed_with_errors' && j.error_count > 0 && (auditReports || silent);
+      (treasury || j.status === 'completed_with_errors' && j.error_count > 0 && (auditReports || silent));
     if (hasOutage && !outage) return null;
     // Reports not reached before the audits' time ran out. Each one read is complete.
     const putOff = hasPutOff && j.reports_put_off === true && auditReports &&
@@ -132,9 +141,11 @@ function currentRun(needs, context) {
       if (['fiscal_summary','pending_bills'].includes(j.domain) && j.created+j.updated !== j.processed) return null;
     }
   }
-  const incomplete = r.jobs.some(j=>j.required_completion === 'incomplete');
+  const gaps = r.jobs.some(j=>j.publisher_unavailable);
+  const ours = r.jobs.some(j=>j.required_completion === 'incomplete' && !j.publisher_unavailable);
   const required = new Set(['audits','fiscal_summary','pending_bills']);
-  if (r.classification === 'complete' && incomplete || r.classification === 'required_source_incomplete' && !incomplete) return null;
+  if (r.classification !== 'unsafe' &&
+      r.classification !== (ours ? 'required_source_incomplete' : gaps ? 'complete_with_gaps' : 'complete')) return null;
   if (r.cache_eligible !== (!r.dry_run && r.classification !== 'unsafe')) return null;
   if (r.cache_eligible && (!r.cli_executed || !r.cli_exit_zero || r.jobs.some(j=>
       j.source_mode === 'unknown' || j.required_completion === 'unknown' ||
@@ -145,21 +156,21 @@ function currentRun(needs, context) {
 
 function verifyRefresh(needs, context) {
   const r=currentRun(needs, context);
-  return !!(r && ['complete','required_source_incomplete'].includes(r.classification) && r.cache_eligible &&
+  return !!(r && gradedAs(r, needs) && r.cache_eligible &&
     hex(context.sha,40) && r.source_sha === context.sha && hex(context.expectedGenerator,64) && r.generator_sha256 === context.expectedGenerator &&
     ['source_plan','migrate','validate'].every(k=>needs[k]?.result === 'success') &&
     needs.source_plan.outputs.dry_run === 'false' && needs.seed.outputs.cache_eligible === 'true' && needs.seed.outputs.report_version === '1' &&
-    (needs.seed.result === 'success' && r.classification === 'complete' || needs.seed.result === 'failure' && r.classification === 'required_source_incomplete') &&
     (needs.source_plan.outputs.bootstrap === 'true' && needs.bootstrap?.result === 'success' ||
      needs.source_plan.outputs.bootstrap === 'false' && needs.bootstrap?.result === 'skipped'));
 }
 
 
+const unread = r => r.jobs.filter(j=>j.publisher_unavailable === true).map(j=>j.domain).sort().join(', ');
+
 function executionVerified(r, needs) {
   return !!(r && r.cli_executed === true && r.cli_exit_zero === true &&
     ['source_plan','migrate'].every(key=>needs[key]?.result === 'success') &&
-    (needs.seed?.result === 'success' && r.classification === 'complete' ||
-     needs.seed?.result === 'failure' && r.classification === 'required_source_incomplete') &&
+    gradedAs(r, needs) &&
     (r.bootstrap_selected === true && needs.bootstrap?.result === 'success' ||
      r.bootstrap_selected === false && needs.bootstrap?.result === 'skipped'));
 }
@@ -178,10 +189,11 @@ function refreshAcknowledged(r, needs) {
 function fiveOutcomes(r, needs) {
   const known = executionVerified(r, needs);
   const source = r?.classification === 'unsafe' ? 'unsafe' : !known ? 'unverified' :
+    r.classification === 'complete_with_gaps' ? 'done, with gaps' :
     r.jobs.some(j=>j.required_completion === 'incomplete') ? 'incomplete' :
     r.jobs.some(j=>j.source_mode === 'partial' || j.publisher_unavailable) ? 'partial' :
     r.jobs.every(j=>j.domain === 'learning_hub' && j.source_mode === 'fixture') ? 'curated reference; no live publisher claim' : 'reported live plus explicit reference domains; component authority unverified';
-  const silent = known ? r.jobs.filter(j=>j.publisher_unavailable === true).map(j=>j.domain).sort() : [];
+  const silent = known ? unread(r) : '';
   const retention = r?.jobs.some(j=>j.retention.state === 'missing_bytes') ? 'missing bytes (other domains may also be unverified)' :
     !known || r.jobs.some(j=>['unverified','not_observed'].includes(j.retention.state) && j.domain !== 'learning_hub') ? 'unverified' :
     r.jobs.every(j=>j.domain === 'learning_hub') ? 'reference inventory; publisher retention not applicable' : 'bytes confirmed; acquisition authority separate';
@@ -192,7 +204,7 @@ function fiveOutcomes(r, needs) {
     !known ? 'inspect execution and source diagnostics before retry' : !refreshAcknowledged(r,needs) ? 'inspect signed refresh receipts' : 'none requested';
   return `Execution: ${known && r.cli_executed && r.cli_exit_zero ? 'verified' : 'unverified'}.\n` +
     `Stored integrity: ${needs.validate?.result === 'success' ? 'passed stored-state checks' : 'unverified'}.\n` +
-    `Source coverage: ${source}.${silent.length ? ` No answer from the publisher of: ${silent.join(', ')}. The earlier rows stay.` : ''}\nEvidence retention: ${retention}.\n` +
+    `Source coverage: ${source}.${silent ? ` Not served by the publisher of: ${silent}. The earlier rows stay.` : ''}\nEvidence retention: ${retention}.\n` +
     `Cache/page freshness: ${refreshAcknowledged(r, needs) ? 'signed invocation and serving census acknowledged' : 'unverified'}.\n` +
     `First material gate failure: ${first || (source === 'partial' ? 'source coverage partial' : 'none recorded')}. Retry classification: ${retry}. Data changed: ${changed}.\n`;
 }
@@ -349,6 +361,7 @@ function assess(needs, inputs, receipt = null) {
     }
     if (key === 'seed' && ['success','failure'].includes(result)) {
       if (!receipt) { detail += ' — current-run report unverified'; problem = true; }
+      else if (receipt.classification === 'complete_with_gaps') { detail += ` — done, with gaps: ${unread(receipt)}`; }
       else if (receipt.classification !== 'complete') { detail += ' — required source evidence incomplete or execution unsafe'; problem = true; }
     }
     if (key === 'revalidate' && result === 'success' &&
@@ -392,7 +405,8 @@ async function report({github, context, core, env = process.env}) {
   const diagnostics = runDescription(receipt, needs, {...context,runAttempt:env.PIPELINE_RUN_ATTEMPT});
   const result = assess(needs, inputs, receipt);
   const health = healthDescription(needs);
-  const outcome = result.problems.length ? '⚠️ Pipeline completion not verified' : receipt?.jobs.some(j=>j.source_mode === 'partial') ? '⚠️ Execution finished; source coverage remains partial' : '✅ Pipeline jobs completed as planned';
+  const outcome = result.problems.length ? '⚠️ Pipeline completion not verified' :
+    receipt?.classification === 'complete_with_gaps' ? `🟡 Done, with gaps. An outside site did not serve us: ${unread(receipt)}. Everything else was refreshed.` : receipt?.jobs.some(j=>j.source_mode === 'partial') ? '⚠️ Execution finished; source coverage remains partial' : '✅ Pipeline jobs completed as planned';
   const table = '| Job | Result | Interpretation |\n| --- | --- | --- |\n' +
     result.rows.map(row => `| ${row.label} (\`${row.key}\`) | ${row.result} | ${row.detail} |`).join('\n');
   await core.summary.addRaw(`\n### Pipeline outcome\n\n**${outcome}**\n\n${table}\n\n` +

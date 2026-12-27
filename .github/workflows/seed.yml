@@ -1337,7 +1337,11 @@ jobs:
           if failed or hollow or not graded or missing:
               current = dict(current, classification='unsafe', cache_eligible=False,
                              refusals=sorted(set(current['refusals']) | {'job_result_refused'}))
-          if current['classification'] == 'unsafe' or failed or hollow or incomplete or not graded or missing:
+          # Done with gaps: every required source that is short is short only
+          # because an outside site did not serve us. The gaps are named below,
+          # and nightly_checks turns the run red once one has lasted a week.
+          only_gaps = current['classification'] == 'complete_with_gaps'
+          if current['classification'] == 'unsafe' or failed or hollow or (incomplete and not only_gaps) or not graded or missing:
               if failed:
                   print(f'\n{failed} domain(s) failed!')
               if hollow:
@@ -1351,7 +1355,11 @@ jobs:
           source_gaps = [f for f in findings if f.level == 'WARN']
           ingestion_warnings = [j for j in jobs if j.status == IngestionStatus.COMPLETED_WITH_ERRORS or j.errors]
           warning_count = len(source_gaps) + len(ingestion_warnings)
-          if warning_count:
+          if only_gaps:
+              silent = sorted(row['domain'] for row in current['jobs'] if row.get('publisher_unavailable'))
+              print(f'\nDone, with gaps. An outside site did not serve us: {", ".join(silent)}. '
+                    'The rows from the last run that read it stay.')
+          elif warning_count:
               print(f'\nRefresh completed with source gaps or ingestion warnings: {warning_count} warning(s). Review the PARTIAL, STALE and WARN results above.')
           else:
               print('\nAll domains completed successfully.')
@@ -1367,6 +1375,7 @@ jobs:
     outputs:
       nightly_checks: ${{ steps.nightly_checks.outcome }}
       nightly_problems: ${{ steps.nightly_checks.outputs.problems }}
+      nightly_gaps: ${{ steps.nightly_checks.outputs.gaps }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -1652,6 +1661,7 @@ jobs:
   # Both requests are HMAC-SHA256-signed with REVALIDATE_SECRET. Runs only
   # after verified execution and integrity on a non-dry run. Known required
   # source incompleteness stays red while accepted independent data can refresh.
+  # A run whose only gaps are outside sites that did not serve us is a success.
   #
   # This job FAILS if the secret is missing, if either call does not
   # answer 200, or if any page path is rejected. Before #231 a missing
@@ -1673,7 +1683,7 @@ jobs:
           needs.seed.outputs.plan_sha256 != '' &&
           needs.seed.outputs.plan_sha256 == needs.source_plan.outputs.plan_sha256 &&
           needs.seed.outputs.report_version == '1' && needs.seed.outputs.cache_eligible == 'true' &&
-          ((needs.seed.result == 'success' && needs.seed.outputs.classification == 'complete') ||
+          ((needs.seed.result == 'success' && (needs.seed.outputs.classification == 'complete' || needs.seed.outputs.classification == 'complete_with_gaps')) ||
            (needs.seed.result == 'failure' && needs.seed.outputs.classification == 'required_source_incomplete')) &&
           ((needs.source_plan.outputs.bootstrap == 'true' && needs.bootstrap.result == 'success') ||
            (needs.source_plan.outputs.bootstrap == 'false' && needs.bootstrap.result == 'skipped')) }}
@@ -1723,7 +1733,8 @@ jobs:
           require(all(o.get('source_sha') == sha for o in (plan,admitted,seed)))
           require(seed.get('plan_sha256') == identity and admitted.get('schema_head') == seed.get('schema_head') == 'b953a11e0001')
           classification = seed.get('classification')
-          require((needs['seed']['result'],classification) in (('success','complete'),('failure','required_source_incomplete')))
+          require((needs['seed']['result'],classification) in (
+              ('success','complete'),('success','complete_with_gaps'),('failure','required_source_incomplete')))
           require((plan.get('bootstrap'),needs['bootstrap']['result']) in (('true','success'),('false','skipped')))
           report = json.loads(seed['report'])
           require(type(report) is dict and type(report.get('version')) is int and report['version'] == 1)
@@ -1994,6 +2005,16 @@ jobs:
           script: |
             const {report} = require('./.github/scripts/seed_notifications.cjs');
             await report({github, context, core});
+
+      - name: List what the nightly checks could not read
+        if: always() && needs.validate.outputs.nightly_gaps != '' && needs.validate.outputs.nightly_gaps != '[]'
+        env:
+          NIGHTLY_GAPS: ${{ needs.validate.outputs.nightly_gaps }}
+        run: |
+          {
+            echo '## Not checked tonight: an outside site did not serve us'
+            jq -r '.[] | "- " + .' <<< "$NIGHTLY_GAPS"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Last, so it can't stop the summary or the issues above.
       - name: Fail when a nightly check found a problem
