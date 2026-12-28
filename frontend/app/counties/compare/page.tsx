@@ -29,7 +29,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   };
 }
 
-const readSnapshot = countySnapshot('compare', (...ids) => [...firstQueries(), ...ids.map(id => countyQueries.findings(id, AUDIT_YEAR))]);
+const readSnapshot = countySnapshot((...ids) => [...firstQueries(), ...ids.map(id => countyQueries.findings(id, AUDIT_YEAR))]);
 
 export default async function ComparePage({ searchParams }: Props) {
   const state = await readSnapshot(...idsFrom(await asked(searchParams)));
