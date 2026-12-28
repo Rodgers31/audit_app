@@ -1,9 +1,9 @@
 'use client';
 
-import Link from 'next/link';
 import { useLang } from '@/lib/i18n/LangProvider';
 import styles from './Footer.module.css';
 import FooterSocialLinks from './FooterSocialLinks';
+import MenuLink from './MenuLink';
 
 const FOOTER_LINKS = [
   ['shell.footer_sources', '/sources'],
@@ -26,15 +26,15 @@ export default function Footer() {
       <div className='mx-auto max-w-screen-xl px-4 py-3 sm:px-6 min-[701px]:py-5'>
         <div className={`${styles.linkLayout} grid min-w-0 gap-1 min-[701px]:gap-4 lg:grid-cols-[1.3fr_1fr_1fr]`}>
           <div>
-            <Link href='/' className='inline-flex min-h-11 items-center font-display text-2xl font-bold uppercase underline-offset-4 hover:underline'>AuditGava</Link>
+            <MenuLink href='/' className='inline-flex min-h-11 items-center font-display text-2xl font-bold uppercase underline-offset-4 hover:underline'>AuditGava</MenuLink>
             <p className='text-sm'>{t('shell.footer_line')}</p>
           </div>
           <nav aria-label={t('shell.footer')} className={`${styles.links} grid gap-x-3 [overflow-wrap:anywhere]`}>
-            {FOOTER_LINKS.map(([label, href]) => <Link key={href} href={href} className='inline-flex min-h-11 items-center border-b border-gov-cream/20 text-sm font-medium underline-offset-4 hover:underline'>{t(label)}</Link>)}
+            {FOOTER_LINKS.map(([label, href]) => <MenuLink key={href} href={href} className='inline-flex min-h-11 items-center border-b border-gov-cream/20 text-sm font-medium underline-offset-4 hover:underline'>{t(label)}</MenuLink>)}
           </nav>
           <div>
             <p className='flex min-h-11 max-w-full flex-wrap items-center text-sm [overflow-wrap:anywhere]'>
-              <Link href='/corrections' className='inline-flex min-h-11 items-center underline-offset-4 hover:underline'>{t('shell.corrections')}</Link>
+              <MenuLink href='/corrections' className='inline-flex min-h-11 items-center underline-offset-4 hover:underline'>{t('shell.corrections')}</MenuLink>
               <span>:&nbsp;</span>
               <a href='mailto:auditgava@gmail.com' className='inline-flex min-h-11 items-center underline-offset-4 hover:underline'>auditgava@gmail.com</a>
             </p>
@@ -59,7 +59,7 @@ export default function Footer() {
           </a>
         </section>
         <div className='mt-4 grid gap-1 border-t border-gov-cream/40 pt-3 text-audit-label sm:grid-cols-2 min-[701px]:mt-6 min-[701px]:gap-2 min-[701px]:pt-3'>
-          <p>{noticeStart}<Link href='/terms' className='underline underline-offset-4'>{t('shell.terms')}</Link>{noticeEnd}</p>
+          <p>{noticeStart}<MenuLink href='/terms' className='underline underline-offset-4'>{t('shell.terms')}</MenuLink>{noticeEnd}</p>
           <p className='text-gov-cream/90 sm:text-right'>© {new Date().getUTCFullYear()} · {t('shell.footer_independent')}</p>
         </div>
       </div>

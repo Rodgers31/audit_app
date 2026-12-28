@@ -7,11 +7,11 @@ import { ACCOUNT_MESSAGES } from '@/lib/i18n/messages/account';
 import { PUBLIC_SEARCH_MESSAGES } from '@/lib/i18n/messages/publicSearch';
 import { Menu, Search, X } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import AuthModal from './AuthModal';
 import LangSwitcher from './LangSwitcher';
+import MenuLink from './MenuLink';
 import PhoneMenu from './phone-menu/PhoneMenu';
 import styles from './Navigation.module.css';
 import ThemeToggle from './ThemeToggle';
@@ -197,19 +197,19 @@ function PublicNavigation({ pathname }: { pathname: string }) {
     <>
       <header className={`${styles.header} fixed inset-x-0 top-0 z-50 isolate bg-surface-base`}>
         <div className={`${styles.bar} mx-auto flex h-16 max-w-[80rem] items-stretch justify-between gap-2 px-4 sm:px-6`}>
-          <Link href='/' className='flex shrink-0 items-center gap-2'>
+          <MenuLink href='/' className='flex shrink-0 items-center gap-2'>
             <span aria-hidden='true' className='grid h-9 w-9 shrink-0 place-items-center rounded border-l-[3px] border-gov-copper bg-gov-dark font-display text-xl font-bold text-white'>AG</span>
             <span className={`${styles.wordmark} leading-none`}>
               <span className='block font-display text-[22px] font-bold uppercase'>AuditGava</span>
               <span aria-hidden='true' className={`${styles.brandLine} mt-1 text-audit-label leading-none text-neutral-muted`}>{t('shell.brand_line')}</span>
             </span>
-          </Link>
+          </MenuLink>
           <nav aria-label={t('shell.primary_nav')} className={`${styles.desktop} ${styles.primary} min-w-0 items-stretch justify-center`}>
             {PRIMARY.map(({ href, name }) => (
-              <Link key={href} href={href} aria-current={active(href) ? 'page' : undefined}
+              <MenuLink key={href} href={href} aria-current={active(href) ? 'page' : undefined}
                 className={`grid min-h-11 place-items-center border-b-[3px] border-t-[3px] border-t-transparent px-1.5 xl:px-2.5 text-center text-sm font-semibold hover:bg-surface-sunken ${active(href) ? 'border-b-signal-good' : 'border-b-transparent'}`}>
                 {t(name)}
-              </Link>
+              </MenuLink>
             ))}
           </nav>
           <div className={`${styles.desktop} shrink-0 items-center gap-2`}>
@@ -238,7 +238,7 @@ function PublicNavigation({ pathname }: { pathname: string }) {
                 <div className='audit-panel absolute right-0 top-full mt-1 w-60 p-3 text-sm shadow-elevated'>
                   <p className='truncate font-semibold'>{user.display_name || t('shell.citizen')}</p>
                   <p className='truncate text-neutral-muted'>{user.email}</p>
-                  {ACCOUNT_LINKS.map(({ href, name }) => <Link className='audit-receipt flex' href={href} key={href}>{t(name)}</Link>)}
+                  {ACCOUNT_LINKS.map(({ href, name }) => <MenuLink className='audit-receipt flex' href={href} key={href}>{t(name)}</MenuLink>)}
                   <button type='button' className='audit-control' onClick={signOut}>{t('shell.sign_out')}</button>
                 </div>
               </details>
