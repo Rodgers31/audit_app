@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   twitter: { title, description },
 };
 
-const readSnapshot = countySnapshot('counties', firstQueries, client => quoteQueries(client, FIRST_PAIR));
+const readSnapshot = countySnapshot(firstQueries, client => quoteQueries(client, FIRST_PAIR));
 
 export default async function CountiesPage() {
   return <HydrationBoundary state={await readSnapshot()}><CountiesPageClient /></HydrationBoundary>;

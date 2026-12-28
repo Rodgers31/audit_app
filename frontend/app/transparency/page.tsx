@@ -6,6 +6,7 @@
 import type { Metadata } from 'next';
 import { HydrationBoundary } from '@tanstack/react-query';
 import { countySnapshot } from '@/lib/counties/snapshot';
+import { ISR_REVALIDATE_SECONDS } from '@/lib/react-query/isr';
 import { askedYear, figuresQueries, moneyQueries } from './moneyView';
 import MoneyPageClient from './MoneyPageClient';
 
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
   twitter: { title, description },
 };
 
-const readSnapshot = countySnapshot('money', () => moneyQueries(), (client, year) => figuresQueries(client, year));
+const readSnapshot = countySnapshot(() => moneyQueries(), (client, year) => figuresQueries(client, year), ISR_REVALIDATE_SECONDS);
 
 export default async function MoneyPage({ searchParams }: { searchParams: Promise<{ year?: string | string[] }> }) {
   const { year } = await searchParams;
