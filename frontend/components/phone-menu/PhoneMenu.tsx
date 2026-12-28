@@ -5,8 +5,8 @@ import type { Lang } from '@/lib/i18n/messages';
 import { PHONE_MENU_MESSAGES as copy } from '@/lib/i18n/messages/phoneMenu';
 import { X } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
 import { useId, type MouseEvent, type Ref } from 'react';
+import MenuLink from '../MenuLink';
 import frame from '../Navigation.module.css';
 import ThemeToggle from '../ThemeToggle';
 import styles from './PhoneMenu.module.css';
@@ -74,13 +74,13 @@ export default function PhoneMenu({ ref, pathname, signedIn, onSignIn, onClose, 
     <div ref={ref} id='auditgava-mobile-menu' role='dialog' aria-modal='true' aria-label={t('shell.mobile_nav')} tabIndex={-1}
       className={`${styles.menu} bg-gov-sand dark:bg-surface-sunken`} onClickCapture={stay} onClick={leave}>
       <div className={styles.head}>
-        <Link href='/' replace className={styles.brand}>
+        <MenuLink href='/' replace className={styles.brand}>
           <span aria-hidden='true' className='grid h-9 w-9 shrink-0 place-items-center rounded border-l-[3px] border-gov-copper bg-gov-dark font-display text-xl font-bold text-white'>AG</span>
           <span className={styles.wordmark}>AuditGava</span>
-        </Link>
+        </MenuLink>
         <div className={styles.actions}>
           {signedIn === null ? null : signedIn
-            ? <Link href='/account' replace className={styles.control}>{copy.myAccount[lang]}</Link>
+            ? <MenuLink href='/account' replace className={styles.control}>{copy.myAccount[lang]}</MenuLink>
             : <button type='button' className={styles.control} onClick={onSignIn}>{t('shell.sign_in')}</button>}
           <button type='button' className={styles.control} aria-label={t('shell.close_menu')} onClick={onClose}>
             <X size={18} aria-hidden='true' />{copy.close[lang]}
@@ -97,17 +97,17 @@ export default function PhoneMenu({ ref, pathname, signedIn, onSignIn, onClose, 
                 const exact = pathname === href;
                 const here = exact || holds.some(path => pathname.startsWith(`${path}/`));
                 return (
-                  <Link key={href} href={href} replace aria-current={exact ? 'page' : here ? 'true' : undefined}>
+                  <MenuLink key={href} href={href} replace aria-current={exact ? 'page' : here ? 'true' : undefined}>
                     {MENU_ART[id]}
                     <span><span className={styles.name}><b>{copy[id][lang]}</b>{here && <i>{copy.here[lang]}</i>}</span><small>{copy[line][lang]}</small></span>
                     <svg width='9' height='14' viewBox='0 0 9 14' fill='none' stroke='currentColor' strokeWidth='2' aria-hidden='true' className={styles.arrow}><path d='M1.5 1.5L7 7l-5.5 5.5' /></svg>
-                  </Link>
+                  </MenuLink>
                 );
               })}
             </nav>
             <div className={styles.small}>
               {SMALL.map(({ href, id }) => (
-                <Link key={href} href={href} replace aria-current={pathname === href ? 'page' : undefined}><span>{copy[id][lang]}</span></Link>
+                <MenuLink key={href} href={href} replace aria-current={pathname === href ? 'page' : undefined}><span>{copy[id][lang]}</span></MenuLink>
               ))}
             </div>
             <div className={styles.settings}>
