@@ -13103,28 +13103,40 @@ async def dashboard_sector_ceilings():
     """Sector ceilings derived from DB budget allocations; stub fallback."""
     if DATABASE_AVAILABLE:
         try:
-            from sqlalchemy import func as _fn
+            from seeding.domains.national_budget.sector_expenditure import EXCHEQUER_MEASURE
+            from seeding.domains.national_budget.writer import current_measure
+            from services.budget_execution import execution_by_sector, is_guarded_ministerial
 
             with next(get_db()) as db:
-                # Scope to latest national FY; fall back to county if no national data.
-                # Also filter by entity type to avoid mixing county + national categories.
+                # The checked full-year figures, the same ones /budget/enhanced shows.
+                annual = execution_by_sector(db)
+                rows = [(row["sector"], row["allocated"]) for row in annual["rows"]]
+                period_label = annual["fiscal_year"]
                 _nat_pid = _latest_national_period(db)
-                _pid = _nat_pid or _latest_county_period(db)
-                _entity_type = EntityType.NATIONAL if _nat_pid else EntityType.COUNTY
-                q = (
-                    db.query(
-                        DBBudgetLine.category,
-                        _fn.sum(DBBudgetLine.allocated_amount).label("allocated"),
+                if not rows:
+                    # Scope to latest national FY; fall back to county if no national data.
+                    # Also filter by entity type to avoid mixing county + national categories.
+                    _pid = _nat_pid or _latest_county_period(db)
+                    q = (
+                        db.query(DBBudgetLine)
+                        .join(DBEntity, DBBudgetLine.entity_id == DBEntity.id)
+                        .filter(
+                            DBBudgetLine.category != "Total Budget",
+                            DBEntity.type == (EntityType.NATIONAL if _nat_pid else EntityType.COUNTY),
+                            DBBudgetLine.period_id == _pid,
+                        )
                     )
-                    .join(DBEntity, DBBudgetLine.entity_id == DBEntity.id)
-                    .filter(
-                        DBBudgetLine.category != "Total Budget",
-                        DBEntity.type == _entity_type,
-                    )
-                )
-                if _pid:
-                    q = q.filter(DBBudgetLine.period_id == _pid)
-                rows = q.group_by(DBBudgetLine.category).all()
+                    sectors: Dict[str, float] = {}
+                    for line in q:
+                        # A quarterly report's rows are the money released to a few
+                        # sectors so far. As shares of the budget they put health at
+                        # 58.7% in FY2026/27 Q1. Full-year rows that failed their
+                        # check above are not used here either.
+                        if current_measure(line) == EXCHEQUER_MEASURE or is_guarded_ministerial(line):
+                            continue
+                        sectors[line.category] = sectors.get(line.category, 0.0) + float(line.allocated_amount or 0)
+                    rows = list(sectors.items())
+                    period_label = db.query(DBFiscalPeriod.label).filter(DBFiscalPeriod.id == _pid).scalar()
                 total = sum(float(r[1] or 0) for r in rows)
                 if total > 0:
                     allocation = {}
@@ -13138,6 +13150,7 @@ async def dashboard_sector_ceilings():
                     allocation["_meta"] = _response_meta(
                         unit="percentage",
                         entity_scope="national" if _nat_pid else "county",
+                        fiscal_period=period_label,
                     )
                     # Plausibility: total_amount is raw KES
                     _check_plausibility(

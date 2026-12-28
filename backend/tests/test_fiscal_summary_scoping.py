@@ -242,6 +242,38 @@ class TestSectorCeilingsScoping:
             921_100_000_000, rel=0.01
         ), f"Total {total:,.0f} includes county data"
 
+    @staticmethod
+    def _add_first_quarter(db_session, seeded, source_doc):
+        """CoB's first-quarter report: money released to a few sectors so far."""
+        quarter = FiscalPeriod(country_id=seeded["fp"].country_id, label="FY2024/25 Q1",
+                               start_date=datetime(2024, 7, 1), end_date=datetime(2024, 9, 30))
+        db_session.add(quarter)
+        db_session.flush()
+        for sector, released in (("Health", 87_500_000_000), ("Energy", 18_200_000_000)):
+            db_session.add(BudgetLine(
+                entity_id=seeded["national"].id, period_id=quarter.id, category=sector,
+                allocated_amount=released, actual_spent=released, currency="KES",
+                source_document_id=source_doc.id, provenance=[{"measure": "exchequer_issues"}],
+            ))
+        db_session.commit()
+
+    def test_a_newer_quarterly_report_is_not_the_budget(self, client, db_session, seed_fiscal_and_budget, seed_source_doc):
+        """In December 2026 four first-quarter rows made health 58.7% of the budget."""
+        self._add_first_quarter(db_session, seed_fiscal_and_budget, seed_source_doc)
+        data = client.get("/api/v1/dashboards/national/sector-ceilings").json()
+        assert data["_meta"]["fiscal_period"] == "FY2023/24"
+        assert data["total_amount"] == pytest.approx(921_100_000_000)
+        assert data["health"] == 14.7
+        assert "energy" not in data
+
+    def test_quarterly_rows_alone_publish_no_shares(self, client, db_session, seed_fiscal_and_budget, seed_source_doc):
+        self._add_first_quarter(db_session, seed_fiscal_and_budget, seed_source_doc)
+        db_session.query(BudgetLine).filter(BudgetLine.period_id == seed_fiscal_and_budget["fp"].id).delete()
+        db_session.commit()
+        data = client.get("/api/v1/dashboards/national/sector-ceilings").json()
+        assert data.get("data_source") != "database"
+        assert not {"health", "energy", "total_amount"} & {key for key, value in data.items() if value is not None}
+
 
 class TestBudgetEnhancedScoping:
     """Verify /budget/enhanced execution_by_sector is period-scoped."""
