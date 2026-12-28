@@ -2,7 +2,7 @@
  * One county's page.
  *
  * The figures of the tab that was asked for are read on the server and kept for
- * an hour, so the page arrives with them. An address with an old number for a
+ * a day, so the page arrives with them. An address with an old number for a
  * county still opens it.
  */
 import type { Metadata, ResolvingMetadata } from 'next';
@@ -35,7 +35,6 @@ const findCounty = cache(async (route: string) => {
 });
 
 const readSnapshot = countySnapshot(
-  'county',
   (id, tab, year) => firstQueries(id, tab as CountyTab, year),
   (client, id, tab) => thenQueries(client, id, tab as CountyTab),
 );

@@ -1,4 +1,10 @@
 name: Database Seeding & Data Refresh
+# While the approved release does the nightly refresh, this file's own schedule
+# is skipped every night. GitHub still lists that entry, and it looked like a
+# night that did not run.
+run-name: >-
+  ${{ github.event_name == 'schedule' && vars.INGESTION_APPROVED_TAG_SCHEDULE_ENABLED == 'true'
+  && 'Skipped on purpose: the nightly refresh is the other entry' || 'Database Seeding & Data Refresh' }}
 
 on:
   # ── Scheduled runs ─────────────────────────────────────────────────

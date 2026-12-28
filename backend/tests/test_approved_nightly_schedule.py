@@ -1,5 +1,6 @@
 """Exercise the actual workflow write gate, planner and GitHub API calls offline."""
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -60,6 +61,27 @@ def test_routed_plan_preserves_daily_and_weekly_opt_in_semantics(monkeypatch, cr
     monkeypatch.setenv('SEED_PLAN_DOMAIN', 'audits')
     with pytest.raises(ValueError, match='Unsupported scheduled source plan'):
         environment_plan()
+
+
+@pytest.mark.parametrize(('event', 'routing', 'skipped'), [
+    ('schedule', 'true', True),
+    ('schedule', 'false', False),
+    ('schedule', None, False),
+    ('workflow_dispatch', 'true', False),
+])
+def test_only_the_stand_in_run_is_named_as_skipped_on_purpose(event, routing, skipped):
+    """The stand-in's grey "skipped" was read as a failed night on 28 December 2026."""
+    text = (ROOT / '.github/workflows/seed.yml').read_text()
+    workflow = yaml.safe_load(text)
+    expression = workflow['run-name'].removeprefix('${{').removesuffix('}}')
+    # GitHub allows no other context here, and refuses the whole file if one is used.
+    assert set(re.findall(r'\b(\w+)\.\w', re.sub(r"'[^']*'", '', expression))) <= {'github', 'inputs', 'vars'}
+    # These operators mean the same in GitHub's expressions and in JavaScript.
+    script = f'const github={json.dumps({"event_name": event})},' \
+             f'vars={json.dumps({"INGESTION_APPROVED_TAG_SCHEDULE_ENABLED": routing or ""})};console.log({expression})'
+    name = subprocess.run(['node', '-e', script], capture_output=True, text=True, check=True).stdout.strip()
+    assert name.startswith('Skipped on purpose') is skipped
+    assert skipped or name == workflow['name']
 
 
 def test_scheduler_dispatches_the_verified_tag_even_when_main_has_advanced():
