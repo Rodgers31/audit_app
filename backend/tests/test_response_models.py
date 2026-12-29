@@ -7,22 +7,6 @@ Validates serialization/deserialization of the API response schemas.
 import pytest
 
 
-def test_country_response_serialization():
-    """CountryResponse should serialize correctly."""
-    from main import CountryResponse
-
-    cr = CountryResponse(
-        id=1,
-        name="Kenya",
-        iso_code="KEN",
-        currency="KES",
-        summary={"total_entities": 47, "transparency_score": 75.5},
-    )
-    data = cr.model_dump()
-    assert data["name"] == "Kenya"
-    assert data["summary"]["total_entities"] == 47
-
-
 def test_entity_response_serialization():
     """EntityResponse should handle optional fields."""
     from main import EntityResponse

@@ -116,13 +116,6 @@ def generate_api_testing_guide():
         },
         {
             "method": "GET",
-            "endpoint": "/api/v1/countries",
-            "description": "Get all countries (Kenya focus)",
-            "params": None,
-            "body": None,
-        },
-        {
-            "method": "GET",
             "endpoint": "/api/v1/countries/{country_id}/summary",
             "description": "Get country summary",
             "params": "country_id (path): Country ID (1 for Kenya)",
@@ -226,7 +219,7 @@ def generate_api_testing_guide():
     print("   • GET /analytics/transparency")
     print()
     print("   Main Backend:")
-    print("   • GET /api/v1/countries")
+    print("   • GET /api/v1/counties")
     print("   • GET /api/v1/analytics/top_spenders")
     print()
     print("4. 📊 EXPECTED RESPONSE FORMATS:")

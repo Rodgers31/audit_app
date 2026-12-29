@@ -1555,14 +1555,6 @@ from supabase_auth import get_current_db_user as get_current_user  # noqa: F401
 
 
 # Response models using Pydantic
-class CountryResponse(BaseModel):
-    id: int
-    name: str
-    iso_code: str
-    currency: str
-    summary: Dict[str, Any]
-
-
 class EntityFinancialSummary(BaseModel):
     total_allocation: Optional[float] = None
     total_spent: Optional[float] = None
@@ -2753,20 +2745,6 @@ async def get_pipeline_health() -> dict:
 # seed for any anonymous caller and nothing in the repo called it. The
 # admin-gated trigger is POST /api/v1/admin/etl/trigger/{source}; see
 # tests/test_system_routes_are_read_only.py before adding a write route here.
-
-
-@app.get("/api/v1/countries", response_model=List[CountryResponse])
-async def get_countries(db: Session = Depends(get_db)):
-    """Get list of all countries with summary metrics."""
-    try:
-        countries = db.query(DBCountry).all()
-        if not countries:
-            logger.warning("No countries found in database — run bootstrap seeding")
-            return []
-        return countries
-    except Exception as e:
-        logger.error(f"Database error in get_countries: {str(e)}")
-        return []
 
 
 @app.get("/api/v1/countries/{country_id}/summary")
