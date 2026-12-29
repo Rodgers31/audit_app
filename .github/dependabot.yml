@@ -44,6 +44,12 @@ updates:
     allow:
       - dependency-name: "*"
         update-types: [version-update:semver-minor, version-update:semver-patch]
+    # Pygments sits in two of those hash-enrolled files, so a routine bump always
+    # fails until both wheel profiles are rebuilt. Raise it when they next are.
+    # update-types limits this to routine updates; security updates still arrive.
+    ignore:
+      - dependency-name: Pygments
+        update-types: [version-update:semver-minor, version-update:semver-patch]
     commit-message: {prefix: build, include: scope}
     groups:
       python-weekly:
