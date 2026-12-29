@@ -146,20 +146,6 @@
           }
         },
         {
-          "name": "Get All Countries",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "http://localhost:8000/api/v1/countries",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "8000",
-              "path": ["api", "v1", "countries"]
-            }
-          }
-        },
-        {
           "name": "Get Country Summary - Kenya",
           "request": {
             "method": "GET",

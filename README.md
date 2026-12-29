@@ -297,7 +297,6 @@ All endpoints return data with complete provenance information:
 
 ### Public Endpoints
 
-- `GET /api/v1/countries` - List countries with summaries
 - `GET /api/v1/entities` - Government entities with filters
 - `GET /api/v1/entities/:id` - Detailed entity profile
 - `GET /api/v1/documents/:id` - Document metadata and download
