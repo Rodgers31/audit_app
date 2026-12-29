@@ -82,6 +82,8 @@ export const SHELL_MESSAGES = {
   'shell.footer_support_link': { en: 'Buy me a coffee', sw: 'Ninunulie kahawa', plain: 'Buy me a coffee' },
   'shell.not_found': { en: 'We can’t find that page', sw: 'Hatuwezi kupata ukurasa huo', plain: 'We can’t find that page' },
   'shell.not_found_hint': { en: 'The link may be old, or the page may have moved.', sw: 'Huenda kiungo ni cha zamani, au ukurasa umehamishwa.', plain: 'The link may be old, or the page may have moved.' },
+  'shell.page_failed': { en: 'This page didn’t load', sw: 'Ukurasa huu haukupakia', plain: 'This page didn’t load' },
+  'shell.page_failed_hint': { en: 'Try again. If it still doesn’t load, go to the home page.', sw: 'Jaribu tena. Usipopakia, nenda kwenye ukurasa wa Mwanzo.', plain: 'Try again. If it still doesn’t load, go to the home page.' },
   'shell.search': { en: 'Search counties, findings, words', sw: 'Tafuta kaunti, hoja za ukaguzi au maneno', plain: 'Search counties, findings, words' },
   'shell.search_counties_terms': { en: 'Search counties or glossary terms', sw: 'Tafuta kaunti au istilahi za kamusi', plain: 'Search counties or glossary terms' },
   'shell.suggest_county': { en: 'Did you mean {county}?', sw: 'Je, ulimaanisha {county}?', plain: 'Did you mean {county}?' },

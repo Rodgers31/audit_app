@@ -1,9 +1,9 @@
 'use client';
 
 import { captureException } from '@sentry/nextjs';
-import NextError from 'next/error';
 import { useParams, usePathname } from 'next/navigation';
 import CountyNavigationRecovery, { isInterruptedCountyNavigation } from './counties/[id]/CountyNavigationRecovery';
+import PageRecovery from '@/components/layout/PageRecovery';
 import { useEffect } from 'react';
 
 export default function GlobalError({ error }: { error: Error & { digest?: string } }) {
@@ -16,5 +16,5 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
   // An incomplete Flight response can reject while Next renders route metadata,
   // before the county page or its local error boundaries can render.
   if (isInterruptedCountyNavigation(pathname, countyId, error)) return <CountyNavigationRecovery />;
-  return <html lang="en"><body><NextError statusCode={0} /></body></html>;
+  return <PageRecovery title='shell.page_failed' message='shell.page_failed_hint' href='/' link='shell.home' />;
 }
