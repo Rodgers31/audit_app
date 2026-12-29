@@ -36,7 +36,7 @@ async function main() {
     ['@tailwindcss/typography', createRequire(require.resolve('@tailwindcss/typography/package.json'))],
   ]) {
     const version = callerRequire('postcss-selector-parser/package.json').version;
-    assert.equal(version, '7.1.6', `${caller} resolved an unexpected selector parser`);
+    assert.equal(version, '7.1.8', `${caller} resolved an unexpected selector parser`);
     assert.ok(callerRequire.resolve('postcss-selector-parser/dist/util/unesc'));
   }
 
