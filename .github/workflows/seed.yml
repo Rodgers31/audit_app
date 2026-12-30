@@ -1041,6 +1041,10 @@ jobs:
           RECEIPT_R2_CONTROL_TOKEN: ${{ secrets.RECEIPT_R2_CONTROL_TOKEN }}
         run: |
           cd backend
+          # The PDF cache above belongs to one release, so a new release's first
+          # night finds it empty. The private store has the same reports. This
+          # never fails the night: without them it only downloads more.
+          python -m seeding.saved_reports
           python -m seeding.source_cache \
             --database-url-env DATABASE_URL --profile county --county-archive \
             --receipt "$RUNNER_TEMP/retained-source-cache-seeding.json"
@@ -1363,8 +1367,8 @@ jobs:
           warning_count = len(source_gaps) + len(ingestion_warnings)
           if only_gaps:
               silent = sorted(row['domain'] for row in current['jobs'] if row.get('publisher_unavailable'))
-              print(f'\nDone, with gaps. An outside site did not serve us: {", ".join(silent)}. '
-                    'The rows from the last run that read it stay.')
+              print(f'\nDone, with gaps. Not read, because an outside site did not serve us or was too slow: '
+                    f'{", ".join(silent)}. The rows from the last run that read it stay.')
           elif warning_count:
               print(f'\nRefresh completed with source gaps or ingestion warnings: {warning_count} warning(s). Review the PARTIAL, STALE and WARN results above.')
           else:
