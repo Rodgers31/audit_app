@@ -320,9 +320,9 @@ class DoneWithGapsTests(unittest.TestCase):
         result=execute(treasury_down())
         self.assertFalse(result.get('failure'))
         self.assertFalse(result['calls'])
-        self.assertIn('Done, with gaps. An outside site did not serve us: fiscal_summary.',result['summary'])
+        self.assertIn('Done, with gaps. Not read, because an outside site did not serve us or was too slow: fiscal_summary.',result['summary'])
         self.assertIn('success — done, with gaps: fiscal_summary',result['summary'])
-        self.assertIn('Source coverage: done, with gaps. Not served by the publisher of: fiscal_summary.',result['summary'])
+        self.assertIn('Source coverage: done, with gaps. Not read: fiscal_summary.',result['summary'])
         self.assertIn('backend acknowledged; pages acknowledged',result['summary'])
 
     def test_a_grade_that_does_not_fit_its_jobs_is_never_believed(self):

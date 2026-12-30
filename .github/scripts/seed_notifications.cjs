@@ -109,10 +109,12 @@ function currentRun(needs, context) {
       count(j.accepted_documents) && j.accepted_documents > 0 &&
       count(j.document_count) && j.document_count >= j.accepted_documents;
     // Any other domain whose publisher did not answer: rows from a source that
-    // did (partial), or no rows written at all.
-    const silent = !['audits','fiscal_summary'].includes(j.domain) && j.held_proposals.length === 0 &&
-      j.required_completion === (j.domain === 'pending_bills' ? 'incomplete' : 'not_required') &&
-      (j.source_mode === 'partial' ? j.processed > 0 :
+    // did (partial), or no rows written at all. The fiscal summary is here only
+    // when slow outside sites used up its time, and then it wrote nothing.
+    const silent = j.domain !== 'audits' && j.held_proposals.length === 0 &&
+      j.required_completion === (isRequired ? 'incomplete' : 'not_required') &&
+      (j.domain === 'fiscal_summary' ? j.source_mode === 'refused' && j.processed === 0 :
+        j.source_mode === 'partial' ? j.processed > 0 :
         ['refused','fixture'].includes(j.source_mode) && j.created+j.updated === 0);
     // Treasury records its own gaps part by part and lists no error for them.
     const treasury = j.domain === 'fiscal_summary' && j.required_completion === 'incomplete' &&
@@ -204,7 +206,7 @@ function fiveOutcomes(r, needs) {
     !known ? 'inspect execution and source diagnostics before retry' : !refreshAcknowledged(r,needs) ? 'inspect signed refresh receipts' : 'none requested';
   return `Execution: ${known && r.cli_executed && r.cli_exit_zero ? 'verified' : 'unverified'}.\n` +
     `Stored integrity: ${needs.validate?.result === 'success' ? 'passed stored-state checks' : 'unverified'}.\n` +
-    `Source coverage: ${source}.${silent ? ` Not served by the publisher of: ${silent}. The earlier rows stay.` : ''}\nEvidence retention: ${retention}.\n` +
+    `Source coverage: ${source}.${silent ? ` Not read: ${silent}. The earlier rows stay.` : ''}\nEvidence retention: ${retention}.\n` +
     `Cache/page freshness: ${refreshAcknowledged(r, needs) ? 'signed invocation and serving census acknowledged' : 'unverified'}.\n` +
     `First material gate failure: ${first || (source === 'partial' ? 'source coverage partial' : 'none recorded')}. Retry classification: ${retry}. Data changed: ${changed}.\n`;
 }
@@ -406,7 +408,7 @@ async function report({github, context, core, env = process.env}) {
   const result = assess(needs, inputs, receipt);
   const health = healthDescription(needs);
   const outcome = result.problems.length ? '⚠️ Pipeline completion not verified' :
-    receipt?.classification === 'complete_with_gaps' ? `🟡 Done, with gaps. An outside site did not serve us: ${unread(receipt)}. Everything else was refreshed.` : receipt?.jobs.some(j=>j.source_mode === 'partial') ? '⚠️ Execution finished; source coverage remains partial' : '✅ Pipeline jobs completed as planned';
+    receipt?.classification === 'complete_with_gaps' ? `🟡 Done, with gaps. Not read, because an outside site did not serve us or was too slow: ${unread(receipt)}. Everything else was refreshed.` : receipt?.jobs.some(j=>j.source_mode === 'partial') ? '⚠️ Execution finished; source coverage remains partial' : '✅ Pipeline jobs completed as planned';
   const table = '| Job | Result | Interpretation |\n| --- | --- | --- |\n' +
     result.rows.map(row => `| ${row.label} (\`${row.key}\`) | ${row.result} | ${row.detail} |`).join('\n');
   await core.summary.addRaw(`\n### Pipeline outcome\n\n**${outcome}**\n\n${table}\n\n` +

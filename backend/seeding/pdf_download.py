@@ -43,18 +43,24 @@ import time
 from pathlib import Path
 from typing import Dict, Optional, Tuple
 
+from . import saved_reports
 from .http_client import (
     PdfDownloadError,
     PdfDownloadIncomplete,
     SeedingHttpClient,
     _positive_bound,
 )
+from .transport_budget import seconds_left
 
 logger = logging.getLogger("seeding.pdf_download")
 
 # A real PDF starts with "%PDF-". Cheap magic-byte check to avoid caching an
 # HTML error page / CDN challenge that was served with a 200 + wrong body.
 _PDF_MAGIC = b"%PDF-"
+
+#: Left to the source when a download has to stop: enough to save what it read
+#: from elsewhere. Stopped by the command instead, it would lose that too.
+_TIME_TO_FINISH = 30.0
 
 
 def _cache_paths(cache_dir: Path, url: str) -> Tuple[Path, Path]:
@@ -370,8 +376,12 @@ def get_or_download_pdf(
         logger.info(
             "PDF cache hit (%d bytes, age %.0fs): %s", size, age, url
         )
+        saved_reports.note(cached_pdf_meta(cache_dir, url))
         return pdf_path
 
+    left = seconds_left()
+    if left is not None:
+        max_seconds = min(max_seconds, max(1.0, left - _TIME_TO_FINISH))
     resumed_from = part_path.stat().st_size if part_path.exists() else 0
     staging = pdf_path.with_suffix(".incoming.pdf")
     logger.info(
@@ -414,7 +424,7 @@ def get_or_download_pdf(
             url,
         )
         raise
-    except BaseException:
+    except Exception:
         # A completed-but-invalid body (wrong magic, truncated, byte cap) is
         # not resumable progress — drop the partial so the next run restarts
         # clean, then re-raise unchanged for the caller's fallback. The cache
@@ -423,6 +433,14 @@ def get_or_download_pdf(
         part_path.unlink(missing_ok=True)
         part_meta.unlink(missing_ok=True)
         staging.unlink(missing_ok=True)
+        raise
+    except BaseException:
+        # The command's clock ran out. That is no verdict on the bytes: keep
+        # them, so the next source or the next night goes on from here. On
+        # 30 December 2026 five minutes of download were thrown away here, and
+        # the next source began the same report again at zero.
+        if staging.exists():
+            os.replace(staging, part_path)
         raise
     else:
         # Whole, validated PDF is now at pdf_path; the partial is spent.
@@ -456,6 +474,7 @@ def get_or_download_pdf(
             "re-download: %s", exc, pdf_path,
         )
     logger.info("PDF downloaded and cached (%d bytes): %s", size, pdf_path)
+    saved_reports.note(cached_pdf_meta(cache_dir, url))
     return pdf_path
 
 
