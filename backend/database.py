@@ -6,6 +6,13 @@ from sqlalchemy import create_engine
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 
+if __package__:
+    from .db_url import with_explicit_driver
+    from .github_database_tls import connection_args as github_connection_args
+else:
+    from db_url import with_explicit_driver
+    from github_database_tls import connection_args as github_connection_args
+
 load_dotenv()
 
 
@@ -42,8 +49,9 @@ def _build_db_url_from_env() -> str:
     return "postgresql://postgres:password@localhost:5432/audit_app"
 
 
-# Database configuration
-DATABASE_URL = _build_db_url_from_env()
+# Database configuration. The driver is named explicitly so a SQLAlchemy
+# upgrade cannot switch it underneath us (issue #228) - see db_url.py.
+DATABASE_URL = with_explicit_driver(_build_db_url_from_env())
 
 engine = create_engine(
     DATABASE_URL,
@@ -52,15 +60,38 @@ engine = create_engine(
     max_overflow=10,    # keep headroom for migrations, seeding, and other clients
     pool_recycle=300,   # recycle connections every 5 min (Supabase may drop idle ones)
     pool_timeout=30,
+    connect_args=github_connection_args(),
 )
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+# API pool limits do not alter the existing bootstrap/seeding/worker profile.
+if __package__:
+    from .request_database import create_audit_engine, create_request_engine
+    from .middleware.request_resources import request_deadline
+else:
+    from request_database import create_audit_engine, create_request_engine
+    from middleware.request_resources import request_deadline
+request_engine = create_request_engine(DATABASE_URL, github_connection_args())
+RequestSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=request_engine)
+audit_engine = create_audit_engine(DATABASE_URL, github_connection_args())
+AuditSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=audit_engine)
 
 Base = declarative_base()
 
 
+def request_session():
+    """Use the API pool only inside the required ingress request context."""
+    return (RequestSessionLocal if request_deadline.get() is not None else SessionLocal)()
+
+
+def audit_session():
+    """Independent bounded HTTP audit capacity; retain legacy non-HTTP use."""
+    return (AuditSessionLocal if request_deadline.get() is not None else SessionLocal)()
+
+
 def get_db():
     """Database dependency for FastAPI."""
-    db = SessionLocal()
+    db = request_session()
     try:
         yield db
     finally:

@@ -1,0 +1,355 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "county",
+ "county": "machakos",
+ "written_on": "2026-12-23",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on county governments, county executives, 2024/25",
+   "sha256": "033e2aa26aa77351ec46f062573f25ede47d3e3a99978aeacf9a66af5ba717a5",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf"
+  },
+  {
+   "title": "Auditor-General's report on county governments, county assemblies, 2024/25",
+   "sha256": "aa72b0a512fe01ce8f40b9ed8597bd78657a9f441a8daf4963b07e661104d896",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-ASSEMBLIES-2024-2025-1.pdf"
+  }
+ ],
+ "findings": {
+  "oag:033e2aa26aa7:p181:392": {
+   "title": "No papers shown behind a KES 4.06B shortfall in the accounts",
+   "happened": "The county’s accounts show that it is KES 4.06B in the red after several changes to old figures. It gave the auditor no papers for them.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The amount could not be confirmed."
+   },
+   "answer": null,
+   "quote": "However, the supporting schedules were not provided for audit.",
+   "amount": 4058810631,
+   "amount_label": "Not confirmed",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p181:393": {
+   "title": "Computer systems worth KES 93.3M with no list shown",
+   "happened": "The county says its software is worth KES 93.3M. It showed no list of the systems or what each one cost.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The amount could not be confirmed."
+   },
+   "answer": null,
+   "quote": "However, the balance was not supported by a list of software systems operated by the County Executive with their corresponding costs.",
+   "amount": 93279600,
+   "amount_label": "Not confirmed",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p181:394": {
+   "title": "The county got less than planned, and left some of it unspent",
+   "happened": "The county planned for KES 15.6B and got KES 13.3B. It then spent KES 10.6B, leaving KES 2.72B unused.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The gap affected planned work and may have hurt services."
+   },
+   "answer": null,
+   "quote": "The statement of comparison of budget and actual amounts reflects final receipts budget and actual on comparable basis balances of Kshs.15,622,164,354 and Kshs.13,340,945,013 respectively resulting in under-funding of Kshs.2,281,219,341 or 15% of the approved budget. Similarly, the County Executive spent an amount of Kshs.10,617,940,332 against actual receipts amount of Kshs.13,340,945,013 resulting in under-utilization of Kshs.2,723,004,681 or 20% of the actual receipts.",
+   "amount": 2281219341,
+   "amount_label": "Not received",
+   "parts": [
+    {
+     "label": "Received",
+     "kes": 13340945013,
+     "wrong": false
+    },
+    {
+     "label": "Not received",
+     "kes": 2281219341,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:033e2aa26aa7:p181:395": {
+   "title": "Deposits nobody has claimed since 2015",
+   "happened": "The county holds KES 176.7M in deposits that it must pay back. KES 74.6M of it is old, some from March 2015.",
+   "second": null,
+   "answer": null,
+   "quote": "However, review of the deposits register, cashbook, and bank statements revealed long outstanding refundable deposits and prepayments totalling Kshs.74,557,957 dating back to March, 2015 and which had not been claimed as at 30 June, 2025.",
+   "amount": 74557957,
+   "amount_label": "Not claimed",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p182:396": {
+   "title": "Eleven problems from last year are still not fixed",
+   "happened": "They include staff paid outside the main payroll, no audit committee and papers missing for legal costs.",
+   "second": null,
+   "answer": null,
+   "quote": "the following eleven (11) matters remained unresolved as at 30 June, 2025",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p182:398": {
+   "title": "Staff pay takes 60% of the county’s income",
+   "happened": "The county spent KES 6.49B on staff out of KES 10.8B it received.",
+   "second": {
+    "label": "The rule",
+    "text": "Staff pay may not take more than 35% of a county’s income."
+   },
+   "answer": null,
+   "quote": "The statement of financial performance reflects employee costs amount of Kshs.6,494,700,107 which is approximately 60% of the County Executive’s total receipts amount of Kshs.10,804,046,991 thus exceeding the set limit of thirty-five percent (35%) by 25%.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p182:399": {
+   "title": "Only 8% of spending went to development",
+   "happened": "The county spent KES 10.6B in the year. KES 893.8M of it went on development, such as buildings and roads.",
+   "second": {
+    "label": "The rule",
+    "text": "At least 30% of spending should go to development."
+   },
+   "answer": null,
+   "quote": "The County Executive spent on development expenditure an amount of Kshs.893,793,148 or approximately 8% of the total expenditure.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p183:400": {
+   "title": "A medical insurance bill not paid",
+   "happened": "By 30 June 2025 the county still owed an insurance company KES 65.0M for medical cover.",
+   "second": {
+    "label": "The rule",
+    "text": "An insurer may not give cover until it has been paid."
+   },
+   "answer": null,
+   "quote": "As previously reported, review of medical insurance cover revealed that as at 30 June, 2025, the County Executive had an outstanding amount of Kshs.64,978,836 owed to an insurance company.",
+   "amount": 64978836,
+   "amount_label": "Still owed",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p183:401": {
+   "title": "Cash advances to staff not accounted for on time",
+   "happened": "The county gave staff KES 104.7M in cash advances. KES 3.6M was overdue at 30 June 2025.",
+   "second": {
+    "label": "The rule",
+    "text": "Staff must account for an advance within seven working days of coming back to work."
+   },
+   "answer": null,
+   "quote": "However, overdue imprests balance of Kshs.3,587,127 had not been surrendered as at 30 June, 2025.",
+   "amount": 3587127,
+   "amount_label": "Overdue",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p183:402": {
+   "title": "Farm project money paid outside the official system",
+   "happened": "The county kept KES 77.7M in a bank account for a farming project. Payments from it did not go through the government’s payment system.",
+   "second": {
+    "label": "The rule",
+    "text": "The donor requires all payments to go through that system."
+   },
+   "answer": null,
+   "quote": "However, payments from this account were not processed through Integrated Financial Management Information System (IFMIS) contrary to the donor’s requirement that all payments must be processed through IFMIS. In the circumstances, Management was in breach of the donor requirements.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p183:403": {
+   "title": "Nursery classrooms cost more after the first builder was dropped",
+   "happened": "The first contract was for KES 4.4M. It was ended after KES 2.6M was paid, and a new builder was hired for KES 3.0M. The total became KES 5.7M.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the public got value for the money."
+   },
+   "answer": "It said floor tiles were added and prices changed, but gave no papers to prove it.",
+   "quote": "The amount was paid and another firm was awarded the contract to complete the ECDE classrooms at a contract sum of Kshs.3,047,459 which increased the total cost of the project from the initial amount of Kshs.4,405,819 to Kshs.5,681,290. However, the valuation report of the remaining works after termination of the first contract and engineers estimates for the new Bill of Quantities were not provided for audit review.",
+   "amount": null,
+   "amount_label": null,
+   "parts": [
+    {
+     "label": "Paid to the first builder",
+     "kes": 2633831,
+     "wrong": false
+    },
+    {
+     "label": "The new contract",
+     "kes": 3047459,
+     "wrong": false
+    }
+   ]
+  },
+  "oag:033e2aa26aa7:p184:404": {
+   "title": "Work stopped on two workshops at Matuu training centre",
+   "happened": "The contract had no end date. The builder asked for KES 6.5M in March 2024, had not been paid by June 2025, and was not on site.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the public got value for the money."
+   },
+   "answer": null,
+   "quote": "Further, although the first valuation certificate was raised on 6 March, 2024 for payment of Kshs.6,506,239, no payment had been made as at the time of audit in June, 2025 and the contractor was not on site.",
+   "amount": 17393550,
+   "amount_label": "Contract",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p184:405": {
+   "title": "A finished training workshop with no tools in it",
+   "happened": "The workshop at Kamwanyani training centre is built, but it lacks equipment for courses such as carpentry, tailoring and hairdressing.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the public got value for the money."
+   },
+   "answer": null,
+   "quote": "However, the workshop was completed but lacked adequate equipment and essential tools required for effective delivery of tertiary courses offered which included carpentry, tailoring and hair dressing among others.",
+   "amount": 12556200,
+   "amount_label": "Contract",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p184:406": {
+   "title": "A milk supplier kept going far past its contract",
+   "happened": "The tender was for 629,000 packets of milk for nursery schools over 90 days. The firm supplied 1,362,346 packets and was paid KES 51.8M.",
+   "second": {
+    "label": "Also in this finding",
+    "text": "Other firms on the same deal were not given a chance to compete."
+   },
+   "answer": "It said the contract was extended for a year, but had no orders to show for it.",
+   "quote": "Further, the firm continued to supply milk to the County Executive even after supplying the total of 629,000 packets of milk stated in the tender documents. Although Management explained that the contract was extended for one (1) year, there were no call-off orders, or any other mini competition done to give chance to the other six (6) firms having framework agreements with the County Executive.",
+   "amount": 51769612,
+   "amount_label": "Paid",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p185:407": {
+   "title": "A KES 1.11B sports complex with expired guarantees",
+   "happened": "The builder’s guarantee and insurance ran out in May and July 2025 and were not renewed.",
+   "second": {
+    "label": "Also in this finding",
+    "text": "KES 21.1M of swimming pool work had no breakdown of what was done."
+   },
+   "answer": null,
+   "quote": "As at the time of audit the performance bond and insurance for material damage and third-party liability had expired on 10 May, 2025 and 9 July, 2025 respectively. However, no renewal had been done.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p185:408": {
+   "title": "Hospitals did not get back all the money they collected",
+   "happened": "Eleven health facilities sent KES 192.4M of their income to the county. The county gave back KES 100.6M.",
+   "second": {
+    "label": "The rule",
+    "text": "Money a public hospital raises must stay with the hospital."
+   },
+   "answer": null,
+   "quote": "However, the County Treasury reimbursed a total of Kshs.100,618,500 to the health facilities resulting in a deficit of Kshs.91,761,222.",
+   "amount": 91761222,
+   "amount_label": "Not given back",
+   "parts": [
+    {
+     "label": "Given back",
+     "kes": 100618500,
+     "wrong": false
+    },
+    {
+     "label": "Not given back",
+     "kes": 91761222,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:aa72b0a512fe:p73:175": {
+   "title": "Bills left unpaid for more than a year",
+   "happened": "The assembly owes KES 293.7M. KES 199.6M of it is more than a year old.",
+   "second": {
+    "label": "Also in this finding",
+    "text": "It also owes KES 37.7M to its own car and home loan fund, since 2018."
+   },
+   "answer": null,
+   "quote": "Included in the balance are payables totalling Kshs.199,614,864 which have been outstanding for more than one year.",
+   "amount": 199614864,
+   "amount_label": "Still owed",
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p73:176": {
+   "title": "The assembly got less money than it planned for",
+   "happened": "The assembly planned for KES 1.12B and got KES 969.6M. It spent almost all of it.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The gap affected planned work and may have hurt services."
+   },
+   "answer": null,
+   "quote": "The statement of comparison of budget and actual amounts reflects final receipts budget and actual on comparable basis of Kshs.1,118,556,126 and Kshs.969,588,406 respectively resulting to under-funding of Kshs.148,967,720 or approximately 13% of the budget.",
+   "amount": 148967720,
+   "amount_label": "Not received",
+   "parts": [
+    {
+     "label": "Received",
+     "kes": 969588406,
+     "wrong": false
+    },
+    {
+     "label": "Not received",
+     "kes": 148967720,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:aa72b0a512fe:p73:177": {
+   "title": "Money for the year arrived after the year ended",
+   "happened": "KES 195.4M of the assembly’s money for the year reached it in July 2025.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The delay hurt services to the public."
+   },
+   "answer": null,
+   "quote": "Review of receipts records revealed that funds amounting to Kshs.195,354,750 were received in the Month of July, 2025.",
+   "amount": 195354750,
+   "amount_label": "Came late",
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p74:178": {
+   "title": "Three problems from last year are still not fixed",
+   "happened": "They are late work on Mutituni ward offices, on the assembly’s new chambers and on other ward offices.",
+   "second": null,
+   "answer": null,
+   "quote": "the following three (3) matters remained unresolved",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p74:180": {
+   "title": "Membership fees the assembly should not have paid",
+   "happened": "The assembly paid KES 5.0M to the assemblies’ forum and to a society of clerks. The auditor raised this before.",
+   "second": {
+    "label": "The rule",
+    "text": "The national government’s budget should pay for the running costs of such bodies."
+   },
+   "answer": null,
+   "quote": "As previously reported, Management incurred an amount of Kshs.5,000,000 in respect to subscriptions paid to County Assembly Forums and Society of Clerks-At-The-Table (SOCATT).",
+   "amount": 5000000,
+   "amount_label": "Paid",
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p74:181": {
+   "title": "92% of the assembly’s staff come from one community",
+   "happened": "Of 134 staff, 124 are from the county’s largest community.",
+   "second": {
+    "label": "The rule",
+    "text": "No community may hold more than a third of the jobs."
+   },
+   "answer": null,
+   "quote": "During the year under review, the total number of employees at the County Assembly was one hundred and thirty-four (134) out of whom one hundred and twenty-four (124) or approximately 92% of the total number were members of the dominant ethnic community in the County.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p75:182": {
+   "title": "A London course that two officers did not take part in",
+   "happened": "The assembly owes KES 1.6M for flights in 2023 and paid the officers KES 1.2M in cash allowances. The auditor checked with the school. The course fees were never paid, and the officers did not take part.",
+   "second": {
+    "label": "Also in this finding",
+    "text": "No boarding passes, no receipt from the school and no certificate were shown."
+   },
+   "answer": null,
+   "quote": "However, the course fees was not paid to the Institution hence their commencement letters were never issued by the Institution since they did not participate in the said Programme.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  }
+ },
+ "left_out": {}
+}

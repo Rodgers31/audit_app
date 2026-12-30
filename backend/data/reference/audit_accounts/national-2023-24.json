@@ -1,0 +1,1701 @@
+{
+ "year": "2023/24",
+ "scope": "national",
+ "report": {
+  "title": "Report of the Auditor-General on the National Government for the year 2023/2024",
+  "sha256": "4c44e91bc0f52989eb2b0dfea2315a26ca08efbc3b3ce15ca4d259bdf4f97780",
+  "pages": 812
+ },
+ "counts": {
+  "clean": 248,
+  "parts": 85,
+  "wrong": 2,
+  "unjudged": 1
+ },
+ "list_pages": [
+  788,
+  811
+ ],
+ "accounts": [
+  {
+   "name": "Executive Office of the President",
+   "verdict": "clean",
+   "list_page": 788
+  },
+  {
+   "name": "Office of the Deputy President",
+   "verdict": "clean",
+   "list_page": 788
+  },
+  {
+   "name": "Office of the Prime Cabinet Secretary",
+   "verdict": "clean",
+   "list_page": 788
+  },
+  {
+   "name": "State Department for Parliamentary Affairs",
+   "verdict": "clean",
+   "list_page": 788
+  },
+  {
+   "name": "State Department for Performance and Delivery Management",
+   "verdict": "clean",
+   "list_page": 788
+  },
+  {
+   "name": "State Department for Cabinet Affairs",
+   "verdict": "clean",
+   "list_page": 788
+  },
+  {
+   "name": "State House",
+   "verdict": "clean",
+   "list_page": 788
+  },
+  {
+   "name": "State Department for Correctional Services",
+   "verdict": "clean",
+   "list_page": 788
+  },
+  {
+   "name": "State Department for Immigration and Citizen Services",
+   "verdict": "clean",
+   "list_page": 788
+  },
+  {
+   "name": "National Police Service",
+   "verdict": "clean",
+   "list_page": 788
+  },
+  {
+   "name": "State Department for Internal Security and National Administration",
+   "verdict": "clean",
+   "list_page": 788
+  },
+  {
+   "name": "State Department for the Arid and Semi-Arid Lands and Regional Development",
+   "verdict": "clean",
+   "list_page": 788
+  },
+  {
+   "name": "Ministry of Defence",
+   "verdict": "clean",
+   "list_page": 788
+  },
+  {
+   "name": "State Department for Diaspora Affairs",
+   "verdict": "clean",
+   "list_page": 788
+  },
+  {
+   "name": "State Department for Technical, Vocational Education and Training",
+   "verdict": "clean",
+   "list_page": 788
+  },
+  {
+   "name": "State Department for Roads",
+   "verdict": "clean",
+   "list_page": 788
+  },
+  {
+   "name": "State Department for Transport",
+   "verdict": "clean",
+   "list_page": 788
+  },
+  {
+   "name": "State Department for Shipping and Maritime Affairs",
+   "verdict": "clean",
+   "list_page": 788
+  },
+  {
+   "name": "State Department for Housing and Urban Development",
+   "verdict": "clean",
+   "list_page": 788
+  },
+  {
+   "name": "State Department for Public Works",
+   "verdict": "clean",
+   "list_page": 788
+  },
+  {
+   "name": "State Department for Lands and Physical Planning",
+   "verdict": "clean",
+   "list_page": 788
+  },
+  {
+   "name": "State Department for Information Communication Technology and Digital Economy",
+   "verdict": "clean",
+   "list_page": 788
+  },
+  {
+   "name": "State Department for Broadcasting and Telecommunications",
+   "verdict": "clean",
+   "list_page": 788
+  },
+  {
+   "name": "State Department for Youth Affairs and Creative Economy",
+   "verdict": "clean",
+   "list_page": 789
+  },
+  {
+   "name": "State Department for Co-operatives",
+   "verdict": "clean",
+   "list_page": 789
+  },
+  {
+   "name": "State Department for Trade",
+   "verdict": "clean",
+   "list_page": 789
+  },
+  {
+   "name": "State Department for Micro, Small and Medium Enterprises (MSMED) Development",
+   "verdict": "clean",
+   "list_page": 789
+  },
+  {
+   "name": "State Department for Investment Promotion",
+   "verdict": "clean",
+   "list_page": 789
+  },
+  {
+   "name": "State Department for Labour and Skills Development",
+   "verdict": "clean",
+   "list_page": 789
+  },
+  {
+   "name": "State Department for Tourism",
+   "verdict": "clean",
+   "list_page": 789
+  },
+  {
+   "name": "State Department for Wildlife",
+   "verdict": "clean",
+   "list_page": 789
+  },
+  {
+   "name": "State Department for Public Service",
+   "verdict": "clean",
+   "list_page": 789
+  },
+  {
+   "name": "State Department for East African Community Affairs",
+   "verdict": "clean",
+   "list_page": 789
+  },
+  {
+   "name": "Ethics and Anti-Corruption Commission",
+   "verdict": "clean",
+   "list_page": 789
+  },
+  {
+   "name": "National Intelligence Service",
+   "verdict": "clean",
+   "list_page": 789
+  },
+  {
+   "name": "Office of the Director of Public Prosecutions",
+   "verdict": "clean",
+   "list_page": 789
+  },
+  {
+   "name": "Office of the Registrar of Political Parties",
+   "verdict": "clean",
+   "list_page": 789
+  },
+  {
+   "name": "Witness Protection Agency",
+   "verdict": "clean",
+   "list_page": 789
+  },
+  {
+   "name": "State Department for Forestry",
+   "verdict": "clean",
+   "list_page": 789
+  },
+  {
+   "name": "Kenya National Commission on Human Rights",
+   "verdict": "clean",
+   "list_page": 789
+  },
+  {
+   "name": "National Land Commission",
+   "verdict": "clean",
+   "list_page": 789
+  },
+  {
+   "name": "Parliamentary Service Commission",
+   "verdict": "clean",
+   "list_page": 789
+  },
+  {
+   "name": "The National Assembly",
+   "verdict": "clean",
+   "list_page": 789
+  },
+  {
+   "name": "Parliamentary Joint Services",
+   "verdict": "clean",
+   "list_page": 789
+  },
+  {
+   "name": "The Senate",
+   "verdict": "clean",
+   "list_page": 790
+  },
+  {
+   "name": "Judicial Service Commission",
+   "verdict": "clean",
+   "list_page": 790
+  },
+  {
+   "name": "Commission on Revenue Allocation",
+   "verdict": "clean",
+   "list_page": 790
+  },
+  {
+   "name": "Public Service Commission",
+   "verdict": "clean",
+   "list_page": 790
+  },
+  {
+   "name": "Salaries and Remuneration Commission",
+   "verdict": "clean",
+   "list_page": 790
+  },
+  {
+   "name": "Teachers Service Commission",
+   "verdict": "clean",
+   "list_page": 790
+  },
+  {
+   "name": "National Police Service Commission",
+   "verdict": "clean",
+   "list_page": 790
+  },
+  {
+   "name": "Office of the Controller of Budget",
+   "verdict": "clean",
+   "list_page": 790
+  },
+  {
+   "name": "The Commission on Administrative Justice",
+   "verdict": "clean",
+   "list_page": 790
+  },
+  {
+   "name": "National Gender and Equality Commission",
+   "verdict": "clean",
+   "list_page": 790
+  },
+  {
+   "name": "Independent Policing Oversight Authority",
+   "verdict": "clean",
+   "list_page": 790
+  },
+  {
+   "name": "The National Exchequer Account - The National Treasury",
+   "verdict": "clean",
+   "list_page": 790
+  },
+  {
+   "name": "Consolidated Fund Services - Salaries, Allowances and Miscellaneous Services – The National Treasury",
+   "verdict": "clean",
+   "list_page": 790
+  },
+  {
+   "name": "Revenue Statements of the Pensions Department – The National Treasury",
+   "verdict": "clean",
+   "list_page": 790
+  },
+  {
+   "name": "Receiver of Revenue Statements - Development - The National Treasury",
+   "verdict": "clean",
+   "list_page": 790
+  },
+  {
+   "name": "East Africa Tourist Visa Fee Collection Account – The National Treasury",
+   "verdict": "clean",
+   "list_page": 790
+  },
+  {
+   "name": "Receiver of Revenue Statements - State Department for Immigration and Citizen Affairs",
+   "verdict": "clean",
+   "list_page": 790
+  },
+  {
+   "name": "Revenue Statements – State Department for Internal Security and National Administration",
+   "verdict": "clean",
+   "list_page": 790
+  },
+  {
+   "name": "Receiver of Revenue Statements - Ministry of Defence",
+   "verdict": "clean",
+   "list_page": 790
+  },
+  {
+   "name": "Receiver of Revenue Statements – State Department for Lands and Physical Planning",
+   "verdict": "clean",
+   "list_page": 790
+  },
+  {
+   "name": "Revenue Statements of the Business Registration Service",
+   "verdict": "clean",
+   "list_page": 791
+  },
+  {
+   "name": "Receiver of Revenue Statements - The Judiciary",
+   "verdict": "clean",
+   "list_page": 791
+  },
+  {
+   "name": "Ethics and Anti-Corruption Commission Staff House Mortgage and Car Loan Scheme",
+   "verdict": "clean",
+   "list_page": 791
+  },
+  {
+   "name": "Office of the Registrar of Political Parties Staff Mortgage and Car Loan Scheme",
+   "verdict": "clean",
+   "list_page": 791
+  },
+  {
+   "name": "Witness Protection Agency Staff Housing Mortgage Scheme Fund",
+   "verdict": "clean",
+   "list_page": 791
+  },
+  {
+   "name": "Witness Protection Agency Staff Motor Car Loan Scheme Fund",
+   "verdict": "clean",
+   "list_page": 791
+  },
+  {
+   "name": "Kenya National Commission on Human Rights Car Loan and Mortgage Scheme",
+   "verdict": "clean",
+   "list_page": 791
+  },
+  {
+   "name": "National Land Commission Staff Car Loan Scheme",
+   "verdict": "clean",
+   "list_page": 791
+  },
+  {
+   "name": "Independent Electoral and Boundaries Commission Staff Mortgage and Car Loan Scheme",
+   "verdict": "clean",
+   "list_page": 791
+  },
+  {
+   "name": "Parliamentary Car Loan Scheme Fund",
+   "verdict": "clean",
+   "list_page": 791
+  },
+  {
+   "name": "Salaries and Remuneration Commission Mortgage and Car Loan Scheme Fund",
+   "verdict": "clean",
+   "list_page": 791
+  },
+  {
+   "name": "National Police Service Commission Staff Car Loan and Mortgage Scheme Fund",
+   "verdict": "clean",
+   "list_page": 791
+  },
+  {
+   "name": "Office of the Controller of Budget Staff Mortgage and Car Loan Scheme",
+   "verdict": "clean",
+   "list_page": 791
+  },
+  {
+   "name": "Commission on Administrative Justice Staff Mortgage and Car Loan Fund",
+   "verdict": "clean",
+   "list_page": 791
+  },
+  {
+   "name": "Independent Policing Oversight Authority Mortgage and Car Loan Scheme",
+   "verdict": "clean",
+   "list_page": 791
+  },
+  {
+   "name": "Global Fund to Contribute to Achieving Vision 2030 Through Universal Access to Comprehensive HIV Prevention, Treatment and Care Program (Grant Agreement No.KEN-H-TNT-2065) - The National Treasury",
+   "verdict": "clean",
+   "list_page": 791
+  },
+  {
+   "name": "Global Fund – Provision of Quality Care and Prevention Services for All People in Kenya with TB, Leprosy and Lung Diseases Program (Grant Agreement No. KEN-T-TNT-2067) – The National Treasury",
+   "verdict": "clean",
+   "list_page": 791
+  },
+  {
+   "name": "Global Fund - To Reduce Malaria Incidence and Deaths by at Least 75 Percent of the 2016 Levels by 2023, Working Towards a Malaria-Free Kenya Program (Grant Agreement No.KEN-M-TNT-2064) - The National Treasury",
+   "verdict": "clean",
+   "list_page": 792
+  },
+  {
+   "name": "Supporting Access to Finance and Enterprise Recovery Project (IDA Credit No. 7018-KE) - The National Treasury",
+   "verdict": "clean",
+   "list_page": 792
+  },
+  {
+   "name": "Infrastructure Finance and Public Private Partnerships Project - Additional Financing (IDA Credit No:6121-KE) - The National Treasury",
+   "verdict": "clean",
+   "list_page": 792
+  },
+  {
+   "name": "Infrastructure Finance and Public Private Partnerships Project - IDA Credit No 5157-KE - The National Treasury",
+   "verdict": "clean",
+   "list_page": 792
+  },
+  {
+   "name": "Green Climate Fund Readiness Project (Grant No. KEN-RS-004) - The National Treasury",
+   "verdict": "clean",
+   "list_page": 792
+  },
+  {
+   "name": "Study and Capacity Building Fund Project (Grant Nos. CKE 6015 01K, CKE 1043 01F and CKE 1047 01K) - The National Treasury",
+   "verdict": "clean",
+   "list_page": 792
+  },
+  {
+   "name": "Micro Finance Sector Support Credit Project (Credit No.CKE 3004 01E and CKE 6010 01E) - The National Treasury",
+   "verdict": "clean",
+   "list_page": 792
+  },
+  {
+   "name": "Technical Support to the French Desk at The National Treasury (Project Grant No. AFD CKE 1204 01E) for the nine (9) months’ period ended 30 June, 2024 – The National Treasury",
+   "verdict": "clean",
+   "list_page": 792
+  },
+  {
+   "name": "Public Financial Management Reforms Program (Credit Nos. DANIDA/FY06, SIDA 51110081, IDA GESDeK-6133-KE, GESDeK-7438-KE, AFD/CKE 1130 and PASEDE CRIS NO:041-658) – The National Treasury",
+   "verdict": "clean",
+   "list_page": 792
+  },
+  {
+   "name": "Horn of Africa Gateway Development Project (IDA Credit No.6768-KE) - Kenya Revenue Authority",
+   "verdict": "clean",
+   "list_page": 792
+  },
+  {
+   "name": "Kenya - EU Partnership for the Implementation of the National Strategy to Counter Violent Extremism in Kenya - National Counter Terrorism Centre",
+   "verdict": "clean",
+   "list_page": 792
+  },
+  {
+   "name": "Coordinate Implementation of Population Policy and ICPD25 Commitments Project – National Council for Population and Development",
+   "verdict": "clean",
+   "list_page": 792
+  },
+  {
+   "name": "National Information Platform for Food Security and Nutrition Project (Credit No. FOOD/2017/393-022) - Kenya National Bureau of Statistics",
+   "verdict": "clean",
+   "list_page": 792
+  },
+  {
+   "name": "Technical Assistance to Enhance the Capacity of the President’s Delivery Unit (ADB Grant No. 5500155012902) Project – State Department for Internal Security and National Administration",
+   "verdict": "clean",
+   "list_page": 793
+  },
+  {
+   "name": "Kenya Cooperation and Partnership Facility (KCPF) Project No.KE/FED 2019/041-712, Credit No.FED/2021/423-175 - State Department for Devolution",
+   "verdict": "clean",
+   "list_page": 793
+  },
+  {
+   "name": "Kenya Symbiocity Programme - SIDA No. 51110060 - Council of Governors",
+   "verdict": "clean",
+   "list_page": 793
+  },
+  {
+   "name": "Kenya Development Response to Displacement Impacts Project (KDRDIP) IDA Credit No.6021-KE and Grant No.TFOA 7762-KE - Ministry of East African Community (EAC), ASALs and Regional Development",
+   "verdict": "clean",
+   "list_page": 793
+  },
+  {
+   "name": "Support to Technical and Vocational Education Training and Entrepreneurship (TVETE Project Phase III) (Loan No.2100150042254 - State Department for Technical, Vocational Education and Training",
+   "verdict": "clean",
+   "list_page": 793
+  },
+  {
+   "name": "Promotion of Youth Employment and Vocational Training in Kenya (Phase II) Project Loan No.BMZ 2018 65 120 - State Department for Technical, Vocational Education and Training",
+   "verdict": "clean",
+   "list_page": 793
+  },
+  {
+   "name": "Promotion of Youth Employment and Vocational Training in Kenya (Tvet I & II) Reference: Loan No. BMZ No. 2016 67 211 & BMZ No. 2016 65 298 and Project Grant Reference: No.1930 05 527 - State Department for Technical, Vocational Education and Training",
+   "verdict": "clean",
+   "list_page": 793
+  },
+  {
+   "name": "Support to Technical Vocational Education and Training for Relevant Skills Development Project - TVET Project Phase II (ADF Loan No.2100150033295) - State Department for Technical, Vocational Education and Training",
+   "verdict": "clean",
+   "list_page": 793
+  },
+  {
+   "name": "East Africa Skills for Transformation and Regional Integration Project (EASTRIP) IDA Loan Credit No.6334-KE - Ministry of Education - State Department for Technical, Vocational Education and Training",
+   "verdict": "clean",
+   "list_page": 793
+  },
+  {
+   "name": "Promotion of Youth Employment Through Scholarships Phase II (“Wings to Fly IV”) Project Grant No. BMZ-No. 2018 67 399 - State Department for Technical, Vocational Education and Training (SDTVET)",
+   "verdict": "clean",
+   "list_page": 793
+  },
+  {
+   "name": "East Africa Skills for Transformation and Regional Integration Project (EASTRIP) Grant/Credit No. IDA 6334-KE - Kisumu National Polytechnic",
+   "verdict": "clean",
+   "list_page": 793
+  },
+  {
+   "name": "East Africa Skills for Transformation and Regional Integration Project (Credit Number 6334-KE) - Kenya Coast National Polytechnic",
+   "verdict": "clean",
+   "list_page": 793
+  },
+  {
+   "name": "Eastern and Southern Africa Higher Education Centres of Excellence (ACE II) Project (Credit No.5798-KE) - State Department for Higher Education and Research",
+   "verdict": "clean",
+   "list_page": 794
+  },
+  {
+   "name": "Africa Centre of Excellence (ACEII) in Phytochemicals, Textiles and Renewable Energy (PTRE) Project (IDA Credit No.5798-KE) - Moi University",
+   "verdict": "clean",
+   "list_page": 794
+  },
+  {
+   "name": "Kenya Rural Transformation Centers Digital Platform Project - Cooperative University of Kenya",
+   "verdict": "clean",
+   "list_page": 794
+  },
+  {
+   "name": "GoK/UNICEF Education for Young People Programme - State Department for Basic Education",
+   "verdict": "clean",
+   "list_page": 794
+  },
+  {
+   "name": "Promotion of Youth Employment Through Scholarships Phase II (\"Wings to Fly IV\") Project No.BMZ-No. 2018 67 399 - State Department for Basic Education",
+   "verdict": "clean",
+   "list_page": 794
+  },
+  {
+   "name": "Covid-19 Health Emergency Response Project Grant/Credit No.6598-KE – State Department for Medical Services",
+   "verdict": "clean",
+   "list_page": 794
+  },
+  {
+   "name": "Global Fund - To Contribute to Achieving Vision 2030 Through Universal Access to Comprehensive HIV Prevention, Treatment and Care Program-KEN-H-TNT No. 2065 – State Department for Medical Services",
+   "verdict": "clean",
+   "list_page": 794
+  },
+  {
+   "name": "D ANIDA Primary Healthcare (PHC) Support Program – State Department for Medical Services",
+   "verdict": "clean",
+   "list_page": 794
+  },
+  {
+   "name": "A Case Study on Integrated Delivery of Selected Non-Communicable Diseases in Kenya (PHGF) Grant No.TFOA5636) - Moi Teaching and Referral Hospital",
+   "verdict": "clean",
+   "list_page": 794
+  },
+  {
+   "name": "Global Fund HIV/AIDS Project Grant Number KEN-H-TNT-2065 - National Syndemic Diseases Control Council",
+   "verdict": "clean",
+   "list_page": 794
+  },
+  {
+   "name": "Support of the Health Care Financing Strategy - Reproductive Health - Output Based Approach Project (Credit BMZ No. Kenya 201065853) – State Department for Public Health and Professional Standards",
+   "verdict": "clean",
+   "list_page": 794
+  },
+  {
+   "name": "Resilient Sustainable Systems for Health (RSSH) KEN-T-TNT 2067 Sub- Recipient - State Department for Public Health and Professional Standards",
+   "verdict": "clean",
+   "list_page": 794
+  },
+  {
+   "name": "East Africa Skills Transformation and Regional Integration Project IDA Credit No.6334-KE - State Department for Roads",
+   "verdict": "clean",
+   "list_page": 794
+  },
+  {
+   "name": "Eastern Africa Regional Transport, Trade and Development Facilitation Project (IDA Credit No. 5638-KE IDA) - State Department for Roads",
+   "verdict": "clean",
+   "list_page": 794
+  },
+  {
+   "name": "Nuno-Modogashe Road Project (Credit No.KUWAIT-813; SFD-N/A; OF ID- 1331P; BADEA-N/A; ADFD-N/A - Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 795
+  },
+  {
+   "name": "Kenol-Sagana-Marua Highway Improvement Project (P-KE-DBO-037) Credit Nos.5050200000901 and 2000200004504 - Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 795
+  },
+  {
+   "name": "Upgrading of Kibwezi-Mutomo-Kitui-Migwani Road Project No. BLA2016K001 - Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 795
+  },
+  {
+   "name": "Dualling of Magongo Road (A109L): Phase II (FIDIC EPC/Turnkey Based) - Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 795
+  },
+  {
+   "name": "Mombasa-Nairobi-Addis Ababa Road Corridor Project Phase II (Marsabit-Turbi Road) Loan Agreement No. 2100150020744 – Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 795
+  },
+  {
+   "name": "Mombasa-Nairobi-Addis Ababa Road Corridor Project Phase III (Turbi-Moyale Road Project) Credit Number: Loan 21001500255546 - Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 795
+  },
+  {
+   "name": "E PC/TURN KEY Construction of Five Footbridges and T-Mall Flyover on Mombasa and Langata Roads (Project Loan Credit No. KEN-01001 and KEN- 02001-19) - Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 795
+  },
+  {
+   "name": "Kenya - South Sudan Link Road Project (REF. No.2020 62 065 and BMZ No.2020 83 939) - Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 795
+  },
+  {
+   "name": "Timboroa-Eldoret Road Rehabilitation Project No.P-KE-DBO-019 (Loan No.2100150023344) - Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 795
+  },
+  {
+   "name": "Nairobi-Thika Highway Improvement Project Lot I and II Credit No.2100150015544 Project No.P-KE-DBO-018 - Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 795
+  },
+  {
+   "name": "Multinational Arusha-Holili/Taveta-Voi Road Corridor Development Project Phase I Project Loan No.2100150028894 Project No.P-ZI-DBO-075 - Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 795
+  },
+  {
+   "name": "Port Reitz/Moi International Airport Access (C110) Road (FIDIC EPC/TURNKEY Based) Project - Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 795
+  },
+  {
+   "name": "East Africa Trade and Transport Facilitation Project (IDA Credit No.4148-KE) – Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 795
+  },
+  {
+   "name": "Mombasa-Nairobi-Addis Ababa Road Corridor Development Project: (Isiolo/Merille/Moyale Road) Loan Agreement No.210015008850 and Grant No.2100155004016 - Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 796
+  },
+  {
+   "name": "Northern Corridor Rehabilitation Programme-PHASE III (Eldoret-Turbo-Webuye- Malaba Road Improvement Project) Grant No.9774KE - Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 796
+  },
+  {
+   "name": "Kenya Transport Sector Support Project (Credit No. 4926 KE and No.5410 KE) - Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 796
+  },
+  {
+   "name": "Merille - Marsabit Road Rehabilitation Project (Loan Agreement No.KE/FED/2009/021-655) - Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 796
+  },
+  {
+   "name": "Kenya Nairobi Southern Bypass Road Project (Loan Agreement No. China Exim bank PBC No. (2011) 32 TOTAL No. (183) No.14203030520112115528) – Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 796
+  },
+  {
+   "name": "Nairobi-Thika Highway Improvement Project Lot 3 Government Concessional Loan Agreement No.(2009) 39 TOTAL No.(290) – 1290003022009110585 - Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 796
+  },
+  {
+   "name": "National Urban Transport Improvement Project Loan No.5140-KE – Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 796
+  },
+  {
+   "name": "Northern Corridor Transport Improvement Project-IDA Credit No. 3930-KE & No. 4571-KE - Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 796
+  },
+  {
+   "name": "Regional Mombasa Port Access Road Project (Loan No. (KFW): 27459, Grant No. (KFW): 202061919) and Credit No. (KFW): 84010 – Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 796
+  },
+  {
+   "name": "Kenya Nairobi Western Bypass Project (Loan No. China Exim Bank GCL No. (2017) 28 TOTAL No. 633) – Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 796
+  },
+  {
+   "name": "Arusha-Namanga-Athi River Road Development Project No.P-Z1-DBO-040 - Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 796
+  },
+  {
+   "name": "Eastern Africa Regional Transport, Trade and Development Facilitation Project (IDA Credit No. 5638) - Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 796
+  },
+  {
+   "name": "Mombasa Gate Bridge Construction Project (I) Loan Agreement No.KE-P34 - Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 796
+  },
+  {
+   "name": "Bagamoyo-Horohoro-Lungalunga-Malindi Road Project (Phase 1) ID NO: PZ- BDO-129 - Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 796
+  },
+  {
+   "name": "Mombasa Special Economic Zone Development Project I Loan No.KE-P35 - Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 797
+  },
+  {
+   "name": "Horn of Africa Gateway Development Project Loan No.6768-KE– Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 797
+  },
+  {
+   "name": "Samatar-Wajir Road Project (Loan No.13451P, 13/779 and 995) - Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 797
+  },
+  {
+   "name": "Multinational Horn of Africa Isiolo-Mandera Corridor (EL WAK - RHAMU Road) Upgrading Project - Kenya National Highways Authority",
+   "verdict": "clean",
+   "list_page": 797
+  },
+  {
+   "name": "The Establishment of Bus Rapid Transit Line 5 Project (EDCF Loan Agreement No.KEN-5) - Kenya Urban Roads Authority",
+   "verdict": "clean",
+   "list_page": 797
+  },
+  {
+   "name": "Nairobi Outer Ring Road Improvement Project (Loan No.2100150030144) - Kenya Urban Roads Authority",
+   "verdict": "clean",
+   "list_page": 797
+  },
+  {
+   "name": "Nairobi Intelligent Transportation System Establishment and Junctions Improvement Project Phase I (ECDF Loan Agreement No. KEN-6) - Kenya Urban Roads Authority",
+   "verdict": "clean",
+   "list_page": 797
+  },
+  {
+   "name": "A SAL Rural Roads Project Credit No.CKE 117 01 H – Kenya Rural Roads Authority",
+   "verdict": "clean",
+   "list_page": 797
+  },
+  {
+   "name": "Horn of Africa Gateway Development Project Grant/Credit Number 6768-KE – State Department for Transport",
+   "verdict": "clean",
+   "list_page": 797
+  },
+  {
+   "name": "National Urban Transport Improvement Project (IDA Credit No.5140-KE) – Kenya Railways Corporation",
+   "verdict": "clean",
+   "list_page": 797
+  },
+  {
+   "name": "Safe Roads/Usalama Barabarani Programme Grant Number KE/FED/037-778 - National Transport and Safety Authority",
+   "verdict": "clean",
+   "list_page": 797
+  },
+  {
+   "name": "Horn of Africa Gateway Development Project (IDA Credit No. 6768 KE) - National Transport and Safety Authority",
+   "verdict": "clean",
+   "list_page": 797
+  },
+  {
+   "name": "Second Kenya Informal Settlements Improvement Project (IDA Credit No.6759- KE) - State Department for Housing and Urban Development",
+   "verdict": "clean",
+   "list_page": 797
+  },
+  {
+   "name": "Kenya Informal Settlements Improvement Project (IDA Credit No.4873-KE, AFD CKE 1055 01J and SIDA - TF: 018327) - State Department for Housing and Urban Development",
+   "verdict": "clean",
+   "list_page": 797
+  },
+  {
+   "name": "Nairobi Metropolitan Services Improvement Project (IDA Credit No.5102-KE) - State Department for Housing and Urban Development",
+   "verdict": "clean",
+   "list_page": 797
+  },
+  {
+   "name": "Kenya Urban Support Program IDA Credit No.61340-KE - State Department for Housing and Urban Development",
+   "verdict": "clean",
+   "list_page": 798
+  },
+  {
+   "name": "Kisumu Urban Project (Project Advance Account) - CKE 1035.01.G - County Government of Kisumu",
+   "verdict": "clean",
+   "list_page": 798
+  },
+  {
+   "name": "Kisumu Urban Project (Cash Expenditure Fund) - CKE 1035.01.G - County Government of Kisumu",
+   "verdict": "clean",
+   "list_page": 798
+  },
+  {
+   "name": "Kenya Water Security and Climate Resilience Project (Grant No. TFOA0761A and Credit No.5268/5674/7423-KE) - State Department for Irrigation",
+   "verdict": "clean",
+   "list_page": 798
+  },
+  {
+   "name": "Coastal Region Water Security and Climate Resilience Project Credit Number 5543-KE/70040-KE – State Department for Irrigation",
+   "verdict": "clean",
+   "list_page": 798
+  },
+  {
+   "name": "Mwea Irrigation Development Project - Loan Agreement No.KE-P27 - National Irrigation Authority",
+   "verdict": "clean",
+   "list_page": 798
+  },
+  {
+   "name": "Thwake Multi-purpose Water Development Program Phase 1 (AfDB Loan No. 2100150029993, 2000200003351, AGTF No. 5050200000501 and AfDB Grant No. 2100155025973) - State Department for Water and Sanitation",
+   "verdict": "clean",
+   "list_page": 798
+  },
+  {
+   "name": "Water Sector and Sanitation Development Project (IDA Credit No.60290-KE) - State Department for Water and Sanitation",
+   "verdict": "clean",
+   "list_page": 798
+  },
+  {
+   "name": "Kenya Towns Sustainable Water Supply and Sanitation Program - Credit No. P- KE-E00-011 (AfDB Loan No.200200000501) - Athi Water Works Development Agency",
+   "verdict": "clean",
+   "list_page": 798
+  },
+  {
+   "name": "Support To Water and Sanitation Services in Peri Urban Areas (KFW Loan No. BMZ 2013.6543.6) Project - Athi Water Works Development Agency",
+   "verdict": "clean",
+   "list_page": 798
+  },
+  {
+   "name": "Nairobi Rivers Basin Rehabilitation and Restoration Program P-KE-EBO-010: Sewerage Improvement Project Phase II - Athi Water Works Development Agency",
+   "verdict": "clean",
+   "list_page": 798
+  },
+  {
+   "name": "Nairobi Inclusive Sanitation Improvement Project – Grant No.5600155005153 - Athi Water Works Development Agency",
+   "verdict": "clean",
+   "list_page": 798
+  },
+  {
+   "name": "Nairobi Water and Sanitation Project (Credit No. CKE113501H) - Athi Water Works Development Agency",
+   "verdict": "clean",
+   "list_page": 798
+  },
+  {
+   "name": "Kenya Towns Sustainable Water Supply and Sanitation Programme (AfDB Loan No.2000200000501) - Tana Water Works Development Agency",
+   "verdict": "clean",
+   "list_page": 798
+  },
+  {
+   "name": "Kenya Towns Sustainable Water Supply and Sanitation Program CR. NO. P-KE- E00-011 (AFDB Loan No.200000501) – Central Rift Valley Water Works Development Agency",
+   "verdict": "clean",
+   "list_page": 799
+  },
+  {
+   "name": "Improvement of Drinking Water and Sanitation Systems in Mombasa: Mwache Project (Credit No. AFD Loan No.CKE 1103 01 C) - Coast Water Works Development Agency",
+   "verdict": "clean",
+   "list_page": 799
+  },
+  {
+   "name": "Malindi Integrated Social Health Development Programme Phase II (MISHDP-II) – Coast Development Authority",
+   "verdict": "clean",
+   "list_page": 799
+  },
+  {
+   "name": "Busia-Port Victoria Household Sanitation Project Grant/Credit No.02HS/LVNWWDA/BUSIA/054 - Busia Water and Sewerage Services Company Limited",
+   "verdict": "clean",
+   "list_page": 799
+  },
+  {
+   "name": "Nambale-Mjini-Mayenje Water Project Grant/Credit Number 08W/Busia/Busia/97 - Busia Water and Sewerage Services Company Limited",
+   "verdict": "clean",
+   "list_page": 799
+  },
+  {
+   "name": "The Horn of Africa Groundwater for Resilience Project (IDA Credit No.70820-KE and Grant No.P174867) - Water Resources Authority",
+   "verdict": "clean",
+   "list_page": 799
+  },
+  {
+   "name": "Horn of Africa Gateway Development Project IDA - P161305 Credit No. 6768 - KE - Information and Communication Technology (ICT) Authority",
+   "verdict": "clean",
+   "list_page": 799
+  },
+  {
+   "name": "Kenya Youth Employment and Opportunities Project (IDA Credit No. 5812 – KE) - State Department for Youth Affairs and Creative Economy",
+   "verdict": "clean",
+   "list_page": 799
+  },
+  {
+   "name": "Vijana Vuka Na Afya (VIVA) Youth Programme Project No. 201367465 - State Department for Youth Affairs",
+   "verdict": "clean",
+   "list_page": 799
+  },
+  {
+   "name": "G OK/UNFPA 10th Country Programme (Project Grant No.B4210) - State Department for Youth Affairs and Creative Economy",
+   "verdict": "clean",
+   "list_page": 799
+  },
+  {
+   "name": "Kenya Electricity Modernisation Project (KEMP) (IDA CR. No. 5587-KE) - State Department for Energy",
+   "verdict": "clean",
+   "list_page": 799
+  },
+  {
+   "name": "Kenya Off-Grid Solar Access Project (KOSAP) Credit Number 6135-KE– State Department for Energy",
+   "verdict": "clean",
+   "list_page": 799
+  },
+  {
+   "name": "Kenya Off-Grid Solar Access Project (KOSAP-SNV) Credit Number 6135-KE – State Department for Energy",
+   "verdict": "clean",
+   "list_page": 799
+  },
+  {
+   "name": "Multinational Kenya-Tanzania Power Interconnection Project (Kenya Component) (ADF Loan No.2100150032846) - Kenya Electricity Transmission Company Limited",
+   "verdict": "clean",
+   "list_page": 800
+  },
+  {
+   "name": "Fund for Africa Private Sector Assistance Project (FAPA) AFDB Grant No.5700155003553 - Kenya Electricity Transmission Company Limited",
+   "verdict": "clean",
+   "list_page": 800
+  },
+  {
+   "name": "The Eastern Electricity Highway Project (IDA Credit No.5148-KE; AFD Loan No:CKE 1030 01B; ADF Loan No.2100150027845 - Kenya Electricity Transmission Company Limited",
+   "verdict": "clean",
+   "list_page": 800
+  },
+  {
+   "name": "Olkaria-Lessos-Kisumu Transmission Lines Construction Project (JICA Loan No. KE-P28) - Kenya Electricity Transmission Company Limited",
+   "verdict": "clean",
+   "list_page": 800
+  },
+  {
+   "name": "2 20 KV and 132 KV Transmission Lines and Sub-Stations (EXIM Bank of India Funded) Projects - Kenya Electricity Transmission Company Limited",
+   "verdict": "clean",
+   "list_page": 800
+  },
+  {
+   "name": "Ethiopia-Kenya Electricity Highway Project (ADB Loan No. 2100150027845 - Mariakani Substation Project ID NO:P-Z1-FA0-044) - Kenya Electricity Transmission Company Limited",
+   "verdict": "clean",
+   "list_page": 800
+  },
+  {
+   "name": "Nairobi Ring Transmission Line Project (AFD Credit No. CKE 1068 01 N, AFD Credit No. CKE6012.01, AFD Credit No. CKE 1030 01 B, EIB Credit No. 25.367/KE and GOK) - Kenya Electricity Transmission Company Limited",
+   "verdict": "clean",
+   "list_page": 800
+  },
+  {
+   "name": "Last Mile Connectivity Project I ADF Loan No. 2100150032195 - Kenya Power and Lighting Company PLC",
+   "verdict": "clean",
+   "list_page": 800
+  },
+  {
+   "name": "Hybrid Generation of Off-Grid Power Systems Credit No. CKE 1066 01 L - Kenya Power and Lighting Company PLC",
+   "verdict": "clean",
+   "list_page": 800
+  },
+  {
+   "name": "Kenya Electricity Modernisation Project (IDA Grant Number TFA059 and Credit Number 55870KE) - Rural Electrification and Renewable Energy Corporation",
+   "verdict": "clean",
+   "list_page": 800
+  },
+  {
+   "name": "5 0mw Solar Power Plant in Garissa Project (GCL No.2015(10) – Rural Electrification and Renewable Energy Corporation",
+   "verdict": "clean",
+   "list_page": 800
+  },
+  {
+   "name": "Kenya Off-Grid Solar Access Project for Underserved Counties (IDA Cr. No.6135- KE) - Rural Electrification and Renewable Energy Corporation",
+   "verdict": "clean",
+   "list_page": 800
+  },
+  {
+   "name": "Kenya Electricity Expansion Project (Cr No. 1487P) - Rural Electrification and Renewable Energy Corporation",
+   "verdict": "clean",
+   "list_page": 800
+  },
+  {
+   "name": "Kenya Livestock Commercialization Project No.2000002339 (Loan No.2000003565 and 2000003566) - State Department for Livestock Development",
+   "verdict": "clean",
+   "list_page": 801
+  },
+  {
+   "name": "Towards Ending Drought Emergencies (TWENDE): Ecosystem Based Adaptation in Kenya’s Arid and Semi-Arid Rangelands Project (IUCN Grant No. P02886) – State Department for Livestock Development",
+   "verdict": "clean",
+   "list_page": 801
+  },
+  {
+   "name": "De-Risking, Inclusion and Value Enhancement of Pastoral Economies (Drive) in the Horn of Africa Project (Credit No. 7139-KE) - State Department for Livestock Development",
+   "verdict": "clean",
+   "list_page": 801
+  },
+  {
+   "name": "De-Risking, Inclusion and Value Enhancement of Pastoral Economies (Drive) in the Horn of Africa Project (Credit No. 7139-KE) - Kenya Development Corporation",
+   "verdict": "clean",
+   "list_page": 801
+  },
+  {
+   "name": "Kenya Marine Fisheries and Socio-Economic Development Project (Credit No. 6540-KE) - State Department for Blue Economy and Fisheries",
+   "verdict": "clean",
+   "list_page": 801
+  },
+  {
+   "name": "Aquaculture Business Development Programme (IFAD Loan No. 20000052 & 2000002614) – State Department for Blue Economy and Fisheries",
+   "verdict": "clean",
+   "list_page": 801
+  },
+  {
+   "name": "Kenya Cereal Enhancement Programme - Climate Resilient Agricultural Livelihood Window (KCEP-CRAL) EU Grant No.2000000623, Grant No.2000001522, Grant No.2000003493, Grant No.2000001122 and IFAD Loan 2000001121 - State Department for Agriculture",
+   "verdict": "clean",
+   "list_page": 801
+  },
+  {
+   "name": "Multi-national Drought Resilience and Sustainable Livelihoods Programme (DRSLP) in the Horn of Africa (ADF Loan No.2100150028345) - State Department for Agriculture",
+   "verdict": "clean",
+   "list_page": 801
+  },
+  {
+   "name": "Small-Scale Irrigation and Value Addition Project - ADF Loan No. 2000130014530 and Grant No. 5570155000751 - State Department for Agriculture",
+   "verdict": "clean",
+   "list_page": 801
+  },
+  {
+   "name": "Capacity Development Project for Enhancement of Rice Production in Irrigation Schemes in Kenya (CaDPERP) (Project Number 1161001009) - Ministry of Agriculture and Livestock Development, State Department for Agriculture",
+   "verdict": "clean",
+   "list_page": 801
+  },
+  {
+   "name": "National Agricultural Value Chain Development Project (Credit No. IDA-7064-KE) - State Department for Agriculture",
+   "verdict": "clean",
+   "list_page": 801
+  },
+  {
+   "name": "National Agricultural and Rural Inclusive Growth Project (IDA Credit No. 5900- KE) – State Department for Agriculture",
+   "verdict": "clean",
+   "list_page": 801
+  },
+  {
+   "name": "Kenya Climate Smart Agriculture Project (IDA Credit No. 5945-KE) – State Department for Agriculture",
+   "verdict": "clean",
+   "list_page": 802
+  },
+  {
+   "name": "Enable Youth Kenya Program (ADF Loan No.2100150038895) - State Department for Crop Development",
+   "verdict": "clean",
+   "list_page": 802
+  },
+  {
+   "name": "Agricultural Sector Development Support Programme II (SIDA Grant No: 51110109) - State Department for Agriculture",
+   "verdict": "clean",
+   "list_page": 802
+  },
+  {
+   "name": "Emergency Locust Response Project (IDA Credit No. 6648 and 70530 - KE) - State Department for Agriculture",
+   "verdict": "clean",
+   "list_page": 802
+  },
+  {
+   "name": "Multi-National Rural Livelihood's Adaptation to Climate Change in the Horn of Africa (RLACC) (ADB/ADF GRANT No.5550155001201) - State Department for Agriculture",
+   "verdict": "clean",
+   "list_page": 802
+  },
+  {
+   "name": "Multi-national Program to Build Resilience for Food and Nutrition Security in the Horn of Africa (BREFONS) - State Department for Agriculture",
+   "verdict": "clean",
+   "list_page": 802
+  },
+  {
+   "name": "Centre of Excellence in Sustainable Agriculture and Agribusiness Management – Egerton University",
+   "verdict": "clean",
+   "list_page": 802
+  },
+  {
+   "name": "Kenya Industry and Entrepreneurship Project (Credit No. IDA 6268-KE) - State Department for Industry",
+   "verdict": "clean",
+   "list_page": 802
+  },
+  {
+   "name": "Kenya Youth Employment and Opportunities Project (Credit No. IDA 5812-KE) – Micro and Small Enterprises Authority (MSEA)",
+   "verdict": "clean",
+   "list_page": 802
+  },
+  {
+   "name": "Kenya Youth Employment Opportunities Project Credit No.5812-KE - State Department for Labour and Skills Development",
+   "verdict": "clean",
+   "list_page": 802
+  },
+  {
+   "name": "Kenya Youth Employment and Opportunities Project Credit Number: IDA-58120- KE - National Industrial Training Authority (NITA)",
+   "verdict": "clean",
+   "list_page": 802
+  },
+  {
+   "name": "Kenya Social and Economic Inclusion Project Credit Number 6348-KE - State Department for Social Protection and Senior Citizen Affairs",
+   "verdict": "clean",
+   "list_page": 802
+  },
+  {
+   "name": "Kenya Social and Economic Inclusion Project No. P164654 IDA Credit No.63480 - KE and Grant No.TF0A9527 – National Drought Management Authority (NDMA)",
+   "verdict": "clean",
+   "list_page": 802
+  },
+  {
+   "name": "Combating Poaching and Illegal Wildlife Trafficking in Kenya Through an Integrated Approach (Credit No.00108406) - State Department for Wildlife",
+   "verdict": "clean",
+   "list_page": 802
+  },
+  {
+   "name": "Women Empowerment for Gender Equality Project (WEGEP) - State Department for Gender and Affirmative Action",
+   "verdict": "clean",
+   "list_page": 802
+  },
+  {
+   "name": "G OK-UNFPA 10th Country Programme Grant/Credit No.1000702818 - State Department for Gender and Affirmative Action",
+   "verdict": "clean",
+   "list_page": 803
+  },
+  {
+   "name": "Programme for Legal Empowerment and AID Delivery (Project Credit Number KE/FED/2018/397-591) - Office of the Attorney General and Department of Justice",
+   "verdict": "clean",
+   "list_page": 803
+  },
+  {
+   "name": "Integrated Health and Environment Observatories and Legal and Institutional Strengthening for the Sound Management of Chemicals in Africa (Africa CHEMOBS)-Grant No.AFR/CHEMOBS Project/C/07-2017 - State Department for Environment and Climate Change",
+   "verdict": "clean",
+   "list_page": 803
+  },
+  {
+   "name": "Kenya Institutional Strengthening Project Phase XIII (No. UNEP/KEN/SEV/92/INS/66) – Ministry of Environment, Climate Change and Forestry",
+   "verdict": "clean",
+   "list_page": 803
+  },
+  {
+   "name": "Kenya Gold Mercury Free ASGM Project Grant No.GEF/UNDP/GOK-00108253 - State Department for Environment and Climate Change",
+   "verdict": "clean",
+   "list_page": 803
+  },
+  {
+   "name": "Strengthening Drought Resilience for Small Holder Farmers and Pastoralists in the IGAD Region Project No.03/DRESS-EA/07/OSS-KE/20 – State Department for Environment and Climate Change",
+   "verdict": "clean",
+   "list_page": 803
+  },
+  {
+   "name": "S C Reporting Toolkit Project – Ministry of Environment, Climate Change and Forestry",
+   "verdict": "clean",
+   "list_page": 803
+  },
+  {
+   "name": "Kenya ETF Reporting Programme to the UNFCCC Project - State Department for Environment and Climate Change",
+   "verdict": "clean",
+   "list_page": 803
+  },
+  {
+   "name": "Early Action Support Project (EASP)-Grant No.2015-39790 - State Department for Environment and Climate Change",
+   "verdict": "clean",
+   "list_page": 803
+  },
+  {
+   "name": "Integrated Programme to Build Resilience to Climate Change and Adaptive Capacity of Vulnerable Communities in Kenya (Credit No: KEN/NIE/MULTI/2013/1) - National Environment Management Authority",
+   "verdict": "clean",
+   "list_page": 803
+  },
+  {
+   "name": "N EMA - GCF Project Preparation Facility: \"Devolved Climate Change Governance to Strengthen Resilience of Communities in Target Counties\" - Credit No.KEN-PPF-010 - National Environment Management Authority",
+   "verdict": "clean",
+   "list_page": 803
+  },
+  {
+   "name": "N EMA-GCF Readiness and Preparatory Support: “NEMA Capacity Strengthening Programme Towards Accessing Climate Finance from Green Climate Fund” - Credit Number KEN-RS-003 – National Environment Management Authority",
+   "verdict": "clean",
+   "list_page": 803
+  },
+  {
+   "name": "Africa Environmental Health and Pollution Management Project (EHPMP) - National Environment Management Authority",
+   "verdict": "clean",
+   "list_page": 804
+  },
+  {
+   "name": "Strengthening Forest Management for Improved Biodiversity Conservation and Climate Resilience in the Southern Range Lands of Kenya - IUCN Project No.P03162, IUCN Ward No.AVCH-000981 and GEF ID/10292 – National Environment Management Authority",
+   "verdict": "clean",
+   "list_page": 804
+  },
+  {
+   "name": "Green-Zones Development Support Project - Phase II (Credit No.P-KE-AAD-005) - Kenya Forest Service",
+   "verdict": "clean",
+   "list_page": 804
+  },
+  {
+   "name": "Increased Enjoyment of Human Rights and Fundamental Freedoms by All in Kenya Project Grant/Credit Number: KEN 2062, KEN19-0011 - Kenya National Commission on Human Rights",
+   "verdict": "clean",
+   "list_page": 804
+  },
+  {
+   "name": "Secondary Education Quality Improvement Project (Credit No.6138-KE) - Teachers Service Commission",
+   "verdict": "clean",
+   "list_page": 804
+  },
+  {
+   "name": "Kenya Primary Education Equity in Learning Program Grant Number D991-KE - Teachers Service Commission",
+   "verdict": "clean",
+   "list_page": 804
+  },
+  {
+   "name": "Kenya Primary Education Equity in Learning (Disbursed Linked Indicator) Program Credit Number 7067-KE - Teachers Service Commission",
+   "verdict": "clean",
+   "list_page": 804
+  },
+  {
+   "name": "The National Treasury",
+   "verdict": "parts",
+   "list_page": 805
+  },
+  {
+   "name": "State Department for Economic Planning",
+   "verdict": "parts",
+   "list_page": 805
+  },
+  {
+   "name": "State Department for Devolution",
+   "verdict": "parts",
+   "list_page": 805
+  },
+  {
+   "name": "State Department for Foreign Affairs",
+   "verdict": "parts",
+   "list_page": 805
+  },
+  {
+   "name": "State Department for Higher Education and Research",
+   "verdict": "parts",
+   "list_page": 805
+  },
+  {
+   "name": "State Department for Basic Education",
+   "verdict": "parts",
+   "list_page": 805
+  },
+  {
+   "name": "State Department for Medical Services",
+   "verdict": "parts",
+   "list_page": 805
+  },
+  {
+   "name": "State Department for Public Health and Professional Standards",
+   "verdict": "parts",
+   "list_page": 805
+  },
+  {
+   "name": "State Department for Irrigation",
+   "verdict": "parts",
+   "list_page": 805
+  },
+  {
+   "name": "State Department for Water and Sanitation",
+   "verdict": "parts",
+   "list_page": 805
+  },
+  {
+   "name": "State Department for Sports",
+   "verdict": "parts",
+   "list_page": 805
+  },
+  {
+   "name": "State Department for Culture, the Arts and Heritage",
+   "verdict": "parts",
+   "list_page": 805
+  },
+  {
+   "name": "State Department for Energy",
+   "verdict": "parts",
+   "list_page": 805
+  },
+  {
+   "name": "State Department for Livestock Development",
+   "verdict": "parts",
+   "list_page": 805
+  },
+  {
+   "name": "State Department for the Blue Economy and Fisheries",
+   "verdict": "parts",
+   "list_page": 805
+  },
+  {
+   "name": "State Department for Agriculture",
+   "verdict": "parts",
+   "list_page": 805
+  },
+  {
+   "name": "State Department for Industry",
+   "verdict": "parts",
+   "list_page": 805
+  },
+  {
+   "name": "State Department for Social Protection and Senior Citizen Affairs",
+   "verdict": "parts",
+   "list_page": 805
+  },
+  {
+   "name": "State Department for Mining",
+   "verdict": "parts",
+   "list_page": 805
+  },
+  {
+   "name": "State Department for Petroleum",
+   "verdict": "parts",
+   "list_page": 805
+  },
+  {
+   "name": "State Department for Gender and Affirmative Action",
+   "verdict": "parts",
+   "list_page": 805
+  },
+  {
+   "name": "State Law Office and Department of Justice",
+   "verdict": "parts",
+   "list_page": 805
+  },
+  {
+   "name": "The Judiciary",
+   "verdict": "parts",
+   "list_page": 805
+  },
+  {
+   "name": "State Department for Environment and Climate Change",
+   "verdict": "parts",
+   "list_page": 805
+  },
+  {
+   "name": "Independent Electoral and Boundaries Commission",
+   "verdict": "parts",
+   "list_page": 806
+  },
+  {
+   "name": "Consolidated Fund Services-Public Debt - The National Treasury",
+   "verdict": "parts",
+   "list_page": 806
+  },
+  {
+   "name": "Receiver of Revenue – Recurrent – The National Treasury",
+   "verdict": "parts",
+   "list_page": 806
+  },
+  {
+   "name": "Government Investments and Public Enterprises - Revenue Statements - The National Treasury",
+   "verdict": "parts",
+   "list_page": 806
+  },
+  {
+   "name": "Consolidated Fund Services – Pension and Gratuities",
+   "verdict": "parts",
+   "list_page": 806
+  },
+  {
+   "name": "Revenue Statements - State Department for the Blue Economy and Fisheries",
+   "verdict": "parts",
+   "list_page": 806
+  },
+  {
+   "name": "Receiver of Revenue Statements – State Department for Mining",
+   "verdict": "parts",
+   "list_page": 806
+  },
+  {
+   "name": "Receiver of Revenue Statements - State Law Office and Department of Justice",
+   "verdict": "parts",
+   "list_page": 806
+  },
+  {
+   "name": "Public Trustee",
+   "verdict": "parts",
+   "list_page": 806
+  },
+  {
+   "name": "Judiciary Deposit Accountability Statements",
+   "verdict": "parts",
+   "list_page": 806
+  },
+  {
+   "name": "Judiciary Mortgage and Car Loan Scheme",
+   "verdict": "parts",
+   "list_page": 806
+  },
+  {
+   "name": "Office of the Director of Public Prosecutions Staff Housing Mortgage and Car Loan Scheme",
+   "verdict": "parts",
+   "list_page": 806
+  },
+  {
+   "name": "National Land Commission Housing Scheme Fund",
+   "verdict": "parts",
+   "list_page": 806
+  },
+  {
+   "name": "Parliamentary Mortgage Scheme Fund – Parliamentary Service Commission",
+   "verdict": "parts",
+   "list_page": 806
+  },
+  {
+   "name": "Commission on Revenue Allocation Staff Mortgage Scheme Fund",
+   "verdict": "parts",
+   "list_page": 806
+  },
+  {
+   "name": "Commission on Revenue Allocation Staff Car Loan Scheme Fund",
+   "verdict": "parts",
+   "list_page": 806
+  },
+  {
+   "name": "Public Service Commission Mortgage Scheme Fund",
+   "verdict": "parts",
+   "list_page": 806
+  },
+  {
+   "name": "Public Service Commission Car Loan Scheme",
+   "verdict": "parts",
+   "list_page": 806
+  },
+  {
+   "name": "Technical Support Programme (Financing Agreements No.KE/FED/2009/021421, No.KE/FED/023-733 and No.KE/FED/037-941 - The National Treasury",
+   "verdict": "parts",
+   "list_page": 806
+  },
+  {
+   "name": "Financing Locally-Led Climate Action Program Project (Loan No. BWZ-NO. 2016 65 108/2018 65 138) - The National Treasury",
+   "verdict": "parts",
+   "list_page": 806
+  },
+  {
+   "name": "Financing Locally-Led Climate Action Program No. P173065; Credit No. IDA 6980-KE; Grant Agreement No.TF0B6810-KE - The National Treasury",
+   "verdict": "parts",
+   "list_page": 807
+  },
+  {
+   "name": "Public Debt Management Support Project (PDMS)-ADB Grant Agreement No.5500155013708 - The National Treasury",
+   "verdict": "parts",
+   "list_page": 807
+  },
+  {
+   "name": "Affordable Housing Finance Project (IBRD Credit No.8958-KE) - The National Treasury",
+   "verdict": "parts",
+   "list_page": 807
+  },
+  {
+   "name": "National Treasury Capacity Strengthening Project (Grant No.5500155013902 ID No.P-KE-KOO-011) – The National Treasury",
+   "verdict": "parts",
+   "list_page": 807
+  },
+  {
+   "name": "Rural Kenya Financial Inclusion Facility (RK FINFA) (IFAD Loan No. 2000004121 and IFAD Loan No. 2000004122) - The National Treasury",
+   "verdict": "parts",
+   "list_page": 807
+  },
+  {
+   "name": "Eastern Africa Regional Transport, Trade and Development Facilitation Project (IDA Credit No.5638-KE) - Kenya Revenue Authority",
+   "verdict": "parts",
+   "list_page": 807
+  },
+  {
+   "name": "East Africa Skills for Transformation and Regional Integration Project (EASTRIP) (IDA Loan No. 6334-KE) - Meru National Polytechnic",
+   "verdict": "parts",
+   "list_page": 807
+  },
+  {
+   "name": "Africa Center of Excellence in Sustainable Use of Insects as Food and Feeds Project (IDA Credit No.5798-KE) - Jaramogi Oginga Odinga University of Science and Technology",
+   "verdict": "parts",
+   "list_page": 807
+  },
+  {
+   "name": "USAID Boresha Jamii Project No. 72061521CA00004 - Jaramogi Oginga Odinga University of Science and Technology",
+   "verdict": "parts",
+   "list_page": 807
+  },
+  {
+   "name": "Kenya Primary Education Equity in Learning Program IDA Grant No. D991-KE and Credit No. 7067-KE and Grants Nos. TF C306-KE and TF C307-KE - State Department for Basic Education",
+   "verdict": "parts",
+   "list_page": 807
+  },
+  {
+   "name": "Kenya Primary Education Equity in Learning Project IDA Grant No. D991-KE and Credit No. 7067-KE and Grants Nos. TFC306-KE and TF C307-KE - State Department for Basic Education",
+   "verdict": "parts",
+   "list_page": 807
+  },
+  {
+   "name": "Secondary Education Quality Improvement Project (Credit No.6138-KE) - State Department for Basic Education",
+   "verdict": "parts",
+   "list_page": 807
+  },
+  {
+   "name": "East Africa's Centre of Excellence for Skills and Tertiary Education in Biomedical Sciences-Phase 1 (Loan No.2100150031997) - State Department for Medical Services",
+   "verdict": "parts",
+   "list_page": 807
+  },
+  {
+   "name": "Transforming Health Systems for Universal Care (THS-UC) Project Grant IDA Credit No.5836 - KE, TFOA2561, TFOA2792 And CR. P152394 – State Department for Medical Services",
+   "verdict": "parts",
+   "list_page": 807
+  },
+  {
+   "name": "Kenya Health Sector Programme Support III (DANIDA REF.104.KENYA.810.300- GRANT) - County Government of Kisii",
+   "verdict": "parts",
+   "list_page": 808
+  },
+  {
+   "name": "Global Fund - To Reduce Malaria Incidence and Deaths by at Least 75 Percent of the 2016 Levels by 2023 Working Towards a Malaria-Free Kenya - KEN-M- TNT No.2064 - State Department for Public Health and Professional Standards",
+   "verdict": "parts",
+   "list_page": 808
+  },
+  {
+   "name": "Global Fund Tuberculosis Grant Credit No. KEN-T-TNT-2067 - State Department for Public Health and Professional Standards",
+   "verdict": "parts",
+   "list_page": 808
+  },
+  {
+   "name": "Horn of Africa Gateway Development Project Loan No.6768-KE – State Department for Roads",
+   "verdict": "parts",
+   "list_page": 808
+  },
+  {
+   "name": "Kapchorwa-Suam-Kitale and Eldoret Bypass Roads Project (Kenya) ID No. P-Z1- DBO-183 - Kenya National Highways Authority",
+   "verdict": "parts",
+   "list_page": 808
+  },
+  {
+   "name": "Mombasa Port Area Road Development Project Loan No. KE – P29 & KE P32 - Kenya National Highways Authority",
+   "verdict": "parts",
+   "list_page": 808
+  },
+  {
+   "name": "Mombasa-Mariakani Highway Project (A109) Road Lot 1: (Mombasa - Kwa Jomvu) ADF Loan No.2100150032743 - Kenya National Highways Authority",
+   "verdict": "parts",
+   "list_page": 808
+  },
+  {
+   "name": "Sirari Corridor Accessibility and Road Safety Improvement Project: Isebania-Kisii- Ahero (A1) Road Rehabilitation - Kenya National Highways Authority",
+   "verdict": "parts",
+   "list_page": 808
+  },
+  {
+   "name": "Support to Road Sector Policy: 10th EDF Rural Roads Rehabilitation Project in Kenya No. KE/FED/023-571 - Kenya Rural Roads Authority",
+   "verdict": "parts",
+   "list_page": 808
+  },
+  {
+   "name": "Improvement of Rural Roads and Market Infrastructure in Western Kenya Project Credit No.BMZ 2007-65 123 (KFW) - Kenya Rural Roads Authority",
+   "verdict": "parts",
+   "list_page": 808
+  },
+  {
+   "name": "Roads 2000 Phase Two - Central Kenya Rural Roads Improvement and Maintenance Project (AFD Credit No. CKE 101201B, Credit No. CKE 104601J and Credit No. CKE 109401M) - Kenya Rural Roads Authority",
+   "verdict": "parts",
+   "list_page": 808
+  },
+  {
+   "name": "Upgrading of \"Gilgil Machinery\" Road Project - Kenya Rural Roads Authority",
+   "verdict": "parts",
+   "list_page": 808
+  },
+  {
+   "name": "Multinational Lake Victoria Maritime Communications and Transport (MLVMCT) Project - Kenya Maritime Authority",
+   "verdict": "parts",
+   "list_page": 808
+  },
+  {
+   "name": "Bura Rehabilitation Development Project Loan Numbers BADEA 331, KUWAIT 752, OPEC 1154P - National Irrigation Authority",
+   "verdict": "parts",
+   "list_page": 808
+  },
+  {
+   "name": "Rwabura Irrigation Development Project No.1109118900 - National Irrigation Authority",
+   "verdict": "parts",
+   "list_page": 808
+  },
+  {
+   "name": "Lake Victoria Water Supply and Sanitation Programme Phase II Project No. P- Z1-EAO-004 (ADF Grant No.2100155019967) – Lake Victoria South Waterworks Development Agency",
+   "verdict": "parts",
+   "list_page": 809
+  },
+  {
+   "name": "Lake Victoria Water and Sanitation Project Grant No. CKE 1093 02 M, Credit No. CKE1093 01 L and EIB No. FI N083890 Serapis N0 2011-0619 – Lake Victoria South Water Works Development Agency",
+   "verdict": "parts",
+   "list_page": 809
+  },
+  {
+   "name": "Water Sector Development Programme - Lake Victoria South (Kericho-Kisii, Nyamira and Litein) Loan No. BMZ-No.2010 65 861 and Grant No. BMZ 2010 70 457 - Lake Victoria South Water Works Development Agency",
+   "verdict": "parts",
+   "list_page": 809
+  },
+  {
+   "name": "Northern Collector Phase 1 and Additional Rehabilitation and Development of the Network Project (Credit No. CKE 1074 01 K) - Athi Water Works Development Agency",
+   "verdict": "parts",
+   "list_page": 809
+  },
+  {
+   "name": "Lake Nakuru Biodiversity Conservation Project Grant No. 201567916 and Loan No. 2016 65 116 (KFW -German Financial Cooperation) - Central Rift Valley Water Works Development Agency",
+   "verdict": "parts",
+   "list_page": 809
+  },
+  {
+   "name": "Horn of Africa Groundwater for Resilience Project - Kenya Credit No. 7082-KE - Water Sector Trust Fund",
+   "verdict": "parts",
+   "list_page": 809
+  },
+  {
+   "name": "Eastern Africa Regional Transport, Trade and Development Facilitation Project IDA Credit No. 5638-KE - Information and Communication Technology (ICT) Authority",
+   "verdict": "parts",
+   "list_page": 809
+  },
+  {
+   "name": "Bogoria Silali Geothermal Project (Loan No. 2013.66.103) – Geothermal Development Company Limited",
+   "verdict": "parts",
+   "list_page": 809
+  },
+  {
+   "name": "Menengai Geothermal Project (Agreement No. 1038.01K) - Geothermal Development Company Limited",
+   "verdict": "parts",
+   "list_page": 809
+  },
+  {
+   "name": "East Africa Skills for Transformation and Regional Integration Project (IDA Credit No. 6334-KE) - Kenya Electricity Generating Company Plc",
+   "verdict": "parts",
+   "list_page": 809
+  },
+  {
+   "name": "Rural Electrification in Five Regions Project (Credit No.11/597, Credit No.1407P - Rural Electrification and Renewable Energy Corporation",
+   "verdict": "parts",
+   "list_page": 809
+  },
+  {
+   "name": "Africa Climate Summit (ACS) Africa Climate Week - Ministry of Environment, Climate Change and Forestry",
+   "verdict": "parts",
+   "list_page": 809
+  },
+  {
+   "name": "E-Citizen Revenue Accountability Statement - The National Treasury",
+   "verdict": "wrong",
+   "list_page": 810
+  },
+  {
+   "name": "ADB Africa Climate Summit Project - The National Treasury",
+   "verdict": "wrong",
+   "list_page": 810
+  },
+  {
+   "name": "Statement of Outstanding Obligations Guaranteed by the Government of Kenya - The National Treasury",
+   "verdict": "unjudged",
+   "list_page": 811
+  }
+ ]
+}

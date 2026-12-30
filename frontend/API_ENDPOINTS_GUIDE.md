@@ -171,29 +171,6 @@ if (process.env.NODE_ENV === 'development') {
 }
 ```
 
-### 2. Visual Debugger Component
-
-```tsx
-import EndpointsDebugger from '@/components/EndpointsDebugger';
-
-// Add to your layout or page (development only)
-export default function Layout({ children }) {
-  return (
-    <div>
-      {children}
-      <EndpointsDebugger />
-    </div>
-  );
-}
-```
-
-The `EndpointsDebugger` component provides:
-
-- 🔗 Floating button to open endpoint viewer
-- 📋 Categorized list of all endpoints
-- 🖨️ Console logging functionality
-- 🎯 Only shown in development mode
-
 ## Benefits
 
 ### 1. **Easy Endpoint Management**
@@ -204,7 +181,6 @@ The `EndpointsDebugger` component provides:
 
 ### 2. **Improved Debugging**
 
-- Visual component shows all available endpoints
 - Console logging for development debugging
 - Easy identification of endpoint patterns
 

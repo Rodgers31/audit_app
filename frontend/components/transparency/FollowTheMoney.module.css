@@ -1,0 +1,86 @@
+.svgFigure, .big, .steps h3, .shares b, .name b { font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-weight: 600; line-height: 1; }
+.svgFigure { font-weight: 700; }
+.source { display: inline-flex; }
+.end { margin-left: auto; }
+.onPhone { display: none; }
+/* As wide as the year that shows, not as the longest line in the menu. */
+.year select { width: auto; max-width: 250px; field-sizing: content; }
+
+/* ── The four steps ── */
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; margin: 0; padding: 0; list-style: none; }
+.steps li { display: flex; flex-direction: column; align-items: center; gap: 14px; min-width: 0; text-align: center; }
+.steps h3 { margin: 0; font-size: 20px; }
+.steps p { margin: 0; }
+.mark { position: relative; display: grid; place-items: center; width: 100%; height: 46px; }
+.mark::before { content: ''; position: absolute; top: 22px; right: -24px; left: 0; height: 2px; background: var(--kit-red); }
+.steps li:first-child .mark::before { left: 50%; }
+.steps li:last-child .mark::before { right: 50%; }
+.mark i { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border: 2px solid var(--kit-red); background: rgb(var(--c-surface-elevated)); transform: rotate(45deg); }
+.mark svg { transform: rotate(-45deg); }
+.art { display: grid; place-items: center; width: 100%; max-width: 270px; min-height: 104px; }
+.art > * { align-self: center; }
+.stamp { display: grid; }
+.stepNote { display: block; width: 100%; max-width: 256px; height: auto; overflow: visible; }
+
+/* ── Building, and projects that stopped ── */
+.big { margin: 0; font-size: 34px; }
+.big[data-wrong] { color: var(--kit-red-text); }
+.building { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); align-items: center; gap: 22px 64px; }
+.shares { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.shares > div { display: flex; flex-direction: column; gap: 8px; }
+.shares p { margin: 0; }
+.shares p > b { margin-right: 5px; font-size: 23px; white-space: nowrap; }
+.stopped { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 40px; margin: 0; padding: 0; list-style: none; }
+.stopped li { display: flex; flex-direction: column; gap: 5px; }
+.stopped span { font-size: 13px; color: rgb(var(--c-neutral-muted)); }
+.stopped .big { font-size: 28px; }
+.stopped p { margin: 0; }
+
+/* ── Every county ── */
+.find { display: flex; align-items: center; gap: 8px; }
+.find > label { width: 230px; }
+.find > select { width: auto; }
+.none { margin: 0; }
+.none:empty { display: none; }
+.counties { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; margin: 0; padding: 0; list-style: none; }
+.counties li { position: relative; display: flex; flex-direction: column; gap: 9px; padding: 16px 0; border-bottom: 1px solid rgb(var(--c-neutral-border)); }
+.counties li:nth-last-child(1), .counties:not([data-odd]) li:nth-last-child(2) { border-bottom: 0; }
+.name { display: flex; align-items: baseline; gap: 9px; }
+.name > span { min-width: 15px; font-size: 13px; color: rgb(var(--c-neutral-muted)); }
+.name a { font-size: 16px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--kit-control); text-underline-offset: 4px; }
+/* The whole row opens the county. */
+.name a::after { content: ''; position: absolute; z-index: 1; inset: 4px -10px; border-radius: 4px; }
+.name a:hover { text-decoration-color: currentColor; }
+.name a:focus-visible { outline: none; }
+.name a:focus-visible::after { outline: 3px solid rgb(var(--c-focus-ring)); }
+.name p { margin: 0 0 0 auto; font-size: 13px; color: rgb(var(--c-neutral-muted)); white-space: nowrap; }
+.name b { margin-right: 4px; font-size: 26px; color: rgb(var(--c-neutral-text)); }
+.name [data-tone='red'] b { color: var(--kit-red-text); }
+.name [data-tone='amber'] b { color: var(--kit-amber-text); }
+.counties dl { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 18px; margin: 0; font-size: 13px; }
+.counties dl div { display: flex; gap: 6px; }
+.counties dt { color: rgb(var(--c-neutral-muted)); }
+.counties li > p { margin: 0; font-size: 13px; color: rgb(var(--c-neutral-muted)); }
+.counties dd { margin: 0; font-weight: 600; }
+
+.law { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; }
+.law b { font-weight: 600; }
+
+@media (max-width: 700px) {
+  .onWide, .late, .find { display: none; }
+  .counties li.late { display: none; }
+  .onPhone { display: block; }
+  .end { margin-left: 0; }
+  .steps { grid-template-columns: minmax(0, 1fr); gap: 34px; }
+  .steps li { position: relative; align-items: flex-start; gap: 8px; min-height: 46px; padding-left: 60px; text-align: left; }
+  .mark { position: absolute; top: -6px; left: 0; width: 46px; }
+  .steps li .mark::before { display: none; }
+  .steps li:not(:last-child)::before { content: ''; position: absolute; top: 34px; bottom: -34px; left: 22px; width: 2px; background: var(--kit-red); }
+  .art { place-items: center start; min-height: 0; }
+  .stamp { padding: 10px 0 12px 6px; }
+  .stamp > * { align-self: start; }
+  .building, .stopped, .counties { grid-template-columns: minmax(0, 1fr); }
+  .shares p > b { display: block; margin-bottom: 6px; }
+  .counties li:nth-last-child(2) { border-bottom: 1px solid rgb(var(--c-neutral-border)) !important; }
+  .law b { flex-basis: 100%; }
+}

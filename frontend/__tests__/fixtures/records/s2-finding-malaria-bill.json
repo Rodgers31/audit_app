@@ -1,0 +1,37 @@
+{
+ "key": "oag:d8c72b4fbda2:p266:779",
+ "level": "note",
+ "year": "2024/25",
+ "scope": "national",
+ "county": null,
+ "group": "health",
+ "account": "1082",
+ "office": "State Department for Medical Services",
+ "heading": "Avoidable Expenditure - Court Awards",
+ "text": "Note 22 to the financial statements reflects court awards of Kshs.68,421,740,034. Review of the case files revealed that the State Department entered into contract for the supply of anti-malaria drugs and equipment on 14 July 1995 for Kshs.1,157,846,150. However, payment was not made to the supplier in a timely manner resulting in a suit for which the contractor was awarded an amount of Kshs.1,862,302,792 for breach of contract. The amount had escalated to Kshs.15,250,000,000 as at 30 June, 2025 due to accrued interest. Further, a payment of Kshs.360,000,000 was made after the courts determined that Management failed to perform contractual obligation of paying for the delivered supplies. In addition, review of case files revealed that only Kshs.17,316,763,761 was supported by way of advisory letters from the Attorney General while the rest of the balance of Kshs.51,104,976,273 was unsupported. In the circumstances, State Department incurred avoidable costs by failing to honor the provisions of the contract and the court awards.",
+ "plain": {
+  "title": "An unpaid medicine bill grew to KES 15.3B",
+  "happened": "In 1995 the ministry ordered malaria drugs and equipment for KES 1.16B. It did not pay on time, and the supplier sued. Interest pushed the bill up. Court awards now total KES 68.4B.",
+  "second": {
+   "label": "Also in this finding",
+   "text": "No papers were shown for KES 51.1B of the awards."
+  },
+  "answer": null,
+  "quote": "Review of the case files revealed that the State Department entered into contract for the supply of anti-malaria drugs and equipment on 14 July 1995 for Kshs.1,157,846,150. However, payment was not made to the supplier in a timely manner resulting in a suit for which the contractor was awarded an amount of Kshs.1,862,302,792 for breach of contract. The amount had escalated to Kshs.15,250,000,000 as at 30 June, 2025 due to accrued interest.",
+  "amount_label": "Owed on the old order",
+  "parts": null
+ },
+ "amount": {
+  "kes": 15250000000.0,
+  "label": "Owed on the old order"
+ },
+ "raised_before": null,
+ "report": {
+  "title": "Auditor-General's Report on National Government, 2024/25",
+  "page": 266,
+  "url": "https://oagkenya.go.ke/audit-reports/auditor-general-s-report-on-national-government/view#page=266",
+  "url_absent_reason": null,
+  "copy_url": null,
+  "size_mb": 13.4
+ }
+}

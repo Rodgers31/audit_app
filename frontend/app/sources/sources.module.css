@@ -1,0 +1,49 @@
+/* Seven reports standing on a shelf. On a phone, one under another. The covers keep their color in the dark, like printed paper. */
+.shelf {
+  --cob: #174a34; --oag: #8a2a22; --treasury: #0b4f60; --cbk: #7a5510; --kra: #33463a; --knbs: #4b4a7a; --bank: #0b6f7f;
+  position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0 20px; margin: 0; padding: 0; list-style: none;
+}
+.shelf > li { display: grid; grid-template-rows: 193px auto; gap: 14px; min-width: 0; }
+/* The board, under every cover and across the gaps */
+.shelf::before { content: ''; position: absolute; top: 186px; right: 0; left: 0; height: 7px; background: #b9a98a; }
+.cover {
+  position: relative; display: flex; flex-direction: column; align-self: end; box-sizing: border-box; width: 100%; max-width: 142px; height: 178px; margin-bottom: 7px;
+  padding: 12px 10px 10px 18px; border-radius: 2px 6px 6px 2px; box-shadow: inset 7px 0 0 rgb(0 0 0 / .22); background: var(--cob); color: #fff;
+}
+.shelf > li:nth-child(even) .cover { height: 186px; }
+.cover > span { padding-bottom: 10px; border-bottom: 1px solid rgb(255 255 255 / .45); font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 19px; font-weight: 600; line-height: 1.08; }
+.cover > b { margin-top: auto; font-size: 13px; font-weight: 600; line-height: 1.3; }
+.cover[data-publisher='oag'] { background: var(--oag); }
+.cover[data-publisher='treasury'] { background: var(--treasury); }
+.cover[data-publisher='cbk'] { background: var(--cbk); }
+.cover[data-publisher='kra'] { background: var(--kra); }
+.cover[data-publisher='knbs'] { background: var(--knbs); }
+.cover[data-publisher='worldBank'] { background: var(--bank); }
+.about { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.about h3 { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.about p, .steps p { text-wrap: pretty; }
+.about p:last-child { font-size: 13px; color: rgb(var(--c-neutral-muted)); }
+
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 40px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li { display: flex; flex-direction: column; gap: 6px; counter-increment: step; }
+.steps h3 { display: flex; align-items: center; gap: 10px; margin: 0; font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 17px; font-weight: 600; line-height: 1.08; }
+.steps h3::before { content: counter(step) / ''; display: grid; flex: none; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--kit-green); color: var(--kit-on-dark); font-size: 19px; }
+
+.foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; width: 100%; }
+.foot > div { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.foot > .download { gap: 0; }
+.download p:not(:empty) { margin-right: 14px; }
+
+/* Seven covers need the full width. A tablet gets the phone's list in two columns. */
+@media (max-width: 1080px) {
+  .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
+  .shelf::before { display: none; }
+  .shelf > li { grid-template-rows: none; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 16px; padding: 14px 0; border-bottom: 1px solid rgb(var(--c-neutral-border)); }
+  .shelf .cover, .shelf > li:nth-child(even) .cover { align-self: center; gap: 6px; width: 92px; height: auto; min-height: 118px; margin: 0; padding: 12px 8px 9px 18px; }
+  .cover > span { padding-bottom: 8px; font-size: 15px; }
+}
+@media (max-width: 760px) {
+  .shelf, .steps { grid-template-columns: minmax(0, 1fr); }
+  .shelf > li:first-child { padding-top: 0; }
+  .shelf > li:last-child { padding-bottom: 0; border-bottom: 0; }
+}

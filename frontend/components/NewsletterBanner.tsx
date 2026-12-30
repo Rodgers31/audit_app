@@ -1,129 +1,136 @@
 'use client';
 
 import { subscribeNewsletter } from '@/lib/api/auth';
+import {
+  browserConsentFixture, loadNewsletterOffer, NewsletterNoticeChangedError, requestNewsletterConfirmation, submitConsentDraft,
+  type NewsletterOffer,
+} from '@/lib/auth/consent';
 import { useLang } from '@/lib/i18n/LangProvider';
-import type { TranslationKey } from '@/lib/i18n/messages';
-import { motion } from 'framer-motion';
-import { CheckCircle2, Info, Loader2, Mail, Send } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import type { Lang, TranslationKey } from '@/lib/i18n/messages';
+import { consent } from '@/lib/i18n/messages/consent';
+import { CheckCircle2, Info } from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 
-type Status =
-  | 'idle'
-  | 'submitting'
-  | 'subscribed'
-  | 'resubscribed'
-  | 'already_subscribed'
-  | 'error';
+const subscribe = () => () => {};
+type Result = Awaited<ReturnType<typeof subscribeNewsletter>>['status'] | 'pending' | 'confirmation_requested';
+type OfferRead = { lang: Lang; offer: NewsletterOffer | null };
 
-const STATUS_MESSAGES: Record<
-  string,
-  { icon: typeof CheckCircle2; textKey: TranslationKey; color: string }
-> = {
-  subscribed: {
-    icon: CheckCircle2,
-    textKey: 'home.newsletter.subscribed',
-    color: 'text-green-300',
-  },
-  resubscribed: {
-    icon: CheckCircle2,
-    textKey: 'home.newsletter.resubscribed',
-    color: 'text-green-300',
-  },
-  already_subscribed: {
-    icon: Info,
-    textKey: 'home.newsletter.already',
-    color: 'text-amber-300',
-  },
+const legacyResults: Partial<Record<Result, {
+  icon: typeof CheckCircle2; textKey: TranslationKey; color: string;
+}>> = {
+  subscribed: { icon: CheckCircle2, textKey: 'home.newsletter.subscribed', color: 'text-green-300' },
+  resubscribed: { icon: CheckCircle2, textKey: 'home.newsletter.resubscribed', color: 'text-green-300' },
+  already_subscribed: { icon: Info, textKey: 'home.newsletter.already', color: 'text-amber-300' },
 };
+const linkClass = 'inline-flex min-h-11 items-center text-sm underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
 
-/**
- * Newsletter email capture banner.
- * No auth required — anyone can subscribe.
- * Drop into any page (dashboard footer, learn page, etc.)
- */
 export default function NewsletterBanner() {
-  const { t } = useLang();
+  const { lang, t } = useLang();
+  const id = useId();
+  const fixture = useSyncExternalStore(subscribe, browserConsentFixture, () => null);
   const [email, setEmail] = useState('');
-  const [status, setStatus] = useState<Status>('idle');
-  const [errorMsg, setErrorMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
+  const [result, setResult] = useState<Result | null>(null);
+  const [offerRead, setOfferRead] = useState<OfferRead | null>(null);
+  const [offerRetry, setOfferRetry] = useState(0);
+  const message = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (result) message.current?.focus(); }, [result]);
+  const [error, setError] = useState<'failed' | 'signedLink' | 'newsletterNoticeChanged' | null>(null);
+  const current = offerRead?.lang === lang ? offerRead : null;
+  const reviewed = current?.offer?.active ? current.offer.notice : null;
+  const canSubmit = fixture || current?.offer?.active === false || reviewed;
+  const offerFailed = current && !current.offer;
+  const consentMode = !!fixture || current?.offer?.active === true;
+  const legacyResult = result && !fixture ? legacyResults[result] : undefined;
+  const resultText = legacyResult ? t(legacyResult.textKey) : result && consent[result][lang];
+  const notice = reviewed?.wording ?? (fixture ? consent.fixtureNotice[lang] : null);
 
-  const handleSubmit = useCallback(
-    async (e: React.FormEvent) => {
-      e.preventDefault();
-      if (!email) return;
-      setStatus('submitting');
-      setErrorMsg('');
-      try {
-        const result = await subscribeNewsletter(email);
-        setStatus(result.status);
-        if (result.status === 'subscribed') setEmail('');
-      } catch (err: any) {
-        setStatus('error');
-        setErrorMsg(err?.message || t('home.newsletter.generic_error'));
+  useEffect(() => {
+    if (browserConsentFixture()) return;
+    const abort = new AbortController();
+    void loadNewsletterOffer(lang, abort.signal).then(
+      offer => { if (!abort.signal.aborted) setOfferRead({ lang, offer }); },
+      () => { if (!abort.signal.aborted) setOfferRead({ lang, offer: null }); },
+    );
+    return () => abort.abort();
+  }, [lang, offerRetry]);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (inFlight.current || !canSubmit) return;
+    inFlight.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      if (fixture) {
+        setResult(await submitConsentDraft('newsletter', email, lang));
+      } else if (reviewed) {
+        setResult(await requestNewsletterConfirmation(email, reviewed));
+      } else {
+        setResult((await subscribeNewsletter(email)).status);
       }
-    },
-    [email, t]
-  );
-
-  const statusInfo = STATUS_MESSAGES[status];
+      setEmail('');
+    } catch (reason) {
+      const response = (reason as { response?: { status?: number } } | null)?.response;
+      if (!fixture && (reason instanceof NewsletterNoticeChangedError || response?.status === 409)) {
+        setOfferRead(null);
+        setOfferRetry(retry => retry + 1);
+        setError('newsletterNoticeChanged');
+        return;
+      }
+      setError(!fixture && response?.status === 403 ? 'signedLink' : 'failed');
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
 
   return (
-    <section className='relative overflow-hidden py-10 sm:py-14'>
-      <motion.div
-        initial={{ opacity: 0, y: 24 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: '-40px' }}
-        transition={{ duration: 0.6 }}
-        className='max-w-xl mx-auto px-6'>
-        <div className='bg-gov-forest/90 backdrop-blur-lg border border-gov-sage/30 rounded-3xl p-6 sm:p-8 shadow-xl text-center'>
-          <div className='w-12 h-12 rounded-2xl bg-gov-sage/20 flex items-center justify-center mx-auto mb-4 border border-gov-sage/30'>
-            <Mail className='w-6 h-6 text-gov-sage' />
+    <section aria-labelledby={id} className='mx-auto w-full max-w-xl px-4 py-4 sm:px-6'>
+      <div className='rounded border border-neutral-border bg-gov-dark p-4 text-gov-cream sm:p-5'>
+        <h2 id={id} className='font-display text-audit-heading font-semibold'>
+          {consentMode ? consent.digest[lang] : t('home.newsletter.title')}
+        </h2>
+        <p className='mt-1 text-sm'>{consentMode ? consent.cadence[lang] : t('home.newsletter.body')}</p>
+        {!result && (
+          <form onSubmit={submit} aria-busy={busy} className='mt-3 flex min-w-0 flex-wrap items-start gap-2'>
+            <input type='email' autoComplete='email' required value={email}
+              readOnly={busy} pattern={fixture ? '[^@ ]+@example\\.test' : undefined}
+              aria-label={consentMode ? consent.email[lang] : t('home.newsletter.email_placeholder')}
+              aria-describedby={notice ? id + '-notice' : undefined}
+              placeholder={t('home.newsletter.placeholder')} onChange={e => setEmail(e.target.value)}
+              className='min-h-11 min-w-0 flex-[1_1_8rem] rounded border border-gov-cream/60 bg-gov-dark px-3 text-base text-gov-cream placeholder:text-gov-cream/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white' />
+            <button type='submit' disabled={busy || !canSubmit}
+              className='min-h-11 rounded bg-gov-cream px-3 text-sm font-semibold text-gov-dark hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-70'>
+              {consentMode ? (busy ? consent.sending[lang] : consent.subscribe[lang]) :
+                t(busy ? 'home.newsletter.submitting' : 'home.newsletter.subscribe')}
+            </button>
+          </form>
+        )}
+        <p ref={message} tabIndex={-1} role='status'
+          className={result ? `mt-3 flex items-center gap-2 text-sm font-semibold ${legacyResult?.color ?? 'text-green-300'}` : 'sr-only'}>
+          {legacyResult && <legacyResult.icon className='size-4 shrink-0' aria-hidden='true' />}
+          {resultText}
+        </p>
+        {error && <p role='alert' className='mt-2 text-sm text-red-200'>{consent[error][lang]}</p>}
+        {!fixture && !result && current?.offer?.active && !reviewed &&
+          <p role='status' className='mt-2 text-sm'>{consent.noticeUnavailable[lang]}</p>}
+        {!fixture && !result && offerFailed && (
+          <div className='mt-2'>
+            <p role='alert' className='text-sm text-red-200'>{consent.failed[lang]}</p>
+            <button type='button' className={linkClass} onClick={() => {
+              setOfferRead(null);
+              setOfferRetry(retry => retry + 1);
+            }}>{consent.tryAgain[lang]}</button>
           </div>
-          <h3 className='font-display text-xl sm:text-2xl text-white mb-2'>{t('home.newsletter.title')}</h3>
-          <p className='text-white/60 text-sm mb-6'>{t('home.newsletter.body')}</p>
-
-          {statusInfo ? (
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              className={`flex items-center justify-center gap-2 ${statusInfo.color} font-semibold text-sm`}>
-              <statusInfo.icon className='w-5 h-5' />
-              {t(statusInfo.textKey)}
-            </motion.div>
-          ) : (
-            <form onSubmit={handleSubmit} className='flex flex-col sm:flex-row gap-3'>
-              <div className='relative flex-1'>
-                <Mail className='absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30' />
-                <input
-                  type='email'
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={t('home.newsletter.placeholder')}
-                  className='w-full pl-10 pr-4 py-3 rounded-xl bg-white/10 border border-white/15 text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-gov-sage/50 transition-all'
-                />
-              </div>
-              <button
-                type='submit'
-                disabled={status === 'submitting'}
-                className='flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gov-sage text-white font-semibold hover:bg-gov-sage/90 active:scale-[0.98] transition-all disabled:opacity-60 shadow-lg whitespace-nowrap'>
-                {status === 'submitting' ? (
-                  <Loader2 className='w-4 h-4 animate-spin' />
-                ) : (
-                  <>
-                    <Send className='w-4 h-4' />
-                    {t('home.newsletter.subscribe')}
-                  </>
-                )}
-              </button>
-            </form>
-          )}
-
-          {status === 'error' && errorMsg && (
-            <p className='text-gov-copper text-xs mt-3'>{errorMsg}</p>
-          )}
-        </div>
-      </motion.div>
+        )}
+        {notice && <p id={id + '-notice'} className='mt-1 text-sm'>{notice}</p>}
+        <Link href={reviewed?.privacy_path ?? '/privacy'} className={linkClass}>
+          {reviewed?.privacy_label ?? t('home.newsletter.privacy')}
+        </Link>
+      </div>
     </section>
   );
 }

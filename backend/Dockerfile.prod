@@ -13,8 +13,9 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy and install requirements
-COPY requirements.txt .
-RUN pip wheel --no-cache-dir --no-deps --wheel-dir /app/wheels -r requirements.txt
+COPY requirements.txt security-constraints.txt ./
+RUN python -m pip install --no-cache-dir --upgrade "pip==26.2.2" \
+    && python -m pip wheel --no-cache-dir --no-deps --wheel-dir /app/wheels -r requirements.txt 'sentry-sdk[fastapi]==2.75.0'
 
 
 # Production image
@@ -31,17 +32,26 @@ RUN groupadd -r appuser \
     && useradd -r -g appuser -m -d /home/appuser -s /bin/bash appuser
 
 # Install runtime dependencies
-RUN apt-get update && apt-get install -y \
+# Debian packages ffprobe in ffmpeg; only bounded local inspection uses it.
+RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq5 \
     curl \
+    ffmpeg \
+    tesseract-ocr \
+    tesseract-ocr-eng \
+    && /usr/bin/ffprobe -version >/dev/null \
+    && audit_ocr_languages="$(/usr/bin/tesseract --list-langs)" \
+    && printf '%s\n' "$audit_ocr_languages" | grep -qx eng \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy wheels from builder
 COPY --from=builder /app/wheels /wheels
 COPY --from=builder /app/requirements.txt .
+COPY --from=builder /app/security-constraints.txt .
 
 # Install wheels
-RUN pip install --no-cache /wheels/*
+RUN python -m pip install --no-cache-dir --upgrade "pip==26.2.2" \
+    && python -m pip install --no-cache-dir -c security-constraints.txt /wheels/*
 
 # Copy application code
 COPY --chown=appuser:appuser . .
@@ -55,6 +65,7 @@ USER appuser
 # Set environment variables
 ENV PYTHONPATH=/app
 ENV PYTHONUNBUFFERED=1
+ENV SOCIAL_MEDIA_FFPROBE_PATH=/usr/bin/ffprobe
 ENV ENVIRONMENT=production
 
 # Expose the default port so platforms that auto-detect from EXPOSE
@@ -71,28 +82,18 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
 #
 # Two things make this CMD slightly unusual:
 #
-# 1. Worker count is intentionally NOT specified on the command line so
-#    gunicorn falls back to the ``WEB_CONCURRENCY`` env var (its native
-#    default lookup), which in turn defaults to 1 if unset. That makes
-#    the worker count tunable from the host's env-vars panel without a
-#    rebuild — set ``WEB_CONCURRENCY=2`` (or higher) when CPU saturates,
-#    revert to ``1`` to drop memory. Each Uvicorn worker re-imports the
-#    full app (pandas, numpy, pdfplumber, the auto-seeder, APScheduler,
-#    the in-memory cache) — about ~200MB resident per worker — so a
-#    single async worker is the right default for this codebase.
+# 1. One worker is explicit: request admission is a process-local budget
+#    qualified for this allocation. Scaling workers/instances needs a new
+#    admission qualification. Forwarded-address rewriting is disabled so a
+#    caller cannot choose a limiter identity through forwarding headers.
+#    Socket peers share a coarse budget; this is not end-user IP fairness.
 #
 # 2. The bind address uses ``${PORT:-8000}`` so the server listens on
 #    whatever port the host expects. Render in particular sets
 #    ``PORT=10000`` by default and runs a port scan against that
 #    address; binding to a hardcoded 8000 would make the deploy fail
-#    with ``no open ports detected``. The ``${...}`` expansion needs a
-#    shell, so we wrap in ``sh -c "exec gunicorn ..."``. The ``exec``
-#    is important: it replaces the shell with gunicorn so SIGTERM (used
-#    for graceful shutdown) reaches gunicorn directly instead of dying
-#    at the shell wrapper.
-CMD ["sh", "-c", "exec gunicorn main:app \
-  --worker-class uvicorn.workers.UvicornWorker \
-  --bind 0.0.0.0:${PORT:-8000} \
-  --access-logfile - --error-logfile - --log-level info \
-  --timeout 120 --keep-alive 5 \
-  --max-requests 1000 --max-requests-jitter 100"]
+#    with ``no open ports detected``. The stdlib launcher preserves that
+#    fallback and execs Gunicorn directly with supervision disabled.
+# The stdlib launcher execs this exact web argv when supervision is OFF
+# (the default). ON owns one web group plus one fixed social child.
+CMD ["python", "-m", "social_worker_supervisor"]

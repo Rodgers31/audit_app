@@ -2,7 +2,8 @@
 
 import { County } from '@/types';
 import { motion } from 'framer-motion';
-import { ComposableMap, Geographies, Geography, Marker } from 'react-simple-maps';
+import { ComposableMap, Geographies, Marker } from 'react-simple-maps';
+import Geography from './map/StyledGeography';
 
 interface CountyMapSelectorProps {
   counties: County[];
@@ -27,7 +28,7 @@ export default function CountyMapSelector({
           }}
           className='w-full h-96'>
           {/* Kenya Borders */}
-          <Geographies geography='/kenya-counties.json'>
+          <Geographies geography='/kenya-counties.topo.json'>
             {({ geographies }) =>
               geographies.map((geo) => {
                 const countyName = geo.properties?.NAME_1 || geo.properties?.name;

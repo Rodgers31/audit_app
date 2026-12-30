@@ -1,0 +1,102 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "national",
+ "county": null,
+ "group": "national-security",
+ "written_on": "2026-12-23",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on national government, 2024/25",
+   "sha256": "d8c72b4fbda2c920f30f79b3e0554f9965165735d220a810e6ae3994e2dbf899",
+   "url": "https://oagkenya.go.ke/audit-reports/auditor-general-s-report-on-national-government/view"
+  }
+ ],
+ "findings": {
+  "oag:d8c72b4fbda2:p188:556": {
+   "title": "A KES 18.9B army hospital has stopped at 20% built",
+   "happened": "It is in Kabete, Nairobi, and was due in January 2025. In June 2025 nobody was working there.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the public got value for the money."
+   },
+   "answer": "It did not say how it will get the work going again.",
+   "quote": "However, the project stalled at 20% completion level and is past the expected completion date of January 2025. Cumulative certified works and payments as at 30 June, 2025 amounted to Kshs.2,902,054,096. Physical verification carried out in the month of June 2025 revealed that the contractor was not on site and no work was ongoing.",
+   "amount": 2902054096,
+   "amount_label": "Paid or approved so far",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p189:557": {
+   "title": "Talanta stadium given to a builder with no contest",
+   "happened": "The contract is KES 45.8B. The Treasury had approved KES 35B. The state’s lawyer was not shown to have cleared it. Late payments will add interest.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "A special audit is needed on whether the public gets value for the money."
+   },
+   "answer": null,
+   "quote": "The contract was awarded through direct procurement method which did not meet competitive procurement and direct procurement criteria demanded by Section 91(1) and Section 103(2) of the Public Procurement and Disposals Act, 2015.",
+   "amount": 10848051675,
+   "amount_label": "Above the approved cost",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p189:558": {
+   "title": "Bomas centre deal began before it was approved",
+   "happened": "Approval to pick one firm for the KES 41.9B job came on 17 February 2025. The firm had been invited days before. The year’s budget had no money for it.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "The Accounting Officer approved request for authority for direct procurement on 17 February, 2025 while the procurement proceedings had already commenced as evidenced by the tender invitation documents and site visit certificate dated 13 and 14 of February, 2025.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p190:559": {
+   "title": "Army homes will cost KES 3.15B in finance charges",
+   "happened": "A private firm is paying for 3,069 homes. The ministry did not study the plan first. The auditor says it could have built them in stages from its own rent.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "The contracting authority will incur cumulative financing charges of Kshs.3,153,215,462 on financing company’s contribution of Kshs.3,346,784,538.",
+   "amount": 3153215462,
+   "amount_label": "Finance charges",
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p191:560": {
+   "title": "342 staff took home less than a third of their basic pay",
+   "happened": "The auditor checked this year’s pay.",
+   "second": {
+    "label": "The rule",
+    "text": "Deductions may not take more than two thirds of basic pay."
+   },
+   "answer": null,
+   "quote": "During the year under review, three hundred and forty-two (342) employees earned net salaries of less than a third (1/3) of the basic salary.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p192:561": {
+   "title": "No action on checks over secret security spending",
+   "happened": "The auditor had asked for clear rules on who can spend this way and on what. By November 2025 nothing had been done.",
+   "second": null,
+   "answer": null,
+   "quote": "However, as at the time of audit in November 2025, no action had been taken to implement the audit recommendations.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:d8c72b4fbda2:p776:2420": {
+   "title": "No action on checks over secret security spending",
+   "happened": "The auditor says this spending has grown and had asked for clear rules on it. By December 2025 nothing had been done.",
+   "second": null,
+   "answer": null,
+   "quote": "However, as at the time of audit in December 2025, no action had been taken to implement the audit recommendations.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  }
+ },
+ "left_out": {}
+}

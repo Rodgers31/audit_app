@@ -17,17 +17,17 @@ Output: a flat list of dicts suitable for bulk upsert:
       ...
     ]
 
-``is_projection`` uses the current calendar year as the cutoff —
-anything ``year >= now.year`` is treated as an IMF forecast rather
-than a historical observation. That matches how WEO itself labels
-rows (the latest historical year shifts each April/October vintage).
+Workbook rows use the publisher's latest actual year per series. The
+unversioned DataMapper feed retains its historical acquisition-year flag
+for legacy callers until a reviewed publisher cohort is available.
 """
 
 from __future__ import annotations
 
 import logging
+import math
 from datetime import datetime
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Dict, Iterable, List, Mapping, Optional
 
 logger = logging.getLogger("seeding.imf_weo.parser")
 
@@ -36,6 +36,9 @@ def parse_imf_weo(
     payload: Dict[str, Dict[str, Any]],
     vintage: datetime,
     only_countries: Optional[Iterable[str]] = None,
+    *,
+    source: str = "imf_datamapper",
+    actual_years: Mapping[str, int] | None = None,
 ) -> List[Dict[str, Any]]:
     """Flatten IMF responses into per-(country, indicator, year) rows.
 
@@ -48,11 +51,11 @@ def parse_imf_weo(
     sufficient for ISO3 codes. ``None`` means "store everything".
     """
     rows: List[Dict[str, Any]] = []
-    projection_cutoff = vintage.year
     allowed: Optional[set[str]] = (
         {c.upper() for c in only_countries} if only_countries is not None else None
     )
     for indicator, response in payload.items():
+        actual_year = vintage.year - 1 if actual_years is None else actual_years[indicator]
         values = response.get("values", {}).get(indicator, {})
         if not isinstance(values, dict):
             logger.warning(
@@ -76,22 +79,27 @@ def parse_imf_weo(
                         "indicator": indicator,
                         "year": year,
                         "value": value,
-                        "is_projection": year >= projection_cutoff,
+                        "is_projection": year > actual_year,
                         "vintage": vintage,
-                        "source": "imf_datamapper",
+                        "source": source,
                     }
                 )
     return rows
 
 
 def _coerce_numeric(raw: Any) -> float | None:
-    """Return a float or None. IMF sometimes ships strings / nulls."""
+    """Only an explicit publisher null is missing; malformed is a refusal."""
     if raw is None:
         return None
+    if isinstance(raw, bool):
+        raise ValueError('Boolean is not an IMF numeric observation')
     try:
-        return float(raw)
-    except (TypeError, ValueError):
-        return None
+        value = float(raw)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError('Malformed IMF numeric observation') from exc
+    if not math.isfinite(value):
+        raise ValueError('Non-finite IMF numeric observation')
+    return value
 
 
 __all__ = ["parse_imf_weo"]

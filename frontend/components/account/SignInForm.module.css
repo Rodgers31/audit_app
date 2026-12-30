@@ -1,0 +1,7 @@
+.form { display: flex; flex-direction: column; gap: 14px; font-size: 14px; line-height: 1.5; }
+.form p { margin: 0; }
+.quiet { font-size: 13px; color: rgb(var(--c-neutral-muted)); }
+.problem { color: var(--kit-red-text); }
+.receipt { padding: 12px 14px; border: 1px solid var(--kit-green-text); border-radius: 4px; background: var(--kit-green-wash); overflow-wrap: anywhere; }
+.others { display: flex; flex-wrap: wrap; gap: 4px 20px; padding-top: 10px; border-top: 1px solid rgb(var(--c-neutral-border)); }
+.others button { min-height: 44px; }

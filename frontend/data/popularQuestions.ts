@@ -1,104 +1,106 @@
-/**
- * Popular civic questions — the FAQ shown on the Learn hub.
- *
- * Content principles:
- *   - Questions are phrased the way an ordinary Kenyan would type them.
- *   - Answers cite the constitutional article or Act when possible, because
- *     the point of AuditGava is turning opaque rules into clear facts.
- *   - Each answer is short (2-4 sentences) and can link to deeper reading.
- */
+import type { Translation } from '@/lib/i18n/messages';
+import { say } from '@/lib/i18n/messages/learnHome';
 
+/** Questions people ask, on the Learn page. Each answer starts with the short answer. */
 export interface PopularQuestion {
   id: string;
-  question: string;
-  answer: string;
-  /** Shown as a short chip above the question. */
-  category: 'Budget' | 'Audit' | 'Debt' | 'Devolution' | 'Citizens' | 'Constitution';
-  /** Optional deep-link — article number in the Constitution book. */
-  articleNumber?: number;
-  /** Optional external link within AuditGava. */
-  learnMoreHref?: string;
+  question: Translation;
+  short: Translation;
+  more: Translation;
+  /** The article that says so, and its page in Parliament's PDF */
+  law?: { article: number; page: number; to?: number };
+  link?: { href: string; label: Translation };
 }
 
-export const POPULAR_QUESTIONS: PopularQuestion[] = [
+export const POPULAR_QUESTIONS: readonly PopularQuestion[] = [
   {
-    id: 'q-auditor-general',
-    question: 'Who is the Auditor-General and why do they matter?',
-    answer:
-      'The Auditor-General is an independent constitutional officer (Article 229) who audits every public entity — national government, counties, courts, and commissions — and publishes the results within six months of year-end. Their report is the single most important accountability document in Kenya: it tells the public whether money was spent lawfully and to effect.',
-    category: 'Audit',
-    articleNumber: 229,
+    id: 'records',
+    question: say('Can I ask to see public records?', 'Je, ninaweza kuomba kuona rekodi za umma?'),
+    short: say('Yes. Every citizen can.', 'Ndiyo. Kila raia anaweza.'),
+    more: say('You can ask for any information the government holds. You can ask a private body too, if you need it to protect a right.', 'Unaweza kuomba taarifa yoyote ambayo serikali inayo. Unaweza pia kuomba shirika la kibinafsi, ikiwa unaihitaji kulinda haki.'),
+    law: { article: 35, page: 26 },
   },
   {
-    id: 'q-equitable-share',
-    question: 'How much money do counties get from the national government?',
-    answer:
-      'The Constitution (Article 203) requires that not less than 15% of the most recent audited national revenue be shared with the 47 counties each year. The exact split between counties is set annually in the Division of Revenue Act and County Allocation of Revenue Act after advice from the Commission on Revenue Allocation.',
-    category: 'Budget',
-    articleNumber: 203,
+    id: 'arrested',
+    question: say('What are my rights if I am arrested?', 'Nina haki gani nikikamatwa?'),
+    short: say('You must be told why, and taken to court within 24 hours.', 'Lazima uambiwe sababu, na ufikishwe mahakamani ndani ya saa 24.'),
+    more: say('If the court is closed by then, it must be by the end of the next court day. You can stay silent, and you can call a lawyer.', 'Ikiwa mahakama imefungwa wakati huo, lazima iwe kufikia mwisho wa siku inayofuata ya mahakama. Unaweza kunyamaza, na unaweza kumpigia wakili.'),
+    law: { article: 49, page: 32 },
   },
   {
-    id: 'q-public-debt',
-    question: 'Can Kenya borrow money without Parliament knowing?',
-    answer:
-      'No. Article 214 defines public debt as all financial obligations attendant to Kenyan loans, and the Public Finance Management Act requires every government loan to be laid before Parliament. Any guarantee or borrowing outside this process is unconstitutional.',
-    category: 'Debt',
-    articleNumber: 214,
+    id: 'protest',
+    question: say('Can I join a protest?', 'Je, ninaweza kujiunga na maandamano?'),
+    short: say('Yes, if you are peaceful and carry no weapon.', 'Ndiyo, ikiwa una amani na hubebi silaha.'),
+    more: say('You can also stand outside an office to protest, and hand leaders a petition.', 'Unaweza pia kusimama nje ya ofisi kupinga jambo, na kuwapa viongozi ombi la maandishi.'),
+    law: { article: 37, page: 27 },
   },
   {
-    id: 'q-procurement',
-    question: 'Why do I keep hearing about "procurement" in audit reports?',
-    answer:
-      'Procurement is how government buys goods and services. Article 227 demands it be "fair, equitable, transparent, competitive and cost-effective." Most audit queries trace back to procurement that skipped these principles — single-sourced deals, inflated prices, or missing records.',
-    category: 'Audit',
-    articleNumber: 227,
+    id: 'health',
+    question: say('Do I have a right to health care?', 'Je, nina haki ya huduma za afya?'),
+    short: say('Yes. And to food, clean water, housing and education.', 'Ndiyo. Na ya chakula, maji safi, makazi na elimu.'),
+    more: say('Nobody may be refused emergency treatment.', 'Hakuna mtu anayeweza kunyimwa matibabu ya dharura.'),
+    law: { article: 43, page: 30 },
   },
   {
-    id: 'q-chapter-6',
-    question: 'What does "Chapter 6" actually say about leaders?',
-    answer:
-      "Chapter 6 (Articles 73-80) treats public office as a public trust, not a personal prize. Leaders must avoid conflicts of interest, refuse gifts that could compromise them, keep no secret foreign accounts, and be accountable to the public. Breaching these rules can lead to dismissal and permanent disqualification.",
-    category: 'Constitution',
-    articleNumber: 73,
+    id: 'recall',
+    question: say('Can voters remove an MP early?', 'Je, wapiga kura wanaweza kumwondoa mbunge mapema?'),
+    short: say('Yes, before the term ends.', 'Ndiyo, kabla ya muhula kuisha.'),
+    more: say('Another law sets the reasons and the steps.', 'Sheria nyingine huweka sababu na hatua.'),
+    law: { article: 104, page: 63 },
   },
   {
-    id: 'q-county-vs-national',
-    question: 'What do counties do that the national government does not?',
-    answer:
-      'The Fourth Schedule splits functions. Counties handle local matters — county health services, pre-primary education, local roads, agriculture, water, trade licences. National government handles foreign affairs, defence, immigration, universities, the judiciary, and national-level policy. Both levels are distinct but required to cooperate (Article 189).',
-    category: 'Devolution',
-    articleNumber: 186,
+    id: 'public-money',
+    question: say('How must public money be used?', 'Fedha za umma zinapaswa kutumiwaje?'),
+    short: say('Openly, fairly and with care.', 'Kwa uwazi, kwa haki na kwa uangalifu.'),
+    more: say('People must have a say in it. The cost of borrowing must be shared fairly between people today and people later.', 'Wananchi lazima washirikishwe. Gharama ya kukopa lazima igawanywe kwa haki kati ya watu wa leo na wa baadaye.'),
+    law: { article: 201, page: 120, to: 121 },
   },
   {
-    id: 'q-public-participation',
-    question: 'Do I have a right to be consulted on my county budget?',
-    answer:
-      'Yes. Article 10 lists "participation of the people" as a binding national value, and Article 201(a) requires openness and public participation in financial matters. County governments must hold public hearings before approving budgets — and the Auditor-General looks for evidence of this.',
-    category: 'Citizens',
-    articleNumber: 201,
+    id: 'borrowing',
+    question: say('Can Kenya borrow without Parliament knowing?', 'Je, Kenya inaweza kukopa bila Bunge kujua?'),
+    short: say('Parliament sets the rules for borrowing.', 'Bunge huweka kanuni za kukopa.'),
+    more: say('If either House asks about a loan, the minister has seven days to say what is owed, what the money is for and how it will be paid back.', 'Bunge lolote likiuliza kuhusu mkopo, waziri ana siku saba kueleza kiasi kinachodaiwa, pesa ni za nini na zitalipwaje.'),
+    law: { article: 211, page: 125, to: 126 },
   },
   {
-    id: 'q-equalisation-fund',
-    question: 'What is the Equalisation Fund?',
-    answer:
-      'Article 204 set up a fund equal to 0.5% of audited national revenue to be spent on basic services — water, roads, health, electricity — in areas historically marginalised. It runs for at least 20 years from 2010 and can only be used for those purposes.',
-    category: 'Budget',
-    articleNumber: 204,
+    id: 'meeting',
+    question: say('Can I go to a budget meeting?', 'Je, ninaweza kuhudhuria mkutano wa bajeti?'),
+    short: say('Yes. County assemblies must meet in public.', 'Ndiyo. Mabunge ya kaunti lazima yakutane hadharani.'),
+    more: say('They must also let people take part. Parliament has the same rule. A Speaker can close a meeting only in exceptional cases.', 'Lazima pia yaruhusu watu kushiriki. Bunge lina kanuni hiyo hiyo. Spika anaweza kufunga mkutano kwa sababu za kipekee tu.'),
+    law: { article: 196, page: 119 },
   },
   {
-    id: 'q-report-corruption',
-    question: 'Where do I report misuse of public money?',
-    answer:
-      'The Ethics and Anti-Corruption Commission (EACC), established under Article 79, is the constitutional watchdog for leadership integrity. You can also raise issues with the Office of the Auditor-General during the audit cycle, or your county public participation forum.',
-    category: 'Citizens',
-    articleNumber: 79,
+    id: 'counties',
+    question: say('How much money must counties get?', 'Kaunti lazima zipate pesa ngapi?'),
+    short: say('At least 15 of every 100 shillings.', 'Angalau shilingi 15 kati ya kila 100.'),
+    more: say('The sum uses older accounts, because they must be audited and approved first.', 'Hesabu hutumia hesabu za zamani, kwa sababu lazima zikaguliwe na kuidhinishwa kwanza.'),
+    law: { article: 203, page: 122 },
   },
   {
-    id: 'q-why-grade',
-    question: 'What does AuditGava\'s "Audit Grade" mean?',
-    answer:
-      'The Audit Grade is a 0–100 score that translates Auditor-General findings into a letter. It penalises unresolved findings, critical queries, and the share of the budget flagged as improper. A = clean, B = minor issues, C = material issues, D = widespread issues, F = systemic failure. Click any badge on a county page to see how the score was calculated.',
-    category: 'Audit',
-    learnMoreHref: '/counties',
+    id: 'who-checks',
+    question: say('Who checks how money was spent?', 'Nani hukagua jinsi pesa zilivyotumika?'),
+    short: say('The Auditor-General, every year.', 'Mkaguzi Mkuu, kila mwaka.'),
+    more: say('The report is due within six months of the year ending. Leaders then have three months to debate it and act.', 'Ripoti inatakiwa ndani ya miezi sita baada ya mwaka kuisha. Kisha viongozi wana miezi mitatu ya kuijadili na kuchukua hatua.'),
+    law: { article: 229, page: 135, to: 136 },
+  },
+  {
+    id: 'stolen',
+    question: say('Does an amount in question mean it was stolen?', 'Je, kiasi chenye maswali kinamaanisha kiliibwa?'),
+    short: say('No.', 'Hapana.'),
+    more: say('It means the auditor could not confirm the money was spent properly. Papers may be missing, or a rule may have been broken. Only a court can say it was stolen.', 'Inamaanisha mkaguzi hakuweza kuthibitisha kwamba pesa zilitumika ipasavyo. Huenda stakabadhi hazipo, au kanuni ilivunjwa. Mahakama pekee ndiyo inaweza kusema ziliibwa.'),
+  },
+  {
+    id: 'newest-audit',
+    question: say('Why is the newest audit about an old budget?', 'Kwa nini ukaguzi wa karibuni unahusu bajeti ya zamani?'),
+    short: say('The auditor checks a year after it ends, and has six months to report.', 'Mkaguzi hukagua mwaka baada ya kuisha, na ana miezi sita ya kutoa ripoti.'),
+    more: say('The year to June {year} is due by 31 December {year}.', 'Ripoti ya mwaka ulioisha Juni {year} inatakiwa kufikia 31 Desemba {year}.'),
+    law: { article: 229, page: 135 },
+  },
+  {
+    id: 'grade',
+    question: say('How does AuditGava grade a county?', 'AuditGava huipaje kaunti alama?'),
+    short: say('We add up four official figures: how much was spent, how much the county raised, unpaid bills, and what the auditor found.', 'Tunajumlisha takwimu nne rasmi: kiasi kilichotumika, kiasi ambacho kaunti ilikusanya, bili ambazo hazijalipwa, na alichopata mkaguzi.'),
+    more: say('It is our own grade, not the government’s.', 'Ni alama yetu wenyewe, si ya serikali.'),
+    link: { href: '/counties/nairobi?tab=accountability', label: say('See how Nairobi’s adds up', 'Ona jinsi ya Nairobi inavyojumlishwa') },
   },
 ];

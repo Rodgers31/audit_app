@@ -1,0 +1,1831 @@
+{
+ "schema": 1,
+ "key": "national_2025_26",
+ "publisher": "Controller of Budget",
+ "money_unit": "KES",
+ "sha256": "f99ec2997f13400d2fc1fb340154c9b91640591c6d1351415fc075b259a7c4b1",
+ "url": "https://cob.go.ke/download/national-government-budget-implementation-review-report-fy-2025-2026/?wpdmdl=16454",
+ "title": "National Government Budget Implementation Review Report FY 2025/26",
+ "published": "2026-09-04",
+ "level": "national",
+ "year": "2025/26",
+ "part": null,
+ "covers_from": "2025-07-01",
+ "covers_to": "2026-06-30",
+ "bytes": 15609728,
+ "sectors": [
+  {
+   "id": "education",
+   "name": "Education",
+   "given": 757496906213,
+   "spent": 745441618170,
+   "page": 425,
+   "development": {
+    "given": 31017522565,
+    "spent": 26748384698,
+    "page": 423
+   },
+   "recurrent": {
+    "given": 726479383648,
+    "spent": 718693233472,
+    "page": 424
+   },
+   "offices": [
+    {
+     "name": "State Department for Vocational and Technical",
+     "table": "Table 4.18",
+     "page": 113,
+     "given": 51048040000,
+     "spent": 42671930000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Higher Education",
+     "table": "Table 4.21",
+     "page": 116,
+     "given": 161414180000,
+     "spent": 161234440000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Science, Innovation and Research",
+     "table": "Table 4.24",
+     "page": 119,
+     "given": 1069560000,
+     "spent": 851010000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Basic Education",
+     "table": "Table 4.26",
+     "page": 121,
+     "given": 132672040000,
+     "spent": 129809660000,
+     "lines_add_up": true
+    },
+    {
+     "name": "Teachers Service Commission",
+     "table": "Table 4.29",
+     "page": 125,
+     "given": 411293080000,
+     "spent": 410874580000,
+     "lines_add_up": true
+    }
+   ],
+   "offices_differ_by": {
+    "given": -6213,
+    "spent": 1830
+   },
+   "parts": [
+    {
+     "label": "Teachers",
+     "given": 411293080000,
+     "spent": 410874580000,
+     "offices": [
+      "Teachers Service Commission"
+     ],
+     "pages": [
+      125
+     ]
+    },
+    {
+     "label": "Universities",
+     "given": 161414180000,
+     "spent": 161234440000,
+     "offices": [
+      "State Department for Higher Education"
+     ],
+     "pages": [
+      116
+     ]
+    },
+    {
+     "label": "Schools",
+     "given": 132672040000,
+     "spent": 129809660000,
+     "offices": [
+      "State Department for Basic Education"
+     ],
+     "pages": [
+      121
+     ]
+    },
+    {
+     "label": "Colleges and research",
+     "given": 52117600000,
+     "spent": 43522940000,
+     "offices": [
+      "State Department for Vocational and Technical",
+      "State Department for Science, Innovation and Research"
+     ],
+     "pages": [
+      113,
+      119
+     ]
+    }
+   ],
+   "promises": [
+    {
+     "label": "Children in public primary schools",
+     "indicator": "Number of learners enrolled in public primary schools",
+     "promised": 6971542,
+     "delivered": 5027633,
+     "delivered_printed": "5,027,633",
+     "delivered_absent_reason": null,
+     "unit": "count",
+     "at_one_moment": true,
+     "page": 122
+    },
+    {
+     "label": "Children in public junior schools",
+     "indicator": "Number of learners enrolled in public junior school",
+     "promised": 3552530,
+     "delivered": 2952950,
+     "delivered_printed": "2,952,950",
+     "delivered_absent_reason": null,
+     "unit": "count",
+     "at_one_moment": true,
+     "page": 122
+    },
+    {
+     "label": "Students in public universities",
+     "indicator": "Number of students enrolled in Public Universities",
+     "promised": 654987,
+     "delivered": 661832,
+     "delivered_printed": "661,832",
+     "delivered_absent_reason": null,
+     "unit": "count",
+     "at_one_moment": true,
+     "page": 116
+    }
+   ]
+  },
+  {
+   "id": "energy-roads-ict",
+   "name": "Energy, roads and ICT",
+   "given": 608173170231,
+   "spent": 546851358171,
+   "page": 425,
+   "development": {
+    "given": 453713985813,
+    "spent": 418113604505,
+    "page": 423
+   },
+   "recurrent": {
+    "given": 154459184418,
+    "spent": 128737753667,
+    "page": 424
+   },
+   "offices": [
+    {
+     "name": "State Department for Roads",
+     "table": "Table 4.33",
+     "page": 132,
+     "given": 254373410000,
+     "spent": 230126700000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Transport",
+     "table": "Table 4.36",
+     "page": 134,
+     "given": 68033310000,
+     "spent": 59266150000,
+     "lines_add_up": false
+    },
+    {
+     "name": "State Department for Shipping and Maritime Affairs",
+     "table": "Table 4.39",
+     "page": 138,
+     "given": 6253470000,
+     "spent": 3385520000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Housing and Urban Development",
+     "table": "Table 4.42",
+     "page": 140,
+     "given": 147912650000,
+     "spent": 137209840000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Public Works",
+     "table": "Table 4.45",
+     "page": 143,
+     "given": 4858130000,
+     "spent": 4797890000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Information Communications Technology and Digital Economy",
+     "table": "Table 4.48",
+     "page": 146,
+     "given": 12215130000,
+     "spent": 11611000000,
+     "lines_add_up": false
+    },
+    {
+     "name": "State Department for Broadcasting & Telecommunications",
+     "table": "Table 4.51",
+     "page": 149,
+     "given": 6565480000,
+     "spent": 5845860000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Energy",
+     "table": "Table 4.54",
+     "page": 151,
+     "given": 62628000000,
+     "spent": 54871540000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Petroleum",
+     "table": "Table 4.57",
+     "page": 154,
+     "given": 30321340000,
+     "spent": 24732420000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Aviation and Aerospace Development",
+     "table": "Table 4.60",
+     "page": 156,
+     "given": 15012250000,
+     "spent": 15004450000,
+     "lines_add_up": true
+    }
+   ],
+   "offices_differ_by": {
+    "given": -231,
+    "spent": 11829
+   },
+   "parts": [
+    {
+     "label": "Roads",
+     "given": 254373410000,
+     "spent": 230126700000,
+     "offices": [
+      "State Department for Roads"
+     ],
+     "pages": [
+      132
+     ]
+    },
+    {
+     "label": "Housing",
+     "given": 147912650000,
+     "spent": 137209840000,
+     "offices": [
+      "State Department for Housing and Urban Development"
+     ],
+     "pages": [
+      140
+     ]
+    },
+    {
+     "label": "Transport",
+     "given": 68033310000,
+     "spent": 59266150000,
+     "offices": [
+      "State Department for Transport"
+     ],
+     "pages": [
+      134
+     ]
+    },
+    {
+     "label": "Energy",
+     "given": 62628000000,
+     "spent": 54871540000,
+     "offices": [
+      "State Department for Energy"
+     ],
+     "pages": [
+      151
+     ]
+    },
+    {
+     "label": "Others",
+     "given": 75225800231,
+     "spent": 65377128171,
+     "worked_out": "The group’s total, less the parts above.",
+     "pages": [
+      132,
+      134,
+      138,
+      140,
+      143,
+      146,
+      149,
+      151,
+      154,
+      156
+     ]
+    }
+   ],
+   "promises": [
+    {
+     "label": "Bridges built",
+     "indicator": "Number of Bridges Constructed",
+     "promised": 20,
+     "delivered": 2,
+     "delivered_printed": "2",
+     "delivered_absent_reason": null,
+     "unit": "count",
+     "at_one_moment": false,
+     "page": 132
+    },
+    {
+     "label": "Roads repaired",
+     "indicator": "Number of Km of roads rehabilitated",
+     "promised": 210,
+     "delivered": 29.76,
+     "delivered_printed": "29.76",
+     "delivered_absent_reason": null,
+     "unit": "km",
+     "at_one_moment": false,
+     "page": 132
+    },
+    {
+     "label": "New roads built",
+     "indicator": "Number of Kilometres (Km) Constructed",
+     "promised": 348.93,
+     "delivered": 789.81,
+     "delivered_printed": "789.81",
+     "delivered_absent_reason": null,
+     "unit": "km",
+     "at_one_moment": false,
+     "page": 132
+    }
+   ]
+  },
+  {
+   "id": "public-administration",
+   "name": "Public administration",
+   "given": 377500261940,
+   "spent": 346561722391,
+   "page": 425,
+   "development": {
+    "given": 123577534630,
+    "spent": 111274134069,
+    "page": 423
+   },
+   "recurrent": {
+    "given": 253922727310,
+    "spent": 235287588321,
+    "page": 424
+   },
+   "offices": [
+    {
+     "name": "Executive Office of the President",
+     "table": "Table 4.161",
+     "page": 263,
+     "given": 8204150000,
+     "spent": 8121320000,
+     "lines_add_up": true
+    },
+    {
+     "name": "Office of the Deputy President",
+     "table": "Table 4.164",
+     "page": 266,
+     "given": 5367650000,
+     "spent": 5362200000,
+     "lines_add_up": true
+    },
+    {
+     "name": "Office of the Prime Cabinet Secretary",
+     "table": "Table 4.167",
+     "page": 268,
+     "given": 628940000,
+     "spent": 605230000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Parliamentary Affairs",
+     "table": "Table 4.169",
+     "page": 270,
+     "given": 439540000,
+     "spent": 433150000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for National Government Coordination",
+     "table": "Table 4.171",
+     "page": 271,
+     "given": 1056340000,
+     "spent": 968810000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Cabinet Affairs",
+     "table": "Table 4.173",
+     "page": 273,
+     "given": 235170000,
+     "spent": 225930000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Special Programmes",
+     "table": "Table 4.175",
+     "page": 275,
+     "given": 13974230000,
+     "spent": 13694720000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State House",
+     "table": "Table 4.177",
+     "page": 277,
+     "given": 18548790000,
+     "spent": 18523760000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Devolution",
+     "table": "Table 4.180",
+     "page": 280,
+     "given": 15549700000,
+     "spent": 11225200000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Economic Planning",
+     "table": "Table 4.183",
+     "page": 283,
+     "given": 66643740000,
+     "spent": 66429870000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Foreign Affairs",
+     "table": "Table 4.186",
+     "page": 286,
+     "given": 26092070000,
+     "spent": 19375410000,
+     "lines_add_up": false
+    },
+    {
+     "name": "State Department for Diaspora Affairs",
+     "table": "Table 4.189",
+     "page": 290,
+     "given": 758600000,
+     "spent": 750860000,
+     "lines_add_up": true
+    },
+    {
+     "name": "National Treasury",
+     "table": "Table 4.191",
+     "page": 292,
+     "given": 127135090000,
+     "spent": 109659360000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Public Investments and Assets Management",
+     "table": "Table 4.194",
+     "page": 295,
+     "given": 4609110000,
+     "spent": 4501790000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Public Service",
+     "table": "Table 4.197",
+     "page": 298,
+     "given": 24278320000,
+     "spent": 24838050000,
+     "lines_add_up": false
+    },
+    {
+     "name": "Parliamentary Service Commission",
+     "table": "Table 4.200",
+     "page": 302,
+     "given": 2869870000,
+     "spent": 2731750000,
+     "lines_add_up": true
+    },
+    {
+     "name": "National Assembly",
+     "table": "Table 4.202",
+     "page": 304,
+     "given": 28928560000,
+     "spent": 27392950000,
+     "lines_add_up": true
+    },
+    {
+     "name": "Parliamentary Joint Services",
+     "table": "Table 4.204",
+     "page": 305,
+     "given": 8513110000,
+     "spent": 8377980000,
+     "lines_add_up": true
+    },
+    {
+     "name": "Senate",
+     "table": "Table 4.207",
+     "page": 308,
+     "given": 8379170000,
+     "spent": 8376580000,
+     "lines_add_up": true
+    },
+    {
+     "name": "Commission on Revenue Allocation",
+     "table": "Table 4.209",
+     "page": 310,
+     "given": 488190000,
+     "spent": 456090000,
+     "lines_add_up": false
+    },
+    {
+     "name": "Public Service Commission",
+     "table": "Table 4.211",
+     "page": 312,
+     "given": 3627060000,
+     "spent": 3504640000,
+     "lines_add_up": true
+    },
+    {
+     "name": "Salaries and Remuneration Commission",
+     "table": "Table 4.214",
+     "page": 314,
+     "given": 869460000,
+     "spent": 810430000,
+     "lines_add_up": true
+    },
+    {
+     "name": "Auditor General",
+     "table": "Table 4.216",
+     "page": 316,
+     "given": 8648210000,
+     "spent": 8611940000,
+     "lines_add_up": false
+    },
+    {
+     "name": "Controller of Budget",
+     "table": "Table 4.219",
+     "page": 318,
+     "given": 948090000,
+     "spent": 933090000,
+     "lines_add_up": true
+    },
+    {
+     "name": "Commission on Administrative Justice",
+     "table": "Table 4.221",
+     "page": 320,
+     "given": 666210000,
+     "spent": 650630000,
+     "lines_add_up": true
+    }
+   ],
+   "offices_differ_by": {
+    "given": -40891940,
+    "spent": 17609
+   },
+   "parts": [
+    {
+     "label": "Treasury",
+     "given": 127135090000,
+     "spent": 109659360000,
+     "offices": [
+      "National Treasury"
+     ],
+     "pages": [
+      292
+     ]
+    },
+    {
+     "label": "Economic planning",
+     "given": 66643740000,
+     "spent": 66429870000,
+     "offices": [
+      "State Department for Economic Planning"
+     ],
+     "pages": [
+      283
+     ]
+    },
+    {
+     "label": "Parliament",
+     "given": 48690710000,
+     "spent": 46879260000,
+     "offices": [
+      "Parliamentary Service Commission",
+      "National Assembly",
+      "Parliamentary Joint Services",
+      "Senate"
+     ],
+     "pages": [
+      302,
+      304,
+      305,
+      308
+     ]
+    },
+    {
+     "label": "Foreign affairs",
+     "given": 26092070000,
+     "spent": 19375410000,
+     "offices": [
+      "State Department for Foreign Affairs"
+     ],
+     "pages": [
+      286
+     ]
+    },
+    {
+     "label": "Others",
+     "given": 108938651940,
+     "spent": 104217822391,
+     "worked_out": "The group’s total, less the parts above.",
+     "pages": [
+      263,
+      266,
+      268,
+      270,
+      271,
+      273,
+      275,
+      277,
+      280,
+      283,
+      286,
+      290,
+      292,
+      295,
+      298,
+      302,
+      304,
+      305,
+      308,
+      310,
+      312,
+      314,
+      316,
+      318,
+      320
+     ]
+    }
+   ],
+   "promises": [
+    {
+     "label": "Taxes and other income collected",
+     "indicator": "Amount of ordinary Revenue collected (Kshs Billion)",
+     "promised": 2694.2,
+     "delivered": 2568.2,
+     "delivered_printed": "2,568.2",
+     "delivered_absent_reason": null,
+     "unit": "KES billion",
+     "at_one_moment": false,
+     "page": 293
+    },
+    {
+     "label": "Donor money passed on, of every 100",
+     "indicator": "Funds disbursed to MDAs as % of external resources mobilised",
+     "promised": 100,
+     "delivered": 81,
+     "delivered_printed": "81",
+     "delivered_absent_reason": null,
+     "unit": "percent",
+     "at_one_moment": true,
+     "page": 293
+    },
+    {
+     "label": "Informal workers joining a pension",
+     "indicator": "Number of informal sector workers enrolled in the financial year",
+     "promised": 700000,
+     "delivered": 1495865,
+     "delivered_printed": "1,495,865",
+     "delivered_absent_reason": null,
+     "unit": "count",
+     "at_one_moment": false,
+     "page": 293
+    }
+   ]
+  },
+  {
+   "id": "justice-law-order",
+   "name": "Justice, law and order",
+   "given": 328205478104,
+   "spent": 322252251805,
+   "page": 425,
+   "development": {
+    "given": 26690353511,
+    "spent": 25168886741,
+    "page": 423
+   },
+   "recurrent": {
+    "given": 301515124593,
+    "spent": 297083365064,
+    "page": 424
+   },
+   "offices": [
+    {
+     "name": "State Department for Correctional Services",
+     "table": "Table 4.107",
+     "page": 211,
+     "given": 39065900000,
+     "spent": 38833480000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Immigration and Citizen Services",
+     "table": "Table 4.110",
+     "page": 213,
+     "given": 29262220000,
+     "spent": 28090720000,
+     "lines_add_up": true
+    },
+    {
+     "name": "National Police Service",
+     "table": "Table 4.113",
+     "page": 215,
+     "given": 136205770000,
+     "spent": 136046490000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Internal Security and National Administration",
+     "table": "Table 4.116",
+     "page": 218,
+     "given": 57914470000,
+     "spent": 56434900000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Law Office",
+     "table": "Table 4.119",
+     "page": 221,
+     "given": 5415850000,
+     "spent": 5586360000,
+     "lines_add_up": true
+    },
+    {
+     "name": "Judiciary",
+     "table": "Table 4.122",
+     "page": 223,
+     "given": 27150660000,
+     "spent": 25969370000,
+     "lines_add_up": true
+    },
+    {
+     "name": "Ethics and Anti-Corruption Commission",
+     "table": "Table 4.125",
+     "page": 226,
+     "given": 4538500000,
+     "spent": 4434110000,
+     "lines_add_up": true
+    },
+    {
+     "name": "Office of the Director of Public Prosecutions’",
+     "table": "Table 4.128",
+     "page": 227,
+     "given": 5846230000,
+     "spent": 5825840000,
+     "lines_add_up": true
+    },
+    {
+     "name": "Office of the Registrar of Political Parties",
+     "table": "Table 4.131",
+     "page": 229,
+     "given": 3056970000,
+     "spent": 3027260000,
+     "lines_add_up": true
+    },
+    {
+     "name": "Witness Protection Agency",
+     "table": "Table 4.133",
+     "page": 230,
+     "given": 791210000,
+     "spent": 779250000,
+     "lines_add_up": true
+    },
+    {
+     "name": "Kenya National Commission on Human Rights",
+     "table": "Table 4.135",
+     "page": 231,
+     "given": 521330000,
+     "spent": 501020000,
+     "lines_add_up": true
+    },
+    {
+     "name": "Independent Electoral and Boundaries Commission",
+     "table": "Table 4.137",
+     "page": 233,
+     "given": 13010290000,
+     "spent": 11366100000,
+     "lines_add_up": true
+    },
+    {
+     "name": "Judicial Service Commission",
+     "table": "Table 4.139",
+     "page": 234,
+     "given": 940710000,
+     "spent": 917950000,
+     "lines_add_up": true
+    },
+    {
+     "name": "National Police Service Commission",
+     "table": "Table 4.141",
+     "page": 235,
+     "given": 1455400000,
+     "spent": 1396130000,
+     "lines_add_up": false
+    },
+    {
+     "name": "National Gender and Equality Commission",
+     "table": "Table 4.143",
+     "page": 237,
+     "given": 560370000,
+     "spent": 560290000,
+     "lines_add_up": true
+    },
+    {
+     "name": "Independent Policing Oversight Authority",
+     "table": "Table 4.145",
+     "page": 238,
+     "given": 1405880000,
+     "spent": 1405080000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Justice, Human Rights and Constitutional Affairs",
+     "table": "Table 4.147",
+     "page": 240,
+     "given": 1063720000,
+     "spent": 1036550000,
+     "lines_add_up": true
+    }
+   ],
+   "offices_differ_by": {
+    "given": 1896,
+    "spent": -41351805
+   },
+   "parts": [
+    {
+     "label": "Police",
+     "given": 136205770000,
+     "spent": 136046490000,
+     "offices": [
+      "National Police Service"
+     ],
+     "pages": [
+      215
+     ]
+    },
+    {
+     "label": "Internal security",
+     "given": 57914470000,
+     "spent": 56434900000,
+     "offices": [
+      "State Department for Internal Security and National Administration"
+     ],
+     "pages": [
+      218
+     ]
+    },
+    {
+     "label": "Prisons",
+     "given": 39065900000,
+     "spent": 38833480000,
+     "offices": [
+      "State Department for Correctional Services"
+     ],
+     "pages": [
+      211
+     ]
+    },
+    {
+     "label": "Courts",
+     "given": 27150660000,
+     "spent": 25969370000,
+     "offices": [
+      "Judiciary"
+     ],
+     "pages": [
+      223
+     ]
+    },
+    {
+     "label": "Others",
+     "given": 67868678104,
+     "spent": 64968011805,
+     "worked_out": "The group’s total, less the parts above.",
+     "pages": [
+      211,
+      213,
+      215,
+      218,
+      221,
+      223,
+      226,
+      227,
+      229,
+      230,
+      231,
+      233,
+      234,
+      235,
+      237,
+      238,
+      240
+     ]
+    }
+   ],
+   "promises": [
+    {
+     "label": "Officers trained to investigate",
+     "indicator": "No. of officers trained on basic investigations",
+     "promised": 600,
+     "delivered": 0,
+     "delivered_printed": "0",
+     "delivered_absent_reason": null,
+     "unit": "count",
+     "at_one_moment": false,
+     "page": 216
+    },
+    {
+     "label": "Magistrates’ court cases finished",
+     "indicator": "Number of cases resolved by Magistrates’ Courts",
+     "promised": 428953,
+     "delivered": 390674,
+     "delivered_printed": "390,674",
+     "delivered_absent_reason": null,
+     "unit": "count",
+     "at_one_moment": false,
+     "page": 224
+    },
+    {
+     "label": "High Court cases finished",
+     "indicator": "Number of cases resolved by the High Court",
+     "promised": 45000,
+     "delivered": 47356,
+     "delivered_printed": "47,356",
+     "delivered_absent_reason": null,
+     "unit": "count",
+     "at_one_moment": false,
+     "page": 224
+    }
+   ]
+  },
+  {
+   "id": "national-security",
+   "name": "National security",
+   "given": 291400712378,
+   "spent": 289733214864,
+   "page": 425,
+   "development": {
+    "given": 4634000000,
+    "spent": 4584200000,
+    "page": 423
+   },
+   "recurrent": {
+    "given": 286766712378,
+    "spent": 285149014864,
+    "page": 424
+   },
+   "offices": [
+    {
+     "name": "Ministry for Defence",
+     "table": "Table 4.157",
+     "page": 256,
+     "given": 226253480000,
+     "spent": 224786030000,
+     "lines_add_up": false
+    },
+    {
+     "name": "National Intelligence Service",
+     "table": "Table 4.159",
+     "page": 258,
+     "given": 64947230000,
+     "spent": 64947190000,
+     "lines_add_up": true
+    }
+   ],
+   "offices_differ_by": {
+    "given": -200002378,
+    "spent": 5136
+   },
+   "parts": [
+    {
+     "label": "Defence",
+     "given": 226253480000,
+     "spent": 224786030000,
+     "offices": [
+      "Ministry for Defence"
+     ],
+     "pages": [
+      256
+     ]
+    },
+    {
+     "label": "Intelligence",
+     "given": 64947230000,
+     "spent": 64947190000,
+     "offices": [
+      "National Intelligence Service"
+     ],
+     "pages": [
+      258
+     ]
+    }
+   ],
+   "promises": [
+    {
+     "label": "Hours flown to guard Kenya’s air space",
+     "indicator": "Number of flying hours",
+     "promised": 550,
+     "delivered": 291.95,
+     "delivered_printed": "291.95",
+     "delivered_absent_reason": null,
+     "unit": "hours",
+     "at_one_moment": false,
+     "page": 257
+    }
+   ]
+  },
+  {
+   "id": "health",
+   "name": "Health",
+   "given": 164919354943,
+   "spent": 157195325916,
+   "page": 425,
+   "development": {
+    "given": 37905696640,
+    "spent": 32130789228,
+    "page": 423
+   },
+   "recurrent": {
+    "given": 127013658303,
+    "spent": 125064536688,
+    "page": 424
+   },
+   "offices": [
+    {
+     "name": "State Department for Medical Services",
+     "table": "Table 4.150",
+     "page": 245,
+     "given": 127194780000,
+     "spent": 121652970000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Public Health",
+     "table": "Table 4.153",
+     "page": 249,
+     "given": 37724580000,
+     "spent": 35542360000,
+     "lines_add_up": true
+    }
+   ],
+   "offices_differ_by": {
+    "given": 5057,
+    "spent": 4084
+   },
+   "parts": [
+    {
+     "label": "National hospitals",
+     "given": 48895470000,
+     "spent": 48542260000,
+     "part_of": "State Department for Medical Services",
+     "line": "National Referral Services",
+     "pages": [
+      244
+     ]
+    },
+    {
+     "label": "Public health",
+     "given": 37724580000,
+     "spent": 35542360000,
+     "offices": [
+      "State Department for Public Health"
+     ],
+     "pages": [
+      249
+     ]
+    },
+    {
+     "label": "Health cover",
+     "given": 31264100000,
+     "spent": 31264100000,
+     "part_of": "State Department for Medical Services",
+     "line": "Social Protection in Health",
+     "pages": [
+      245
+     ]
+    },
+    {
+     "label": "Vaccines",
+     "given": 15598280000,
+     "spent": 12860410000,
+     "part_of": "State Department for Medical Services",
+     "line": "Immunization Management",
+     "pages": [
+      244
+     ]
+    },
+    {
+     "label": "Others",
+     "given": 31436924943,
+     "spent": 28986195916,
+     "worked_out": "The group’s total, less the parts above.",
+     "pages": [
+      245,
+      249
+     ]
+    }
+   ],
+   "promises": [
+    {
+     "label": "Cancer treatment sessions",
+     "indicator": "Number of oncology sessions on (Chemotherapy and radiotherapy)",
+     "promised": 47646,
+     "delivered": 9173,
+     "delivered_printed": "9,173",
+     "delivered_absent_reason": null,
+     "unit": "count",
+     "at_one_moment": false,
+     "page": 245
+    },
+    {
+     "label": "Work on the vaccine factory",
+     "indicator": "Percentage completion rate of the human vaccine filland-finish facility",
+     "promised": 70,
+     "delivered": 40,
+     "delivered_printed": "40",
+     "delivered_absent_reason": null,
+     "unit": "percent",
+     "at_one_moment": true,
+     "page": 246
+    },
+    {
+     "label": "People on HIV treatment",
+     "indicator": "Number of people currently on ARV",
+     "promised": 1326419,
+     "delivered": 1337622,
+     "delivered_printed": "1,337,622",
+     "delivered_absent_reason": null,
+     "unit": "count",
+     "at_one_moment": true,
+     "page": 246
+    }
+   ]
+  },
+  {
+   "id": "agriculture",
+   "name": "Agriculture",
+   "given": 117409445526,
+   "spent": 103982369979,
+   "page": 425,
+   "development": {
+    "given": 72016891244,
+    "spent": 68039314887,
+    "page": 423
+   },
+   "recurrent": {
+    "given": 45392554282,
+    "spent": 35943055092,
+    "page": 424
+   },
+   "offices": [
+    {
+     "name": "State Department for Lands and Physical Planning",
+     "table": "Table 4.2",
+     "page": 95,
+     "given": 13308560000,
+     "spent": 12865220000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Livestock Development",
+     "table": "Table 4.5",
+     "page": 98,
+     "given": 13626110000,
+     "spent": 13240030000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Agriculture",
+     "table": "Table 4.8",
+     "page": 101,
+     "given": 73216630000,
+     "spent": 61476770000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for the Blue Economy and Fisheries",
+     "table": "Table 4.11",
+     "page": 104,
+     "given": 11148800000,
+     "spent": 10295690000,
+     "lines_add_up": true
+    },
+    {
+     "name": "National Land Commission",
+     "table": "Table 4.14",
+     "page": 107,
+     "given": 6109330000,
+     "spent": 6104650000,
+     "lines_add_up": true
+    }
+   ],
+   "offices_differ_by": {
+    "given": -15526,
+    "spent": -9979
+   },
+   "parts": [
+    {
+     "label": "Crops and fertilizer",
+     "given": 73216630000,
+     "spent": 61476770000,
+     "offices": [
+      "State Department for Agriculture"
+     ],
+     "pages": [
+      101
+     ]
+    },
+    {
+     "label": "Land",
+     "given": 19417890000,
+     "spent": 18969870000,
+     "offices": [
+      "State Department for Lands and Physical Planning",
+      "National Land Commission"
+     ],
+     "pages": [
+      95,
+      107
+     ]
+    },
+    {
+     "label": "Livestock",
+     "given": 13626110000,
+     "spent": 13240030000,
+     "offices": [
+      "State Department for Livestock Development"
+     ],
+     "pages": [
+      98
+     ]
+    },
+    {
+     "label": "Fisheries",
+     "given": 11148800000,
+     "spent": 10295690000,
+     "offices": [
+      "State Department for the Blue Economy and Fisheries"
+     ],
+     "pages": [
+      104
+     ]
+    }
+   ],
+   "promises": [
+    {
+     "label": "Soil tests for farmers",
+     "indicator": "Number of soil sample testing reports (nutrient recommendation)",
+     "promised": 5000,
+     "delivered": 0,
+     "delivered_printed": "0",
+     "delivered_absent_reason": null,
+     "unit": "count",
+     "at_one_moment": false,
+     "page": 102
+    },
+    {
+     "label": "Acres of cotton planted",
+     "indicator": "Area under cotton (Acres)",
+     "promised": 34762,
+     "delivered": 18852,
+     "delivered_printed": "18,852",
+     "delivered_absent_reason": null,
+     "unit": "count",
+     "at_one_moment": false,
+     "page": 102
+    },
+    {
+     "label": "Farmers given vouchers again",
+     "indicator": "Number of farmers facilitated for re-voucher support",
+     "promised": 750000,
+     "delivered": 1375288,
+     "delivered_printed": "1,375,288",
+     "delivered_absent_reason": null,
+     "unit": "count",
+     "at_one_moment": false,
+     "page": 102
+    }
+   ]
+  },
+  {
+   "id": "environment-water",
+   "name": "Environment and water",
+   "given": 115349892099,
+   "spent": 105037155112,
+   "page": 425,
+   "development": {
+    "given": 74734142965,
+    "spent": 66826154362,
+    "page": 423
+   },
+   "recurrent": {
+    "given": 40615749134,
+    "spent": 38211000750,
+    "page": 424
+   },
+   "offices": [
+    {
+     "name": "State Department for Water and Sanitation",
+     "table": "Table 4.64",
+     "page": 162,
+     "given": 60333620000,
+     "spent": 56444450000,
+     "lines_add_up": false
+    },
+    {
+     "name": "State Department for Irrigation",
+     "table": "Table 4.67",
+     "page": 164,
+     "given": 12065250000,
+     "spent": 10172510000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Environment and Climate Change",
+     "table": "Table 4.70",
+     "page": 167,
+     "given": 5845850000,
+     "spent": 4010490000,
+     "lines_add_up": false
+    },
+    {
+     "name": "State Department for Forestry",
+     "table": "Table 4.73",
+     "page": 170,
+     "given": 17549590000,
+     "spent": 15704670000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Mining",
+     "table": "Table 4.76",
+     "page": 173,
+     "given": 2460710000,
+     "spent": 2089730000,
+     "lines_add_up": false
+    },
+    {
+     "name": "State Department for Wildlife",
+     "table": "Table 4.79",
+     "page": 176,
+     "given": 17094880000,
+     "spent": 16615310000,
+     "lines_add_up": false
+    }
+   ],
+   "offices_differ_by": {
+    "given": 7901,
+    "spent": 4888
+   },
+   "parts": [
+    {
+     "label": "Water",
+     "given": 60333620000,
+     "spent": 56444450000,
+     "offices": [
+      "State Department for Water and Sanitation"
+     ],
+     "pages": [
+      162
+     ]
+    },
+    {
+     "label": "Forests",
+     "given": 17549590000,
+     "spent": 15704670000,
+     "offices": [
+      "State Department for Forestry"
+     ],
+     "pages": [
+      170
+     ]
+    },
+    {
+     "label": "Wildlife",
+     "given": 17094880000,
+     "spent": 16615310000,
+     "offices": [
+      "State Department for Wildlife"
+     ],
+     "pages": [
+      176
+     ]
+    },
+    {
+     "label": "Irrigation",
+     "given": 12065250000,
+     "spent": 10172510000,
+     "offices": [
+      "State Department for Irrigation"
+     ],
+     "pages": [
+      164
+     ]
+    },
+    {
+     "label": "Others",
+     "given": 8306552099,
+     "spent": 6100215112,
+     "worked_out": "The group’s total, less the parts above.",
+     "pages": [
+      162,
+      164,
+      167,
+      170,
+      173,
+      176
+     ]
+    }
+   ],
+   "promises": [
+    {
+     "label": "Work on a new water supply for Eldoret",
+     "indicator": "% completion of the Kipkarren Dam Water Supply project",
+     "promised": 100,
+     "delivered": 55,
+     "delivered_printed": "55",
+     "delivered_absent_reason": null,
+     "unit": "percent",
+     "at_one_moment": true,
+     "page": 162
+    }
+   ]
+  },
+  {
+   "id": "social-protection",
+   "name": "Social protection",
+   "given": 96350917549,
+   "spent": 91574624503,
+   "page": 425,
+   "development": {
+    "given": 32926204484,
+    "spent": 28804287161,
+    "page": 423
+   },
+   "recurrent": {
+    "given": 63424713065,
+    "spent": 62770337341,
+    "page": 424
+   },
+   "offices": [
+    {
+     "name": "State Department for Youth Affairs and Creative Economy",
+     "table": "Table 4.224",
+     "page": 325,
+     "given": 6118530000,
+     "spent": 5510820000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Sports",
+     "table": "Table 4.227",
+     "page": 328,
+     "given": 29265660000,
+     "spent": 26103850000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Children Services",
+     "table": "Table 4.229",
+     "page": 330,
+     "given": 12124640000,
+     "spent": 12017670000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Culture and Heritage",
+     "table": "Table 4.231",
+     "page": 332,
+     "given": 3211550000,
+     "spent": 2990960000,
+     "lines_add_up": false
+    },
+    {
+     "name": "State Department for Labour and Skills Development",
+     "table": "Table 4.234",
+     "page": 335,
+     "given": 5838790000,
+     "spent": 5429040000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Social Protection and Senior Citizens Affairs",
+     "table": "Table 4.237",
+     "page": 338,
+     "given": 33492230000,
+     "spent": 33456610000,
+     "lines_add_up": false
+    },
+    {
+     "name": "State Department for Gender and Affirmative Action",
+     "table": "Table 4.240",
+     "page": 341,
+     "given": 6299520000,
+     "spent": 6065680000,
+     "lines_add_up": true
+    }
+   ],
+   "offices_differ_by": {
+    "given": 2451,
+    "spent": 5497
+   },
+   "parts": [
+    {
+     "label": "Cash for vulnerable people",
+     "given": 31038480000,
+     "spent": 31014900000,
+     "part_of": "State Department for Social Protection and Senior Citizens Affairs",
+     "line": "National Safety Net",
+     "pages": [
+      338
+     ]
+    },
+    {
+     "label": "Sports",
+     "given": 29265660000,
+     "spent": 26103850000,
+     "offices": [
+      "State Department for Sports"
+     ],
+     "pages": [
+      328
+     ]
+    },
+    {
+     "label": "Children",
+     "given": 12124640000,
+     "spent": 12017670000,
+     "offices": [
+      "State Department for Children Services"
+     ],
+     "pages": [
+      330
+     ]
+    },
+    {
+     "label": "Others",
+     "given": 23922137549,
+     "spent": 22438204503,
+     "worked_out": "The group’s total, less the parts above.",
+     "pages": [
+      325,
+      328,
+      330,
+      332,
+      335,
+      338,
+      341
+     ]
+    }
+   ],
+   "promises": [
+    {
+     "label": "People with disabilities registered",
+     "indicator": "Number of persons with disabilities registered",
+     "promised": 100000,
+     "delivered": 63723,
+     "delivered_printed": "63,723",
+     "delivered_absent_reason": null,
+     "unit": "count",
+     "at_one_moment": false,
+     "page": 339
+    },
+    {
+     "label": "Older people sent cash",
+     "indicator": "Number of older persons supported with cash transfers",
+     "promised": 1045388,
+     "delivered": 1149270,
+     "delivered_printed": "1,149,270",
+     "delivered_absent_reason": null,
+     "unit": "count",
+     "at_one_moment": true,
+     "page": 339
+    }
+   ]
+  },
+  {
+   "id": "trade-economy",
+   "name": "Trade and economy",
+   "given": 74942459319,
+   "spent": 62385616079,
+   "page": 425,
+   "development": {
+    "given": 32649625733,
+    "spent": 27775943717,
+    "page": 423
+   },
+   "recurrent": {
+    "given": 42292833586,
+    "spent": 34609672361,
+    "page": 424
+   },
+   "offices": [
+    {
+     "name": "State Department for Trade",
+     "table": "Table 4.83",
+     "page": 182,
+     "given": 5382860000,
+     "spent": 3605780000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for the ASALs and Regional Development",
+     "table": "Table 4.86",
+     "page": 185,
+     "given": 14598350000,
+     "spent": 13745990000,
+     "lines_add_up": false
+    },
+    {
+     "name": "State Department for Industry",
+     "table": "Table 4.89",
+     "page": 188,
+     "given": 10424320000,
+     "spent": 9634410000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Micro, Small and Medium Enterprises Development",
+     "table": "Table 4.92",
+     "page": 192,
+     "given": 12098600000,
+     "spent": 10796440000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Investment Promotion",
+     "table": "Table 4.95",
+     "page": 195,
+     "given": 4873140000,
+     "spent": 4305490000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for East African Community",
+     "table": "Table 4.98",
+     "page": 198,
+     "given": 1281240000,
+     "spent": 1250180000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Cooperatives",
+     "table": "Table 4.100",
+     "page": 200,
+     "given": 9315490000,
+     "spent": 8895840000,
+     "lines_add_up": true
+    },
+    {
+     "name": "State Department for Tourism",
+     "table": "Table 4.103",
+     "page": 202,
+     "given": 16968470000,
+     "spent": 10151490000,
+     "lines_add_up": true
+    }
+   ],
+   "offices_differ_by": {
+    "given": 10681,
+    "spent": 3921
+   },
+   "parts": [
+    {
+     "label": "Tourism",
+     "given": 16968470000,
+     "spent": 10151490000,
+     "offices": [
+      "State Department for Tourism"
+     ],
+     "pages": [
+      202
+     ]
+    },
+    {
+     "label": "Small business",
+     "given": 12098600000,
+     "spent": 10796440000,
+     "offices": [
+      "State Department for Micro, Small and Medium Enterprises Development"
+     ],
+     "pages": [
+      192
+     ]
+    },
+    {
+     "label": "Industry",
+     "given": 10424320000,
+     "spent": 9634410000,
+     "offices": [
+      "State Department for Industry"
+     ],
+     "pages": [
+      188
+     ]
+    },
+    {
+     "label": "Cooperatives",
+     "given": 9315490000,
+     "spent": 8895840000,
+     "offices": [
+      "State Department for Cooperatives"
+     ],
+     "pages": [
+      200
+     ]
+    },
+    {
+     "label": "Others",
+     "given": 26135579319,
+     "spent": 22907436079,
+     "worked_out": "The group’s total, less the parts above.",
+     "pages": [
+      182,
+      185,
+      188,
+      192,
+      195,
+      198,
+      200,
+      202
+     ]
+    }
+   ],
+   "promises": [
+    {
+     "label": "Hotel students graduating",
+     "indicator": "Number of graduates (short courses)",
+     "promised": 1200,
+     "delivered": 918,
+     "delivered_printed": "918",
+     "delivered_absent_reason": null,
+     "unit": "count",
+     "at_one_moment": false,
+     "page": 203
+    },
+    {
+     "label": "Industrial parks set up with counties",
+     "indicator": "Number of CAIP’s Established",
+     "promised": 25,
+     "delivered": 34,
+     "delivered_printed": "34",
+     "delivered_absent_reason": null,
+     "unit": "count",
+     "at_one_moment": false,
+     "page": 189
+    }
+   ]
+  }
+ ],
+ "total": {
+  "given": 2931748598302,
+  "spent": 2771015256990,
+  "page": 425
+ },
+ "budget_stages": {
+  "page": 56,
+  "quotes": [
+   "The approved gross national government budget at the beginning of FY 2025/26 amounted to Kshs.4.69 trillion, revised to Kshs.5.50 trillion in Supplementary Estimates I and Kshs.5.27 trillion in Supplementary Estimates II"
+  ],
+  "stages": [
+   {
+    "stage": "original",
+    "label": "Approved, July 2025",
+    "amount": 4690000000000
+   },
+   {
+    "stage": "first_revision",
+    "label": "First change",
+    "amount": 5500000000000
+   },
+   {
+    "stage": "second_revision",
+    "label": "Second change",
+    "amount": 5270000000000
+   }
+  ]
+ },
+ "unpaid_bills": {
+  "as_of": "2026-06-30",
+  "total": 475526854971,
+  "ministries": 109895199048,
+  "state_companies": 365631655922,
+  "year_before": 557329336125,
+  "page": 89,
+  "quotes": [
+   "475,526,854,971"
+  ]
+ }
+}

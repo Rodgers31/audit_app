@@ -1,0 +1,560 @@
+name: Bounded manual verification
+run-name: Manual verification [${{ inputs.verification_scope }}] ${{ inputs.commit_sha
+  }}
+'on':
+  workflow_dispatch:
+    inputs:
+      commit_sha:
+        description: Approved immutable commit SHA; must match the selected dispatch
+          ref
+        required: true
+        type: string
+      verification_scope:
+        description: 'full: all seven CI jobs; backend: backend only, full quality
+          gate skipped'
+        required: true
+        default: full
+        type: choice
+        options:
+        - full
+        - backend
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+concurrency:
+  group: bounded-manual-verification
+  cancel-in-progress: false
+jobs:
+  test-backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres@sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: audit_app_test
+        options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s
+          --health-retries 5
+        ports:
+        - 5432:5432
+      schema-migration-postgres:
+        image: public.ecr.aws/docker/library/postgres@sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: auditgava_schema_fresh
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+        - 127.0.0.1:55497:5432
+      redis:
+        image: public.ecr.aws/docker/library/redis@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499
+        options: --health-cmd "redis-cli ping" --health-interval 10s --health-timeout
+          5s --health-retries 5
+        ports:
+        - 6379:6379
+    env:
+      AUDIT_CI_TEST_POSTGRES_TRANSPORT: docker-hub-preloaded-v1
+      CI: 'true'
+      GITHUB_ACTIONS: 'true'
+      GITHUB_EVENT_NAME: ${{ github.event_name }}
+    steps:
+    - name: Check out reviewed immutable backend image acquisition source
+      uses: actions/checkout@v5
+      with:
+        ref: 'e00af52f290591c9f1d0109b3e2999407ffc46ef'
+        persist-credentials: false
+    - name: Authenticate pinned backend PostgreSQL pulls
+      if: github.event_name == 'workflow_dispatch'
+      run: python3 -I .github/scripts/prepare_backend_registry_auth.py prepare --state "$RUNNER_TEMP/backend-registry-state.json" --platform linux/amd64
+      env:
+        DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+    - name: Remove owned backend registry credentials
+      if: always()
+      run: python3 -I .github/scripts/prepare_backend_registry_auth.py cleanup --state "$RUNNER_TEMP/backend-registry-state.json"
+    - name: Check out frozen candidate after backend credential removal
+      uses: actions/checkout@v5
+      with:
+        ref: ${{ inputs.commit_sha }}
+        persist-credentials: false
+    - name: Verify frozen checkout
+      run: python3 .github/scripts/verify_checkout.py
+      env:
+        VERIFICATION_COMMIT: ${{ inputs.commit_sha }}
+        VERIFICATION_SCOPE: ${{ inputs.verification_scope }}
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: '3.12'
+        cache: pip
+    - name: Set up Node for workflow contract tests
+      uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      with:
+        node-version: '24.x'
+    - name: Install dependencies
+      run: |
+        cd backend
+        python -m pip install --upgrade pip
+        # The Sentry capture tests exercise the verified 2.x tracing contract.
+        python -m pip install -r requirements-dev.txt 'sentry-sdk==2.75.0'
+    - name: Check fresh and upgraded public schema access
+      working-directory: backend
+      timeout-minutes: 5
+      env:
+        SCHEMA_MIGRATION_CONTAINER: ${{ job.services.schema-migration-postgres.id }}
+        PUBLIC_SCHEMA_MIGRATION_TEST_URL: postgresql://postgres:postgres@127.0.0.1:55497/auditgava_schema_fresh
+        PYTHON_DOTENV_DISABLED: '1'
+      run: |
+        docker exec -i "$SCHEMA_MIGRATION_CONTAINER" psql -U postgres -d auditgava_schema_fresh -X -v ON_ERROR_STOP=1 <<'SQL'
+        CREATE ROLE anon;
+        CREATE ROLE authenticated;
+        CREATE ROLE service_role BYPASSRLS;
+        CREATE DATABASE auditgava_schema_upgrade;
+        SQL
+        python -m pytest --noconftest -q tests/test_public_schema_rls_migration.py
+    - name: Install media acceptance tools
+      timeout-minutes: 15
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends ffmpeg
+    - name: Test bounded worker host fixture controls
+      timeout-minutes: 2
+      run: python -m unittest discover -s tools/worker_host_fixture/tests -p 'test_*.py' -v
+
+    - name: Lint with flake8 (Critical Errors Only)
+      run: 'cd backend
+
+        # Fail on critical errors (syntax errors, undefined names, etc.)
+
+        flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics --exclude=venv,__pycache__,.git
+
+        '
+    - name: Prepare pinned owned PostgreSQL test images
+      timeout-minutes: 5
+      run: python .github/scripts/prepare_postgres_test_images.py --service-postgres-ref
+        public.ecr.aws/docker/library/postgres@sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3
+    - name: Prepare owned reconciliation test fixture
+      timeout-minutes: 5
+      run: python .github/scripts/prepare_reconciliation_test_fixture.py prepare --state
+        "$RUNNER_TEMP/reconciliation-fixture-state.json" --port 55496
+    - name: Prepare owned audit epoch test fixture
+      timeout-minutes: 5
+      run: |
+        mkdir -p backend/.ci-test-results
+        python .github/scripts/prepare_audit_epoch_test_fixture.py prepare --state "$RUNNER_TEMP/audit-epoch-fixture-state.json" --port 55534 --failure-receipt backend/.ci-test-results/audit-epoch-prepare-failure.json
+    - name: Prepare owned nightly test databases
+      timeout-minutes: 3
+      run: bash .github/scripts/prepare_nightly_test_fixture.sh prepare
+    - name: Run Core Backend Tests (REQUIRED)
+      id: backend_tests
+      run: python .github/scripts/run_backend_tests.py
+      env:
+        DATABASE_URL: postgresql://postgres:postgres@localhost:5432/audit_app_test
+        REDIS_URL: redis://localhost:6379
+        TESTING: true
+        PYTHON_DOTENV_DISABLED: '1'
+    - name: Remove owned nightly test databases
+      if: always()
+      timeout-minutes: 3
+      run: bash .github/scripts/prepare_nightly_test_fixture.sh cleanup
+    - name: Remove owned audit epoch test fixture
+      if: always()
+      timeout-minutes: 5
+      run: "if [ -f \"$RUNNER_TEMP/audit-epoch-fixture-state.json\" ]; then\n  python\
+        \ .github/scripts/prepare_audit_epoch_test_fixture.py cleanup --state \"$RUNNER_TEMP/audit-epoch-fixture-state.json\"\
+        \nfi\n"
+    - name: Remove owned reconciliation test fixture
+      if: always()
+      timeout-minutes: 5
+      run: "if [ -f \"$RUNNER_TEMP/reconciliation-fixture-state.json\" ]; then\n \
+        \ python .github/scripts/prepare_reconciliation_test_fixture.py cleanup --state\
+        \ \"$RUNNER_TEMP/reconciliation-fixture-state.json\"\nfi\n"
+    - name: Preserve backend test receipts
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: backend-test-receipts
+        include-hidden-files: true
+        path: |
+          backend/.ci-test-results/collection-*.json
+          backend/.ci-test-results/results-*.xml
+          backend/.ci-test-results/summary.json
+          backend/.ci-test-results/audit-epoch-prepare-failure.json
+          backend/coverage.xml
+        if-no-files-found: warn
+        retention-days: 14
+    - name: Report Local Backend Coverage
+      id: local_coverage
+      continue-on-error: true
+      run: "cd backend\nif [ -f coverage.xml ]; then\n  COVERAGE=$(python -c \"import\
+        \ xml.etree.ElementTree as ET; root = ET.parse('coverage.xml').getroot();\
+        \ print(float(root.attrib['line-rate']) * 100)\")\n  echo \"Test Coverage:\
+        \ ${COVERAGE}%\"\nelse\n  echo \"\u26A0\uFE0F No coverage.xml found, skipping\
+        \ check\"\nfi\n"
+    - name: Test workflow boundaries and optional coverage reporting
+      run: env -u AUDIT_CI_TEST_POSTGRES_TRANSPORT python -m unittest discover -s .github/scripts/tests -p 'test_*.py' -v
+    - name: Prepare optional Codecov upload
+      id: coverage_upload_prepare
+      continue-on-error: true
+      run: python .github/scripts/coverage_upload.py prepare
+      env:
+        CODECOV_UPLOAD_ENABLED: ${{ vars.CODECOV_UPLOAD_ENABLED }}
+        CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+    - name: Attempt optional Codecov upload (hosted report unverified)
+      id: coverage_upload
+      if: steps.coverage_upload_prepare.outputs.status == 'ready'
+      continue-on-error: true
+      uses: codecov/codecov-action@v5
+      with:
+        files: backend/coverage.xml
+        disable_search: true
+        fail_ci_if_error: true
+        token: ${{ secrets.CODECOV_TOKEN }}
+        override_commit: ${{ github.event.pull_request.head.sha || github.sha }}
+    - name: Report optional hosted coverage outcome
+      if: always()
+      run: python .github/scripts/coverage_upload.py report
+      env:
+        UPLOAD_STATUS: ${{ steps.coverage_upload_prepare.outputs.status }}
+        UPLOAD_OUTCOME: ${{ steps.coverage_upload.outcome }}
+        COVERAGE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        TEST_OUTCOME: ${{ steps.backend_tests.outcome }}
+        LOCAL_COVERAGE_OUTCOME: ${{ steps.local_coverage.outcome }}
+    - name: Validate API Health Check
+      run: "cd backend\n# Quick smoke test - ensure main app can import\npython -c\
+        \ \"from main import app; print('\u2705 App imports successfully')\"\n"
+    - name: Preserve backend registry authentication receipt
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: backend-registry-authentication
+        path: ${{ runner.temp }}/backend-registry-state.json
+        if-no-files-found: error
+        retention-days: 14
+  test-frontend:
+    if: ${{ inputs.verification_scope == 'full' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:8000
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        ref: ${{ inputs.commit_sha }}
+    - name: Verify frozen checkout
+      run: python3 .github/scripts/verify_checkout.py
+      env:
+        VERIFICATION_COMMIT: ${{ inputs.commit_sha }}
+        VERIFICATION_SCOPE: ${{ inputs.verification_scope }}
+    - name: Fetch the frozen admin paint test fixture
+      run: git fetch --no-tags --depth=1 origin 924f1a4f27e1952f97d2291d8878d88603132237
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v6
+      with:
+        node-version: '24.x'
+        cache: npm
+        cache-dependency-path: frontend/package-lock.json
+    - name: Install dependencies
+      run: 'cd frontend
+
+        npm ci
+
+        '
+      env:
+        ONNXRUNTIME_NODE_INSTALL: skip
+    - name: Lint (REQUIRED - No Warnings)
+      run: 'cd frontend
+
+        # Fail if there are any linting errors or warnings
+
+        npm run lint -- --max-warnings=0
+
+        '
+    - name: Type Check (REQUIRED)
+      run: 'cd frontend
+
+        # Ensure TypeScript compilation succeeds
+
+        npx tsc --noEmit
+
+        '
+    - name: Run Unit Tests (REQUIRED)
+      run: 'cd frontend
+
+        # Run Jest/Vitest unit tests
+
+        npm test -- --ci --coverage --passWithNoTests
+
+        '
+    - name: Verify production incident routing
+      run: node --test .github/scripts/production_ui.test.cjs .github/scripts/sentry_incidents.test.cjs .github/scripts/nightly_phase_alerts.test.cjs
+    - name: Verify production dependency boundary
+      run: 'cd frontend
+
+        npm run test:dependency-boundaries
+
+        '
+    - name: Verify native CPU model and image contracts
+      timeout-minutes: 5
+      run: 'cd frontend
+
+        NATIVE_VERIFY_CACHE_DIR=$(mktemp -d "$RUNNER_TEMP/audit-native-model.XXXXXX")
+
+        export NATIVE_VERIFY_CACHE_DIR
+
+        trap ''rm -rf "$NATIVE_VERIFY_CACHE_DIR"'' EXIT
+
+        npm run verify:native
+
+        '
+    - name: Build (REQUIRED)
+      run: 'cd frontend
+
+        # Ensure production build succeeds
+
+        npm run build
+
+        '
+      env:
+        NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:8000
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-test-only-anon-key
+  test-etl:
+    if: ${{ inputs.verification_scope == 'full' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        ref: ${{ inputs.commit_sha }}
+    - name: Verify frozen checkout
+      run: python3 .github/scripts/verify_checkout.py
+      env:
+        VERIFICATION_COMMIT: ${{ inputs.commit_sha }}
+        VERIFICATION_SCOPE: ${{ inputs.verification_scope }}
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: '3.12'
+    - name: Install dependencies
+      run: 'cd etl
+
+        python -m pip install --upgrade pip
+
+        pip install -r requirements.txt
+
+        pip install pytest pytest-cov
+
+        '
+    - name: Run ETL Tests (REQUIRED)
+      run: "cd etl\n# Run tests; exit code 5 = no tests collected, which is OK\nset\
+        \ +e\npython -m pytest --cov=. --cov-report=xml --verbose --maxfail=1\nrc=$?\n\
+        set -e\nif [ $rc -eq 5 ]; then\n  echo 'No tests collected, skipping'\n  exit\
+        \ 0\nfi\nexit $rc\n"
+  security-scan:
+    if: ${{ inputs.verification_scope == 'full' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        ref: ${{ inputs.commit_sha }}
+    - name: Verify frozen checkout
+      run: python3 .github/scripts/verify_checkout.py
+      env:
+        VERIFICATION_COMMIT: ${{ inputs.commit_sha }}
+        VERIFICATION_SCOPE: ${{ inputs.verification_scope }}
+    - name: Install Trivy
+      run: 'sudo apt-get install -y wget apt-transport-https gnupg lsb-release
+
+        wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | gpg
+        --dearmor | sudo tee /usr/share/keyrings/trivy.gpg > /dev/null
+
+        echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb
+        $(lsb_release -sc) main" | sudo tee /etc/apt/sources.list.d/trivy.list
+
+        sudo apt-get update
+
+        sudo apt-get install -y trivy
+
+        '
+    - name: Run Trivy vulnerability scanner
+      run: "trivy fs --format sarif --output trivy-results.sarif \\\n  --severity\
+        \ CRITICAL,HIGH --exit-code 0 .\n"
+    - name: Upload Trivy results to GitHub Security tab
+      if: always() && hashFiles('trivy-results.sarif') != ''
+      uses: github/codeql-action/upload-sarif@v4
+      with:
+        sarif_file: trivy-results.sarif
+  test-browser:
+    if: ${{ inputs.verification_scope == 'full' }}
+    name: Browser publication acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        ref: ${{ inputs.commit_sha }}
+    - name: Verify frozen checkout
+      run: python3 .github/scripts/verify_checkout.py
+      env:
+        VERIFICATION_COMMIT: ${{ inputs.commit_sha }}
+        VERIFICATION_SCOPE: ${{ inputs.verification_scope }}
+    - uses: actions/setup-node@v6
+      with:
+        node-version: '24.x'
+        cache: npm
+        cache-dependency-path: frontend/package-lock.json
+    - uses: actions/setup-python@v6
+      with:
+        python-version: '3.12'
+        cache: pip
+        cache-dependency-path: backend/requirements.txt
+    - name: Install fixture API and browser dependencies
+      run: 'pip install -r backend/requirements.txt PyYAML==6.0.2
+
+        cd frontend
+
+        npm ci
+
+        npx playwright install --with-deps chromium
+
+        '
+      env:
+        ONNXRUNTIME_NODE_INSTALL: skip
+    - name: Exercise published, absent, partial and refreshed data in Chromium
+      working-directory: frontend
+      run: npx playwright test --config playwright.acceptance.config.ts
+    - name: Exercise browser readiness and history regressions in Chromium
+      working-directory: frontend
+      run: npx playwright test --config playwright.browser-readiness.config.ts
+      env:
+        BROWSER_TEST_COHORT: public
+    - name: Preserve browser failure receipts
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: browser-publication-acceptance
+        path: 'frontend/acceptance-report/
+
+          frontend/acceptance-results/
+
+          frontend/readiness-report/
+
+          frontend/readiness-results/
+
+          '
+        retention-days: 14
+  test-browser-legacy:
+    if: ${{ inputs.verification_scope == 'full' }}
+    name: Original Chromium end-to-end suite
+    runs-on: ubuntu-latest
+    # Leave time for the full suite when the hosted Ubuntu mirror is slow.
+    timeout-minutes: 45
+    steps:
+    - name: Check out reviewed immutable image acquisition source
+      uses: actions/checkout@v5
+      with:
+        ref: 'c34573e6c3b3788baac19585345ae61cdfe0a331'
+        persist-credentials: false
+    - name: Authenticate pinned original-browser PostgreSQL pull
+      run: python3 -I .github/scripts/prepare_browser_registry_auth.py prepare --state
+        "$RUNNER_TEMP/browser-registry-state.json"
+      env:
+        DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        GITHUB_EVENT_NAME: ${{ github.event_name }}
+      if: github.event_name == 'workflow_dispatch'
+    - name: Remove owned original-browser registry credentials
+      if: always()
+      run: python3 -I .github/scripts/prepare_browser_registry_auth.py cleanup --state
+        "$RUNNER_TEMP/browser-registry-state.json"
+    - uses: actions/checkout@v5
+      with:
+        ref: ${{ inputs.commit_sha }}
+        persist-credentials: false
+      name: Check out frozen candidate after credential removal
+    - name: Verify frozen checkout
+      run: python3 .github/scripts/verify_checkout.py
+      env:
+        VERIFICATION_COMMIT: ${{ inputs.commit_sha }}
+        VERIFICATION_SCOPE: ${{ inputs.verification_scope }}
+    - uses: actions/setup-node@v6
+      with:
+        node-version: '24.x'
+        cache: npm
+        cache-dependency-path: frontend/package-lock.json
+    - uses: actions/setup-python@v6
+      with:
+        python-version: '3.12'
+        cache: pip
+        cache-dependency-path: backend/requirements.txt
+    - name: Install isolated fixture API and Chromium
+      run: 'pip install -r backend/requirements.txt
+
+        cd frontend
+
+        npm ci
+
+        npx playwright install --with-deps chromium
+
+        '
+      env:
+        ONNXRUNTIME_NODE_INSTALL: skip
+    - name: Run original cases against built Next.js and synthetic API
+      working-directory: frontend
+      run: npm run test:e2e:legacy
+      env:
+        BROWSER_POSTGRES_TRANSPORT: preloaded-dockerhub
+    - name: Preserve original suite receipts
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: browser-original-chromium
+        path: 'frontend/legacy-report/
+
+          frontend/legacy-results/
+
+          '
+        retention-days: 14
+    - name: Preserve original-browser registry authentication receipt
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: browser-registry-authentication
+        path: ${{ runner.temp }}/browser-registry-state.json
+        if-no-files-found: error
+        retention-days: 14
+  quality-gate:
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    needs:
+    - test-backend
+    - test-frontend
+    - test-browser
+    - test-browser-legacy
+    - test-etl
+    - security-scan
+    if: ${{ always() && inputs.verification_scope == 'full' }}
+    steps:
+    - name: Check All Tests Passed
+      run: "echo \"Backend Tests: ${{ needs.test-backend.result }}\"\necho \"Frontend\
+        \ Tests: ${{ needs.test-frontend.result }}\"\necho \"Browser Tests: ${{ needs.test-browser.result\
+        \ }}\"\necho \"Original Browser Tests: ${{ needs.test-browser-legacy.result\
+        \ }}\"\necho \"ETL Tests: ${{ needs.test-etl.result }}\"\necho \"Security\
+        \ Scan: ${{ needs.security-scan.result }}\"\n\n# Backend + Frontend + Browser\
+        \ + ETL must pass; security scan is advisory\nif [[ \"${{ needs.test-backend.result\
+        \ }}\" != \"success\" ]] || \\\n   [[ \"${{ needs.test-frontend.result }}\"\
+        \ != \"success\" ]] || \\\n   [[ \"${{ needs.test-browser.result }}\" != \"\
+        success\" ]] || \\\n   [[ \"${{ needs.test-browser-legacy.result }}\" != \"\
+        success\" ]] || \\\n   [[ \"${{ needs.test-etl.result }}\" != \"success\"\
+        \ ]]; then\n  echo \"\u274C Quality Gate FAILED - One or more test suites\
+        \ failed\"\n  exit 1\nfi\n\nif [[ \"${{ needs.security-scan.result }}\" !=\
+        \ \"success\" ]]; then\n  echo \"\u26A0\uFE0F Security scan failed (non-blocking)\
+        \ \u2014 check the Security tab for details\"\nfi\n\necho \"\u2705 Quality\
+        \ Gate PASSED - All tests successful\"\n"

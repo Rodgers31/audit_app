@@ -1,0 +1,588 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "county",
+ "county": "baringo",
+ "written_on": "2026-12-23",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on county governments, county executives, 2024/25",
+   "sha256": "033e2aa26aa77351ec46f062573f25ede47d3e3a99978aeacf9a66af5ba717a5",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf"
+  },
+  {
+   "title": "Auditor-General's report on county governments, county assemblies, 2024/25",
+   "sha256": "aa72b0a512fe01ce8f40b9ed8597bd78657a9f441a8daf4963b07e661104d896",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-ASSEMBLIES-2024-2025-1.pdf"
+  }
+ ],
+ "findings": {
+  "oag:033e2aa26aa7:p387:779": {
+   "title": "The accounts don’t say what was left out",
+   "happened": "The county is moving to new accounting rules. It did not list what its accounts leave out for now, or how it will finish the change.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the accounts are right and complete."
+   },
+   "answer": null,
+   "quote": "However, Management has not indicated the elements of the financial statements that have not been recognized and the steps being taken towards full compliance with IPSAS Accrual.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p387:780": {
+   "title": "Many figures in the accounts don’t agree",
+   "happened": "The county says it got KES 6.42B from its main account. That account says KES 6.25B. Figures for property, cash and money owed also differ from last year’s.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The accounts could not be confirmed."
+   },
+   "answer": null,
+   "quote": "Variances in Transfers from County Revenue Fund The statement of financial performance reflects transfers from County Revenue Fund (CRF) amount of Kshs.6,424,471,364 as disclosed in Note 6 to the financial statements. However, the CRF financial statements reflects transfer to the County Executive amounting to Kshs.6,249,193,488 resulting in an unreconciled variance of Kshs.175,277,876. 780.2.",
+   "amount": 175277876,
+   "amount_label": "Not explained",
+   "parts": [
+    {
+     "label": "In both records",
+     "kes": 6249193488,
+     "wrong": false
+    },
+    {
+     "label": "Not explained",
+     "kes": 175277876,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:033e2aa26aa7:p388:781": {
+   "title": "Land and vehicle costs with no papers shown",
+   "happened": "The county spent KES 10.5M on settling land claims and KES 46.3M on repairing vehicles. It showed no reports, vouchers or repair records.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The spending could not be confirmed."
+   },
+   "answer": null,
+   "quote": "However, the amount includes land adjudication expenditure of Kshs.10,500,000 which was not supported with public notice declaring the area as an adjudication section, claims submitted by land owners, demarcation and surveying report, minutes of dispute resolution committee and the adjudication record.",
+   "amount": 56825653,
+   "amount_label": "Not confirmed",
+   "parts": [
+    {
+     "label": "Vehicle repairs",
+     "kes": 46325653,
+     "wrong": false
+    },
+    {
+     "label": "Land claims",
+     "kes": 10500000,
+     "wrong": false
+    }
+   ]
+  },
+  "oag:033e2aa26aa7:p389:782": {
+   "title": "Records disagree on what the county owes",
+   "happened": "The county says it owes KES 395.6M. The budget office’s report says KES 346.3M. Papers for some land work were also not shown.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "What it really owes could not be confirmed."
+   },
+   "answer": null,
+   "quote": "However, review of the County Government Budget Implementation Review Report for the year 2024/2025 dated August, 2025 by the Controller of Budget revealed a balance of Kshs.346,300,000 resulting to an unreconciled variance of Kshs.49,318,423.",
+   "amount": 49318423,
+   "amount_label": "Not explained",
+   "parts": [
+    {
+     "label": "In both records",
+     "kes": 346300000,
+     "wrong": false
+    },
+    {
+     "label": "Not explained",
+     "kes": 49318423,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:033e2aa26aa7:p389:783": {
+   "title": "Money for public bodies went to suppliers and other people",
+   "happened": "The county made 57 payments worth KES 6.1M from money meant for other government bodies. The people and firms paid should not have been paid from it.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The payments could not be confirmed as proper."
+   },
+   "answer": null,
+   "quote": "However, review of the IFMIS payment details revealed that fifty-seven (57) transfers totalling Kshs.6,113,300 were irregularly made to suppliers and individuals who ordinarily were not expected to be paid under this account.",
+   "amount": 6113300,
+   "amount_label": "Not confirmed",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p389:784": {
+   "title": "The county got less money than it planned for",
+   "happened": "The county planned for KES 7.82B and got KES 6.42B. It spent KES 6.28B of that.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The gap affected planned work and may have hurt services."
+   },
+   "answer": null,
+   "quote": "The statement of comparison of budget and actual amounts reflects final receipts budget and actual on comparable basis amounts of Kshs.7,820,657,918 and Kshs.6,424,471,364 respectively, resulting to under-funding amount of Kshs.1,396,186,554 or 18% of the budget.",
+   "amount": 1396186554,
+   "amount_label": "Not received",
+   "parts": [
+    {
+     "label": "Received",
+     "kes": 6424471364,
+     "wrong": false
+    },
+    {
+     "label": "Not received",
+     "kes": 1396186554,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:033e2aa26aa7:p390:785": {
+   "title": "24 problems from last year are still not fixed",
+   "happened": "They are about the county’s accounts, how it follows the law and how it is run.",
+   "second": null,
+   "answer": null,
+   "quote": "Review of the status revealed that twenty-four (24) audit matters listed at the end of this report remained unresolved as at 30 June, 2025.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p390:787": {
+   "title": "The county kept KES 1.9M that belongs to hospitals",
+   "happened": "Six hospitals brought in KES 261.1M and sent it all to the county. The county gave back KES 259.2M.",
+   "second": {
+    "label": "The rule",
+    "text": "Money a public hospital raises must stay with the hospital."
+   },
+   "answer": null,
+   "quote": "Review of County revenue records for six (6) Level 4 and Level 5 Hospitals revealed that the facilities collected a total amount of Kshs.261,068,892 and transferred the entire amount to the County Revenue Fund. However, an amount of Kshs.259,161,101 was reimbursed to the hospitals leaving a balance of Kshs.1,907,791.",
+   "amount": 1907791,
+   "amount_label": "Kept by the county",
+   "parts": [
+    {
+     "label": "Given back",
+     "kes": 259161101,
+     "wrong": false
+    },
+    {
+     "label": "Kept",
+     "kes": 1907791,
+     "wrong": true
+    }
+   ]
+  },
+  "oag:033e2aa26aa7:p390:788": {
+   "title": "Staff pay takes 57% of the county’s income",
+   "happened": "The county spent KES 3.63B on staff out of KES 6.42B it received.",
+   "second": {
+    "label": "The rule",
+    "text": "Staff pay may not take more than 35% of a county’s income."
+   },
+   "answer": null,
+   "quote": "The County Executive incurred a total of Kshs.3,630,411,370 on employees’ costs which was 57% of the total County revenue of Kshs.6,424,471,364.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p391:789": {
+   "title": "Extra pay for 55 workers with no approval",
+   "happened": "The county paid them KES 482,000 for extra duties.",
+   "second": {
+    "label": "The rule",
+    "text": "The pay commission lists what county staff may be paid."
+   },
+   "answer": null,
+   "quote": "Included in the expenditure is an amount of Kshs.482,000 incurred on extraneous allowances to fifty- five (55) employees without approval.",
+   "amount": 482000,
+   "amount_label": "Paid",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p391:790": {
+   "title": "Seven officers moved to new jobs without an interview",
+   "happened": "The county did not show that the jobs were empty. Its service board interviewed nobody.",
+   "second": {
+    "label": "The rule",
+    "text": "Staff must be interviewed before moving to a different kind of job."
+   },
+   "answer": null,
+   "quote": "Review of the human resource documents and the payroll revealed that Management re-designated seven (7) officers during the year under review. However, there was no proof of existing vacancies and the County Public Service Board did not conduct any interviews to assess the suitability of the candidates.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p391:791": {
+   "title": "91 officers not promised their end-of-contract pay",
+   "happened": "They should get a payment when their contracts end. The contracts they signed don’t mention it.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "Review of the human resource records revealed that ninety-one (91) officers were employed on contract and were qualified to receive gratuity at the end of their contract periods. However, review of the employment and contract documents revealed that provision of payment of gratuity was not included in the contracts signed.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p391:792": {
+   "title": "Casual workers paid through other staff, with no records shown",
+   "happened": "The county spent KES 94.6M on temporary workers. Other staff passed the pay to them in cash. There were no approvals. No attendance records or proof of tax and pension payments were shown.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "Whether the workers exist could not be confirmed."
+   },
+   "answer": null,
+   "quote": "The existence of the temporary employees and their work stations could therefore not be confirmed.",
+   "amount": 94621495,
+   "amount_label": "Paid to temporary workers",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p392:793": {
+   "title": "All 11 people hired came from one community",
+   "happened": "The county’s service board hired 11 officers. All were from the county’s largest community.",
+   "second": {
+    "label": "The rule",
+    "text": "At least 30% of new jobs should go to people from other communities."
+   },
+   "answer": null,
+   "quote": "The County Public Service Board recruited eleven (11) officers in various Departments who were all from the dominant ethnic community in the County.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p393:794": {
+   "title": "44 staff took home less than a third of their basic pay",
+   "happened": "The auditor checked the county’s payroll for April 2025.",
+   "second": {
+    "label": "The rule",
+    "text": "Deductions may not take more than two thirds of basic pay."
+   },
+   "answer": null,
+   "quote": "Review of the Integrated Personnel Payroll Data (IPDD) for the month of April, 2025 revealed that a total of forty-four (44) employees earned net salary lower than a third of their basic salary.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p393:795": {
+   "title": "24 projects stopped after KES 131.1M was paid",
+   "happened": "The auditor also found six finished clinics that nobody uses, as they lack equipment and staff. A surgical block at Kabarnet hospital is late, with 85% of the money paid.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the public got value for the money."
+   },
+   "answer": null,
+   "quote": "Stalled Projects The status report for stalled projects over years reflected twenty-four (24) stalled projects with a budget of Kshs.1,330,957,775 and payments totalling Kshs.131,056,053 having been made by the time the projects stalled.",
+   "amount": 131056053,
+   "amount_label": "Paid on stopped projects",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p394:796": {
+   "title": "Buying rules broken again and again",
+   "happened": "Goods worth KES 14.1M were not in the yearly buying plan. A KES 435.6M contract for an industrial park skipped the official online system. A guest house begun in 2017 is not finished.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the public got value for the money."
+   },
+   "answer": null,
+   "quote": "Procurement Outside e-Procurement System The County Executive entered into a contract for the proposed construction of County Aggregation and Industrial Park at a contract sum of Kshs.435,606,305. However, the procurement was done outside the Government e-Procurement System.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p397:797": {
+   "title": "Climate projects with key steps missing",
+   "happened": "The county spent KES 198.1M on climate work. It did not show the cost of each of six projects. It had no reports on their effect or on what local people said.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The law was broken."
+   },
+   "answer": null,
+   "quote": "Non-Disclosure of the Expenditure Incurred on Climate Change Projects Review of Appendix vi to the financial statements revealed that the County Executive implemented six (6) projects. However, the expenditure incurred on the projects was not disclosed as required by the Public Sector Accounting Standards Board Financial Reporting Template. 797.2. Lack of Monitoring and Evaluation Reports There were no environmental and social impact assessment reports.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p398:798": {
+   "title": "The county has not built homes for the governor and deputy",
+   "happened": "It did not build the official houses or treat them as urgent.",
+   "second": {
+    "label": "The rule",
+    "text": "The pay commission set June 2022 as the last date for paying rent instead."
+   },
+   "answer": null,
+   "quote": "The County Executive failed to construct or prioritize the construction of the Governor’s or Deputy Governor’s official residences in breach of the Salaries and Remuneration Commission circulars referenced SRC/TS/CGOVT/3/61/VOL.V(44), SRC/TS/CGOVT/3/61/VOL. V (52) and SRC/ADM/11 setting the deadline for leasing and paying of rent for official residences for the two (2) public officers as 30 June, 2022.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p399:799": {
+   "title": "Deposits from 2020 still not paid back or claimed",
+   "happened": "The county holds KES 91.0M of other people’s deposits. KES 38.8M of it goes back to 2020.",
+   "second": {
+    "label": "The rule",
+    "text": "Money nobody claims for five years must go to the county’s main account."
+   },
+   "answer": null,
+   "quote": "Included in the balance were long outstanding deposits totalling Kshs.38,759,988 dating back to the year 2020.",
+   "amount": 38759988,
+   "amount_label": "Held since 2020",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p399:800": {
+   "title": "Property insured without checking what it is worth",
+   "happened": "The county did not have its property valued regularly before it renewed the insurance.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that its property is safe."
+   },
+   "answer": null,
+   "quote": "However, the assets were not valued regularly and reconciled with the insurance policy schedule before renewal. Further, the valuation reports for assets under comprehensive insurance covers were not provided for audit.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p399:801": {
+   "title": "KES 20.6M of training, with no check on what was needed",
+   "happened": "The county spent the money without first studying what training its staff needed.",
+   "second": {
+    "label": "The rule",
+    "text": "Each department must do this study every two years."
+   },
+   "answer": null,
+   "quote": "However, the expenditure was not supported with training needs assessments",
+   "amount": 20555405,
+   "amount_label": "Spent on training",
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p400:802": {
+   "title": "The list of the county’s property is not complete",
+   "happened": "It leaves out costs, dates, places and ownership papers. The county also did not set up the team that should find and value its property.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that its property is well managed."
+   },
+   "answer": null,
+   "quote": "Further, there was no comprehensive assets register that reflects asset details",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p400:803": {
+   "title": "No record of goods coming in and going out",
+   "happened": "The county bought supplies, food and other goods. It kept no list of what it received, gave out or still has.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that its stores are well controlled."
+   },
+   "answer": null,
+   "quote": "However, review of the supporting documents revealed that Management did not maintain inventory register for goods and services procured and consumed and record of quantities received, issued, or balances in stock.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:033e2aa26aa7:p400:804": {
+   "title": "Advice from the county’s own auditors is not followed up",
+   "happened": "The county showed no plan for acting on the advice. The audit committee met twice in the year. The internal audit office has six staff, though 13 are needed.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the county’s own checks work."
+   },
+   "answer": null,
+   "quote": "Review of the internal audit reports and Audit Committee minutes revealed the following unsatisfactory matters: (i) There was no evidence of an action plan presented to the Chairperson of the Audit Committee on how the auditee intended to implement the recommendations from the Internal Audit Department. Further, there was neither a report on the implementation status of recommendations made by the internal audit, nor follow-up on the recommendations to ensure they were implemented.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p144:384": {
+   "title": "The accounts don’t say what was left out",
+   "happened": "The assembly is moving to new accounting rules. It did not list what its accounts leave out for now, or how it will finish the change.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the accounts are right and complete."
+   },
+   "answer": null,
+   "quote": "However, Management has not indicated the elements of the financial statements that have not been recognized and the steps being taken towards full compliance with IPSAS Accrual.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p144:385": {
+   "title": "KES 374.4M of last year’s property is not shown",
+   "happened": "The assembly’s accounts show property worth KES 27.0M. Last year’s accounts showed KES 374.4M, and this year’s don’t mention it.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The value of its property could not be confirmed."
+   },
+   "answer": null,
+   "quote": "Review of previous year 2023/2024 audited financial statements revealed non-current assets balance of Kshs.374,446,294 as disclosed in Annex 2 to the financial statements. However, this balance was not disclosed in the financial statements.",
+   "amount": 374446294,
+   "amount_label": "Not shown",
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p144:386": {
+   "title": "KES 29.9M of bills with no papers shown",
+   "happened": "The assembly says it owes this to suppliers. The auditor found that it is staff costs. No invoices or delivery notes were shown.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "What it really owes could not be confirmed."
+   },
+   "answer": null,
+   "quote": "However, review of the supporting schedule revealed that the balance was misclassified as it relates to employee costs. Further, Management did not provide invoices, delivery notes, creditors control account and requisition files to support the balances.",
+   "amount": 29893156,
+   "amount_label": "Not confirmed",
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p144:387": {
+   "title": "No records shown for deposits the assembly holds",
+   "happened": "The assembly holds KES 449,668 that belongs to others. It could not show who paid it or why.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "The amount could not be confirmed."
+   },
+   "answer": null,
+   "quote": "However, Management did not provide supporting documents including ledger schedules, Kenya Revenue Authority pin copies of depositors, contract form, tender bid, deposit register or schedule and bank deposit receipt or acknowledgement notes to support the transactions.",
+   "amount": 449668,
+   "amount_label": "Not confirmed",
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p145:388": {
+   "title": "Furniture and computers shown at full price",
+   "happened": "The assembly did not lower the value of KES 27.0M of furniture and computers to allow for wear. Its cash report also has a figure that was not worked out as required.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that the accounts are right and complete."
+   },
+   "answer": null,
+   "quote": "However, depreciation for the year was not charged on these amounts despite the plant, property and equipment schedule showing depreciation rates of 12.5% and 33.3% for furniture and fittings and computers and ICT equipment respectively.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p145:389": {
+   "title": "Six problems from last year are still not fixed",
+   "happened": "They include errors in the accounts, too many staff and buying outside the official online system.",
+   "second": null,
+   "answer": null,
+   "quote": "Review of the status during audit of the County Assembly in 2024/2025 revealed that the following six (6) matters remained unresolved as at 30 June, 2025;",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p146:391": {
+   "title": "24 more staff than the assembly is allowed",
+   "happened": "The assembly has 124 staff. The limit is 100.",
+   "second": {
+    "label": "The rule",
+    "text": "The body that shares out national income set the limit in 2018."
+   },
+   "answer": null,
+   "quote": "The County Assembly has one hundred and twenty-four (124) staff members, which exceeds the approved staff establishment ceiling of one hundred (100) employees by twenty-four (24) staff members.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p146:392": {
+   "title": "82% of the assembly’s staff come from one community",
+   "happened": "Of 124 staff, 102 are from the same community.",
+   "second": {
+    "label": "The rule",
+    "text": "No community may hold more than a third of the jobs."
+   },
+   "answer": null,
+   "quote": "Review of the County Assembly’s personnel records for the months of July, 2024 to June, 2025 revealed that out of the one hundred and twenty-four (124) employees of the County Assembly, one hundred and two (102) staff or 82% were from one ethnic community.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p146:393": {
+   "title": "Only two of 124 staff are people with disabilities",
+   "happened": "That is 1% of the assembly’s staff.",
+   "second": {
+    "label": "The rule",
+    "text": "At least 5 of every 100 jobs should go to people with disabilities."
+   },
+   "answer": null,
+   "quote": "Review of the payroll data for the year under review, revealed that out of the one hundred and twenty-four (124) employees, there were only two (2) persons with disabilities translating to 1% of the establishment.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p146:394": {
+   "title": "125 staff took home less than a third of their basic pay",
+   "happened": "The auditor checked the assembly’s payroll for June 2025.",
+   "second": {
+    "label": "The rule",
+    "text": "Deductions may not take more than two thirds of basic pay."
+   },
+   "answer": null,
+   "quote": "Review of the County Assembly payroll records for the month of June, 2025 revealed that one hundred and twenty-five (125) employees earned monthly salaries that was below the one-third (1/3) threshold of their basic salary.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p147:395": {
+   "title": "Staff paid outside the official payroll system",
+   "happened": "The assembly paid KES 6.3M to officers and KES 19.7M to ward staff this way.",
+   "second": {
+    "label": "The rule",
+    "text": "All staff pay must be backed by the official payroll."
+   },
+   "answer": null,
+   "quote": "Review of the monthly payrolls revealed that payments totalling Kshs.6,320,419 were paid as wages and benefits to officers within the County Assembly outside the by Integrated Personnel Payroll Data (IPPD) payrolls system. Further, gross salaries totalling Kshs.19,748,886 were paid to ward staff outside the payroll from July, 2024 to December, 2024.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p147:396": {
+   "title": "No list shown of the assembly’s property",
+   "happened": "Its accounts show KES 27.0M of furniture and computers. It showed no list of them and no papers proving that it owns them.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that its property is well managed."
+   },
+   "answer": null,
+   "quote": "However, Management did not provide list of assets that have been included in the financial statements and assets in their control or use. Further, ownership documents of the assets were not provided for audit review.",
+   "amount": 27004466,
+   "amount_label": "No list shown",
+   "parts": [
+    {
+     "label": "Computers",
+     "kes": 23184466,
+     "wrong": false
+    },
+    {
+     "label": "Furniture",
+     "kes": 3820000,
+     "wrong": false
+    }
+   ]
+  },
+  "oag:aa72b0a512fe:p147:397": {
+   "title": "Some of the assembly’s computers have no virus protection",
+   "happened": "Others are not scanned often. The assembly does not check its systems for weak spots or train its staff.",
+   "second": {
+    "label": "What the auditor concluded",
+    "text": "It could not be confirmed that its computers are well managed."
+   },
+   "answer": null,
+   "quote": "Review of the ICT systems revealed that some computers lacked antivirus with some not regularly scanned to resolve the security threats reported by the antivirus. Further, the ICT Department did not carry out regular maintenance and audit of their system information infrastructure or devices to detect rising security gaps both in their systems and among staff in terms of knowledge gaps.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  },
+  "oag:aa72b0a512fe:p148:398": {
+   "title": "Staff use personal email for official work",
+   "happened": "The assembly’s staff sent official messages from their own email accounts.",
+   "second": {
+    "label": "The rule",
+    "text": "Public officers must use government email addresses."
+   },
+   "answer": null,
+   "quote": "Review of the official communication and correspondences revealed that the County Assembly’s staff have been using personal emails in official communications as opposed to their official emails.",
+   "amount": null,
+   "amount_label": null,
+   "parts": null
+  }
+ },
+ "left_out": {}
+}

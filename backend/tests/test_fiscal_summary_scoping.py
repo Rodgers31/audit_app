@@ -3,7 +3,7 @@ Tests for FiscalSummary-backed and dashboard endpoint scoping.
 
 Verifies that:
  - /dashboards/national/fiscal-outturns uses FiscalSummary (not BudgetLine)
-   and excludes years with incomplete data.
+   and retains explicit gaps for years without a reconciled source column.
  - /dashboards/national/sector-ceilings filters by entity type matching the
    period scope (national-only when national period is used).
  - /budget/enhanced execution_by_sector is period-scoped for the national entity.
@@ -22,38 +22,59 @@ def seed_fiscal_and_budget(db_session, seed_country, seed_source_doc):
     Creates:
     - 2 FiscalSummary rows (national-scope, in billions KES):
         FY2023/24: complete (revenue + spending)
-        FY2022/23: incomplete (no spending → should be filtered from outturns)
+        FY2022/23: incomplete (no framework column → explicit missing values)
     - 1 national entity with BudgetLines in FY2023/24
     - 1 county entity with BudgetLines in FY2023/24
     """
     # === FiscalSummary rows (national-scope by design) ===
+    # Money columns store RAW KES since the stage1 3a migration.
     fs_complete = FiscalSummary(
         fiscal_year="FY2023/24",
-        appropriated_budget=3600,
-        total_revenue=2400,
-        tax_revenue=1800,
-        non_tax_revenue=600,
-        total_borrowing=700,
+        appropriated_budget=3600e9,
+        total_revenue=2400e9,
+        tax_revenue=1800e9,
+        non_tax_revenue=600e9,
+        total_borrowing=700e9,
         borrowing_pct_of_budget=19.4,
-        debt_service_cost=1100,
-        development_spending=690,
-        recurrent_spending=2400,
-        county_allocation=390,
+        debt_service_cost=1100e9,
+        development_spending=690e9,
+        recurrent_spending=2400e9,
+        county_allocation=390e9,
+        unit="KES",
         source_document_id=seed_source_doc.id,
+        # Tier B (#137): a published fiscal row cites a page.
+        page_ref="s.3.2, report p.16 (PDF p.37)",
+        meta={"fiscal_framework": {
+            "basis": "treasury_fiscal_framework",
+            "fiscal_year": "FY2023/24",
+            "source": {"url": "https://www.treasury.go.ke/test-framework.pdf", "page": 37, "column": "Actual"},
+            "total_revenue_incl_aia_billion": 2450,
+            "total_expenditure_billion": 3200,
+            "grants_billion": 50,
+            "fiscal_deficit_incl_grants_billion": 700,
+            "total_financing_billion": 680,
+            "adjustment_to_cash_basis_billion": 20,
+            "statistical_discrepancy_billion": 0,
+        }},
     )
     fs_incomplete = FiscalSummary(
         fiscal_year="FY2022/23",
-        appropriated_budget=3310,
-        total_revenue=2166,
-        tax_revenue=1600,
-        non_tax_revenue=566,
-        total_borrowing=600,
-        # No spending data → should be excluded from fiscal-outturns
+        appropriated_budget=3310e9,
+        total_revenue=2166e9,
+        tax_revenue=1600e9,
+        non_tax_revenue=566e9,
+        total_borrowing=600e9,
+        # No framework source → retain a gap, without substituting aggregates
         development_spending=None,
         recurrent_spending=None,
-        county_allocation=370,
+        county_allocation=370e9,
+        unit="KES",
         source_document_id=seed_source_doc.id,
+        # Tier B (#137): a published fiscal row cites a page.
+        page_ref="s.3.2, report p.16 (PDF p.37)",
     )
+    from fiscal_evidence import bind_framework
+    bind_framework(fs_complete.meta["fiscal_framework"])
     db_session.add_all([fs_complete, fs_incomplete])
     db_session.flush()
 
@@ -99,7 +120,10 @@ def seed_fiscal_and_budget(db_session, seed_country, seed_source_doc):
                 category=cat,
                 allocated_amount=alloc,
                 actual_spent=spent,
-                committed_amount=alloc,  # marks as NG-BIRR data
+                committed_amount=alloc,
+                # What marks these as annual NG-BIRR execution rows is the
+                # measure they DECLARE (#241) — not a filled-in column.
+                provenance=[{"measure": "expenditure", "period": "annual"}],
                 **common,
             )
         )
@@ -150,18 +174,22 @@ class TestFiscalOutturnsScoping:
         # (or ~921B which is billion-scale but the wrong value).
         fy2324 = next((s for s in series if "2023/24" in s["period"]), None)
         assert fy2324 is not None, "FY2023/24 missing from series"
-        # Revenue should match FiscalSummary.total_revenue = 2400 (billion)
-        assert fy2324["revenue"] == pytest.approx(2400, rel=0.01)
+        # The source column includes A-i-A; legacy total_revenue is a different basis.
+        assert fy2324["revenue"] == 2450
+        assert fy2324["expenditure"] == 3200
+        assert fy2324["balance"] == -700
+        assert fy2324["financing"] == 680
+        assert fy2324["column"] == "Actual"
 
-    def test_excludes_incomplete_years(self, client, seed_fiscal_and_budget):
-        """Years with zero revenue or zero expenditure should be excluded."""
+    def test_retains_incomplete_years_as_explicit_gaps(self, client, seed_fiscal_and_budget):
+        """An absent source column must not become a synthetic outturn."""
         resp = client.get("/api/v1/dashboards/national/fiscal-outturns")
         series = resp.json()["series"]
-        # FY2022/23 has no spending data → should be excluded
         fy2223 = next((s for s in series if "2022/23" in s["period"]), None)
-        assert (
-            fy2223 is None
-        ), f"FY2022/23 should be excluded (no spending data) but got: {fy2223}"
+        assert fy2223 is not None
+        assert fy2223["revenue"] is None
+        assert fy2223["expenditure"] is None
+        assert fy2223["absent_reason"]
 
     def test_no_county_budgetline_mixing(self, client, seed_fiscal_and_budget):
         """Revenue figures should not include any BudgetLine allocated_amount values."""
@@ -174,7 +202,7 @@ class TestFiscalOutturnsScoping:
             revenue = entry["revenue"]
             # County total = 7.7B actual KES; national total = 921B actual KES
             # These would appear as large numbers if leaked
-            assert revenue < 10_000, (
+            assert revenue is None or revenue < 10_000, (
                 f"Revenue {revenue} looks like BudgetLine data (actual KES), "
                 "not FiscalSummary (billions)"
             )
@@ -213,6 +241,38 @@ class TestSectorCeilingsScoping:
         assert total == pytest.approx(
             921_100_000_000, rel=0.01
         ), f"Total {total:,.0f} includes county data"
+
+    @staticmethod
+    def _add_first_quarter(db_session, seeded, source_doc):
+        """CoB's first-quarter report: money released to a few sectors so far."""
+        quarter = FiscalPeriod(country_id=seeded["fp"].country_id, label="FY2024/25 Q1",
+                               start_date=datetime(2024, 7, 1), end_date=datetime(2024, 9, 30))
+        db_session.add(quarter)
+        db_session.flush()
+        for sector, released in (("Health", 87_500_000_000), ("Energy", 18_200_000_000)):
+            db_session.add(BudgetLine(
+                entity_id=seeded["national"].id, period_id=quarter.id, category=sector,
+                allocated_amount=released, actual_spent=released, currency="KES",
+                source_document_id=source_doc.id, provenance=[{"measure": "exchequer_issues"}],
+            ))
+        db_session.commit()
+
+    def test_a_newer_quarterly_report_is_not_the_budget(self, client, db_session, seed_fiscal_and_budget, seed_source_doc):
+        """In December 2026 four first-quarter rows made health 58.7% of the budget."""
+        self._add_first_quarter(db_session, seed_fiscal_and_budget, seed_source_doc)
+        data = client.get("/api/v1/dashboards/national/sector-ceilings").json()
+        assert data["_meta"]["fiscal_period"] == "FY2023/24"
+        assert data["total_amount"] == pytest.approx(921_100_000_000)
+        assert data["health"] == 14.7
+        assert "energy" not in data
+
+    def test_quarterly_rows_alone_publish_no_shares(self, client, db_session, seed_fiscal_and_budget, seed_source_doc):
+        self._add_first_quarter(db_session, seed_fiscal_and_budget, seed_source_doc)
+        db_session.query(BudgetLine).filter(BudgetLine.period_id == seed_fiscal_and_budget["fp"].id).delete()
+        db_session.commit()
+        data = client.get("/api/v1/dashboards/national/sector-ceilings").json()
+        assert data.get("data_source") != "database"
+        assert not {"health", "energy", "total_amount"} & {key for key, value in data.items() if value is not None}
 
 
 class TestBudgetEnhancedScoping:

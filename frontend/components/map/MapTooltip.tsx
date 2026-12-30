@@ -4,6 +4,7 @@
  */
 'use client';
 
+import { useLang } from '@/lib/i18n/LangProvider';
 import { County } from '@/types';
 import { motion } from 'framer-motion';
 import {
@@ -16,6 +17,8 @@ import {
   X,
 } from 'lucide-react';
 import Link from 'next/link';
+import { useEffect, useRef } from 'react';
+import { countyDebtRatio, countyFundingGap, mapOpinion } from './MapUtilities';
 
 interface MapTooltipProps {
   county: County;
@@ -23,9 +26,12 @@ interface MapTooltipProps {
   onMouseLeave: () => void;
   onCountyClick: (county: County) => void;
   /** When provided, renders an explicit close (X) button in the tooltip
-   * corner. Used on touch devices where auto-dismiss-on-mouseleave would
-   * close the tooltip before the user has time to read it. */
+   * corner. Touch and keyboard cards persist until dismissed. */
   onClose?: () => void;
+  focusOnOpen?: boolean;
+  focusRequest?: number;
+  onKeyboardDismiss?: () => void;
+  onFocusLeave?: () => void;
   /** Cursor (or county centroid) anchor, in map-container local
    * coordinates. When set, the tooltip positions ITSELF just above/
    * beside the anchor — the user can slide the cursor up into the card
@@ -70,8 +76,10 @@ function placeAnchored(a: NonNullable<MapTooltipProps['anchor']>) {
 
 /* ── helpers ── */
 
-const fmtKES = (n: number | undefined): string => {
-  if (!n || n === 0) return 'KES 0';
+/** Em dash for a figure the API withheld; "KES 0" only for a real zero. */
+const fmtKES = (n: number | null | undefined): string => {
+  if (n == null) return '—';
+  if (n === 0) return 'KES 0';
   if (n >= 1e9) return `KES ${(n / 1e9).toFixed(1)}B`;
   if (n >= 1e6) return `KES ${(n / 1e6).toFixed(1)}M`;
   if (n >= 1e3) return `KES ${(n / 1e3).toFixed(0)}K`;
@@ -119,7 +127,10 @@ const STATUS_CONFIG: Record<
   },
 };
 
-const fmtPopulation = (n?: number) => {
+const fmtPopulation = (n?: number | null) => {
+  // Null for a county with no census row. Returning null drops the whole
+  // "N residents" clause from the subtitle below rather than leading it
+  // with a count nobody published.
   if (!n) return null;
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M residents`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(0)}K residents`;
@@ -137,15 +148,26 @@ export default function MapTooltip({
   onMouseLeave,
   onCountyClick,
   onClose,
+  focusOnOpen = false,
+  focusRequest = 0,
+  onKeyboardDismiss,
+  onFocusLeave,
   anchor,
 }: MapTooltipProps) {
-  const status = county.auditStatus || 'pending';
-  const cfg = STATUS_CONFIG[status] || STATUS_CONFIG.pending;
+  const { t } = useLang();
+  const cardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (focusOnOpen) cardRef.current?.focus({ preventScroll: true });
+  }, [focusOnOpen, focusRequest, county.id]);
+  const status = mapOpinion(county);
+  const cfg = STATUS_CONFIG[status];
 
-  const utilization = county.budgetUtilization || 0;
-  const debtRatio =
-    county.budget && county.budget > 0 ? ((county.debt || 0) / county.budget) * 100 : 0;
-  const fundingGap = (county.budget || 0) - (county.moneyReceived || 0);
+  const utilization = county.budgetUtilization ?? null;
+  // Both null when the API withheld an input. Rendering a derived figure the
+  // source never supported is the defect these helpers exist to prevent —
+  // see components/map/MapUtilities.ts.
+  const debtRatio = countyDebtRatio(county);
+  const fundingGap = countyFundingGap(county);
   const auditIssuesCount = county.auditIssues?.length || 0;
 
   // Two positioning modes:
@@ -157,7 +179,7 @@ export default function MapTooltip({
   //   2. Center-top fallback (touch / no-anchor): the legacy placement.
   //      On touch there is no cursor to follow, so anchoring is pointless.
   const anchored = anchor ? placeAnchored(anchor) : null;
-  const positionStyle: React.CSSProperties = anchored
+  const positionStyle = anchored
     ? { left: anchored.left, top: anchored.top }
     : {};
 
@@ -183,8 +205,8 @@ export default function MapTooltip({
       style={positionStyle}
       className={
         anchored
-          ? 'absolute z-50'
-          : 'absolute z-50 top-[18%] left-1/2'
+          ? 'absolute z-50 w-72 max-w-[calc(100%-2rem)]'
+          : 'absolute z-50 top-[18%] left-1/2 w-72 max-w-[calc(100%-2rem)]'
       }>
       {/* Invisible hit-area so mouse doesn't lose hover in the gap.
           Wider than TIP_GAP by design: the card is "easy to catch"
@@ -201,13 +223,29 @@ export default function MapTooltip({
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
         onClick={() => onCountyClick(county)}
-        // Width caps at 18rem on wide screens but shrinks to leave 1rem
-        // of viewport margin on either side so the tooltip never clips
-        // off the right edge on mobile. Content inside uses truncate /
+        ref={cardRef}
+        role='region'
+        aria-label={county.name}
+        tabIndex={-1}
+        onKeyDown={(e) => {
+          // The first Space down activates the county and moves focus here;
+          // its held-key repeats must not start scrolling the page.
+          if (focusOnOpen && e.key === ' ' && e.repeat) e.preventDefault();
+          if (e.key === 'Escape' && onKeyboardDismiss) {
+            e.preventDefault();
+            e.stopPropagation();
+            onKeyboardDismiss();
+          }
+        }}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) onFocusLeave?.();
+        }}
+        // The wrapper caps width at 18rem and leaves 1rem of MAP-container
+        // margin on each side; viewport width alone can exceed this clipped
+        // container on mobile. Content inside uses truncate /
         // min-w-0 so labels reflow instead of overflowing the card.
-        // `overflow-hidden` clips the status-stripe to the rounded-xl
-        // corners so the accent doesn't square off the top edge.
-        className='relative w-[min(18rem,calc(100vw-2rem))] rounded-xl bg-gradient-to-br from-white via-white to-gov-sand/30 dark:from-surface-elevated dark:via-surface-base dark:to-surface-elevated backdrop-blur-xl border border-white/60 dark:border-neutral-border shadow-[0_10px_40px_rgba(15,23,42,0.14)] overflow-hidden cursor-pointer transition-all duration-200 hover:shadow-[0_14px_48px_rgba(15,23,42,0.20)] hover:-translate-y-0.5'>
+        // Keep the status stripe within the card border.
+        className='relative w-full overflow-hidden rounded border border-neutral-border bg-surface-elevated shadow-elevated'>
         {/* ── Status-colour stripe — visual cue for audit state before
             the reader parses the chip. Pending = gray (neutral). */}
         <div className={`h-1 w-full ${cfg.stripe}`} />
@@ -219,7 +257,7 @@ export default function MapTooltip({
               <h3 className='text-[16px] font-bold text-gov-dark dark:text-white truncate leading-tight'>
                 {county.name}
               </h3>
-              <p className='text-[11px] text-neutral-muted mt-0.5 truncate'>
+              <p className='text-xs text-neutral-muted mt-0.5 truncate'>
                 {[
                   fmtPopulation(county.population),
                   county.governor ? `Gov. ${county.governor.split(' ').slice(-1)[0]}` : null,
@@ -231,11 +269,11 @@ export default function MapTooltip({
                   .join(' · ') || 'County overview'}
               </p>
             </div>
-            <div className='flex items-center gap-1.5 shrink-0'>
+            <div className='flex max-w-[65%] items-center gap-1.5'>
               <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ring-1 ${cfg.bg} ${cfg.text} ${cfg.ring}`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
-                {status}
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ring-1 ${cfg.bg} ${cfg.text} ${cfg.ring}`}>
+                <span className={`w-1.5 h-1.5 shrink-0 rounded-full ${cfg.dot}`} />
+                {t(`home.map.legend.${status}`)}
               </span>
               {onClose && (
                 // Explicit close button — needed on touch devices where the
@@ -262,19 +300,23 @@ export default function MapTooltip({
             <div className='rounded-lg border border-neutral-border/40 bg-white/70 dark:bg-surface-elevated p-2.5'>
               <div className='flex items-center gap-1 mb-1.5'>
                 <Coins className='w-3 h-3 text-gov-forest/70 dark:text-emerald-100/70' />
-                <span className='text-[10px] font-medium text-neutral-muted'>Utilisation</span>
+                <span className='text-xs font-medium text-neutral-muted'>Utilisation</span>
               </div>
               <div className='flex items-baseline gap-1 mb-1.5'>
                 <span className='text-[15px] font-bold text-gov-dark dark:text-white tabular-nums leading-none'>
-                  {utilization.toFixed(0)}
+                  {utilization != null ? utilization.toFixed(0) : '—'}
                 </span>
-                <span className='text-[10px] font-medium text-neutral-muted'>%</span>
+                {utilization != null && (
+                  <span className='text-xs font-medium text-neutral-muted'>%</span>
+                )}
               </div>
               <div className='w-full h-1 rounded-full bg-gray-200/70'>
-                <div
-                  className={`h-1 rounded-full ${utilizationClass(utilization)} transition-all`}
-                  style={{ width: `${Math.min(utilization, 100)}%` }}
-                />
+                {utilization != null && (
+                  <div
+                    className={`h-1 rounded-full ${utilizationClass(utilization)} transition-[width] motion-reduce:transition-none`}
+                    style={{ width: `${Math.min(utilization, 100)}%` }}
+                  />
+                )}
               </div>
             </div>
 
@@ -282,21 +324,25 @@ export default function MapTooltip({
             <div className='rounded-lg border border-neutral-border/40 bg-white/70 dark:bg-surface-elevated p-2.5'>
               <div className='flex items-center gap-1 mb-1.5'>
                 <TrendingUp className='w-3 h-3 text-gov-gold/80' />
-                <span className='text-[10px] font-medium text-neutral-muted'>Debt Ratio</span>
+                <span className='text-xs font-medium text-neutral-muted'>Debt Ratio</span>
               </div>
               <div className='flex items-baseline gap-1 mb-0.5'>
                 <span className='text-[15px] font-bold text-gov-dark dark:text-white tabular-nums leading-none'>
-                  {debtRatio.toFixed(1)}
+                  {debtRatio != null ? debtRatio.toFixed(1) : '—'}
                 </span>
-                <span className='text-[10px] font-medium text-neutral-muted'>%</span>
+                {debtRatio != null && (
+                  <span className='text-xs font-medium text-neutral-muted'>%</span>
+                )}
               </div>
-              <div className='text-[10px] text-neutral-muted truncate'>{fmtKES(county.debt)}</div>
+              <div className='text-xs text-neutral-muted truncate'>
+                {county.debt != null ? fmtKES(county.debt) : 'Not reported'}
+              </div>
             </div>
           </div>
 
           {/* ── Alerts (compact) ── */}
           <div className='space-y-1'>
-            {fundingGap > 0 && (
+            {fundingGap != null && fundingGap > 0 && (
               <AlertRow
                 icon={<Scale className='w-3 h-3 text-amber-600' />}
                 label='Funding gap'
@@ -337,7 +383,7 @@ export default function MapTooltip({
           <Link
             href={`/counties/${county.id}?from=home-map`}
             onClick={(e) => e.stopPropagation()}
-            className='mt-3 flex items-center justify-center gap-1.5 rounded-lg bg-gov-forest/[0.06] hover:bg-gov-forest hover:text-white px-3 py-2 text-[11px] font-semibold text-gov-forest dark:text-emerald-100 transition-colors group/cta'>
+            className='mt-3 flex items-center justify-center gap-1.5 rounded-lg bg-gov-forest/[0.06] hover:bg-gov-forest hover:text-white px-3 py-2 text-xs font-semibold text-gov-forest dark:text-emerald-100 transition-colors group/cta'>
             View detailed analysis
             <ArrowRight className='w-3 h-3 transition-transform group-hover/cta:translate-x-0.5' />
           </Link>
@@ -375,9 +421,9 @@ function AlertRow({
       className={`flex items-center justify-between rounded-md px-2 py-1.5 border ${t.bg} ${t.border}`}>
       <div className='flex items-center gap-1.5'>
         {icon}
-        <span className='text-[10px] font-medium text-gray-700 dark:text-neutral-muted'>{label}</span>
+        <span className='text-xs font-medium text-gray-700 dark:text-neutral-muted'>{label}</span>
       </div>
-      <span className={`text-[10px] font-bold tabular-nums ${t.value}`}>{value}</span>
+      <span className={`text-xs font-bold tabular-nums ${t.value}`}>{value}</span>
     </div>
   );
 }

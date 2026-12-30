@@ -1,0 +1,189 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "county",
+ "county": "muranga",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on county governments, county executives, 2024/25",
+   "sha256": "033e2aa26aa77351ec46f062573f25ede47d3e3a99978aeacf9a66af5ba717a5",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf"
+  },
+  {
+   "title": "Auditor-General's report on county governments, county assemblies, 2024/25",
+   "sha256": "aa72b0a512fe01ce8f40b9ed8597bd78657a9f441a8daf4963b07e661104d896",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-ASSEMBLIES-2024-2025-1.pdf"
+  }
+ ],
+ "findings": {
+  "oag:033e2aa26aa7:p214:481": {
+   "office": "County Executive of Murang'a",
+   "heading": "Non-Compliance with the Reporting Requirements",
+   "text": "Non-Compliance with the Reporting Requirements Review of the financial statements revealed that, the Statement of Management Responsibilities and Note 2 to the financial statement under the statement of compliance and basis of preparation did not indicate that these were transitional financial statements. Further, Management did not disclose the elements in the financial statements not recognized due to transitional reporting. In the circumstances, the presentation and disclosure of the financial statements could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p214:482": {
+   "office": "County Executive of Murang'a",
+   "heading": "Trade and Other Payables",
+   "text": "Trade and Other Payables 482.1. Unreconciled Trade and Other Payables The statement of financial position and as disclosed in Note 32 to the financial statements reflects a balance of Kshs.3,228,256,308 in respect of trade and other payables, out of which, a balance of Kshs.695,112,289 is in respect of trade payables. However, the Office of the Controller of Budget (COB) – County Governments budget implementation review report showed that as at 30 June, 2025, the County Executive of Murang’a had pending bills balance of Kshs.1,834,879,792 resulting in an unexplained and unreconciled variance of Kshs.1,139,767,503. 482.2. Failure to Reconciled Account Payables on Utilities Further, creditors’ circularization made to service providers revealed that The Kenya Power and Lighting Company (KPLC) is owed by the County Executive a total of Kshs.74,941,039 on electricity supply while records submitted by the County Executive indicated that the Company’s payables balance of Kshs.38,878,148 resulting in an unreconciled and unexplained variance of Kshs.36,062,891. In the circumstances, the accuracy, existence and completeness of outstanding utilities payables balance of Kshs.38,878,148 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p214:483": {
+   "office": "County Executive of Murang'a",
+   "heading": "Misstatement of Cash and Cash Equivalents Balance",
+   "text": "Misstatement of Cash and Cash Equivalents Balance The statement of financial position reflects cash and cash equivalents balance of Kshs.248,892,510, as disclosed in Note 21 to the financial statements. However, the amount included a balance of Kshs.8,505,361 relating to Murang’a County Climate Change Fund as disclosed in the Murang’a County Climate Change Fund financial statements for the year ended 30 June, 2025. The Fund is self-reporting entity, and its transactions and balances should therefore be accounted for separately from those of the County Executive. In the circumstances, the accuracy and completeness of the cash and cash equivalents balance of Kshs.248,892,510 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p215:484": {
+   "office": "County Executive of Murang'a",
+   "heading": "Unreconciled Receivables from Non-Exchange Transactions",
+   "text": "Unreconciled Receivables from Non-Exchange Transactions The statement of financial position and as disclosed in Note 23 to the financial statements reflects a balance of Kshs.1,310,755,577 in respect of other debtors in respect of transfers from the County Revenue Fund. However, the County Revenue Fund financial statements reflects a balance of Kshs.1,306,767,577 as outstanding payables to the County Executive resulting in an unexplained and unreconciled variance of Kshs.3,988,000. In the circumstances, the accuracy and completeness of receivables from non-exchange transactions balance of Kshs.1,310,755,577 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p215:485": {
+   "office": "County Executive of Murang'a",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts (recurrent and development combined) reflects final receipts budget and actual on comparable basis of Kshs.9,877,836,251 and Kshs.8,494,766,810 respectively, resulting in under- funding of Kshs.1,383,069,441 or 14% of the budget. Similarly, the County Executive spent an amount of Kshs.8,243,969,936 against actual receipts amount of Kshs.8,494,766,810 resulting in under-expenditure amount of Kshs.250,796,874 or 3% of the actual receipts. The under-funding affected the planned activities and may have impacted negatively on service delivery to the public. My opinion is not modified in respect of this matter."
+  },
+  "oag:033e2aa26aa7:p215:486": {
+   "office": "County Executive of Murang'a",
+   "heading": "Unresolved Prior Year Audit Issues",
+   "text": "Unresolved Prior Year Audit Issues In the previous year audit report, several issues were raised under the Report on Financial Statements, Lawfulness and Effectiveness in Use of Public Resources, and Effectiveness of Internal Controls, Risk Management and Governance. Review of the status during audit of the County Executive in 2024/2025 revealed that sixteen (16) matters remained unresolved as at 30 June, 2025 as listed at the end of this report."
+  },
+  "oag:033e2aa26aa7:p216:488": {
+   "office": "County Executive of Murang'a",
+   "heading": "Delay in Adoption of the County Fiscal Strategy Paper",
+   "text": "Delay in Adoption of the County Fiscal Strategy Paper Review of adoption of motion by the County Assembly reference number MCA/SPK/08/VOL.XIII/06 dated 3 April, 2024, showed that the County Assembly adopted the report of the Budget and Appropriations Committee on the County Fiscal Strategy Paper (CFSP) for the financial year 2024/2025 on 3 April, 2024. This was contrary to Section 117(6) of the Public Finance Management Act, 2012, which set statutory deadline for adopting the County Fiscal Strategy Paper not later than fourteen days after submitting the Paper to the County Assembly by the 28th February of each year which should have been not later than 13 March, 2024. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p216:489": {
+   "office": "County Executive of Murang'a",
+   "heading": "Failure to Prepare Memorandum for Supplementary Budget by Accounting",
+   "text": "Failure to Prepare Memorandum for Supplementary Budget by Accounting Officers The County Executive had an approved original budget amount of Kshs.9,619,521,511 which was later adjusted by an amount Kshs.258,314,740 through a supplementary budget to a final budget amount of Kshs.9,877,836,251. However, adjustments made in the supplementary budget were not supported with memoranda from the Accounting Officers confirming that the changes had been requested and explanations provided for either scaling down or stopping of planned development programmes. This was contrary to Regulations 39(7) of the Public Finance Management (County Governments) Regulations, 2015 which provides that, the County Government entity requesting additional funds through a supplementary budget process shall submit a memorandum to the County Treasury, on a date determined by the County Treasury. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p216:490": {
+   "office": "County Executive of Murang'a",
+   "heading": "Non-Pronouncement on Revenue Raising Measures",
+   "text": "Non-Pronouncement on Revenue Raising Measures Review of financing records indicated that CEC-Member for Finance did not make pronouncement on revenue-raising measures and no policy statement was submitted to the County Assembly to accompany the County Finance Bill. This was contrary to Section 132(2) of the Public Finance Management Act, 2012. Further, there was no evidence that the County Assembly considered and approved the Finance Bill with or without amendments not later than ninety days after passing the Appropriation Bill, contrary to Section 133 of the Public Finance Management Act, 2012. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p217:491": {
+   "office": "County Executive of Murang'a",
+   "heading": "Non-Compliance with Law on Staff Ethnic Composition",
+   "text": "Non-Compliance with Law on Staff Ethnic Composition Review of employee records for the County Executive revealed that the dominant ethnic community had four thousand, six hundred and seventy-nine (4,679) or 94% out of the total workforce of four thousand nine hundred and fifty-four (4,994) employees. This was contrary to Section 7(1) and (2) of the National Cohesion and Integration Act, 2008, which provides that no public establishment shall have more than one third of its staff from the same ethnic community. Further, review of master data and payroll records and list of recruits for the year under review revealed that the County Executive recruited eighty-six (86) new staff members. However, majority of the new recruits totalling eighty (80) out of eighty-six (86) or 93% belonged to the dominant ethnic community in the County. This was contrary to Section 65(1) of the County Governments Act, 2012, which provides that in selecting candidates for appointment, the County Public Service Board shall consider the need to ensure that at least thirty percent (30%) of the vacant posts at entry level are filled by candidates who are not from the dominant ethnic community in the county. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p217:492": {
+   "office": "County Executive of Murang'a",
+   "heading": "Non-Compliance with One-Third Rule on Basic Salary",
+   "text": "Non-Compliance with One-Third Rule on Basic Salary Review of payroll data for the County Executive revealed that a total of one hundred and fifteen (115) employees were paid net salary less than a third (1/3) of their basic salaries in the month of March, 2025. The excessive deductions resulted from Management allowing the staff to incur loans and other liabilities whose repayment deduction put the officers at the risk of pecuniary embarrassment. Further, one (1) staff member had total deductions that were more than the gross pay thus having a negative-net pay which puts the County Executive’s resources at risk of pecuniary embarrassment by staff with negative net pay. This was contrary to Section 19(3) of the Employment Act, 2007 which provides that deductions made by an employer from the wages of his employee at any one time shall not exceed two thirds of such wages. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p217:493": {
+   "office": "County Executive of Murang'a",
+   "heading": "Unremitted Statutory and Pension Deductions",
+   "text": "Unremitted Statutory and Pension Deductions The statement of financial position and as disclosed in Note 32 to the financial statements reflects a balance of Kshs.3,228,256,308 in respect of trade and other payables, out of which a balance of Kshs.695,112,289 was in respect of trade payables. Review of the universal pending bills report as at 30 June, 2025 revealed that the County Executive had total pending accounts payable of balance of Kshs.1,921,488,731, out of which an amount of Kshs.1,195,580,964 comprised recurrent pending bills relating to salary arrears and statutory deductions. Further, included in this balance were unremitted statutory deductions of NSSF contributions amount of Kshs.39,250,914, due by the 9th of the subsequent month, and subject to a 5% penalty for each month or part of a month that the amount remains unpaid, as per Section 27(1) of the National Social Security Fund Act, 2013. Further, pension contributions of Kshs.187,903,354 Kshs.201,815,770 and Kshs.37,380,238 payable to LAPFUND, LAPTRUST and the Public Service Superannuation Scheme respectively had not been remitted. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p218:494": {
+   "office": "County Executive of Murang'a",
+   "heading": "Irregular Payments of Subscriptions",
+   "text": "Irregular Payments of Subscriptions The statement of financial performance reflects use of good and services amount of Kshs.2,349,640,475 as disclosed in Note 10 to the financial statements which includes hospitality, supplies and services amount of Kshs.57,081,056. Review of payments relating to hospitality, supplies and services indicates that an amount of Kshs.1,000,000 was irregularly paid to the Council of Governors for devolution conference registration expenses. This was contrary to Section 37 of the Intergovernmental Relations Act, 2012 which provides that the operational expenses in respect of the structures and institutions established in this Act shall be provided for in the annual estimates of the revenue and expenditure of the National Government. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p218:495": {
+   "office": "County Executive of Murang'a",
+   "heading": "Long Outstanding Accounts Payables",
+   "text": "Long Outstanding Accounts Payables Review of the universal pending bills’ report as at 30 June, 2025 revealed that as at 30 June, 2025, the County Executive had outstanding trade and other payables from prior years totalling Kshs.11,342,502,609. Review of payments made during the year under review indicated that an amount of Kshs.757,326,472 related to bills incurred in the year 2023/2024. Although the County Executive made efforts to settle pending bills during the year, historical pending bills dating back to the year 2015 amounting to Kshs.448,144,407 remained unpaid and were not treated as a first charge on the budget. This was contrary to the provisions of Section 94(1) of the Public Finance Management (County Governments) Regulations, 2015. No justification was provided for failure by Management to prioritize the settlement of these long-outstanding obligations. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p218:496": {
+   "office": "County Executive of Murang'a",
+   "heading": "Non-Compliance with Capacity Building Levy Requirements",
+   "text": "Non-Compliance with Capacity Building Levy Requirements The statement of comparison of budget and actual amounts reflects an amount of Kshs.8,243,969,936 in respect of actual total payments. However, no evidence was provided to confirm that Management deducted Capacity Building Levy at the rate of 0.03% on all signed contracts and remitted it to the Public Procurement Regulatory Authority (PPRA) through the eCitizen platform. Further, there was no evidence to confirm whether Management filed monthly returns to the Authority on all levy amounts deducted and remitted, by the 20th day of the subsequent month, as required. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p219:497": {
+   "office": "County Executive of Murang'a",
+   "heading": "Non-Compliance with Law on Fiscal Responsibility Principles on Wages",
+   "text": "Non-Compliance with Law on Fiscal Responsibility Principles on Wages The statement of financial performance reflects employee costs amount of Kshs.4,216,302,622 as disclosed in Note 9 to the financial statements. The amount translates to 51% of the County Executive’s total revenue amount of Kshs.8,269,978,762, thereby exceeding the prescribed limit of 35% set out under Regulation 25(1)(b) of the Public Finance Management (County Governments) Regulations, 2015. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p219:498": {
+   "office": "County Executive of Murang'a",
+   "heading": "Delayed Exchequer Disbursements",
+   "text": "Delayed Exchequer Disbursements The statement of financial performance reflects transfers from County Revenue Fund (CRF) amounting to Kshs.8,269,978,762 as disclosed in Note 6 to the financial statements. However, during the year under review, Exchequer disbursements amounting to Kshs.8,109,770,075 were not received on time. The Exchequer disbursements for the first quarter were done eleven (11) days after the deadline for disbursement. Further, the last Exchequer disbursement for second quarter and fourth quarter was done two (2) months after the disbursement deadline. Further, the last Exchequer disbursement for second quarter was done one (1) month after the disbursement deadline. This was contrary to Section 17(6) of the Public Finance Management Act, 2012, which provides that The National Treasury shall, at the beginning of every quarter, and in any event not later than the fifteenth day from the commencement of the quarter, disburse monies to county governments. Further, Section 17(7) of the Act states that the disbursement referred to in subsection (6) shall be done in accordance with a schedule prepared by The National Treasury in consultation with the Intergovernmental Budget and Economic Council, with the approval of the Senate, and published in the Gazette, as approved, not later than the 30 May in every year. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p219:499": {
+   "office": "County Executive of Murang'a",
+   "heading": "Pending Bills",
+   "text": "Pending Bills Review of the universal pending bills’ report as at 30 June, 2025 revealed that the County Executive had trade payables amounting to Kshs.1,921,488,730, out of which a balance of Kshs.262,454,004 related to payables outstanding for 1–2 years, Kshs.53,925,158 for 2-3 years, and Kshs.434,902,965 had remained unpaid for over 3 years. It was not clear why Management did not adhere to the approved payment plan for clearing pending bills developed at the start of the financial year, and why these long-outstanding bills were not settled as the first charge in the subsequent financial year as required by Regulation 41(2) of the Public Finance Management (County Governments) Regulations, 2015. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p220:500": {
+   "office": "County Executive of Murang'a",
+   "heading": "Non-Alignment of Training Needs Assessment",
+   "text": "Non-Alignment of Training Needs Assessment The statement of financial performance reflects an amount of Kshs.2,349,640,475 in respects of use of goods and services as disclosed in Note 10 to the financial statements. The amount includes training expenses totalling Kshs.53,681,693. Review of training expenditure revealed that significant portion of the training conducted was not aligned with the approved Training Needs Assessment (TNA). Several trainings attended by staff did not correspond to the critical skill gaps identified in the approved TNA for the year. In the circumstances, the effectiveness of capacity building towards achieving service delivery goals could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p220:501": {
+   "office": "County Executive of Murang'a",
+   "heading": "Ineffective Internal Audit Function",
+   "text": "Ineffective Internal Audit Function Review of the Internal Audit function revealed that the Internal Audit Department is understaffed and inadequately resourced. Out of the approved establishment of twenty (20) audit positions, only eight (8) positions were filled, and a number of the serving staff do not possess the requisite professional qualifications or competencies in audit and risk management. This undermines the independence and effectiveness of the internal audit function. Further, during the year under review, the internal audit function conducted only two (2) audit assignments. In addition, the Department did not have budget allocation. This was contrary to Standard 2030 of International Standards for the Professional Practice of Internal Auditing that requires that the Chief Audit Executive Officers must ensure that internal audit resources are appropriate, sufficient, and effectively deployed to achieve the approved plan. In the circumstances, the effectiveness of the internal audit function and its capacity to strengthen the system of internal controls could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p220:502": {
+   "office": "County Executive of Murang'a",
+   "heading": "Unserviceable Motor Vehicles and Equipment",
+   "text": "Unserviceable Motor Vehicles and Equipment Review of the fleet of motor vehicles and motor cycle register, revealed that the County Executive had a total of two hundred and seventy-eight (278) motor vehicles, out of which one hundred and thirty-seven (137) were grounded, unserviceable or non-functional. However, Management did not demonstrate measures put in place to dispose the assets to prevent further loss. Further, Management did not prepare an Annual Disposal Plan contrary to Regulation 176(1) of the Public Procurement and Asset Disposal Regulations, 2020 which requires an Accounting Officer of a procuring entity to ensure that an annual assets disposal plan is prepared of items declared as unserviceable, surplus or obsolete, stores, asset or equipment. In the circumstances, the existence of effective assets management mechanism could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p221:503": {
+   "office": "County Executive of Murang'a",
+   "heading": "Lack of Risk Management Policy",
+   "text": "Lack of Risk Management Policy Review of risk management records revealed that the County Executive did not have an approved Risk Management Policy. Further, key risk management processes such as the development of a risk register have not been implemented. In the absence of a risk register Management’s ability to identify, assess, and prioritize risks, as well as to document mitigation strategies and assign responsibility for managing those risks was impaired. This was contrary to good governance and public sector risk management practices. In the circumstances, financial losses due to unforeseen events such as fraud, loss of information or data and theft could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p221:504": {
+   "office": "County Executive of Murang'a",
+   "heading": "Inadequate Access Controls and Segregation of Duties",
+   "text": "Inadequate Access Controls and Segregation of Duties Review of ICT system records provided for audit revealed that the County Executive operates critical application systems, including Unstructured Supplementary Service Data (USSD) for Mobile Communications, Revenue Management System, Digital Health Platform (Afya KE) and the Land Management System. These systems fall under the operational mandate of the County Executive ICT Department. However, it was noted that system backups are hosted on a cloud computing platform, with access being maintained by a single individual. Further, the existence of formally documented access controls or an approved ICT organizational structure clearly defining the roles and responsibilities of key personnel, such as network administrators, information security analysts, database managers, system programmers, system administrators and backup/disaster recovery officers with access rights to the cloud environment could not be confirmed. In the circumstances, the existence of an elaborate mechanism to mitigate against ICT risks and other vulnerabilities could not be confirmed. Unresolved Prior Years’ Matters No Audit Issues for 2023/2024 Variance Between the Statement of Receipts and Payments and Integrated 1 Financial Management Information System (IFMIS) Vote Book 2 Unreconciled Pending Bills Records 3 Unsupported Expenditure on Hospitality, Supplies and Services 4 Budgetary Control and Performance 5 Pending Bills 6 Compensation of Employees 7 Failure to Comply with Staff Establishment 8 Non-Adherence to the Law on Staff Ethnic Diversity 9 Non-Adherence to the One-Third Basic Salary Rule 10 Failure to Comply with Fiscal Responsibility Principles on Wage Bill Failure to Adhere to Fiscal Responsibility Principles in Budget Allocation to 11 the County Assembly 12 Construction of a Septic Tank at Maragua Level 4 Hospital 13 Project Complete but Not in Use - Mabae Dispensary Failure to Remit Balances from ASDSP II Accounts to National Programme 14 Account 15 Effectiveness in Implementation of Audit Recommendation 16 Lack of Asset Disposal Plan"
+  },
+  "oag:aa72b0a512fe:p93:232": {
+   "office": "County Assembly of Murang'a",
+   "heading": "Expenditures Incurred After the Year End",
+   "text": "Expenditures Incurred After the Year End The statement of financial performance reflects expenditure balance of Kshs.815,340,925. Included in the expenditure is an amount of Kshs.147,444,957 incurred after 30 June, 2025. The expenditure was backdated in the records of the County Assembly as incurred on 30 June, 2025. In the circumstances, the accuracy and cut off of the expenditure amounting to Kshs.147,444,957 could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p93:233": {
+   "office": "County Assembly of Murang'a",
+   "heading": "Lack of Ownership Documents",
+   "text": "Lack of Ownership Documents The statement of financial position reflects property, plant and equipment balance of Kshs.507,879,955 as disclosed in Note 26 to the financial statements. The balance includes land and buildings valued at Kshs.127,000,000 and Kshs.297,584,169 respectively which were inherited from the defunct Murang`a County Council. However, there was no evidence of transfer of ownership documents to the County Assembly. In the circumstances, the ownership of property, plant and equipment balance of Kshs.507,879,955 could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p93:234": {
+   "office": "County Assembly of Murang'a",
+   "heading": "Non-Compliance with the Reporting Requirement",
+   "text": "Non-Compliance with the Reporting Requirement The annual report and financial statements presented for audit did not comply with the reporting template where Note 2 to the financial statements under the statement of compliance and basis of preparation of financial statements did not discuss the various elements which management took advantage of IPSAS 33 on transition. Further, the statement of management responsibilities did not indicate that the financial statements are transitional financial statements. In the circumstances, the presentation and disclosure of the financial statements could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p93:235": {
+   "office": "County Assembly of Murang'a",
+   "heading": "Late Transfer from County Revenue Fund",
+   "text": "Late Transfer from County Revenue Fund The statement of financial performance reflects transfers from County Revenue Fund Transfer amounting to Kshs.853,123,458. Review of revenue records provided for audit revealed that Transfer from CRF releases amounting to Kshs.89,487,525 were received during the month of July, 2025. In the circumstances, the late transfer from County Revenue fund by the County Treasury may have impacted negatively on service delivery to the public. My opinion is not modified in respect of this matter."
+  },
+  "oag:aa72b0a512fe:p94:236": {
+   "office": "County Assembly of Murang'a",
+   "heading": "Unresolved Prior Year Matters",
+   "text": "Unresolved Prior Year Matters In the previous year’s audit reports, several issues were raised under the Report on Financial Statements, Report on Lawfulness and Report on Effectiveness in Use of Public Resources, and Effectiveness of Internal Controls, Risk Management and Governance. Review of the status during audit in 2024/2025 revealed that the following seven (7) matters remained unresolved. No. Audit Issues for 2023/2024 Variance between the Financial Statements and Integrated Financial 1 Management System (IFMIS) Reports 2 Receipts and Payments after the Cut-off Date 3 Budgetary Control and Performance Non-Implementation of Audit Recommendations and Lack of Parliamentary 4 Recommendations 5 Staff Ethnic Diversity 6 Debt Payment not Considered for First Charge Inadequate Environmental Control Measures on Computer Systems 7"
+  },
+  "oag:aa72b0a512fe:p94:238": {
+   "office": "County Assembly of Murang'a",
+   "heading": "Weaknesses in the Management of Allowances",
+   "text": "Weaknesses in the Management of Allowances Review of records revealed that officers were paid per diems and travel allowances directly to their bank accounts without the use of imprest warrants. This was contrary to Regulation 93(1) of the Public Finance Management (County Governments) Regulations, 2015 which provides that an imprest shall be issued for a specific purpose, and any payments made from it, shall be only for the purposes specified in the imprest warrant. Further, payment vouchers provided for audit were not supported by financial order Form 22. This was contrary to Section 6.5.2 of The National Treasury Accounting and Financial Reporting Manual for County Governments which requires that staff to use an imprest surrender form (F022) for travel and accommodation which shall form the basis of posting the specific expenditure category to the general ledger. In addition, Management did not maintain individual imprest ledgers, and memorandum cash books. In the circumstances, the existence of a vibrant internal control mechanism on imprest could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p95:239": {
+   "office": "County Assembly of Murang'a",
+   "heading": "Irregular Payments of Subscriptions",
+   "text": "Irregular Payments of Subscriptions Review of records revealed that an amount of Kshs.2,400,000 was paid as subscription fees to the County Assemblies Forum (CAF) and the Society of Clerks-at-the Table (SOCATT). This was contrary to Section 37 of the Intergovernmental Relations Act, 2012 which states that the operational expenses in respect of the structures and institutions established in the Act shall be provided for in the annual estimates of the revenue and expenditure of the National Government. In the circumstances, Management was in breach of law."
+  },
+  "oag:aa72b0a512fe:p95:240": {
+   "office": "County Assembly of Murang'a",
+   "heading": "Non-Compliance with the Law on Staff Ethnic Composition",
+   "text": "Non-Compliance with the Law on Staff Ethnic Composition Review of the payrolls for the year under review revealed that the County Assembly had eighty-eight (88) employees out of whom eighty-one (81) or 92% were from the dominant ethnic community in the County. This was contrary to Section 7(1) and (2) of the National Cohesion and Integration Act, 2008 which stipulates that no public establishment should employ more than one-third of its staff from the same ethnic community. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p95:241": {
+   "office": "County Assembly of Murang'a",
+   "heading": "Non-Compliance with the Persons with the Disabilities Act, 2025",
+   "text": "Non-Compliance with the Persons with the Disabilities Act, 2025 Review of staff records revealed that the County Assembly had only two persons with disabilities out of eighty-eight (88) or 2% of permanent staff. The County Assembly did not reserve five percent of employment opportunities to persons with disabilities contrary to the requirements of Section 5(1)(e) of the Persons with disabilities Act, 2025 which provides that County Governments to reserve at least five per cent of employment opportunities for persons with disabilities. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p96:242": {
+   "office": "County Assembly of Murang'a",
+   "heading": "Non-Compliance with the One-Third Rule on Basic Salary",
+   "text": "Non-Compliance with the One-Third Rule on Basic Salary Review of the monthly payroll indicated that thirteen (13) members of staff were earning a net salary that was below a third of their respective basic salaries. This was contrary to Section 19(3) of the Employment Act, 2007 which stipulates that without prejudice to any right of recovery of any debt due and notwithstanding the provisions of any other written law, the total amount of all deductions made by an employer from the wages of his employee at any one time shall not exceed two-thirds of such wages. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p96:243": {
+   "office": "County Assembly of Murang'a",
+   "heading": "Weaknesses in Succession Planning",
+   "text": "Weaknesses in Succession Planning During the audit exercise in the month of September, 2025, it was observed that only two out of the twenty employees at the County Assembly were below thirty-five (35) years of age in top management or job group P and above in comparison to eight who were above 50 years of age hence succession planning may not be a challenge. This was contrary to Regulation 20(1) Public Service Commission Regulations, 2020 which states that ‘The Commission or other lawful authority vested with the function of making the decision to promote a public officer shall enhance succession management by making the decision in anticipation of the concerned public office falling vacant at least six months before the vacancy occurs’. In the circumstances, the existence of a vibrant succession strategy could not be confirmed."
+  }
+ }
+}

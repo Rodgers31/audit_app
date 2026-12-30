@@ -15,7 +15,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import and_, desc, func
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
@@ -25,7 +25,17 @@ from sqlalchemy.orm import Session
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from cache.redis_cache import cached
+from monitoring.instrumentation import ECONOMIC_INDICATOR_FAILURE_LOGGER, EconomicIndicatorReadError
 from provenance import vintage_iso
+from services.figure_qualification import FigureQualification, qualify_rows
+from services.population import (
+    WDI_COMPONENT_FIELDS,
+    WDI_POPULATION_KEY,
+    census_population_source,
+    national_population_row,
+    wdi_population_source,
+)
+from services.publication_gate import economic_publication_rows
 
 try:
     from database import get_db
@@ -49,9 +59,25 @@ except Exception as e:
 
 router = APIRouter(prefix="/api/v1/economic", tags=["Economic Data"])
 logger = logging.getLogger(__name__)
+indicator_failure_logger = logging.getLogger(ECONOMIC_INDICATOR_FAILURE_LOGGER)
 
 
 # ===== Response Models =====
+
+
+class PopulationSource(BaseModel):
+    publisher: str
+    title: str
+    url: str
+    year: int
+    basis: str
+    unit: str
+    dataset: str
+    release: str
+    sha256: str
+    locator: str
+    acquired_at: Optional[str] = None
+    page: Optional[int] = None
 
 
 class PopulationResponse(BaseModel):
@@ -70,6 +96,8 @@ class PopulationResponse(BaseModel):
     population_density: Optional[float]
     confidence: Optional[float]
     source_document_id: Optional[int]
+    source_evidence: Optional[PopulationSource] = None
+    component_source_evidence: Optional[Dict[str, PopulationSource]] = None
     created_at: str
 
     model_config = ConfigDict(from_attributes=True)
@@ -82,11 +110,13 @@ class PopulationLatestResponse(BaseModel):
     year: int
     source: Optional[str] = None
     updated_at: Optional[str] = None
+    source_evidence: Optional[PopulationSource] = None
 
 
 class GDPResponse(BaseModel):
     """GDP/GCP data response."""
 
+    qualifications: Dict[str, FigureQualification] = Field(default_factory=dict)
     id: int
     entity_id: Optional[int]
     entity_name: Optional[str]
@@ -106,6 +136,7 @@ class GDPResponse(BaseModel):
 class EconomicIndicatorResponse(BaseModel):
     """Economic indicator response."""
 
+    qualifications: Dict[str, FigureQualification] = Field(default_factory=dict)
     id: int
     indicator_type: str
     indicator_date: str
@@ -117,6 +148,12 @@ class EconomicIndicatorResponse(BaseModel):
     confidence: Optional[float]
     source_document_id: Optional[int]
     created_at: str
+    measure: Optional[str] = None
+    base_period: Optional[str] = None
+    page_ref: Optional[str] = None
+    source_hash: Optional[str] = None
+    source_url: Optional[str] = None
+    publication_status: str = "not_checked_here"
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -124,6 +161,7 @@ class EconomicIndicatorResponse(BaseModel):
 class PovertyIndexResponse(BaseModel):
     """Poverty index response."""
 
+    qualifications: Dict[str, FigureQualification] = Field(default_factory=dict)
     id: int
     entity_id: Optional[int]
     entity_name: Optional[str]
@@ -148,6 +186,8 @@ class CountyEconomicProfile(BaseModel):
     latest_gcp: Optional[GDPResponse]
     latest_poverty: Optional[PovertyIndexResponse]
     economic_indicators: List[EconomicIndicatorResponse]
+    withheld_indicator_count: int = 0
+    indicator_publication_notes: List[str] = Field(default_factory=list)
     per_capita_gcp: Optional[float]
     population_growth_rate: Optional[float]
 
@@ -155,7 +195,13 @@ class CountyEconomicProfile(BaseModel):
 class EconomicSummary(BaseModel):
     """National economic summary."""
 
+    qualifications: Dict[str, Dict[str, FigureQualification]] = Field(
+        default_factory=dict
+    )
+
     total_population: Optional[int]
+    population_year: Optional[int] = None
+    population_source: Optional[PopulationSource] = None
     total_gdp: Optional[float]
     gdp_growth_rate: Optional[float]
     inflation_rate: Optional[float]
@@ -206,39 +252,20 @@ async def get_population_latest(db: Session = Depends(get_db)):
         raise HTTPException(status_code=503, detail="Database not available")
 
     try:
-        # Try national-level record first (entity_id IS NULL)
-        row = (
-            db.query(PopulationData)
-            .filter(PopulationData.entity_id.is_(None))
-            .order_by(desc(PopulationData.year))
-            .first()
-        )
-
-        # Fallback: aggregate county populations if no national record exists
-        if not row:
-            from sqlalchemy import func as sqlfunc
-            agg = (
-                db.query(
-                    sqlfunc.sum(PopulationData.total_population),
-                    sqlfunc.max(PopulationData.year),
-                )
-                .filter(PopulationData.entity_id.isnot(None))
-                .first()
-            )
-            if agg and agg[0]:
-                # Create a synthetic response (don't save to DB)
-                class _SyntheticPop:
-                    total_population = int(agg[0])
-                    year = agg[1]
-                    male_population = None
-                    female_population = None
-                    urban_population = None
-                    rural_population = None
-                    population_density = None
-                    source_document_id = None
-                    source_document = None
-                    created_at = None
-                row = _SyntheticPop()
+        # The national series, ``entity_id IS NULL`` — what KNBS and the World
+        # Bank publish. This is the only source.
+        #
+        # There used to be a fallback here that summed entity-bearing rows at
+        # MAX(year) and served the total through a ``_SyntheticPop`` shim. It
+        # was removed with the one in ``services.population`` (issue #190): its
+        # filter was ``entity_id IS NOT NULL``, not "county", so on production
+        # it returned 95,128,592 at 2019 — the 47 counties plus the National
+        # Government's own row, double-counted — and 82 at 2026, from
+        # population_data id=69. It could not have served a correct figure, and
+        # a synthetic row with ``source_document = None`` published as though it
+        # were a measurement.
+        row = national_population_row(db)
+        evidence = wdi_population_source(db, row)
     except OperationalError as e:
         logger.error("Database connection error on /population/latest: %s", e)
         raise HTTPException(status_code=503, detail="Database unavailable")
@@ -247,18 +274,21 @@ async def get_population_latest(db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail="Database query failed")
 
     if not row:
-        raise HTTPException(status_code=404, detail="No population data found")
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                "No national population data. population_data holds no row with "
+                "entity_id IS NULL; county rows are not summed to stand in for "
+                "one. Reseed with: python -m seeding.cli seed --domain population"
+            ),
+        )
 
-    source_name = None
-    if getattr(row, "source_document", None):
-        source_name = row.source_document.title
-
-    created_at = getattr(row, "created_at", None)
     return PopulationLatestResponse(
         population=row.total_population,
         year=row.year,
-        source=source_name or "KNBS",
-        updated_at=created_at.isoformat() if created_at else None,
+        source=evidence["publisher"] if evidence else None,
+        updated_at=evidence["acquired_at"] if evidence else row.created_at.isoformat() if row.created_at else None,
+        source_evidence=evidence,
     )
 
 
@@ -271,20 +301,24 @@ async def get_population(
     entity_id: Optional[int] = Query(
         None, description="Filter by entity ID (county or national)"
     ),
+    national_only: bool = Query(
+        False, description="Return only the national series. Cannot be combined with entity_id."
+    ),
     year: Optional[int] = Query(None, description="Filter by specific year"),
     start_year: Optional[int] = Query(None, description="Start year for range query"),
     end_year: Optional[int] = Query(None, description="End year for range query"),
     min_confidence: float = Query(
         0.7, description="Minimum confidence score", ge=0, le=1
     ),
-    limit: int = Query(100, description="Maximum results to return", le=1000),
+    limit: int = Query(100, description="Maximum results to return", ge=1, le=1000),
     db: Session = Depends(get_db),
 ):
     """
-    Get population data from KNBS.
+    Get national population estimates and county census counts.
 
     Supports filtering by:
     - Entity (county or national)
+    - National series only, mutually exclusive with a specific entity ID
     - Specific year or year range
     - Confidence score threshold
 
@@ -296,13 +330,17 @@ async def get_population(
     """
     if not DATABASE_AVAILABLE or db is None:
         raise HTTPException(status_code=503, detail="Database not available")
+    if national_only and entity_id is not None:
+        raise HTTPException(status_code=422, detail="national_only cannot be combined with entity_id")
 
     try:
         # Build query
         query = db.query(PopulationData)
 
         # Apply filters
-        if entity_id is not None:
+        if national_only:
+            query = query.filter(PopulationData.entity_id.is_(None))
+        elif entity_id is not None:
             query = query.filter(PopulationData.entity_id == entity_id)
 
         if year is not None:
@@ -348,6 +386,16 @@ async def get_population(
         else:
             entity_name = None
             entity_type = "national" if row.entity_id is None else "unknown"
+        source = wdi_population_source(db, row) if row.entity_id is None else census_population_source(db, row)
+        component_values = {field: getattr(row, field) for field in WDI_COMPONENT_FIELDS}
+        component_sources = {}
+        if row.entity_id is None and isinstance(row.meta, dict) and WDI_POPULATION_KEY in row.meta:
+            for field in WDI_COMPONENT_FIELDS:
+                proof = wdi_population_source(db, row, field) if source else None
+                if proof:
+                    component_sources[field] = proof
+                else:
+                    component_values[field] = None
         response.append(
             PopulationResponse(
                 id=row.id,
@@ -356,8 +404,8 @@ async def get_population(
                 entity_type=entity_type,
                 year=row.year,
                 total_population=row.total_population,
-                male_population=row.male_population,
-                female_population=row.female_population,
+                male_population=component_values["male_population"],
+                female_population=component_values["female_population"],
                 urban_population=row.urban_population,
                 rural_population=row.rural_population,
                 population_density=(
@@ -365,6 +413,8 @@ async def get_population(
                 ),
                 confidence=float(row.confidence) if row.confidence else None,
                 source_document_id=row.source_document_id,
+                source_evidence=source,
+                component_source_evidence=component_sources or None,
                 created_at=row.created_at.isoformat() if row.created_at else "",
             )
         )
@@ -390,7 +440,7 @@ async def get_gdp(
     min_confidence: float = Query(
         0.7, description="Minimum confidence score", ge=0, le=1
     ),
-    limit: int = Query(100, description="Maximum results to return", le=1000),
+    limit: int = Query(100, description="Maximum results to return", ge=1, le=1000),
     db: Session = Depends(get_db),
 ):
     """
@@ -451,6 +501,7 @@ async def get_gdp(
         entities = db.query(Entity).filter(Entity.id.in_(entity_ids)).all()
         entities_map = {e.id: e for e in entities}
 
+    qualifications = qualify_rows(db, "gdp_data", results)
     # Enrich with entity information
     response = []
     for row in results:
@@ -466,6 +517,7 @@ async def get_gdp(
             entity_type = "national" if row.entity_id is None else "unknown"
         response.append(
             GDPResponse(
+                qualifications=qualifications[row.id],
                 id=row.id,
                 entity_id=row.entity_id,
                 entity_name=entity_name,
@@ -474,7 +526,9 @@ async def get_gdp(
                 quarter=row.quarter,
                 gdp_value=float(row.gdp_value),
                 gdp_growth_rate=(
-                    float(row.gdp_growth_rate) if row.gdp_growth_rate else None
+                    float(row.gdp_growth_rate)
+                    if row.gdp_growth_rate is not None
+                    else None
                 ),
                 currency=row.currency,
                 confidence=float(row.confidence) if row.confidence else None,
@@ -486,6 +540,27 @@ async def get_gdp(
     return response
 
 
+def _indicator_source_fields(row, qualifications=None):
+    meta = row.meta if isinstance(row.meta, dict) else {}
+    labels = {}
+    for field in ("measure", "base_period"):
+        value = meta.get(field)
+        labels[field] = value if isinstance(value, str) else None
+        if value is not None and not isinstance(value, str):
+            logger.warning(
+                "Undeclared economic source field %s on row %s", field, row.id
+            )
+    return {
+        **labels,
+        "page_ref": row.page_ref,
+        "source_hash": row.source_hash,
+        "source_url": next(iter((qualifications or {}).values()), {}).get("source_url"),
+        "publication_status": "source_bound"
+        if row.indicator_type.lower() == "cpi"
+        else "not_checked_here",
+    }
+
+
 # ===== Economic Indicators Endpoints =====
 
 
@@ -495,6 +570,7 @@ async def get_gdp(
     summary="Get Economic Indicators",
 )
 async def get_economic_indicators(
+    response: Response = None,
     indicator_type: Optional[str] = Query(
         None,
         description="Filter by indicator type (CPI, PPI, inflation_rate, unemployment_rate)",
@@ -511,7 +587,7 @@ async def get_economic_indicators(
     min_confidence: float = Query(
         0.7, description="Minimum confidence score", ge=0, le=1
     ),
-    limit: int = Query(100, description="Maximum results to return", le=1000),
+    limit: int = Query(100, description="Maximum results to return", ge=1, le=1000),
     db: Session = Depends(get_db),
 ):
     """
@@ -564,13 +640,13 @@ async def get_economic_indicators(
         query = query.order_by(desc(EconomicIndicator.indicator_date))
 
         # Execute query with limit
-        results = query.limit(limit).all()
-    except OperationalError as e:
-        logger.error("Database connection error on /indicators: %s", e)
-        raise HTTPException(status_code=503, detail="Database unavailable")
+        results, withheld = economic_publication_rows(query, db, limit)
+        if response is not None:
+            response.headers["X-Economic-Withheld-Count"] = str(sum(withheld.values()))
+            response.headers["X-Economic-Withheld-Reasons"] = "; ".join(sorted(withheld))
     except SQLAlchemyError as e:
-        logger.error("Database error on /indicators: %s", e)
-        raise HTTPException(status_code=500, detail="Database query failed")
+        indicator_failure_logger.error("Economic indicators database read failed")
+        raise EconomicIndicatorReadError(unavailable=isinstance(e, OperationalError)) from e
 
     # Batch load all entities in one query
     entity_ids = {r.entity_id for r in results if r.entity_id}
@@ -579,6 +655,7 @@ async def get_economic_indicators(
         entities = db.query(Entity).filter(Entity.id.in_(entity_ids)).all()
         entities_map = {e.id: e for e in entities}
 
+    qualifications = qualify_rows(db, "economic_indicators", results)
     # Enrich with entity information
     response = []
     for row in results:
@@ -594,6 +671,8 @@ async def get_economic_indicators(
             entity_type = "national" if row.entity_id is None else "unknown"
         response.append(
             EconomicIndicatorResponse(
+                qualifications=qualifications[row.id],
+                **_indicator_source_fields(row, qualifications[row.id]),
                 id=row.id,
                 indicator_type=row.indicator_type,
                 indicator_date=(
@@ -604,7 +683,9 @@ async def get_economic_indicators(
                 entity_name=entity_name,
                 entity_type=entity_type,
                 unit=row.unit,
-                confidence=float(row.confidence) if row.confidence else None,
+                confidence=float(row.confidence)
+                if row.confidence is not None
+                else None,
                 source_document_id=row.source_document_id,
                 created_at=row.created_at.isoformat() if row.created_at else "",
             )
@@ -631,7 +712,7 @@ async def get_poverty_indices(
     min_confidence: float = Query(
         0.7, description="Minimum confidence score", ge=0, le=1
     ),
-    limit: int = Query(100, description="Maximum results to return", le=1000),
+    limit: int = Query(100, description="Maximum results to return", ge=1, le=1000),
     db: Session = Depends(get_db),
 ):
     """
@@ -688,6 +769,7 @@ async def get_poverty_indices(
         entities = db.query(Entity).filter(Entity.id.in_(entity_ids)).all()
         entities_map = {e.id: e for e in entities}
 
+    qualifications = qualify_rows(db, "poverty_indices", results)
     # Enrich with entity information
     response = []
     for row in results:
@@ -703,6 +785,7 @@ async def get_poverty_indices(
             entity_type = "national" if row.entity_id is None else "unknown"
         response.append(
             PovertyIndexResponse(
+                qualifications=qualifications[row.id],
                 id=row.id,
                 entity_id=row.entity_id,
                 entity_name=entity_name,
@@ -710,16 +793,18 @@ async def get_poverty_indices(
                 year=row.year,
                 poverty_headcount_rate=(
                     float(row.poverty_headcount_rate)
-                    if row.poverty_headcount_rate
+                    if row.poverty_headcount_rate is not None
                     else None
                 ),
                 extreme_poverty_rate=(
                     float(row.extreme_poverty_rate)
-                    if row.extreme_poverty_rate
+                    if row.extreme_poverty_rate is not None
                     else None
                 ),
                 gini_coefficient=(
-                    float(row.gini_coefficient) if row.gini_coefficient else None
+                    float(row.gini_coefficient)
+                    if row.gini_coefficient is not None
+                    else None
                 ),
                 confidence=float(row.confidence) if row.confidence else None,
                 source_document_id=row.source_document_id,
@@ -819,6 +904,9 @@ async def get_county_economic_profile(
         per_capita_gcp = None
         if latest_gcp:
             gcp_response = GDPResponse(
+                qualifications=qualify_rows(db, "gdp_data", [latest_gcp])[
+                    latest_gcp.id
+                ],
                 id=latest_gcp.id,
                 entity_id=latest_gcp.entity_id,
                 entity_name=county.canonical_name,
@@ -828,7 +916,7 @@ async def get_county_economic_profile(
                 gdp_value=float(latest_gcp.gdp_value),
                 gdp_growth_rate=(
                     float(latest_gcp.gdp_growth_rate)
-                    if latest_gcp.gdp_growth_rate
+                    if latest_gcp.gdp_growth_rate is not None
                     else None
                 ),
                 currency=latest_gcp.currency,
@@ -858,6 +946,9 @@ async def get_county_economic_profile(
         poverty_response = None
         if latest_poverty:
             poverty_response = PovertyIndexResponse(
+                qualifications=qualify_rows(db, "poverty_indices", [latest_poverty])[
+                    latest_poverty.id
+                ],
                 id=latest_poverty.id,
                 entity_id=latest_poverty.entity_id,
                 entity_name=county.canonical_name,
@@ -865,17 +956,17 @@ async def get_county_economic_profile(
                 year=latest_poverty.year,
                 poverty_headcount_rate=(
                     float(latest_poverty.poverty_headcount_rate)
-                    if latest_poverty.poverty_headcount_rate
+                    if latest_poverty.poverty_headcount_rate is not None
                     else None
                 ),
                 extreme_poverty_rate=(
                     float(latest_poverty.extreme_poverty_rate)
-                    if latest_poverty.extreme_poverty_rate
+                    if latest_poverty.extreme_poverty_rate is not None
                     else None
                 ),
                 gini_coefficient=(
                     float(latest_poverty.gini_coefficient)
-                    if latest_poverty.gini_coefficient
+                    if latest_poverty.gini_coefficient is not None
                     else None
                 ),
                 confidence=(
@@ -893,7 +984,7 @@ async def get_county_economic_profile(
 
         # Get recent economic indicators (last 12 months)
         one_year_ago = datetime.now().replace(year=datetime.now().year - 1)
-        recent_indicators = (
+        indicator_query = (
             db.query(EconomicIndicator)
             .filter(
                 and_(
@@ -902,14 +993,18 @@ async def get_county_economic_profile(
                 )
             )
             .order_by(desc(EconomicIndicator.indicator_date))
-            .limit(20)
-            .all()
         )
+        recent_indicators, withheld = economic_publication_rows(indicator_query, db, 20)
 
+        indicator_qualifications = qualify_rows(
+            db, "economic_indicators", recent_indicators
+        )
         indicators_response = []
         for ind in recent_indicators:
             indicators_response.append(
                 EconomicIndicatorResponse(
+                    qualifications=indicator_qualifications[ind.id],
+                    **_indicator_source_fields(ind, indicator_qualifications[ind.id]),
                     id=ind.id,
                     indicator_type=ind.indicator_type,
                     indicator_date=(
@@ -917,10 +1012,12 @@ async def get_county_economic_profile(
                     ),
                     value=float(ind.value),
                     entity_id=ind.entity_id,
-                    entity_name=county.name,
+                    entity_name=county.canonical_name,
                     entity_type="county",
                     unit=ind.unit,
-                    confidence=float(ind.confidence) if ind.confidence else None,
+                    confidence=float(ind.confidence)
+                    if ind.confidence is not None
+                    else None,
                     source_document_id=ind.source_document_id,
                     created_at=ind.created_at.isoformat() if ind.created_at else "",
                 )
@@ -955,6 +1052,8 @@ async def get_county_economic_profile(
             latest_gcp=gcp_response,
             latest_poverty=poverty_response,
             economic_indicators=indicators_response,
+            withheld_indicator_count=sum(withheld.values()),
+            indicator_publication_notes=sorted(withheld),
             per_capita_gcp=per_capita_gcp,
             population_growth_rate=population_growth_rate,
         )
@@ -998,12 +1097,7 @@ async def get_economic_summary(
 
     try:
         # Get latest national population (entity_id is NULL for national)
-        latest_pop = (
-            db.query(PopulationData)
-            .filter(PopulationData.entity_id.is_(None))
-            .order_by(desc(PopulationData.year))
-            .first()
-        )
+        latest_pop = national_population_row(db)
 
         total_population = latest_pop.total_population if latest_pop else None
 
@@ -1018,7 +1112,7 @@ async def get_economic_summary(
         total_gdp = float(latest_gdp.gdp_value) if latest_gdp else None
         gdp_growth_rate = (
             float(latest_gdp.gdp_growth_rate)
-            if latest_gdp and latest_gdp.gdp_growth_rate
+            if latest_gdp and latest_gdp.gdp_growth_rate is not None
             else None
         )
 
@@ -1064,12 +1158,28 @@ async def get_economic_summary(
 
         poverty_rate = (
             float(latest_poverty.poverty_headcount_rate)
-            if latest_poverty and latest_poverty.poverty_headcount_rate
+            if latest_poverty and latest_poverty.poverty_headcount_rate is not None
             else None
         )
 
+        summary_qualifications = {}
+        for table, name, row in [
+            ("gdp_data", "gdp", latest_gdp),
+            ("poverty_indices", "poverty", latest_poverty),
+        ]:
+            if row is not None:
+                summary_qualifications[name] = qualify_rows(db, table, [row])[row.id]
+        indicators = [
+            r for r in (latest_inflation, latest_unemployment) if r is not None
+        ]
+        iq = qualify_rows(db, "economic_indicators", indicators)
+        for row in indicators:
+            summary_qualifications[row.indicator_type] = iq[row.id]
         return EconomicSummary(
+            qualifications=summary_qualifications,
             total_population=total_population,
+            population_year=latest_pop.year if latest_pop else None,
+            population_source=wdi_population_source(db, latest_pop),
             total_gdp=total_gdp,
             gdp_growth_rate=gdp_growth_rate,
             inflation_rate=inflation_rate,

@@ -1,0 +1,259 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "county",
+ "county": "wajir",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on county governments, county executives, 2024/25",
+   "sha256": "033e2aa26aa77351ec46f062573f25ede47d3e3a99978aeacf9a66af5ba717a5",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf"
+  },
+  {
+   "title": "Auditor-General's report on county governments, county assemblies, 2024/25",
+   "sha256": "aa72b0a512fe01ce8f40b9ed8597bd78657a9f441a8daf4963b07e661104d896",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-ASSEMBLIES-2024-2025-1.pdf"
+  }
+ ],
+ "findings": {
+  "oag:033e2aa26aa7:p84:161": {
+   "office": "County Executive of Wajir",
+   "heading": "Unsupported Use of Goods and Services",
+   "text": "Unsupported Use of Goods and Services The statement of financial performance reflects use of goods and services expenditure of Kshs.2,549,563,869 as disclosed in Note 8 to the financial statements. Included in the expenditure are payments amounting to Kshs.551,955,862 in relation to specialized materials and services, out of which an amount of Kshs.172,953,529 relates to expenditure on pharmaceutical drugs, non-pharmaceuticals, dressings and lab reagents from Kenya Medical Supplies Authority (KEMSA). However, the expenditure was not supported by way of requisitions from the respective health facilities, inspection and acceptance committee reports and stores ledger cards for the drugs supplied to the facilities. In the circumstances, the accuracy and completeness of the specialized material and services amount of Kshs.172,953,529 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p84:162": {
+   "office": "County Executive of Wajir",
+   "heading": "Unexplained Expenditure for Wajir Municipality",
+   "text": "Unexplained Expenditure for Wajir Municipality During the year under review, the County Executive made payments amounting to Kshs.199,460,538 in respect of salaries, goods, works and services relating to Wajir Municipality. The Municipality has its own management and administrative structures and is expected to operate independently of the County Executive to ensure accountability of its allocated funds. However, the County Executive processed and paid for the expenditure directly, instead of transferring the funds to the Municipality to execute its own operations as required. Management did not provide justifiable reasons for the failure to transfer the funds to the Municipality. In the circumstances, the occurrence, rights, and obligations of the expenditure amounting to Kshs.199,460,538 incurred on behalf of the Municipality could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p84:163": {
+   "office": "County Executive of Wajir",
+   "heading": "Unsupported Transfers to Health Facilities",
+   "text": "Unsupported Transfers to Health Facilities The statement of financial performance reflects transfers to other Government entities amount of Kshs.1,749,535,474 as disclosed in Note 9 to the financial statements. The expenditure includes current grants to Government agencies and other levels of Government totalling Kshs.301,146,792, out of which an amount of Kshs.12,706,500 was transferred to health facilities including dispensaries and health centres which were not clustered as Level 4 Hospitals. However, expenditure returns such as cashbooks, ledgers, payment vouchers and procurement documents from the health facilities in support of the transfers were not provided for audit. In the circumstances, the accuracy and completeness of the transfers to other Government entities amounting to Kshs.12,706,500 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p85:164": {
+   "office": "County Executive of Wajir",
+   "heading": "Unsupported Voided Payments",
+   "text": "Unsupported Voided Payments Review of the Integrated Financial Management Information System (IFMIS) revealed that seventy-five (75) transactions totalling Kshs.38,710,198 were voided before final payment stage. However, supporting documents including voided payment vouchers, requests to void payments, The National Treasury approval and Exchequer requisitions from the Controller of Budget were not provided for audit. Further, no documentary evidence was provided to support authorization for voiding of the transactions which had been approved by the Controller of Budget. In the circumstances, the completeness and regularity of the voided transactions amounting to Kshs.38,710,198 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p85:165": {
+   "office": "County Executive of Wajir",
+   "heading": "Undisclosed Trade and Other Payables Balance",
+   "text": "Undisclosed Trade and Other Payables Balance The statement of financial position reflects trade and other payables balance of Kshs.3,586,633,121 as disclosed in Note 17 to the financial statements. Included in the balance is an amount of Kshs.1,314,671,336 in relation to additional payables which were not disclosed in the prior year’s audited financial statements. Review of payment records relating to various projects revealed that an amount of Kshs.202,671,592 was paid during the year in respect of projects that were initiated and procured in the prior years. However, the pending bills were not disclosed in the prior year’s audited financial statements. In the circumstances, the accuracy and completeness of the trade and other payables balance of Kshs.3,586,633,121 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p85:166": {
+   "office": "County Executive of Wajir",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts reflects final revenue budget and actual on comparable basis of Kshs.12,733,180,597 and Kshs.10,719,507,094 respectively, resulting in an under-funding of Kshs.2,013,673,503 or 16% of the budget. Similarly, the statement reflects actual expenditure of Kshs.10,465,936,544 against actual receipts of Kshs.10,719,507,094, resulting in an under-absorption of Kshs.253,570,550 or 2% of the actual receipts. Further, the County Executive had an approved development budget of Kshs.5,140,139,752 against the actual expenditure of Kshs.3,894,298,288 resulting in an under-expenditure of Kshs.1,245,841,464, or 24% of the total development budget. The under-funding and under-expenditure affected the planned activities of the County Executive and may have impacted negatively on service delivery to the public."
+  },
+  "oag:033e2aa26aa7:p85:167": {
+   "office": "County Executive of Wajir",
+   "heading": "Late Exchequer Releases",
+   "text": "Late Exchequer Releases The statement of comparison of budget and actual amounts reflects total actual receipts of Kshs.10,719,507,094. The receipts include an amount of Kshs.2,248,004,891 that was received towards the end of the month of June, and July, 2025. Due to late remittances by The National Treasury, the County Executive could not undertake all the planned and budgeted programmes in time and may have impacted negatively on service delivery to the public. My opinion is not modified in respect of these matters."
+  },
+  "oag:033e2aa26aa7:p86:168": {
+   "office": "County Executive of Wajir",
+   "heading": "Unresolved Prior Year Audit Matters",
+   "text": "Unresolved Prior Year Audit Matters In the previous year’s audit report several issues were raised under the Report on Financial Statements, Report on Lawfulness and Effectiveness in the Use of Public Resources, and Report on Effectiveness of Internal Control and Governance as listed at the end of this report. However, review of the status during the audit of in 2024/2025 revealed that seventeen (17) matters remained unresolved as listed at the end of this report."
+  },
+  "oag:033e2aa26aa7:p86:170": {
+   "office": "County Executive of Wajir",
+   "heading": "Long Outstanding Trade and Other Payables Balance",
+   "text": "Long Outstanding Trade and Other Payables Balance The statement of financial position reflects trade and other payables balance of Kshs.3,586,633,121 as reflected in Note 17 to the financial statements. However, review of payable records and the Controller of Budget’s County Governments Budget Implementation Review Report for 2024/2025 revealed that County Government had outstanding payables of more than one (1) year amounting to Kshs.2,243,731,601. The pending bills relate to unpaid obligations to suppliers and contractors for goods and services delivered, some of which date back to the financial year 2015/2016. The Executive continued to incur expenditure without prioritizing the settlement of the existing obligation. The County Executive is exposed to potential losses arising from legal cases and penalties. This was contrary to Regulation 41(2) of the Public Finance Management (County Governments) Regulation, 2015 which states that debt service payments shall be a first charge on the County Revenue Fund and Accounting Officer shall ensure this is done to the extent possible that the County Government does not default on debt obligations. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p87:171": {
+   "office": "County Executive of Wajir",
+   "heading": "Non-Compliance with the One-Third Rule on Basic Salary",
+   "text": "Non-Compliance with the One-Third Rule on Basic Salary Review of the staff payroll for June, 2025 revealed that sixty-seven (67) employees received net salary that was less than one-third of their respective basic pay. This was contrary to Section 19(3) of the Employment Act, 2007 which stipulates that without prejudice to any right of recovery of any debt due and notwithstanding the provisions of any other written law, the total amount of all deductions made by an employer from the wages of his employee at any one time shall not exceed two-thirds of such wages. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p87:172": {
+   "office": "County Executive of Wajir",
+   "heading": "Irregular Engagement of Casual and Interim Employees",
+   "text": "Irregular Engagement of Casual and Interim Employees Review of employees’ records revealed that five hundred and twenty-eight (528) casual employees were engaged continuously for more than three (3) months. This was contrary to Section 37(1)(a) and (b) of the Employment Act, 2007 which provides that, where a casual employee works for a period or a number of continuous working days which amount in the aggregate to the equivalent of not less than one month or performs work which cannot reasonably be expected to be completed within a period or a number of working days amounting in the aggregate to the equivalent of three months or more, the contract of service of the casual employee shall be deemed to be one where wages are paid monthly. Further, some of the casuals were engaged to perform tasks that are ordinarily performed by contractual and permanent employees including drivers, supply chain management assignments and revenue collection. In addition, two (2) employees were designated as interim employees. However, this cadre is not provided for in the County Human Resource Manual, 2013 and the nature of duties for which the staff were engaged in could not be confirmed. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p87:173": {
+   "office": "County Executive of Wajir",
+   "heading": "Non-Compliance with the Persons with Disabilities Act, 2025",
+   "text": "Non-Compliance with the Persons with Disabilities Act, 2025 Review of the payroll records revealed that the County Executive had a total of four thousand, five hundred and fifty (4,550) employees who included one hundred and seven (107) persons living with disabilities representing approximately 2% of all employees. This was contrary to Section 5(1)(e) of the Persons with Disabilities Act, 2025 which states that ‘every county government shall promote the inclusion of persons with disabilities in the county public service by putting in place measures to ensure that at least five per centum of the employment positions are filled by persons with disabilities. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p87:174": {
+   "office": "County Executive of Wajir",
+   "heading": "Non-Compliance with the Law on Staff Ethnic Composition",
+   "text": "Non-Compliance with the Law on Staff Ethnic Composition Review of human resource records revealed that the County Executive had a total staff of three thousand, six hundred and eighty one (3,681) as at 30 June, 2025 out of which two thousand seven hundred and seventy five (2,775) representing seventy-five percent (75%) were from the dominant ethnic community in the County. This was contrary to Section 7(2) of the National Cohesion and Integration Act, 2008 which provides that no public establishment shall have more than one-third of its staff from the same ethnic community. In the circumstances Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p88:175": {
+   "office": "County Executive of Wajir",
+   "heading": "Non-Compliance with Fiscal Responsibility Principles on Wages",
+   "text": "Non-Compliance with Fiscal Responsibility Principles on Wages The statement of financial performance reflects compensation of employees amount of Kshs.4,148,678,570 as disclosed in Note 7 to the financial statements, which represents 37% of the total revenue receipts amount of Kshs.11,294,111,513. This was contrary to Regulation 25(b) of the Public Finance Management (County Governments) Regulations, 2015 which provides that the County Executive’s expenditure on wages and benefits shall not exceed 35% of total County Executive revenue for the year. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p88:176": {
+   "office": "County Executive of Wajir",
+   "heading": "Unremitted Statutory and Employees’ Benefits Deductions",
+   "text": "Unremitted Statutory and Employees’ Benefits Deductions The statement of financial position reflects trade and other payables balance of Kshs.3,586,633,121 and as disclosed in Note 17 to the financial statements. Included in the balance is an amount of Kshs.732,615,329 in respect of unremitted statutory deductions to the National Social Security Fund and employees’ contributions to Local Authorities Pension Trust and Local Authorities Provident Fund, some dating back to 2014/2015 financial year as detailed below: Component Amount (Kshs) Basic Salaries - Civil Service 75,778,565 Employer Contribution to Staff Pensions Scheme 535,904,297 Employer Contributions to National Social Security Fund 7,650,480 Gratuity - Civil Servants 113,281,987 Grand Total 732,615,329 This was contrary to Section 19(4) of the Employment Act, Cap 226, which states that an employer who deducts an amount from an employee’s remuneration shall pay the amount so deducted in accordance with the time period and other requirements specified in the law, agreement, court order or arbitration as the case may be. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p88:177": {
+   "office": "County Executive of Wajir",
+   "heading": "Irregular Payments of Subscriptions",
+   "text": "Irregular Payments of Subscriptions The statement of financial performance reflects use of goods and services amount of Kshs.2,549,563,869 which includes other operating expenses amounting to Kshs.437,313,074 as disclosed in Note 8 to the financial statements. Further, the other operating expenses include amounts of Kshs.5,000,000 and Kshs.3,000,000 paid to the Council of Governors and Frontier Counties Development Council Limited, respectively. This was contrary to Section 37 of the Intergovernmental Relations Act, 2012 which provides that the operational expenses in respect to the structures and institutions established in this Act shall be provided for in the annual estimates of revenue and expenditure of the National Government. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p89:178": {
+   "office": "County Executive of Wajir",
+   "heading": "Irregular Operation of Standing Imprest and Deposits Accounts",
+   "text": "Irregular Operation of Standing Imprest and Deposits Accounts During the year under review, amounts of Kshs.53,790,500 and 95,573,678 were transferred from the Central Bank of Kenya’s recurrent and development accounts, to the standing imprest and deposit accounts respectively maintained at a commercial bank. The commercial bank accounts were subsequently used for making normal operations payments. This was contrary to the Regulation 82(1) of the Public Finance Management (County Governments) Regulations, 2015 which requires all County Exchequer accounts and County Government bank accounts to be opened at the Central Bank of Kenya except for petty cash. The nature of payment and amounts involved could not be justified to be paid from petty cash. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p89:179": {
+   "office": "County Executive of Wajir",
+   "heading": "Irregular Expenditure on National Government Functions",
+   "text": "Irregular Expenditure on National Government Functions During the year under review, an amount of Kshs.48,063,174 was incurred in respect of construction of chain-link perimeter fence in a police post, construction of staff quarters at a police station and construction of classrooms, toilets and administration block for a secondary school. These facilities fall within the functions of the National Government. Further, there was no evidence that the National Government projects being implemented were either budgeted for or listed among the development projects identified during public participation. This was contrary to the provisions of the Fourth Schedule of the Constitution of Kenya, 2010 which sets out the functions and powers of the National Government and the County Governments. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p89:180": {
+   "office": "County Executive of Wajir",
+   "heading": "Irregular Expenditure on Solar Installation and Water Reticulation System",
+   "text": "Irregular Expenditure on Solar Installation and Water Reticulation System Review of payment records revealed that an amount of Kshs.1,504,122,914 was spent in development of infrastructure assets. Included in the payments is an amount of Kshs.57,299,870 incurred on solarization and water reticulation system for various farm groups. However, review of the project files and other records revealed that there were no reports to confirm the viability of the proposed solarization and water reticulation system in farming within the County. Further, there was no evidence provided for audit to support the criteria used to identify the beneficiaries of the project including identification, vetting, award minutes and attendance registers for the farmers who benefitted from the program. In addition, no evidence was provided to confirm that monitoring and evaluation was subsequently undertaken by the County Agricultural Officers to assess the progress and provide assurance on the success and impact of the projects. In the circumstances, value for money and regularity of expenditure amounting to Kshs.57,299,870 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p90:181": {
+   "office": "County Executive of Wajir",
+   "heading": "Wasteful Expenditure on Drilling, Developing and Testing of Boreholes",
+   "text": "Wasteful Expenditure on Drilling, Developing and Testing of Boreholes During the year under review, an amount of Kshs.94,857,540 was spent on drilling, developing and testing of boreholes within the County. However, review of project files and inspection of the project revealed that a contractor was awarded contracts amounting to Kshs.4,063,944 for drilling, developing and testing of borehole located at Baragothey BH2 in Wajir West. As at the time of audit, an amount of Kshs.2,771,704 had been paid to the contractor. However, physical inspection of the project revealed that the borehole was dry and not in use. According to the review of hydrogeological survey report, the project site had a history of dry boreholes and relied on one borehole with a very low yield. Despite the report highlighting the low groundwater potential in the area, the contractor was allowed to continue with drilling of the borehole. Further an amount of Kshs.3,734,040 was paid to a contractor for drilling, develoment and testing of borehole located at Garseykhoftu in Wajir West. However, physical inspection of the project revealed that although the borehole had been drilled it had not been equipped and remained non-operational and therefore the local communities did not benefit. In the circumstances, value for money spent on the two projects could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p90:182": {
+   "office": "County Executive of Wajir",
+   "heading": "Failure to Utilise Completed Projects",
+   "text": "Failure to Utilise Completed Projects Physical inspection of projects conducted in the month of October, 2025 revealed that the County Executive spent an amount of Kshs.694,916,095 in execution of development projects. However, the projects were complete but not equipped/furnished and remained unutilized as detailed below: Contract Amount No. Project Description (Kshs) 1. Proposed Installation and Commissioning of Plastic Waste Management Plant in Wajir Town 86,852,000 2. Proposed Upgrading of Arbajahan Health Centre to Level 4 137,524,320 3. Proposed Upgrading of Kutulo Health Centre to Level 4 41,168,956 4. Proposed Upgrading of Sarif Health Centre to Level 4 24,755,975 5. Proposed Completion of Wajir County Assembly in Wajir Town- Various contracts 404,614,844 Total 694,916,095 In the circumstances, the value for money for the Kshs.694,916,095 spent in the projects could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p91:183": {
+   "office": "County Executive of Wajir",
+   "heading": "Failure to Utilise Completed Abattoir",
+   "text": "Failure to Utilise Completed Abattoir Physical inspection carried out in October, 2025 revealed that an international abattoir was constructed in Wajir County. The project, initiated by the National Government through the Ministry of Northern Kenya and Arid Lands Development in the year 2011 was aimed at boosting the local economy through value addition in meat processing and export. However, physical inspection revealed that, although the abattoir was completed several years ago, it remained unutilized and in a deteriorating state. In addition, no handover report, project files or payment records to determine the total amount paid by the National Government were provided for audit. During the financial years 2015/2016, 2016/2017 and 2018/2019, a total of Kshs.137,333,600 was paid to the contractor by Wajir County Executive. In the circumstances, the value for money invested in the project could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p91:184": {
+   "office": "County Executive of Wajir",
+   "heading": "Delayed Construction of County Aggregation and Industrial Park",
+   "text": "Delayed Construction of County Aggregation and Industrial Park Included in the expenditure on construction of buildings for the year, is an amount of Kshs.189,974,783 in respect to construction of County Aggregation and Industrial Park. The County entered into a contract for the construction of County Aggregation and Industrial Park with a local contractor at a contract sum of Kshs.601,000,973 with a contract period ending on 7 August, 2025. However, physical inspection of the project conducted in the month October, 2025 revealed that the contractor was on site and works valued at Kshs.238,971,516 or 40% of the contracts sum were incomplete: In the circumstances, the value for money already spent on the incomplete project could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p91:185": {
+   "office": "County Executive of Wajir",
+   "heading": "Delayed Construction of Infrastructure Works in Informal Settlements",
+   "text": "Delayed Construction of Infrastructure Works in Informal Settlements The County Executive engaged a local company for the construction of infrastructure works in six (6) selected informal settlements within Wajir town at a contract sum of Kshs.779,862,423. The contract was awarded on 19 March, 2024 and commenced on 20 August, 2024 and was scheduled for completion in August, 2025 with a project completion period of twelve (12) months. Review of the project progress report revealed that, the percentage of physical completion status stood at 69% as at 30 September, 2025 with an amount of Kshs.508,513,626 certified for payment by the resident engineer as per interim payment Certificates No.1 to 4. As at the time of audit in October, 2025 an amount of Kshs.409,829,834 had already been paid to the contractor. Physical inspection of the project revealed that the contractor was on-site. However, works valued at Kshs.88,837,400 remained incomplete as at the time of inspection. In the circumstances, delayed implementation of the project negatively affected service delivery to the public and value for money on the expenditure of Kshs.409,829,834 spent on the project could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p92:186": {
+   "office": "County Executive of Wajir",
+   "heading": "Irregular Management of Bursary Fund",
+   "text": "Irregular Management of Bursary Fund The statement of financial performance reflects payments on other grants and subsidies amount of Kshs.154,611,200 as disclosed in Note 11 to the financial statements which includes an amount of Kshs.130,000,000 for scholarships and other educational benefits transferred as grant to Bursary Fund account for issuance of bursaries and scholarships. This was contrary to the Fourth Schedule of the Constitution of Kenya (Article 185 (2), 186 (1) and 187 (2)) on distribution of functions between the National Government and the County Governments, which state that the County Governments are responsible for pre-primary education, village polytechnics, homecraft centres and childcare facilities. The activities funded by the County Executive including provision of bursaries to needy students in secondary schools, colleges and universities fall under the mandate of the National Government. Further, the County Bursary Fund has been in operation for more than ten (10) years. This was contrary to Regulation 197(1) of the Public Finance Management (County Governments) Regulations, 2015, which provides that the initial approval for establishment of a County Public Fund shall be for a maximum period of ten (10) years, beyond which the County Executive Committee and County Assembly approvals shall be sought. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p92:187": {
+   "office": "County Executive of Wajir",
+   "heading": "Disproportionate Deployment of Drivers",
+   "text": "Disproportionate Deployment of Drivers Review of vehicles fleet records revealed that the County Executive had a total of one hundred and forty-nine (149) serviceable vehicles and plants against two hundred and sixteen (216) drivers employed by the County Executive. The variance of sixty-seven (67) drivers translates to redundant workforce which may lead to under-utilization of human resources and unnecessary expenditure on salaries and related costs. This was contrary to Section 149(1) of the Public Finance Management Act, 2012 which provides that an Accounting Officer is accountable to the County Assembly for ensuring that the resources of the entity for which the officer is designated are used in a way that is lawful and authorized and effective, efficient, economical and transparent. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p92:188": {
+   "office": "County Executive of Wajir",
+   "heading": "Lack of Sectoral Planning",
+   "text": "Lack of Sectoral Planning The County Departments did not prepare sectoral plans as provided under Section 109 of the County Governments Act, 2012, which requires each department to develop a ten- year sectoral plan as part of the County Integrated Development Plan (CIDP). Further, the sectors did not prepare annual work plans aligned to the Annual Development Plan to serve as a road map for implementation for the annual sector programmes and projects. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p93:189": {
+   "office": "County Executive of Wajir",
+   "heading": "Failure to Implement e-Procurement",
+   "text": "Failure to Implement e-Procurement During the year under review, the County Executive procured various goods, works and services. However, the County Executive had not fully implemented e-Procurement system. This implies that goods, works and services were procured through a manual system. This was contrary to Executive Order No.2 of 2018 which directed all public procuring entities to conduct all procurement processes through the e-Procurement Module on the IFMIS system, starting from 1 January, 2019 and Regulation 49(2) of the Public Procurement and Asset Disposal Regulations, 2020, which provides that the conduct of e-procurement procedures for the supply of goods, works and services shall be carried out by a procuring entity using an e-procurement system which is integrated to the State Portal. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p93:190": {
+   "office": "County Executive of Wajir",
+   "heading": "Failure to Prepare Procurement Progress Reports",
+   "text": "Failure to Prepare Procurement Progress Reports During the year under review, Management did not prepare a Project Implementation Status Report. This was contrary to Section 152 of the Public Procurement and Asset Disposal Act, 2015 which requires the head of the procurement function to prepare monthly progress reports of all procurement contracts of the procuring entity and submit them to the Accounting Officer. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p93:191": {
+   "office": "County Executive of Wajir",
+   "heading": "Failure to Prepare and Submit Financial Statements for Level 4 Sub-County",
+   "text": "Failure to Prepare and Submit Financial Statements for Level 4 Sub-County Hospitals The financial statements for seven (7) Sub-County Level 4 Hospitals for the year ended 30 June, 2025 and prior years were not submitted to the Auditor-General. The Hospitals include Eldas Sub-County Level 4 Hospital, Tarbaj Sub-County, Bute Sub-County, Griftu Sub-County, Wajir TB Manyatta Sub County, Abakore Sub-County and Leheley Sub- County Level 4 Hospitals. This was contrary to Section 164(4)(a) of the Public Finance Management Act, 2012 and Section 47(1) of the Public Audit Act, 2015 which require that within three (3) months after the end of each financial year, the Accounting Officer for an entity shall submit the entity’s financial statements to the Auditor-General. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p93:192": {
+   "office": "County Executive of Wajir",
+   "heading": "Failure to Publish Finance Manual",
+   "text": "Failure to Publish Finance Manual Review of manuals in place revealed that the County Treasury did not publish financial manuals during the year under review. This was contrary to Regulation 91(1) of the Public Finance Management (County Governments) Regulations, 2015 which requires a County Treasury to publish financial manuals and forms which may be used by County Government entities to support implementation of the Regulations. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p94:193": {
+   "office": "County Executive of Wajir",
+   "heading": "Lack of Project Specifications in the Budget",
+   "text": "Lack of Project Specifications in the Budget The County Executive had an Annual Development Plan (ADP) that outlined programs and activities to be undertaken during the year under review. However, the County Budget did not contain specific projects earmarked for implementation during the year and amounts allocated to the projects. Lack of detailed budgeting made it difficult to verify whether the implemented projects were in line with the development priorities identified in the ADP. Although the budget was prepared in programme-based format as required, it was necessary to provide a clear link between the programmes and projects included in the ADP and the allocation of financial resources in the approved budget. In the circumstances, the existence of effective internal controls on the County Executive’s budget and plans could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p94:194": {
+   "office": "County Executive of Wajir",
+   "heading": "Weaknesses in the Payroll Systems",
+   "text": "Weaknesses in the Payroll Systems Review of the County Executive payroll revealed that salaries were processed through two (2) sets of payrolls. One (1) set of payrolls was maintained on the Human Resource Information System (HRIS), comprising a total of three thousand seven hundred and sixteen (3,716) employees and a manual payroll maintained in Excel spreadsheets, with a total of eight hundred and forty-four (844) employees. During the year under review, a total amount of Kshs.633,021,164 was paid through the manual payroll. However, the manual payroll system is susceptible to errors and irregularities such as ghost workers and unauthorized adjustments. Management did not provide a satisfactory explanation for maintaining a large number of employees in the manual payroll. Further, there were discrepancies between the votes and department names. The misalignment was mainly due to the restructuring and consolidation of various departments within the County, which had not been updated or reflected in the IPPD/HRIS system. In the circumstances, the existence of effective internal controls on the payroll management could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p94:195": {
+   "office": "County Executive of Wajir",
+   "heading": "Weaknesses in Management of Non-Current Assets",
+   "text": "Weaknesses in Management of Non-Current Assets The County Executive owns land, buildings, motor vehicles, ICT equipment and furniture and fittings. However, a fixed assets register was not maintained and the County Executive did not have policies and procedures for management of assets. In addition, assets were not tagged for ease of identification and tracking of movement. Further, review of the motor vehicles fleet register and physical inspection of assets in October, 2025 revealed that ninety (90) motor vehicles of an undetermined value were grounded and unserviceable. However, Management did not demonstrate any plans put in place to repair the vehicles or dispose them. Further, the County Executive did not have an annual disposal plan. In the circumstances, the effectiveness of internal controls over asset management could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p95:196": {
+   "office": "County Executive of Wajir",
+   "heading": "Lack of Inventory Management System for Drugs and Medical Supplies",
+   "text": "Lack of Inventory Management System for Drugs and Medical Supplies The County Executive has several healthcare facilities. However, an inventory management system to manage the stock of drugs and medical supplies was not in place. Instead, inventory records were maintained manually in physical files by the stores staff. These records were not organized according to the item code number, arranged in the order of dates and by fiscal year. This practice poses a risk of inefficiency, errors and loss of critical data, particularly with respect to monitoring expiry dates and the timely distribution of drugs. In the circumstances, the existence of an effective inventory management system for the Hospitals could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p95:197": {
+   "office": "County Executive of Wajir",
+   "heading": "Lack of Annual Recruitment Plans",
+   "text": "Lack of Annual Recruitment Plans The County Executive recruited one hundred and twenty-five (125) staff during the year under review. However, the Departments did not have annual recruitment plans to guide the recruitments. Further, no evidence was provided to indicate that there was budgetary availability before recruitments were made. Failure to develop annual recruitment plans supported by budgetary evidence can result in overstaffing, understaffing, or hiring for positions that do not align with organizational priorities. In the circumstances, the effectiveness of internal controls on staff recruitment could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p95:198": {
+   "office": "County Executive of Wajir",
+   "heading": "Lack of Approved Disaster Recovery Plan and Risk Management Policy",
+   "text": "Lack of Approved Disaster Recovery Plan and Risk Management Policy During the year under review, the County Executive did not have an approved Disaster Recovery Plan to ensure continuity of operations in the event of a system failure, cyberattack or other disruptive incidents like fire and floods. Further, Management initiated the development of a Risk Management Policy during the year under review. However, the policy was still in draft form awaiting formal approval. In the circumstances, the existence of efficient financial controls and effective disaster recovery and risk management policies could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p96:199": {
+   "office": "County Executive of Wajir",
+   "heading": "Failure to Implement the Annual Development Plan Activities",
+   "text": "Failure to Implement the Annual Development Plan Activities Review of the Statement of Performance Against County's Predetermined Objectives revealed significant under-achievement in the implementation of planned activities. Two hundred and eighty-nine (289) performance targets were set across nine (9) Departments. Review of the status during the year under review revealed that one hundred and nineteen (119) targets, representing 41%, were fully achieved; sixty-three (63) targets, representing 21%, were not achievedne hundred and seven (107) targets or 37%, were partially achieved. The performance is inconsistent with the provisions of the County Governments Act, 2012 which requires effective and efficient implementation of development plans and it undermines the realization of socio-economic benefits intended in the Annual Development Plan. In the circumstances, the existence of measures to ensure effective delivery of services as indicated in the Annual Development Plan could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p38:74": {
+   "office": "County Assembly of Wajir",
+   "heading": "Overpayment of Mileage Allowances to Members of the County Assembly",
+   "text": "Overpayment of Mileage Allowances to Members of the County Assembly The statement of financial performance reflects employee costs of Kshs.639,865,947 as disclosed in Note 7 to the financial statements. The expenditure includes an amount of Kshs.275,256,695 in respect of personal allowances paid as part of salary. The amount includes mileage allowances to Members of the County Assembly (MCAs) totalling Kshs.111,520,140. However, review of the claims records revealed that the distances indicated from Wajir Town to the respective wards were at variance with the actual distances provided by the Ministry of Transport and Infrastructure. As a result, the MCAs received payments above the allowable amounts by Kshs.52,290,590. Further, the MCA’s applied mileage at the rate of Kshs.109 per kilometer instead of the approved rate of Kshs.77.35 per kilometer, contrary to the Salaries and Remuneration Commission Circular Vol. CXXV—No. 177 dated 9 August, 2023. In the circumstance, the regularity of mileage claims amounting Kshs.52,290,590 could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p38:75": {
+   "office": "County Assembly of Wajir",
+   "heading": "Late Exchequer Remittance",
+   "text": "Late Exchequer Remittance Review of records provided for the audit indicated that the County Assembly received Exchequer releases amounting to Kshs.98,048,922 on diverse dates in the months of June and July, 2025. This was contrary to Section 17(6) of the Public Finance Management Act, 2012 which provides that The National Treasury shall, at the beginning of every quarter and in any event not later than the fifteenth day from the commencement of the quarter, disburse monies to county governments. Failure to disburse funds within the stipulated timelines may have negatively affected the operations of the County Assembly. My opinion is not modified in respect of this matter."
+  },
+  "oag:aa72b0a512fe:p38:76": {
+   "office": "County Assembly of Wajir",
+   "heading": "Unresolved Prior Year Matters",
+   "text": "Unresolved Prior Year Matters In the previous year audit report, several issues were raised under the Report on Financial Statements, Lawfulness and Effectiveness in Use of Public Resources, and Effectiveness of Internal Controls, Risk Management and Governance. Review of the status during the audit in 2024/2025 revealed that the following fifteen (15) matters remained unresolved: No. Audit Issues for 2023/2024 1. Over-Payment of Mileage Allowance 2. Unsupported Procurement for Advertisement Services 3. Irregular Cash Payments in IFMIS 4. Late Exchequer Releases 5. Long Outstanding Pending Bills 6. Non-Compliance with Staffing Level Ceiling 7. Non-Adherence to Ethnic Composition Balance 8. Staff Receiving Net Salary of Below a Third of Basic Salary 9. Non-Compliance with Ward Partisan Staffing Level 10. Irregular Payment to the County Assembly Forum and Clerks Society 11. Non-adherence to Fiscal Responsibility Principle on County Assembly Expenditure 12. Processing of Salary by Use of Manual Payroll 13. Failure by the County Assembly to Deliberate Audit Report 14. Effectiveness of the Internal Audit and Audit Committee"
+  },
+  "oag:aa72b0a512fe:p39:78": {
+   "office": "County Assembly of Wajir",
+   "heading": "Non-Compliance with Ward Partisan Staffing Levels",
+   "text": "Non-Compliance with Ward Partisan Staffing Levels As previously reported, the County Assembly engaged Ward partisan staff for the elected and nominated Members of County Assembly (MCAs). Review of the ward staff for the month of June, 2025 payroll revealed that the County Assembly employed a total of two hundred and fifty-seven (257) partisan staff for the Wards against the recommended limit of one hundred and thirty-four (134) for the forty-five (45) elected and nominated MCAs in the County. This was contrary to Commission on Revenue Allocation Circular Number CRA/CSO/CMG//9/VOL V/59 dated 21 October, 2020 which recommended maximum number of three staffs to be attached to each Member of County Assembly both elected and nominated, each earning a minimum salary of Kshs.30,341. Further, the County Assembly exceeded the maximum number of staff by one hundred and twenty-three (123) and paid a monthly salary ranging from an amount of Kshs.8,000 to Kshs.68,000 instead of the minimum of Kshs.30,341 recommended by the Commission on Revenue Allocation. In the circumstances, Management was in breach of the Circular."
+  },
+  "oag:aa72b0a512fe:p39:79": {
+   "office": "County Assembly of Wajir",
+   "heading": "Irregular Payment of Subscriptions",
+   "text": "Irregular Payment of Subscriptions During the year under review, the County Assembly paid an amount of Kshs.500,000 to the County Assembly Forum in respect of subscriptions to the Organization. This was contrary to Section 37 of the Intergovernmental Relations Act, 2012 which states that the operational expenses in respect of the structures and institutions established in the Act shall be provided for in the annual estimates of the revenue and expenditure of the National Government. In the circumstances, Management was in breach of law."
+  },
+  "oag:aa72b0a512fe:p40:80": {
+   "office": "County Assembly of Wajir",
+   "heading": "Non-Compliance with Staffing Ceiling for County Assemblies",
+   "text": "Non-Compliance with Staffing Ceiling for County Assemblies Review of the County Assembly’s Human Resource Information System (HRIS) revealed that the County Assembly had one hundred and seventy-nine (179) employees. The Commission on Revenue Allocation recommendation through Circular Number CRA/FA/01 VOL 11 (22) dated 28 June, 2018 on County Government Recurrent Expenditure ceilings capped the maximum number of employees of County Assemblies under group 2 under which the County Assembly of Wajir falls at one hundred (100). The County Assembly, therefore, surpassed the set limit by seventy-nine (79) employees. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p40:81": {
+   "office": "County Assembly of Wajir",
+   "heading": "Non-Compliance with Law on Staff Ethnic Composition",
+   "text": "Non-Compliance with Law on Staff Ethnic Composition Review of the County Assembly’s Human Resource Information System (HRIS) revealed that the County Assembly had one hundred and seventy-nine (179) employees. Analysis of the employees’ data revealed that one hundred and seventy-three (173) or 97% of the employees were from the dominant ethnic community in the County. This was contrary to Section 7(1) and (2) of the National Cohesion and Integration Act, 2008 which provides that all public establishments shall seek to represent the diversity of the people of Kenya in the employment of staff and that no public establishment shall have more than one third of its staff from the same ethnic community. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p40:82": {
+   "office": "County Assembly of Wajir",
+   "heading": "Non-Compliance with Persons with Disabilities Act, 2025",
+   "text": "Non-Compliance with Persons with Disabilities Act, 2025 Review of human resource records, revealed that only six (6) or 3% of the staff were persons living with disabilities. This was contrary to the requirements of Section 5(1)(e) of the Persons with Disabilities Act, 2025, which states that every County Government shall promote the inclusion of persons with disabilities in the county public service by putting in place measures to ensure that at least five per centum of the employment positions are filled by persons with disabilities. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p40:83": {
+   "office": "County Assembly of Wajir",
+   "heading": "Non-Compliance with One Third Rule on Basic Salary",
+   "text": "Non-Compliance with One Third Rule on Basic Salary Review of the payrolls revealed that three (3) employees received net salaries that were less than one third of their respective basic salaries. This was contrary to Section 19(3) of the Employment Act, 2007 which stipulates that without prejudice to any right of recovery of any debt due and notwithstanding the provisions of any other written law, the total amount of all deductions made by an employer from the wages of his employee at any one time shall not exceed two-thirds of such wages. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p41:84": {
+   "office": "County Assembly of Wajir",
+   "heading": "Failure to Appoint Accrual Transition Committee and Project Manager",
+   "text": "Failure to Appoint Accrual Transition Committee and Project Manager Management did not provide evidence of the appointment of Cash to Accrual Transition Committee as well as a Project Manager who is vital in guiding the County Assembly through the transition to accrual accounting period. This was contrary to paragraph 2.1.1 and 2.2.2 of The National Treasury Circular No.03/2025 which requires the accounting officers of all public entities to form a Cash to Accrual Transition Committee and appoint a project manager among the senior serving staff. In the circumstances, the effectiveness of measures put in place to ensure successful transition from cash basis of accounting to accrual accounting could not be confirmed."
+  }
+ }
+}

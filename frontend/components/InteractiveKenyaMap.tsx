@@ -8,28 +8,109 @@
 import { KENYA_COUNTIES_GEOJSON } from '@/data/kenya-counties.geojson';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { County } from '@/types';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { Eye, Layers, MapPin } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ComposableMap, Geographies, Geography } from 'react-simple-maps';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ComposableMap, Geographies } from 'react-simple-maps';
 import CountyMarker from './map/CountyMarker';
+import Geography from './map/StyledGeography';
 import MapTooltip from './map/MapTooltip';
 import {
   getCountyByName,
-  getCountyColor,
-  getCountyHoverColor,
-  getNextAnimationMode,
+  getCountyFill,
+  getCountyHoverFill,
   LEGEND_ITEMS,
 } from './map/MapUtilities';
+
+interface CountyShapeProps {
+  geo: any;
+  geoName: string;
+  county: County | undefined;
+  fill: string;
+  hoverFill: string;
+  isActive: boolean;
+  isExpanded: boolean;
+  onEnter: (geoName: string, county: County | undefined, e?: React.MouseEvent) => void;
+  onLeave: () => void;
+  onSelect: (county: County) => void;
+  onKeyboardSelect: (county: County, path: SVGPathElement) => void;
+}
+
+/**
+ * One county path, memoised so a hover or selection only re-renders
+ * the counties whose props actually changed.
+ */
+const CountyShape = memo(function CountyShape({
+  geo,
+  geoName,
+  county,
+  fill,
+  hoverFill,
+  isActive,
+  isExpanded,
+  onEnter,
+  onLeave,
+  onSelect,
+  onKeyboardSelect,
+}: CountyShapeProps) {
+  return (
+    <g>
+      <Geography
+        geography={geo}
+        className='home-county-shape'
+        role={county ? 'button' : undefined}
+        aria-label={county?.name}
+        aria-expanded={county ? isExpanded : undefined}
+        tabIndex={county ? 0 : -1}
+        onMouseEnter={(e) => onEnter(geoName, county, e as any)}
+        // Anchor is pinned at the cursor's ENTRY point to
+        // the county and does not follow mousemove. If we
+        // track mousemove, the tooltip chases the cursor
+        // upward as the user tries to move toward it, and
+        // the user can never reach it. Pinning on enter
+        // lets the user slide straight into the card.
+        onMouseLeave={onLeave}
+        onClick={() => county && onSelect(county)}
+        onKeyDown={(e) => {
+          if (!county || (e.key !== 'Enter' && e.key !== ' ')) return;
+          e.preventDefault();
+          if (!e.repeat) onKeyboardSelect(county, e.currentTarget);
+        }}
+        style={{
+          default: {
+            fill,
+            stroke: isActive ? '#0F1A12' : '#3d5a45',
+            strokeWidth: isActive ? 2.5 : 1.2,
+            outline: 'none',
+            filter: isActive ? 'url(#countyGlow)' : 'url(#innerShadow)',
+            transition: 'fill 300ms ease, stroke-width 200ms ease',
+          },
+          hover: {
+            fill: hoverFill,
+            stroke: '#0F1A12',
+            strokeWidth: 2,
+            outline: 'none',
+            filter: 'url(#countyGlow)',
+            cursor: county ? 'pointer' : 'default',
+            transition: 'fill 200ms ease, stroke-width 150ms ease',
+          },
+          pressed: {
+            fill: '#1B3A2A',
+            stroke: '#0F1A12',
+            strokeWidth: 2.5,
+            outline: 'none',
+          },
+        }}
+      />
+    </g>
+  );
+});
 
 interface InteractiveKenyaMapProps {
   counties: County[];
   onCountySelect: (county: County) => void;
   onCountyHover?: (county: County | null) => void;
   selectedCounty: County | null;
-  currentCountyIndex: number;
-  onCountyIndexChange: (index: number) => void;
-  isInteractingWithDetails?: boolean;
   className?: string;
 }
 
@@ -38,9 +119,6 @@ export default function InteractiveKenyaMap({
   onCountySelect,
   onCountyHover,
   selectedCounty,
-  currentCountyIndex,
-  onCountyIndexChange,
-  isInteractingWithDetails = false,
   className = '',
 }: InteractiveKenyaMapProps) {
   const { t } = useLang();
@@ -56,9 +134,11 @@ export default function InteractiveKenyaMap({
   >(null);
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const [showTooltip, setShowTooltip] = useState(false);
-  const [animationMode, setAnimationMode] = useState<'slideshow' | 'pulse' | 'wave'>('slideshow');
   const [visualMode, setVisualMode] = useState<'focus' | 'overview'>('overview');
-  const [isMapHovered, setIsMapHovered] = useState(false);
+  const [keyboardTooltip, setKeyboardTooltip] = useState(false);
+  const [keyboardFocusRequest, setKeyboardFocusRequest] = useState(0);
+  const keyboardTooltipRef = useRef(false);
+  const keyboardOriginRef = useRef<SVGPathElement | null>(null);
   // Track coarse-pointer / touch state as React state so tooltip re-renders
   // pick up the close button when the user resizes across the breakpoint.
   const [isTouch, setIsTouch] = useState(false);
@@ -77,9 +157,7 @@ export default function InteractiveKenyaMap({
   // render after a mouseleave's `setHideTimeoutId(tid)`, the closure
   // sees the stale null ID, can't cancel the pending timer, and the
   // timer fires 800ms later clearing `hoveredCounty` even though the
-  // cursor is still on a county. Visually that flips the map back to
-  // showing the auto-rotate county as "active" while the user's mouse
-  // is hovering something else.
+  // cursor is still on a county.
   const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Mirror selectedCounty + counties in refs so the 800ms hide-timer's
   // closure always sees the latest values (the closure was captured at
@@ -93,9 +171,19 @@ export default function InteractiveKenyaMap({
   useEffect(() => {
     countiesRef.current = counties;
   }, [counties]);
+  // Mirror hoveredCounty too, so the leave handler can stay referentially
+  // stable (useCallback with no state deps) — otherwise every hover change
+  // would mint new handlers and defeat CountyShape's memoisation.
+  const hoveredCountyRef = useRef(hoveredCounty);
+  useEffect(() => {
+    hoveredCountyRef.current = hoveredCounty;
+  }, [hoveredCounty]);
 
-  /* ── geo data loading – single local file, inline fallback ── */
-  const geoUrl = '/kenya-counties.json';
+  /* ── geo data loading – single local file, inline fallback ──
+   * .topo.json is the mapshaper-simplified TopoJSON (~48KB vs the
+   * original 347KB GeoJSON) — same 47 counties, same NAME_1 property,
+   * ~7x less main-thread JSON parsing on load. */
+  const geoUrl = '/kenya-counties.topo.json';
 
   const [geoData, setGeoData] = useState<any | null>(null);
 
@@ -121,29 +209,31 @@ export default function InteractiveKenyaMap({
    * Promote the current `hoveredCounty` to a selection on touch
    * devices. Called from BOTH hover-linger timers (county leave + tooltip
    * overlay leave) since on iOS a tap can fire mouseenter but not click,
-   * and whichever leave-timer fires last would otherwise clear the hover
-   * state and snap the map back to the auto-rotate county.
+   * and whichever leave timer fires last could clear the county preview.
    *
    * Reads the latest selectedCounty and counties via refs so a trailing
    * click that DID land doesn't get clobbered by a stale-closure promote.
    */
-  const promoteHoverIfTouch = (hoveredName: string | null) => {
-    const isTouch =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(pointer: coarse)').matches;
-    if (!isTouch || !hoveredName || selectedCountyRef.current) return;
-    const c = getCountyByName(hoveredName, countiesRef.current ?? []);
-    if (!c) return;
-    onCountySelect(c);
-    const idx = (countiesRef.current ?? []).findIndex((cc) => cc.id === c.id);
-    if (idx >= 0) onCountyIndexChange(idx);
-  };
+  const promoteHoverIfTouch = useCallback(
+    (hoveredName: string | null) => {
+      const isTouch =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(pointer: coarse)').matches;
+      if (!isTouch || !hoveredName || selectedCountyRef.current) return;
+      const c = getCountyByName(hoveredName, countiesRef.current ?? []);
+      if (!c) return;
+      onCountySelect(c);
+    },
+    [onCountySelect]
+  );
 
   /** Convert a DOM MouseEvent to map-container-local coordinates for
    * the tooltip anchor. Using clientX/Y from the live event (rather
    * than the path centroid) means the tooltip appears right where the
-   * cursor is — wherever inside the county the user happened to hover. */
-  const anchorFromEvent = (e?: React.MouseEvent): typeof hoveredAnchor => {
+   * cursor is — wherever inside the county the user happened to hover.
+   * useCallback([]) — reads only a ref, so it is referentially stable
+   * and can sit in dependency lists without breaking memoisation. */
+  const anchorFromEvent = useCallback((e?: React.MouseEvent): typeof hoveredAnchor => {
     if (!e || !mapContainerRef.current) return null;
     const box = mapContainerRef.current.getBoundingClientRect();
     return {
@@ -152,20 +242,29 @@ export default function InteractiveKenyaMap({
       containerWidth: box.width,
       containerHeight: box.height,
     };
-  };
+  }, []);
 
-  /* ── hover handlers ── */
-  const handleCountyMouseEnter = (countyName: string, county: any, e?: React.MouseEvent) => {
-    if (hideTimeoutRef.current) {
-      clearTimeout(hideTimeoutRef.current);
-      hideTimeoutRef.current = null;
-    }
-    isProcessingLeaveRef.current = false;
-    setHoveredCounty(countyName);
-    setHoveredAnchor(anchorFromEvent(e));
-    setShowTooltip(!!county);
-    if (county && onCountyHover) onCountyHover(county);
-  };
+  /* ── hover handlers ──
+   * All three geography handlers are useCallback-stable (state is read
+   * through refs) so they can be passed to the memoised CountyShape
+   * without invalidating it on every hover change. Dependency lists are
+   * complete — every referenced callback is itself useCallback-stable,
+   * so exhaustive deps cost nothing and stale-closure hazards are out. */
+  const handleCountyMouseEnter = useCallback(
+    (countyName: string, county: County | undefined, e?: React.MouseEvent) => {
+      if (keyboardTooltipRef.current) return;
+      if (hideTimeoutRef.current) {
+        clearTimeout(hideTimeoutRef.current);
+        hideTimeoutRef.current = null;
+      }
+      isProcessingLeaveRef.current = false;
+      setHoveredCounty(countyName);
+      setHoveredAnchor(anchorFromEvent(e));
+      setShowTooltip(!!county);
+      if (county && onCountyHover) onCountyHover(county);
+    },
+    [anchorFromEvent, onCountyHover]
+  );
 
   /** True when the component is running on a coarse-pointer device
    * (phone / tablet). Read lazily because SSR doesn't have `window`. */
@@ -173,7 +272,8 @@ export default function InteractiveKenyaMap({
     typeof window !== 'undefined' &&
     !!window.matchMedia?.('(pointer: coarse)').matches;
 
-  const handleCountyMouseLeave = () => {
+  const handleCountyMouseLeave = useCallback(() => {
+    if (keyboardTooltipRef.current) return;
     // On touch the tooltip is user-dismissed (via the close button or
     // by tapping another county). Skipping the auto-hide linger gives
     // the user time to read the content — previously the tooltip would
@@ -182,13 +282,12 @@ export default function InteractiveKenyaMap({
       // Still promote the hovered county to a selection in case the
       // tap didn't cleanly fire `click` on iOS (same reason as before),
       // so the panel and pill reflect what they just tapped.
-      promoteHoverIfTouch(hoveredCounty);
+      promoteHoverIfTouch(hoveredCountyRef.current);
       return;
     }
     if (isProcessingLeaveRef.current) return;
     isProcessingLeaveRef.current = true;
     if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
-    const hoveredAtLeave = hoveredCounty;
     hideTimeoutRef.current = setTimeout(() => {
       if (!isOverlayHoveredRef.current) {
         setHoveredCounty(null);
@@ -199,7 +298,7 @@ export default function InteractiveKenyaMap({
       isProcessingLeaveRef.current = false;
       hideTimeoutRef.current = null;
     }, 800);
-  };
+  }, [onCountyHover, promoteHoverIfTouch]);
 
   const handleOverlayMouseEnter = () => {
     isOverlayHoveredRef.current = true;
@@ -209,6 +308,7 @@ export default function InteractiveKenyaMap({
     }
   };
   const handleOverlayMouseLeave = () => {
+    if (keyboardTooltipRef.current) return;
     // See handleCountyMouseLeave — on touch the tooltip stays open until
     // the user taps the close button or another county.
     if (isTouchNow()) return;
@@ -223,11 +323,11 @@ export default function InteractiveKenyaMap({
     }, 1200);
   };
 
-  /** Explicit tooltip dismiss, triggered by the close button on touch
-   * devices. Clears hover-state + tooltip visibility but leaves
+  /** Explicit tooltip dismiss for touch and keyboard users. Clears
+   * hover-state + tooltip visibility but leaves
    * selectedCounty alone so the panel and pill still reflect what was
    * tapped. */
-  const handleTooltipClose = () => {
+  const handleTooltipClose = (restoreFocus = true) => {
     if (hideTimeoutRef.current) {
       clearTimeout(hideTimeoutRef.current);
       hideTimeoutRef.current = null;
@@ -237,28 +337,13 @@ export default function InteractiveKenyaMap({
     setHoveredAnchor(null);
     setShowTooltip(false);
     if (onCountyHover) onCountyHover(null);
+    const returnToOrigin = keyboardTooltipRef.current && restoreFocus;
+    keyboardTooltipRef.current = false;
+    setKeyboardTooltip(false);
+    if (returnToOrigin) {
+      keyboardOriginRef.current?.focus({ preventScroll: true });
+    }
   };
-
-  /* ── auto-rotate + animation mode cycle ── */
-  useEffect(() => {
-    if (selectedCounty || isInteractingWithDetails || isMapHovered || !counties?.length) return;
-    const id = setInterval(() => {
-      onCountyIndexChange(currentCountyIndex === 0 ? counties.length - 1 : currentCountyIndex - 1);
-    }, 8000);
-    return () => clearInterval(id);
-  }, [
-    selectedCounty,
-    isInteractingWithDetails,
-    isMapHovered,
-    currentCountyIndex,
-    onCountyIndexChange,
-    counties,
-  ]);
-
-  useEffect(() => {
-    const id = setInterval(() => setAnimationMode(getNextAnimationMode), 15000);
-    return () => clearInterval(id);
-  }, []);
 
   useEffect(
     () => () => {
@@ -268,21 +353,61 @@ export default function InteractiveKenyaMap({
   );
 
   /* ── derived ── */
-  const handleCountyClick = (county: County) => {
-    onCountySelect(county);
-    if (counties) onCountyIndexChange(counties.findIndex((c) => c.id === county.id));
-  };
+  const handleCountyClick = useCallback(
+    (county: County) => {
+      if (keyboardTooltipRef.current) {
+        keyboardTooltipRef.current = false;
+        setKeyboardTooltip(false);
+        setHoveredAnchor(null);
+      }
+      // Pointer focus can blur a keyboard card before this click arrives.
+      // Selection must open the selected county even when hover was suppressed.
+      setHoveredCounty(county.name);
+      setShowTooltip(true);
+      onCountyHover?.(county);
+      onCountySelect(county);
+    },
+    [onCountySelect, onCountyHover]
+  );
 
-  const currentAutoCounty =
-    !selectedCounty && counties?.length ? counties[currentCountyIndex] : null;
+  const handleKeyboardSelect = useCallback(
+    (county: County, path: SVGPathElement) => {
+      handleCountyClick(county);
+      if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
+      hideTimeoutRef.current = null;
+      keyboardOriginRef.current = path;
+      keyboardTooltipRef.current = true;
+      setKeyboardTooltip(true);
+      // AnimatePresence may still be exiting the same county's card. A new
+      // request also focuses that retained DOM node when it is reopened.
+      setKeyboardFocusRequest((request) => request + 1);
+      setHoveredCounty(county.name);
+      setHoveredAnchor(null);
+      setShowTooltip(true);
+      onCountyHover?.(county);
+    },
+    [handleCountyClick, onCountyHover]
+  );
 
-  // Label pill priority: hover > click > auto-rotate. Without this the
-  // pill kept showing the auto-rotate target even while the user was
-  // hovering a different county, so the map felt like it was "fighting"
-  // the cursor.
+  /* Resolve geo name → County once per county-data change and cache it.
+   * getCountyByName normalises with regexes and linear-scans the county
+   * list; calling it for every geography on every render (as the colour
+   * helpers used to) burned tens of thousands of regex executions per
+   * hover on the main thread. */
+  const resolveCounty = useMemo(() => {
+    const cache = new Map<string, County | undefined>();
+    return (geoName: string): County | undefined => {
+      if (cache.has(geoName)) return cache.get(geoName);
+      const county = getCountyByName(geoName, counties ?? []);
+      cache.set(geoName, county);
+      return county;
+    };
+  }, [counties]);
+
+  const initialCounty = selectedCounty ? null : counties[0] ?? null;
   const activeLabel = hoveredCounty
-    ? getCountyByName(hoveredCounty, counties ?? [])?.name ?? null
-    : selectedCounty?.name ?? currentAutoCounty?.name ?? null;
+    ? resolveCounty(hoveredCounty)?.name ?? null
+    : selectedCounty?.name ?? initialCounty?.name ?? null;
 
   /* ── matched county count for header ── */
   const matchedCount = useMemo(() => counties?.length ?? 0, [counties]);
@@ -291,9 +416,15 @@ export default function InteractiveKenyaMap({
   return (
     <div
       className={`relative w-full h-full flex flex-col ${className}`}
-      style={{ minHeight: '620px' }}
-      onMouseEnter={() => setIsMapHovered(true)}
-      onMouseLeave={() => setIsMapHovered(false)}>
+      style={{ minHeight: '620px' }}>
+      <style jsx global>{`
+        .home-county-shape:focus-visible {
+          outline: 2px solid #0f1a12 !important;
+          outline-offset: 3px;
+          stroke: #fff !important;
+          stroke-width: 3px !important;
+        }
+      `}</style>
       {/* ═══════════ Header Bar ═══════════ */}
       <div className='flex flex-wrap items-center justify-between gap-3 mb-3'>
         {/* Title */}
@@ -303,20 +434,21 @@ export default function InteractiveKenyaMap({
           </div>
           <div>
             <h3 className='text-sm font-semibold text-gov-dark dark:text-white leading-tight'>{t('home.map.title')}</h3>
-            <p className='text-[11px] text-gray-500 dark:text-neutral-muted/80 leading-tight'>
+            <p className='text-xs leading-tight text-neutral-muted'>
               {matchedCount} {t('home.map.subtitle_prefix')} &middot; {t('home.map.subtitle_suffix')}
             </p>
           </div>
         </div>
 
-        {/* Legend pills */}
+        {/* Audit opinion legend */}
         <div className='flex flex-wrap items-center gap-1.5'>
           {LEGEND_ITEMS.map((item) => (
             <span
               key={item.labelKey}
-              className='inline-flex items-center gap-1 text-[10px] font-medium text-gray-600 dark:text-neutral-muted bg-white/70 dark:bg-surface-elevated rounded-full px-2 py-0.5 border border-gray-200/60 dark:border-neutral-border/60'>
+              className='inline-flex items-center gap-1 text-xs font-medium text-neutral-muted'>
               <span
-                className='w-2 h-2 rounded-full ring-1 ring-black/10'
+                className='size-2 shrink-0 rounded-sm ring-1 ring-neutral-border'
+                aria-hidden='true'
                 style={{ backgroundColor: item.color }}
               />
               {t(item.labelKey)}
@@ -325,25 +457,29 @@ export default function InteractiveKenyaMap({
         </div>
 
         {/* View mode toggle */}
-        <div className='flex items-center bg-white/60 dark:bg-surface-elevated rounded-lg border border-gray-200/60 dark:border-neutral-border/60 p-0.5'>
+        <div className='audit-panel flex items-center gap-0.5 p-0.5'>
           <button
+            type='button'
+            aria-pressed={visualMode === 'overview'}
             onClick={() => setVisualMode('overview')}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium transition-all ${
+            className={`flex min-h-11 min-w-11 items-center gap-1 rounded px-2.5 text-xs font-medium ${
               visualMode === 'overview'
-                ? 'bg-gov-forest text-white shadow-sm'
-                : 'text-gray-500 dark:text-neutral-muted/80 hover:text-gray-700 dark:text-neutral-muted'
+                ? 'bg-gov-forest text-white'
+                : 'text-neutral-text hover:bg-surface-sunken'
             }`}>
-            <Layers className='w-3 h-3' />
+            <Layers className='size-3' aria-hidden='true' />
             {t('home.map.view_all')}
           </button>
           <button
+            type='button'
+            aria-pressed={visualMode === 'focus'}
             onClick={() => setVisualMode('focus')}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium transition-all ${
+            className={`flex min-h-11 min-w-11 items-center gap-1 rounded px-2.5 text-xs font-medium ${
               visualMode === 'focus'
-                ? 'bg-gov-forest text-white shadow-sm'
-                : 'text-gray-500 dark:text-neutral-muted/80 hover:text-gray-700 dark:text-neutral-muted'
+                ? 'bg-gov-forest text-white'
+                : 'text-neutral-text hover:bg-surface-sunken'
             }`}>
-            <Eye className='w-3 h-3' />
+            <Eye className='size-3' aria-hidden='true' />
             {t('home.map.view_focus')}
           </button>
         </div>
@@ -353,7 +489,7 @@ export default function InteractiveKenyaMap({
       <div
         ref={mapContainerRef}
         className='relative w-full flex-1 rounded-xl overflow-hidden border border-white/30'
-        role="application"
+        role="group"
         aria-label={t('home.map.aria_label')}
         style={{ minHeight: 560 }}>
         {/* Subtle radial vignette overlay */}
@@ -365,21 +501,11 @@ export default function InteractiveKenyaMap({
           }}
         />
 
-        {/* Active county label pill */}
-        <AnimatePresence mode='wait'>
-          {activeLabel && (
-            <motion.div
-              key={activeLabel}
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.3 }}
-              className='absolute top-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-gov-dark/80 backdrop-blur-md text-white text-xs font-semibold px-3 py-1.5 rounded-full shadow-lg border border-white/10'>
-              <span className='w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse' />
-              {activeLabel}
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {activeLabel && (
+          <div className='audit-panel pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2 px-3 py-1.5 text-xs font-semibold text-neutral-text'>
+            {activeLabel}
+          </div>
+        )}
 
         {/* SVG Map */}
         <ComposableMap
@@ -417,7 +543,7 @@ export default function InteractiveKenyaMap({
 
           <Geographies geography={geoData ?? geoUrl}>
             {({ geographies }) =>
-              geographies.map((geo, index) => {
+              geographies.map((geo) => {
                 const geoCountyName =
                   geo.properties?.COUNTY_NAM ||
                   geo.properties?.COUNTY ||
@@ -425,79 +551,35 @@ export default function InteractiveKenyaMap({
                   geo.properties?.NAME ||
                   geo.properties?.name ||
                   '';
-                const county = getCountyByName(geoCountyName, counties || []);
-                // The auto-rotate county only counts as "active" (scale-up +
-                // glow + thick stroke) when nothing else is taking focus.
-                // Hovering any county suppresses it so we never have two
-                // counties reading as active at once.
-                const isActive =
-                  selectedCounty?.id === county?.id ||
-                  (!selectedCounty && !hoveredCounty && currentAutoCounty?.id === county?.id);
-                const isHovered = hoveredCounty === geoCountyName;
-
-                const fillColor = getCountyColor(
-                  geoCountyName,
-                  counties || [],
-                  index,
-                  selectedCounty,
-                  currentCountyIndex,
-                  hoveredCounty,
-                  animationMode,
-                  visualMode
-                );
-
-                const hoverFill = county
-                  ? getCountyHoverColor(geoCountyName, counties || [])
-                  : '#c8cec9';
+                // Empty geography names must not hit the matcher's substring
+                // fallback (every string includes the empty string).
+                const matchedCounty = geoCountyName.trim() ? resolveCounty(geoCountyName) : undefined;
+                const county = matchedCounty?.name?.trim() ? matchedCounty : undefined;
+                // Suppress the initial preview when an actual target is active.
+                const isSelected = !!county && selectedCounty?.id === county.id;
+                const isPreviewed = !!county && !hoveredCounty && initialCounty?.id === county.id;
+                const isActive = isSelected || isPreviewed;
 
                 return (
-                  <motion.g
+                  <CountyShape
                     key={geo.rsmKey}
-                    initial={{ scale: 1 }}
-                    animate={{
-                      scale: isActive ? 1.02 : 1,
-                    }}
-                    transition={{ type: 'spring', stiffness: 300, damping: 25 }}>
-                    <Geography
-                      geography={geo}
-                      onMouseEnter={(e) =>
-                        handleCountyMouseEnter(geoCountyName, county, e as any)
-                      }
-                      // Anchor is pinned at the cursor's ENTRY point to
-                      // the county and does not follow mousemove. If we
-                      // track mousemove, the tooltip chases the cursor
-                      // upward as the user tries to move toward it, and
-                      // the user can never reach it. Pinning on enter
-                      // lets the user slide straight into the card.
-                      onMouseLeave={handleCountyMouseLeave}
-                      onClick={() => county && handleCountyClick(county)}
-                      style={{
-                        default: {
-                          fill: fillColor,
-                          stroke: isActive ? '#0F1A12' : '#3d5a45',
-                          strokeWidth: isActive ? 2.5 : 1.2,
-                          outline: 'none',
-                          filter: isActive ? 'url(#countyGlow)' : 'url(#innerShadow)',
-                          transition: 'fill 300ms ease, stroke-width 200ms ease',
-                        },
-                        hover: {
-                          fill: hoverFill,
-                          stroke: '#0F1A12',
-                          strokeWidth: 2,
-                          outline: 'none',
-                          filter: 'url(#countyGlow)',
-                          cursor: county ? 'pointer' : 'default',
-                          transition: 'fill 200ms ease, stroke-width 150ms ease',
-                        },
-                        pressed: {
-                          fill: '#1B3A2A',
-                          stroke: '#0F1A12',
-                          strokeWidth: 2.5,
-                          outline: 'none',
-                        },
-                      }}
-                    />
-                  </motion.g>
+                    geo={geo}
+                    geoName={geoCountyName}
+                    county={county}
+                    fill={getCountyFill(county, {
+                      isSelected,
+                      isPreviewed,
+                      isHovered: hoveredCounty === geoCountyName,
+                      visualMode,
+                    })}
+                    hoverFill={getCountyHoverFill(county)}
+                    isActive={isActive}
+                    isExpanded={showTooltip && hoveredCounty != null && resolveCounty(hoveredCounty)?.id === county?.id}
+                    onEnter={handleCountyMouseEnter}
+                    onLeave={handleCountyMouseLeave}
+                    onSelect={handleCountyClick}
+                    onKeyboardSelect={handleKeyboardSelect}
+                  />
                 );
               })
             }
@@ -505,7 +587,7 @@ export default function InteractiveKenyaMap({
 
           {/* Active County Marker — hidden while hovering so it doesn't
               compete with the cursor's target for attention. */}
-          {currentAutoCounty && !hoveredCounty && <CountyMarker county={currentAutoCounty} />}
+          {initialCounty && !hoveredCounty && <CountyMarker county={initialCounty} />}
         </ComposableMap>
 
         {/* Hover Tooltip */}
@@ -513,32 +595,35 @@ export default function InteractiveKenyaMap({
           {showTooltip &&
             hoveredCounty &&
             (() => {
-              const county = getCountyByName(hoveredCounty, counties || []);
+              const county = resolveCounty(hoveredCounty);
               return county ? (
                 <MapTooltip
                   county={county}
                   onMouseEnter={handleOverlayMouseEnter}
                   onMouseLeave={handleOverlayMouseLeave}
                   onCountyClick={handleCountyClick}
+                  focusOnOpen={keyboardTooltip}
+                  focusRequest={keyboardFocusRequest}
+                  onKeyboardDismiss={() => handleTooltipClose()}
+                  onFocusLeave={() => {
+                    if (keyboardTooltipRef.current) handleTooltipClose(false);
+                  }}
                   // Desktop hover only: position the card at the cursor
                   // so the user can slide straight up into it. Omitting
                   // the prop on touch falls back to the center-top
                   // placement where the fixed close button is reachable.
                   anchor={!isTouch && hoveredAnchor ? hoveredAnchor : undefined}
-                  // Only show the close button on coarse-pointer devices.
-                  // Desktop users already have hover-dismiss, and a close
-                  // button there would just be noise. `isTouch` is tracked
-                  // as state so window-resize across breakpoints updates
-                  // the UI.
-                  onClose={isTouch ? handleTooltipClose : undefined}
+                  // Pointer-only desktop hover keeps its existing appearance.
+                  // Touch and keyboard cards need an explicit close control.
+                  onClose={isTouch || keyboardTooltip ? () => handleTooltipClose() : undefined}
                 />
               ) : null;
             })()}
         </AnimatePresence>
 
         {/* Bottom-right hint */}
-        <div className='absolute bottom-3 right-3 z-20 text-[10px] text-gray-400 dark:text-neutral-muted/80 bg-white/60 dark:bg-surface-elevated backdrop-blur-sm rounded-md px-2 py-1 border border-gray-200/40 dark:border-neutral-border/40'>
-          Hover to explore &middot; Click to select
+        <div className='audit-panel pointer-events-none absolute bottom-3 left-3 right-3 z-20 px-2 py-1 text-xs text-neutral-text sm:left-auto'>
+          {t('home.map.select_county')}
         </div>
       </div>
     </div>

@@ -1,594 +1,140 @@
-/**
- * Side-by-side county comparison
- *
- * Pick two or three counties and see their budgets, execution, debt, and
- * sector mix lined up column-for-column. The goal is to let citizens ask
- * "how does my county compare to a similar-sized neighbor?" without having
- * to click through two detail pages and hold numbers in their head.
- */
 'use client';
 
-import PageShell from '@/components/layout/PageShell';
-import ModelledDataNote from '@/components/ModelledDataNote';
-import api from '@/lib/api/axios';
+import { useQueries, useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'next/navigation';
+import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Box, Building, Button, DidNotLoad, Loading, Page, PageHeader, Picker, reportHref, SourceLine, VerdictTag } from '@/components/kit';
+import { useKitWords } from '@/components/kit/useKitWords';
+import { BillsPile, Figure, LevelLines, SpentStrip, usePeople } from '@/components/county/CountyFacts';
+import ShareLink from '@/components/county/ShareLink';
+import SideBySide from '@/components/county/SideBySide';
+import { UNACCOUNTED } from '@/data/pages/countyNairobi';
+import type { BudgetSource } from '@/lib/api/budgetRecords';
+import { amount, AUDIT_YEAR, compareHref, COUNTY_NAMES, countyFigures, countyHref, countyIdOf, FIRST_AUDIT_YEAR, largest, longDate, share, type CountyFigures } from '@/lib/counties/figures';
+import { sharedSubjects } from '@/lib/counties/subjects';
+import { useSay } from '@/lib/counties/words';
 import { useLang } from '@/lib/i18n/LangProvider';
-import type { TranslationKey } from '@/lib/i18n/messages';
-import { useQuery } from '@tanstack/react-query';
-import { Loader2, Plus, X } from 'lucide-react';
-import Link from 'next/link';
-import { useSearchParams, useRouter } from 'next/navigation';
-import { useMemo, useState, Suspense } from 'react';
+import { COUNTY_COMPARE_WORDS } from '@/lib/i18n/messages/countyCompare';
+import { End } from '../[id]/county/shared';
+import { countyQueries } from '../[id]/countyQueries';
+import { countiesQueries } from '../countiesQueries';
+import { readLastViewedCounty, readServerCounty, subscribeLastViewedCounty } from '../lastViewedCounty';
+import styles from './Compare.module.css';
+import { difference, idsFrom } from './compareView';
+import Subjects from './Subjects';
 
-/**
- * Raw backend sector label → translation key. Some counties publish
- * variant spellings ("Roads and Public Works", "Water and Sanitation")
- * so we match on substring, not exact equality.
- */
-const SECTOR_LABEL_TO_KEY: Array<[string, TranslationKey]> = [
-  ['health', 'sectors.health'],
-  ['education', 'sectors.education'],
-  ['road', 'sectors.roads'],
-  ['infrastructure', 'sectors.roads'],
-  ['water', 'sectors.water'],
-  ['sanitation', 'sectors.water'],
-  ['agricultur', 'sectors.agriculture'],
-  ['environment', 'sectors.environment'],
-  ['trade', 'sectors.trade'],
-  ['industry', 'sectors.trade'],
-  ['social', 'sectors.social'],
-  ['admin', 'sectors.admin'],
-  ['governance', 'sectors.admin'],
-];
-function sectorKey(raw: string): TranslationKey | null {
-  const l = raw.toLowerCase();
-  for (const [needle, key] of SECTOR_LABEL_TO_KEY) {
-    if (l.includes(needle)) return key;
+const EVERY = Object.entries(COUNTY_NAMES).map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
+
+export default function ComparePageClient() {
+  const say = useSay(COUNTY_COMPARE_WORDS);
+  const kit = useKitWords();
+  const { lang } = useLang();
+  const people = usePeople();
+  const asked = useSearchParams().get('ids');
+  const last = useSyncExternalStore(subscribeLastViewedCounty, readLastViewedCounty, readServerCounty);
+  const ids = useMemo(() => idsFrom(asked, last && countyIdOf(last.name)), [asked, last]);
+  const [adding, setAdding] = useState(false);
+
+  const budget = useQuery(countiesQueries.budget());
+  const verdicts = useQuery(countiesQueries.verdicts());
+  const counts = useQuery(countiesQueries.counts());
+  const lists = useQueries({ queries: ids.map(id => countyQueries.findings(id, AUDIT_YEAR)) });
+  const byId = useMemo(() => new Map(countyFigures(budget.data, verdicts.data, counts.data).map(row => [row.id, row])), [budget.data, verdicts.data, counts.data]);
+  const rows = ids.map(id => byId.get(id)!);
+
+  const show = (next: readonly string[]) => window.history.replaceState(null, '', compareHref(next));
+  /** Picking a county that is already here swaps the two, so none is ever shown twice. */
+  function pick(place: number, id: string) {
+    const next = [...ids];
+    const already = next.indexOf(id);
+    if (already >= 0) next[already] = next[place];
+    next[place] = id;
+    setAdding(false);
+    show(next.filter(Boolean));
   }
-  return null;
-}
 
-interface CountySummary {
-  id: string;
-  name: string;
-  code: string;
-  population: number | null;
-  total_budget: number;
-  total_spent: number;
-  budget_utilization: number | null;
-  development_budget: number;
-  recurrent_budget: number;
-  pending_bills: number | null;
-  debt: number | null;
-  financial_health_score: number | null;
-  audit_rating: string;
-  audit_status: string;
-  sector_breakdown?: Record<string, { allocated: number; spent: number }>;
-}
+  const each = (cell: (row: CountyFigures) => ReactNode) => rows.map(cell);
+  const names = rows.map(row => row.name);
+  const title = names.length > 2 ? say('titleThree', { first: names[0], second: names[1], third: names[2] }) : say('title', { first: names[0], second: names[1] });
 
-function fmtKES(n: number | null | undefined): string {
-  if (!n) return '—';
-  if (n >= 1e9) return `KES ${(n / 1e9).toFixed(1)}B`;
-  if (n >= 1e6) return `KES ${(n / 1e6).toFixed(0)}M`;
-  if (n >= 1e3) return `KES ${(n / 1e3).toFixed(0)}K`;
-  return `KES ${n.toLocaleString()}`;
-}
+  /** One source line for a row, with each page the counties are on. */
+  const cob = (sources: readonly (BudgetSource | undefined)[], when?: string) => {
+    const known = sources.filter(source => source !== undefined);
+    const pages = Array.from(new Set(known.flatMap(source => source.page ?? []))).sort((a, b) => a - b);
+    return known.length > 0 && <span className={styles.source}><SourceLine publisher={say('cob')} detail={when} href={known[0].link}
+      page={pages.length > 1 ? say('pagesAnd', { first: pages.slice(0, -1).join(', '), last: pages[pages.length - 1] }) : pages[0]} /></span>;
+  };
+  const failed = [budget, verdicts, counts].filter(answer => answer.isError && !answer.data);
+  const year = budget.data?.period.label;
+  const mark = budget.data?.spending_mark.applies ?? true;
+  const shares = rows.flatMap(row => {
+    const percent = row.money?.unpaid_bills.share_of_budget_pct;
+    return percent == null ? [] : [{ county: row.name, percent: share(percent) }];
+  }).map((values, i) => say(i ? 'billsNext' : 'billsShare', values)).join(', ');
 
-function fmtNum(n: number | null | undefined): string {
-  if (!n) return '—';
-  return n.toLocaleString();
-}
-
-function fmtPct(n: number | null | undefined): string {
-  if (n == null) return '—';
-  return `${n.toFixed(1)}%`;
-}
-
-function fmtPerCap(budget: number, pop: number | null | undefined): string {
-  if (!pop || pop < 1) return '—';
-  return fmtKES(budget / pop);
-}
-
-function scoreColor(score: number | null | undefined): string {
-  if (score == null) return 'bg-gray-200 dark:bg-surface-sunken text-gray-700 dark:text-neutral-muted';
-  if (score >= 70) return 'bg-emerald-100 text-emerald-800 border-emerald-200';
-  if (score >= 55) return 'bg-amber-100 text-amber-800 border-amber-200';
-  return 'bg-rose-100 text-rose-800 border-rose-200';
-}
-
-/** Compare a set of numbers; return a rank class for the best/worst. */
-function rankStyle(
-  value: number | null | undefined,
-  all: Array<number | null | undefined>,
-  higherIsBetter: boolean
-): string {
-  const valid = all.filter((v): v is number => v != null && !isNaN(v));
-  if (valid.length < 2 || value == null) return '';
-  const best = higherIsBetter ? Math.max(...valid) : Math.min(...valid);
-  const worst = higherIsBetter ? Math.min(...valid) : Math.max(...valid);
-  if (value === best && best !== worst) return 'text-emerald-700 font-bold';
-  if (value === worst && best !== worst) return 'text-rose-700 font-semibold';
-  return 'text-gray-900 dark:text-neutral-text';
-}
-
-function ComparePicker({
-  all,
-  selected,
-  onChange,
-  onAdd,
-  onRemove,
-}: {
-  all: CountySummary[];
-  selected: string[];
-  onChange: (index: number, countyId: string) => void;
-  onAdd: () => void;
-  onRemove: (index: number) => void;
-}) {
-  const { t } = useLang();
-  return (
-    <div className='bg-white dark:bg-surface-base rounded-xl border border-gray-100 dark:border-neutral-border p-4 flex flex-wrap items-end gap-3'>
-      {selected.map((sel, i) => (
-        <div key={`${sel}-${i}`} className='flex-1 min-w-[200px] relative'>
-          <label className='text-[10px] uppercase tracking-wider text-gray-500 dark:text-neutral-muted/80 font-semibold block mb-1'>
-            {t('compare.county_label')} {i + 1}
-          </label>
-          <div className='flex items-center gap-2'>
-            <select
-              value={sel}
-              onChange={(e) => onChange(i, e.target.value)}
-              className='flex-1 text-sm border border-gray-200 dark:border-neutral-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-gov-forest/30 bg-white dark:bg-surface-base'>
-              <option value=''>{t('compare.pick_prompt')}</option>
-              {all.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            {selected.length > 2 && (
-              <button
-                type='button'
-                onClick={() => onRemove(i)}
-                className='text-gray-400 dark:text-neutral-muted/80 hover:text-rose-600 p-1'
-                aria-label={t('compare.remove_county').replace('{n}', String(i + 1))}>
-                <X size={16} />
-              </button>
-            )}
-          </div>
-        </div>
-      ))}
-      {selected.length < 3 && (
-        <button
-          type='button'
-          onClick={onAdd}
-          className='text-sm font-semibold text-gov-forest dark:text-emerald-100 hover:text-gov-forest/80 dark:text-emerald-100/80 inline-flex items-center gap-1 px-3 py-2'>
-          <Plus size={14} />
-          {t('compare.add_county')}
-        </button>
-      )}
-    </div>
-  );
-}
-
-interface RowProps {
-  label: string;
-  values: Array<string>;
-  highlight?: Array<string>;
-  sublabel?: string;
-}
-
-function CompareRow({ label, values, highlight, sublabel }: RowProps) {
-  return (
-    <tr className='border-b border-gray-100 dark:border-neutral-border last:border-b-0'>
-      <td className='py-3 pr-4 align-top'>
-        <div className='text-sm font-semibold text-gray-700 dark:text-neutral-muted'>{label}</div>
-        {sublabel && <div className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-0.5'>{sublabel}</div>}
-      </td>
-      {values.map((v, i) => (
-        <td
-          key={i}
-          className={`py-3 px-4 text-right tabular-nums text-sm ${
-            highlight?.[i] || 'text-gray-900 dark:text-neutral-text'
-          }`}>
-          {v}
-        </td>
-      ))}
-    </tr>
-  );
-}
-
-function CompareContent() {
-  const { t } = useLang();
-  const router = useRouter();
-  const params = useSearchParams();
-  const urlIds = useMemo(() => (params.get('ids') || '').split(',').filter(Boolean), [params]);
-
-  // Keep at least 2 picker slots; seed from URL if present.
-  const [selected, setSelected] = useState<string[]>(() => {
-    if (urlIds.length >= 2) return urlIds.slice(0, 3);
-    return ['', ''];
-  });
-
-  const { data: all, isLoading } = useQuery<CountySummary[]>({
-    queryKey: ['counties', 'all-for-compare'],
-    queryFn: async () => (await api.get<CountySummary[]>('/counties?limit=50')).data,
-    staleTime: 15 * 60 * 1000,
-  });
-
-  const byId = useMemo(() => {
-    const m: Record<string, CountySummary> = {};
-    (all || []).forEach((c) => {
-      m[c.id] = c;
-    });
-    return m;
-  }, [all]);
-
-  const picked: CountySummary[] = selected
-    .map((id) => byId[id])
-    .filter((c): c is CountySummary => !!c);
-
-  const updateSelected = (next: string[]) => {
-    setSelected(next);
-    const filled = next.filter(Boolean);
-    if (filled.length > 0) {
-      router.replace(`/counties/compare?ids=${filled.join(',')}`, { scroll: false });
-    } else {
-      router.replace('/counties/compare', { scroll: false });
-    }
+  const buildingCell = (row: CountyFigures) => {
+    const building = row.money?.spending.building;
+    if (!building || building.spent_pct === null) return <Figure>{say('noFigure')}</Figure>;
+    const percent = (building.spent_kes / building.given_kes) * 100;
+    const wrong = percent < 50;
+    return <><Figure wrong={wrong}>{say('ofHundred', { percent: percent.toFixed(0) })}</Figure>
+      <Building percent={percent} tone={wrong ? 'red' : 'green'} maxWidth={230} label={say('blocks', { percent: percent.toFixed(0) })} /></>;
   };
 
-  const onChange = (i: number, v: string) => {
-    const next = [...selected];
-    next[i] = v;
-    updateSelected(next);
-  };
-  const onAdd = () => updateSelected([...selected, '']);
-  const onRemove = (i: number) =>
-    updateSelected(selected.filter((_, idx) => idx !== i));
-
-  // Union of sectors present in any picked county (so the table rows align).
-  const sectorNames = useMemo(() => {
-    const s = new Set<string>();
-    picked.forEach((c) => {
-      Object.keys(c.sector_breakdown || {}).forEach((k) => s.add(k));
-    });
-    return Array.from(s).sort();
-  }, [picked]);
+  // The report for the public names two counties. No other pair has these amounts.
+  const named = ids.length === 2 && UNACCOUNTED.counties.every(county => ids.includes(county.id));
+  const mostNamed = Math.max(...UNACCOUNTED.counties.map(county => county.kes));
+  const subjects = lists.every(list => list.data) ? sharedSubjects(lists.map(list => list.data!.findings)) : [];
+  const mostFindings = largest(rows.flatMap(row => [row.findings?.serious, row.findings?.warning, row.findings?.note]));
 
   return (
-    <div className='space-y-6'>
-      <ModelledDataNote />
-      {isLoading && (
-        <div className='bg-white dark:bg-surface-base rounded-xl border border-gray-100 dark:border-neutral-border p-8 flex items-center justify-center gap-3 text-gray-500 dark:text-neutral-muted/80'>
-          <Loader2 className='animate-spin' size={18} />
-          <span>{t('compare.loading')}</span>
-        </div>
-      )}
-
-      {!isLoading && all && (
-        <>
-          <ComparePicker
-            all={all}
-            selected={selected}
-            onChange={onChange}
-            onAdd={onAdd}
-            onRemove={onRemove}
-          />
-
-          {picked.length < 2 ? (
-            <div className='bg-white dark:bg-surface-base rounded-xl border border-gray-100 dark:border-neutral-border p-12 text-center'>
-              <div className='text-base font-semibold text-gray-700 dark:text-neutral-muted mb-1'>
-                {t('compare.empty.title')}
-              </div>
-              <p className='text-sm text-gray-500 dark:text-neutral-muted/80 max-w-md mx-auto'>
-                {t('compare.empty.body')}
-              </p>
-            </div>
-          ) : (
-            <div className='bg-white dark:bg-surface-base rounded-xl border border-gray-100 dark:border-neutral-border overflow-hidden'>
-              <div className='overflow-x-auto'>
-                <table className='w-full'>
-                  <thead>
-                    <tr className='bg-gray-50 dark:bg-surface-elevated border-b border-gray-200 dark:border-neutral-border'>
-                      <th className='text-left py-3 pr-4 pl-5 text-[10px] uppercase tracking-wider text-gray-500 dark:text-neutral-muted/80 font-semibold'>
-                        {t('common.metric')}
-                      </th>
-                      {picked.map((c) => (
-                        <th
-                          key={c.id}
-                          className='text-right py-3 px-4 min-w-[140px]'>
-                          <Link
-                            href={`/counties/${c.id}`}
-                            className='text-sm font-bold text-gray-900 dark:text-neutral-text hover:text-gov-forest dark:text-emerald-100 hover:underline'>
-                            {c.name}
-                          </Link>
-                          <div className='text-[10px] text-gray-400 dark:text-neutral-muted/80 font-mono mt-0.5'>
-                            #{c.code}
-                          </div>
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className='px-5'>
-                    {/* Section: Population & budget */}
-                    <tr>
-                      <td
-                        colSpan={picked.length + 1}
-                        className='bg-gray-50/50 dark:bg-surface-elevated/70 px-5 py-2 text-[10px] uppercase tracking-wider text-gray-500 dark:text-neutral-muted/80 font-bold border-b border-gray-100 dark:border-neutral-border'>
-                        {t('compare.section.pop_budget')}
-                      </td>
-                    </tr>
-                    <tr className='border-b border-gray-100 dark:border-neutral-border'>
-                      <td className='py-3 pr-4 pl-5 text-sm font-semibold text-gray-700 dark:text-neutral-muted'>
-                        {t('compare.row.population')}
-                      </td>
-                      {picked.map((c) => (
-                        <td
-                          key={c.id}
-                          className={`py-3 px-4 text-right tabular-nums text-sm ${rankStyle(
-                            c.population,
-                            picked.map((p) => p.population),
-                            true
-                          )}`}>
-                          {fmtNum(c.population)}
-                        </td>
-                      ))}
-                    </tr>
-                    <tr className='border-b border-gray-100 dark:border-neutral-border'>
-                      <td className='py-3 pr-4 pl-5 text-sm font-semibold text-gray-700 dark:text-neutral-muted'>
-                        {t('compare.row.total_budget')}
-                        <div className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-0.5'>{t('compare.row.total_budget_sub')}</div>
-                      </td>
-                      {picked.map((c) => (
-                        <td
-                          key={c.id}
-                          className={`py-3 px-4 text-right tabular-nums text-sm ${rankStyle(
-                            c.total_budget,
-                            picked.map((p) => p.total_budget),
-                            true
-                          )}`}>
-                          {fmtKES(c.total_budget)}
-                        </td>
-                      ))}
-                    </tr>
-                    <tr className='border-b border-gray-100 dark:border-neutral-border'>
-                      <td className='py-3 pr-4 pl-5 text-sm font-semibold text-gray-700 dark:text-neutral-muted'>
-                        {t('compare.row.per_capita')}
-                        <div className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
-                          {t('compare.row.per_capita_sub')}
-                        </div>
-                      </td>
-                      {picked.map((c) => {
-                        const perCap =
-                          c.population && c.population > 0
-                            ? c.total_budget / c.population
-                            : null;
-                        return (
-                          <td
-                            key={c.id}
-                            className={`py-3 px-4 text-right tabular-nums text-sm ${rankStyle(
-                              perCap,
-                              picked.map((p) =>
-                                p.population && p.population > 0
-                                  ? p.total_budget / p.population
-                                  : null
-                              ),
-                              true
-                            )}`}>
-                            {fmtPerCap(c.total_budget, c.population)}
-                          </td>
-                        );
-                      })}
-                    </tr>
-
-                    {/* Section: Execution */}
-                    <tr>
-                      <td
-                        colSpan={picked.length + 1}
-                        className='bg-gray-50/50 dark:bg-surface-elevated/70 px-5 py-2 text-[10px] uppercase tracking-wider text-gray-500 dark:text-neutral-muted/80 font-bold border-t border-b border-gray-100 dark:border-neutral-border'>
-                        {t('compare.section.execution')}
-                      </td>
-                    </tr>
-                    <tr className='border-b border-gray-100 dark:border-neutral-border'>
-                      <td className='py-3 pr-4 pl-5 text-sm font-semibold text-gray-700 dark:text-neutral-muted'>
-                        {t('compare.row.spent')}
-                      </td>
-                      {picked.map((c) => (
-                        <td
-                          key={c.id}
-                          className='py-3 px-4 text-right tabular-nums text-sm text-gray-900 dark:text-neutral-text'>
-                          {fmtKES(c.total_spent)}
-                        </td>
-                      ))}
-                    </tr>
-                    <tr className='border-b border-gray-100 dark:border-neutral-border'>
-                      <td className='py-3 pr-4 pl-5 text-sm font-semibold text-gray-700 dark:text-neutral-muted'>
-                        {t('compare.row.utilization')}
-                        <div className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
-                          {t('compare.row.utilization_sub')}
-                        </div>
-                      </td>
-                      {picked.map((c) => (
-                        <td
-                          key={c.id}
-                          className={`py-3 px-4 text-right tabular-nums text-sm ${rankStyle(
-                            c.budget_utilization,
-                            picked.map((p) => p.budget_utilization),
-                            true
-                          )}`}>
-                          {fmtPct(c.budget_utilization)}
-                        </td>
-                      ))}
-                    </tr>
-                    <tr className='border-b border-gray-100 dark:border-neutral-border'>
-                      <td className='py-3 pr-4 pl-5 text-sm font-semibold text-gray-700 dark:text-neutral-muted'>
-                        {t('compare.row.dev_share')}
-                        <div className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
-                          {t('compare.row.dev_share_sub')}
-                        </div>
-                      </td>
-                      {picked.map((c) => {
-                        const share =
-                          c.total_budget > 0
-                            ? (c.development_budget / c.total_budget) * 100
-                            : null;
-                        return (
-                          <td
-                            key={c.id}
-                            className={`py-3 px-4 text-right tabular-nums text-sm ${rankStyle(
-                              share,
-                              picked.map((p) =>
-                                p.total_budget > 0
-                                  ? (p.development_budget / p.total_budget) * 100
-                                  : null
-                              ),
-                              true
-                            )}`}>
-                            {fmtPct(share)}
-                          </td>
-                        );
-                      })}
-                    </tr>
-
-                    {/* Section: Financial health */}
-                    <tr>
-                      <td
-                        colSpan={picked.length + 1}
-                        className='bg-gray-50/50 dark:bg-surface-elevated/70 px-5 py-2 text-[10px] uppercase tracking-wider text-gray-500 dark:text-neutral-muted/80 font-bold border-t border-b border-gray-100 dark:border-neutral-border'>
-                        {t('compare.section.health')}
-                      </td>
-                    </tr>
-                    <tr className='border-b border-gray-100 dark:border-neutral-border'>
-                      <td className='py-3 pr-4 pl-5 text-sm font-semibold text-gray-700 dark:text-neutral-muted'>
-                        {t('compare.row.pending_bills')}
-                        <div className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
-                          {t('compare.row.pending_bills_sub')}
-                        </div>
-                      </td>
-                      {picked.map((c) => (
-                        <td
-                          key={c.id}
-                          className={`py-3 px-4 text-right tabular-nums text-sm ${rankStyle(
-                            c.pending_bills,
-                            picked.map((p) => p.pending_bills),
-                            false
-                          )}`}>
-                          {fmtKES(c.pending_bills)}
-                        </td>
-                      ))}
-                    </tr>
-                    <tr className='border-b border-gray-100 dark:border-neutral-border'>
-                      <td className='py-3 pr-4 pl-5 text-sm font-semibold text-gray-700 dark:text-neutral-muted'>
-                        {t('compare.row.debt')}
-                      </td>
-                      {picked.map((c) => (
-                        <td
-                          key={c.id}
-                          className={`py-3 px-4 text-right tabular-nums text-sm ${rankStyle(
-                            c.debt,
-                            picked.map((p) => p.debt),
-                            false
-                          )}`}>
-                          {fmtKES(c.debt)}
-                        </td>
-                      ))}
-                    </tr>
-                    <tr className='border-b border-gray-100 dark:border-neutral-border'>
-                      <td className='py-3 pr-4 pl-5 text-sm font-semibold text-gray-700 dark:text-neutral-muted'>
-                        {t('compare.row.health_score')}
-                        <div className='text-xs text-gray-500 dark:text-neutral-muted/80 mt-0.5'>
-                          {t('compare.row.health_score_sub')}
-                        </div>
-                      </td>
-                      {picked.map((c) => (
-                        <td
-                          key={c.id}
-                          className='py-3 px-4 text-right'>
-                          <span
-                            className={`inline-flex items-center justify-center min-w-[60px] text-sm font-bold tabular-nums px-2 py-1 rounded-full border ${scoreColor(c.financial_health_score)}`}>
-                            {c.financial_health_score != null
-                              ? c.financial_health_score.toFixed(0)
-                              : '—'}
-                          </span>
-                        </td>
-                      ))}
-                    </tr>
-
-                    {/* Section: Sector breakdown */}
-                    {sectorNames.length > 0 && (
-                      <>
-                        <tr>
-                          <td
-                            colSpan={picked.length + 1}
-                            className='bg-gray-50/50 dark:bg-surface-elevated/70 px-5 py-2 text-[10px] uppercase tracking-wider text-gray-500 dark:text-neutral-muted/80 font-bold border-t border-b border-gray-100 dark:border-neutral-border'>
-                            {t('compare.section.sectors')}
-                          </td>
-                        </tr>
-                        {sectorNames.map((sector) => {
-                          const sk = sectorKey(sector);
-                          const label = sk ? t(sk) : sector;
-                          return (
-                          <tr key={sector} className='border-b border-gray-100 dark:border-neutral-border'>
-                            <td className='py-3 pr-4 pl-5 text-sm font-semibold text-gray-700 dark:text-neutral-muted'>
-                              {label}
-                            </td>
-                            {picked.map((c) => {
-                              const spent = c.sector_breakdown?.[sector]?.spent || 0;
-                              return (
-                                <td
-                                  key={c.id}
-                                  className={`py-3 px-4 text-right tabular-nums text-sm ${rankStyle(
-                                    spent || null,
-                                    picked.map(
-                                      (p) =>
-                                        p.sector_breakdown?.[sector]?.spent || null
-                                    ),
-                                    true
-                                  )}`}>
-                                  {spent > 0 ? fmtKES(spent) : '—'}
-                                </td>
-                              );
-                            })}
-                          </tr>
-                          );
-                        })}
-                      </>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          <div className='bg-gov-forest/5 border border-gov-forest/20 rounded-xl p-5 text-sm text-gray-700 dark:text-neutral-muted leading-relaxed'>
-            <p className='font-semibold text-gray-900 dark:text-neutral-text mb-1'>{t('compare.footer.title')}</p>
-            <p>{t('compare.footer.body')}</p>
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-export default function ComparePage() {
-  return (
-    <Suspense
-      fallback={
-        <div className='bg-white dark:bg-surface-base rounded-xl border border-gray-100 dark:border-neutral-border p-8 flex items-center justify-center gap-3 text-gray-500 dark:text-neutral-muted/80'>
-          <Loader2 className='animate-spin' size={18} />
-        </div>
-      }>
-      <ComparePageInner />
-    </Suspense>
-  );
-}
-
-function ComparePageInner() {
-  const { t } = useLang();
-  return (
-    <PageShell
-      title={t('compare.title')}
-      subtitle={t('compare.subtitle')}
-      back={{ href: '/counties', label: t('common.all_counties') }}>
-      <CompareContent />
-    </PageShell>
+    <Page header={<PageHeader title={title} line={difference(say, rows) ?? ' '} crumbs={[{ label: say('counties'), href: '/counties' }]} actions={<div className={styles.picks}>
+      <Picker label={say('firstCounty')} options={EVERY} value={ids[0]} onChange={id => pick(0, id)} />
+      <span className={styles.and}>{say('and')}</span>
+      <Picker label={say('secondCounty')} options={EVERY} value={ids[1]} onChange={id => pick(1, id)} />
+      {ids[2] || adding ? <>
+        <span className={styles.and}>{say('and')}</span>
+        <Picker label={say('thirdCounty')} options={ids[2] ? EVERY : [{ value: '', label: say('pick') }, ...EVERY.filter(({ value }) => !ids.includes(value))]} value={ids[2] ?? ''} onChange={id => id && pick(2, id)} />
+        <Button onClick={() => { setAdding(false); show(ids.slice(0, 2)); }}>{say('remove')}</Button>
+      </> : <Button onClick={() => setAdding(true)}>{say('addThird')}</Button>}
+      <div className={styles.shareTop}><ShareLink /></div>
+    </div>} />}>
+      {failed.length ? <DidNotLoad title={title} retrying={failed.some(answer => answer.isFetching)} onRetry={() => failed.forEach(answer => void answer.refetch())} />
+        : !budget.data || !verdicts.data || !counts.data ? <Loading title={title} label={say('loading')} height={760} width={1200} /> : <>
+          <SideBySide counties={rows.map(row => ({ id: row.id, name: row.name, under: people(row.money?.people.people) }))} bands={[
+            { id: 'spent', title: say('spent'), line: <>{say('spentLine')} {cob(rows.map(row => row.money?.spending.source), year)}</>, cells: each(row => <SpentStrip county={row} mark={mark} />) },
+            { id: 'building', title: say('building'), line: <>{say('buildingLine')} {cob(rows.map(row => row.money?.spending.kinds_source), year)}</>, cells: each(buildingCell) },
+            { id: 'bills', title: say('bills'), line: <>{shares} {cob(rows.map(row => row.money?.unpaid_bills.source), longDate(rows[0].money?.unpaid_bills.source.as_of, lang))}</>,
+              cells: each(row => <BillsPile county={row} most={largest(rows.map(item => item.money?.unpaid_bills.total_kes)) / 1e9} />) },
+          ]} />
+          <Box title={say(named ? 'unaccounted' : 'auditor')} meta={AUDIT_YEAR} foot={<>
+            <span>{say(subjects.length > 1 ? 'changes' : 'question')}</span>
+            <End>{named ? <SourceLine publisher={say('popular')} page={UNACCOUNTED.source.page} href={reportHref(UNACCOUNTED.source.url, UNACCOUNTED.source.page)} />
+              : rows.map(row => row.verdict && <SourceLine key={row.id} publisher={kit('auditor')} page={row.verdict.report.page} detail={row.name} href={reportHref(row.verdict.report.url, row.verdict.report.page)} />)}</End>
+          </>}>
+            <div className={styles.columns} data-counties={rows.length}>{rows.map(row => {
+              const kes = named ? UNACCOUNTED.counties.find(county => county.id === row.id)!.kes : null;
+              const text = kes && `KES ${amount(kes)}`;
+              return (
+                <div key={row.id} className={styles.column}>
+                  <div className={styles.whoseHead}><h3>{row.name}</h3>{row.verdict && <VerdictTag verdict={row.verdict.is} />}</div>
+                  {kes && <>
+                    <div className={styles.missing} role='img' aria-label={say('notAccounted', { amount: text! })} data-short={kes < mostNamed ? '' : undefined}>
+                      <i style={{ width: `${((kes / mostNamed) * 100).toFixed(1)}%` }} /><b>{text}</b>
+                    </div>
+                    <p className={styles.place}>{say(kes === mostNamed ? 'mostOf47' : 'secondOf47')}</p>
+                  </>}
+                  <p className={styles.small}><span className={styles.onWide}>{say('pickLine', { first: FIRST_AUDIT_YEAR })}</span><span className={styles.onPhone}>{say('since', { first: FIRST_AUDIT_YEAR })}</span></p>
+                  <LevelLines county={row} most={mostFindings} href={level => countyHref(row.id, `?tab=auditor&year=all&level=${level}&with=${ids.find(id => id !== row.id)}`)} />
+                </div>
+              );
+            })}</div>
+            {lists.some(list => list.isError && !list.data) ? <DidNotLoad retrying={lists.some(list => list.isFetching)} onRetry={() => lists.forEach(list => { if (!list.data) void list.refetch(); })} />
+              : !lists.every(list => list.data) ? <Loading label={say('loading')} height={260} width={1150} />
+                : subjects.length > 0 && <Subjects key={ids.join()} subjects={subjects} names={names} />}
+          </Box>
+          <div className={styles.shareEnd}><ShareLink /></div>
+        </>}
+    </Page>
   );
 }

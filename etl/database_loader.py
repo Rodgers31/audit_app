@@ -18,9 +18,15 @@ from typing import Any, Dict, List, Optional
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import NullPool
+from sqlalchemy.engine import make_url
 
 # Add backend to path to import models
-sys.path.append(os.path.join(os.path.dirname(os.path.dirname(__file__)), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(__file__)), "backend"))
+
+# Use the same explicit DBAPI driver as serving and migrations (SQLAlchemy2.1
+# otherwise changes bare PostgreSQL URLs to the uninstalled psycopg3 driver).
+from db_url import with_explicit_driver
 
 # Ensure environment variables are available from backend/.env and root .env
 try:
@@ -35,7 +41,6 @@ if load_dotenv:
     load_dotenv(os.path.join(repo_root, ".env"), override=False)
 
 try:
-    from database import get_db  # type: ignore
     from models import Country  # type: ignore
     from models import (
         Audit,
@@ -95,6 +100,11 @@ except ImportError as e:
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+if __package__:
+    from .writer_ownership import OwnedSessionFactory, check_ready, owned_write
+else:
+    from writer_ownership import OwnedSessionFactory, check_ready, owned_write
+
 
 class DatabaseLoader:
     """
@@ -119,19 +129,24 @@ class DatabaseLoader:
                 db_url = None
 
         # Final fallback for local dev only
-        self.database_url = (
+        self.database_url = with_explicit_driver(
             db_url or "postgresql://postgres:password@localhost:5432/audit_app"
         )
 
         try:
-            self.engine = create_engine(self.database_url, pool_pre_ping=True)
-            self.SessionLocal = sessionmaker(
-                autocommit=False, autoflush=False, bind=self.engine
+            # Thirteen continuity transactions must stay pinned simultaneously.
+            # A small shared/default pool would starve writer/receipt sessions.
+            pool_options = {"poolclass": NullPool} if make_url(self.database_url).get_backend_name() == "postgresql" else {}
+            self.engine = create_engine(self.database_url, pool_pre_ping=True, **pool_options)
+            self.SessionLocal = OwnedSessionFactory(
+                self.engine, autocommit=False, autoflush=False
             )
         except Exception as e:
             logger.error(f"Could not connect to database: {e}")
-            self.engine = None
-            self.SessionLocal = None
+            raise
+
+    def check_ownership_ready(self):
+        check_ready(self.engine)
 
     def get_db_session(self):
         """Get database session"""
@@ -139,6 +154,7 @@ class DatabaseLoader:
             raise RuntimeError("Database not connected")
         return self.SessionLocal()
 
+    @owned_write
     async def ensure_country_exists(self, country_code: str = "KEN") -> int:
         """Ensure Kenya country record exists, return country_id"""
         if not self.engine:
@@ -163,6 +179,7 @@ class DatabaseLoader:
 
             return country.id
 
+    @owned_write
     async def ensure_entity_exists(
         self, entity_data: Dict[str, Any], country_id: int
     ) -> int:
@@ -218,6 +235,7 @@ class DatabaseLoader:
 
             return entity.id
 
+    @owned_write
     async def ensure_fiscal_period_exists(
         self, period_data: Dict[str, Any], country_id: int
     ) -> int:
@@ -251,6 +269,7 @@ class DatabaseLoader:
 
             return period.id
 
+    @owned_write
     async def load_document(
         self, document_record: Dict[str, Any], normalized_data: List[Dict[str, Any]]
     ) -> int:
@@ -537,6 +556,7 @@ class DatabaseLoader:
         db.commit()
         logger.debug(f"Created audit finding for entity {entity_id}")
 
+    @owned_write
     async def load_audit_findings_document(
         self,
         document_record: Dict[str, Any],
@@ -630,12 +650,17 @@ class DatabaseLoader:
     async def _load_gdp_item(
         self, db, item: Dict[str, Any], source_doc_id: int, country_id: int
     ):
-        """Insert GDP row (national or county) if value present and > 0; dedupe on (entity, year, quarter)."""
-        val = item.get("gdp_value")
+        """Insert an explicit finite GDP/GCP level, including reported zero; dedupe."""
+        if __package__:
+            from .gdp_values import reported_gdp_level
+        else:
+            from gdp_values import reported_gdp_level
+
+        val = reported_gdp_level(item.get("gdp_value"))
         year = item.get("year")
         quarter = item.get("quarter")
-        if not val or (isinstance(val, (int, float)) and float(val) <= 0):
-            logger.debug("Skipping gdp item with missing/zero value")
+        if val is None:
+            logger.warning("Skipping GDP item with missing or invalid reported level")
             return
 
         entity_info = item.get("entity") or {
@@ -740,6 +765,7 @@ class DatabaseLoader:
         db.add(row)
         db.commit()
 
+    @owned_write
     async def load_sample_kenya_data(self):
         """Load sample Kenya data for MVP testing"""
         logger.info("Loading sample Kenya data...")
@@ -782,7 +808,8 @@ class DatabaseLoader:
         if not self.engine:
             return {"status": "Database not connected"}
 
-        with self.get_db_session() as db:
+        # A summary is read-only and does not contend with active ingestion.
+        with sessionmaker(bind=self.engine)() as db:
             try:
                 summary = {}
 

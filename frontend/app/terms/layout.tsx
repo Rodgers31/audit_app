@@ -1,7 +1,7 @@
 export const metadata = {
   title: 'Terms of Use',
   description:
-    'Terms and conditions for using the AuditGava platform \u2014 Kenya\u2019s public money transparency tool.',
+    'Read the published AuditGava Terms of Use and its version archive.',
 };
 
 export default function TermsLayout({ children }: { children: React.ReactNode }) {

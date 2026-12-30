@@ -1,0 +1,42 @@
+/* The privacy policy and the terms of use: the list of parts on the left, the words on the right. */
+.layout { display: grid; grid-template-columns: minmax(12rem, 15rem) minmax(0, 1fr); gap: 24px; align-items: start; }
+.words { display: flex; flex-direction: column; gap: 24px; min-width: 0; overflow-wrap: anywhere; }
+.words ul { margin: 0; padding-left: 1.25em; list-style: disc; }
+.words li + li { margin-top: 6px; }
+.dated { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: -8px 0; color: rgb(var(--c-neutral-muted)); font-size: 14px; }
+.dated p { margin: 0; }
+
+.contents, .article { border: 1px solid rgb(var(--c-neutral-border)); border-radius: 5px; background: rgb(var(--c-surface-base)); }
+.contents { position: sticky; top: calc(var(--public-header-height) + 16px); max-height: calc(100svh - var(--public-header-height) - 32px); overflow-y: auto; padding: 14px 10px; }
+.contents h2 { margin: 0 0 6px; padding: 0 10px; font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 17px; font-weight: 600; }
+.contents ol { margin: 0; padding: 0; list-style: none; }
+.contents a { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 4px 10px; border-left: 3px solid transparent; font-size: 14px; line-height: 1.3; }
+.contents a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.contents a[aria-current] { border-left-color: var(--kit-green-text); font-weight: 600; }
+.contents a span[aria-hidden] { display: none; }
+
+.article { padding: 0 24px; font-size: 15px; line-height: 1.6; }
+.article > section { padding: 22px 0; }
+.article > section + section { border-top: 1px solid rgb(var(--c-neutral-border)); }
+.article h3 { margin: 0; font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 20px; font-weight: 600; line-height: 1.15; scroll-margin-top: calc(var(--public-header-height) + 24px); }
+.article h4 { margin: 0; font-size: 15px; font-weight: 600; }
+.article p, .article ul { max-width: 68ch; }
+.article h3 ~ *, .article section > div > * + * { margin-top: 12px; }
+.article h4 + p, .article h4 + ul { margin-top: 2px; }
+.article p a, .article li a { text-decoration: underline; text-underline-offset: 3px; }
+.article p a:hover, .article li a:hover { text-decoration-thickness: 2px; }
+.related { display: flex; flex-wrap: wrap; gap: 6px 20px; padding: 14px 0; border-top: 1px solid rgb(var(--c-neutral-border)); }
+
+@media (max-width: 960px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  /* The short version comes first, then the list of parts, then the words. */
+  .words { display: contents; }
+  .words > section { order: -1; }
+  .words > .dated { order: -2; }
+  .words > * { min-width: 0; overflow-wrap: anywhere; }
+  .contents { position: static; max-height: none; }
+  .contents a { min-height: 44px; border-left: 0; }
+  .contents a[aria-current] { font-weight: 400; }
+  .contents li + li { border-top: 1px solid rgb(var(--c-neutral-border)); }
+}
+@media (max-width: 760px) { .article { padding: 0 16px; } }

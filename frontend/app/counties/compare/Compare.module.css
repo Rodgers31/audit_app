@@ -1,0 +1,66 @@
+.and, .small { color: rgb(var(--c-neutral-muted)); }
+.small, .place { margin: 0; font-size: 13px; }
+.place { font-size: 14px; font-weight: 600; }
+.picks { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+.source { margin-left: 10px; }
+.shareTop { display: contents; }
+.shareEnd, .onPhone { display: none; }
+
+/* The same heavy line runs down between the counties here as in the table above. */
+.columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.columns[data-counties='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.column { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 0 28px; }
+.column > article { flex: 1; }
+.column:first-child { padding-left: 0; }
+.column:last-child { padding-right: 0; }
+.column + .column { border-left: 3px solid rgb(var(--c-neutral-text)); }
+.whoseHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.whoseHead h3, .subjectsHead h3 { margin: 0; font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 20px; font-weight: 600; line-height: 1.2; }
+.subjectsHead h3 { font-size: 18px; }
+.missing { position: relative; display: flex; align-items: center; justify-content: center; height: 100px; color: var(--kit-red-text); }
+.missing[data-short] { justify-content: flex-start; gap: 14px; }
+.missing i { position: absolute; inset: 0 auto 0 0; border: 2px dashed currentColor; border-radius: 5px; background: var(--kit-red-wash); }
+.missing[data-short] i { position: static; flex: none; height: 100%; }
+.missing b { position: relative; font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 40px; font-weight: 600; line-height: 1; white-space: nowrap; }
+
+.subjects { display: flex; flex-direction: column; gap: 16px; padding-top: 18px; border-top: 1px solid rgb(var(--c-neutral-border)); }
+.subjectsHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.subjectsHead p { margin: 0; font-size: 13px; color: rgb(var(--c-neutral-muted)); }
+.turns { display: flex; gap: 6px; }
+.turns button, .chips button { min-height: 44px; border: 1px solid var(--kit-control); border-radius: 4px; background: rgb(var(--c-surface-elevated)); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.turns button { display: grid; place-items: center; width: 44px; padding: 0; }
+.turns button:hover, .chips button:hover { border-color: rgb(var(--c-neutral-text)); }
+.turns button:focus-visible, .chips button:focus-visible { outline: 3px solid rgb(var(--c-focus-ring)); outline-offset: 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { padding: 0 16px; }
+.chips button[aria-pressed='true'] { border-color: var(--kit-green); background: var(--kit-green); color: var(--kit-on-dark); }
+.turn { display: grid; }
+.turn > div { grid-area: 1 / 1; }
+.turn > [data-hidden] { visibility: hidden; }
+.whose { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+@media (max-width: 1000px) {
+  .columns[data-counties='3'] .column { padding: 0 14px; }
+  .columns[data-counties='3'] .column:first-child { padding-left: 0; }
+  .columns[data-counties='3'] .column:last-child { padding-right: 0; }
+}
+@media (max-width: 700px) {
+  .shareTop, .onWide { display: none; }
+  .picks { justify-content: flex-start; }
+  .picks select { flex: 1 1 128px; width: 128px; min-width: 0; max-width: 150px; }
+  .source { display: block; margin-left: 0; }
+  .shareEnd { display: flex; }
+  .onPhone { display: inline; }
+  .column { gap: 8px; padding: 0 14px; }
+  .whoseHead { flex-direction: column; align-items: stretch; }
+  .missing, .missing[data-short] { flex-direction: column-reverse; align-items: flex-start; justify-content: flex-end; gap: 6px; height: auto; padding-top: 6px; }
+  .missing i, .missing[data-short] i { position: static; height: 24px; border-width: 1.6px; border-radius: 3px; }
+  .missing b { font-size: 26px; }
+  .columns[data-counties='3']:not([data-stack]) .column { padding: 0 8px; }
+  .columns[data-counties='3']:not([data-stack]) .column:first-child { padding-left: 0; }
+  .columns[data-counties='3']:not([data-stack]) .column:last-child { padding-right: 0; }
+  .columns[data-stack], .columns[data-counties='3'][data-stack] { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .columns[data-stack] .column { padding: 0; border: 0; }
+  .turn > [data-hidden] { display: none; }
+  .whose { position: static; width: auto; height: auto; clip-path: none; margin: 0; font-weight: 600; }
+}

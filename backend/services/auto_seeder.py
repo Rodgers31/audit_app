@@ -1,58 +1,35 @@
-"""
-Auto-Seeder Service - Fully Automated Data Refresh
+"""Lightweight web-worker refreshes and county reference creation.
 
-This service runs on application startup and periodically refreshes
-all data domains from official government sources WITHOUT HUMAN INTERVENTION.
-
-ZERO HARDCODED DATA - All data comes from live fetching.
-
-Data Sources:
-- CBK (Central Bank of Kenya): National debt statistics
-- KNBS (Kenya National Bureau of Statistics): Population, GDP, economic indicators
-- Treasury: Budget allocations, debt bulletins
-- COB: County budget implementation reports
-- OAG: Audit findings
-
-Architecture:
-- Uses existing ETL infrastructure (kenya_pipeline.py, knbs_parser.py)
-- LiveDataAggregator fetches from all sources
-- Automatic fallback when primary sources unavailable
-- Scheduled refresh based on data volatility
+Debt, economics, population, officials and heavy document ingestion belong to
+the dedicated seeding runner. Its source-owning writers must not compete with
+web startup or periodic refreshes.
 """
 
 import asyncio
 import logging
+from copy import deepcopy
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
-from database import SessionLocal
-from models import (
-    Country,
-    DebtCategory,
-    DocumentType,
-    EconomicIndicator,
-    Entity,
-    EntityType,
-    Loan,
-    PopulationData,
-    SourceDocument,
-)
+if __package__.startswith('backend.'):
+    from backend.database import SessionLocal
+    from backend.models import Country, Entity, EntityType
+else:
+    from database import SessionLocal
+    from models import Country, Entity, EntityType
 
 # Import the live data fetcher
-from services.live_data_fetcher import LiveDataAggregator
+from .live_data_fetcher import LiveDataAggregator
 
 logger = logging.getLogger("auto_seeder")
 
+# Request-serving workers own only these lightweight refreshes. PDF registry
+# jobs (population, audits, counties_budget, pending_bills, stalled_projects)
+# belong to the dedicated seed.yml runner with its bounded CLI budgets.
+# A thread or coroutine timeout cannot bound a parser's memory in this process.
 # Refresh schedule configuration (hours between refreshes)
 REFRESH_SCHEDULE = {
-    "debt": 24,  # Daily - CBK updates monthly but we check daily
-    "population": 720,  # Monthly - Census data changes rarely
-    "economic": 168,  # Weekly - GDP/CPI updated quarterly/monthly
-    "counties": 168,  # Weekly - Budget implementation updates
-    "budgets": 168,  # Weekly - Treasury releases
-    "audits": 168,  # Weekly - OAG releases
-    "counties_budget": 168,  # Weekly — CoB CBIRR releases
+    "counties": 168,  # Weekly - County reference refresh
 }
 
 # Kenya's 47 counties - Official codes (ISO 3166-2:KE)
@@ -109,28 +86,13 @@ KENYA_COUNTY_CODES = {
 
 
 class AutoSeeder:
-    """
-    Fully automated data seeder - NO HARDCODED DATA.
+    """Schedule the web worker's lightweight reference refreshes."""
 
-    Features:
-    - Runs on application startup
-    - Periodic refresh based on source-specific intervals
-    - Uses LiveDataAggregator for all data
-    - Handles failures gracefully with retry logic
-    - Updates database without human intervention
-    """
-
-    # Domains seeded synchronously at boot via seed_all_domains().
-    # Exposed as a class attribute so _initial_seed_and_loop can backfill
-    # last_refresh only for REFRESH_SCHEDULE domains that AREN'T in this
-    # set — preserving the existing retry-on-next-tick behaviour for
-    # boot-seeded domains that fail at startup.
+    # Reference domains attempted at boot; a failed scheduled domain remains
+    # due for retry on the next periodic tick.
     _BOOT_DOMAINS: tuple = (
         "counties",
         "national_entity",
-        "debt",
-        "population",
-        "economic",
     )
 
     def __init__(self):
@@ -144,6 +106,14 @@ class AutoSeeder:
             "failed_fetches": 0,
             "last_full_refresh": None,
         }
+        # Consecutive failures per domain — a domain that keeps failing
+        # means its data is silently going stale (this is exactly how the
+        # county audit-status gap went unnoticed), so we alert loudly
+        # after _ALERT_AFTER_FAILURES in a row.
+        self._consecutive_failures: Dict[str, int] = {}
+        # Last committed reference result, not the current attempt or the
+        # freshness of source-owned financial/population observations.
+        self._county_reference_refresh: Optional[Dict[str, Any]] = None
 
     async def start(self):
         """Start the auto-seeder background task."""
@@ -152,8 +122,7 @@ class AutoSeeder:
             return
 
         self.is_running = True
-        logger.info("[AUTO-SEEDER] Starting Fully Automated Data Seeder")
-        logger.info("[AUTO-SEEDER] NO HARDCODED DATA - All data from live sources")
+        logger.info("[AUTO-SEEDER] Starting web reference refresh scheduler")
 
         # Run initial seed in background so it doesn't block uvicorn startup.
         # The server can start serving requests immediately using bootstrap data.
@@ -167,23 +136,38 @@ class AutoSeeder:
         except Exception as exc:
             logger.warning(f"[AUTO-SEEDER] Initial seed failed (non-critical): {exc}")
 
-        # Backfill last_refresh ONLY for REFRESH_SCHEDULE domains that
-        # aren't boot-seeded (registry-only: budgets, audits,
-        # counties_budget). Without this they have last_refresh=None
-        # forever and the hourly tick re-runs the registry pipeline
-        # (pdfplumber + pandas + HTTP scrapes) every hour — which OOMs
-        # a 512 MB worker on Render.
-        #
-        # Boot-seeded domains are deliberately excluded: if their seed
-        # raised, last_refresh stays None and the hourly tick retries
-        # them on next iteration — that's the existing transient-failure
-        # behaviour and we don't want to suppress it.
-        boot_time = datetime.now(timezone.utc)
-        for domain in REFRESH_SCHEDULE:
-            if domain not in self._BOOT_DOMAINS:
-                self.last_refresh.setdefault(domain, boot_time)
-
         await self._refresh_loop()
+
+    # Alert after this many consecutive failures of one domain — transient
+    # scrape hiccups are normal; silent multi-day gaps are not.
+    _ALERT_AFTER_FAILURES = 3
+
+    def _record_domain_success(self, domain: str) -> None:
+        self._consecutive_failures.pop(domain, None)
+        self._fetch_stats["successful_fetches"] += 1
+
+    def _record_domain_failure(self, domain: str, exc: Exception) -> None:
+        count = self._consecutive_failures.get(domain, 0) + 1
+        self._consecutive_failures[domain] = count
+        logger.error(f"Failed to refresh {domain} ({count} consecutive): {exc}")
+        self._fetch_stats["failed_fetches"] += 1
+        if count == self._ALERT_AFTER_FAILURES:
+            # One loud alert per failure streak (== not >=, so it doesn't
+            # re-fire every tick). CRITICAL log always lands; Sentry is
+            # best-effort (no-op when the SDK/DSN isn't configured).
+            logger.critical(
+                f"[AUTO-SEEDER] Domain '{domain}' has failed {count} refreshes in a row — "
+                f"its data is going stale silently. Last error: {exc}"
+            )
+            try:
+                import sentry_sdk
+
+                sentry_sdk.capture_message(
+                    f"[AUTO-SEEDER] '{domain}' failed {count} consecutive refreshes: {exc}",
+                    level="error",
+                )
+            except Exception:
+                pass
 
     async def stop(self):
         """Stop the auto-seeder background task."""
@@ -214,6 +198,8 @@ class AutoSeeder:
         """Check which domains need refresh and update them."""
         now = datetime.now(timezone.utc)
         logger.info("[AUTO-SEEDER] Checking for stale data...")
+        refreshed = False
+        failed = False
 
         for domain, refresh_hours in REFRESH_SCHEDULE.items():
             last = self.last_refresh.get(domain)
@@ -226,21 +212,24 @@ class AutoSeeder:
                 try:
                     await self._seed_domain(domain)
                     self.last_refresh[domain] = now
-                    self._fetch_stats["successful_fetches"] += 1
+                    self._record_domain_success(domain)
+                    refreshed = True
                 except Exception as e:
-                    logger.error(f"Failed to refresh {domain}: {e}")
-                    self._fetch_stats["failed_fetches"] += 1
+                    self._record_domain_failure(domain, e)
+                    failed = True
 
                 self._fetch_stats["total_fetches"] += 1
 
                 # Rate limiting between domain refreshes
                 await asyncio.sleep(5)
 
-        self._fetch_stats["last_full_refresh"] = now.isoformat()
+        # An idle check or failed refresh cannot certify completed work.
+        if refreshed and not failed:
+            self._fetch_stats["last_full_refresh"] = now.isoformat()
 
     async def seed_all_domains(self):
-        """Seed all data domains from live sources."""
-        logger.info("[AUTO-SEEDER] === FULL DATA REFRESH FROM LIVE SOURCES ===")
+        """Run the web worker's registered reference refreshes."""
+        logger.info("[AUTO-SEEDER] === WEB REFERENCE REFRESH ===")
 
         # Order matters: entities first, then data that references them.
         # Sourced from the class attribute so _initial_seed_and_loop and
@@ -251,170 +240,136 @@ class AutoSeeder:
                 logger.info(f"[AUTO-SEEDER] Processing domain: {domain}")
                 await self._seed_domain(domain)
                 self.last_refresh[domain] = datetime.now(timezone.utc)
-                self._fetch_stats["successful_fetches"] += 1
+                self._record_domain_success(domain)
             except Exception as e:
-                logger.error(f"Failed to seed {domain}: {e}")
-                self._fetch_stats["failed_fetches"] += 1
+                self._record_domain_failure(domain, e)
 
             self._fetch_stats["total_fetches"] += 1
             await asyncio.sleep(2)  # Rate limiting
 
-        logger.info("[AUTO-SEEDER] === FULL DATA REFRESH COMPLETE ===")
+        logger.info("[AUTO-SEEDER] === WEB REFERENCE REFRESH COMPLETE ===")
         logger.info(f"[AUTO-SEEDER] Stats: {self._fetch_stats}")
 
     async def _seed_domain(self, domain: str):
-        """Seed a specific domain with fresh data from live sources."""
+        """Dispatch a web-owned reference domain or refuse an external one."""
         if domain == "counties":
             await self._seed_counties_live()
         elif domain == "national_entity":
             await self._ensure_national_entity()
         elif domain == "debt":
             await self._seed_debt_live()
-        elif domain == "population":
-            await self._seed_population_live()
-        elif domain == "economic":
-            await self._seed_economic_live()
-        elif domain in ("counties_budget", "audits", "budgets"):
-            # Delegate to the seeding-registry domain so the CoB CBIRR and
-            # OAG audit data used by the Follow-the-Money waterfall stay
-            # current without a manual CLI run.
-            await self._seed_registry_domain(
-                "counties_budget" if domain == "budgets" else domain
-            )
+        else:
+            raise ValueError(f"{domain} is owned by the dedicated seeding runner")
 
     async def _seed_registry_domain(self, domain_name: str):
-        """Run a registry-based seeding domain (counties_budget, audits).
-
-        Delegates to the same pipeline the CLI uses so CoB CBIRR and OAG
-        audit data refresh on the same schedule as the rest of the
-        Follow-the-Money waterfall, without requiring a manual run.
-        """
-        logger.info(
-            "[AUTO-SEEDER] Running registry domain %s via seeding pipeline",
-            domain_name,
-        )
-        try:
-            from seeding.config import get_settings
-            from seeding.registries import REGISTRY, load_builtin_domains
-            from seeding.types import DomainRunContext
-
-            load_builtin_domains()
-            runner = REGISTRY.get(domain_name)
-            if runner is None:
-                logger.warning(
-                    "[AUTO-SEEDER] Registry domain %s not registered", domain_name
-                )
-                return
-
-            settings = get_settings()
-            loop = asyncio.get_running_loop()
-
-            def _run() -> None:
-                with SessionLocal() as db:
-                    ctx = DomainRunContext(
-                        since=None, dry_run=False, job_id=None
-                    )
-                    runner(db, settings, ctx)
-                    db.commit()
-
-            await loop.run_in_executor(None, _run)
-            logger.info(
-                "[AUTO-SEEDER] Registry domain %s refresh complete", domain_name
-            )
-        except Exception as exc:
-            logger.warning(
-                "[AUTO-SEEDER] Registry domain %s refresh failed: %s",
-                domain_name,
-                exc,
-            )
+        """Refuse even direct calls: heavy jobs must never share the web worker."""
+        raise ValueError(f"{domain_name} is owned by the dedicated seeding runner")
 
     async def _seed_counties_live(self):
+        """Ensure Kenyan county references; dedicated domains own sourced data.
+
+        Only ``county_reference`` is refreshed on existing entities. The old
+        top-level code (and FY metrics codes) belong to the separately approved
+        stored correction; last_updated/data_source are shared source metadata.
+        Neither those fields nor population/budget/profiles may be overwritten
+        by a static reference check.
         """
-        Seed county entities with live data from KNBS/COB.
-
-        County codes are static (they don't change), but population
-        and budget data comes from live sources.
-        """
-        logger.info("[AUTO-SEEDER] Seeding counties...")
-
-        # Try to fetch live county data, but don't block if it fails
-        try:
-            # Set a timeout for the fetch to avoid blocking startup
-            knbs_counties, cob_budgets = await asyncio.wait_for(
-                self.aggregator.fetch_all_county_data(),
-                timeout=30.0,  # 30 second timeout
-            )
-        except asyncio.TimeoutError:
-            logger.warning(
-                "[AUTO-SEEDER] County data fetch timed out, using empty data"
-            )
-            knbs_counties, cob_budgets = [], []
-        except Exception as e:
-            logger.warning(
-                f"[AUTO-SEEDER] County data fetch failed: {e}, using empty data"
-            )
-            knbs_counties, cob_budgets = [], []  # Create lookup for live data
-        live_population = {}
-        live_budgets = {}
-
-        for county in knbs_counties:
-            name = county.get("name", "").lower()
-            live_population[name] = county.get("population")
-
-        for budget in cob_budgets:
-            name = budget.get("county", "").lower()
-            live_budgets[name] = budget.get("budget")
+        logger.info("[AUTO-SEEDER] Checking county references...")
 
         with SessionLocal() as db:
-            counties_created = 0
-            counties_updated = 0
-
-            for code, name in KENYA_COUNTY_CODES.items():
-                name_lower = name.lower()
-
-                # Get live data if available
-                population = live_population.get(name_lower)
-                budget = live_budgets.get(name_lower)
-
-                # Check if county entity exists
-                canonical = f"{name} County"
-                existing = (
-                    db.query(Entity)
-                    .filter(
-                        Entity.type == EntityType.COUNTY,
-                        Entity.canonical_name == canonical,
-                    )
-                    .first()
+            # Required even when references already exist: a foreign namesake
+            # cannot certify that Kenyan reference work completed.
+            kenya = db.query(Country).filter(Country.iso_code == "KEN").first()
+            if kenya is None:
+                raise ValueError(
+                    "Kenya country (KEN) is required for county references"
                 )
 
-                # Build metadata with whatever live data we have
-                county_meta = {
-                    "code": code,
-                    "last_updated": datetime.now(timezone.utc).isoformat(),
-                    "data_source": (
-                        "live_fetch" if population or budget else "pending_live_data"
+            counts = {"created": 0, "updated": 0, "unchanged": 0, "reused": 0}
+
+            # Acquire every existing reference lock in primary-key order, as
+            # SQLAlchemy's source/project writers flush their Entity updates.
+            # County-code order differs from stored IDs and can deadlock even
+            # when this check would leave all reference metadata unchanged.
+            # Read the JSON under these locks before merging a newer source
+            # commit. Only the 47 Kenyan reference names are in this query.
+            references = (
+                db.query(Entity)
+                .filter(
+                    Entity.country_id == kenya.id,
+                    Entity.type == EntityType.COUNTY,
+                    Entity.canonical_name.in_(
+                        [f"{name} County" for name in KENYA_COUNTY_CODES.values()]
                     ),
-                }
+                )
+                .order_by(Entity.id)
+                .with_for_update()
+                .all()
+            )
+            by_name = {}
+            for reference_entity in references:
+                # Reuse one stored identity per name without modifying any
+                # duplicate identities, their slugs, metadata or foreign keys.
+                by_name.setdefault(reference_entity.canonical_name, reference_entity)
 
-                if population:
-                    county_meta["population"] = population
-                if budget:
-                    county_meta["budget"] = budget
-
+            for code, name in KENYA_COUNTY_CODES.items():
+                canonical = f"{name} County"
+                existing = by_name.get(canonical)
                 if existing:
-                    # Update existing entity
-                    if existing.meta:
-                        existing.meta.update(county_meta)
+                    counts["reused"] += 1
+                    if existing.meta is not None and not isinstance(
+                        existing.meta, dict
+                    ):
+                        raise ValueError(
+                            f"Invalid county metadata for Entity {existing.id}"
+                        )
+                    meta = existing.meta if existing.meta is not None else {}
+                    reference = meta.get("county_reference", {})
+                    if not isinstance(reference, dict):
+                        raise ValueError(
+                            f"Invalid county reference metadata for Entity {existing.id}"
+                        )
+                    if "last_changed_at" in reference:
+                        stamp = reference["last_changed_at"]
+                        if not isinstance(stamp, str):
+                            raise ValueError(
+                                f"Invalid county reference metadata timestamp for Entity {existing.id}"
+                            )
+                        try:
+                            changed_at = datetime.fromisoformat(stamp)
+                        except ValueError as exc:
+                            raise ValueError(
+                                f"Invalid county reference metadata timestamp for Entity {existing.id}"
+                            ) from exc
+                        if changed_at.tzinfo is None or changed_at > datetime.now(
+                            timezone.utc
+                        ):
+                            raise ValueError(
+                                f"Invalid county reference metadata timestamp for Entity {existing.id}"
+                            )
+                    if (
+                        reference.get("code") == code
+                        and reference.get("source") == "static_county_reference"
+                        and reference.get("last_changed_at")
+                    ):
+                        counts["unchanged"] += 1
                     else:
-                        existing.meta = county_meta
-                    existing.canonical_name = canonical
-                    counties_updated += 1
+                        # Assign a new dict: SQLAlchemy does not track in-place
+                        # JSONB edits. Preserve all other keys, including retired
+                        # profiles until their reviewed cleanup is authorized.
+                        existing.meta = {
+                            **meta,
+                            "county_reference": {
+                                **reference,
+                                "code": code,
+                                "source": "static_county_reference",
+                                "last_changed_at": datetime.now(
+                                    timezone.utc
+                                ).isoformat(),
+                            },
+                        }
+                        counts["updated"] += 1
                 else:
-                    # Get Kenya country for country_id
-                    kenya = db.query(Country).filter(Country.iso_code == "KEN").first()
-                    if not kenya:
-                        logger.error("[AUTO-SEEDER] Kenya country not found")
-                        return
                     slug = name.lower().replace(" ", "-").replace("'", "") + "-" + code
                     county_entity = Entity(
                         country_id=kenya.id,
@@ -422,32 +377,53 @@ class AutoSeeder:
                         type=EntityType.COUNTY,
                         slug=slug,
                         alt_names=[name, canonical],
-                        meta=county_meta,
+                        meta={
+                            "code": code,
+                            "county_reference": {
+                                "code": code,
+                                "source": "static_county_reference",
+                                "last_changed_at": datetime.now(
+                                    timezone.utc
+                                ).isoformat(),
+                            },
+                        },
                     )
                     db.add(county_entity)
-                    counties_created += 1
+                    counts["created"] += 1
 
+            # Failure closes/rolls back the session and propagates to the boot
+            # or periodic failure ledger. Publish counts only after commit.
             db.commit()
+            self._county_reference_refresh = {
+                "last_completed_at": datetime.now(timezone.utc).isoformat(),
+                "counts": dict(counts),
+            }
             logger.info(
-                f"[AUTO-SEEDER] Counties: {counties_created} created, {counties_updated} updated"
+                "[AUTO-SEEDER] County references: %s created, %s updated, %s unchanged (%s reused)",
+                counts["created"],
+                counts["updated"],
+                counts["unchanged"],
+                counts["reused"],
             )
+            return counts
 
     async def _ensure_national_entity(self):
         """Ensure national government entity exists."""
         with SessionLocal() as db:
+            kenya = db.query(Country).filter(Country.iso_code == "KEN").first()
+            if kenya is None:
+                raise ValueError("Kenya country (KEN) is required for national reference")
+
             existing = (
                 db.query(Entity)
                 .filter(
+                    Entity.country_id == kenya.id,
                     Entity.type == EntityType.NATIONAL,
                 )
                 .first()
             )
 
             if not existing:
-                kenya = db.query(Country).filter(Country.iso_code == "KEN").first()
-                if not kenya:
-                    logger.error("[AUTO-SEEDER] Kenya country not found")
-                    return
                 national = Entity(
                     country_id=kenya.id,
                     canonical_name="Republic of Kenya",
@@ -463,258 +439,18 @@ class AutoSeeder:
                 logger.info("[AUTO-SEEDER] National Government entity exists")
 
     async def _seed_debt_live(self):
-        """
-        National debt domain — SKIPPED.
-
-        bootstrap.py is the authoritative source for national sovereign debt
-        (CBK Public Debt Report, verified Apr 2025).  Live fetches risk
-        overwriting verified data with unstructured/partial totals.
-        """
-        logger.info("[AUTO-SEEDER] Debt domain skipped — bootstrap.py is authoritative")
-        return
+        """Refuse legacy callers; dedicated debt domains own sourced writes."""
+        raise ValueError(
+            "national_debt and debt_timeline are owned by the dedicated seeding runner"
+        )
 
     async def _seed_population_live(self):
-        """
-        Seed population data from KNBS live sources.
-
-        NO HARDCODED VALUES - all data from live fetch.
-        """
-        logger.info("[AUTO-SEEDER] Fetching population data...")
-
-        try:
-            population_data = await asyncio.wait_for(
-                self.aggregator.fetch_all_population_data(), timeout=30.0
-            )
-        except asyncio.TimeoutError:
-            logger.warning("[AUTO-SEEDER] Population fetch timed out")
-            return
-        except Exception as e:
-            logger.warning(f"[AUTO-SEEDER] Population fetch failed: {e}")
-            return
-
-        if not population_data.get("fetch_success"):
-            logger.warning(
-                f"[AUTO-SEEDER] Live population fetch failed: {population_data.get('error', 'Unknown')}"
-            )
-            return
-
-        with SessionLocal() as db:
-            records_created = 0
-            records_updated = 0
-
-            census_year = population_data.get("census_year") or datetime.now().year
-
-            # Update county populations
-            for county_pop in population_data.get("counties", []):
-                county_name = county_pop.get("county", "").lower()
-                population = county_pop.get("total_population")
-
-                if not population:
-                    continue
-
-                # Find county entity by name
-                county = (
-                    db.query(Entity)
-                    .filter(
-                        Entity.type == EntityType.COUNTY,
-                        Entity.canonical_name.ilike(f"%{county_name}%"),
-                    )
-                    .first()
-                )
-
-                if county:
-                    # Check for existing population record
-                    existing_pop = (
-                        db.query(PopulationData)
-                        .filter(
-                            PopulationData.entity_id == county.id,
-                            PopulationData.year == census_year,
-                        )
-                        .first()
-                    )
-
-                    if existing_pop:
-                        existing_pop.total_population = population
-                        records_updated += 1
-                    else:
-                        pop_record = PopulationData(
-                            entity_id=county.id,
-                            year=census_year,
-                            total_population=population,
-                            confidence=1.0,
-                        )
-                        db.add(pop_record)
-                        records_created += 1
-
-            # Add national population if available
-            if population_data.get("national_population"):
-                national = (
-                    db.query(Entity).filter(Entity.type == EntityType.NATIONAL).first()
-                )
-
-                if national:
-                    existing = (
-                        db.query(PopulationData)
-                        .filter(
-                            PopulationData.entity_id == national.id,
-                            PopulationData.year == census_year,
-                        )
-                        .first()
-                    )
-
-                    if existing:
-                        existing.total_population = population_data[
-                            "national_population"
-                        ]
-                        records_updated += 1
-                    else:
-                        db.add(
-                            PopulationData(
-                                entity_id=national.id,
-                                year=census_year,
-                                total_population=population_data["national_population"],
-                                confidence=1.0,
-                            )
-                        )
-                        records_created += 1
-
-            db.commit()
-            logger.info(
-                f"[AUTO-SEEDER] Population: {records_created} created, {records_updated} updated"
-            )
+        """Refuse legacy direct callers before fetching or touching the database."""
+        raise ValueError("population is owned by the dedicated seeding runner")
 
     async def _seed_economic_live(self):
-        """
-        Seed economic indicators from KNBS live sources.
-
-        NO HARDCODED VALUES - all data from live fetch.
-        """
-        logger.info("[AUTO-SEEDER] Fetching economic indicators...")
-
-        try:
-            economic_data = await asyncio.wait_for(
-                self.aggregator.fetch_all_economic_data(), timeout=30.0
-            )
-        except asyncio.TimeoutError:
-            logger.warning("[AUTO-SEEDER] Economic fetch timed out")
-            return
-        except Exception as e:
-            logger.warning(f"[AUTO-SEEDER] Economic fetch failed: {e}")
-            return
-
-        if not economic_data.get("fetch_success"):
-            logger.warning(
-                f"[AUTO-SEEDER] Live economic fetch failed: {economic_data.get('error', 'Unknown')}"
-            )
-            return
-
-        with SessionLocal() as db:
-            national = (
-                db.query(Entity).filter(Entity.type == EntityType.NATIONAL).first()
-            )
-
-            if not national:
-                logger.error("[AUTO-SEEDER] National entity not found")
-                return
-
-            indicators_created = 0
-            indicators_updated = 0
-            current_year = datetime.now().year
-
-            # GDP
-            if economic_data.get("gdp_kes"):
-                gdp_year = economic_data.get("gdp_year", current_year)
-                existing = (
-                    db.query(EconomicIndicator)
-                    .filter(
-                        EconomicIndicator.entity_id == national.id,
-                        EconomicIndicator.indicator_type == "gdp",
-                        EconomicIndicator.year == gdp_year,
-                    )
-                    .first()
-                )
-
-                if existing:
-                    existing.value = economic_data["gdp_kes"]
-                    indicators_updated += 1
-                else:
-                    db.add(
-                        EconomicIndicator(
-                            entity_id=national.id,
-                            indicator_type="gdp",
-                            year=gdp_year,
-                            value=economic_data["gdp_kes"],
-                            currency="KES",
-                            confidence=0.95,
-                        )
-                    )
-                    indicators_created += 1
-
-            # Inflation
-            if economic_data.get("inflation_rate"):
-                existing = (
-                    db.query(EconomicIndicator)
-                    .filter(
-                        EconomicIndicator.entity_id == national.id,
-                        EconomicIndicator.indicator_type == "inflation",
-                        EconomicIndicator.year == current_year,
-                    )
-                    .first()
-                )
-
-                if existing:
-                    existing.value = economic_data["inflation_rate"]
-                    indicators_updated += 1
-                else:
-                    db.add(
-                        EconomicIndicator(
-                            entity_id=national.id,
-                            indicator_type="inflation",
-                            year=current_year,
-                            value=economic_data["inflation_rate"],
-                            confidence=0.98,
-                        )
-                    )
-                    indicators_created += 1
-
-            # Other indicators from the list
-            for indicator in economic_data.get("indicators", []):
-                ind_type = indicator.get("indicator_type", "other")
-                ind_value = indicator.get("value")
-                ind_year = indicator.get("year", current_year)
-
-                if ind_value is None:
-                    continue
-
-                existing = (
-                    db.query(EconomicIndicator)
-                    .filter(
-                        EconomicIndicator.entity_id == national.id,
-                        EconomicIndicator.indicator_type == ind_type,
-                        EconomicIndicator.year == ind_year,
-                    )
-                    .first()
-                )
-
-                if existing:
-                    existing.value = ind_value
-                    indicators_updated += 1
-                else:
-                    db.add(
-                        EconomicIndicator(
-                            entity_id=national.id,
-                            indicator_type=ind_type,
-                            year=ind_year,
-                            value=ind_value,
-                            confidence=indicator.get("confidence", 0.9),
-                        )
-                    )
-                    indicators_created += 1
-
-            db.commit()
-            logger.info(
-                f"[AUTO-SEEDER] Economic: {indicators_created} created, {indicators_updated} updated"
-            )
+        """Refuse legacy direct calls before fetch or database access."""
+        raise ValueError("economic indicators are owned by the dedicated seeding runner")
 
     def get_status(self) -> Dict[str, Any]:
         """Get current status of the auto-seeder."""
@@ -722,7 +458,24 @@ class AutoSeeder:
             "is_running": self.is_running,
             "last_refresh": {k: v.isoformat() for k, v in self.last_refresh.items()},
             "fetch_stats": self._fetch_stats,
+            # Domains currently in a failure streak (cleared on success) —
+            # non-empty means data is going stale; ≥3 has already alerted.
+            "consecutive_failures": dict(self._consecutive_failures),
+            "county_reference_refresh": deepcopy(self._county_reference_refresh),
             "next_refresh": self._get_next_refresh_times(),
+            "external_job_owner": {
+                "domains": [
+                    "audits",
+                    "counties_budget",
+                    "debt_timeline",
+                    "economic_indicators",
+                    "national_debt",
+                    "pending_bills",
+                    "stalled_projects",
+                ],
+                "runner": ".github/workflows/seed.yml (seeding.cli)",
+                "job_health": "not_checked_here",
+            },
         }
 
     def _get_next_refresh_times(self) -> Dict[str, str]:

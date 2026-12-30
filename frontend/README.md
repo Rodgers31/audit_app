@@ -20,7 +20,7 @@ A modern React/Next.js frontend for the Government Financial Transparency Audit 
 
 ## Tech Stack
 
-- **Framework**: Next.js 14 (App Router)
+- **Framework**: Next.js 15 (App Router)
 - **Language**: TypeScript
 - **Styling**: Tailwind CSS
 - **Animation**: Framer Motion
@@ -33,7 +33,7 @@ A modern React/Next.js frontend for the Government Financial Transparency Audit 
 
 ### Prerequisites
 
-- Node.js 18 or later
+- Node.js `>=24.22.1 <25` (use `frontend/.nvmrc`; Docker and frontend CI select Node 24, and build/start checks verify the actual patched binary)
 - npm or yarn
 
 ### Installation
@@ -154,7 +154,30 @@ npm run start        # Start production server
 npm run lint         # Run ESLint
 npm test            # Run Jest tests
 npm run test:watch  # Run tests in watch mode
+npm run test:node-runtime # Verify the runtime guard and supported Node policy
 ```
+
+The standard `dev`, `build`, and `lint` scripts check the retained dependency
+inputs before starting Next. Tailwind scanning retains the four reviewed
+`pages`, `components`, `app`, and `src` patterns, each with one five-extension
+brace group. Next lint uses its default literal working directory; custom
+`settings.next.rootDir` globs require a separate caller review. The guard resolves
+ESLint's effective settings for the default lint directories, including inherited,
+overridden and descendant configuration. The same check
+runs before `verify:dependency-tooling` can report CSS compatibility. Run
+`npm run test:dependency-boundaries` to exercise the rejected-input controls,
+including the Node runtime tests. The same script is selected by frontend CI,
+Docker validation and manual verification; this change does not enable a disabled
+workflow. Runtime tests use only Node builtins and declared repository files.
+
+These checks bound the repository's standard configured callers. They do not
+sandbox executable configuration, protect direct tool invocations or custom CLI
+configuration, or monitor changes during a running development watcher.
+`braces` and `sprintf-js` still have no published patched release in the
+2026-10-09 inventory. Full audits remain nonzero; production audit zero is a
+separate measurement, not acceptance of build-tool risk. See the
+[Batch 9 dependency handoff](../docs/admin/implementation/BATCH_9_DEPENDENCIES_HANDOFF.md)
+for caller scope, platform evidence, and the remaining #494 work.
 
 ### Adding New Components
 
@@ -178,12 +201,24 @@ To connect to the backend API:
 ### Docker
 
 ```bash
-# Build image
-docker build -t audit-app-frontend .
+# Build with the intended deployment's public configuration.
+docker build -t audit-app-frontend \
+  --build-arg NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL:?Set the public backend URL}" \
+  --build-arg NEXT_PUBLIC_SUPABASE_URL="${NEXT_PUBLIC_SUPABASE_URL:?Set the public Supabase URL}" \
+  --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY="${NEXT_PUBLIC_SUPABASE_ANON_KEY:?Set the public anon key}" \
+  .
 
 # Run container
 docker run -p 3000:3000 audit-app-frontend
 ```
+
+Public configuration is embedded in the browser bundle. Build an image for its
+destination environment; changing these public variables when starting the
+container does not rewrite the bundle, and conflicting overrides are rejected.
+An optional `INTERNAL_API_URL` supplies a server-only SSR transport address. On
+a Compose network this can be `http://backend:8000`, while
+`NEXT_PUBLIC_API_URL` remains the address reachable by browsers. The root
+Compose file uses the Dockerfile's `development` target for source development.
 
 ### Vercel (Recommended)
 
@@ -199,7 +234,10 @@ vercel
 
 Set these in your deployment platform:
 
-- `NEXT_PUBLIC_API_URL`: Production API URL
+- `NEXT_PUBLIC_API_URL`: Production API URL, required when building
+- `NEXT_PUBLIC_SUPABASE_URL`: Public Supabase project URL, required for Docker builds
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`: Public anon key, required for Docker builds
+- `INTERNAL_API_URL`: Optional server-only backend URL for SSR requests
 - `NEXT_PUBLIC_APP_NAME`: Application name
 - `NEXT_PUBLIC_APP_VERSION`: Current version
 

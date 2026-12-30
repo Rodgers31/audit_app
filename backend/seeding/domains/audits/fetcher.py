@@ -1,35 +1,13 @@
-"""Audit domain fetcher with live OAG report integration.
+"""National report discovery, and the older text helpers for one report's PDF.
 
-Strategy (in order):
-1. If live_pdf_fetch_enabled, try to discover the latest audit report
-   PDFs from the OAG (Office of the Auditor General) website.
-2. Fall back to the static fixture / configured URL.
+Discovery reads the Auditor-General's new website once per run, through
+``seeding/oag_discovery.py``. The ways this module used to look for reports
+(``wp-json``, links on the old home page and ``/reports/``) went with the old
+site in December 2026, and so did the fixture path that depended on them.
 
-Known limitation: OAG report PDFs are scanned images
------------------------------------------------------
-Most published OAG audit reports are scanned (raster) PDFs with no
-embedded text, so pdfplumber's ``extract_text`` returns empty and
-the live path produces zero findings. Probed 2026-04-26: the home
-page links one matching "performance-audit" PDF (32 MB, scanned)
-plus an Annual Corporate Report (text but doesn't match the audit
-keyword filter); the per-category listings
-(/national-government-audit-reports/, /county-governments-reports/,
-/financial-audit-reports/) are JS-rendered and don't expose PDFs in
-raw HTML.
-
-Two paths to actually solve this, both larger scope than this file:
-
-* Add an OCR pipeline (pytesseract + pdf2image, plus
-  apt-installed tesseract-ocr + poppler-utils in CI). Heavy on
-  runtime — OCR is ~2-5 sec/page and an OAG report is 100+ pages.
-* JS-render the per-category listing pages with Playwright to find
-  text-based PDFs — assumes any exist; we haven't confirmed.
-
-Until one of those lands, the live path here will keep returning
-None and the fixture is authoritative. The "no extractable text"
-log used to fire as WARNING; it's INFO now because the fallback
-works correctly and a real warning would be misleading on every
-nightly run.
+What remains below reads one PDF: embedded text first, then OCR (PDFium and
+Tesseract, page-capped by ``audits_ocr_max_pages``) when
+``SEED_AUDITS_OCR_ENABLED`` is on, and the fiscal-year helpers.
 """
 
 from __future__ import annotations
@@ -37,171 +15,62 @@ from __future__ import annotations
 import logging
 import re
 import tempfile
+from importlib.util import find_spec
 from pathlib import Path
-from typing import Any, Dict, List, Optional
-from urllib.parse import urljoin
+from typing import Any, Dict, List, Optional, Tuple
 
 from ...config import SeedingSettings
 from ...http_client import SeedingHttpClient
-from ...utils import load_json_resource, slugify_entity
+from ...isolated_parser import isolated
+from ...oag_discovery import not_held, site_reading
+from ...utils import slugify_entity
+from services import audit_report_links
+from .transport import PDF_MAX_BYTES, get_official_body
 
 logger = logging.getLogger("seeding.audits.fetcher")
 
-# OAG migrated from /reports/ to root page with direct PDF links (2025)
-_OAG_REPORTS_URLS = [
-    "https://www.oagkenya.go.ke/",
-    "https://www.oagkenya.go.ke/reports/",  # legacy fallback
-]
 
+def discover_national_reports(client, *, diagnostics: Optional[Dict[str, Any]] = None) -> List[str]:
+    """The national reports we hold, so a new database gets them too.
 
-def fetch_audit_payload(
-    client: SeedingHttpClient, settings: SeedingSettings
-) -> Any:
-    """Fetch audit findings, trying live OAG reports first.
-
-    Strategy:
-    1. Try live PDF fetch from OAG reports page (if enabled).
-    2. Fall back to configured fixture/API URL.
+    A report we DON'T hold is named in ``diagnostics`` and the log instead of
+    being read in: the national reader takes the year and layout from the old
+    file names, which the new site doesn't have, so a person decides.
     """
-    # Strategy 1: Live PDF fetch from OAG.
-    # Empty results are EXPECTED on the live path while OAG continues
-    # to publish scanned-image PDFs (see module docstring) — the
-    # "fall back to fixture" log is INFO not WARNING so we don't
-    # noise up every nightly run. Real exceptions still WARN because
-    # they signal a NEW failure (e.g. OAG site reorganisation,
-    # network outage, pdfplumber regression).
-    if settings.live_pdf_fetch_enabled:
-        try:
-            payload = _fetch_from_oag(client, settings)
-            if payload and _count_findings(payload) > 0:
-                logger.info(
-                    "Successfully fetched audit data from OAG (%d findings)",
-                    _count_findings(payload),
-                )
-                return payload
-            else:
-                logger.info(
-                    "OAG live fetch produced no findings (expected: "
-                    "OAG PDFs are scanned images); falling back to fixture"
-                )
-        except Exception as exc:
-            logger.warning(
-                "OAG fetch failed, falling back to fixture: %s", exc
-            )
-
-    # Strategy 2: Fixture fallback
-    logger.info("Using fixture/configured URL for audit data")
-    return load_json_resource(
-        url=settings.audits_dataset_url,
-        client=client,
-        logger=logger,
-        label="audits",
-    )
-
-
-def _count_findings(payload: Any) -> int:
-    """Count audit findings in a payload regardless of format."""
-    if isinstance(payload, list):
-        return len(payload)
-    if isinstance(payload, dict):
-        records = payload.get("records", payload.get("findings", []))
-        if isinstance(records, list):
-            return len(records)
-    return 0
-
-
-def _fetch_from_oag(
-    client: SeedingHttpClient, settings: SeedingSettings
-) -> Optional[Any]:
-    """Try to discover and parse audit reports from OAG website.
-
-    The OAG website lists PDF reports. We look for county and national
-    audit report PDFs, download, and attempt to extract findings.
-    """
-    # Try multiple URLs since OAG restructures their site periodically
-    html = None
-    page_url = _OAG_REPORTS_URLS[0]
-    for url in _OAG_REPORTS_URLS:
-        try:
-            logger.info("Fetching OAG reports page: %s", url)
-            response = client.get(url, raise_for_status=True)
-            html = response.text
-            page_url = url
-            break
-        except Exception as exc:
-            logger.warning("Could not reach OAG at %s: %s", url, exc)
-
-    if not html:
-        logger.warning("Could not reach OAG website at any known URL")
-        return None
-
-    # Find audit report PDF links
-    pdf_urls = _discover_audit_pdfs(html, page_url)
-    if not pdf_urls:
-        logger.warning("No audit report PDFs found on OAG website")
-        return None
-
-    # Try to parse the most recent report(s)
-    all_findings: List[Dict[str, Any]] = []
-    for pdf_url in pdf_urls[:3]:  # try up to 3 reports
-        try:
-            findings = _download_and_parse_audit_pdf(client, pdf_url)
-            if findings:
-                all_findings.extend(findings)
-        except Exception as exc:
-            logger.warning(
-                "Failed to parse OAG PDF %s: %s", pdf_url, exc
-            )
-
-    if all_findings:
-        return all_findings
-
-    return None
-
-
-def _discover_audit_pdfs(html: str, base_url: str) -> List[str]:
-    """Extract audit report PDF URLs from OAG reports page."""
-    pdf_pattern = re.compile(
-        r'href=["\']([^"\']*\.pdf)["\']',
-        re.IGNORECASE,
-    )
-    all_pdfs = pdf_pattern.findall(html)
-
-    if not all_pdfs:
+    reading = site_reading(client)
+    found = [r for r in not_held(reading) if r.is_national_volume]
+    if diagnostics is not None:
+        diagnostics["attempted_queries"] += 1
+        diagnostics["failures"].extend(reading.errors)
+        if reading.unavailable_errors:
+            diagnostics["unavailable_errors"] = list(reading.unavailable_errors)
+        if not reading.errors:
+            diagnostics["successful_queries"] += 1
+        diagnostics["not_held"] = [
+            {"title": r.title, "fiscal_year": r.fiscal_year, "url": r.url, "sha256": r.sha256}
+            for r in found
+        ]
+    for report in found:
+        logger.info("National report we don't hold: %s, %s: %s",
+                    report.title, report.fiscal_year, report.url)
+    if reading.host is None:
         return []
-
-    # Filter for audit-related PDFs
-    audit_keywords = [
-        "audit", "county", "national-government",
-        "financial-statement", "special-audit",
-        "performance-audit", "forensic",
-    ]
-    audit_pdfs = [
-        url for url in all_pdfs
-        if any(kw in url.lower() for kw in audit_keywords)
-    ]
-
-    candidates = audit_pdfs if audit_pdfs else all_pdfs[:5]
-
-    # Make absolute URLs
-    result = []
-    for url in candidates:
-        if not url.startswith(("http://", "https://")):
-            url = urljoin(base_url, url)
-        result.append(url)
-
-    return result
+    return [r.old_url for r in audit_report_links.reports() if r.scope == "national"]
 
 
 def _download_and_parse_audit_pdf(
-    client: SeedingHttpClient, pdf_url: str
+    client: SeedingHttpClient,
+    pdf_url: str,
+    settings: SeedingSettings,
 ) -> Optional[List[Dict[str, Any]]]:
-    """Download and attempt to parse an OAG audit report PDF."""
+    """Download and attempt to parse an OAG audit report PDF.
+
+    Embedded-text extraction first (pdfplumber); when the PDF is a
+    scanned image (OAG's norm) and ``audits_ocr_enabled`` is on, fall
+    back to OCR via pdf2image + pytesseract.
+    """
     tmp_path: Optional[Path] = None
-    try:
-        # Try to use pdfplumber for text extraction
-        import pdfplumber
-    except ImportError:
+    if find_spec("pdfplumber") is None:
         logger.warning(
             "pdfplumber not available — cannot parse OAG PDFs. "
             "Install: pip install pdfplumber"
@@ -209,7 +78,9 @@ def _download_and_parse_audit_pdf(
         return None
 
     try:
-        response = client.get(pdf_url, raise_for_status=True)
+        response = get_official_body(client, pdf_url,
+            max_seconds=settings.pdf_download_timeout_seconds,
+            max_bytes=min(settings.pdf_download_max_bytes, PDF_MAX_BYTES))
 
         with tempfile.NamedTemporaryFile(
             suffix=".pdf", delete=False, prefix="oag_audit_"
@@ -223,28 +94,16 @@ def _download_and_parse_audit_pdf(
             tmp_path,
         )
 
-        findings: List[Dict[str, Any]] = []
+        full_text = _read_audit_pdf_text(
+            tmp_path, ocr_enabled=settings.audits_ocr_enabled,
+            ocr_max_pages=settings.audits_ocr_max_pages,
+        )
 
-        with pdfplumber.open(tmp_path) as pdf:
-            full_text = ""
-            for page in pdf.pages[:50]:  # limit to first 50 pages
-                text = page.extract_text()
-                if text:
-                    full_text += text + "\n"
+        if not full_text.strip():
+            return None
 
-            if not full_text.strip():
-                # OAG publishes scanned-image PDFs — see module docstring
-                # for the full context and the OCR / Playwright paths
-                # required to actually fix this. INFO not WARNING so the
-                # log doesn't suggest a new fault on every nightly run.
-                logger.info(
-                    "PDF appears to contain no extractable text "
-                    "(scanned image; OCR not configured)"
-                )
-                return None
-
-            # Extract audit findings using pattern matching
-            findings = _extract_findings_from_text(full_text, pdf_url)
+        # Extract audit findings using pattern matching
+        findings = _extract_findings_from_text(full_text, pdf_url)
 
         return findings if findings else None
 
@@ -254,6 +113,138 @@ def _download_and_parse_audit_pdf(
                 tmp_path.unlink()
             except OSError:
                 pass
+
+
+@isolated("pdf_path")
+def _read_audit_pdf_text(
+    pdf_path: Path, *, ocr_enabled: bool, ocr_max_pages: int,
+) -> str:
+    import pdfplumber
+
+    chunks = []
+    with pdfplumber.open(pdf_path) as pdf:
+        for page in pdf.pages[:50]:
+            text = page.extract_text()
+            if text:
+                chunks.append(text + "\n")
+    full_text = "".join(chunks)
+    if full_text.strip():
+        return full_text
+    if ocr_enabled:
+        return _ocr_pdf_text(pdf_path, max_pages=ocr_max_pages)
+    logger.info("PDF appears to contain no extractable text (scanned image; OCR disabled)")
+    return ""
+
+
+def _ocr_pdf_text(pdf_path: Path, max_pages: int = 30) -> str:
+    """OCR a scanned PDF into text using bounded Poppler and Tesseract calls.
+
+    Returns "" when the OCR stack isn't installed or fails — callers
+    treat that identically to a text-less PDF. Pages are rendered one
+    at a time (not the whole document) so a 700-page report doesn't
+    hold hundreds of rasterised pages in memory.
+    """
+    from ...native_ocr import page_count, read_page
+
+    try:
+        total_pages = page_count(pdf_path)
+    except Exception as exc:
+        logger.warning("OCR: could not read PDF info: %s", exc)
+        return ""
+
+    pages_to_read = min(total_pages, max_pages)
+    logger.info(
+        "OCR: extracting %d/%d pages from %s",
+        pages_to_read,
+        total_pages,
+        pdf_path.name,
+    )
+
+    chunks: List[str] = []
+    for page_no in range(1, pages_to_read + 1):
+        try:
+            text = read_page(pdf_path, page_no)
+            if text.strip():
+                chunks.append(text)
+        except Exception as exc:
+            logger.warning("OCR failed on page %d: %s", page_no, exc)
+            break
+
+    text = "\n".join(chunks)
+    logger.info("OCR: extracted %d characters", len(text))
+    return text
+
+
+# ── Fiscal-period derivation ──────────────────────────────────────────
+# Kenya's fiscal year runs 1 July → 30 June. Every persisted audit
+# finding MUST carry a period_label + start/end dates (the parser drops
+# any finding missing them, and the writer keys a FiscalPeriod off them).
+# The FY the accounts cover is reliably present in the OAG report
+# filename ("...-Homa-Bay-2021-2022.pdf",
+# "...-NATIONAL-GOVERNMENT-2024-2025.pdf") and, failing that, on the
+# cover page ("...for the year ended 30 June 2022"). We derive it from
+# the source URL first, then the report text.
+
+# FY spans as they appear in filenames/URLs and inline text:
+# 2021-2022, 2021_2022, 2021/2022, 2021-22, 2022/23, 2021–2022 (en-dash).
+_FY_SPAN_RE = re.compile(r"(20\d{2})\s*[/_–-]\s*(20\d{2}|\d{2})")
+# Cover-page phrasing: "for the year ended 30 June 2022".
+_YEAR_ENDED_RE = re.compile(
+    r"year\s+ended\s+\d{1,2}(?:st|nd|rd|th)?\s+june\s+(20\d{2})",
+    re.IGNORECASE,
+)
+
+
+def _fy_from_span(
+    y1: int, y2: int
+) -> Optional[Tuple[str, str, str, int]]:
+    """Build (period_label, start_date, end_date, audit_year) for a
+    consecutive-year Kenyan FY (July y1 → June y2).
+
+    Returns None when y1/y2 aren't a consecutive pair — this guards
+    against multi-year ranges (e.g. a "2019-2023" strategic-plan span)
+    being mistaken for a single fiscal year. audit_year is the END year
+    (the "year ended 30 June {y2}" the report audits).
+    """
+    if y2 == y1 + 1:
+        return (f"{y1}/{y2}", f"{y1}-07-01", f"{y2}-06-30", y2)
+    return None
+
+
+def _derive_fiscal_period(
+    source: str, text: str
+) -> Tuple[Optional[str], Optional[str], Optional[str], Optional[int]]:
+    """Best-effort fiscal period for an OAG report.
+
+    Order of preference: source URL/filename (most reliable) → an FY
+    span in the first pages of text → a "year ended 30 June YYYY" cover
+    line. Returns (period_label, start_date, end_date, audit_year); each
+    element is None when the FY cannot be determined, in which case the
+    finding is intentionally left unattributed (and dropped downstream)
+    rather than stamped with a guessed period.
+    """
+    head = text[:4000] if text else ""
+    for candidate in (source or "", head):
+        # Scan ALL spans, not just the first: an OAG upload URL embeds a
+        # publish date ("/wp-content/uploads/2023/11/") that matches the
+        # span shape but isn't a fiscal year — the consecutive-year check
+        # in _fy_from_span rejects it, so we keep looking for the real FY.
+        for match in _FY_SPAN_RE.finditer(candidate):
+            y1 = int(match.group(1))
+            y2_raw = match.group(2)
+            # "2021-22" → 2022; "2021-2022" → 2022.
+            y2 = int(y2_raw) if len(y2_raw) == 4 else (y1 // 100) * 100 + int(y2_raw)
+            fy = _fy_from_span(y1, y2)
+            if fy:
+                return fy
+    if text:
+        match = _YEAR_ENDED_RE.search(text)
+        if match:
+            y2 = int(match.group(1))
+            fy = _fy_from_span(y2 - 1, y2)
+            if fy:
+                return fy
+    return (None, None, None, None)
 
 
 def _extract_findings_from_text(
@@ -268,6 +259,13 @@ def _extract_findings_from_text(
       "pending", "variance", "over-expenditure"
     """
     findings: List[Dict[str, Any]] = []
+
+    # Fiscal period is document-level: derive it once from the source
+    # filename / report text and stamp every finding with it. Without a
+    # period_label + start/end dates the parser drops the finding.
+    period_label, start_date, end_date, audit_year = _derive_fiscal_period(
+        source_url, text
+    )
 
     # Try to find county-specific sections
     county_pattern = re.compile(
@@ -343,7 +341,9 @@ def _extract_findings_from_text(
             findings.append({
                 "entity_slug": entity_slug,
                 "entity": f"{entity} County" if current_county else entity,
-                "period_label": "",  # Will be extracted from context
+                "period_label": period_label or "",
+                "start_date": start_date,
+                "end_date": end_date,
                 "finding_text": finding_text,
                 "severity": severity,
                 "recommended_action": "",
@@ -351,7 +351,7 @@ def _extract_findings_from_text(
                 "query_type": "financial_audit",
                 "amount": amount,
                 "status": "pending",
-                "audit_year": None,
+                "audit_year": audit_year,
                 "source_url": source_url,
                 "source": "Office of the Auditor General",
                 "data_quality": "official",
@@ -361,4 +361,4 @@ def _extract_findings_from_text(
     return findings
 
 
-__all__ = ["fetch_audit_payload"]
+__all__ = ["discover_national_reports"]

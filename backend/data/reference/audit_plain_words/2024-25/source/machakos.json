@@ -1,0 +1,134 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "county",
+ "county": "machakos",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on county governments, county executives, 2024/25",
+   "sha256": "033e2aa26aa77351ec46f062573f25ede47d3e3a99978aeacf9a66af5ba717a5",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf"
+  },
+  {
+   "title": "Auditor-General's report on county governments, county assemblies, 2024/25",
+   "sha256": "aa72b0a512fe01ce8f40b9ed8597bd78657a9f441a8daf4963b07e661104d896",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-ASSEMBLIES-2024-2025-1.pdf"
+  }
+ ],
+ "findings": {
+  "oag:033e2aa26aa7:p181:392": {
+   "office": "County Executive of Machakos",
+   "heading": "Unsupported Accumulated Surplus",
+   "text": "Unsupported Accumulated Surplus The statement of changes in net assets reflects negative balance of Kshs.4,058,810,631 in respect of accumulated surplus after adjusting for retention of Kshs.185,714,920, opening accounts payables – salaries of Kshs.529,911,032, payments for prior year budgets of Kshs.762,336,337, accounts trade payables of Kshs.2,809,360,187 and for increase in accounts payables of Kshs.1,207,474,034. However, the supporting schedules were not provided for audit. In the circumstances, the accuracy and completeness of negative accumulated surplus balance of Kshs.4,058,810,631 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p181:393": {
+   "office": "County Executive of Machakos",
+   "heading": "Unsupported Intangible Assets",
+   "text": "Unsupported Intangible Assets The statement of financial position and as disclosed in Note 27 of the financial statements reflects intangible assets and goodwill balance of Kshs.93,279,600. However, the balance was not supported by a list of software systems operated by the County Executive with their corresponding costs. In the circumstances, the accuracy and completeness of the intangible assets and goodwill balance of Kshs.93,279,600 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p181:394": {
+   "office": "County Executive of Machakos",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts reflects final receipts budget and actual on comparable basis balances of Kshs.15,622,164,354 and Kshs.13,340,945,013 respectively resulting in under-funding of Kshs.2,281,219,341 or 15% of the approved budget. Similarly, the County Executive spent an amount of Kshs.10,617,940,332 against actual receipts amount of Kshs.13,340,945,013 resulting in under-utilization of Kshs.2,723,004,681 or 20% of the actual receipts. The under-funding and under-utilization affected the planned activities and may have impacted negatively on service delivery to the public."
+  },
+  "oag:033e2aa26aa7:p181:395": {
+   "office": "County Executive of Machakos",
+   "heading": "Long Outstanding Refundable Deposits and Prepayments",
+   "text": "Long Outstanding Refundable Deposits and Prepayments The statement of financial position and as disclosed in Note 33 to the financial statements reflects refundable deposits and prepayments balance of Kshs.176,662,065. However, review of the deposits register, cashbook, and bank statements revealed long outstanding refundable deposits and prepayments totalling Kshs.74,557,957 dating back to March, 2015 and which had not been claimed as at 30 June, 2025. My opinion is not modified in respect of these matters."
+  },
+  "oag:033e2aa26aa7:p182:396": {
+   "office": "County Executive of Machakos",
+   "heading": "Unresolved Prior Year Matters",
+   "text": "Unresolved Prior Year Matters In the audit report of the previous year, several issues were raised under the Report on Financial Statements and Report on Lawfulness and Effectiveness in Use of Public Resources. Review of the status during the audit of financial year 2024/2025 revealed that the following eleven (11) matters remained unresolved as at 30 June, 2025: No. Audit Issues for 2023/2024 1 Variances between Financial Statements and IFMIS Payment details 2 Other Grants and Transfers 3 Transfer to Other Government Units 4 Acquisition of Assets 5 Legal Expenses 6 Non-Compliance with Law on Ethnicity 7 Lack of Approved Staff Establishment 8 Non-Compliance with the Law on Fiscal Responsibility 9 Payment of Salaries Outside the Integrated Payroll 10 Recruitment of Staff 11 Lack of Audit Committee"
+  },
+  "oag:033e2aa26aa7:p182:398": {
+   "office": "County Executive of Machakos",
+   "heading": "Non-Compliance with Fiscal Responsibility Principles on Wages",
+   "text": "Non-Compliance with Fiscal Responsibility Principles on Wages The statement of financial performance reflects employee costs amount of Kshs.6,494,700,107 which is approximately 60% of the County Executive’s total receipts amount of Kshs.10,804,046,991 thus exceeding the set limit of thirty-five percent (35%) by 25%. This was contrary to Regulation 25(1)(b) of the Public Finance Management (County Governments) Regulations, 2015 which limits County Government spending on personnel emoluments at not more than 35% of the County Government’s total revenue. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p182:399": {
+   "office": "County Executive of Machakos",
+   "heading": "Non-Compliance with Fiscal Responsibility Principles on Development",
+   "text": "Non-Compliance with Fiscal Responsibility Principles on Development Expenditure The statement of comparison of budget and actual amounts reflects total actual expenditure of Kshs.10,617,940,332. The County Executive spent on development expenditure an amount of Kshs.893,793,148 or approximately 8% of the total expenditure. This was contrary to Regulation 25(1)(g) of the Public Finance Management (County Governments) Regulations, 2015 which provides that the County Governments actual expenditure on development shall be at least thirty percent (30%) in conformity with the requirement under Section 107(2)(a) of the Act. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p183:400": {
+   "office": "County Executive of Machakos",
+   "heading": "Outstanding Payment of Medical Insurance Cover",
+   "text": "Outstanding Payment of Medical Insurance Cover As previously reported, review of medical insurance cover revealed that as at 30 June, 2025, the County Executive had an outstanding amount of Kshs.64,978,836 owed to an insurance company. This was contrary to Section 156(1) of the Insurance Act, 2023 which provides that no insurer shall assume risk in Kenya in respect of insurance business unless and until the premium payable thereon is received by the insurer. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p183:401": {
+   "office": "County Executive of Machakos",
+   "heading": "Weaknesses in the Management of Imprests",
+   "text": "Weaknesses in the Management of Imprests Review of imprest records revealed that imprest amounting to Kshs.104,685,474 were issued to staff. However, overdue imprests balance of Kshs.3,587,127 had not been surrendered as at 30 June, 2025. This was contrary to Regulation 93(5) of the Public Finance Management (County Governments) Regulations, 2015 which provides that a holder of a temporary imprest shall account or surrender the imprest within seven (7) working days after returning to duty station. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p183:402": {
+   "office": "County Executive of Machakos",
+   "heading": "Irregular Operation of a Commercial Bank Account",
+   "text": "Irregular Operation of a Commercial Bank Account The statement of financial position and as disclosed in Note 21 to the financial statements, reflects cash and cash equivalents balance of Kshs.334,439,455. Review of bank documents revealed that the County Executive operated a commercial bank account under the name of Machakos County National Agri Value Chain which had a balance of Kshs.77,687,164. However, payments from this account were not processed through Integrated Financial Management Information System (IFMIS) contrary to the donor’s requirement that all payments must be processed through IFMIS. In the circumstances, Management was in breach of the donor requirements."
+  },
+  "oag:033e2aa26aa7:p183:403": {
+   "office": "County Executive of Machakos",
+   "heading": "Completion of Early Childhood Development Education Centres",
+   "text": "Completion of Early Childhood Development Education Centres The contract for construction of Kitooni, Nguluni AIC and Kangundo Early Childhood Development Education Centres (ECDE) classes Lot 1 was awarded at a contract sum of Kshs.4,405,819. However, the contract was terminated after issuance of certificate number 1 valued at Kshs.2,633,831. The amount was paid and another firm was awarded the contract to complete the ECDE classrooms at a contract sum of Kshs.3,047,459 which increased the total cost of the project from the initial amount of Kshs.4,405,819 to Kshs.5,681,290. However, the valuation report of the remaining works after termination of the first contract and engineers estimates for the new Bill of Quantities were not provided for audit review. Although Management explained that the increase was due to inclusion of floor tiles which were not in the first contract and due to fluctuation of prices, no documents were provided for audit in support of this explanation. In the circumstances, value for money on the above project could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p184:404": {
+   "office": "County Executive of Machakos",
+   "heading": "Stalled Construction of Twin Workshops at Matuu Vocational Training Centre",
+   "text": "Stalled Construction of Twin Workshops at Matuu Vocational Training Centre The contract for construction of two (2) twin workshops at Matuu Vocational Training Centre (VTC) was awarded at a contract sum of Kshs.17,393,550. However, the contract agreement signed on 26 June, 2023 did not indicate the contract period. Further, although the first valuation certificate was raised on 6 March, 2024 for payment of Kshs.6,506,239, no payment had been made as at the time of audit in June, 2025 and the contractor was not on site. In the circumstances, value for money on the project amounting to Kshs.17,393,550 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p184:405": {
+   "office": "County Executive of Machakos",
+   "heading": "Non-Operationalization of a Twin Workshop at Kamwanyani Vocational",
+   "text": "Non-Operationalization of a Twin Workshop at Kamwanyani Vocational Training Centre The contract for the proposed construction of a twin workshop at Kamwanyani Vocational Training Centre was awarded at a contract sum of Kshs.12,556,200. However, the workshop was completed but lacked adequate equipment and essential tools required for effective delivery of tertiary courses offered which included carpentry, tailoring and hair dressing among others. In the circumstances, value for money on the project amounting to Kshs.12,556,200 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p184:406": {
+   "office": "County Executive of Machakos",
+   "heading": "Irregular Supply and Delivery of Milk for Early Childhood Development and",
+   "text": "Irregular Supply and Delivery of Milk for Early Childhood Development and Education Centers The contract for supply and delivery of 629,000 (200ml) packets of milk was awarded at a contract sum of Kshs.38 per packet as per evaluation report dated 28 December, 2023 with implementation period of ninety (90) days under framework agreement which involved seven (7) suppliers. However, the firm signed a contract of one year dated 12 January, 2024 despite the tender document stating ninety (90) days implementation period. During the year under review, the firm was paid an amount of Kshs.51,769,612 for supply and delivery of 1,362,346 (200ml) packets of milk for ECDE Centers. Further, the firm continued to supply milk to the County Executive even after supplying the total of 629,000 packets of milk stated in the tender documents. Although Management explained that the contract was extended for one (1) year, there were no call-off orders, or any other mini competition done to give chance to the other six (6) firms having framework agreements with the County Executive. In the circumstances, the regularity and value for money on the expenditure incurred on the programme could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p185:407": {
+   "office": "County Executive of Machakos",
+   "heading": "Non- Renewal of Performance Bond and Insurance",
+   "text": "Non- Renewal of Performance Bond and Insurance The contract for construction of phased development of ultra-modern-multi-purpose and discipline sports complex in Machakos New City was awarded at a contract sum of Kshs.1,107,250,003. As at the time of audit the performance bond and insurance for material damage and third-party liability had expired on 10 May, 2025 and 9 July, 2025 respectively. However, no renewal had been done. Further, valuation certificate number 2 valued the swimming pool works at an amount of Kshs.21,052,820. However, the amount did not have a detailed breakdown of specific works which were done by the contractor. In the circumstances, assurance and continued performance by the contractor and eventual completion of the project could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p185:408": {
+   "office": "County Executive of Machakos",
+   "heading": "Failure to Retain Facilities Improvement Funds at the Hospitals",
+   "text": "Failure to Retain Facilities Improvement Funds at the Hospitals Review of revenue records obtained from Level 4 and Level 5 health facilities in Machakos County revealed that eleven (11) health facilities collected a total Kshs.605,516,224 towards the Health Facilities Improvement. Out of this amount, a total of Kshs.192,379,722 was transferred to County Revenue Fund. However, the County Treasury reimbursed a total of Kshs.100,618,500 to the health facilities resulting in a deficit of Kshs.91,761,222. This was contrary to Section 5(1) of the Facilities Improvement Financing Act, 2023 which requires that all monies raised or received by or on behalf of all Public Health Facilities be retained in the Hospital Facilities Improvement Financing Account. In addition, failure to reimburse the total amount transferred by the facilities impacted negatively on service delivery by the health facilities. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p73:175": {
+   "office": "County Assembly of Machakos",
+   "heading": "Long Outstanding Trade and Other Payables",
+   "text": "Long Outstanding Trade and Other Payables The statement of financial position reflects trade and other payables balance of Kshs.293,727,536 as disclosed in Note 32 to the financial statements. Included in the balance are payables totalling Kshs.199,614,864 which have been outstanding for more than one year. Further, the statement reflects borrowings-non-current portion balance of Kshs.37,700,000 as disclosed in Note 38 to the financial statements. The amount relates to borrowings from Machakos County Assembly’s Car and Mortgage Loan Fund that has remained outstanding since the year 2018. Failure to settle payables during the year to which they relate distorts the financial statements and adversely affects the budgetary provisions for the subsequent year as they form a first charge."
+  },
+  "oag:aa72b0a512fe:p73:176": {
+   "office": "County Assembly of Machakos",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts reflects final receipts budget and actual on comparable basis of Kshs.1,118,556,126 and Kshs.969,588,406 respectively resulting to under-funding of Kshs.148,967,720 or approximately 13% of the budget. However, the County Assembly spent an amount of Kshs.967,646,190 of the actual receipts of Kshs.969,588,406 resulting to a difference of Kshs.1,942,215 of the actual receipts. The under-funding affected the planned activities and may have impacted negatively on service delivery to the public."
+  },
+  "oag:aa72b0a512fe:p73:177": {
+   "office": "County Assembly of Machakos",
+   "heading": "Late Transfer of Revenue",
+   "text": "Late Transfer of Revenue The statement of financial performance and as disclosed in Note 6 to the financial statements reflect transfers from County Revenue Fund totalling Kshs.969,439,335. Review of receipts records revealed that funds amounting to Kshs.195,354,750 were received in the Month of July, 2025. Late disbursement of funds negatively affected service delivery to the public. My opinion is not modified in respect of these matters."
+  },
+  "oag:aa72b0a512fe:p74:178": {
+   "office": "County Assembly of Machakos",
+   "heading": "Unresolved Prior Year Matters",
+   "text": "Unresolved Prior Year Matters In the previous year’s audit reports, several issues were raised under the Report on Lawfulness and Effectiveness in Use of Public Resources, and Effectiveness of Internal Controls, Risk Management and Governance. Review of the status during audit of Machakos County Assembly in 2024/2025 revealed that the following three (3) matters remained unresolved. No. Audit Issues for 2023/2024 1 Delay in completion of Mutituni Ward Offices 2 Delay in Construction of New Chambers 3 Delay in Completion of Ward Offices"
+  },
+  "oag:aa72b0a512fe:p74:180": {
+   "office": "County Assembly of Machakos",
+   "heading": "Irregular Payment of Subscriptions",
+   "text": "Irregular Payment of Subscriptions As previously reported, Management incurred an amount of Kshs.5,000,000 in respect to subscriptions paid to County Assembly Forums and Society of Clerks-At-The-Table (SOCATT). This was contrary to Section 37 of the Intergovernmental Relations Act, 2012 which states that the operational expenses in respect of the structures and institutions established in the Act shall be provided for in the annual estimates of the revenue and expenditure of the National Government. In the circumstances, Management was in breach of law."
+  },
+  "oag:aa72b0a512fe:p74:181": {
+   "office": "County Assembly of Machakos",
+   "heading": "Non-Compliance with the Law on Staff Ethnic Composition",
+   "text": "Non-Compliance with the Law on Staff Ethnic Composition During the year under review, the total number of employees at the County Assembly was one hundred and thirty-four (134) out of whom one hundred and twenty-four (124) or approximately 92% of the total number were members of the dominant ethnic community in the County. This was contrary to Section 7(1) and (2) of the National Cohesion and Integration Act, 2008 which states that, “all public offices shall seek to represent the diversity of the people of Kenya in the employment of staff and that no public Institution shall have more than one-third of its staff establishment from the same ethnic community”. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p75:182": {
+   "office": "County Assembly of Machakos",
+   "heading": "Sponsorship to an International Training",
+   "text": "Sponsorship to an International Training The statement of financial position reflects trade and other payables balance of Kshs.293,727,536 which as disclosed in Note 32 to the financial statements includes an amount of Kshs.1,601,300 in respect of flight cost for two (2) members of staff attending a Strategic Leadership and Planning Program in London during 2022/2023 financial year. The Programme was to run from 27 January, 2023 to 5 February, 2023 and the cost of the flight amounted to Kshs.1,601,300 which is currently an account payable. However, the following anomalies were noted: i. The payment voucher for the air ticket was not supported by boarding passes to confirm that the officers travelled to London. ii. One of the staff member was paid an amount of Kshs.356,405 as training fees instead of the amount being paid directly to the Training Institution. Further, there was no official receipt provided for audit review from the Institution to confirm receipt of the fees. iii. No certificate of participation was provided for audit review. iv. A stamp on the passport copy provided indicated that the officers arrived in London on 28 January, 2023, a day after the start of the workshop and returned to Kenya on 5 February, 2023 a day when the workshop was to end. v. The two (2) officers were paid cash allowances totalling Kshs.1,181,844 vide instead of processing the per diem through imprest warrants. Further, independent verification by auditors on the authenticity and validity of the payment done and participation of the two (2) officers in the programme at the training Institution revealed that the two County officers pre training arrangements were made, and the necessary documentation issued to support their sponsorship applications. However, the course fees was not paid to the Institution hence their commencement letters were never issued by the Institution since they did not participate in the said Programme. This was contrary to Section 203 (1) of the Public Finance Management Act, 2012 which stipulates that a public officer is personally liable for any loss sustained by a County Government that is attributable to (a) the fraudulent or corrupt conduct, or negligence of the officer. In the circumstances, Management was in breach of the law and value for money on the expenditure could not be ascertained."
+  }
+ }
+}

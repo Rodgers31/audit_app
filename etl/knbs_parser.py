@@ -6,6 +6,7 @@ Extracts population data, GDP figures, inflation rates, poverty indices, and oth
 
 import io
 import logging
+import math
 import re
 from dataclasses import dataclass
 from datetime import datetime
@@ -20,12 +21,84 @@ except ImportError:
     pdfplumber = None
 
 try:
-    from PyPDF2 import PdfReader
+    from pypdf import PdfReader
 except ImportError:
     PdfReader = None
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+
+# ──────────────────────────────────────────────────────────────────
+# What a year is, and what a population is
+#
+# These bound two columns this parser reads by header substring. It
+# matched the header "Years and abov" — a fragment of the shattered
+# TITLE of Table 1.2.1 in a county Statistical Abstract — as a year
+# column, and "f Population A" as a population column, then wrote
+# whatever integers those columns held. That produced twelve rows for
+# Samburu from source_document 524: eleven with years 130, 135, 220,
+# 232, 252, 335, 396, 399, 531, 621 and 897, and one at 20,317,126
+# people against the county's real 310,327.
+# ──────────────────────────────────────────────────────────────────
+
+#: KNBS publishes contemporary statistics; nothing it reports is dated
+#: outside this range, so an integer outside it is not a year at all.
+MIN_DATA_YEAR = 1900
+MAX_DATA_YEAR = 2100
+
+#: Kenya's largest county at the 2019 census is Nairobi, 4,397,073.
+#: The ceiling carries headroom for growth. A larger figure inside a
+#: single county's abstract is a national aggregate, a different
+#: metric, or a column we misread — it is not that county's population.
+MAX_COUNTY_POPULATION = 6_000_000
+
+#: Kenya's own population, for documents that are about the country.
+MIN_NATIONAL_POPULATION = 10_000_000
+MAX_NATIONAL_POPULATION = 100_000_000
+
+#: Below this a "population" is a sample, a household count or a stray
+#: cell rather than the population of a place we publish.
+MIN_PLAUSIBLE_POPULATION = 10_000
+
+
+def _parse_calendar_year(cell: Any) -> Optional[int]:
+    """The calendar year stated in ``cell``, or ``None`` if it states none.
+
+    Accepts a bare year and the leading year of a range or fiscal label
+    ("2019", "2019/20", "2019-20"). Returns ``None`` for anything else —
+    an age, a count, a code — rather than coercing it with ``int()``.
+    """
+    if cell is None:
+        return None
+    text = str(cell).strip()
+    if not text:
+        return None
+    match = re.search(r"\b(1[89]\d{2}|20\d{2})\b", text)
+    if match is None:
+        return None
+    year = int(match.group(1))
+    return year if MIN_DATA_YEAR <= year <= MAX_DATA_YEAR else None
+
+
+def _column_holds_years(table: List[List], col: int) -> bool:
+    """Whether column ``col`` actually contains calendar years.
+
+    A header can only be trusted about its own column once the column
+    agrees with it. Every non-empty cell must parse as a year, and there
+    must be at least one — an empty column proves nothing.
+    """
+    seen = 0
+    for row in table[1:]:
+        if not row or len(row) <= col:
+            continue
+        cell = row[col]
+        if cell is None or not str(cell).strip():
+            continue
+        seen += 1
+        if _parse_calendar_year(cell) is None:
+            return False
+    return seen > 0
 
 
 @dataclass
@@ -46,7 +119,7 @@ class PopulationData:
     """Data class for population data."""
 
     total_population: int
-    year: int
+    year: Optional[int]
     county: Optional[str] = None
     male_population: Optional[int] = None
     female_population: Optional[int] = None
@@ -60,12 +133,13 @@ class PopulationData:
 class GDPData:
     """Data class for GDP data."""
 
-    gdp_value: float
+    gdp_value: Optional[float]
     year: int
     quarter: Optional[str] = None
     growth_rate: Optional[float] = None
     county: Optional[str] = None  # For Gross County Product
     source_page: Optional[int] = None
+    gdp_absent_reason: Optional[str] = None
 
 
 class KNBSParser:
@@ -413,7 +487,7 @@ class KNBSParser:
             return None
 
     def _extract_text_from_pdf(self, pdf_content: bytes) -> str:
-        """Extract text from PDF using pdfplumber or PyPDF2."""
+        """Extract text from PDF using pdfplumber or pypdf."""
         text = ""
 
         # Try pdfplumber first (better text extraction)
@@ -429,16 +503,16 @@ class KNBSParser:
             except Exception as e:
                 logger.warning(f"[WARN] pdfplumber failed: {str(e)}")
 
-        # Fallback to PyPDF2
+        # Fallback to pypdf
         if PdfReader:
             try:
                 pdf = PdfReader(io.BytesIO(pdf_content))
                 for page in pdf.pages[:20]:  # First 20 pages
                     text += page.extract_text() + "\n\n"
-                logger.info(f"📄 Extracted {len(text)} characters using PyPDF2")
+                logger.info(f"📄 Extracted {len(text)} characters using pypdf")
                 return text
             except Exception as e:
-                logger.warning(f"[WARN] PyPDF2 failed: {str(e)}")
+                logger.warning(f"[WARN] pypdf failed: {str(e)}")
 
         return text
 
@@ -507,8 +581,43 @@ class KNBSParser:
     def _extract_population_from_text(
         self, text: str, year: Optional[int], county: Optional[str] = None
     ) -> Optional[PopulationData]:
-        """Extract population data from text with enhanced patterns."""
+        """Extract population data from text with enhanced patterns.
+
+        National documents only. See the guard below for why a county's
+        population is never taken from free text.
+        """
         if not text or len(text) < 50:
+            return None
+
+        # A county's population is not recoverable from free text, so this
+        # refuses rather than guesses.
+        #
+        # The patterns below are anchored on the word "population" only
+        # optionally — pattern 2's trailing (people|persons|inhabitants) is
+        # an optional group — so in practice the first comma-formatted number
+        # in the document wins. Across a county Statistical Abstract that is
+        # a lottery among sub-county counts, household counts, enrolment,
+        # livestock and areas. Run against Samburu's, it returns 21,090, from
+        # "covering an area of 21,090 square kilometers".
+        #
+        # The band that used to sit at the bottom of this method hid that by
+        # being Kenya's — 10M to 100M — which for a single county rejects
+        # every real figure and accepts only national-scale ones. That is not
+        # a filter that happened to be wrong; for a county document it has no
+        # correct output at all, and what it let through was 20,317,126 as
+        # Samburu's population, published on the county page as "20.32M
+        # residents" with a per-capita budget of KES 399.14.
+        #
+        # County populations come from a table, where the column can be
+        # identified and checked — see
+        # backend/seeding/extractors/knbs_census_population.py, which reads
+        # Census Table 2.2 and gates on the table's own arithmetic.
+        if county:
+            logger.debug(
+                "Not reading a population for %s out of free text: the "
+                "county's own figure is not identifiable this way",
+                county,
+            )
             return None
 
         # Clean and normalize text
@@ -544,14 +653,16 @@ class KNBSParser:
                     else:
                         population = int(float(pop_str))
 
-                    # Sanity check: Kenya's population should be between 10M and 100M
-                    if 10_000_000 <= population <= 100_000_000:
+                    # Sanity check: this is Kenya's population, and the guard
+                    # at the top of the method has already ruled out anything
+                    # county-scoped reaching here.
+                    if MIN_NATIONAL_POPULATION <= population <= MAX_NATIONAL_POPULATION:
                         logger.info(
                             f"📊 Extracted population: {population:,} for {county or 'Kenya'}"
                         )
                         return PopulationData(
                             total_population=population,
-                            year=year or datetime.now().year,
+                            year=year,
                             county=county,
                         )
                 except Exception as e:
@@ -629,9 +740,10 @@ class KNBSParser:
                     logger.debug(f"Failed to parse GDP from: {val_str} - {e}")
                     continue
 
-        if gdp_value or growth_rate:
+        if gdp_value is not None or growth_rate is not None:
             return GDPData(
-                gdp_value=gdp_value or 0,
+                gdp_value=gdp_value,
+                gdp_absent_reason="level_not_reported" if gdp_value is None else None,
                 year=year or datetime.now().year,
                 quarter=quarter,
                 growth_rate=growth_rate,
@@ -903,6 +1015,41 @@ class KNBSParser:
                     county_col = i
 
             if pop_col is not None:
+                # A column whose header matched "year"/"period" has to hold
+                # years. pdfplumber shatters a table's title across the header
+                # row — "Table 1.2.1. Distribution of Population Aged 5 Years
+                # and above by Activity Status, Sex, County and Sub-County,
+                # 2019" arrives as ['Table 1.2.1.', 'Distribution o',
+                # 'f Population A', 'ged', '', '5', 'Years and abov', ...] —
+                # so "Years and abov" is taken for a year column and
+                # "f Population A" for a population column. Neither is one.
+                #
+                # If the year column holds no years then we have not
+                # understood this table, and the population column is no more
+                # trustworthy than the year column. Emit nothing: a figure we
+                # cannot place in time is not a figure a reader can check.
+                if year_col is not None and not _column_holds_years(
+                    table, year_col
+                ):
+                    logger.warning(
+                        "Rejecting table: header %r was read as a year column "
+                        "but holds no calendar years — the table's columns "
+                        "have not been identified, so no population row from "
+                        "it can be published",
+                        headers[year_col],
+                    )
+                    return
+
+                # Which "too big" applies depends on what the document is
+                # about. Kenya's band admits any county-sized figure AND any
+                # national one, which is how 20,317,126 was published as
+                # Samburu's population.
+                max_population = (
+                    MAX_COUNTY_POPULATION
+                    if metadata.get("county")
+                    else MAX_NATIONAL_POPULATION
+                )
+
                 for row in table[1:]:
                     if len(row) <= pop_col:
                         continue
@@ -918,21 +1065,23 @@ class KNBSParser:
                         )
                         population = int(float(pop_str))
 
-                        # Get year if available
+                        # Get year if available. The column has been shown to
+                        # hold years, so a cell that still fails to parse is
+                        # this row's own gap: fall back to the year the
+                        # document is filed under, never to the raw cell.
                         year = metadata.get("year")
                         if year_col is not None and len(row) > year_col:
-                            try:
-                                year = int(str(row[year_col]).strip())
-                            except:
-                                pass
+                            row_year = _parse_calendar_year(row[year_col])
+                            if row_year is not None:
+                                year = row_year
 
                         # Get county if available
                         county = metadata.get("county")
                         if county_col is not None and len(row) > county_col:
                             county = str(row[county_col]).strip()
 
-                        # Sanity check
-                        if 10_000 <= population <= 100_000_000:
+                        # Sanity check, scoped to what this document is about
+                        if MIN_PLAUSIBLE_POPULATION <= population <= max_population:
                             pop_data = {
                                 "total_population": population,
                                 "year": year,
@@ -952,7 +1101,14 @@ class KNBSParser:
         self, table: List[List], extracted_data: Dict, metadata: Dict
     ):
         """Extract GDP data from a table."""
+        if __package__:
+            from .gdp_values import reported_gdp_level
+        else:
+            from gdp_values import reported_gdp_level
         try:
+            if not isinstance(table, (list, tuple)) or not table or not isinstance(table[0], (list, tuple)):
+                logger.warning("Unsupported GDP table shape")
+                return
             headers = [str(h).lower().strip() if h else "" for h in table[0]]
 
             def parse_year(cell: Any) -> Optional[int]:
@@ -975,7 +1131,6 @@ class KNBSParser:
                 text = str(value).strip()
                 if not text:
                     return None
-                text = text.replace(",", "").replace(" ", "")
                 text = text.replace("\u2212", "-").replace("–", "-")
                 negative = False
                 if text.startswith("(") and text.endswith(")"):
@@ -986,16 +1141,20 @@ class KNBSParser:
                 if not re.search(r"\d", text):
                     return None
                 try:
-                    number = float(text)
+                    number = reported_gdp_level(text)
                 except ValueError:
+                    return None
+                if number is None:
                     return None
                 if negative:
                     number *= -1
-                return number
+                return number if math.isfinite(number) and number >= 0 else None
 
             # Map columns to explicit year values when tables are arranged by activity x years
             column_year_map: Dict[int, int] = {}
             for row in table[: min(len(table), 4)]:
+                if not isinstance(row, (list, tuple)):
+                    continue
                 for idx, cell in enumerate(row):
                     year = parse_year(cell)
                     if year is not None and idx not in column_year_map:
@@ -1012,10 +1171,10 @@ class KNBSParser:
                     year_col = i
                 elif "quarter" in header or "q1" in header or "q2" in header:
                     quarter_col = i
+                elif "growth" in header:
+                    growth_col = i
                 elif "gdp" in header or "gross domestic" in header:
                     gdp_col = i
-                elif "growth" in header and gdp_col is None:
-                    growth_col = i
 
             # Handle multi-year Gross County Product tables without explicit GDP columns
             if gdp_col is None and growth_col is None and column_year_map:
@@ -1066,6 +1225,9 @@ class KNBSParser:
                 county_name = metadata.get("county")
 
                 for row in table[1:]:
+                    if not isinstance(row, (list, tuple)):
+                        logger.warning("Skipping malformed GCP row")
+                        continue
                     label = build_label(row)
                     if not label:
                         continue
@@ -1085,12 +1247,15 @@ class KNBSParser:
                         if numeric_value is None:
                             continue
                         gdp_value = numeric_value * unit_multiplier
+                        if not math.isfinite(gdp_value):
+                            continue
                         gdp_data = {
                             "gdp_value": gdp_value,
                             "year": year,
                             "quarter": None,
                             "growth_rate": None,
                             "county": county_name,
+                            "source_page": metadata.get("source_page"),
                         }
                         extracted_data["gdp_data"].append(gdp_data)
                         logger.info(
@@ -1104,6 +1269,9 @@ class KNBSParser:
 
             if gdp_col is not None or growth_col is not None:
                 for row in table[1:]:
+                    if not isinstance(row, (list, tuple)):
+                        logger.warning("Skipping malformed GDP row")
+                        continue
                     try:
                         # Get year
                         year = metadata.get("year")
@@ -1121,14 +1289,13 @@ class KNBSParser:
                         # Get GDP value
                         gdp_value = None
                         if gdp_col is not None and len(row) > gdp_col:
-                            gdp_str = (
-                                str(row[gdp_col])
-                                .replace(",", "")
-                                .replace(" ", "")
-                                .strip()
-                            )
                             try:
-                                gdp_value = float(gdp_str)
+                                gdp_value = clean_numeric(row[gdp_col])
+                                if gdp_value is None:
+                                    raise ValueError("Invalid GDP level")
+                                if isinstance(row[gdp_col], bool) or not math.isfinite(gdp_value) or gdp_value < 0:
+                                    gdp_value = None
+                                    raise ValueError("Invalid GDP level")
                                 # Assume billions if value is small
                                 if gdp_value < 1000:
                                     gdp_value = gdp_value * 1_000_000_000
@@ -1141,20 +1308,23 @@ class KNBSParser:
                             growth_str = str(row[growth_col]).replace("%", "").strip()
                             try:
                                 growth_rate = float(growth_str)
+                                if isinstance(row[growth_col], bool) or not math.isfinite(growth_rate):
+                                    growth_rate = None
                             except:
                                 pass
 
-                        if gdp_value or growth_rate:
+                        if gdp_value is not None or growth_rate is not None:
                             gdp_data = {
-                                "gdp_value": gdp_value or 0,
+                                "gdp_value": gdp_value,
+                                "gdp_absent_reason": "level_not_reported" if gdp_value is None else None,
                                 "year": year,
                                 "quarter": quarter,
                                 "growth_rate": growth_rate,
+                                "source_page": metadata.get("source_page"),
                             }
                             extracted_data["gdp_data"].append(gdp_data)
-                            logger.info(
-                                f"💰 Extracted from table: GDP {gdp_value/1e9:.2f}B ({year}{'-'+quarter if quarter else ''})"
-                            )
+                            logger.info("Extracted GDP table row: level=%s growth=%s year=%s quarter=%s",
+                                        gdp_value, growth_rate, year, quarter)
                     except Exception as e:
                         continue
 

@@ -1,0 +1,561 @@
+{
+ "about": "Findings whose words say something is missing, read one by one against the report. Each gives our sentence and the auditor’s own words that bear it out.",
+ "findings": {
+  "oag:033e2aa26aa7:p391:792": {
+   "There were no approvals.": "There were no approvals by the County Public Services Board, authorizing Departments to recruit casual employees’ contrary to Section 74 of the County Governments Act, 2012 which provides that the County Public Service Board"
+  },
+  "oag:033e2aa26aa7:p479:986": {
+   "15 plots bought for KES 121.5M with no title deeds": "had not obtained title deeds for the fifteen (15) parcels",
+   "No title deeds": "had not obtained title deeds for the fifteen (15) parcels"
+  },
+  "oag:033e2aa26aa7:p480:988": {
+   "The county has no policy on how to spot and handle risks.": "had not developed risk management policy and there were no fraud prevention mechanisms put in place"
+  },
+  "oag:033e2aa26aa7:p508:1038": {
+   "KES 4.47B owed, with details missing": "did not include details such as invoice dates and invoice numbers",
+   "The county’s records had no invoice dates or numbers.": "did not include details such as invoice dates and invoice numbers"
+  },
+  "oag:033e2aa26aa7:p512:1051": {
+   "Key details were missing from contracts the county signed.": "missing in the contracts signed which included commencement dates, completion dates and duration of the contract"
+  },
+  "oag:033e2aa26aa7:p520:1071": {
+   "The county also has no list of the skills its staff have.": "had not designed a training needs assessment manual and human resource skills inventory to help in training projections, needs and nomination of officers on areas of importance"
+  },
+  "oag:033e2aa26aa7:p521:1073": {
+   "No approved computer policy and no plan for disasters": "did not have Business Continuity Plan and Disaster Recovery Plans in place",
+   "Its computers are not marked, and it has no plan for getting back to work after a disaster.": "did not have Business Continuity Plan and Disaster Recovery Plans in place"
+  },
+  "oag:033e2aa26aa7:p529:1091": {
+   "It had no policy on feeding pupils.": "did not have an approved school feeding policy to guide the implementation of such programmes"
+  },
+  "oag:033e2aa26aa7:p533:1099": {
+   "2,357 casual workers worked over three months without a contract.": "without formal written contracts"
+  },
+  "oag:033e2aa26aa7:p536:1107": {
+   "63 senior people hired with no plan": "did not have annual recruitment plans to guide the appointments"
+  },
+  "oag:033e2aa26aa7:p538:1111": {
+   "Its list is missing number plates, models and places.": "lacked critical motor vehicles identification details such as"
+  },
+  "oag:aa72b0a512fe:p197:533": {
+   "There were no reports, and nothing showed that it has a committee for this.": "nor were there any reports on climate matters"
+  },
+  "oag:033e2aa26aa7:p358:723": {
+   "Two had no letters putting them in the job.": "without official appointment letters to the acting positions"
+  },
+  "oag:033e2aa26aa7:p369:744": {
+   "They kept no list of risks and did not report on their progress.": "did not carry out risk assessments neither did they have in place a risk register which was essential for effective internal audit"
+  },
+  "oag:033e2aa26aa7:p170:371": {
+   "There is no approved policy, no regular copy of data, no list of equipment and no plan for disasters.": "There was no formally approved ICT policy to guide the development, deployment, use, and management of ICT resources within the County Executive"
+  },
+  "oag:033e2aa26aa7:p171:373": {
+   "Training centres and clinics with no title deeds": "did not have title deeds for the parcels of land they occupied, and no valuation reports were provided for the assets",
+   "Five training centres and 12 small health centres have no deeds for their land.": "did not have title deeds for the parcels of land they occupied, and no valuation reports were provided for the assets"
+  },
+  "oag:aa72b0a512fe:p66:153": {
+   "They include pension money not passed on, no audit committee and no plan for disasters.": "Lack of an Audit Committee 7 Lack of Disaster Recovery Plan 8 Lack of Risk Management Policy"
+  },
+  "oag:aa72b0a512fe:p69:162": {
+   "No plan for getting back to work after a disaster": "did not have an approved ICT Strategic Plan, back up and retention strategy which could result in ICT governance challenges",
+   "The assembly also has no approved plan for its computers, no set way to keep copies of its data and no training for staff.": "did not have an approved ICT Strategic Plan, back up and retention strategy which could result in ICT governance challenges"
+  },
+  "oag:aa72b0a512fe:p69:165": {
+   "No written rules on hiring and training staff": "did not have Human Resource Policies and Procedures providing guidance on human resource matters, including but not limited to minimum qualification or experience criteria for recruiting skilled and competent staff, training and",
+   "The assembly has no policy on what skills staff need or how to keep and train them.": "did not have Human Resource Policies and Procedures providing guidance on human resource matters, including but not limited to minimum qualification or experience criteria for recruiting skilled and competent staff, training and"
+  },
+  "oag:033e2aa26aa7:p75:140": {
+   "The county has no list of what it owns.": "did not maintain a fixed assets register to support the balance"
+  },
+  "oag:033e2aa26aa7:p76:146": {
+   "273 casual workers kept for too long without a contract": "engaged two hundred and seventy-three (273) casual employees for more than three (3) months"
+  },
+  "oag:033e2aa26aa7:p78:151": {
+   "Staff hired with no yearly plan": "did not have annual recruitment plans to guide the recruitment",
+   "Its departments had no hiring plans, and nothing showed that there was money for the new staff.": "did not have annual recruitment plans to guide the recruitment"
+  },
+  "oag:033e2aa26aa7:p569:1182": {
+   "Fuel ordered by word of mouth, with no records": "no records maintained for comparison between the supplier invoice and amount of fuel actually drawn"
+  },
+  "oag:aa72b0a512fe:p214:584": {
+   "No full list of what the assembly owns": "did not maintain a complete fixed assets register to record necessary information such as date of acquisition, type of assets, supplier name, costs, accumulated depreciation, net book values, value, asset codes, custodian and"
+  },
+  "oag:033e2aa26aa7:p131:280": {
+   "Ambulances bought with no signed contract": "there was no signed contract agreement, contrary to Section 135 of the Public Procurement and Asset Disposal Act, 2015",
+   "No bidder sent in all the papers asked for, but the county’s notes say they all did.": "there was no signed contract agreement, contrary to Section 135 of the Public Procurement and Asset Disposal Act, 2015"
+  },
+  "oag:033e2aa26aa7:p136:291": {
+   "They can’t see the government’s payment system and have no audit committee to report to.": "lack of an Audit Committee"
+  },
+  "oag:aa72b0a512fe:p55:128": {
+   "The assembly has no approved plan or safety policy for its computers.": "did not have an approved Information Communication Technology (ICT) Strategic Committee, ICT Strategic Plan, ICT Steering Committee, and ICT Security Policy"
+  },
+  "oag:033e2aa26aa7:p443:891": {
+   "No plan for risks or disasters": "there was no evidence that a formal risk assessment was conducted during the year under review",
+   "The county has no approved policy on risk and no plan for getting back to work after a disaster.": "there was no evidence that a formal risk assessment was conducted during the year under review"
+  },
+  "oag:033e2aa26aa7:p482:993": {
+   "Cash advances with no proper list": "did not maintain an updated imprests register indicating details of payees and amounts, imprest warrant number, date of issue, due date and date of surrender"
+  },
+  "oag:033e2aa26aa7:p492:1012": {
+   "No final reports were sent.": "the final report after winding up the Fund was not submitted to the Auditor-General for audit and the County Assembly as required. 1012.2"
+  },
+  "oag:033e2aa26aa7:p495:1013": {
+   "No approved policy or team for the county’s computers": "does not have an approved ICT policy and a Strategic Plan to guide governance, management and development of its ICT resources",
+   "The county has no approved policy or long-term plan for its computers, and no committee to lead the work.": "does not have an approved ICT policy and a Strategic Plan to guide governance, management and development of its ICT resources"
+  },
+  "oag:aa72b0a512fe:p182:489": {
+   "The assembly’s records had no order numbers, invoices or delivery notes.": "did not include Local Purchase/Service Orders (LP/SOs) numbers, invoices, delivery notes and fee notes for legal expenses"
+  },
+  "oag:aa72b0a512fe:p185:501": {
+   "The assembly has no up-to-date list showing what it owns, where it is, when it was bought and what it cost.": "lacked an updated fixed assets register prepared in the format prescribed with minimum requirements of identification number or serial number, acquisition date, description of asset, location, class, cost of acquisition,"
+  },
+  "oag:033e2aa26aa7:p455:928": {
+   "KES 234.0M set aside with no list of projects": "did not contain lists of strategic intervention projects to be financed",
+   "No list of projects": "did not contain lists of strategic intervention projects to be financed"
+  },
+  "oag:033e2aa26aa7:p236:519": {
+   "Casual workers and guards hired without proper records": "did not maintain personal records for the casual workers including documentation on their recruitment and onboarding processes",
+   "It had no records of how they were hired.": "did not maintain personal records for the casual workers including documentation on their recruitment and onboarding processes"
+  },
+  "oag:033e2aa26aa7:p270:542": {
+   "No officer named to list the county’s property": "did not appoint an Asset Management Officer to support the transition to accrual accounting for assets as provided for in The National Treasury Circular No.03/2025 of 14 April, 2025"
+  },
+  "oag:033e2aa26aa7:p271:545": {
+   "No plan for handling risk": "did not have a Risk Management Policy in place to provide a framework of addressing risks including risk identification, assessment, prevention and mitigation to contingency planning and give clarity on who is responsible for",
+   "The county has no policy on how to spot and deal with risks, or who should do it.": "did not have a Risk Management Policy in place to provide a framework of addressing risks including risk identification, assessment, prevention and mitigation to contingency planning and give clarity on who is responsible for"
+  },
+  "oag:033e2aa26aa7:p272:546": {
+   "No approved policy or team for the county’s computers": "did not have an approved ICT Policy to provide a framework for effective implementation of ICT, including standards, guidelines, and procedures",
+   "The county has no approved rules for its computer systems and no working committee to guide them.": "did not have an approved ICT Policy to provide a framework for effective implementation of ICT, including standards, guidelines, and procedures"
+  },
+  "oag:aa72b0a512fe:p103:264": {
+   "Key policies are missing": "did not have an approved Human Resource Manual, Organogram, Information and Communication Technology (ICT) Policy, Risk Management Policy and Disaster Recovery Plan during the year under review",
+   "The assembly has no approved rules on staff, computers or risk, and no plan for disasters.": "did not have an approved Human Resource Manual, Organogram, Information and Communication Technology (ICT) Policy, Risk Management Policy and Disaster Recovery Plan during the year under review"
+  },
+  "oag:033e2aa26aa7:p36:44": {
+   "Another 6,439 payments were made with no budget for them, and 2,653 were missing from the payment details.": "two thousand six hundred and fifty-three (2,653) transactions amounting to Kshs.5,370,870,345 paid but not captured in payment details as at 30 June, 2025"
+  },
+  "oag:aa72b0a512fe:p22:28": {
+   "No approved list of how many staff the assembly needs": "did not have an approved staff establishment indicating the authorized staffing levels for each category of employee and any variance thereof"
+  },
+  "oag:033e2aa26aa7:p212:478": {
+   "It had no approved plan for the year, and nothing showed that the audit committee met.": "there was no approved internal audit workplan for the year under review"
+  },
+  "oag:033e2aa26aa7:p212:479": {
+   "There were no mechanic’s reports to prove it.": "there were no mechanical reports to justify classification of the grounded units as obsolete or unserviceable"
+  },
+  "oag:033e2aa26aa7:p213:480": {
+   "No plan for risks": "did not have in place a Risk Management Policy to provide a framework for detecting and preventing fraud during the year under review",
+   "The county has no risk policy and no written way to spot and stop dishonest use of money.": "did not have in place a Risk Management Policy to provide a framework for detecting and preventing fraud during the year under review"
+  },
+  "oag:aa72b0a512fe:p227:617": {
+   "The assembly’s own auditors wrote no reports": "there were no Internal Audit Reports for the different departments as per the Work Plan that shows that the Finance Department would be audited monthly, the procurement Department would be audited quarterly, and Administration"
+  },
+  "oag:033e2aa26aa7:p561:1166": {
+   "No list of the skills staff have": "did not maintain a skills inventory for all its employees in the respective departments for the purpose of identifying the available and the required skills to guide training and succession management",
+   "Without it, the county can’t plan training or who will take over when people leave.": "did not maintain a skills inventory for all its employees in the respective departments for the purpose of identifying the available and the required skills to guide training and succession management"
+  },
+  "oag:033e2aa26aa7:p565:1175": {
+   "201 people hired with no yearly hiring plan": "did not have an approved annual recruitment plans to guide the hiring process"
+  },
+  "oag:aa72b0a512fe:p206:563": {
+   "They should cover contracts given without a contest, changes to contracts and work set aside for young people, women and people with disabilities.": "did not submit mandatory reports to the Public Procurement Regulatory Authority such as"
+  },
+  "oag:aa72b0a512fe:p209:571": {
+   "Its property has no labels, so the list can’t be checked against real things.": "not tagged and thus not possible to reconcile the fixed assets register against the physical assets"
+  },
+  "oag:033e2aa26aa7:p30:32": {
+   "Amounts of some items grew by up to 1007%, and extra work was added without approval.": "without following due process and approval of the tender awarding authority"
+  },
+  "oag:033e2aa26aa7:p406:813": {
+   "Law firms chosen directly, with no approval": "without written approval of the County Executive Committee contrary to Section 16(1) of the County Attorney Act, 2020 and Section 91 of the Public Procurement and Asset Disposal Act, 2015, which establishes open tendering as the",
+   "The county paid eight law firms KES 24.9M without a contest or approval from its cabinet.": "without written approval of the County Executive Committee contrary to Section 16(1) of the County Attorney Act, 2020 and Section 91 of the Public Procurement and Asset Disposal Act, 2015, which establishes open tendering as the"
+  },
+  "oag:033e2aa26aa7:p408:820": {
+   "No list of the county’s land and buildings": "did not maintain a register of land and buildings during the year under review",
+   "Without a list, land could be taken over.": "did not maintain a register of land and buildings during the year under review"
+  },
+  "oag:aa72b0a512fe:p156:420": {
+   "No approved list of how many staff the assembly needs": "did not have an approved staff establishment to define authorized staffing levels by employee category or to monitor variances"
+  },
+  "oag:033e2aa26aa7:p59:102": {
+   "Old bills with no invoice numbers": "lacked key information such as payment voucher numbers, invoice numbers, local purchase and service orders (LPO/LSO) numbers and chargeable account in support of the accounts payables balance"
+  },
+  "oag:033e2aa26aa7:p100:206": {
+   "It owes KES 3.52B, with key details missing": "did not have the invoice date, the contract sum and amounts paid as at 30 June, 2025"
+  },
+  "oag:033e2aa26aa7:p112:244": {
+   "A KES 2.8M order for Sololo hospital had no signed contract.": "did not sign the Purchase Order to signify their intent to enter into contract with Accounting Officer"
+  },
+  "oag:033e2aa26aa7:p147:312": {
+   "A doctor on study leave was paid KES 9.5M over four years, with no proof of coming back to work.": "there was no evidence in the staff personal file confirming completion of studies, no evidence that the officer resumed duty or any payment in lieu of the bond"
+  },
+  "oag:033e2aa26aa7:p150:318": {
+   "No plan for training staff": "did not have in place an approved Training Policy, an approved Annual Training Plan, or evidence of a Training Needs Assessment (TNA)"
+  },
+  "oag:033e2aa26aa7:p587:1218": {
+   "211 people hired with no yearly hiring plan": "failed to prepare human resource plans to support achievement of goals and objectives in their strategic plans as required by Paragraph B.2(1) of the Human Resource Policies and Procedures Manual for the Public Service May, 2016",
+   "The county also had no staff plans to match its goals.": "failed to prepare human resource plans to support achievement of goals and objectives in their strategic plans as required by Paragraph B.2(1) of the Human Resource Policies and Procedures Manual for the Public Service May, 2016"
+  },
+  "oag:033e2aa26aa7:p587:1220": {
+   "No virus protection or plan to protect computers": "did not have an ICT, Data Recovery Plan (DRP) and ICT Security Policy",
+   "The county has no computer safety policy and no plan to keep copies of its data.": "did not have an ICT, Data Recovery Plan (DRP) and ICT Security Policy"
+  },
+  "oag:aa72b0a512fe:p219:599": {
+   "Trips made without approval first": "without prior approvals",
+   "Some trips had no approval before they began, and most claims lacked the right form.": "without prior approvals"
+  },
+  "oag:aa72b0a512fe:p220:601": {
+   "It had no reliable record of what came in or went out.": "there were no reliable stores ledger, items or stores issuance records and goods received notes"
+  },
+  "oag:033e2aa26aa7:p20:18": {
+   "No computer policy, no recovery plan and no antivirus": "there was no approved Information and Communication Technology (ICT) Policy, Data Recovery Plan (DRP) and ICT Security Policy",
+   "The county had no approved policy for its computers or their safety.": "there was no approved Information and Communication Technology (ICT) Policy, Data Recovery Plan (DRP) and ICT Security Policy"
+  },
+  "oag:033e2aa26aa7:p216:490": {
+   "No statement on how the county would raise money": "no policy statement was submitted to the County Assembly to accompany the County Finance Bill"
+  },
+  "oag:aa72b0a512fe:p94:238": {
+   "The assembly kept no record of each person’s advances.": "did not maintain individual imprest ledgers, and memorandum cash books"
+  },
+  "oag:033e2aa26aa7:p624:1286": {
+   "The original payment paper is missing.": "original payment voucher was reported missing"
+  },
+  "oag:033e2aa26aa7:p632:1294": {
+   "The county keeps no list of cancelled payments.": "did not maintain a voided transactions register detailing the dates and reasons for each voided transaction"
+  },
+  "oag:033e2aa26aa7:p655:1314": {
+   "No records show what the public got for it.": "did not maintain a comprehensive and up-to-date database on waste management service provision by contracted providers, including those engaged in solid waste collection, transportation, disposal and the hire of heavy equipment"
+  },
+  "oag:033e2aa26aa7:p678:1320": {
+   "The county hired 1,075 people with no yearly plan.": "in the absence of an approved annual recruitment plan"
+  },
+  "oag:033e2aa26aa7:p679:1321": {
+   "No list of what the county owns": "did not maintain an assets register indicating the identification or serial number, acquisition date, description of assets, location, class, cost of acquisition, accumulated depreciation, net book value",
+   "It keeps no list of it, and nothing is tagged.": "did not maintain an assets register indicating the identification or serial number, acquisition date, description of assets, location, class, cost of acquisition, accumulated depreciation, net book value"
+  },
+  "oag:033e2aa26aa7:p410:822": {
+   "878 pieces of land with no papers": "without title deeds or allotment letters",
+   "The county has no title deeds or letters for them.": "without title deeds or allotment letters"
+  },
+  "oag:033e2aa26aa7:p376:761": {
+   "Ten law firms hired without approval": "was not approved by the County Executive Committee"
+  },
+  "oag:033e2aa26aa7:p428:855": {
+   "Footbridges due to begin in March 2025 had no contracts": "signing of the contracts for the projects had not been done and the contractors were not mobilised to site"
+  },
+  "oag:033e2aa26aa7:p429:859": {
+   "No reports on how it shares information with the public": "did not prepare quarterly reports on Access to Information Implementation or Access to Information (ATI) Register as it was not provided for audit review",
+   "The county has no list of requests for information.": "did not prepare quarterly reports on Access to Information Implementation or Access to Information (ATI) Register as it was not provided for audit review"
+  },
+  "oag:033e2aa26aa7:p431:862": {
+   "It had no agreement with it, and the budget did not include it.": "without any set conditions or formal agreement and no verifiable documentation was provided in support of the Narok Kajiado Economic Block’s constitutional mandate"
+  },
+  "oag:033e2aa26aa7:p434:868": {
+   "No audit committee and no plan for the county’s own auditors": "did not have an approved internal audit charter, an approved annual audit plan and independent budget or authority to incur expenditure",
+   "Its internal audit office has no approved plan or budget.": "did not have an approved internal audit charter, an approved annual audit plan and independent budget or authority to incur expenditure"
+  },
+  "oag:033e2aa26aa7:p434:869": {
+   "No approved policy or disaster plan for computers": "had not developed Information Technology Disaster Recovery Plan"
+  },
+  "oag:d8c72b4fbda2:p618:1952": {
+   "No policy on risk": "risk management policy was not in place",
+   "It has no way to stop or deal with wrongdoing.": "risk management policy was not in place"
+  },
+  "oag:d8c72b4fbda2:p628:1977": {
+   "There is also no list of KES 1.90B of building work.": "did not maintain a work-in-progress register to support the reported balance and the related assets under construction"
+  },
+  "oag:d8c72b4fbda2:p631:1983": {
+   "No monthly reports on a levy": "did not submit returns to PPRA"
+  },
+  "oag:d8c72b4fbda2:p637:1991": {
+   "No approved policy on risk": "did not have an approved risk management policy in place"
+  },
+  "oag:d8c72b4fbda2:p656:2043": {
+   "People’s details taken without a privacy policy": "Privacy Notice being in place or made publicly available"
+  },
+  "oag:d8c72b4fbda2:p656:2045": {
+   "It had no internal auditors and no policy on risk.": "Lack of Internal Audit Reports and Internal Evaluation Requirements as per Financing Agreement Management did not put in place an Internal Audit Function hence lack of internal audit reports during the period under review"
+  },
+  "oag:d8c72b4fbda2:p245:717": {
+   "The department had no proof of a refund.": "there was no evidence of the balance having been refunded to the State Department casting doubt as to existence"
+  },
+  "oag:d8c72b4fbda2:p248:726": {
+   "KES 7.4M of live coverage bought without a contract": "no contract was signed, contrary to Section 104(d) of the Public Procurement and Asset Disposal Act, 2015 which provides that an Accounting Officer of a procuring entity shall ensure the resulting contract is in writing and"
+  },
+  "oag:d8c72b4fbda2:p870:2753": {
+   "It had no papers on what was wrong with them.": "there were no approved documents outlining the specific defects of motor vehicles repaired"
+  },
+  "oag:d8c72b4fbda2:p871:2754": {
+   "No rules for the staff car and house loan fund": "does not have regulations governing the management of the Car and Mortgage Fund"
+  },
+  "oag:d8c72b4fbda2:p325:978": {
+   "No reports on the deals the roads department made": "did not submit biannual or quarterly reports of Contracts awarded during the period to the Public Procurement Regulatory Authority contrary to the Regulation 131(1) of the Public Procurement and Asset Disposal Regulation, 2020"
+  },
+  "oag:d8c72b4fbda2:p373:1171": {
+   "The plans are poor, and in August 2025 there was no proof that orders to fix this were followed.": "there was no evidence of compliance with the directives"
+  },
+  "oag:d8c72b4fbda2:p399:1266": {
+   "KES 26.4M paid in rent with no valid deal": "without a valid lease agreement, as the existing lease for the office space had expired in February, 2023",
+   "No valid deal": "without a valid lease agreement, as the existing lease for the office space had expired in February, 2023"
+  },
+  "oag:d8c72b4fbda2:p411:1314": {
+   "There is no report on who got its property, and KES 31.6M of bills are open.": "there was no handover report for the Project’s assets"
+  },
+  "oag:d8c72b4fbda2:p525:1647": {
+   "It uses government offices with no signed deal.": "without a lease agreement"
+  },
+  "oag:d8c72b4fbda2:p542:1704": {
+   "No list of the skills staff have": "did not develop, update and maintain a skills inventory record for all its officers for purposes of identifying the available, and the required skills to guide the training, recruitment and succession management decisions"
+  },
+  "oag:d8c72b4fbda2:p542:1705": {
+   "No map or list of clean energy in Kenya": "had not developed or maintained a comprehensive and updated inventory of renewable energy resources, nor prepared resource maps identifying the geographic distribution and technical potential of renewable energy sources such as"
+  },
+  "oag:d8c72b4fbda2:p564:1772": {
+   "No final report on a finished power line": "had not prepared a project completion report as required under Section 4(5) of the Loan Agreement signed between Japan International Corporation Agency (JICA) and the Government of Kenya which provides that the Borrower shall"
+  },
+  "oag:d8c72b4fbda2:p723:2251": {
+   "No answer to an oil company’s plan since 2021": "approval of the Plan was yet to be granted"
+  },
+  "oag:d8c72b4fbda2:p471:1462": {
+   "No records behind KES 60.4M held for others": "there was no cashbook or ledger to support the deposits"
+  },
+  "oag:d8c72b4fbda2:p500:1563": {
+   "No list of the project’s property": "did not maintain a fixed asset register to provide and record details of the assets owned and controlled by the project and to provide further details on the current condition of assets, when assets need to be replaced,"
+  },
+  "oag:d8c72b4fbda2:p505:1581": {
+   "No three-year plan for internal audit": "there was no three-year strategic plan on which to anchor its detailed audit planning and to set priorities, focus energy and resources, strengthen operations, ensure that employees and other stakeholders are working towards",
+   "The project’s auditors only have a plan for the year and no full list of risks.": "there was no three-year strategic plan on which to anchor its detailed audit planning and to set priorities, focus energy and resources, strengthen operations, ensure that employees and other stakeholders are working towards"
+  },
+  "oag:d8c72b4fbda2:p716:2233": {
+   "The department has no list of active companies.": "there were no records at the State Department of the companies engaged in mineral extraction from whom royalties were due"
+  },
+  "oag:d8c72b4fbda2:p716:2234": {
+   "The board had no approved plan for the year, and its committees did no work.": "did not maintain a register of Conflict of Interest as set out in Annexure II of the Mwongozo Code of Conduct",
+   "It keeps no record of conflicts of interest.": "did not maintain a register of Conflict of Interest as set out in Annexure II of the Mwongozo Code of Conduct"
+  },
+  "oag:d8c72b4fbda2:p718:2236": {
+   "Tata Chemicals mines at Magadi without a valid licence": "without a valid licence"
+  },
+  "oag:d8c72b4fbda2:p720:2244": {
+   "Gold plants run without licences": "lacked requisite mineral processing licenses and permits as provided by law"
+  },
+  "oag:d8c72b4fbda2:p817:2571": {
+   "No proof that KES 15.0M of government money came": "there was no separate cashbook, certificate of bank balances and bank reconciliation statements to support the project receipts, payments and bank balances"
+  },
+  "oag:d8c72b4fbda2:p287:846": {
+   "No proof that equipment for births was being bought": "there was no evidence of resource allocation, in terms of manpower or procurement of health commodities, renovation and equipping of blood transfusion centers",
+   "There was also no proof of work on blood centres.": "there was no evidence of resource allocation, in terms of manpower or procurement of health commodities, renovation and equipping of blood transfusion centers"
+  },
+  "oag:d8c72b4fbda2:p295:872": {
+   "No quarterly reports on the project’s buying": "did not prepare quarterly reports on the implementation of the annual procurement plan and submit it to the relevant authority contrary to Regulation 40(6) of the Public Procurement and Asset Disposal Regulations, 2020 which"
+  },
+  "oag:d8c72b4fbda2:p315:937": {
+   "No quarterly reports on the project’s buying": "did not prepare quarterly reports on the implementation of the annual procurement plan and submit it to the relevant authority contrary to Regulation 40(6) of the Public Procurement and Asset Disposal Regulations, 2020 which"
+  },
+  "oag:d8c72b4fbda2:p137:365": {
+   "A foreign company collected it from January to March 2025, when it had no valid contract.": "without a valid contract"
+  },
+  "oag:d8c72b4fbda2:p750:2335": {
+   "No plan for risk, computers or disasters": "did not have an approved, operational and well-documented enterprise-wide risk management process and policies in place to effectively guide the risk management processes"
+  },
+  "oag:d8c72b4fbda2:p760:2370": {
+   "Agents who collect fees have no letters allowing it": "no appointment letters were issued to collectors of revenue from the Receiver of Revenue"
+  },
+  "oag:d8c72b4fbda2:p772:2405": {
+   "No monthly bank checks or quarterly reports": "did not prepare monthly bank reconciliation statements and quarterly reports as required by Regulations 90(1) and 65 of the Public Finance Management (National Government) Regulations, 2015"
+  },
+  "oag:d8c72b4fbda2:p777:2424": {
+   "No proof of any work on climate change": "there was no evidence of a designated unit, staff training, or financial allocations for climate change initiatives contrary to Section 15(2)(a) of the Climate Change Act, 2016, which states that each State Department and"
+  },
+  "oag:d8c72b4fbda2:p833:2629": {
+   "The election body has no papers for 25 pieces of land": "yet to obtain ownership documents for the other twenty-five (25) parcels of land allocated to it by the National and County Governments"
+  },
+  "oag:d8c72b4fbda2:p28:35": {
+   "There is no approved plan for a disaster.": "developed a draft Business Continuity Plan (BCP) outlining key elements such as Recovery Time Objectives and Recovery Point Objectives, and has initiated the establishment of a Disaster Recovery site"
+  },
+  "oag:d8c72b4fbda2:p41:58": {
+   "No quarterly money reports": "did not prepare quarterly financial reports and submit them to the Cabinet Secretary and to The National Treasury contrary to Section 83(1) to (3) of the Public Finance Management Act, 2012 which requires that not later than"
+  },
+  "oag:d8c72b4fbda2:p49:77": {
+   "There were no records on how the committees work, and no one body leads them.": "absence of minutes, guidelines and other records the framework under which the two committees operate, their composition, their tenure, and their respective terms of reference could not be confirmed"
+  },
+  "oag:d8c72b4fbda2:p51:83": {
+   "No records behind the list of loans the government backs": "did not have the constituent ledger balances and respective books of original entry",
+   "The office sent in its accounts without the books that show where the figures come from.": "did not have the constituent ledger balances and respective books of original entry"
+  },
+  "oag:d8c72b4fbda2:p53:87": {
+   "No quarterly reports on loans the government backs": "did not prepare and submit quarterly reports on outstanding obligations guaranteed by Government to the Cabinet Secretary, for the financial year 2024/2025"
+  },
+  "oag:d8c72b4fbda2:p57:104": {
+   "No quarterly money reports from the pensions office": "failed to prepare and submit quarterly financial reports as required by Section 83(1) to (3) of the Public Finance Management Act, 2012 which provides that an accounting officer for a national government entity shall prepare a"
+  },
+  "oag:d8c72b4fbda2:p66:132": {
+   "No closing report was sent to the auditor.": "closure report was not submitted for audit"
+  },
+  "oag:d8c72b4fbda2:p74:165": {
+   "No quarterly money reports": "did not prepare quarterly financial reports for the Project and submit them to the Cabinet Secretary and to The National Treasury contrary to Section 83(1) to (3) of the Public Finance Management Act, 2012 which requires that not"
+  },
+  "oag:d8c72b4fbda2:p79:187": {
+   "No quarterly money reports": "did not prepare quarterly financial reports for the Project and submit them to the Cabinet Secretary and to The National Treasury contrary to Section 83(1) to (3) of the Public Finance Management Act, 2012 which requires that not"
+  },
+  "oag:d8c72b4fbda2:p82:197": {
+   "No quarterly money reports": "did not prepare quarterly financial reports for the Project and submit them to the Cabinet Secretary and to The National Treasury contrary to Section 83(1) to (3) of the Public Finance Management Act, 2012 which requires that not"
+  },
+  "oag:d8c72b4fbda2:p84:208": {
+   "No quarterly money reports": "did not prepare quarterly financial reports for the Project and submit them to the Cabinet Secretary and to The National Treasury contrary to Section 83(1) to 83(3) of the Public Finance Management Act, 2012 which requires that"
+  },
+  "oag:d8c72b4fbda2:p93:247": {
+   "No quarterly money reports": "did not prepare quarterly financial reports for the Project and submit them to the Cabinet Secretary and to the National Treasury contrary to Section 83(1) to (3) of the Public Finance Management Act, 2012 which requires that not"
+  },
+  "oag:d8c72b4fbda2:p96:257": {
+   "No quarterly money reports": "did not prepare quarterly financial reports for the Project and submit them to the Cabinet Secretary and to The National Treasury contrary to Section 83(1) to (3) of the Public Finance Management Act, 2012 which requires that not"
+  },
+  "oag:d8c72b4fbda2:p107:308": {
+   "No plan for handling risk": "did not have a Risk Management Policy that provides a framework for minimizing risks by enhancing mitigative and corrective measures thereby maximizing potential opportunities",
+   "The President’s office has no risk policy and did not check for risks this year.": "did not have a Risk Management Policy that provides a framework for minimizing risks by enhancing mitigative and corrective measures thereby maximizing potential opportunities"
+  },
+  "oag:d8c72b4fbda2:p116:334": {
+   "No quarterly reports from the internal auditors": "did not prepare or submit the required quarterly internal audit reports for the financial year"
+  },
+  "oag:d8c72b4fbda2:p152:408": {
+   "No proof that a small levy on deals was paid": "there was no evidence that the entity deducted and remitted the prescribed levy rate of 0.03% to the Public Procurement Regulatory Authority"
+  },
+  "oag:d8c72b4fbda2:p178:519": {
+   "The project has no list of risks and no plan for a disaster.": "lacked key risk mitigation activities, including risk registers, risk assessment reports, documented risk mitigation measures, future risk mapping and forecasts, and a disaster recovery plan"
+  },
+  "oag:d8c72b4fbda2:p743:2312": {
+   "Huduma Kenya has no law or policy behind it": "has no policy and no legislative framework for its existence as required by the Gazette Notice No. 2177"
+  },
+  "oag:d8c72b4fbda2:p839:2648": {
+   "Some property has no labels, and the list leaves out key details.": "not tagged, and the asset register lacked essential details such as acquisition date, a brief description of each asset, date acquired, the purchase/original cost, the revalued amount and/or the fair value, supplier details,"
+  },
+  "oag:d8c72b4fbda2:p849:2681": {
+   "The deals were too big for this, and the offices had no buying plans.": "did not have annual procurement plans as required by Section 45(3) (a) and (b) of the Public Procurement and Asset Disposal Act, 2015"
+  },
+  "oag:d8c72b4fbda2:p856:2703": {
+   "No approved long-term plan": "without an approved Strategic Plan and relied on a draft strategic plan in the period under review contrary to Regulation 11 of Public Service Commission (Performance Management) Regulations, 2021 which requires every public body"
+  },
+  "oag:d8c72b4fbda2:p860:2720": {
+   "No ownership papers for six vehicles": "do not have logbooks to prove ownership"
+  },
+  "oag:033e2aa26aa7:p613:1273": {
+   "No yearly plan for hiring": "did not prepare and submit the recruitment plans to the County Public Services Board"
+  },
+  "oag:aa72b0a512fe:p85:209": {
+   "They include staff paid outside the payroll, wrong promotions, air tickets bought without a contest, and no plan for disasters.": "Lack of Business Continuity and Disaster Recovery Plans 15 Inadequate Internal Audit Function"
+  },
+  "oag:033e2aa26aa7:p304:622": {
+   "Vehicle insurance bought from a firm with no licence": "the awarded agency was not licensed"
+  },
+  "oag:033e2aa26aa7:p304:623": {
+   "The officer missed three days, came back six days after it ended and wrote no report.": "did not submit a back-to-office report to demonstrate knowledge gained or application for the training"
+  },
+  "oag:033e2aa26aa7:p312:629": {
+   "In July 2025 it still did not have the list.": "final valuation roll had not been submitted to the County Executive for use in revenue collection, an indication that full payment was made without delivery of the contracted service"
+  },
+  "oag:033e2aa26aa7:p315:638": {
+   "Many lack other details.": "had no recorded job designations, the absence of assigned roles and responsibilities raises concerns regarding proper deployment, supervision, and accountability for staff"
+  },
+  "oag:033e2aa26aa7:p315:639": {
+   "748 people hired with no yearly hiring plan": "did not have in place the annual recruitment plan to guide on the recruitments"
+  },
+  "oag:aa72b0a512fe:p116:308": {
+   "Several files had no certificates.": "several files lacked copies of academic and professional certificates"
+  },
+  "oag:aa72b0a512fe:p120:319": {
+   "No plan for the assembly’s computers": "had not developed an Information and Communication Technology (ICT) Strategic Plan and had not established the requisite ICT Steering Committee and ICT Strategic Committee to provide oversight and strategic direction for ICT",
+   "The assembly has no long-term plan for its systems and no committees to guide the work.": "had not developed an Information and Communication Technology (ICT) Strategic Plan and had not established the requisite ICT Steering Committee and ICT Strategic Committee to provide oversight and strategic direction for ICT"
+  },
+  "oag:033e2aa26aa7:p553:1149": {
+   "No approved plan for the county’s computers": "did not have an approved Information Commutation Technology (ICT) Strategic Plan",
+   "The county has no approved plan for its systems.": "did not have an approved Information Commutation Technology (ICT) Strategic Plan"
+  },
+  "oag:033e2aa26aa7:p70:132": {
+   "25 projects with papers missing from their files": "had omissions in recording and filing of project documents such as site minutes, certificates of works done, payment vouchers and inspection and acceptance certificates",
+   "Files had no site notes, payment papers or proof of finished work.": "had omissions in recording and filing of project documents such as site minutes, certificates of works done, payment vouchers and inspection and acceptance certificates"
+  },
+  "oag:033e2aa26aa7:p56:95": {
+   "A membership fee that no law or policy asks for": "was not supported by any law or policy guidelines"
+  },
+  "oag:aa72b0a512fe:p65:151": {
+   "No audit committee, and no internal audit reports": "there were no approved Internal Audit Charter, Audit Plan and Audit Reports on areas reviewed during the year"
+  },
+  "oag:033e2aa26aa7:p326:663": {
+   "The auditor saw many pick-ups and tractors with no permit.": "without paying for the required permits"
+  },
+  "oag:033e2aa26aa7:p326:664": {
+   "The spaces are not marked or numbered, and it keeps no list of them.": "did not maintain a register of available parking slots within the Municipality, which gives an indication of the in-effectiveness of collection of revenue from both street parking and bus parking"
+  },
+  "oag:aa72b0a512fe:p124:330": {
+   "No reports during the year": "did not prepare and submit quarterly reports to the Cabinet Secretary, with copies to the Auditor-General, Controller of Budget and The National Treasury detailing information on the financial and non-financial performance of the"
+  },
+  "oag:aa72b0a512fe:p125:335": {
+   "Its internal audit office did no quarterly audits and had no approved plan.": "did not prepare an approved annual work plan as required by Regulation 163(1), (2) (a) and (b) of the Public Finance Management (County Governments) Regulations, 2015"
+  },
+  "oag:033e2aa26aa7:p277:554": {
+   "Four law firms were paid without approval from the county’s cabinet.": "without approval from the Executive Committee regarding outsourcing of legal services as required under Section 16 of the Office of the County Attorney Act, 2020"
+  },
+  "oag:033e2aa26aa7:p285:569": {
+   "No plan for risks": "Risk Management Policy was not in place",
+   "The county has no policy on risk.": "Risk Management Policy was not in place"
+  },
+  "oag:aa72b0a512fe:p107:278": {
+   "Staff promoted with no proof of adverts": "there was no evidence that the promotions were advertised, and the minutes of the County Assembly Service Board on the deliberations of promotions were not provided for audit review"
+  },
+  "oag:aa72b0a512fe:p108:281": {
+   "Its internal audit office has two of the six staff it needs, and had no work plan.": "did not prepare an Annual Work Plan as per Regulation 163 (1)(2)(a) and (b) of the Public Finance Management (County Governments) Regulations, 2015 which provides that the Internal Audit Plan shall be approved by the Accounting"
+  },
+  "oag:033e2aa26aa7:p332:677": {
+   "Private law firms hired without approval or a contest": "was not approved by the County Executive Committee Member"
+  },
+  "oag:033e2aa26aa7:p344:695": {
+   "No proof of delivery": "there was no evidence to show delivery of the equipment"
+  },
+  "oag:033e2aa26aa7:p348:700": {
+   "Turbo, Huruma and Mama Rachel Ruto hospitals have no title deed or lease.": "had no title deed or lease documentation"
+  },
+  "oag:033e2aa26aa7:p349:704": {
+   "It also agreed to KES 424.9M of spending in June 2025 with no approval, after the year’s cut-off.": "without the approval of the Accounting Officer"
+  },
+  "oag:033e2aa26aa7:p353:712": {
+   "No approved policy or disaster plan for computers": "there was no approved ICT Policy, updated ICT Register, Disaster Recovery Plan and Information Security Management Framework and majority of staff used personal emails for official Government business"
+  },
+  "oag:aa72b0a512fe:p133:356": {
+   "The assembly’s own auditors had no work plan or list of risks.": "lacked a Risk Assessment, Annual Work Plan, Risk Register, and Strategic Plan, and had not undergone an external quality assessment in the past three (3) years, which are critical for adherence to professional Standards"
+  },
+  "oag:aa72b0a512fe:p133:358": {
+   "Its list lacks key details and leaves out KES 13.2M of computer parts.": "did not prepare a fixed assets register in a format prescribed with minimum requirements of identification or serial number, acquisition date, description of asset, location, class, cost of acquisition, accumulated depreciation"
+  },
+  "oag:033e2aa26aa7:p497:1015": {
+   "It had no approval to buy it without a contest.": "there was no approval by the Accounting Officer for use of the direct procurement method and documentary evidence to indicate that Management reported the direct procurement to the Authority within fourteen (14) days after the"
+  },
+  "oag:033e2aa26aa7:p500:1023": {
+   "298 people hired with no yearly hiring plan": "did not have Annual Recruitment Plan to guide the recruitments"
+  },
+  "oag:033e2aa26aa7:p500:1025": {
+   "Five of its 16 climate projects had no licence from the environment agency.": "lacked National Environment Management Authority (NEMA) licenses and certificates"
+  },
+  "oag:033e2aa26aa7:p503:1030": {
+   "Trucks hired for road works, with no record of the loads": "did not maintain registers both at the quarry point (Emmaloba Quarry, Luanda South) and at the various roads",
+   "It kept no lists of the murram picked up or dropped off, so nobody can tell where it all went.": "did not maintain registers both at the quarry point (Emmaloba Quarry, Luanda South) and at the various roads"
+  },
+  "oag:033e2aa26aa7:p505:1035": {
+   "The county has no policy on how to spot and handle risks.": "Risk Management Policy had not been developed and there were no fraud prevention mechanisms put in place"
+  },
+  "oag:033e2aa26aa7:p89:180": {
+   "Solar water systems for farms with no study first": "there were no reports to confirm the viability of the proposed solarization and water reticulation system in farming within the County"
+  },
+  "oag:033e2aa26aa7:p92:188": {
+   "Departments have no ten-year plans": "did not prepare sectoral plans as provided under Section 109 of the County Governments Act, 2012, which requires each department to develop a ten- year sectoral plan as part of the County Integrated Development Plan (CIDP)"
+  },
+  "oag:033e2aa26aa7:p95:197": {
+   "125 people hired with no yearly hiring plan": "did not have annual recruitment plans to guide the recruitments"
+  },
+  "oag:aa72b0a512fe:p112:293": {
+   "No plan for risk or disasters": "had not developed a Disaster Recovery Plan or Business Continuity Plan to ensure the timely restoration of operations in the event of a disruption or disaster",
+   "It also has no plan for getting back to work after a disaster.": "had not developed a Disaster Recovery Plan or Business Continuity Plan to ensure the timely restoration of operations in the event of a disruption or disaster"
+  }
+ }
+}

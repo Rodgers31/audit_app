@@ -1,0 +1,139 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "county",
+ "county": "taita-taveta",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on county governments, county executives, 2024/25",
+   "sha256": "033e2aa26aa77351ec46f062573f25ede47d3e3a99978aeacf9a66af5ba717a5",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf"
+  },
+  {
+   "title": "Auditor-General's report on county governments, county assemblies, 2024/25",
+   "sha256": "aa72b0a512fe01ce8f40b9ed8597bd78657a9f441a8daf4963b07e661104d896",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-ASSEMBLIES-2024-2025-1.pdf"
+  }
+ ],
+ "findings": {
+  "oag:033e2aa26aa7:p66:119": {
+   "office": "County Executive of Taita/Taveta",
+   "heading": "Unsupported Cash and Cash Equivalents",
+   "text": "Unsupported Cash and Cash Equivalents The statement of financial position and as disclosed in Note 21 to the financial statements reflect cash and cash equivalents balance of Kshs.197,278,782. However, cashbooks for Taita Taveta EU Ideas Banana Process, Taita Taveta County Education Imprest Account, Agriculture Sector Development Support Project-Coop and Kenya Climate Smart Agriculture Project (KCSAP) were not provided for audit and were indicated as closed. However, no evidence was provided in support of the closure of the bank accounts. In the circumstances, the accuracy and completeness of the cash and cash equivalents balance of Kshs.197,278,782 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p66:120": {
+   "office": "County Executive of Taita/Taveta",
+   "heading": "Unsupported Work in Progress",
+   "text": "Unsupported Work in Progress The statement of financial position and as disclosed in Note 26 to the financial statements reflect property, plant and equipment balance of Kshs.1,222,110,730. The balance includes work in progress amount of Kshs.112,584,538. However, the project status report provided reflected total work certified balance of Kshs.301,618,411 resulting in a variance of Kshs.189,033,873. Further, physical inspection of a sample of projects revealed incomplete projects with total work certified balance of Kshs184,916,451. In the circumstances, the accuracy and completeness of the works in progress balance of Kshs.112,584,538 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p66:121": {
+   "office": "County Executive of Taita/Taveta",
+   "heading": "Unsupported Trade and Other Payables",
+   "text": "Unsupported Trade and Other Payables The statement of financial position and as disclosed in Note 32 to the financial statements reflect trade and other payables balance of Kshs.2,226,102,979. However, the ageing analysis of trade and other payables was not provided for audit. In the circumstances, the completeness of the trade and other payables balance of Kshs.2,226,102,979 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p66:122": {
+   "office": "County Executive of Taita/Taveta",
+   "heading": "Inaccuracies in Transfer from County Government",
+   "text": "Inaccuracies in Transfer from County Government The statement of financial performance and as disclosed in Note 11 to the financial statements reflect transfers from County Government balance of Kshs.818,594,423. However, the amount transferred in respect of Tavevo Water and Sanitation and Tavevo Water and Sanitation Company Limited (WSTF) amount of Kshs.610,805,126 and Kshs.7,000,000 differed with the amount reflected in the Company’s financial statements of Kshs.118,125,322 and Kshs.2,543,850 respectively. The variances of Kshs.492,679,804 and Kshs.4,456,150 in respect of Tavevo Water and Sanitation and Tavevo Water and Sanitation Co. Ltd (WSTF) was not explained or reconciled. In the circumstances, the accuracy and completeness of transfers from the County Executive of Kshs.816,294,423 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p67:123": {
+   "office": "County Executive of Taita/Taveta",
+   "heading": "Unsupported Fuel, Oil and Lubricants",
+   "text": "Unsupported Fuel, Oil and Lubricants The statement of financial performance and Note 10 to the financial statements reflect use of goods and services amount of Kshs.1,351,075,350. The expenditure includes fuel, oil and lubricants amount of Kshs.74,635,474, which further includes an amount of Kshs.1,600,000 for the supply of fuel and lubricants. Records in support of the expenditure revealed that the County Executive through Municipality engaged two (2) private motor vehicles for official Municipality works. However, procurement records for the hire of the vehicles from the two (2) firms were not provided for audit. In the circumstances, the accuracy and occurrence of the fuel, oil and lubricants of amount of Kshs.1,600,000 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p67:124": {
+   "office": "County Executive of Taita/Taveta",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts reflects final receipts budget an actual on comparable basis of Kshs.7,552,431,465 and Kshs.6,082,507,237 respectively, resulting in under-funding of Kshs.1,469,924,228 or 19% of the budgeted receipts. However, the County Executive spent an amount of Kshs.5,885,189,041 against actual receipts of Kshs.6,082,507,237 resulting in an under-utilization of Kshs.197,318,196 or 3 % of the receipts. The under-funding affected the planned activities and may have impacted negatively on service delivery to the public. My opinion is not modified in respect of this matter."
+  },
+  "oag:033e2aa26aa7:p67:125": {
+   "office": "County Executive of Taita/Taveta",
+   "heading": "Unresolved Prior Year’s Audit Matters",
+   "text": "Unresolved Prior Year’s Audit Matters In the previous year’s audit report, several issues were raised under the Report on the Financial Statements, Report on Lawfulness and Effectiveness in Use of Public Resources and Report on Effectiveness of Internal Controls, Risk Management and Governance. Review of the status during audit of the County Executive Fund in 2024/2025 revealed that twenty (20) issues listed at the end of this report remained unresolved as at 30 June, 2025."
+  },
+  "oag:033e2aa26aa7:p68:127": {
+   "office": "County Executive of Taita/Taveta",
+   "heading": "Non-Compliance with Facility Improvement Financing Act, 2023",
+   "text": "Non-Compliance with Facility Improvement Financing Act, 2023 Review of the County Executive revenue records for level 4 and 5 hospitals revealed that the four (4) facilities collected Kshs.72,171,273 and transferred the full amount to the County Revenue Fund. However, only Kshs.54,143,076 was reimbursed to the hospitals leaving a balance of Kshs.18,028,197. Further, the Facility Improvement Financing (FIF) revenues were deposited into the general county revenue accounts instead of the designated Facility bank accounts. This was contrary to the provisions of Section 5(1) of the Facilities Improvement Financing Act, 2023 which requires that all monies raised or received by or on behalf of all public health facilities be retained in the Hospital Facilities Improvement Financing account. In addition, failure to reimburse the full amount transferred by the facilities negatively impacted on service delivery by the health facilities. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p68:128": {
+   "office": "County Executive of Taita/Taveta",
+   "heading": "Non-Compliances with the Fiscal Responsibility Principles",
+   "text": "Non-Compliances with the Fiscal Responsibility Principles Review of the financial statements revealed breaches to the fiscal responsibility principles on development expenditure, wages and transfers to County Assembly as detailed below: 128.1. Development Expenditure The supplementary estimates for the year ended 30 June, 2025 reflected total budgeted expenditure of Kshs.8,179,697,824 out of which the development amount was Kshs.2,406,197,010 or 29 % which is below the set minimum of 30% as required under Section 107(2)(b) of the Public Finance Management Act, 2012. 128.2. Expenditure on Wages The supplementary estimates for the year ended 30 June, 2025 showed that that the budgeted expenditure on compensation of employees amounted to Kshs.3,806,221,972 representing 46.53% of the total budgeted revenue of Kshs.8,179,697,824. This was contrary to Regulation 25(1)(a) and (b) of the Public Finance Management (County Governments) Regulations, 2015 which requires that the County Executive Committee Member with the approval of the County Assembly to set a limit on the County Government's expenditure on wages and benefits for its public officers and the limit should not exceed thirty-five (35%) percent of the County Government's total revenue. 128.3. Transfers to County Assembly The supplementary estimates for the year ended 30 June, 2025 showed that the approved expenditure of the County Assembly amounted to Kshs.829,520,871 or 10% of the total revenues of the County Government amount of Kshs.8,179,697,824. The amount exceeded the stipulated 7% under Regulation 25(1)(f) of the Public Finance Management (County Governments) Regulations, 2015 that requires the approved expenditures of a County Assembly not to exceed seven per cent of the total revenues of the County Government or twice the personnel emoluments of that County Assembly, whichever is lower. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p69:129": {
+   "office": "County Executive of Taita/Taveta",
+   "heading": "Unremitted Deductions",
+   "text": "Unremitted Deductions The statement of financial position and Note 32 to the financial statements reflect trade and other payables of Kshs.2,226,102,979. Included in the amount are third party payments of Kshs.721,019,458. The following observations were made; 129.1. Higher Education Loans Board Deductions Review of third-party payments showed that HELB deductions amounting to Kshs.8,969,582 from October, 2023 to May, 2024 were yet to be remitted. This was contrary to Section 17(1) of the Higher Education Loans Board Act, 1995 (Revised 2012) which states that where an employer fails to deduct or after deducting any loan repayment from a loanee and does not pay such deductions to the Board within the prescribed period, a sum equal to five percent of the total amount of the repayment to be charged on the employer for each month or part of the month that the repayment remains unpaid. 129.2. Employees’ Pension Deductions Review of personnel expenditures revealed that pension employee deductions of Kshs.44,419,536 from November, 2022 to July, 2023, and October, 2023 to May, 2024 were yet to be remitted. This was contrary to Section 53A (1) of the Retirement Benefits Act, 2012 that requires an employer, having with the agreement of an employee who is a member of a scheme, made a deduction from the employee’s emoluments for remittance to the scheme, fails to remit the deduction within fifteen days of the deduction, the scheme may, after giving such employer not less than seven (7) days’ notice, institute proceedings for the recovery of the deduction. 129.3. Savings and Credit Cooperative Deductions Employee’s Savings and Credit Cooperative (SACCO) deductions amounting to Kshs.70,265,526 from the previous financial years as far back as January 2023 was yet to be remitted. This was contrary to Section 19 (4) of the Employment Act, 2007 (Revised 2012) that requires an employer who deducts an amount from an employee’s remuneration in accordance with subsection (1)(a), (f), (g) and (h) to pay the amount so deducted in accordance with the time period and other requirements specified in the law, agreement court order or arbitration as the case may be. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p69:130": {
+   "office": "County Executive of Taita/Taveta",
+   "heading": "Non-Compliance with the Persons with Disabilities Act, 2025",
+   "text": "Non-Compliance with the Persons with Disabilities Act, 2025 Review of human resource records revealed that eleven (11) out of three thousand two hundred and eighty-eight (3,288) or (0.3%) members of staff of the County Executive were persons with disabilities which is below the required 5% as stipulated in Section 5(1)(e) of the Persons with disabilities Act, 2025 which state that every county government shall promote the inclusion of persons with disabilities in the county public service by putting in place measures to ensure that at least five per centum of the employment positions are filled by persons with disabilities. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p70:131": {
+   "office": "County Executive of Taita/Taveta",
+   "heading": "Failure to Settle Long Outstanding Payables",
+   "text": "Failure to Settle Long Outstanding Payables The statement of financial position reflects trade and other payables balance of Kshs.2,226,102,979 as disclosed in Note 32 to the financial statements. However, review of the accounts payables revealed long outstanding payables dating back to the financial years 2014/2015 to 2015/2016 totalling Kshs.11,386,339. However, these long outstanding payables were not treated as a first charge contrary to Regulation 41(2) of the Public Finance Management (County Governments) Regulations, 2015. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p70:132": {
+   "office": "County Executive of Taita/Taveta",
+   "heading": "Incomplete Project Information",
+   "text": "Incomplete Project Information Review of twenty-five (25) projects for a contract sum of Kshs.279,190,607 revealed that the respective files had omissions in recording and filing of project documents such as site minutes, certificates of works done, payment vouchers and inspection and acceptance certificates. However, five (5) project files were not provided for audit. Thus it was not possible to confirm if the files were closed as required by Section 151(2)(h) of the Public Procurement and Asset Disposal Act, 2015 which requires the contract implementation team to be responsible for ensuring that the contract is complete, prior to closing the contract file including all handover procedures, transfers of title if need be and that the final retention payment have been made. Further, there were no progress reports provided contrary to Section 152 of the Public Procurement Asset Disposal Act, 2015 which requires the Head of the Procurement function to prepare monthly progress reports for all procurement contracts of the procuring entity and submit them to the Accounting Officer. Also, the project files revealed that the project evaluation was done without an engineer’s estimate contrary to Section 70(6)(b) of the Public Procurement and Asset Disposal Act, 2015, hence it could not be determined if the Bills of Quantities as presented by the contractor was fair and economical. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p70:133": {
+   "office": "County Executive of Taita/Taveta",
+   "heading": "Irregular Procurement of Laundry Machines",
+   "text": "Irregular Procurement of Laundry Machines The statement of financial position and as disclosed in Note 26 to the financial statements reflect property, plant and equipment balance of Kshs1,222,110,730. Included in the balance is plant and machinery balance of Kshs.137,164,744 which further includes procurement of laundry machines amounting to Kshs.17,821,521. Review of the procurement documents revealed that the inspection and acceptance committee identified several defects such as; missing heaters, a non-functional door safety micro switch and undelivered overflow hose pipe among other defects. Despite the defects, Management received the machines and no evidence was provided to confirm that the defects were rectified before or after acceptance of the equipment. In the circumstances, value for money on the expenditure of Kshs.17,821,521 on procurement of laundry machines could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p71:134": {
+   "office": "County Executive of Taita/Taveta",
+   "heading": "Incomplete and Stalled Projects",
+   "text": "Incomplete and Stalled Projects Physical inspection conducted in July, 2025 of twelve (12) sampled projects in the County amounting to Kshs.219,207,350 revealed that nine (9) projects were incomplete, while three (3) had stalled. In the circumstances, value for money on the procurement of projects could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p71:135": {
+   "office": "County Executive of Taita/Taveta",
+   "heading": "Weaknesses in Management of Vehicles",
+   "text": "Weaknesses in Management of Vehicles Review of motor vehicle records revealed that the County Executive had three hundred and forty-nine (349) vehicles. Out of these vehicles, ninety-one (91) were faulty and twenty (21) were grounded and unserviceable. This was contrary to Regulation 132(2) of the Public Finance Management (County Governments) Regulations, 2015, which requires the implementation of measures for efficient, economical, and transparent use of the County Government assets. Further, motor vehicle registration records for thirty-seven (37) vehicles, one hundred and three (103) GK vehicles and thirty-nine (39) vehicles with private registration numbers were not provided for audit. Further, two (2) motor vehicles shared registration records but only one was recorded in the assets register. In the circumstances, the effectiveness of internal controls over assets management could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p71:136": {
+   "office": "County Executive of Taita/Taveta",
+   "heading": "Weaknesses in Information, Communication and Technology Governance",
+   "text": "Weaknesses in Information, Communication and Technology Governance and Management Review of Information, Communication Technology (ICT) internal controls revealed that the County Executive had not constituted the ICT Committee. Further, the lack of ICT governance structure resulted in failure to prepare and maintain an ICT Strategic Plan with a clear ICT Vision and Mission that defines how the County Executive planned to improve internal services and services to businesses and citizens and also define specific tasks and responsibilities for achieving value delivery from ICT investment. Similarly, ICT Risk Framework was not in place that defined the risk strategy, set acceptable levels of risk, responsibility for risk mitigation and mitigation measures. In the circumstances, the reliability and effectiveness of the ICT control systems in place could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p72:137": {
+   "office": "County Executive of Taita/Taveta",
+   "heading": "Lack of Risk Management Policy",
+   "text": "Lack of Risk Management Policy Review of policies records revealed that Management had not established a Risk Management Policy and Fraud Prevention Mechanisms put in place. A Disaster Recovery Plan was also not in place to mitigate and control, operational and other risks that the County Executive may face from time to time. Further, Management had not carried out any risk assessments to identify and address key areas of concern and document specific controls in response to risks noted. In the circumstances, the existence of effective risk management and governance mechanisms could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p30:52": {
+   "office": "County Assembly of Taita/Taveta",
+   "heading": "Unresolved Prior Year Matters",
+   "text": "Unresolved Prior Year Matters In the previous year’s audit report, several issues were raised under the Report on Financial Statements, Report on Lawfulness and Effectiveness in Use of Public Resources, and Report on Effectiveness of Internal Controls, Risk Management and Governance. Review of the status during audit in 2024/2025 revealed that the following twelve (12) issues remained unresolved as at 30 June, 2025: No. Audit Issues for 2023/2024 1 Unexplained Variance in Cash and Cash Equivalents 2 Unsupported Domestic Travel and Subsistence 3 Irregular Payment of Subscription to County Assembly Forum 4 Unsupported Fuel, oil and Lubricants 5 Presentation of the Financial Statements 6 Unsupported Project Implementation-Proposed Construction of County Assembly Chambers 7 Non-Compliance with Law on Ethnic Diversity 8 Non-Adherence to the One-Third Salary Rule 9 Irregular Promotions 10 Regularity of Imprest Management 11 Internal Controls and rRsk Management 12 Slow Implementation of Internal Audit and Audit Committee Recommendations"
+  },
+  "oag:aa72b0a512fe:p30:54": {
+   "office": "County Assembly of Taita/Taveta",
+   "heading": "Non-Compliance with Law on Staff Ethnic Composition",
+   "text": "Non-Compliance with Law on Staff Ethnic Composition Review of human resource records revealed that the County Assembly had one hundred and thirty-five (135) employees engaged on contract and permanent terms, out of whom one hundred and eight (108) or 80% were from the dominant ethnic community in the County. This was contrary to Section 7(1) and (2) of the National Cohesion and Integration Act, 2008 which requires that no public establishment will have more than one third of its staff from the same ethnic community. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p31:55": {
+   "office": "County Assembly of Taita/Taveta",
+   "heading": "Non-Compliance with the One-Third Rule on Basic Salary",
+   "text": "Non-Compliance with the One-Third Rule on Basic Salary Review of the Human Resource Information System (HRIS) for the month of June 2025 revealed that the County Assembly made deductions from ten (10) employees and were drawing net pay of less than one-third of their respective basic salaries. This was contrary to Section 19(3) of the Employment Act, 2007 which requires that deductions made by an employer from the wages of his employee not to exceed two-thirds (2/3) of their basic salaries. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p31:56": {
+   "office": "County Assembly of Taita/Taveta",
+   "heading": "Irregular Payment of Subscription Fees",
+   "text": "Irregular Payment of Subscription Fees Review of records revealed that Management transferred amounts of Kshs.500,000 and Kshs.1,000,000 being subscription and membership fees to County Assemblies Sport Association (CASA) and County Assembly Forum (CAF), respectively. This was contrary to Section 37 of the Intergovernmental Relations Act, 2012 which states that the operational expenses in respect of the structures and institutions established in the Act shall be provided for in the annual estimates of the revenue and expenditure of the National Government. In the circumstances, Management was in breach of law."
+  },
+  "oag:aa72b0a512fe:p31:57": {
+   "office": "County Assembly of Taita/Taveta",
+   "heading": "Delay in Construction of the County Assembly Chambers",
+   "text": "Delay in Construction of the County Assembly Chambers The statement of financial position and Note 26 to the financial statements reflect property, plant and equipment balance of Kshs.397,446,968. Included in this balance is work-in-progress amounting to Kshs.91,268,251 relating to the construction of the County Assembly Chambers. Management awarded a contract to a firm for the proposed construction of the County Assembly Chambers at a contract sum of Kshs.247,010,748 for a contract period of 1,440 days, commencing on 20 February, 2022 and the works were scheduled for completion on 30 June, 2026. In addition, Clause 3 of the contract required the County Assembly to allocate an amount of Kshs.100,000,000 to the project during the 2024/2025 financial year. However, review of the approved supplementary budget showed that an amount of Kshs.70,000,000 was appropriated, resulting in a shortfall of Kshs.30,000,000. Further, audit review established that total expenditure on the project stood at Kshs.91,268,251 as at 30 June, 2025, representing under-absorption of Kshs.98,731,749 (52%) of the cumulative budgetary allocation. Physical verification conducted in the month of September, 2025 established that the project was 32% complete despite having been under implementation for over three (3) years. This indicates that the project is significantly behind schedule relative to the planned timelines. In the circumstances, the value for money has not been realized with the continued delays in completing the project while the risk of cost escalation is high."
+  },
+  "oag:aa72b0a512fe:p32:58": {
+   "office": "County Assembly of Taita/Taveta",
+   "heading": "Weakness in Management of Assets",
+   "text": "Weakness in Management of Assets The statement of financial position and Note 26 to the financial statements reflects property, plant and equipment balance of Kshs.397,446,968. The fixed assets register in support of this amount, did not indicate, date of acquisition, terms and value of the County Assembly’s land. Further, motor vehicle, office equipment, electronics, ICT computer and furniture and fittings being movable assets lacked cost, and book value. Further, physical verification of the laptops and other electronics revealed that the assets were not tagged. In the circumstances, the effectiveness of controls over the County Assembly’s assets could not be confirmed."
+  }
+ }
+}

@@ -14,6 +14,7 @@ from decimal import Decimal
 from typing import Any, Dict, List
 from unittest.mock import patch
 
+import httpx
 import pytest
 from seeding.config import SeedingSettings
 from seeding.domains.national_debt import cbk_bulletin
@@ -87,13 +88,19 @@ def _baseline_payload() -> Dict[str, Any]:
     }
 
 
-def _wb_response(value_usd: float, year: str = "2024") -> List[Any]:
+#: The USD/KES the fake World Bank publishes. Assertions derive from it
+#: rather than hardcoding a product, so a change of rate cannot quietly
+#: re-freeze the constant this replaced.
+FAKE_USD_KES = Decimal("134.822483279332")
+
+
+def _wb_response(value_usd: float | None, indicator: str, year: str = "2024") -> List[Any]:
     """Minimal WB API response with a single observation."""
     return [
         {"page": 1, "pages": 1, "per_page": 10, "total": 1},
         [
             {
-                "indicator": {"id": "X", "value": "x"},
+                "indicator": {"id": indicator, "value": indicator},
                 "country": {"id": "KE", "value": "Kenya"},
                 "countryiso3code": "KEN",
                 "date": year,
@@ -104,6 +111,14 @@ def _wb_response(value_usd: float, year: str = "2024") -> List[Any]:
             }
         ],
     ]
+
+
+def _wb_http_response(url: str, value: float | None) -> httpx.Response:
+    """Exercise the byte parser and receipt capture with HTTP metadata."""
+    indicator = url.split("/indicator/", 1)[1].split("?", 1)[0]
+    return httpx.Response(
+        200, json=_wb_response(value, indicator), request=httpx.Request("GET", url)
+    )
 
 
 # ── wb_ids.fetch_external_debt_from_wb_ids ──
@@ -122,18 +137,19 @@ class TestWbIdsFetcher:
                 # Different USD totals depending on indicator so we can
                 # tell them apart in assertions.
                 if "MIBR" in url:
-                    body = _wb_response(8_000_000_000)  # IBRD
+                    value = 8_000_000_000  # IBRD
                 elif "MIDA" in url:
-                    body = _wb_response(2_000_000_000)  # IDA combined into the row
+                    value = 2_000_000_000  # IDA combined into the row
                 elif "DIMF" in url:
-                    body = _wb_response(3_300_000_000)  # IMF
+                    value = 3_300_000_000  # IMF
+                elif "PA.NUS.FCRF" in url:
+                    # USD/KES for the observation year. Conversion refuses
+                    # without it, so the fake has to publish one.
+                    value = float(FAKE_USD_KES)
                 else:
                     raise AssertionError(f"unexpected URL: {url}")
 
-                class R:
-                    def json(self_):
-                        return body
-                return R()
+                return _wb_http_response(url, value)
 
         loans = wb_ids.fetch_external_debt_from_wb_ids(FakeClient(), settings)
 
@@ -142,7 +158,10 @@ class TestWbIdsFetcher:
         # World Bank is IBRD + IDA = 10B USD → 1300B KES
         wb = by_lender["Multilateral (World Bank / IDA / IBRD)"]
         assert wb["debt_category"] == "external_multilateral"
-        assert Decimal(wb["outstanding"]) == Decimal("1300000000000.00")
+        # 8bn IBRD + 2bn IDA, converted at the year's published rate.
+        # Stored to whole shillings; sub-shilling precision on trillions is noise.
+        expected = (Decimal("10000000000") * FAKE_USD_KES).quantize(Decimal("1"))
+        assert Decimal(wb["outstanding"]).quantize(Decimal("1")) == expected
         assert wb["currency"] == "KES"
         # Notes record the WB IDS provenance.
         assert "MIBR" in wb["notes"] and "MIDA" in wb["notes"] and "2024" in wb["notes"]
@@ -155,11 +174,9 @@ class TestWbIdsFetcher:
             def get(self, url, **_kwargs):
                 if "DIMF" in url:
                     raise RuntimeError("simulated 502")
+                value = float(FAKE_USD_KES) if "PA.NUS.FCRF" in url else 1.0
                 # All others return 1 USD so we can count them.
-                class R:
-                    def json(self_):
-                        return _wb_response(1.0)
-                return R()
+                return _wb_http_response(url, value)
 
         loans = wb_ids.fetch_external_debt_from_wb_ids(FakeClient(), settings)
         # IMF is missing; World Bank still comes through.
@@ -174,16 +191,7 @@ class TestWbIdsFetcher:
 
         class FakeClient:
             def get(self, url, **_kwargs):
-                empty = [
-                    {"page": 1, "pages": 1, "per_page": 10, "total": 1},
-                    [
-                        {"date": "2024", "value": None}
-                    ],
-                ]
-                class R:
-                    def json(self_):
-                        return empty
-                return R()
+                return _wb_http_response(url, None)
 
         loans = wb_ids.fetch_external_debt_from_wb_ids(FakeClient(), settings)
         assert loans == []
@@ -201,11 +209,11 @@ class TestWbIdsFetcher:
             def get(self, url, **_kwargs):
                 if "MIDA" in url:  # the combine_with secondary
                     raise RuntimeError("simulated WB API 400")
+                value = (
+                    float(FAKE_USD_KES) if "PA.NUS.FCRF" in url else 1_000_000_000
+                )
                 # Both MIBR (IBRD primary) and DIMF (IMF) succeed.
-                class R:
-                    def json(self_):
-                        return _wb_response(1_000_000_000)
-                return R()
+                return _wb_http_response(url, value)
 
         loans = wb_ids.fetch_external_debt_from_wb_ids(FakeClient(), settings)
         lenders = {l["lender"] for l in loans}
@@ -378,10 +386,8 @@ June 1.0 2.0 0.0 3.0 4.0 5.0 15.0
 """
         assert cbk_bulletin._parse_latest_month_row(no_fy) is None
 
-    def test_build_loan_records_skips_zero_columns(self):
-        """Columns that come in at zero (e.g. Government Stocks
-        always) shouldn't emit noisy zero-stock loans. Same applies
-        to a temporarily-zero overdraft month."""
+    def test_build_loan_records_keeps_published_zero_for_tracked_instruments(self):
+        """An explicit zero replaces the prior balance for a tracked instrument."""
         # Only Bills + Bonds non-zero.
         values = [
             Decimal("100"),    # bills
@@ -398,10 +404,12 @@ June 1.0 2.0 0.0 3.0 4.0 5.0 15.0
             values=values,
             source_url="file://fake.pdf",
         )
-        lenders = {l["lender"] for l in loans}
-        assert lenders == {
-            "Domestic Treasury Bills (91-day, 182-day, 364-day)",
-            "Domestic Treasury Bonds",
+        assert {loan["lender"]: Decimal(loan["outstanding"]) for loan in loans} == {
+            "Domestic Treasury Bills (91-day, 182-day, 364-day)": Decimal("100000000"),
+            "Domestic Treasury Bonds": Decimal("200000000"),
+            "CBK Overdraft Facility": Decimal(0),
+            "Advances from Commercial Banks": Decimal(0),
+            "Other Domestic Debt": Decimal(0),
         }
 
     def test_build_loan_records_uses_fy_start_as_issue_date(self):
@@ -493,7 +501,37 @@ class TestCbkBulletinFetcher:
 # ── fetcher.fetch_debt_payload (integration) ──
 
 
+def _passthrough_creditor_pull(*_args, **_kwargs):
+    """A successful external replacement that hands back the baseline's own
+    external rows, so the replacement is a no-op.
+
+    These tests are about the two OVERLAYS. The external replacement is gated
+    separately, and when a gate refuses it the fetcher now refuses to publish
+    at all rather than serving the fixture's external rows — see
+    test_national_debt_ids_visibility.py for why. Without a successful pull
+    stubbed here, every test below would fail on that refusal instead of on
+    the overlay behaviour it was written to check.
+    """
+    return {
+        "year": 2024,
+        "creditors": [object()],
+        "coverage": {"status": "within_band"},
+        "loans": [
+            loan
+            for loan in _baseline_payload()["loans"]
+            if (loan.get("debt_category") or "").startswith("external_")
+        ],
+    }
+
+
 class TestFetchDebtPayload:
+    @pytest.fixture(autouse=True)
+    def _external_replacement_succeeds(self):
+        with patch.object(
+            nd_fetcher, "fetch_external_creditors", _passthrough_creditor_pull
+        ):
+            yield
+
     def test_falls_back_to_fixture_when_wb_returns_nothing(self, settings):
         """If WB IDS yields zero rows (whole API down), we just return
         the fixture payload unchanged."""

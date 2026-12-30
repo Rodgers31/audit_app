@@ -65,7 +65,6 @@ class ProjectOrganizer:
                 "comprehensive_government_reports.json",
                 "ultimate_etl_results.json",
                 "comprehensive_etl_results.json",
-                "data_driven_analytics_results.json",
             ],
             # Audit data
             "data/audit/": ["oag_audit_data.json"],
@@ -134,7 +133,6 @@ class ProjectOrganizer:
         print("=" * 17)
 
         api_files = [
-            "enhanced_county_analytics_api.py",
             "county_analytics_api.py",
             "modernized_api.py",
         ]
@@ -219,7 +217,6 @@ class ProjectOrganizer:
         # This would require parsing Python files and updating imports
         # For now, we'll just note which files might need updates
         files_needing_updates = [
-            "apis/enhanced_county_analytics_api.py",
             "apis/modernized_api.py",
             "analysis/data_driven_analytics.py",
         ]

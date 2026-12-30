@@ -12,9 +12,8 @@ const PAGES = [
   '/',
   '/counties',
   '/counties/001',
-  '/sectors',
   '/sources',
-  '/accountability/missing-funds',
+  '/accountability/unaccounted-funds',
   '/counties/compare?ids=047,001',
   '/debt',
   '/budget',
@@ -39,16 +38,8 @@ test.describe('A11y smoke', () => {
     test(`${path} — every link has an accessible name`, async ({ page }) => {
       await page.goto(path);
       await waitForAppReady(page);
-      const links = await page.getByRole('link').all();
-      const unnamed: string[] = [];
-      for (const link of links) {
-        const name = (await link.getAttribute('aria-label')) || (await link.textContent());
-        if (!name || !name.trim()) {
-          const href = (await link.getAttribute('href')) || '(no href)';
-          unnamed.push(href);
-        }
-      }
-      expect(unnamed, `unnamed links: ${unnamed.join(', ')}`).toEqual([]);
+      await expect(page.getByRole('link').first()).toBeVisible();
+      await expect(page.getByRole('link', { name: /^\s*$/ }), 'links must have accessible names').toHaveCount(0);
     });
 
     test(`${path} — every <img> has alt text (or aria-hidden)`, async ({ page }) => {
@@ -70,15 +61,22 @@ test.describe('A11y smoke', () => {
 });
 
 test.describe('Keyboard navigation', () => {
-  test('Tab reaches the first nav link from the document start', async ({ page }) => {
+  test('the footer links to the statement and the public feedback address', async ({ page }) => {
+    await page.goto('/');
+    const link = page.getByRole('contentinfo').getByRole('link', { name: 'Accessibility', exact: true });
+    await link.press('Enter');
+    await expect(page).toHaveTitle('Accessibility statement | AuditGava');
+    const statement = page.getByRole('main');
+    await expect(statement.getByRole('heading', { name: 'Accessibility statement', level: 1 })).toBeVisible();
+    await expect(statement.getByRole('link', { name: 'auditgava@gmail.com' })).toHaveAttribute('href', 'mailto:auditgava@gmail.com');
+  });
+
+  test('keyboard link navigation reaches the skip link from the document start', async ({ browserName, page }) => {
     await page.goto('/');
     await waitForAppReady(page);
 
-    await page.keyboard.press('Tab');
-    // First tab may land on a skip link, address bar input, or the
-    // brand logo. Accept any focusable element as long as *something*
-    // received focus (regression: no focusable elements at all).
-    const focused = await page.evaluate(() => document.activeElement?.tagName);
-    expect(['A', 'BUTTON', 'INPUT', 'SELECT'].includes(focused ?? '')).toBe(true);
+    // With macOS WebKit's default keyboard settings, Option+Tab includes links.
+    await page.keyboard.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+    await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
   });
 });

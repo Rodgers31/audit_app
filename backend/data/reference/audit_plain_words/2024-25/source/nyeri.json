@@ -1,0 +1,154 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "county",
+ "county": "nyeri",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on county governments, county executives, 2024/25",
+   "sha256": "033e2aa26aa77351ec46f062573f25ede47d3e3a99978aeacf9a66af5ba717a5",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf"
+  },
+  {
+   "title": "Auditor-General's report on county governments, county assemblies, 2024/25",
+   "sha256": "aa72b0a512fe01ce8f40b9ed8597bd78657a9f441a8daf4963b07e661104d896",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-ASSEMBLIES-2024-2025-1.pdf"
+  }
+ ],
+ "findings": {
+  "oag:033e2aa26aa7:p201:446": {
+   "office": "County Executive of Nyeri",
+   "heading": "Lack of Land Ownership Documents",
+   "text": "Lack of Land Ownership Documents 446.1. Official Residence of the Governor The statement of financial position and as disclosed in Note 26 to the financial statements reflects property, plant and equipment balance of Kshs.506,369,499. Included in the amount are additions of work-in-progress (WIP) balance of Kshs.47,465,613, out of which, Kshs.42,449,829 is in respect of the construction of official residence for the Governor. However, no land ownership documents in the form of title deed, certificate of title or certificate of lease for the parcel of land measuring 1.8 acres on which the residence is being constructed were provided for audit review. 446.2. Undisclosed Property, Plant and Equipment The statement of financial performance reflects other grants and subsides amount of Kshs.687,166,800 as disclosed in Note 13 to the financial statements. The amount includes other capital grants and transfers amount of Kshs.666,786,484 out of which an amount of Kshs.42,224,555 was in respect of Nyeri County Aggregated and Industrial Park project. However, the amount of Kshs.93,164,980 was not included in the property, plant and equipment balance of Kshs.506,369,499 as Work-in progress and the project was started without a certificate of lease or title deed. In the circumstances, the ownership, accuracy and completeness of property, plant and equipment balance of Kshs.506,369,499 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p201:447": {
+   "office": "County Executive of Nyeri",
+   "heading": "Unsupported Voided Payments",
+   "text": "Unsupported Voided Payments Analysis of the Integrated Financial Management System (IFMIS) payments indicated that two hundred and eighty-three (283) transactions totalling Kshs.230,423,834 were voided during the year under review. However, no evidence was provided to confirm that the Controller of Budget was notified of the voiding of the payments to make necessary adjustments and approval. In the circumstances, the accuracy and regularity of the voided transactions amounting to Kshs.230,423,834 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p201:448": {
+   "office": "County Executive of Nyeri",
+   "heading": "Unresolved Prior Year Audit Issues",
+   "text": "Unresolved Prior Year Audit Issues In the prior year’s audit report, several issues were raised under the Report on Financial Statements, Lawfulness and Effectiveness in Use of Public Resources, and Effectiveness of Internal Controls, Risk Management and Governance. Review of the status during audit of the County Executive in 2024/2025 revealed that the seventeen (17) matters as listed at the end of this report remained unresolved as at 30 June, 2025 report."
+  },
+  "oag:033e2aa26aa7:p202:450": {
+   "office": "County Executive of Nyeri",
+   "heading": "Long Outstanding Employee Payables",
+   "text": "Long Outstanding Employee Payables The statement of financial position reflects trade and other payables balance of Kshs.342,359,626 and as disclosed in Note 32 to the financial statements. The balance incudes employee payables amounting to Kshs.110,483,849. Review of the payable’s ledger revealed that public officers at the County Executive undertook official activities using private funds and later claimed the same. This was contrary to Regulation 93(4)(d) of the Public Finance Management (County Governments) Regulations, 2015 which requires that before making official journey the Accounting Officer should ensure adequate funds are available against the relevant items of expenditure to meet the proposed expenditure. Further, some employee payables date back to the financial year 2019/2020, Management did not explain why they were not cleared as the first charge in the subsequent financial year. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p202:451": {
+   "office": "County Executive of Nyeri",
+   "heading": "Irregularities in Human Resource Management Practices",
+   "text": "Irregularities in Human Resource Management Practices 451.1. Lack of Annual Recruitment Plans Review of positions filled during the year under review revealed that two hundred and fifty-six (256) persons were recruited for various positions. However, the corresponding annual recruitment plans were not provided for audit. Management did not also provide evidence on implementation of internal controls with reference to the provision of approved annual recruitment plans in accordance with Public Service Commission requirements. Although Management explained that all County Departments had been directed to submit their Human Resource Plans by 30 June of each financial year to allow timely preparation and approval of the consolidated Annual Recruitment Plan, there was no evidence provided for audit to indicate that this was followed in the year under review. In the circumstances, compliance with annual recruitment planning could not be confirmed. 451.2. Salaries Paid Outside Integrated Personnel and Payroll Database System Analysis of sampled payroll data between July, 2024 and December, 2024 revealed that two hundred and ninety-six (296) persons in the Finance and Health Departments were paid an amount of Kshs.19,213,386 through manual payment vouchers outside the Government recommended Integrated Personnel and Payroll Database (IPPD) Management System. This was contrary to The National Treasury Circular No.16/2020 which requires personnel emoluments to be controlled in the Public Personnel Database and supported by IPPD. Management did not illustrate efforts undertaken to regularize this anomaly during the six-month period. 451.3. Retention of Employees Beyond Retirement Age Analysis of Integrated Payroll and Personnel Database (IPPD) payroll data as at 30 June, 2025 revealed that there were fifteen (15) employees who had attained the retirement age of 60 years, but were still in the payroll. This was contrary to Regulation 70(1)(a), (b), (c) of the Public Service Commission Regulation, 2020 which states that the mandatory retirement age in the Public Service shall be sixty (60) years and/or as may be prescribed by the Government from time to time. 451.4. Non-Alignment of Integrated Personnel and Payroll Database System to Approved Staff Establishment Review of the Integrated Personnel and Payroll Database (IPPD) system revealed that four hundred and two (402) designations were configured as at 30 June, 2025. However, out of the four hundred and two (402) configured designations, three hundred and twenty- three (323) were not aligned with the designations in the approved staff establishment. Further, two thousand nine hundred and eighty-seven (2,987) employees were placed in these three hundred and twenty-three (323) designations; thus there was no alignment of IPPD system to the approved establishment. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p203:452": {
+   "office": "County Executive of Nyeri",
+   "heading": "Non-Compliance with Persons with Disabilities Act, 2025",
+   "text": "Non-Compliance with Persons with Disabilities Act, 2025 The County Public Service Board recruited ninety (90) employees during the year under review. However, no persons living with disabilities were recruited contrary to Section 5(e) of Persons with Disabilities Act, 2025 which states that every county government shall promote the inclusion of persons with disabilities in the county public service by putting in place measures to ensure that at least five per centum of the employment position are filled by persons with disabilities. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p203:453": {
+   "office": "County Executive of Nyeri",
+   "heading": "Non-Compliance with Law on Staff Ethnic Composition",
+   "text": "Non-Compliance with Law on Staff Ethnic Composition Review of employee records for the County Executive provided for audit revealed that, the dominant ethnic community in the County constituted 94% or three thousand, four hundred and forty-three (3,443) out of the total population of three thousand six hundred and seventy-five (3,675) employees. This was contrary to Section 7(2) of the National Cohesion and Integration Act, 2008 which provides that no public establishment shall have more than one third of its staff from the same ethnic community. Further, review of payroll records and a list of new recruitments conducted in the year under review, revealed that the County Public Service Board recruited ninety (90) employees. However, eighty-five (85) or 94% were from the dominant ethnic community. That was contrary to Section 65(1)(e) of the County Governments Act, 2012, which requires at least thirty percent (30%) of the vacant posts at entry level to be filled by candidates who are not from the dominant ethnic community in the County. In the circumstances, Management was in breach of law."
+  },
+  "oag:033e2aa26aa7:p204:454": {
+   "office": "County Executive of Nyeri",
+   "heading": "Non-Compliance with Fiscal Responsibilities Principles on Wages",
+   "text": "Non-Compliance with Fiscal Responsibilities Principles on Wages The statement of financial performance and as disclosed in Note 9 to the financial statements reflects employee cost amount of Kshs.4,493,693,474 out of the budgeted revenue amount of Kshs.9,004,034,684 translating to 50% of the revenues. This was contrary to Regulation 25(1)(a) and (b) of the Public Finance Management (County Governments) Regulations, 2015 which provides that the County Government’s expenditure on wages and benefits for its public officers, shall not exceed thirty-five percent (35%) of the County Government’s total revenue. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p204:455": {
+   "office": "County Executive of Nyeri",
+   "heading": "Excessive Budget Allocation",
+   "text": "Excessive Budget Allocation The approved budget for the County Executive for the financial year 2024/2025 was Kshs.8,750,998,795 while the County Assembly’s budget was Kshs.796,625,715 translating to 9% of the total County revenue. As a result, the approved budget allocated exceeded the allowable amount by Kshs.184,055,800. This was contrary to Regulation 25(1)(f) of the Public Finance Management (County Governments) Regulations, 2015 which provides that the approved expenditures of a County Assembly shall not exceed seven percent (7%) of the total revenues of the County Government or twice the personnel emoluments of that County Assembly, whichever is lower. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p204:456": {
+   "office": "County Executive of Nyeri",
+   "heading": "Failure to Retain Facilities Improvement Funds at the Hospitals",
+   "text": "Failure to Retain Facilities Improvement Funds at the Hospitals Review of revenue records obtained from Level 4 and Level 5 health facilities in the County revealed that seven (7) health facilities collected a total amount of Kshs.722,201,876 towards the Health Facilities Improvement which was transferred to Nyeri County Health Services Fund. However, the Fund reimbursed a total of Kshs.572,160,313 to the health facilities resulting in a deficit of Kshs.150,041,563. This was contrary to Section 5(1) of the Facilities Improvement Financing Act, 2023 which requires that all monies raised or received by or on behalf of all public health facilities be retained in the Hospital Facilities Improvement Financing Account. Further, failure to reimburse the total amount transferred by the facilities impacted negatively on service delivery by the health facilities. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p204:457": {
+   "office": "County Executive of Nyeri",
+   "heading": "Stalled Nyeri County Aggregation and Industrial Park",
+   "text": "Stalled Nyeri County Aggregation and Industrial Park The statement of financial performance reflects other grants and subsidies balance of Kshs.687,166,890 which as further disclosed in Note 13 to the financial statements includes other capital grants and transfers amount of Kshs.656,756,484 out of which an amount of Kshs.42,224,555 was in respect of Nyeri County Aggregated and Industrial Park project. A contractor was awarded a contract for the project at cost of Kshs.589,292,137. As at the time of audit in September, 2025, an amount of Kshs.93,164,980 had been incurred on the project. Further, physical inspection conducted in May and September, 2025 revealed that the construction stalled in May, 2025, at lintel and walling levels with warehouse structures having no roof."
+  },
+  "oag:aa72b0a512fe:p84:205": {
+   "office": "County Assembly of Nyeri",
+   "heading": "Non-Compliance with the IPSAS Reporting Requirements and Transition",
+   "text": "Non-Compliance with the IPSAS Reporting Requirements and Transition from Cash to Accrual Accounting Reporting Requirements The annual report and financial statements presented for audit did not comply with the reporting template where Note 2 to the financial statements under the statement of compliance and basis of preparation of financial statements did not discuss the various elements which management took advantage of IPSAS 33 on transition. Review of the compliance status by the County Assembly in implementing the guidelines on transition from cash to accrual accounting prescribed by The National Treasury at the time of audit in the month of September, 2025 revealed that Management had not implemented the requirements in the guidelines. Management did not provide any evidence of the formation of Project Management teams which includes entity Steering Committee and project manager. Further, there was no evidence that the County Assembly had developed a detailed road map outlining the key milestone achieved in implementing the guidelines on transition from cash to accrual accounting contrary to Paragraph 2.1 of The National Treasury circular No.03/2025 which provides the specific guidelines for transition. In the circumstances, the presentation and disclosure of the financial statements could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p84:206": {
+   "office": "County Assembly of Nyeri",
+   "heading": "Unsupported Trade and Other Payables",
+   "text": "Unsupported Trade and Other Payables The statement of financial position reflects trade and other payables balance of Kshs.90,400,484 (2023/2024: Kshs.64,235,720) as disclosed in Note 32 to the financial statements. According to the previous year audited financial statements, the opening balance of payables was Kshs.67,585,241 out of which payables amounting to Kshs.64,058,478 were paid during the year under review leaving a balance of Kshs.3,526,763. Payables amount of Kshs.3,349,521 classified as ineligible liabilities was adjusted in the statement of net assets leaving an unexplained and unreconciled variance of Kshs.177,242. In addition, supporting documents for payables classified as ineligible were not provided for audit review. Further, supporting documents for the opening balance of Kshs.64,235,720 were not provided for audit review. In addition, as at the time of audit in the month of September, 2025 the closing balance of payables of Kshs.7,267,143 had not been paid. In the circumstances, the accuracy and completeness of trade and other payables could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p85:207": {
+   "office": "County Assembly of Nyeri",
+   "heading": "Unsupported Disclosure of Contingent Liabilities",
+   "text": "Unsupported Disclosure of Contingent Liabilities The financial statements reflects a balance of Kshs.17,500,000 in respect of contingent liabilities as disclosed in Note 44 to the financial statements. The balance includes an amount of Kshs.2,000,000 in respect of disputed water bill by the County Assembly. However, the water bills statement provided for audit reflects an amount of Kshs.1,656,426 resulting to overstatement by Kshs.343,574. In addition, no documentary evidence was provided to confirm the existence of contingent liabilities relating to court cases against the County Assembly of Nyeri amounting to Kshs.5,000,000, compensation to employees amounting to Kshs.500,000 and KRA tax demand balance of Kshs.10,000,000. In the circumstances, the accuracy and completeness of contingent liabilities of Kshs.17,500,000 could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p85:208": {
+   "office": "County Assembly of Nyeri",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts reflects final revenue budget and actual amount of Kshs.796,625,715 and Kshs.657,341,136 respectively, resulting to budget underfunding of Kshs.139,284,579 or 17% of the approved budget. However, the County Assembly spent an amount of Kshs.657,228,813 against actual receipts of Kshs.657,341,136 resulting to a difference of Kshs.112,323 or 0.02% of the receipts. The underfunding of the approved budget affects the planned activities and may have negatively impacted service delivery to the public. My opinion is not modified in respect of this matter."
+  },
+  "oag:aa72b0a512fe:p85:209": {
+   "office": "County Assembly of Nyeri",
+   "heading": "Unresolved Prior Year Audit Matters",
+   "text": "Unresolved Prior Year Audit Matters In the previous year’s audit reports, several issues were raised under the Report on Financial Statements, Lawfulness and Effectiveness in Use of Public Resources, and Effectiveness of Internal Controls, Risk Management and Governance, respectively. Review of the status during audit of the County Assembly in 2024/2025 revealed that the following fifteen (15) matters remained unresolved. No. Audit Issues for 2023/2024 1 Mis-Classification of Salary Expenditure 2 Unsupported Payment of Arrears 3 Irregular Payments of Salaries Outside Integrated Personnel Payroll Data (IPPD) 4 Irregular Transfer of Tax Liability 5 Non-Compliance with Law on Staff Ethnic Diversity 6 Irregular Promotion of Staff 7 Non-Compliance to One Third rule on basic Salary Rule 8 Subscription Fees Paid Without a Guiding Policy 9 Irregular Daily Subsistence Allowance 10 Direct Procurement of Air Ticket and Travel Services 11 Direct Procurement on Rent and Rates 12 Irregular Payment of House Allowance to Members of County Assembly 13 Non-Updated Fixed Assets Register 14 Lack of Business Continuity and Disaster Recovery Plans 15 Inadequate Internal Audit Function"
+  },
+  "oag:aa72b0a512fe:p86:211": {
+   "office": "County Assembly of Nyeri",
+   "heading": "Payments of Salaries Outside Payroll System",
+   "text": "Payments of Salaries Outside Payroll System The statements of receipts and payments and as disclosed under Note 9 to financial statements reflects compensation of employee balance of Kshs.244,657,117 which includes an amount of Kshs.29,623,460 paid outside the payroll system. This was contrary to the National Treasury Circular No.13/2019 which requires the allocation of personnel emoluments be supported by Integrated Personnel Payroll Data (IPPD) systems. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p86:212": {
+   "office": "County Assembly of Nyeri",
+   "heading": "Non-Compliance to the Law on Staff Ethnic Composition",
+   "text": "Non-Compliance to the Law on Staff Ethnic Composition Review of Human Resource records revealed that during the year under review, the County Assembly had sixty-five (65) members of staff out of whom, sixty-one (61) or 94% were from the dominant ethnic community of the County. This was contrary to Section 7(1) and (2) of the National Cohesion and Integration Act, 2008 which states that, “all public offices shall seek to represent the diversity of the people of Kenya in employment of staff and that no public institution shall have more than one third of its staff establishment from the same ethnic community”. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p87:213": {
+   "office": "County Assembly of Nyeri",
+   "heading": "Non-Compliance with Persons with Disabilities Act, 2025",
+   "text": "Non-Compliance with Persons with Disabilities Act, 2025 Review of records revealed that the County Assembly did not allocate 5% of employment opportunities to Persons with Disabilities. This was contrary to Section 5(1)(e) of the Persons with Disabilities Act, 2025 which states that ‘every county government shall promote the inclusion of persons with disabilities in the county public service by putting in place measures to ensure that at least five per centum of the employment positions are filled by persons with disabilities’. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p87:214": {
+   "office": "County Assembly of Nyeri",
+   "heading": "Non-Compliance with One-Third Rule on Basic Salary",
+   "text": "Non-Compliance with One-Third Rule on Basic Salary Review of the monthly payroll records revealed that twelve (12) employees’ received net salary below the one-third (1/3) of the basic salary. This was contrary to Section 19(3) of the Employment Act, 2007 which requires that deductions made by an employer from the wages of his employee at any one time shall not exceed two thirds of such wages. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p87:215": {
+   "office": "County Assembly of Nyeri",
+   "heading": "Direct Procurement of Rental Assets",
+   "text": "Direct Procurement of Rental Assets Note 10 to the financial statement reflects expenditure balance of Kshs.396,379,859 for use of goods and services. The expenditure includes an amount of Kshs.5,643,000 in respect of rentals of produced assets for hire of Ward offices. However, no evidence was provided by the County Assembly to ascertain that the Ward office rental expenses service was procured competitively. This was contrary to Section 103(2) Public Procurement and Asset Disposal Act, 2015, which provides guidelines on circumstances under which direct procurement can be used. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p87:216": {
+   "office": "County Assembly of Nyeri",
+   "heading": "Irregular Payment of Subscription Fees",
+   "text": "Irregular Payment of Subscription Fees The statement of financial performance and as disclosed under Note 10 to financial statements, reflects use of goods and services balance of Kshs.396,379,859 which includes other operating expenses amounting to Kshs.52,079,388 which further includes an amount of Kshs.750,000 paid to the Society of Clerks At The Table (SOCATT). This was contrary to Section 37 of the Intergovernmental Relations Act, 2012 which states that the operational expenses in respect of the structures and institutions established in the Act shall be provided for in the annual estimates of the revenue and expenditure of the National Government. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p88:217": {
+   "office": "County Assembly of Nyeri",
+   "heading": "Non-Compliance to the Data Protection Act, 2019",
+   "text": "Non-Compliance to the Data Protection Act, 2019 The statement of financial performance reflects an expenditure balance of Kshs.22,382,377 as disclosed in Note 15 to the financial statement in respect to social benefits remitted to LAPTRUST Pension Fund. However, there was no evidence of a written contract between the County Assembly (Data Controller) and Pension Fund (Data Processor) contrary to Section 42(2b) of the Data Protection Act, 2019, which provides that when using the services of a data processor, the data controller and the data processor shall enter into a written contract which shall provide that the data processor shall act only on instructions received from the data controller. In the circumstances, Management was in breach of law."
+  },
+  "oag:aa72b0a512fe:p88:218": {
+   "office": "County Assembly of Nyeri",
+   "heading": "Failure to Maintain Optimal Staffing Levels",
+   "text": "Failure to Maintain Optimal Staffing Levels The Approved Staff Establishment of the County Assembly reflects staffing levels of one hundred (100) staff. However, the staff in post were sixty-six (66) leading to a staff shortage of thirty-four (34). Further, the understaffing was in critical positions which includes; Director Legal, Deputy Director Accounting, Senior Fiscal Analyst, Deputy Director Legal, Senior Legal Counsel, Deputy Director Internal Audit, Deputy Director Security, Deputy Director-Committee Services and Senior Clerk Assistant. In the circumstances, the efficiency and effectiveness of critical service delivery could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p88:219": {
+   "office": "County Assembly of Nyeri",
+   "heading": "Failure to Prepare Annual Work Plan",
+   "text": "Failure to Prepare Annual Work Plan Review of records maintained by the County Assembly of Nyeri revealed that during the year under review the County Assembly did not have an Operational Annual Work Plan. Without a work plan it may not be possible to determine the objectives to be achieved in the year and the performance indicators to measure. In the circumstances, the progress of performance against predetermined objectives could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p88:220": {
+   "office": "County Assembly of Nyeri",
+   "heading": "Lack of Business Continuity and Disaster Recovery Plans",
+   "text": "Lack of Business Continuity and Disaster Recovery Plans During the period under review, Management had not established Business Continuity and Disaster Recovery Plans to ensure smooth running of the County Assembly’s operations in the event of a disaster or unforeseen occurrence. In the circumstances, the County Assembly’s operations could be disrupted in the event of occurrence of unexpected events that may have negative impact on its operations."
+  },
+  "oag:aa72b0a512fe:p89:221": {
+   "office": "County Assembly of Nyeri",
+   "heading": "Inadequate Internal Audit Function",
+   "text": "Inadequate Internal Audit Function Review of the operations of the Internal Audit Function revealed that the County Assembly had an Internal Audit Unit in place. However, the Internal Audit Unit had only one (1) staff member who could not carry out all the required internal audit functions effectively. This was contrary to Regulation 155(2) of the Public Finance Management (County Governments) Regulation, 2015 which provides that an Accounting Officer should ensure that the organizational structure of internal audit unit is sufficient. In addition, the internal audit documents and policies which includes; Audit Committee Service Charter, Audit Committee Work Plan, Internal Audit Work Plan for the year under review, Internal Audit Service Charter and Risk Management Policy presented for audit were not signed or approved. In the circumstances, the assurance of the operational internal controls could not be confirmed."
+  }
+ }
+}

@@ -1,0 +1,184 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "county",
+ "county": "mandera",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on county governments, county executives, 2024/25",
+   "sha256": "033e2aa26aa77351ec46f062573f25ede47d3e3a99978aeacf9a66af5ba717a5",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf"
+  },
+  {
+   "title": "Auditor-General's report on county governments, county assemblies, 2024/25",
+   "sha256": "aa72b0a512fe01ce8f40b9ed8597bd78657a9f441a8daf4963b07e661104d896",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-ASSEMBLIES-2024-2025-1.pdf"
+  }
+ ],
+ "findings": {
+  "oag:033e2aa26aa7:p98:200": {
+   "office": "County Executive of Mandera",
+   "heading": "Non-Compliance with Transitional International Public Sector Accounting",
+   "text": "Non-Compliance with Transitional International Public Sector Accounting Standards Reporting Requirements Note 2 to Financial Statements on Statement of Compliance and Basis of Preparation of the financial statements, Management having taken advantage of the transitional provisions under International Public Sector Accounting Standards IPSAS 33 did not indicate the specific elements of the financial statements that were not recognized and the steps taken to achieve full compliance with IPSAS Accrual. In the circumstances, the financial statements as prepared and presented were not in compliance with IPSAS reporting framework."
+  },
+  "oag:033e2aa26aa7:p98:201": {
+   "office": "County Executive of Mandera",
+   "heading": "Use of Goods and Services",
+   "text": "Use of Goods and Services The statement of financial performance reflects use of goods and services amounting to Kshs.2,795,555,940 as disclosed in Note 8 to the financial statements. Review of expenditure records revealed the following observations: 201.1. Unsupported Expenditure on Routine Maintenance of Vehicles and Other Transport Equipment Included in the use of goods and services expenditure is an amount of Kshs.62,369,506 in respect of routine maintenance of vehicles and other transport equipment. However, expenditure amounting to Kshs.13,000,000 was not supported with motor vehicles’ work tickets indicating the details of the dates when vehicles were in the garages, job cards and pre and post repair inspection reports by the County Mechanical Engineer indicating details of repairs/work performed and an updated status report detailing the condition of the repaired vehicles. In the circumstances, the accuracy and completeness of the expenditure amounting to Kshs.13,000,000 in respect of routine maintenance of vehicles and other transport equipment could not be confirmed. 201.2. Unsupported Expenditure on Fuel, Oil and Lubricants Included in the use of goods and services expenditure is an amount of Kshs.48,657,493 in respect of fuel, oil and lubricants utilized by various County Departments in the year under review. However, Management did not provide a framework agreements or formal contracts stipulating the contractual terms, obligations and service level agreements governing the supplier relationship in respect of fuel consumption amounting to Kshs.8,913,933. Further, fuel consumption records from the supplier were not reviewed or reconciled with the internal fuel register by a designated senior officer. In the circumstances, the accuracy, completeness and regularity of the expenditure amounting to Kshs.8,913,933 in respect of fuel, oil and lubricants could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p99:202": {
+   "office": "County Executive of Mandera",
+   "heading": "Unsupported Cash and Cash Equivalents Balance",
+   "text": "Unsupported Cash and Cash Equivalents Balance The statement of financial position reflects cash and cash equivalents balance of Kshs.4,632,854 as disclosed in Note 13 to the financial statements. However, the balance includes nil balance in respect of special purpose accounts held at the Central Bank of Kenya whose reconciliation statements and cashbooks were not provided for audit review. Further, the balance includes amounts of Kshs.61,482 and Kshs.40,460 in respect of Mandera County Kenya Climate Smart Agriculture Project and Special Account Agricultural Sector Development Support Program (ASDSP) respectively, both held at the Central Bank of Kenya and which had remained dormant for more than three (3) years. In the circumstances, the accuracy and completeness of the nil cash and cash equivalents balance in the special purpose accounts could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p99:203": {
+   "office": "County Executive of Mandera",
+   "heading": "Unsupported Deposits and Prepayments Balance",
+   "text": "Unsupported Deposits and Prepayments Balance The statement of financial position reflects refundable deposits and prepayments balance of Kshs.3,266,794 as disclosed in Note 16 to the financial statements. However, the aging analysis, movement schedule showing the opening balance, additions and payments during the year were not provided for audit. Further, the balance was not supported by contracts, certificates of payment, fee notes, interim payment certificates, reference of the payment from which the retention money was deducted and other supporting records. In the circumstances, the accuracy and completeness of the deposits and prepayments balance of Kshs.3,266,794 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p99:204": {
+   "office": "County Executive of Mandera",
+   "heading": "Unsupported Expenditure on Civil Works",
+   "text": "Unsupported Expenditure on Civil Works The statement of financial position reflects property, plant and equipment balance of Kshs.2,836,135,325 as disclosed in Note 14 to the financial statements, out of which a balance of Kshs.2,026,494,467 is in respect of infrastructure. Included in the balance is an amount of Kshs.12,965,500 incurred on civil works at Mandera County Public Service Board Office block in Mandera East. However, the payment was not supported with tender register, tender opening minutes, evaluation report, professional opinion, certificate of practical completion and inspection and acceptance report. Further, inspection carried out in October, 2025 revealed that there was no branding or signage to identify the project undertaken by the County Government. In the circumstances, the accuracy, completeness and occurrence of expenditure of Kshs.12,965,500 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p100:205": {
+   "office": "County Executive of Mandera",
+   "heading": "Unsupported Property, Plant and Equipment Balance",
+   "text": "Unsupported Property, Plant and Equipment Balance The statement of financial position reflects property, plant and equipment balance of Kshs.2,836,135,325 as disclosed in Note 14 to the financial statements. The balance comprises of Kshs.569,701,673 for buildings, Kshs.146,423,478 for motor vehicles, Kshs.2,026,494,467 in respect of infrastructure, Kshs.59,865,615 in respect of furniture and fittings and Kshs.33,650,092 in respect of computers and ICT equipment. However, Management did not have a depreciation policy and the assets acquired during the year under review were not depreciated. In the circumstances, the accuracy and completeness of property, plant and equipment balance of Kshs.2,836,135,325 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p100:206": {
+   "office": "County Executive of Mandera",
+   "heading": "Unsupported Trade and Other Payables",
+   "text": "Unsupported Trade and Other Payables The statement of financial position reflects trade and other payables balance of Kshs.3,523,524,212 (opening statement balance of Kshs.2,226,355,164) as disclosed in Note 15 to the financial statements. However, the schedule did not have the invoice date, the contract sum and amounts paid as at 30 June, 2025. The County Executive reported having paid an amount of Kshs.965,320,054 towards trade and other payables during the year. Further, payables amounting to Kshs.1,261,035,109 were not noted to have been outstanding for more than one (1) year. This was contrary to Regulation 41(2) of the Public Finance Management (County Governments) Regulations, 2015 which states that debt service payments shall be a first charge on the County Revenue Fund and the Accounting Officer shall ensure this is done to the extent possible that the County Government does not default on debt obligations. In the circumstances, the accuracy, completeness and regularity of the trade and other payables balance of Kshs.3,523,524,212 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p100:207": {
+   "office": "County Executive of Mandera",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts reflects final receipts budget and actual on comparable basis of Kshs.14,567,547,952 and Kshs.11,780,595,216 respectively, resulting in an under-funding of Kshs.2,786,952,736 or 19% of the budget. The under-funding affected the planned activities and may have impacted negatively on service delivery to the public."
+  },
+  "oag:033e2aa26aa7:p100:208": {
+   "office": "County Executive of Mandera",
+   "heading": "Late release of Exchequer",
+   "text": "Late release of Exchequer Review of records revealed that Exchequer releases amounting to Kshs.2,650,957,719 were received in the month of June, 2025 and July, 2025 from the Exchequer. This was contrary to Section 17(6) of the Public Finance Management Act, 2012, which requires that The National Treasury shall, at the beginning of every quarter and in any event not later than the fifteenth day from the commencement of the quarter, disburse monies to County Governments. The delay in exchequer releases affected the planned activities and may have impacted negatively on service delivery to the public. My opinion is not modified in respect of these matters."
+  },
+  "oag:033e2aa26aa7:p101:209": {
+   "office": "County Executive of Mandera",
+   "heading": "Unresolved Prior Year Matters",
+   "text": "Unresolved Prior Year Matters In the prior years’ audit reports, several issues were raised under the Report on Financial Statements, Report on Lawfulness and Effectiveness in Use of Public Resources and"
+  },
+  "oag:033e2aa26aa7:p101:211": {
+   "office": "County Executive of Mandera",
+   "heading": "Non-Compliance with Inventory Control and Procurement Procedures",
+   "text": "Non-Compliance with Inventory Control and Procurement Procedures Included in the expenditure on use of goods and services is an amount of Kshs.986,507,315 in respect of specialized materials and services. However, review of records revealed that expenditure amounting to Kshs.68,575,742 paid for the supply and delivery of medical drugs was not supported with store records to confirm receipt and utilization of supplied drugs, contrary to Section 159(2) and 162(1) of the Public Procurement and Asset Disposal Act, 2015. Further, expenditures amounting to Kshs.35,300,000 for the supply of medical drugs from other pre-qualified suppliers were not supported with tender opening minutes, tender evaluation committee appointment and minutes and inspection and acceptance committee appointment letters and reports. In addition, regret letters issued to unsuccessful bidders for supply of drugs from other pre-qualified suppliers did not disclose the name of the winning bidder contrary to Section 87(3) of the Public Procurement and Asset Disposal Act, 2015. In the circumstances, Management was in breach of law and the regularity of expenditure of Kshs.103,875,742 in respect of specialized materials and services could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p102:212": {
+   "office": "County Executive of Mandera",
+   "heading": "Irregular use of resources allocation of Resources",
+   "text": "Irregular use of resources allocation of Resources Included in the use of goods and services expenditure of Kshs.2,795,555,940 is an amount of Kshs.32,916,496 in respect of utilities, supplies and services, out of which a total of Kshs.16,150,437 was incurred on utility bills for hospitals within the County. However, Management had already transferred funds amounting to Kshs.37,500,000 to Mandera County Referral Hospital and other Sub-County Hospitals specifically to manage their operations and expenditures, including utility bills. Despite these transfers, the County Executive continued to settle utility bills on behalf of the hospitals. This was contrary to Section 149 (1)(b) of the Public Finance Management Act, 2012, which obligates entities to utilize allocated resources in a way that is effective, economical and transparent. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p102:213": {
+   "office": "County Executive of Mandera",
+   "heading": "Irregular Payments of Subscriptions",
+   "text": "Irregular Payments of Subscriptions Management paid an amount of Kshs.6,000,000 and Kshs.2,400,000 for annual subscription to the Council of Governors and Frontier Counties Development Council respectively. This was contrary to Section 37 of the Intergovernmental Relations Act, 2012 which provides that the operational expenses in respect to the structures and institutions established in this Act shall be provided for in the annual estimates of revenue and expenditure of the National Government. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p102:214": {
+   "office": "County Executive of Mandera",
+   "heading": "Irregular Spending on National Government Functions",
+   "text": "Irregular Spending on National Government Functions Review of expenditure revealed that Management implemented various projects amounting to Kshs.48,442,541 which fall under the National Government functions. There was no evidence of a written agreement between the two (2) levels of Governments as required by Article 187 of Constitution of Kenya to guide the implementation of these projects. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p102:215": {
+   "office": "County Executive of Mandera",
+   "heading": "Lack of Project Identification",
+   "text": "Lack of Project Identification Management incurred an amount of Kshs.1,256,315 on the construction of one (1) classroom at Waledo ECDE Centre, located in Shimpir Fatuma, Mandera South. However, physical inspection conducted on 18 May, 2025 revealed that the classroom was connected to other classrooms constructed under the National Government Constituencies Development Fund (NGCDF) for Mandera South during the same financial year. Further, the project was not labelled to confirm that it was implemented by the County Government. As a result, it was not possible to confirm whether the construction was indeed carried out by the County Government. In the circumstances, value for money for the Kshs.1,256,315 expenditure on construction of classroom could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p103:216": {
+   "office": "County Executive of Mandera",
+   "heading": "Failure to Utilize Completed Projects",
+   "text": "Failure to Utilize Completed Projects Management incurred an amount of Kshs.4,949,989 in respect of construction of a Gela shade at Elwak and an amount of Kshs.3,899,578 in respect of proposed renovation and alteration works to the specialist clinic at Mandera County Referral Hospital. However, physical inspection conducted on 18 May, 2025 and 25 October, 2025 respectively, confirmed that the projects were completed but not in use. The non-utilization of the completed projects raises concerns about their viability and the effectiveness of public resource utilization, as the intended objectives and benefits of the projects have not yet been realized. In the circumstances, the value for money for the completed and unutilized projects could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p103:217": {
+   "office": "County Executive of Mandera",
+   "heading": "Non-Compliance with the Law on Procurement Reservation for the",
+   "text": "Non-Compliance with the Law on Procurement Reservation for the Disadvantaged Groups Review of the 2024/2025 Consolidated Procurement Plan for the County Executive revealed that Management allocated an amount of Kshs.1,381,921,205 of its budget for procurement to the disadvantaged groups, representing only 27.6% of the total procurement budgetary allocation. This was contrary to Section 53(6) of the Public Procurement and Asset Disposal Act, 2015, which requires state organs and public entities to reserve a minimum of 30% of their procurement and disposal allocations for enterprises owned by women, youth and persons with disabilities. The under-allocation indicates non-compliance with statutory requirements aimed at promoting inclusivity and economic empowerment of marginalized groups. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p103:218": {
+   "office": "County Executive of Mandera",
+   "heading": "Failure to Operationalize Emergency Fund",
+   "text": "Failure to Operationalize Emergency Fund The statement of financial performance reflects payments on other grants and subsidies amounting to Kshs.898,302,758, comprising of Kshs.459,999,999, Kshs.382,347,226 and Kshs.55,955,533 for scholarship and other education benefits, emergency relief and refugee assistance and purchase of seedlings respectively. However, the payments on emergency relief and refugee assistance include an amount of Kshs.32,846,226 for water trucking and an amount of Kshs.349,501,000 for the supply and delivery of relief food items for vulnerable members of society. The expenditure ought to have been incurred through the Emergency Fund. The County Executive established the Mandera County Emergency Fund through Section 4 of the Mandera County Emergency Fund Act, 2020 to facilitate payments for urgent and unforeseen needs where no specific legislative authority exists. However, the County Executive did not set aside funds in the annual budget for the Emergency Fund as required by Section 5 of the Mandera County Emergency Fund Act, 2020. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p104:219": {
+   "office": "County Executive of Mandera",
+   "heading": "Non-Compliance with the Persons with Disabilities Act, 2025",
+   "text": "Non-Compliance with the Persons with Disabilities Act, 2025 During the year under review, the department of Health recruited sixty (60) health workers, out of this number, only one (1) person with disabilities was hired. This translates to 1.7%, contrary to Section 5(1)(e) of the Persons with Disabilities Act, 2025 which require every County Government to promote the inclusion of persons with disabilities in the County public service by putting in place measures to ensure that at least five percent (5%) of the employment positions are filled by persons with disability. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p104:220": {
+   "office": "County Executive of Mandera",
+   "heading": "Non-Compliance with the Law on Gender Equality",
+   "text": "Non-Compliance with the Law on Gender Equality Review of the payroll data revealed that the County Executive had a total workforce of three thousand, eight hundred and twenty-two (3,822) employees as at April, 2025. Nine hundred and forty-three (943) employees or approximately 24.6% were female, while two thousand eight hundred and seventy-nine (2,879) or approximately 75.32% were male. This distribution was contrary to Section B22(2) of the Human Resources Policies and Procedures Manual for Public Service, 2016, which states that the Government will endeavour to have a gender balanced Civil Service by ensuring that not more than two- thirds of positions in its establishment are filled by either gender. In the circumstances, Management was in breach of the Government policy."
+  },
+  "oag:033e2aa26aa7:p104:221": {
+   "office": "County Executive of Mandera",
+   "heading": "Non-Compliance with Procedures for Initiating Procurement of Consultancy",
+   "text": "Non-Compliance with Procedures for Initiating Procurement of Consultancy Services The use of goods and services expenditure of Kshs.2,795,555,940 includes an amount of Kshs.724,408,964 in respect of other operating expenses, out of which an amount of Kshs.10,200,000 was paid for provision of consultancy services for preparation of valuation roll for Mandera and Elwak Municipalities. However, the terms of reference outlining performance benchmarks, milestones, activities, timelines for the consultancy services and report of the Contract Implementation Team were not provided for audit. This was contrary to Section 117(b) and 151(1) of the Public Procurement and Asset Disposal Act, 2015 which provides that for any initiation of procurement, there should be inclusion of the terms of reference outlining performance benchmarks, milestones, activities and timelines of contract. In the circumstances, the regularity of expenditure amounting to Kshs.10,200,000 in respect of provision of consultancy services could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p105:222": {
+   "office": "County Executive of Mandera",
+   "heading": "Lack of Disaster Recovery Plan",
+   "text": "Lack of Disaster Recovery Plan Review of records revealed that Management did not have in place a Disaster Recovery Plan. This was contrary to Regulation 158 of the Public Finance Management (County Governments) Regulations, 2015 which states that the Accounting Officer shall ensure that the County Government entity develops risk management strategies, which include fraud prevention mechanism and a system of risk management and internal controls that builds robust business operations. In the circumstances, the continuity of operations in the event of a system failure, natural disaster, or cyber-attack could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p105:223": {
+   "office": "County Executive of Mandera",
+   "heading": "Salaries Paid Outside the Payroll System",
+   "text": "Salaries Paid Outside the Payroll System The statement of financial performance reflects employees’ costs amounting to Kshs.4,358,112,527 as disclosed in Note 7 to the financial statements. However, review of the County Executive's payroll records revealed that the County maintained two (2) sets of payrolls despite having adopted the Human Resource Information System (HRIS- Ke) with effect from December, 2024. The HRIS-Ke system manages payroll for three thousand, eight hundred and twenty-seven (3,827) employees, while a manual payroll in an Excel spreadsheet covers five hundred and fifty-two (552) employees. The existence payroll of parallel systems raises concerns about payroll management accuracy and internal controls. Further, review of the manual payroll revealed that three hundred and eighty-three (383) National Police Reservists (NPR) were engaged on a casual basis, earning gross salary between Kshs.15,000 and Kshs.45,000 per month. As a result, total expenditure of Kshs.30,342,500 was incurred. Details of how the NPRs were identified, recruited and on-boarded were not provided. Further, no evidence was provided to confirm that their engagement was approved by the County Public Service Board (CPSB) as required by Section 79 of the County Governments Act, 2012. In the circumstances, existence of effective control mechanisms on payroll management could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p105:224": {
+   "office": "County Executive of Mandera",
+   "heading": "Weaknesses in the Management of Inventory",
+   "text": "Weaknesses in the Management of Inventory The statement of financial performance reflects payments on use of goods and services amounting to Kshs.2,795,555,940 as disclosed in Note 8 to the financial statements. Included in the use of goods and services expenditure of Kshs.2,795,555,940 is an amount of Kshs.986,507,315 in respect of specialized materials and services, out of which an amount of Kshs.316,875,752 was incurred on medical supplies. However, audit inspection conducted on 14 May, 2025 revealed that Mandera County public hospitals lack an automated Drug Inventory Management System and continue to rely on manual records which are prone to errors and inefficiencies. In the circumstances, existence of effective control mechanisms on drug management could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p106:225": {
+   "office": "County Executive of Mandera",
+   "heading": "Weaknesses in Management of Fixed Assets",
+   "text": "Weaknesses in Management of Fixed Assets Review of the fixed assets register provided for audit revealed that the fixed assets register was not updated with assets acquired during the year. In addition, the County Executive did not have in place policies and procedures relating to asset management and the non-current assets were not physically inspected regularly. Further, Management did not maintain an assets register of land and buildings, recording each parcel of land and the terms on which it is held showing details such as the conveyance, address, area, dates of acquisition, disposal or major change in use, capital expenditure, leasehold terms, maintenance contracts and other pertinent management details. In the circumstances, the existence of effective measures in the management of assets could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p42:85": {
+   "office": "County Assembly of Mandera",
+   "heading": "Non-Compliance with Public Sector Standards Board Reporting Requirements",
+   "text": "Non-Compliance with Public Sector Standards Board Reporting Requirements Note 2 to Financial Statements on Statement of Compliance and Basis of Preparation of the financial statements indicates that the County Assembly has taken advantage of the transitional provisions under IPSAS 33. However, Management has not indicated the elements of the financial statements that have not been recognized and the steps being taken towards full compliance with IPSAS Accrual. In the circumstances, presentation and disclosure of the financial statements could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p42:86": {
+   "office": "County Assembly of Mandera",
+   "heading": "Unsupported Domestic Travel and Subsistence Allowances",
+   "text": "Unsupported Domestic Travel and Subsistence Allowances The statement of financial performance reflects an expenditure of Kshs.337,761,464 in respect of use of goods and services as disclosed in Note 8 to the financial statements. Included in the expenditure is domestic travel and subsistence amount of Kshs.84,637,763. However, payments amounting to Kshs.2,088,800 were not supported by invitation letters, letters nominating staff to participate in official activities outside Mandera County Headquarters, copies of certificates of training, evidence of participation and the signed expenditure schedules with participant details. In the circumstances, the accuracy of the domestic travel and subsistence amount of Kshs.2,088,800 could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p42:87": {
+   "office": "County Assembly of Mandera",
+   "heading": "Unresolved Prior Year Issues",
+   "text": "Unresolved Prior Year Issues In the previous year’s audit report, several issues were raised under the Report on Financial Statements, Lawfulness and Effectiveness in the Use of Public Resources and Effectiveness of Internal Controls, Risk Management and Governance. Review of the status during audit of the County Assembly in 2024/2025 revealed that the following thirteen (13) issues remained unresolved as at 30 June, 2025: No. Audit Issues for 2023/2024 1 Unsupported Domestic Travel and Subsistence Allowances 2 Unconfirmed Cash and Cash Equivalents Balances for: - i. Equity Bank Retention Account ii. Kenya Commercial Bank (KCB) Account iii. Central Bank of Kenya (CBK) Recurrent Account 3 Un- procedural Voiding of Payments 4 Budgetary Control and Performance No. Audit Issues for 2023/2024 5 Unresolved Prior Year Matters 6 Irregular Expenditure on Subscriptions 7 Delayed Exchequer Releases 8 Non-Compliance with Ward Partisan Staffing Levels 9 Non-Compliance with Provisions for Regional Balance and Affirmative Action on Gender and Disabilities. 10 Non-adherence to Fiscal Responsibility Principle on Disbursements to County Assembly. 11 Failure to Deliberate on the Audit Reports and Implement Senate Resolutions. 12 Non provision of Project Implementation Status Records for: – i. Proposed works at County Assembly in Mandera Town. ii. Proposed Speakers Residence in Mandera Town 13 Failure to Establish Audit Committee"
+  },
+  "oag:aa72b0a512fe:p43:89": {
+   "office": "County Assembly of Mandera",
+   "heading": "Irregular Payment of Subscriptions",
+   "text": "Irregular Payment of Subscriptions Review of the records revealed that amounts of Kshs.5,500,000 and Kshs.750,000 were paid to the County Assembly Forum (CAF) and Society of Clerks At the Table in Kenya (SOCATT(K), respectively as subscription fees. This was contrary to Section 37 of the Intergovernmental Relations Act, 2012 which states that the operational expenses in respect of the structures and institutions established in the Act shall be provided for in the annual estimates of the revenue and expenditure of the National Government. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p43:90": {
+   "office": "County Assembly of Mandera",
+   "heading": "Non-Compliance with Fiscal Responsibility Principles on Wages",
+   "text": "Non-Compliance with Fiscal Responsibility Principles on Wages The statement of financial performance and Note 7 to the financial statements reflect employee cost amounting to Kshs.455,691,457 against the total revenue of Kshs.932,664,153, representing 49% of the revenue. This was contrary to Regulation 25(1)(b) of the Public Finance Management (County Governments) Regulations, 2015, which requires that, the County Government’s expenditure on wages and benefits should not exceed 35% of its total revenue. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p43:91": {
+   "office": "County Assembly of Mandera",
+   "heading": "Unoccupied Speaker’s Residence",
+   "text": "Unoccupied Speaker’s Residence Note 10 to the financial statements discloses buildings balance of Kshs.120,901,863 which includes capital expenditure of Kshs.19,949,730 on the construction of servant quarters and other amenities at the Speaker’s residence. Physical inspection conducted in the month of October, 2025 revealed that the speaker’s residence was complete but remained unoccupied. Management did not provide explanations for failure of the Speaker to occupy the residence. In the circumstances, the value for money on the expenditure of Kshs.19,949,730 on the Speaker’s residence could not been confirmed."
+  },
+  "oag:aa72b0a512fe:p44:92": {
+   "office": "County Assembly of Mandera",
+   "heading": "Non-Compliance with the Law on Gender Balance in Employment",
+   "text": "Non-Compliance with the Law on Gender Balance in Employment Review of the payroll data revealed that the County Assembly had a total of ninety-seven (97) staff members out of whom twenty-six (26) were female accounting for 27% of the staff composition. This was lower than the set threshold of at least one third for each gender as set out under Paragraph B22 of Human Resource Policies and Procedure Manual for the Public Service which provides that the Government will endeavor to have a gender balance civil service by ensuring that not more than two thirds of positions in its establishment are filled by either gender. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p44:93": {
+   "office": "County Assembly of Mandera",
+   "heading": "Non-Compliance with the Law on Staff Ethnic Composition",
+   "text": "Non-Compliance with the Law on Staff Ethnic Composition Review of records revealed that the County Assembly had a total of ninety-seven (97) staff members, out of whom fifty- one (51) staff or 53% of the employees were from the dominant community in the County. This was contrary to Section 7(1) and (2) of the National Cohesion and Integration Act, 2008 which provides that all public establishments shall seek to represent the diversity of the people of Kenya in the employment of staff and that no public establishment shall have more than one third of its staff from the same ethnic community. In the circumstances, Management was in breach of the law."
+  }
+ }
+}

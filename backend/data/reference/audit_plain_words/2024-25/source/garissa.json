@@ -1,0 +1,204 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "county",
+ "county": "garissa",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on county governments, county executives, 2024/25",
+   "sha256": "033e2aa26aa77351ec46f062573f25ede47d3e3a99978aeacf9a66af5ba717a5",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf"
+  },
+  {
+   "title": "Auditor-General's report on county governments, county assemblies, 2024/25",
+   "sha256": "aa72b0a512fe01ce8f40b9ed8597bd78657a9f441a8daf4963b07e661104d896",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-ASSEMBLIES-2024-2025-1.pdf"
+  }
+ ],
+ "findings": {
+  "oag:033e2aa26aa7:p74:138": {
+   "office": "County Executive of Garissa",
+   "heading": "Inaccuracies in Compensation of Employees",
+   "text": "Inaccuracies in Compensation of Employees The statement of financial performance reflects compensation of employees’ expenditure of Kshs.4,221,902,295 as disclosed in Note 6 to the financial statements. Analysis of the records indicated that employees’ expenditure included an amount of Kshs.25,140,000 in respect of payments to twenty-five (25) locum staff. However, there was no evidence of requisitions from user departments, approval from the County Public Service Board, personnel and qualification documents, attendance or work records and engagement or appointment letters for twenty-three (23) of the staff members. In addition, there was no clear explanation provided regarding their roles, terms of engagement and basis of remuneration. Further, an analysis of Integrated Payroll and Personnel Database (IPPD) and HRIS-Ke payroll data for the months of November and December, 2024 revealed eighteen (18) instances where officers were migrated from IPPD to HRIS-Ke, resulting in an increase of Kshs.380,184 in their basic salaries from Kshs.6,254,616 to Kshs.6,634,800; thirteen (13) instances where officers’ job groups changed, leading to a gross pay variation of Kshs.1,824,900 from Kshs.9,435,036 to Kshs.11,259,936; and fourteen (14) instances where officers with a gross pay of Kshs.8,995,674, who were not captured in IPPD, were introduced in HRIS-Ke without any explanation. In the circumstances, the accuracy of compensation of employees’ expenditure of Kshs.36,540,758 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p74:139": {
+   "office": "County Executive of Garissa",
+   "heading": "Unsupported Use of Goods and Services",
+   "text": "Unsupported Use of Goods and Services The statement of financial performance reflects use of goods and services amount of Kshs.1,441,242,652 as disclosed in Note 7 to the financial statements. Included in the expenditure is an amount of Kshs.454,568,109 in respect of specialized materials and services, which further includes an amount of Kshs.37,686,405 spent on procurement of non-pharmaceuticals, radiology and dental consumables. However, the counter issue vouchers (S11s), stores ledgers and the framework contract agreement between the County Executive and suppliers were not provided for audit. Further, the specialized materials and services expenditure include an amount of Kshs.13,116,162 spent on the supply of aluminum sulphate on behalf of the Garissa Water and Sanitation Company. However, the Water Company is an independent entity and Management did not provide explanations for the payments made on behalf of the Company. In the circumstances, the accuracy and completeness of the specialized materials and services amount of Kshs.50,802,567 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p75:140": {
+   "office": "County Executive of Garissa",
+   "heading": "Unsupported Property, Plant and Equipment",
+   "text": "Unsupported Property, Plant and Equipment The statement of financial position reflects property, plant and equipment balance of Kshs.1,254,486,244 as disclosed in Note 13 to the financial statements. The balance is in respect of assets acquired during the financial year. However, Management did not maintain a fixed assets register to support the balance. The balance comprise of Kshs.94,355,984 and Kshs.283,320,839 for completed buildings and Work-In-Progress (W-I-P), respectively whose ownership documents were not provided for audit. The value of the land on which the buildings are constructed was not disclosed. Further, the W-I-P balance includes an amount of Kshs.166,000,000 for the construction of the Mother and Child Hospital at Garissa County Referral Hospital. However, the original bid documents, Bills of Quantities, Environmental Impact Assessment Report, National Construction Authority (NCA) license and project architectural drawings were not provided for audit and Project signage was not displayed at the construction site. In addition, balance also includes an amount of Kshs.37,672,474 incurred for the installation of streetlights, under infrastructure, in Garissa Town on behalf of Garissa Municipality, which is an independent entity. However, Management did not provide justification for the payments made on behalf of the Municipality. In the circumstances, the accuracy, completeness and ownership of property, plant and equipment balance of Kshs.1,254,486,244 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p75:141": {
+   "office": "County Executive of Garissa",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amount reflects final receipts budget and actual on comparable basis of Kshs.10,835,570,111 and Kshs.8,947,779,967 respectively, resulting in an under-funding of Kshs.1,887,790,144 or 17% of the approved budget. However, the County Executive spent an amount of Kshs.8,504,279,014 against actual receipts of Kshs.8,947,779,969 resulting in an underutilization of Kshs.443,500,953 or 5% of total receipts. The under-funding affected the planned activities and may have impacted negatively on service delivery to the public."
+  },
+  "oag:033e2aa26aa7:p75:142": {
+   "office": "County Executive of Garissa",
+   "heading": "Long Outstanding Trade and Other Payables",
+   "text": "Long Outstanding Trade and Other Payables The statement of financial position reflects trade and other payables balance of Kshs.1,422,048,727, as disclosed in Note 14 to the financial statements. However, ageing analysis revealed that pending bills amounting to Kshs.512,043,144 had been outstanding for more than three (3) years. However, no satisfactory explanation was provided for the failure to consider them as a first charge on the County Revenue Fund. Failure to settle payables during the year they relate adversely affects the budgetary provisions for the subsequent year as they form the first charge. My opinion is not modified in respect of these matters."
+  },
+  "oag:033e2aa26aa7:p76:143": {
+   "office": "County Executive of Garissa",
+   "heading": "Unresolved Prior Year Audit Matters",
+   "text": "Unresolved Prior Year Audit Matters In the audit report for the previous year, several issues were reported under the Report on Financial Statements, Report on Lawfulness and Effectiveness in the Use of Public Resources and Report on Effectiveness of Internal Control and Governance. However, thirty (30) matters listed at the end of this report remained unresolved as at 30 June, 2025."
+  },
+  "oag:033e2aa26aa7:p76:145": {
+   "office": "County Executive of Garissa",
+   "heading": "Non-Compliance with Gender, Ethnicity and Persons with Disabilities",
+   "text": "Non-Compliance with Gender, Ethnicity and Persons with Disabilities Requirements Review of the payroll revealed that the County Executive had two thousand nine hundred and forty-six (2,946) employees, out of whom one hundred and six (106) were persons with disabilities representing four (4) percent. This was contrary to Section 5(1)(e) of the People with Disabilities Act, 2025 which states that every County Government shall promote the inclusion of persons with disabilities in the county public service by putting in place measures to ensure that at least five per centum (5%) of the employment positions are filled by persons with disabilities. Further, the manual Excel payroll had eight hundred and forty (840) staff members and five hundred and sixty-six (566) contractual employees which did not contain details on gender, ethnicity and persons with disability. This was contrary to Section B22(2) of the Human Resources Policies and Procedures Manual for Public Service, 2016, which states that the Government will endeavor to have a gender balanced Civil Service by ensuring that not more than two-thirds of positions in its establishment are filled by either gender. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p76:146": {
+   "office": "County Executive of Garissa",
+   "heading": "Irregular Engagement of Casual Employees",
+   "text": "Irregular Engagement of Casual Employees The statement of financial performance reflects compensation of employees’ expenditure of Kshs.4,221,902,295 as disclosed in Note 6 to the financial statements. Included in the expenditure is an amount of Kshs.37,572,000 in respect of casual employees’ wages. However, review of payroll records revealed that Management engaged two hundred and seventy-three (273) casual employees for more than three (3) months. This was contrary to Section 37(1)(a) and (b) of the Employment Act, 2007, which provides that such engagement should be converted to a contract of employment. Further, muster rolls and County Public Service Board approval for the engagement of the casual employees, were not provided for audit. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p77:147": {
+   "office": "County Executive of Garissa",
+   "heading": "Non-Compliance with the One Third Rule on Basic Salary",
+   "text": "Non-Compliance with the One Third Rule on Basic Salary Review of the Integrated Payroll and Personnel Database (IPPD) payroll revealed that four (4) officers were drawing a net salary that was less than one-third of their basic salary. This was contrary to Section 19(3) of the Employment Act, 2007, which provides that the total amount of all deductions shall not exceed two-thirds of employee’s wages. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p77:148": {
+   "office": "County Executive of Garissa",
+   "heading": "Non-Compliance with the Law on Staff Retirement Age",
+   "text": "Non-Compliance with the Law on Staff Retirement Age Review of employment records revealed that five (5) officers had attained the mandatory retirement age of sixty (60) years but were still in the payroll as at 30 June, 2025. Management did not provide a justifiable reason for retaining the officers in service after they had attained the retirement age. This was contrary to Regulation 70(1) of the Public Service Commission Regulations, 2020 which provides that the mandatory retirement age in the public service shall be sixty (60) years and sixty-five (65) years for persons with disability. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p77:149": {
+   "office": "County Executive of Garissa",
+   "heading": "Irregular Designation of Employees Living with Disabilities",
+   "text": "Irregular Designation of Employees Living with Disabilities During the year under review, the County Executive recognized ninety-four (94) employees as Persons with Disabilities (PWDs) and exempted them from taxation. However, Management did not provide disabilities assessment reports issued by government-gazetted hospitals and valid disabilities registration certificates from the National Council for Persons with Disabilities (NCPWD) for the employees. This was contrary to Section 35(1) and (5) of the Persons with Disabilities Act, 2025 which provides that, in order to facilitate access by persons with disabilities to various services, the Council shall register on a continuous basis all persons with disabilities and issue them with disabilities identification cards in such form as it may determine. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p77:150": {
+   "office": "County Executive of Garissa",
+   "heading": "Non-Compliance with the Law on Fiscal Responsibility Principles on Wages",
+   "text": "Non-Compliance with the Law on Fiscal Responsibility Principles on Wages The statement of financial performance, as disclosed in Note 6 to the financial statements, reflects compensation of employees amounting to Kshs.4,221,902,295 against total revenue of Kshs.10,835,570,111, representing 39% of total revenue. This was contrary to Regulation 25(1)(a) and (b) of the Public Finance Management (County Governments) Regulations, 2015 which provides that the County Executive Committee Member, with the approval of the County Assembly, shall set a limit on the County Government's expenditure on wages and benefits for its public officers pursuant to Section 107(2) of the Act and that the limit shall not exceed thirty-five (35%) percent of the County Government’s total revenue. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p78:151": {
+   "office": "County Executive of Garissa",
+   "heading": "Lack of Annual Recruitment Plans",
+   "text": "Lack of Annual Recruitment Plans The County Executive advertised for the recruitment of officers during the 2024/2025 financial year. However, the Departments did not have annual recruitment plans to guide the recruitment. Further, there was no evidence that budgetary provisions were made before initiating the recruitment. This was contrary to Section 59(1)(g) of the County Governments Act, 2012 which requires the County Public Service Board of a County to facilitate the development of coherent, integrated human resource planning and budgeting for personnel emoluments in counties. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p78:152": {
+   "office": "County Executive of Garissa",
+   "heading": "Irregular Payments of Subscriptions",
+   "text": "Irregular Payments of Subscriptions During the year under review, Management paid amounts of Kshs.4,500,000 and Kshs.5,000,000 to Frontier Counties Development Council and to the Council of Governors respectively. However, Management did not provide justification for the payments to the Council of Governors, which is also funded from the National budget. In addition, the Frontier Counties Development Council Limited is not a public entity established by law. This was contrary to Section 37 of the Intergovernmental Relations Act, 2012 which provides that the operational expenses in respect to the structures and institutions established in this Act shall be provided for in the annual estimates of revenue and expenditure of the National Government. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p78:153": {
+   "office": "County Executive of Garissa",
+   "heading": "Irregular Engagement of Private Law Firms",
+   "text": "Irregular Engagement of Private Law Firms The statement of financial performance reflects use of goods and services amount of Kshs.1,441,242,652, as disclosed in Note 7 to the financial statements. Included in this expenditure is an amount of Kshs.109,394,016 in respect of other operating expenses. Out of this, an amount of Kshs.57,758,400 was paid to various private law firms for legal services rendered to the County Executive. This is despite the existence of the County Attorney’s Office, which is mandated to represent the County Executive in all legal proceedings and provide legal advice to County Departments. This was contrary to Section 7(c) of the Office of the County Attorney Act, 2020 which provides that the County Attorney shall, on the instructions of the County Government, represent the County Executive in court or in any other legal proceedings to which the County Executive is a party, other than criminal proceedings. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p79:154": {
+   "office": "County Executive of Garissa",
+   "heading": "Anomalies in Project Implementation",
+   "text": "Anomalies in Project Implementation The statement of financial position reflects property, plant and equipment balance of Kshs.1,254,486,244 as disclosed in Note 13 to the financial statements. The following issues were observed: 154.1. Irregular Procurement of Water Pipeline Project Included in the balance is an amount of Kshs.869,382,440 in respect of acquisition of infrastructure assets out of which, an amount of Kshs.7,600,000 was for the construction of a 7-Kilometer water pipeline in Balambala town at a contract sum of Kshs.19,997,000. However, the works were procured through restricted tendering. This was contrary to Section102(1)(a) of the Public Procurement and Asset Disposal Act, 2015, which provides that an Accounting Officer of a procuring entity may use restricted tendering only if the works is complex or specialized. Further, the winning bidder was not among the list of pre-qualified suppliers, contrary to Section 95(3) of the Public Procurement and Asset Disposal Act, 2015 which states that a procuring entity shall invite tenders from approved persons who have been pre-qualified. 154.2. Contract Irregularities in the Bour-Algi Giraffe Sanctuary Project The County Executive entered into a contract for the construction of the Bour-Algi Giraffe Sanctuary in Garissa Township at a contract sum of Kshs.67,785,969 for which an amount of Kshs.43,149,655 was paid. However, the performance security bond for the project expired on 9 March, 2025. In addition, no project signage was displayed and the contractor was not on site at the time of audit. This was contrary to Section 145(1) and (2) of the Public Procurement and Asset Disposal Act, 2015, which provides that the performance security shall be returned to the successful tenderer within thirty (30) days following the final acceptance by the Accounting Officer of the procuring entity and that the thirty (30) days shall include the retention period except in cases of procurement for works where the period shall commence from the date of practical completion or handover, whichever is earlier. 154.3. Delayed Construction of Perimeter Wall and Pavilion During the year under review, an amount of Kshs.43,149,655 was paid towards the construction of pavilion and perimeter wall at Garissa Primary School Stadium at a contract sum of Kshs.187,800,000. The project was for a contract period of twenty-four (24) months commencing in February, 2025. However, physical inspection conducted in October, 2025 revealed that the project was incomplete and the Project Status Report indicated that only 18% of the works had been completed against 33% of the contract period elapsed. This may lead to project delays and additional costs. Further, it was established that there was an unresolved land ownership dispute and no evidence was provided to confirm that adequate arrangements had been made to obtain a title deed to safeguard the land. In addition, project signage was not displayed at the site. This was contrary to Section 162(2)(c)(i) and (ii) of the Public Finance Management Act, 2012 which requires every public officer, within their area of responsibility, to ensure that adequate arrangements are made for the proper use, custody, safeguarding and maintenance of public property, and to use their best efforts to prevent any damage from being done to the financial interests of the County Government. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p80:155": {
+   "office": "County Executive of Garissa",
+   "heading": "Stalled and Unutilized Projects",
+   "text": "Stalled and Unutilized Projects Review of the Project Progress Report and physical verification carried out in the month of October, 2025 revealed that seventeen (17) projects with a total contract sum of Kshs.509,485,588 stalled at various stages of implementation. However, no satisfactory explanation was provided for the delay in completion and updated project status reports were not provided to confirm the current status of the projects. Further, physical inspection conducted in May, 2025 revealed that five (5) projects, with a total value of Kshs.186,327,912 had been completed but had not been put into use. No justified explanation was provided for the failure to utilize the projects to serve the public. In the circumstances, the value for money of the expenditure on stalled and unutilized projects could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p80:156": {
+   "office": "County Executive of Garissa",
+   "heading": "Unsatisfactory Implementation of Baraki–Maalim Water Pipeline Project",
+   "text": "Unsatisfactory Implementation of Baraki–Maalim Water Pipeline Project The balance of Kshs.869,382,440 in respect of infrastructure assets also includes expenditure totalling Kshs.25,700,000 for equipping and extension of 56-Kilometer Baraki–Maalim pipeline implemented at a contract sum of Kshs.219,827,435 which was fully paid. Although a physical inspection conducted in September, 2025 confirmed that the Project was complete, several technical design shortcomings were observed. The combined yield of the three (3) boreholes supplying the pipeline was 66 cubic meters per hour, while the installed collection pipe has a capacity of only 22 cubic meters per hour, resulting in underutilization of available water resources. Further, the Project also lacked a storage facility at the collection point, which limits operational flexibility and the ability to regulate water distribution effectively. Further, some sections of the pipeline were found to be susceptible to leakages and bursts, which could compromise service delivery and lead to additional maintenance or replacement costs. In the circumstances, the value for money on the expenditure incurred on the water project could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p81:157": {
+   "office": "County Executive of Garissa",
+   "heading": "Non-Compliance with the Law on the Budget and Economic Forum and",
+   "text": "Non-Compliance with the Law on the Budget and Economic Forum and Finance Bill During the year under audit, Management did not establish the County Budget and Economic Forum (CBEF). This was contrary to Section 137(1) of the Public Finance Management Act, 2012, which provides that a County Government shall establish a forum to be known as the County Budget and Economic Forum. Further, Management did not submit to the County Assembly the revenue-raising measures for the County Government. This was contrary to Section 132(2) of the Public Finance Management Act, 2012 which provides that the County Executive Committee Member for finance shall, on the same date that the revenue raising measures are pronounced, submit to County Assembly the County Finance Bill setting out the revenue raising measures for the County Government together with the policy statement expounding on the measures. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p81:158": {
+   "office": "County Executive of Garissa",
+   "heading": "Failure to Implement e-Procurement",
+   "text": "Failure to Implement e-Procurement During the year under review, Management acquired goods, works and services. However, the County Executive had not implemented an e-Procurement system, hence goods, works and services were procured through manual system. This was contrary to Executive Order No.2 of 2018 which directed all public procuring entities to conduct all procurement processes through the e-Procurement Module on the IFMIS system, starting from 1 January, 2019 and Regulation 49(2) of the Public Procurement and Asset Disposal Regulations, 2020, which provides that the conduct of e-procurement procedures for the supply of goods, works and services shall be carried out by a procuring entity using an e- procurement system which is integrated to the State Portal. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p81:159": {
+   "office": "County Executive of Garissa",
+   "heading": "Lack of Internal Audit Reports and Audit Committee",
+   "text": "Lack of Internal Audit Reports and Audit Committee Review of records established that the County Executive had established an Internal Audit Unit. However, the Unit did not provide any evidence of audit assignments and reports conducted during the period under review. Further, the County Executive did not establish an Audit Committee. This was contrary to Regulation 167(1) of the Public Finance Management (County Governments) Regulations, 2015, which requires each County Government entity to establish an Audit Committee which shall support the Accounting Officers with regards to their responsibility for issues of risk management, internal controls, governance and assurance processes. In the circumstances, the effectiveness of the County Executive’s internal controls, risk management and governance processes could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p82:160": {
+   "office": "County Executive of Garissa",
+   "heading": "Lack of Approved Staff Establishment",
+   "text": "Lack of Approved Staff Establishment During the year under review, the County Executive engaged a workforce comprising two thousand, nine hundred and forty-six (2,946) permanent employees, seven hundred and fifty-nine (759) staff on contractual terms and two hundred and seventy-three (273) casual employees. However, the County Executive did not have an approved staff establishment detailing the optimal number of staff required for each department, the hierarchy of authority, roles and responsibilities, current staffing levels and existing gaps. Such a framework is essential for guiding recruitment, deployment and overall human resource planning. In the circumstances, existence of effective mechanisms of determining staffing levels and roles for effective service delivery could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p33:59": {
+   "office": "County Assembly of Garissa",
+   "heading": "Irregular Payment of Mileage Allowances",
+   "text": "Irregular Payment of Mileage Allowances The statement of financial performance reflects expenditure of Kshs.685,514,107 on employees’ costs as disclosed in Note 6 of the financial statements. Included in the expenditure is an amount of Kshs.221,547,009 on personal allowances paid as part of salary, out of which an amount of Kshs.67,950,468 was paid as mileage claims to Members of the County Assembly (MCAs). However, it was noted that sixteen (16) nominated MCA’s were consistently paid the maximum reimbursable monthly mileage allowance of Kshs.147,481 and cumulatively were reimbursed Kshs.28,316,352. The basis for Management’s decision to award the maximum monthly reimbursement to nominated Members was not explained or supported by documentation. In the circumstances, the regularity of the mileage reimbursements amounting to Kshs.28,316,352 could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p33:60": {
+   "office": "County Assembly of Garissa",
+   "heading": "Unsupported Domestic Travel and Subsistence Allowances",
+   "text": "Unsupported Domestic Travel and Subsistence Allowances The statement of financial performance reflects expenditure of Kshs.280,376,966 on use of goods and services as disclosed in Note 7 to the financial statements. Included in the expenditure is an amount of Kshs.149,360,851 paid as domestic travel and subsistence allowances. Review of payment records provided for audit revealed that an amount of Kshs.2,488,400 was paid to officers as allowances for attending workshops, training and other duties outside Garissa County. However, the payments were not supported by minutes of the meetings, workshop attendance registers and evidence of travel. In the circumstances, the accuracy and occurrence of expenditure of Kshs.2,488,400 on domestic and subsistence could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p33:61": {
+   "office": "County Assembly of Garissa",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts, reflects final receipt budget and actual on comparable basis of Kshs.1,168,235,453 and Kshs.1,028,333,260 respectively, resulting in an under-funding of Kshs.139,902,193 or 12% of the budget. However, Management spent an amount of Kshs.1,028,325,425 out of total receipts of Kshs.1,028,333,260 resulting to under-utilization of Kshs.7,835. The under-funding may have affected the planned activities which may have negatively impacted on service delivery to the public. My opinion is not modified in respect of this matter."
+  },
+  "oag:aa72b0a512fe:p34:62": {
+   "office": "County Assembly of Garissa",
+   "heading": "Unresolved Prior Year Matters",
+   "text": "Unresolved Prior Year Matters In the audit report for the previous year several issues were raised under the Report on Lawfulness and Effectiveness in Use of Public Resources. Review of the status during audit of the County Assembly in 2024/2025 revealed that the following five (5) matters remained unresolved: No. Audit Issues for 2023/2024 1. Budgetary Control and Performance 2. Non-adherence to Fiscal Responsibility 3. Non-Compliance with County Assembly Staffing Levels 4. Failure to Deliberate Audit Reports of the Auditor-General 5. Non-Compliance with One Third Rule in Employee Composition"
+  },
+  "oag:aa72b0a512fe:p34:63": {
+   "office": "County Assembly of Garissa",
+   "heading": "Non-Achievement of Performance Targets",
+   "text": "Non-Achievement of Performance Targets The statement of performance against predetermined objectives highlights three (3) strategic pillars in the County Assembly’s Strategic Plan, which includes promoting legislative and oversight process, promoting supportive environment for members of the public and staff and promoting governance and human resource management. However, the reported activities and achievements for the year are not specific and measurable outputs. In several instances, performance is expressed in percentages without a clear basis or linkage to quantifiable targets, limiting the ability to assess actual progress. Further, under Strategic Pillar 1 (promote legislative and oversight functions), the County Assembly had planned to develop and implement training and development programmes and to publish ten bills and acts. However, the County Assembly did not develop any training programmes and only six (6) bills were published, representing a shortfall of 40%. In addition, under Strategic Pillar 2 (promote supportive environment for members of the public and staff), the County Assembly aimed at establishing a toll-free communication line. However, this was not implemented. The County Assembly did not also achieve key targets as set out in the Annual Work Plan. The lack of clearly defined and verifiable performance indicators undermines effective performance evaluation and accountability. My opinion on the financial statements does not cover the Other Information and accordingly, I do not express an audit opinion or any form of assurance conclusion thereon."
+  },
+  "oag:aa72b0a512fe:p35:64": {
+   "office": "County Assembly of Garissa",
+   "heading": "Employment of Partisan Staff Above the Approved Ceiling",
+   "text": "Employment of Partisan Staff Above the Approved Ceiling Review of the human resource records revealed that the County Assembly had engaged two hundred and fourteen (214) partisan staff members against the maximum recommended number of one hundred and forty-four (144), resulting in an excess of seventy (70) partisan staff members. This was contrary to Commission on Revenue Allocation Circular No. CRA/CSO/CMG//9/VOL V/59 dated 21 October, 2020 which recommended maximum number of three staffs to be attached to Members of County Assembly both elected and nominated, each earning a minimum salary of Kshs.30,341. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p35:65": {
+   "office": "County Assembly of Garissa",
+   "heading": "Non-Compliance with Staffing Level Ceiling for County Assemblies",
+   "text": "Non-Compliance with Staffing Level Ceiling for County Assemblies Review of the County Assembly’s Human Resource Information System (HRIS) revealed that the County Assembly had one hundred and twenty (120) permanent employees. The Commission on Revenue Allocation recommendation through Circular Number CRA/FA/01 VOL 11 (22) dated 28 June, 2018 on County Government Recurrent Expenditure ceilings, capped the maximum number of employees of County Assemblies under group 2 under which County Assembly of Garissa falls, at one hundred (100). As a result, the total number of staff exceeded the approved ceiling by twenty (20) employees. In the circumstances, Management was in breach of the Commission on Revenue Allocation Circular."
+  },
+  "oag:aa72b0a512fe:p35:66": {
+   "office": "County Assembly of Garissa",
+   "heading": "Non-Compliance with the One-Third Rule on Basic Salary",
+   "text": "Non-Compliance with the One-Third Rule on Basic Salary Review of the County Assembly Human Resource Information System (HRIS) Payroll for the financial year 2024/2025 revealed that seven (7) employees received net salaries that were less than one third of their respective basic salaries. This was contrary to Section 19(3) of the Employment Act, 2007 which stipulates that without prejudice to any right of recovery of any debt due and notwithstanding the provisions of any other written law, the total amount of all deductions made by an employer from the wages of his employee at any one time shall not exceed two-thirds of such wages. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p35:67": {
+   "office": "County Assembly of Garissa",
+   "heading": "Non-Compliance with the Law on Staff Ethnic Composition",
+   "text": "Non-Compliance with the Law on Staff Ethnic Composition Review of the County Assembly Human Resource Information System (HRIS) payroll revealed that the County Assembly had a total of one hundred and twenty (120) employees. However, analysis of the employees’ data revealed that 95% of the employees were from the dominant ethnic community with only 5% from other ethnic communities. This was contrary to Section 7(1) and (2) of the National Cohesion and Integration Act, 2008 which provides that no public establishment shall have more than one third of its staff from the same ethnic community. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p36:68": {
+   "office": "County Assembly of Garissa",
+   "heading": "Long Outstanding Trade Payables",
+   "text": "Long Outstanding Trade Payables The statement of financial position reflects trade and other payables balance of Kshs.139,910,028 as disclosed in Note 12 to the financial statements. However, trade payables totalling Kshs.6,000,000 were not treated as a first charge in the 2024/2025 budget and were outstanding for over one (1) year. This was contrary to Regulation 41(2) of the Public Finance Management (County Government) Regulations, 2015 which provides that debt service payments shall be a first charge on the County Revenue Fund and the Accounting Officer shall ensure this is done to the extent possible that the County Government does not default on debt obligations. Further, the current year under review budget did not include provisions to settle the pending trade payables. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p36:69": {
+   "office": "County Assembly of Garissa",
+   "heading": "Non-Compliance with the Fiscal Responsibility Principle on Disbursement to",
+   "text": "Non-Compliance with the Fiscal Responsibility Principle on Disbursement to County Assembly The County Executive transferred an amount of Kshs.1,028,333,260 to the County Assembly, representing 10.25% of the County Government’s total revenue of Kshs.10,027,297,456. This was contrary to Regulation 25 (1) (f) of the Public Finance Management (County Governments) Regulations, 2015 which requires that the approved expenditures of a County Assembly shall not exceed seven per cent (7%) of the total revenues of the County Government or twice the personnel emoluments of that County Assembly, whichever is lower. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p36:70": {
+   "office": "County Assembly of Garissa",
+   "heading": "Processing of Salary Through Manual Payroll",
+   "text": "Processing of Salary Through Manual Payroll Review of the County Assembly’s payroll revealed that Management maintained two (2) parallel payrolls: one in the Human Resource Information System (HRIS) and another in an MS Excel spreadsheet. The Excel payroll included thirty-three (33) staff members, among them three (3) Members of the County Assembly who were elected three (3) years ago. Management attributed the continued use of the manual payroll to the lack of personal numbers. However, no satisfactory explanation was provided for the prolonged delay in obtaining personal numbers. Manual payroll systems are susceptible to payroll fraud, such as non-existent employees, unauthorized earnings and deletions without audit trail. In the circumstances, the effectiveness of internal controls on payroll processing could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p37:71": {
+   "office": "County Assembly of Garissa",
+   "heading": "Lack of an Approved Internal Audit Charter",
+   "text": "Lack of an Approved Internal Audit Charter Review of the governance structures revealed that the County Assembly did not have an approved Internal Audit Charter that spells out the internal audit purpose, authority and responsibility. In the circumstances, the effectiveness and independence of the internal audit may not be guaranteed."
+  },
+  "oag:aa72b0a512fe:p37:72": {
+   "office": "County Assembly of Garissa",
+   "heading": "Lack of an Approved Risk Management Policy and Fraud Prevention",
+   "text": "Lack of an Approved Risk Management Policy and Fraud Prevention Mechanisms Audit review revealed that the County Assembly Management has developed a formal Risk Management Policy and Fraud Prevention Mechanisms. However, it was noted that the document was not approved by the Chairperson of the Audit Committee, was not endorsed by the Secretary to the Board and was not signed by the chairperson of the County Assembly Service Board. This omission undermines the formal adoption and effective operationalization of the policy and limits its authority within the governance and internal control framework of the County Assembly. In the circumstances, existence of effective risk management and governance measures could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p37:73": {
+   "office": "County Assembly of Garissa",
+   "heading": "Unconfirmed Ownership of Land",
+   "text": "Unconfirmed Ownership of Land The statement of financial position reflects property, plant and equipment balance of Kshs.257,512,380 as disclosed in Note 11 to the financial statements. Included in the balance is an amount of Kshs.60,000,000 relating to a parcel of land on which the County Assembly Chambers, Office Block and other buildings are built. However, Management did not provide ownership documents, such as land title deeds or allotment letters, to confirm ownership of the land. In the circumstances, the existence of an effective governance structure to safeguard the land could not be confirmed."
+  }
+ }
+}

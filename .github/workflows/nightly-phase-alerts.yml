@@ -1,0 +1,35 @@
+name: Nightly ingestion phase alerts
+
+on:
+  workflow_run:
+    workflows: ['Database Seeding & Data Refresh']
+    types: [completed]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  report-phases:
+    if: >-
+      github.repository == 'Rodgers31/audit_app' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.workflow_id == 236444319 && github.event.workflow_run.run_attempt == 1 &&
+         contains(fromJSON('["failure", "timed_out", "startup_failure"]'), github.event.workflow_run.conclusion)))
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v8
+        env:
+          SENTRY_INGESTION_DSN: ${{ secrets.SENTRY_INGESTION_DSN }}
+        with:
+          script: |
+            const { reportNightlyPhases } = require('./.github/scripts/nightly_phase_alerts.cjs');
+            const receipts = await reportNightlyPhases({ github, context, dsn: process.env.SENTRY_INGESTION_DSN });
+            for (const { phase, eventId } of receipts) core.info(`${phase}: Sentry accepted event ${eventId}.`);

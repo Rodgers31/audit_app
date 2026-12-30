@@ -1,0 +1,259 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "county",
+ "county": "embu",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on county governments, county executives, 2024/25",
+   "sha256": "033e2aa26aa77351ec46f062573f25ede47d3e3a99978aeacf9a66af5ba717a5",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf"
+  },
+  {
+   "title": "Auditor-General's report on county governments, county assemblies, 2024/25",
+   "sha256": "aa72b0a512fe01ce8f40b9ed8597bd78657a9f441a8daf4963b07e661104d896",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-ASSEMBLIES-2024-2025-1.pdf"
+  }
+ ],
+ "findings": {
+  "oag:033e2aa26aa7:p161:340": {
+   "office": "County Executive of Embu",
+   "heading": "Unsupported Retention Deposits",
+   "text": "Unsupported Retention Deposits The statement of financial position reflects refundable deposits and prepayments balance of Kshs.18,340,626 as disclosed in Note 33 to the financial statements. The balance is in respect of retention money withheld by the County Executive, which is supposed to be banked in a refundable deposits account. Further, the opening balance reflects a balance of Kshs.32,161,778 while the County Executive procured capital projects totalling Kshs.896,222,260 as reflected in the statement of comparison of budget and actual amounts. However, the movement of the deposits has not been disclosed in the Notes to the financial statements. Further, the bank account held at Central Bank of Kenya revealed a closing balance of Kshs.569,633 resulting in an un explained and unreconciled variance of Kshs.17,770,993 but Management did not provide deposit ledger/register. In the circumstances, the accuracy and completeness of the refundable deposits and prepayments balance of Kshs.18,340,626 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p161:341": {
+   "office": "County Executive of Embu",
+   "heading": "Unsupported Expenditure on Legal Services",
+   "text": "Unsupported Expenditure on Legal Services The statement of financial performance reflects an amount of Kshs.468,516,798 in respect of the use of goods and services, which includes other operating expenses amounting to Kshs.90,698,285. As disclosed in Note 10 to the financial statements, the expenditure includes other operating expenses of Kshs.90,698,285 out of which Kshs.2,287,351 was paid to an Advocate. However, the files containing details of the work done by the Advocate were not provided for audit review. Further, there was no approval from the County Executive Committee regarding the outsourcing of legal services. In the circumstances, the accuracy and completeness of the legal expenditure amounting to Kshs.2,287,351 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p161:342": {
+   "office": "County Executive of Embu",
+   "heading": "Unsupported Payments in Respect of County Industrial Aggregation Park",
+   "text": "Unsupported Payments in Respect of County Industrial Aggregation Park The Embu County Revenue Fund financial statements reflects receipts of Kshs.186,000,000 from the County Industrial Aggregation Park Fund. Audit review of the Embu County Industrial Aggregation Park Fund bank statements reflects payments and transfers amounting to Kshs.219,554,655 during the year under review. However, tender documents, payment vouchers, project files, bid documents and the financing agreement of the Embu County Industrial and Aggregation Park Project were not provided for audit review. Management indicated that the tender documents had been burnt during demonstrations in Embu Town. In the circumstances, the accuracy, completeness and regularity of the expenditure could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p162:343": {
+   "office": "County Executive of Embu",
+   "heading": "Undisclosed Account Payables",
+   "text": "Undisclosed Account Payables The statement of financial position reflects current liabilities balance of Kshs.1,722,877,451. However, the balance excludes transfers from special purpose account amount of Kshs.10,167,300 which was borrowed but had not been refunded back to the account. Further all payables have been classified as current liabilities. However, review of the payment plan submitted to Controller of Budget showed that payables balance of Kshs.1,429,250,047 were scheduled to be settled over a period of six (6) years between 2026/2027 and 2032/2033 which should have been classified as non-current liabilities. In the circumstances, the accuracy, classification and completeness of current liabilities balance of Kshs.1,722,877,451 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p162:344": {
+   "office": "County Executive of Embu",
+   "heading": "Unreconciled Kenya Medical Supplies Authority Debt",
+   "text": "Unreconciled Kenya Medical Supplies Authority Debt The statement of financial position reflects current liabilities balance of Kshs.1,722,877,451. The balance includes supply of drugs and medical supplies totalling Kshs.33,723,916 owed to Kenya Medical Supplies Authority. However, the Authority’s records reflect a balance of Kshs.43,861,705 resulting in a variance of Kshs.10,137,789. In the circumstances, the accuracy and completeness of current liabilities balance of Kshs.1,722,877,451 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p162:345": {
+   "office": "County Executive of Embu",
+   "heading": "Unsupported Voided Transactions",
+   "text": "Unsupported Voided Transactions Review of the County Executive’s system payments revealed that eight hundred and sixty-two (62) transactions amounting to Kshs.313,720,244 were voided during the financial year 2024/2025. However, Management did not provide the supporting details, approvals and justification for the voided transactions. In the circumstances, regularity and completeness of the voided transactions amounting to Kshs.313,720,244 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p162:346": {
+   "office": "County Executive of Embu",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts reflects final receipts budget and actual on comparable basis of Kshs.6,534,262,282 and Kshs.5,259,463,775 respectively, resulting in an under-funding of Kshs.1,274,798,507 or 20% of the budget. However, the County Executive spent Kshs.5,093,307,106 against actual receipts amount of Kshs.Kshs.5,259,463,775 resulting in under-expenditure amount of Kshs.166,156,669 of the actual receipts. The under-funding affected the planned activities and may have impacted negatively on service delivery to the public."
+  },
+  "oag:033e2aa26aa7:p163:347": {
+   "office": "County Executive of Embu",
+   "heading": "Pending Accounts Payables",
+   "text": "Pending Accounts Payables Review of the budget revealed that an amount of Kshs.100,000,000 was allocated for the settlement of pending bills, against a total outstanding balance of Kshs.2,207,376,010 as disclosed in the audited accounts for the year ended 30 June, 2024. However, the ageing analysis schedule of pending bills revealed that the current year payables balance totalled Kshs.1,560,148,304, while the outstanding payables balance for the last financial year was Kshs.1,521,621,076, representing an increase of Kshs.38,527,228 (3%) from 2023/2024 financial year. Further, review of the payables’ schedule revealed that as at the end of the third quarter of the financial year, the outstanding balance of accounts payable was Kshs.1,748,082,570. This indicated that the payables were not settled as a first charge on the budget. Failure to settle bills during the year in which they relate distorts the financial statements and adversely affects the budgetary provisions for the subsequent year to which they have to be charged. My opinion is not modified in respect of these matters."
+  },
+  "oag:033e2aa26aa7:p163:348": {
+   "office": "County Executive of Embu",
+   "heading": "Unresolved Prior Year Audit Matters",
+   "text": "Unresolved Prior Year Audit Matters In the previous year audit report, several issues were raised under the Report on Financial Statements, Report on Lawfulness and Effectiveness in Use of Public Resources, and"
+  },
+  "oag:033e2aa26aa7:p163:350": {
+   "office": "County Executive of Embu",
+   "heading": "Irregular Extension of Revenue Collection and Management Automation",
+   "text": "Irregular Extension of Revenue Collection and Management Automation System Contract During the year under review, Management paid an amount of Kshs.3,000,000 to a local company for an extension of a contract for the supply, delivery, implementation, customization, and commissioning of a revenue collection and management automation system. The original contract expired on 6 April, 2023, but had not been formally extended. Despite the lapse, Management proceeded to issue two (2) Local Purchase Orders intending to extend the contract without a formal recommendation from the Tender Evaluation Committee. This was contrary to Section 139(1)(2) of the Public Procurement and Asset Disposal Act, 2015 which sets the contractual obligations to a contractor after a procurement process is completed. In addition, the County Executive was already in the process of acquiring a new revenue system at a contract sum of Kshs.37,120,000 and an amount of Kshs.8,742,644 had already been incurred towards acquiring the new revenue system. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p164:351": {
+   "office": "County Executive of Embu",
+   "heading": "Weaknesses in Management of County Vocational Training Centres",
+   "text": "Weaknesses in Management of County Vocational Training Centres Review of the courses offered at Vocational Technical Centres (VTC) revealed that eight (8) VTCs were offering eighteen (18) more courses than those formally approved by the relevant accrediting bodies, such as the TVET Authority and the Curriculum Development Assessment and Certification Council (CDACC). These additional courses lacked official accreditation or curriculum approval, thereby constituting non-compliance with established academic regulatory standards. Mbonzuki VTC, was operating without accreditation, licensing, or registration by the Technical and Vocational Education and Training Authority (TVETA), contrary to the requirements of Section 17 of the TVET Act, 2023. Further, the Department for Vocational Training, offered appointment letters to twenty-six (26) Station Managers to the Vocational Training Centres across Embu County. However, it was noted that proper recruitment procedures was not followed including advertisements for the respective posts and interviews. In addition, at one (1) VTC, one permanent and pensionable instructor, also served as the Manager, responsible for training approximately eighty-three (83) enrolled students in the financial year under review. The instructor was technically skilled in one technical area, resulting in a competency gap for students enrolled in carpentry and welding courses. In the circumstances, full optimization of the benefits from VTCs to the public could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p164:352": {
+   "office": "County Executive of Embu",
+   "heading": "Failure to Establish Sub–County (Level 4) Hospital",
+   "text": "Failure to Establish Sub–County (Level 4) Hospital As previously reported, the County of Embu has four (4) Sub-counties. However, the County Executive Management has only established three (3) Sub - County (Level 4) Hospitals, and none had been established in Manyatta Sub - county. This was contrary to Section 8 (1) of the Embu County Health Services Act, 2024 which states that there shall be at least one County Hospital, at least one Sub-County hospital in each Sub- County, and at least one Health Center in each ward. Further, the County Management had not established County Health Management Team, Health Quality and Assurance Unit, Health Facility Improvement Board and policy on transfer of unutilized pharmaceutical and non–pharmaceuticals from one health facility to another to ensure efficient stock management. This was contrary to the requirements of Sections 31, 35 and 45 of the Embu County Health Services Act, 2024. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p165:353": {
+   "office": "County Executive of Embu",
+   "heading": "Stalled Construction of Gategi Health Centre",
+   "text": "Stalled Construction of Gategi Health Centre The County Executive awarded tender for the construction of Gategi Health Centre (Upgrading from Level 3 to Level 4) through Negotiation No:1482228 at a contract sum of Kshs.28,843,272 on 12 June, 2024. The construction was supposed to be completed in twelve (12) months from the date of the contract. The first payment for the contract amounted to Kshs.13,305,153 for works done in the financial year 2023-2024 while the second payment amount was Kshs.10,000,000 all totalling Kshs.23,305,153 paid to the contractor. Physical inspection conducted on the project revealed that the project had stalled and the contractor was not on site despite a substantial amount of the contract sum having been paid, and the completion date having expired on12 June, 2025. In the circumstances, value for money on the project expenditure totalling Kshs.23,305,153 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p165:354": {
+   "office": "County Executive of Embu",
+   "heading": "Unutilized Health Facilities",
+   "text": "Unutilized Health Facilities Review of payment records and supporting documents in respect of construction and civil works revealed that the County Executive incurred expenditure amounting to Kshs.11,474,068 in respect of construction of Kiangungi Dispensary, Kangethia Dispensary, Gichera Dispensary, an ablution block at Gicheche Dispensary, and renovation of an Isolation Ward at Kianjokoma Level 3 Hospital. Physical inspection carried out on the projects revealed that although final payments had been made, the buildings had not been put to use. Further, at Gichera Dispensary, the land was not fenced hence the risk of encroachment, the buildings and toilets had been vandalized, and the compound had overgrown thickets and bushes. In addition, at Kiangungi dispensary, there was substandard fence, paving of the compound was not done, the buildings and toilets had been vandalized also the compound had overgrown trees and bushes. In the circumstances, value for money on the expenditure totalling Kshs.11,474,068 on the three (3) projects could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p165:355": {
+   "office": "County Executive of Embu",
+   "heading": "Stalled Twin Workshop at Siakago Vocational Training Centre",
+   "text": "Stalled Twin Workshop at Siakago Vocational Training Centre Construction of a twin workshop at Siakago Vocational Training Centre, initiated by the National Government in the financial year 2012 had stalled and remained incomplete as at 30 June, 2025. Following devolution, no further works were undertaken, and there was no documentation indicating whether the project was to be completed by the National Government or handed over to the County Government. Physical inspection confirmed that the contractor was not on site. Further, the female students occupied a dilapidated wooden/prefab dormitory that was poorly ventilated, lacked natural light during the day and was on the verge of collapsing, thereby posing risk of loss of life. In the circumstances, value for money for the stalled building could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p166:356": {
+   "office": "County Executive of Embu",
+   "heading": "Stalled Projects at Karaba and Kamweli Dispensaries",
+   "text": "Stalled Projects at Karaba and Kamweli Dispensaries Physical inspection conducted on projects of unknown amount revealed that construction of mortuary at Karaba dispensary and a Maternity Ward at Kamweli dispensary, had stalled, and the contractor was not on site. The Maternity Ward at Kamweli Dispensary was initiated in 2009. However, Management had taken no action to fast track its completion as at July, 2025. In the circumstances, value for money and benefits to be accrued from the dispensaries could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p166:357": {
+   "office": "County Executive of Embu",
+   "heading": "Stalled Construction of Governor’s Official Residence",
+   "text": "Stalled Construction of Governor’s Official Residence As previously reported, the County Executive entered into a contract for the construction of Governor’s residence with a firm at a contract sum of Kshs.49,703,439 on 8 March, 2021. The contract period was for seventy-two (72) weeks with expected completion date of 8 September, 2022. However, at the time of audit in September, 2025, the Governor’s official residence was not complete and the last certificate of work done revealed that the project was 55% complete. Physical inspection confirmed that the contractor was not on site. Further, the building had deteriorated and the wooden elements had begun to rot. Request for an engineer's opinion on status of the building was not provided for audit review. In addition, no evidence was provided to confirm whether the contractor had sought for an extension of contract period, or a default notice issued to the contractor by the County Executive. In the circumstances, Management was in breach of the SRC circular of 20 May, 2019 and value for money from the stalled project could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p166:358": {
+   "office": "County Executive of Embu",
+   "heading": "Failure to Establish the County Alcoholic Drinks Board",
+   "text": "Failure to Establish the County Alcoholic Drinks Board Review of the operations from the Trade and Investment Department, where the Alcoholics' Drinks Board is domiciled, revealed that the County Executive does not have in place an Alcoholic Control Board. Instead, the functions of the Board were performed by an Ad hoc Committee contrary to Section 4 (1) of the Embu County Alcoholic Drinks Control Act, 2021 which states that there will be established a Board to be known as Embu County Alcoholic Control Board. Further, the revenue and rates charged from the liquor licenses could not be confirmed. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p167:359": {
+   "office": "County Executive of Embu",
+   "heading": "Failure to Surrender Imprests",
+   "text": "Failure to Surrender Imprests Review of the imprest register revealed overdue outstanding imprest balance of Kshs.21,768,240 issued between July, 2023 and 30 June, 2025 which had not been surrendered or accounted for. This was contrary to Regulation 93 (5) of the Public Finance Management (County Governments) Regulations, 2015, which stipulates that a holder of a temporary imprest shall account or surrender the Imprest within seven (7) working days after returning to the duty station. Further, some officers held multiple imprests contrary to Regulation 93(4)(b) of the Public Finance Management (County Governments) Regulations, 2015. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p167:360": {
+   "office": "County Executive of Embu",
+   "heading": "Irregular Engagement of Casual Employees",
+   "text": "Irregular Engagement of Casual Employees The review of the County Executive recruited four hundred and forty-two (442) casual employees for more than one month during the financial year under review. This was contrary to Paragraph (v) on the Basic Guidelines on Hiring of casual workers in the Embu County Public Service of March, 2024 which states that casual workers will not be engaged for more than one (1) month on a continuous basis. Further, there was no evidence of recruitment of the casual workers and the posting list of the casuals with the respective responsibilities in each duty station provided for audit review. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p167:361": {
+   "office": "County Executive of Embu",
+   "heading": "Irregular Engagement of Staff Above Mandatory Retirement Age",
+   "text": "Irregular Engagement of Staff Above Mandatory Retirement Age Review of payroll data revealed that seventy-six (76) officers who had attained the mandatory retirement age of sixty (60) years were still in service as at 30 May, 2025. This was contrary to Regulation 70(1)(a) and (b) of the Public Service Commission Regulations, 2020 which states that the mandatory retirement age in the Public Sector shall be sixty (60) years and sixty-five (65) for persons with disabilities. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p167:362": {
+   "office": "County Executive of Embu",
+   "heading": "Non-Compliance with Law on One-Third Rule on Basic Salary",
+   "text": "Non-Compliance with Law on One-Third Rule on Basic Salary Review of Payroll data for the financial year under review revealed that the County Executive had one thousand three hundred and seventy-four (1,374) employees whose net pay was below a 1/3 of their basic pay. This was contrary to Section 19(3) of the Employment Act, 2007 which require that deductions made by an employer shall not exceed two thirds of such wages. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p168:363": {
+   "office": "County Executive of Embu",
+   "heading": "Non-Compliance with Law on Staff Ethnic Composition",
+   "text": "Non-Compliance with Law on Staff Ethnic Composition Review the payroll data revealed that a total of one thousand nine hundred and eighty- nine (1,989) employees were from the dominant ethnic community in the County representing 55% of the total staff. This was contrary to the requirements of Section 7(1) and (2) of the National Cohesion and Integration Act, 2008 which states that all Public Establishments shall seek to represent the diversity of the people of Kenya in the employment of staff and that no public establishment shall have more than one third of its staff from the same ethnic community. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p168:364": {
+   "office": "County Executive of Embu",
+   "heading": "Failure to Collect Revenue from Social Halls",
+   "text": "Failure to Collect Revenue from Social Halls The County Executive operated five (5) active social halls. During the year under review, IEBC and Talent academy social halls generated revenue amounting to Kshs.120,000 and Kshs.206,000 respectively, totalling Kshs.326,000 as reflected in the financial records. However, revenue generated by the remaining three (3) social halls was not banked in the County revenue account but was instead used by communities at source. This was contrary to Regulation 80(1) of the Public Finance Management (County Governments) Regulations, 2015 which states that the County Treasury shall administer the County Revenue Fund in accordance with the Constitutional provisions in Articles 207 and 209 (3) and (4) in controlling revenue receipts to ensure that all revenue receipts by the County Government are paid into the County Exchequer Account, except receipts reasonably excluded by the Act, or any other Act of Parliament or an Act of County Assembly. Further, physical inspection conducted on one of the social halls revealed that, it was constructed on a road reserve. However, there were no approvals from both the National and County Government for the construction. In addition, Management of the hall was under the community and revenue was channeled to a private bank account. Management did not provide information on the other three (3) halls whose revenue collection was neither disclosed nor accounted for. In addition, the County Executive did not have any policy on handover of activities of halls to the communities after construction. Therefore, the basis of communities or managing and collecting revenues from the halls could not be confirmed. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p168:365": {
+   "office": "County Executive of Embu",
+   "heading": "Irregular Payment to Subscriptions",
+   "text": "Irregular Payment to Subscriptions The statement of financial performance and as disclosed in Note 10 to the financial statements reflects an amount of Kshs.468,516,798 in respect of the use of goods and services, which includes an amount of Kshs.90,698,285 in respect of other operating expenses. Included in the expenditure is an amount of Kshs.3,000,000 paid to the Council of Governors. This was contrary to Section 37 of Intergovernmental Relations Act, 2012 which provides that the operational expenses in respect of the structures and institutions established in this Act shall be provided for in the annual estimates of the revenue and expenditure of the National Government. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p169:366": {
+   "office": "County Executive of Embu",
+   "heading": "Failure to Deduct and Remit Public Procurement Capacity Building Levy",
+   "text": "Failure to Deduct and Remit Public Procurement Capacity Building Levy Review of procurement records revealed that the County Executive entered into contracts but no evidence was provided to confirm that the County Executive complied with Paragraph 3(1) of the Public Procurement Capacity Building Levy, Order 2023 which states that there shall be paid a levy by a supplier on all procurement contracts signed between the supplier and a procuring entity, at the rate of point zero three per centum (0.03%) of the value of the signed contract, exclusive of applicable taxes. Further, the Public Procurement Regulatory Authority (PPRA) circular No. 01/2024 dated 30 August, 2024 require procurement entities to remit the levy to the Authority through the e-Citizen payment platform by the 20 day of the subsequent month and file monthly returns. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p169:367": {
+   "office": "County Executive of Embu",
+   "heading": "Lack of Annual Development Plan",
+   "text": "Lack of Annual Development Plan The County Executive did not provide evidence that the Annual Development Plan for the financial year 2024-2025 was submitted to the County Assembly. This was contrary to Section 126(3) of the Public Finance Management Act, 2012 which requires the County Executive Committee member responsible for planning to submit the county's development plan to the county assembly for approval and also send copies to the Commission on Revenue Allocation and The National Treasury. In the circumstances, Management was in breach of law."
+  },
+  "oag:033e2aa26aa7:p169:368": {
+   "office": "County Executive of Embu",
+   "heading": "Non-Compliance with Law on the County Appropriation Act, 2024",
+   "text": "Non-Compliance with Law on the County Appropriation Act, 2024 Review of the County Revenue Fund bank statements revealed that withdrawals totalling Kshs.606,491,986 and Kshs.290,384,401 between 01 July, 2024 and 14 July, 2024 were made by the County Executive for the recurrent and development expenditures respectively. However, approval from the County Assembly to the County Executive Committee Member granting authority to withdraw from the County Revenue Fund was not provided for audit as the County Appropriation Act, 2024 was only assented to on 15 July, 2024. This was contrary to Section 8(1)(c) of the County Governments Act, 2012 which requires County Assembly’s approval before any expenditure of County funds. In the circumstances, Management was in breach of law."
+  },
+  "oag:033e2aa26aa7:p170:369": {
+   "office": "County Executive of Embu",
+   "heading": "Failure to Activate Exchequer Receipts Module in the Integrated Financial",
+   "text": "Failure to Activate Exchequer Receipts Module in the Integrated Financial Management Information System Comparison between the net exchequer issues by The National Treasury totalling Kshs.5,797,242,036 to County Government against the MRR Receipts as captured in Integrated Financial Management Information System (IFMIS), revealed Nil amounts resulting in an unexplained variance of Kshs.5,797,242,036. No explanation was provided for failure to activate the Receipt Module in IFMIS. In the circumstances, the effectiveness of internal controls, risk management and governance in respect of complete accountability modules in IFMIS could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p170:370": {
+   "office": "County Executive of Embu",
+   "heading": "Lack of Annual Recruitment Plan",
+   "text": "Lack of Annual Recruitment Plan The County Executive recruited six hundred and forty-one (641) officers during the year under review. However, the County Departments did not have annual recruitment plans to guide the recruitment process. In the circumstances, the effectiveness of internal controls over human resource management could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p170:371": {
+   "office": "County Executive of Embu",
+   "heading": "Weaknesses in Information and Communication Technology Governance",
+   "text": "Weaknesses in Information and Communication Technology Governance and Controls Audit of the County Executive’s Information and Communication Technology (ICT) environment revealed several critical weaknesses indicating inadequate ICT governance, data protection, and systems control as detailed below; (i) There was no formally approved ICT policy to guide the development, deployment, use, and management of ICT resources within the County Executive; (ii) Staff were using personal email addresses for official communication, which undermines data security and organizational accountability; (iii) The County Executive lacked a documented policy to ensure the collection, handling, storage, and sharing of data that complied with legal and regulatory data protection requirements; (iv) Core operational systems including the Bursary Management System, Hospital Management System, Finance System, and HR System were not integrated, resulting in data silos, inefficiencies, and duplication of efforts; (v) There were no centralized and updated ICT assets register to track, manage, or safeguard ICT infrastructure and equipment; (vi) ICT functions were fragmented across departments, with no centralized oversight or coordination, limiting strategic ICT planning and control; (vii) The County Executive had not developed a risk assessment framework to identify, assess, and mitigate ICT-related risks; (viii) There was no formalized data backup process, exposing the County Executive to risk of data loss in the event of system failure, cyberattack, or accidental deletion; (ix) There was no disaster recovery plan, hence the County Executive lacked the capacity to restore operations promptly following system disruptions or disasters; (x) There was no ICT steering committee to provide oversight, strategic guidance, and decision-making on ICT investments and priorities. In the circumstances, the effectiveness of ICT governance and system controls could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p171:372": {
+   "office": "County Executive of Embu",
+   "heading": "Lack of Updated Fixed Assets Register",
+   "text": "Lack of Updated Fixed Assets Register During the year under review, Management did not maintain an updated fixed assets register which could have provided critical information including location of the assets, description, respective cost and serial numbers. Further, the assets register did not disclose values of various assets acquired by the County Executive such as land, construction and refurbishment of buildings, motor vehicles and other assorted assets. In addition, the County Executive’s twenty-six (26) Vocational Training Centres did not provide updated and complete fixed assets registers, despite owning substantial assets, including buildings, furniture, and equipment. Similarly, critical asset details such as descriptions, serial numbers, acquisition dates, values, physical locations, and operational status were either undocumented or unavailable, thereby hindering verification of ownership, existence, and valuation. In the circumstances, the existence of an effective measure for control and custody of County Executive’s assets could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p171:373": {
+   "office": "County Executive of Embu",
+   "heading": "Lack of Valuation Reports and Ownership Documents",
+   "text": "Lack of Valuation Reports and Ownership Documents Review of records of twenty-six (26) Vocational Training Centres (VTC) revealed that, five (5) of the centres did not have title deeds for the parcels of land they occupied, and no valuation reports were provided for the assets. Further, physical inspection carried out revealed that land of unknown size at Kanja and Tenri VTCs had been encroached. A parcel of land at Kanorori VTC hosts two (2) National Government entities' residential houses and offices, despite the Institution lacking playing grounds and adequate buildings for lecture halls and students’ hostels. In addition, twelve (12) Level 2 Hospitals had not secured title deeds for parcels of land occupied and their valuation reports were not provided for audit. In the circumstances, the existence of effective internal controls for safeguarding the property, plant and equipment could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p172:374": {
+   "office": "County Executive of Embu",
+   "heading": "Failure to Tag Fixed and Movable Assets",
+   "text": "Failure to Tag Fixed and Movable Assets Physical inspection carried out on a sample of office desks, chairs, and desktops revealed that the items lacked asset location, identifiers and asset tags. As a result, it was not possible to verify whether these assets were owned by the County Executive. This was contrary to Regulation 136 of the Public Finance Management (County Governments) Regulations, 2015, which requires County Governments to maintain an up-to-date asset register that accurately records all fixed and movable assets. In the circumstances, the effectiveness of internal controls over assets could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p172:375": {
+   "office": "County Executive of Embu",
+   "heading": "Failure to Insure County Executive’s Buildings",
+   "text": "Failure to Insure County Executive’s Buildings Review of the County Executive expenditure revealed that an amount of Kshs.189,117,557 was incurred in insurance costs. However, review of the insurance contracts revealed that the buildings did not have insurance cover. As a result, a section of the County Governor’s building remained unused in poor state following extensive damage caused by riots in year 2024. The lack of insurance cover hindered timely repairs and refurbishments due to high associated costs, resulting in the County Executive incuring additional expenditure on leased premises to sustain operations. In the circumstances, the existence of effective measures for safeguarding the assets could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p66:153": {
+   "office": "County Assembly of Embu",
+   "heading": "Unresolved Prior Year Matters",
+   "text": "Unresolved Prior Year Matters In the previous year’s audit reports, several issues were raised under the Report on Financial Statements, Report on Lawfulness and Report on Effectiveness in Use of Public Resources, and Report on Effectiveness of Internal Controls, Risk Management and Governance. Review of the status during audit in 2024/2025 revealed that the following matters remained unresolved. No. Audit Issues for 2023/2024 1 Unconfirmed Cash and Cash Equivalents 2 Unsupported Fuel, Oil and Lubricants 3 Non-Remittance of Provident Fund and Pension Scheme Deductions 4 Non-Compliance with the Law on Staff Ethnic Composition 5 Irregular Payment of Subscriptions 6 Lack of an Audit Committee 7 Lack of Disaster Recovery Plan 8 Lack of Risk Management Policy"
+  },
+  "oag:aa72b0a512fe:p66:155": {
+   "office": "County Assembly of Embu",
+   "heading": "Wasteful Expenditure on Hire of Office Space",
+   "text": "Wasteful Expenditure on Hire of Office Space The statement of financial performance reflects use of goods and services amount of Kshs.399,832,040 which includes rentals of produced assets amount of Kshs.32,203,391 as disclosed in Note 8 to the financial statements. Further, the balance includes cost of hire of office space for Members of the County Assembly (MCA’s) amounting to Kshs.17,620,319. Review of supporting documents revealed that the County Assembly entered into a lease agreement for lease of office space for use by MCAs through an agreement dated 10 April, 2024. However, the following observations were made; i. No explanation was provided why the County Assembly resulted to hiring of offices for the Members of County Assembly yet they have Ward offices resulting to duplication of office spaces. ii. Physical inspections of the leased offices in the month of September, 2025 revealed that the offices had remained unutilized for a long period as evidenced by dusty floors and furniture. iii. One floor of the hired office space was being used by the County Executive of Embu. However, the agreement between the County Assembly and the County Executive of Embu was not provided for audit review. In the circumstances, value for money for the expenditure amount of Kshs.17,620,319 on hire of office space could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p67:156": {
+   "office": "County Assembly of Embu",
+   "heading": "Irregular Payment of Subscriptions",
+   "text": "Irregular Payment of Subscriptions Management paid membership fees, dues and subscriptions to professional and trade bodies amount of Kshs.4,900,000 which includes an amount of Kshs.2,250,000 paid to County Assembly Forum (CAF) and Society of Clerks at The Table (SOCATT). This was contrary to Section 37 of the Intergovernmental Relations Act, 2012 which states that the operational expenses in respect of the structures and institutions established in the Act shall be provided for in the annual estimates of the revenue and expenditure of the National Government. In the circumstances, Management was in breach of law."
+  },
+  "oag:aa72b0a512fe:p67:157": {
+   "office": "County Assembly of Embu",
+   "heading": "Non-Compliance with the Two-Third Gender Rule",
+   "text": "Non-Compliance with the Two-Third Gender Rule As previously reported, review of payroll records of the County Assembly in Senior Cadre revealed that Twelve (12) out of seventeen (17) representing 71% were of the same gender. This exceeded the legal threshold and therefore, contravened the two-thirds gender rule. This was contrary to Section 36(3)(b) of the Public Service Commission Act, 2017 which states that no one gender constitutes more than two thirds of those appointed. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p67:158": {
+   "office": "County Assembly of Embu",
+   "heading": "Non-Compliance With One the Third Rule on Staff Ethnic Composition",
+   "text": "Non-Compliance With One the Third Rule on Staff Ethnic Composition As previously reported, review of the staff bio data revealed that the County Assembly had a total of eighteen (18) employees on its payroll from senior cadre. However, nine (9) or 50% of employees were from one dominant community at the County. This was contrary to Section 7(1) and (2) of the National Cohesion and Integration Act, 2008 which stipulates that no public establishment shall have more than one third of its staff from the same ethnic community. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p68:159": {
+   "office": "County Assembly of Embu",
+   "heading": "Non-Compliance with the Public Procurement Capacity Building Levy Order,",
+   "text": "Non-Compliance with the Public Procurement Capacity Building Levy Order, 2023 Review of records revealed that the County Assembly entered into contracts but no documentary evidence was provided to confirm that the County Assembly complied with paragraph 3(1) of the Public Procurement Capacity Building Levy, Order 2023 which states that there shall be paid a levy by a supplier on all procurement contracts signed between the supplier and a procuring entity, at the rate of point zero three per centum (0.03%) of the value of the signed contract, exclusive of applicable taxes. Further, the County Assembly did not adhere to the Public Procurement Regulatory Authority (PPRA) Circular No.01/2024 dated 30 August, 2024 which requires procurement entities to remit the levy to the Authority by the 20th day of the subsequent month and also file monthly returns. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p68:160": {
+   "office": "County Assembly of Embu",
+   "heading": "Non-Compliance with the Data Protection Act, 2019",
+   "text": "Non-Compliance with the Data Protection Act, 2019 Interviews conducted revealed that the County Assembly had not registered with the Data Commissioner which poses a risk on the protection of sensitive information. The County Assembly was therefore in breach of the section 18(1) the Data Protection Act, 2019 which provides that “subject to sub-section (2), no person shall act as a data controller or data processor unless registered with the Data Commissioner”. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p68:161": {
+   "office": "County Assembly of Embu",
+   "heading": "Lack of Audit Committee",
+   "text": "Lack of Audit Committee As previously reported, Management did not establish an Audit Committee contrary to Regulation 167(1) of the Public Finance Management (County Governments) Regulations, 2015 states that each County Government entity shall establish an Audit Committee. In the circumstances, existence and effectiveness of governance mechanism could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p69:162": {
+   "office": "County Assembly of Embu",
+   "heading": "Lack of Disaster Recovery Plan",
+   "text": "Lack of Disaster Recovery Plan As previously reported, the County Assembly did not have in place an approved Disaster Recovery Plan to ensure that the County Assembly was able to respond to disasters or other emergencies affecting information systems. Further, it was observed that the County Assembly did not have an approved ICT Strategic Plan, back up and retention strategy which could result in ICT governance challenges. In addition, no evidence was provided to show that the entity had in place a training program to build ICT capacity. In the circumstances, the County Assembly may not recover from unexpected disasters and may not derive maximum benefits from investments in ICT infrastructure."
+  },
+  "oag:aa72b0a512fe:p69:163": {
+   "office": "County Assembly of Embu",
+   "heading": "Lack of Risk Management Strategies",
+   "text": "Lack of Risk Management Strategies As reported previously, interviews conducted revealed that the County Assembly had not developed a Risk Management Strategy for fraud prevention mechanism contrary to Regulation 158 of the Public Finance Management (County Governments) Regulations, 2015. In the circumstances, existence of an effective mechanism to mitigate any risk in a timely manner could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p69:164": {
+   "office": "County Assembly of Embu",
+   "heading": "Use of Outdated Information and Communications Technology Policy",
+   "text": "Use of Outdated Information and Communications Technology Policy Review of the Information and Communications Technology (ICT) policy revealed that Management was using a policy developed over four (4) years ago (January 2021) and approved in 2022. However, the Policy had not been updated since implementation to reflect current technological, legal, and operational changes. This resulted in potential security gaps, outdated procedures, and missed opportunities to leverage new technologies. In the circumstances, the adequacy of existing policy to guide Management response to emerging challenges and opportunities could not be ascertained."
+  },
+  "oag:aa72b0a512fe:p69:165": {
+   "office": "County Assembly of Embu",
+   "heading": "Lack of Human Resources Manual",
+   "text": "Lack of Human Resources Manual As previously reported, audit review for human resource records, revealed that the County Assembly did not have Human Resource Policies and Procedures providing guidance on human resource matters, including but not limited to minimum qualification or experience criteria for recruiting skilled and competent staff, training and continuous development of employees and skills retention and monitoring of the competency. In the circumstances, the existence of an effective human resources management could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p70:166": {
+   "office": "County Assembly of Embu",
+   "heading": "Lack of Annual Work Plan",
+   "text": "Lack of Annual Work Plan The statement of performance against County Assembly predetermined objectives reflects programmes, strategic objectives, targeted outcomes and progress made since inception from the latest CIDP. However, the County Assembly Annual Work Plan for the year under review was not provided for audit review. In the absence of annual work plan with clear parameters and annual targets for specific departmental and Committees activities, oversight activities and policy development, the entity’s performance information against predetermined objectives not be evaluated. In the circumstances, it has not been possible to evaluate the performance of the operations and determine the achievement of the objectives."
+  }
+ }
+}

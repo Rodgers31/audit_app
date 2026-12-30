@@ -21,6 +21,9 @@ import requests
 import urllib3
 from bs4 import BeautifulSoup
 
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
 try:
     from .cob_headless import fetch_cob_download, headless_allowed  # type: ignore
 except Exception:
@@ -167,16 +170,19 @@ except Exception as e:
             return True
 
 
-class NoopDatabaseLoader:
+class UnavailableDatabaseLoader:
+    def check_ownership_ready(self):
+        raise DomainOwnershipError("Legacy database writer unavailable")
+
     async def load_audit_findings_document(self, document_record, findings):
-        return 1
+        raise DomainOwnershipError("Legacy database writer unavailable")
 
     async def load_document(self, document_record, normalized_data):
-        return 1
+        raise DomainOwnershipError("Legacy database writer unavailable")
 
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+# Ownership refusals must reach schedulers rather than become an empty success.
+from seeding.exclusion import DomainOwnershipError
 
 
 class KenyaDataPipeline:
@@ -210,13 +216,13 @@ class KenyaDataPipeline:
         # Database loader is optional; fall back to a no-op when DB models aren't available
         try:
             self.db_loader = (
-                DatabaseLoader() if DatabaseLoader else NoopDatabaseLoader()
+                DatabaseLoader() if DatabaseLoader else UnavailableDatabaseLoader()
             )
         except Exception:
             logger.warning(
-                "DatabaseLoader unavailable; using NoopDatabaseLoader for this run"
+                "DatabaseLoader unavailable; discovery only, all writes will refuse"
             )
-            self.db_loader = NoopDatabaseLoader()
+            self.db_loader = UnavailableDatabaseLoader()
 
         # HTTP session with a reasonable User-Agent; we'll allow per-host SSL fallback
         self.http = requests.Session()
@@ -2052,10 +2058,18 @@ class KenyaDataPipeline:
                                     }
                                 )
 
-                        # GDP / GCP
+                        # GDP / GCP: a growth observation is not a level.
+                        if __package__:
+                            from .gdp_values import reported_gdp_level
+                        else:
+                            from gdp_values import reported_gdp_level
+
                         for gd in knbs_result.get("gdp_data", []) or []:
-                            gval = gd.get("gdp_value")
-                            if gval and float(gval) > 0:
+                            if not isinstance(gd, dict):
+                                logger.warning("Skipping malformed GDP transport row")
+                                continue
+                            gval = reported_gdp_level(gd.get("gdp_value"))
+                            if gval is not None:
                                 county = resolve_county_name(
                                     gd.get("county") or doc_info.get("county")
                                 )
@@ -2079,7 +2093,7 @@ class KenyaDataPipeline:
                                         "entity": entity,
                                         "year": gd.get("year") or doc_info.get("year"),
                                         "quarter": gd.get("quarter"),
-                                        "gdp_value": float(gd.get("gdp_value")),
+                                        "gdp_value": gval,
                                         "gdp_growth_rate": gd.get("growth_rate"),
                                         "currency": "KES",
                                         "source_page": gd.get("source_page"),
@@ -2131,6 +2145,8 @@ class KenyaDataPipeline:
                         normalized_data = knbs_items
                         knbs_loaded = True
                         # Update manifest and return handled below
+                    except DomainOwnershipError:
+                        raise
                     except Exception as knbs_err:
                         logger.error(f"KNBS parse/load failed: {knbs_err}")
                         # Fall back to generic normalization so we still retain the document record
@@ -2214,6 +2230,9 @@ class KenyaDataPipeline:
                 "normalized_data": normalized_data,
             }
 
+        except DomainOwnershipError:
+            logger.error("Legacy writer ownership refused; document not processed")
+            raise
         except Exception as e:
             logger.error(f"Error processing document {doc_info['url']}: {e}")
             return None
@@ -2286,6 +2305,9 @@ class KenyaDataPipeline:
                 pipeline_results["sources_processed"][source_key] = source_results
                 pipeline_results["total_documents"] += source_results["processed"]
 
+            except DomainOwnershipError:
+                logger.error("Legacy writer ownership refused; pipeline failed")
+                raise
             except Exception as e:
                 error_msg = f"Error processing source {source_key}: {e}"
                 logger.error(error_msg)

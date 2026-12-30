@@ -3,9 +3,11 @@
  * All API endpoints in one place for easy management and debugging
  */
 
+import { getApiBase } from './base';
+
 // Base API configuration
 export const API_CONFIG = {
-  BASE_URL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000',
+  BASE_URL: getApiBase(),
   VERSION: process.env.NEXT_PUBLIC_API_VERSION || 'v1',
   TIMEOUT: 10000,
 } as const;
@@ -29,6 +31,11 @@ export const COUNTIES_ENDPOINTS = {
   // Specialized queries
   TOP_PERFORMING: '/counties/top-performing',
   FLAGGED: '/counties/flagged',
+  // Fiscal years county budget data actually exists for, plus the one the
+  // API resolves to by default. Replaces the calendar-derived year the
+  // explorer used to seed its picker with.
+  FISCAL_YEARS: '/counties/fiscal-years',
+  ACCOUNTABILITY_COMPARISON: '/counties/accountability/comparison',
 
   // County-specific data
   COMPREHENSIVE: (id: string) => `/counties/${id}/comprehensive`,
@@ -90,11 +97,14 @@ export const BUDGET_ENDPOINTS = {
 export const DEBT_ENDPOINTS = {
   // National overview
   NATIONAL: '/debt/national',
+  HEADLINE: '/debt/headline',
   // IMF's General-Government Gross Debt — the "broader measure" we
   // display alongside CBK's central-gov figure. Source-of-truth for
   // the shape: backend/main.py `get_debt_broader`.
   BROADER: '/debt/broader',
   LOANS: '/debt/loans',
+  // Treasury's Annual Public Debt Reports, read off Treasury's listing page.
+  ANNUAL_REPORTS: '/debt/annual-reports',
   BREAKDOWN: '/debt/breakdown',
   BREAKDOWN_BY_COUNTY: (countyId: string) => `/debt/breakdown/${countyId}`,
   TIMELINE: '/debt/timeline',

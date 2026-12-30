@@ -1,8 +1,12 @@
 'use client';
 
 import { Info } from 'lucide-react';
-import { useState, useRef, useEffect, useCallback } from 'react';
+import Link from 'next/link';
+import InfoSheet from '@/components/ui/InfoSheet';
+import { glossaryById, glossaryTranslations } from '@/data/glossaryTerms';
+import { useState, useRef, useEffect, useCallback, useId, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { useLang } from '@/lib/i18n/LangProvider';
 
 /**
  * InfoTip — a small (i) icon that shows a plain-language explanation on hover/tap.
@@ -11,16 +15,12 @@ import { createPortal } from 'react-dom';
  *   <h3>Debt-to-GDP Ratio <InfoTip term="debt-to-gdp" /></h3>
  *   <th>Eligible <InfoTip term="eligible-bills" size={12} /></th>
  *
- * All explanations are co-located in GLOSSARY below so they stay consistent
- * across the app and are easy to update in one place.
+ * Unused English fallback explanations live in GLOSSARY. Active explanations use
+ * keys from the shared language catalog.
  */
 
 const GLOSSARY: Record<string, { title: string; body: string }> = {
   // ── Debt terms ────────────────────────────────────────
-  'debt-to-gdp': {
-    title: 'Debt-to-GDP Ratio',
-    body: 'This shows the country\'s total debt as a percentage of its annual economic output (GDP). A higher ratio means the country owes more relative to what it earns. Kenya\'s PFM Act anchors public debt at 55% of GDP in present-value terms — a ceiling aligned with the IMF\'s LIC-DSF benchmark for medium-capacity performers.',
-  },
   'debt-service': {
     title: 'Debt Service Cost',
     body: 'The amount the government pays each year just to service its debts — this includes interest payments and loan repayments. It does not include the original loan amount (principal). Higher debt service means less money available for public services.',
@@ -28,14 +28,6 @@ const GLOSSARY: Record<string, { title: string; body: string }> = {
   'debt-service-to-revenue': {
     title: 'Debt Service to Revenue',
     body: 'For every shilling the government collects in revenue, this shows how much goes to paying off debts. For example, 45% means 45 cents of every shilling goes to debt payments. Above 30% is considered concerning.',
-  },
-  'external-debt': {
-    title: 'External Debt',
-    body: 'Money the government owes to foreign lenders — including international organizations (like the World Bank and IMF), other countries (bilateral loans), and foreign banks or bondholders. This debt is usually in foreign currencies like USD, EUR, or JPY.',
-  },
-  'domestic-debt': {
-    title: 'Domestic Debt',
-    body: 'Money the government owes to lenders within Kenya — mainly through Treasury Bonds (long-term) and Treasury Bills (short-term) bought by local banks, pension funds, and investors. This debt is in Kenyan Shillings.',
   },
   'external-debt-share': {
     title: 'External Debt Share',
@@ -48,22 +40,6 @@ const GLOSSARY: Record<string, { title: string; body: string }> = {
   'principal': {
     title: 'Principal',
     body: 'The original amount borrowed, before any interest is added. For example, if the government borrows KES 100 billion, the principal is KES 100 billion.',
-  },
-  'outstanding': {
-    title: 'Outstanding Balance',
-    body: 'How much of a loan is still unpaid. This includes the remaining principal that hasn\'t been repaid yet. It decreases as the government makes payments.',
-  },
-  'multilateral': {
-    title: 'Multilateral Lender',
-    body: 'International organizations funded by multiple countries, like the World Bank, IMF, or African Development Bank. They typically offer lower interest rates and longer repayment periods than commercial lenders.',
-  },
-  'bilateral': {
-    title: 'Bilateral Lender',
-    body: 'Loans from one country to another — for example, China, Japan, or France lending directly to Kenya. Terms vary by country, and these loans often come with conditions or are tied to specific projects.',
-  },
-  'commercial': {
-    title: 'Commercial Lender',
-    body: 'Loans from private banks and financial markets, including Eurobonds (bonds sold to international investors). These carry higher interest rates but give the government more flexibility in how the money is used.',
   },
   'treasury-bonds': {
     title: 'Treasury Bonds',
@@ -87,28 +63,12 @@ const GLOSSARY: Record<string, { title: string; body: string }> = {
     title: 'Ineligible Pending Bills',
     body: 'Bills that failed verification checks. They may have incomplete paperwork, disputed amounts, expired contracts, or procurement irregularities. These cannot be paid until the issues are resolved.',
   },
-  'pending-bills': {
-    title: 'Pending Bills',
-    body: 'Unpaid invoices that the government owes to suppliers, contractors, and staff. These are real obligations — the work was done or goods delivered, but the government hasn\'t paid yet. They carry no interest but damage supplier trust and economic activity.',
-  },
   'aging-analysis': {
     title: 'Aging Analysis',
     body: 'Shows how long pending bills have been waiting for payment. Bills in the "180d+" bucket have been unpaid for over 6 months. Older bills indicate worse cash flow management and greater supplier hardship.',
   },
 
   // ── Budget & fiscal terms ─────────────────────────────
-  'budget-execution': {
-    title: 'Budget Execution Rate',
-    body: 'The percentage of an approved budget that was actually spent. For example, if a county was allocated KES 10 billion but only spent KES 7 billion, its execution rate is 70%. Low rates may indicate poor planning or corruption.',
-  },
-  'development-spending': {
-    title: 'Development Spending',
-    body: 'Money spent on building things that last — roads, hospitals, schools, water systems, etc. Under Kenya\'s PFM Act, borrowed money should only fund development, not day-to-day operations like salaries.',
-  },
-  'recurrent-spending': {
-    title: 'Recurrent Spending',
-    body: 'Day-to-day government running costs — salaries, office rent, fuel, supplies, and other operational expenses. These expenses repeat every year, unlike development projects which are one-time investments.',
-  },
   'appropriated-budget': {
     title: 'Appropriated Budget',
     body: 'The total amount of money that Parliament has approved for the government to spend in a fiscal year. This is the legal spending limit — the government cannot spend more than this without additional approval.',
@@ -131,10 +91,6 @@ const GLOSSARY: Record<string, { title: string; body: string }> = {
   },
 
   // ── Audit terms ───────────────────────────────────────
-  'audit-clean': {
-    title: 'Clean Audit Opinion',
-    body: 'The best possible result — the Auditor General found that the financial statements are accurate and money was spent according to the law. Think of it as a clean bill of health for public finances.',
-  },
   'audit-qualified': {
     title: 'Qualified Audit Opinion',
     body: 'The Auditor General found some problems — certain expenses couldn\'t be verified or some rules weren\'t followed — but the issues aren\'t severe enough to reject the entire financial report.',
@@ -147,11 +103,6 @@ const GLOSSARY: Record<string, { title: string; body: string }> = {
     title: 'Disclaimer of Opinion',
     body: 'The worst outcome — the Auditor General couldn\'t even form an opinion because records were so poor or access was restricted. This is a major red flag for accountability.',
   },
-  'financial-health': {
-    title: 'Financial Health Score',
-    body: 'A composite score (0–100) that combines budget execution, audit results, debt levels, and revenue collection into a single grade (A through D-). Higher scores mean better financial management.',
-  },
-
   // ── Government structure ──────────────────────────────
   'mda': {
     title: 'MDA',
@@ -173,20 +124,11 @@ const GLOSSARY: Record<string, { title: string; body: string }> = {
     title: 'PFM Act',
     body: 'The Public Finance Management Act (2012) — Kenya\'s main law governing how public money is raised, spent, and accounted for. It sets rules for budgeting, borrowing, and financial reporting at both national and county levels.',
   },
-
-  // ── Sustainability benchmarks ─────────────────────────
-  'imf-threshold': {
-    title: 'IMF Debt Threshold',
-    body: 'The International Monetary Fund recommends that low-income countries like Kenya keep their debt-to-GDP ratio below 55%. Beyond this, a country faces elevated risk of debt distress — difficulty meeting its debt obligations.',
-  },
-  'eac-benchmark': {
-    title: 'EAC Convergence Criteria',
-    body: 'The East African Community (Kenya, Uganda, Tanzania, Rwanda, Burundi, DRC, South Sudan) agreed that member states should keep debt-to-GDP below 50% as part of their economic integration targets.',
-  },
 };
 
+
 interface InfoTipProps {
-  /** Key from the GLOSSARY above */
+  /** Key from the English or translated glossary above */
   term: string;
   /** Icon size in pixels (default 14) */
   size?: number;
@@ -195,12 +137,31 @@ interface InfoTipProps {
 }
 
 export default function InfoTip({ term, size = 14, className = '' }: InfoTipProps) {
+  const { t } = useLang();
+  const tooltipId = useId();
+  const [touch, setTouch] = useState(false);
+  useEffect(() => {
+    if (!window.matchMedia) return;
+    const coarsePointer = window.matchMedia('(hover: none), (pointer: coarse)');
+    const update = () => setTouch(coarsePointer.matches);
+    update();
+    coarsePointer.addEventListener('change', update);
+    return () => coarsePointer.removeEventListener('change', update);
+  }, []);
   const [open, setOpen] = useState(false);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const entry = GLOSSARY[term];
+  const translatedKeys = Object.prototype.hasOwnProperty.call(glossaryTranslations, term)
+    ? glossaryTranslations[term]
+    : undefined;
+  const termRecord = glossaryById.get(term);
+  const entry = translatedKeys
+    ? { title: t(translatedKeys.title), body: t(translatedKeys.body) }
+    : termRecord
+      ? { title: termRecord.term, body: termRecord.longDef }
+      : Object.prototype.hasOwnProperty.call(GLOSSARY, term) ? GLOSSARY[term] : undefined;
 
   const clearClose = () => {
     if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null; }
@@ -240,7 +201,36 @@ export default function InfoTip({ term, size = 14, className = '' }: InfoTipProp
     return () => document.removeEventListener('keydown', handler);
   }, [open]);
 
+  // Unknown terms have no explanation to offer; omit the optional help control.
   if (!entry) return null;
+  const label = translatedKeys ? t('glossary.info_label').replace('{title}', () => entry.title) : `What is ${entry.title}?`;
+  const sheetBody = (
+    <>
+      <p className='text-base' lang={translatedKeys ? undefined : 'en'}>{entry.body}</p>
+      {termRecord && <Link href={`/learn/glossary#term-${termRecord.id}`} className='audit-receipt'>{t('foundation.glossary_link')}</Link>}
+    </>
+  );
+
+  if (touch) {
+    return (
+      <span className={`inline-flex align-middle ${className}`}>
+        <InfoSheet inline title={entry.title} trigger={props => (
+          <button {...props} type='button' aria-label={label} onClick={event => {
+            event.preventDefault();
+            event.stopPropagation();
+            props.onClick();
+          }} className='inline-grid min-h-11 min-w-11 place-items-center text-neutral-muted hover:text-neutral-text'>
+            <Info size={24} aria-hidden='true' />
+          </button>
+        )}>
+          {sheetBody}
+        </InfoSheet>
+      </span>
+    );
+  }
+
+  // The description reference and its portal must appear and disappear together.
+  const tooltipVisible = open && rect !== null && typeof document !== 'undefined';
 
   // Compute tooltip position: above the button, centered horizontally.
   // If too close to top of viewport, show below instead.
@@ -261,16 +251,30 @@ export default function InfoTip({ term, size = 14, className = '' }: InfoTipProp
     };
   };
 
-  return (
-    <span className={`inline-flex items-center ${className}`}>
+  function desktopButton(control?: {
+    ref: RefObject<HTMLButtonElement | null>;
+    onClick: () => boolean;
+    'aria-haspopup': 'dialog';
+    'aria-controls': string;
+  }) {
+    const { ref, onClick, ...attributes } = control ?? {};
+    return (
       <button
-        ref={btnRef}
+        {...attributes}
+        ref={element => {
+          btnRef.current = element;
+          if (ref) ref.current = element;
+        }}
         type='button'
-        aria-label={`What is ${entry.title}?`}
+        aria-label={label}
+        aria-describedby={tooltipVisible ? tooltipId : undefined}
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
-          if (open) {
+          if (onClick?.()) {
+            clearClose();
+            setOpen(false);
+          } else if (open) {
             setOpen(false);
           } else {
             show();
@@ -280,21 +284,30 @@ export default function InfoTip({ term, size = 14, className = '' }: InfoTipProp
         onMouseLeave={scheduleClose}
         onFocus={show}
         onBlur={scheduleClose}
-        className='ml-1 p-0.5 text-gray-400 dark:text-neutral-muted/80 hover:text-blue-500 transition-colors focus:outline-none focus:ring-1 focus:ring-blue-300 rounded-full cursor-pointer'
+        className='tap-44 ml-1 p-0.5 text-neutral-muted hover:text-neutral-text transition-colors cursor-pointer'
       >
-        <Info size={size} />
+        <Info size={Math.max(size, 24)} aria-hidden='true' />
       </button>
-      {open && rect && typeof document !== 'undefined' && createPortal(
+    );
+  }
+
+  return (
+    <span className={`inline-flex items-center ${className}`}>
+      {termRecord ? (
+        <InfoSheet inline title={entry.title} trigger={desktopButton}>{sheetBody}</InfoSheet>
+      ) : desktopButton()}
+      {tooltipVisible && createPortal(
         <div
           ref={tooltipRef}
+          id={tooltipId}
           role='tooltip'
           onMouseEnter={clearClose}
           onMouseLeave={scheduleClose}
           style={getStyle()}
-          className='w-[min(18rem,calc(100vw-1rem))] bg-white dark:bg-surface-base border border-gray-200 dark:border-neutral-border rounded-xl shadow-xl p-3.5 text-left pointer-events-auto animate-fade-in'
+          className='w-[min(18rem,calc(100vw-1rem))] bg-white dark:bg-surface-base border border-gray-200 dark:border-neutral-border rounded shadow-elevated p-3.5 text-left pointer-events-auto'
         >
-          <div className='text-xs font-semibold text-gray-800 dark:text-neutral-text mb-1.5'>{entry.title}</div>
-          <div className='text-[11px] text-gray-600 dark:text-neutral-muted leading-relaxed'>{entry.body}</div>
+          <div className='text-audit-label font-semibold text-gray-800 dark:text-neutral-text mb-1.5'>{entry.title}</div>
+          <div className='text-sm text-gray-600 dark:text-neutral-muted leading-relaxed'>{entry.body}</div>
         </div>,
         document.body
       )}
@@ -303,4 +316,4 @@ export default function InfoTip({ term, size = 14, className = '' }: InfoTipProp
 }
 
 /** Re-export glossary keys for discoverability */
-export type GlossaryTerm = keyof typeof GLOSSARY;
+export type GlossaryTerm = keyof typeof GLOSSARY | keyof typeof glossaryTranslations;

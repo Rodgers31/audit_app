@@ -1,7 +1,7 @@
 /**
  * Custom React Query hooks for debt data
  */
-import { useQuery, UseQueryOptions } from '@tanstack/react-query';
+import { queryOptions, useQuery, UseQueryOptions } from '@tanstack/react-query';
 import {
   BroaderDebtResponse,
   CountyPendingBillsResponse,
@@ -12,6 +12,7 @@ import {
   getCountyDebtTimeline,
   getCountyPendingBills,
   getDebtBreakdown,
+  getDebtHeadline,
   getDebtComparison,
   getDebtRiskAssessment,
   getDebtSustainability,
@@ -22,6 +23,9 @@ import {
   getPendingBills,
   getPendingBillsSummary,
   getTopLoans,
+  getAnnualDebtReports,
+  AnnualDebtReportsResponse,
+  NationalLoansResponse,
   PendingBillsResponse,
   PendingBillsSummaryResponse,
 } from '../api/debt';
@@ -38,9 +42,10 @@ const QUERY_KEYS = {
   comparison: (countyIds: string[]) => ['debt', 'comparison', countyIds] as const,
   topLoans: (limit: number) => ['debt', 'top-loans', limit] as const,
   nationalLoans: ['debt', 'national-loans'] as const,
+  annualReports: ['debt', 'annual-reports'] as const,
   pendingBills: ['debt', 'pending-bills'] as const,
   pendingBillsSummary: ['debt', 'pending-bills-summary'] as const,
-  countyPendingBills: (countyId: string) => ['debt', 'pending-bills', 'county', countyId] as const,
+  countyPendingBills: (countyId: string, asAt?: string) => ['debt', 'pending-bills', 'county', countyId, asAt] as const,
   sustainability: (countyId?: string) => ['debt', 'sustainability', countyId] as const,
   debtSustainability: ['debt', 'debt-sustainability'] as const,
   riskAssessment: ['debt', 'risk-assessment'] as const,
@@ -53,12 +58,20 @@ export const useCountyDebtData = (
 ) => {
   return useQuery({
     queryKey: QUERY_KEYS.countyDebt(countyId),
-    queryFn: () => getCountyDebtData(countyId),
+    queryFn: ({ signal }) => getCountyDebtData(countyId, signal),
     enabled: !!countyId,
     staleTime: 30 * 60 * 1000, // 30 minutes
     ...options,
   });
 };
+
+export const debtHeadlineQuery = () => queryOptions({
+  queryKey: ['debt', 'headline'] as const,
+  queryFn: ({ signal }) => getDebtHeadline(signal),
+  staleTime: 60 * 60 * 1000,
+});
+
+export const useDebtHeadline = () => useQuery(debtHeadlineQuery());
 
 // Get national debt overview
 export const useNationalDebtOverview = (
@@ -66,7 +79,7 @@ export const useNationalDebtOverview = (
 ) => {
   return useQuery({
     queryKey: QUERY_KEYS.nationalOverview,
-    queryFn: getNationalDebtOverview,
+    queryFn: ({ signal }) => getNationalDebtOverview(signal),
     staleTime: 60 * 60 * 1000, // 1 hour — national debt overview rarely changes
     ...options,
   });
@@ -81,7 +94,7 @@ export const useBroaderDebt = (
 ) => {
   return useQuery({
     queryKey: ['debt', 'broader'] as const,
-    queryFn: getBroaderDebt,
+    queryFn: ({ signal }) => getBroaderDebt(signal),
     staleTime: 24 * 60 * 60 * 1000, // 24 hours
     ...options,
   });
@@ -94,7 +107,7 @@ export const useDebtBreakdown = (
 ) => {
   return useQuery({
     queryKey: QUERY_KEYS.breakdown(countyId),
-    queryFn: () => getDebtBreakdown(countyId),
+    queryFn: ({ signal }) => getDebtBreakdown(countyId, signal),
     staleTime: 30 * 60 * 1000, // 30 minutes
     ...options,
   });
@@ -108,7 +121,7 @@ export const useCountyDebtTimeline = (
 ) => {
   return useQuery({
     queryKey: QUERY_KEYS.timeline(countyId, years),
-    queryFn: () => getCountyDebtTimeline(countyId, years),
+    queryFn: ({ signal }) => getCountyDebtTimeline(countyId, years, signal),
     staleTime: 15 * 60 * 1000, // 15 minutes
     ...options,
   });
@@ -120,7 +133,7 @@ export const useDebtTimeline = (
 ) => {
   return useQuery({
     queryKey: QUERY_KEYS.nationalTimeline,
-    queryFn: getDebtTimeline,
+    queryFn: ({ signal }) => getDebtTimeline(signal),
     staleTime: 60 * 60 * 1000, // 1 hour (historical data rarely changes)
     ...options,
   });
@@ -133,7 +146,7 @@ export const useDebtComparison = (
 ) => {
   return useQuery({
     queryKey: QUERY_KEYS.comparison(countyIds),
-    queryFn: () => getDebtComparison(countyIds),
+    queryFn: ({ signal }) => getDebtComparison(countyIds, signal),
     enabled: countyIds.length > 0,
     staleTime: 10 * 60 * 1000, // 10 minutes
     ...options,
@@ -147,7 +160,7 @@ export const useTopLoans = (
 ) => {
   return useQuery({
     queryKey: QUERY_KEYS.topLoans(limit),
-    queryFn: () => getTopLoans(limit),
+    queryFn: ({ signal }) => getTopLoans(limit, signal),
     staleTime: 60 * 60 * 1000, // 1 hour
     ...options,
   });
@@ -160,7 +173,7 @@ export const useDebtSustainabilityIndicators = (
 ) => {
   return useQuery({
     queryKey: QUERY_KEYS.sustainability(countyId),
-    queryFn: () => getDebtSustainabilityIndicators(countyId),
+    queryFn: ({ signal }) => getDebtSustainabilityIndicators(countyId, signal),
     staleTime: 15 * 60 * 1000, // 15 minutes
     ...options,
   });
@@ -172,17 +185,19 @@ export const useDebtRiskAssessment = (
 ) => {
   return useQuery({
     queryKey: QUERY_KEYS.riskAssessment,
-    queryFn: getDebtRiskAssessment,
+    queryFn: ({ signal }) => getDebtRiskAssessment(signal),
     staleTime: 20 * 60 * 1000, // 20 minutes
     ...options,
   });
 };
 
 // Get national government individual loans
-export const useNationalLoans = (options?: Omit<UseQueryOptions<any>, 'queryKey' | 'queryFn'>) => {
+export const useNationalLoans = (
+  options?: Omit<UseQueryOptions<NationalLoansResponse>, 'queryKey' | 'queryFn'>
+) => {
   return useQuery({
     queryKey: QUERY_KEYS.nationalLoans,
-    queryFn: getNationalLoans,
+    queryFn: ({ signal }) => getNationalLoans(signal),
     staleTime: 60 * 60 * 1000, // 1 hour — loan records rarely change
     ...options,
   });
@@ -195,9 +210,8 @@ export const usePendingBills = (
 ) => {
   return useQuery({
     queryKey: QUERY_KEYS.pendingBills,
-    queryFn: getPendingBills,
+    queryFn: ({ signal }) => getPendingBills(signal),
     staleTime: 60 * 60 * 1000, // 1 hour — pending bills data updated quarterly
-    retry: 1,
     ...options,
   });
 };
@@ -209,9 +223,8 @@ export const usePendingBillsSummary = (
 ) => {
   return useQuery({
     queryKey: QUERY_KEYS.pendingBillsSummary,
-    queryFn: getPendingBillsSummary,
+    queryFn: ({ signal }) => getPendingBillsSummary(signal),
     staleTime: 60 * 60 * 1000,
-    retry: 1,
     ...options,
   });
 };
@@ -219,11 +232,12 @@ export const usePendingBillsSummary = (
 // County-level pending bills breakdown
 export const useCountyPendingBills = (
   countyId: string,
-  options?: Omit<UseQueryOptions<CountyPendingBillsResponse>, 'queryKey' | 'queryFn'>
+  options?: Omit<UseQueryOptions<CountyPendingBillsResponse>, 'queryKey' | 'queryFn'>,
+  asAt?: string
 ) => {
   return useQuery({
-    queryKey: QUERY_KEYS.countyPendingBills(countyId),
-    queryFn: () => getCountyPendingBills(countyId),
+    queryKey: QUERY_KEYS.countyPendingBills(countyId, asAt),
+    queryFn: ({ signal }) => getCountyPendingBills(countyId, signal, asAt),
     enabled: !!countyId,
     staleTime: 30 * 60 * 1000,
     ...options,
@@ -236,8 +250,20 @@ export const useDebtSustainability = (
 ) => {
   return useQuery({
     queryKey: QUERY_KEYS.debtSustainability,
-    queryFn: getDebtSustainability,
+    queryFn: ({ signal }) => getDebtSustainability(signal),
     staleTime: 60 * 60 * 1000,
+    ...options,
+  });
+};
+
+// Treasury's Annual Public Debt Reports, discovered from Treasury's listing.
+export const useAnnualDebtReports = (
+  options?: Omit<UseQueryOptions<AnnualDebtReportsResponse>, 'queryKey' | 'queryFn'>
+) => {
+  return useQuery({
+    queryKey: QUERY_KEYS.annualReports,
+    queryFn: ({ signal }) => getAnnualDebtReports(signal),
+    staleTime: 12 * 60 * 60 * 1000,
     ...options,
   });
 };

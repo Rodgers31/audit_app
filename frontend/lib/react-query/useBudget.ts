@@ -2,6 +2,7 @@
  * Custom React Query hooks for budget data
  */
 import { useQuery, UseQueryOptions } from '@tanstack/react-query';
+import { SSR_HYDRATED_STALE_TIME_MS } from './isr';
 import {
   getBudgetAllocation,
   getBudgetComparison,
@@ -12,7 +13,7 @@ import {
   getNationalBudgetSummary,
   getSectorBudgetAllocation,
 } from '../api/budget';
-import { BudgetAllocationResponse } from '../api/types';
+import { BudgetAllocationResponse, BudgetComparisonAllocationResponse } from '../api/types';
 
 // Query keys for budget
 const QUERY_KEYS = {
@@ -30,7 +31,7 @@ const QUERY_KEYS = {
   enhanced: ['budget', 'enhanced'] as const,
 };
 
-// Get budget allocation for a county
+// Selected county account; fiscalYear is a legacy query, not a period selector.
 export const useBudgetAllocation = (
   countyId: string,
   fiscalYear?: string,
@@ -38,7 +39,7 @@ export const useBudgetAllocation = (
 ) => {
   return useQuery({
     queryKey: QUERY_KEYS.allocation(countyId, fiscalYear),
-    queryFn: () => getBudgetAllocation(countyId, fiscalYear),
+    queryFn: ({ signal }) => getBudgetAllocation(countyId, fiscalYear, signal),
     enabled: !!countyId,
     staleTime: 30 * 60 * 1000, // 30 minutes — budget data rarely changes
     ...options,
@@ -49,11 +50,11 @@ export const useBudgetAllocation = (
 export const useBudgetComparison = (
   countyIds: string[],
   fiscalYear?: string,
-  options?: Omit<UseQueryOptions<BudgetAllocationResponse[]>, 'queryKey' | 'queryFn'>
+  options?: Omit<UseQueryOptions<BudgetComparisonAllocationResponse[]>, 'queryKey' | 'queryFn'>
 ) => {
   return useQuery({
     queryKey: QUERY_KEYS.comparison(countyIds, fiscalYear),
-    queryFn: () => getBudgetComparison(countyIds, fiscalYear),
+    queryFn: ({ signal }) => getBudgetComparison(countyIds, fiscalYear, signal),
     enabled: countyIds.length > 0,
     staleTime: 30 * 60 * 1000, // 30 minutes
     ...options,
@@ -67,7 +68,7 @@ export const useNationalBudgetSummary = (
 ) => {
   return useQuery({
     queryKey: QUERY_KEYS.nationalSummary(fiscalYear),
-    queryFn: () => getNationalBudgetSummary(fiscalYear),
+    queryFn: ({ signal }) => getNationalBudgetSummary(fiscalYear, signal),
     staleTime: 60 * 60 * 1000, // 1 hour — national budget changes infrequently
     ...options,
   });
@@ -81,7 +82,7 @@ export const useBudgetTrends = (
 ) => {
   return useQuery({
     queryKey: QUERY_KEYS.trends(countyId, years),
-    queryFn: () => getBudgetTrends(countyId, years),
+    queryFn: ({ signal }) => getBudgetTrends(countyId, years, signal),
     enabled: !!countyId,
     staleTime: 15 * 60 * 1000, // 15 minutes
     ...options,
@@ -96,7 +97,7 @@ export const useSectorBudgetAllocation = (
 ) => {
   return useQuery({
     queryKey: QUERY_KEYS.sectorAllocation(sector, fiscalYear),
-    queryFn: () => getSectorBudgetAllocation(sector, fiscalYear),
+    queryFn: ({ signal }) => getSectorBudgetAllocation(sector, fiscalYear, signal),
     enabled: !!sector,
     staleTime: 15 * 60 * 1000, // 15 minutes
     ...options,
@@ -107,8 +108,8 @@ export const useSectorBudgetAllocation = (
 export const useBudgetOverview = (options?: Omit<UseQueryOptions<any>, 'queryKey' | 'queryFn'>) => {
   return useQuery({
     queryKey: QUERY_KEYS.overview,
-    queryFn: getBudgetOverview,
-    staleTime: 30 * 60 * 1000, // 30 minutes
+    queryFn: ({ signal }) => getBudgetOverview(signal),
+    staleTime: SSR_HYDRATED_STALE_TIME_MS, // read from SSR state; see ./isr
     ...options,
   });
 };
@@ -117,8 +118,8 @@ export const useBudgetOverview = (options?: Omit<UseQueryOptions<any>, 'queryKey
 export const useBudgetEnhanced = (options?: Omit<UseQueryOptions<any>, 'queryKey' | 'queryFn'>) => {
   return useQuery({
     queryKey: QUERY_KEYS.enhanced,
-    queryFn: getBudgetEnhanced,
-    staleTime: 30 * 60 * 1000, // 30 minutes
+    queryFn: ({ signal }) => getBudgetEnhanced(signal),
+    staleTime: SSR_HYDRATED_STALE_TIME_MS, // read from SSR state; see ./isr
     ...options,
   });
 };
@@ -130,7 +131,7 @@ export const useBudgetUtilizationSummary = (
 ) => {
   return useQuery({
     queryKey: QUERY_KEYS.utilizationSummary(fiscalYear),
-    queryFn: () => getBudgetUtilizationSummary(fiscalYear),
+    queryFn: ({ signal }) => getBudgetUtilizationSummary(fiscalYear, signal),
     staleTime: 10 * 60 * 1000, // 10 minutes
     ...options,
   });

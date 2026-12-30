@@ -11,9 +11,9 @@ import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.utils import formatdate
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
-from config.settings import settings
+from config.settings import SigningKeyUnavailable, settings
 
 logger = logging.getLogger(__name__)
 
@@ -33,13 +33,19 @@ def generate_unsubscribe_token(email: str) -> str:
 def verify_unsubscribe_token(email: str, token: str) -> bool:
     """Constant-time verification of an unsubscribe token."""
     expected = generate_unsubscribe_token(email)
+    # compare_digest(str, str) rejects non-ASCII. Malformed public input is
+    # an invalid signature, not a server error.
+    if not isinstance(token, str) or len(token) != 64 or not token.isascii():
+        return False
     return hmac.compare_digest(expected, token)
 
 
 def build_unsubscribe_url(email: str) -> str:
     """Full URL to the frontend unsubscribe page with signed token."""
     token = generate_unsubscribe_token(email)
-    base = settings.FRONTEND_URL.rstrip("/")
+    base = newsletter_link_origin() if settings.NEWSLETTER_CONFIRMATION_ENABLED else settings.FRONTEND_URL.rstrip("/")
+    if base is None:
+        raise ValueError("Newsletter link origin is unavailable")
     return f"{base}/newsletter/unsubscribe?email={quote(email)}&token={token}"
 
 
@@ -80,7 +86,7 @@ _WELCOME_HTML = """\
               <tr>
                 <td style="padding:24px;">
                   <p style="color:rgba(255,255,255,0.85);font-size:14px;line-height:1.7;margin:0 0 16px;">
-                    You'll receive a concise weekly digest covering:
+                    We'll email you when we publish a digest. Updates may include:
                   </p>
                   <table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:16px;">
                     <tr><td style="padding:4px 0;color:rgba(255,255,255,0.75);font-size:14px;">
@@ -141,7 +147,7 @@ Welcome to Kenya Public Money Tracker!
 
 Thank you for subscribing, {email}!
 
-You'll receive a concise weekly digest covering:
+We'll email you when we publish a digest. Updates may include:
 - New audit reports from the Auditor General
 - National & county budget updates
 - Debt & economic indicator changes
@@ -163,6 +169,112 @@ def _smtp_configured() -> bool:
     return bool(settings.SMTP_HOST and settings.SMTP_USER and settings.SMTP_PASSWORD)
 
 
+def unsubscribe_email_ready() -> bool:
+    if not _smtp_configured():
+        return False
+    if settings.NEWSLETTER_CONFIRMATION_ENABLED and newsletter_link_origin() is None:
+        return False
+    try:
+        _hmac_key()
+    except SigningKeyUnavailable:
+        return False
+    return True
+
+
+def _send_message(message) -> None:
+    with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
+        server.starttls()
+        server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
+        server.send_message(message)
+
+
+def send_transactional_email(email: str, subject: str, body: str) -> bool:
+    """Send a plain-text message. False means SMTP acceptance was not confirmed."""
+    if not _smtp_configured():
+        return False
+    try:
+        message = MIMEText(body, "plain", "utf-8")
+        message["Subject"] = subject
+        message["From"] = settings.SMTP_FROM or settings.SMTP_USER
+        message["To"] = email
+        message["Date"] = formatdate(localtime=True)
+        _send_message(message)
+    except Exception:
+        # SMTP errors may quote the address, message or link.
+        logger.warning("Transactional email acceptance was not confirmed")
+        return False
+    return True
+
+
+def newsletter_link_origin() -> str | None:
+    configured = settings.FRONTEND_URL.removesuffix("/")
+    if configured in {"https://www.auditgava.com", "https://auditgava.com"}:
+        return "https://www.auditgava.com"
+    if settings.ENVIRONMENT in {"development", "test"}:
+        try:
+            local = urlsplit(configured)
+            if (local.scheme == "http" and local.hostname in {"localhost", "127.0.0.1"}
+                    and configured == f"http://{local.hostname}:{local.port}" and local.port):
+                return configured
+        except ValueError:
+            pass
+    return None
+
+
+_NEWSLETTER_CONFIRMATION_EMAILS = {
+    "en": (
+        "Confirm your AuditGava newsletter subscription",
+        "Open the link below to confirm your email for the AuditGava digest.",
+        "The link expires after 24 hours. If you did not request it, you can ignore this email.",
+    ),
+    "sw": (
+        "Thibitisha usajili wako wa jarida la AuditGava",
+        "Fungua kiungo hapa chini kuthibitisha anwani yako ya barua pepe kwa jarida la AuditGava.",
+        "Kiungo hiki kitaisha baada ya saa 24. Ikiwa hukuomba kiungo hiki, unaweza kupuuza barua pepe hii.",
+    ),
+    "plain": (
+        "Confirm your email for AuditGava updates",
+        "Open this link to join the AuditGava email list.",
+        "Use the link within 24 hours. If you didn’t ask to join, you can ignore this email.",
+    ),
+}
+
+
+def send_newsletter_confirmation(email: str, token: str, language: str = "en") -> bool:
+    # The fragment stays out of HTTP access logs and GETs by email scanners
+    # cannot confirm the subscription.
+    base = newsletter_link_origin()
+    if base is None or language not in _NEWSLETTER_CONFIRMATION_EMAILS:
+        return False
+    link = f"{base}/newsletter/confirm#confirm={quote(token, safe='')}"
+    subject, intro, expiry = _NEWSLETTER_CONFIRMATION_EMAILS[language]
+    return send_transactional_email(email, subject, f"{intro}\n\n{link}\n\n{expiry}")
+
+
+def send_unsubscribe_link_email(email: str) -> bool:
+    """Send only the requested link. Delivery results stay private."""
+    if not unsubscribe_email_ready():
+        return False
+    try:
+        link = build_unsubscribe_url(email)
+        message = MIMEText(
+            f"Use the link below to unsubscribe from the AuditGava digest.\n\n{link}\n\n"
+            "If you did not request this link, you can ignore this email.",
+            "plain",
+            "utf-8",
+        )
+        message["Subject"] = "Your AuditGava unsubscribe link"
+        message["From"] = settings.SMTP_FROM or settings.SMTP_USER
+        message["To"] = email
+        message["Date"] = formatdate(localtime=True)
+        _send_message(message)
+    except Exception:
+        # SMTP errors may quote the recipient or message. Log the event only.
+        logger.warning("Newsletter unsubscribe link delivery failed")
+        return False
+    return True
+
+
 def send_welcome_email(email: str) -> bool:
     """Send welcome email to a new newsletter subscriber.
 
@@ -170,7 +282,7 @@ def send_welcome_email(email: str) -> bool:
     The caller should NOT block the user flow on failure — this is best-effort.
     """
     if not _smtp_configured():
-        logger.info("SMTP not configured — skipping welcome email for %s", email)
+        logger.info("SMTP not configured for newsletter welcomes")
         return False
 
     unsubscribe_url = build_unsubscribe_url(email)
@@ -191,12 +303,9 @@ def send_welcome_email(email: str) -> bool:
     msg.attach(MIMEText(_WELCOME_HTML.format(**ctx), "html", "utf-8"))
 
     try:
-        with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
-            server.starttls()
-            server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
-            server.send_message(msg)
-        logger.info("Welcome email sent to %s", email)
+        _send_message(msg)
+        logger.info("Newsletter welcome accepted by SMTP")
         return True
-    except Exception as exc:
-        logger.error("Failed to send welcome email to %s: %s", email, exc)
+    except Exception:
+        logger.warning("Newsletter welcome acceptance was not confirmed")
         return False

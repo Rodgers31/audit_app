@@ -1,0 +1,49 @@
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.onPhone { display: none; }
+.foot { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px; }
+
+.failed, .rows { margin: 0; padding: 0; list-style: none; }
+.failed li { display: grid; grid-template-columns: 158px minmax(0, 1fr) 190px; align-items: center; gap: 28px; padding: 16px 0; border-top: 1px solid rgb(var(--c-neutral-border)); }
+.failed li:first-child { padding-top: 0; border-top: 0; }
+.failed li:last-child { padding-bottom: 0; }
+.failed li > span { padding: 8px 6px; text-align: center; }
+.failedWords h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 0; font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 18px; font-weight: 600; line-height: 1.2; }
+.failedWords h3 span { font-family: var(--font-audit-sans), system-ui, sans-serif; font-size: 13px; font-weight: 400; color: rgb(var(--c-neutral-muted)); }
+.failedWords p { max-width: 54em; margin-top: 3px; }
+.failedMoney { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; font-size: 13px; text-align: right; color: rgb(var(--c-neutral-muted)); }
+.failedMoney b, .money b { font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 24px; font-weight: 600; line-height: 1.1; white-space: nowrap; color: var(--kit-red-text); }
+
+.controls { display: grid; grid-template-columns: minmax(0, 1fr) 206px 204px; gap: 8px; }
+.none { margin: 0; }
+.rows li { display: grid; grid-template-columns: 212px 152px minmax(0, 1fr) 150px 172px; align-items: center; gap: 4px 20px; min-height: 66px; padding: 9px 0; border-top: 1px solid rgb(var(--c-neutral-border)); }
+.rows li:first-child { border-top: 0; }
+.name { min-width: 0; font-size: 16px; font-weight: 600; line-height: 1.45; overflow-wrap: break-word; }
+.name a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.name a:hover { text-decoration-thickness: 2px; }
+.rows p { max-width: 30em; line-height: 1.5; }
+.money { display: flex; flex-direction: column; align-items: flex-end; font-size: 13px; line-height: 1.4; text-align: right; color: rgb(var(--c-neutral-muted)); }
+.money b { font-size: 20px; }
+.more[data-late] { display: none; }
+
+@media (max-width: 960px) {
+  .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .controls > :first-child { grid-column: 1 / -1; }
+  .failed li { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+  .failed li > span { justify-self: start; padding: 5px 10px; }
+  .failedMoney { flex-flow: row wrap; align-items: baseline; justify-content: flex-start; gap: 2px 8px; text-align: left; }
+  .failedMoney > :last-child { flex-basis: 100%; }
+  .rows li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 12px; padding: 14px 0; }
+  .name { flex: 1 1 0; }
+  .rows p { flex: 1 1 100%; max-width: none; }
+  .money { flex-direction: row; align-items: baseline; gap: 0 8px; }
+}
+@media (max-width: 700px) {
+  .actions select { width: auto; }
+  .failedWords h3 { flex-direction: column; }
+  .onWide { display: none; }
+  .onPhone { display: inline; }
+  .rows li[data-late] { display: none; }
+  .more[data-late] { display: block; }
+  .controls { grid-template-columns: minmax(0, 1fr); }
+  .controls select { width: auto; justify-self: start; }
+}

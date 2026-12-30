@@ -15,15 +15,20 @@ unspent budget, not unpaid obligations).
 Treasury's annual **Budget Review and Outlook Paper** (BROP),
 published every September/October, is the cleanest live source:
 
-* **Paragraph 18** carries the national aggregate split — total
-  National Government pending bills, broken into State Corporations
-  and MDAs. Three numbers in narrative prose; we extract via regex.
+* **The national pending-bills paragraph** carries the national aggregate
+  split — total National Government pending bills, broken into State
+  Corporations and MDAs. Three numbers in narrative prose. It is found by what
+  it says, not by its number: it was para 18 in 2025, para 19 in the 2026
+  draft and para 20 in the 2026 final, and its wording changed with it.
 * **Table 10** ("County Governments Pending Bills as at 30th June
   YYYY") carries 47 per-county rows with County Executive
   {Recurrent, Development, Sub-Total} + County Assembly
   {Recurrent, Development, Sub-Total} + Total. We extract via
   text-mode parsing because pdfplumber's ``extract_tables`` returns
-  31 columns of misaligned soup on this layout.
+  31 columns of misaligned soup on this layout. The pending_bills fetcher
+  no longer reads it: it reprints the Controller of Budget's table, and
+  counties come from the CoB's year-end report (#238). In 2026 it is Table 11,
+  stated at 31st March, with no row numbers, and this parser does not match it.
 
 Caveats
 -------
@@ -43,7 +48,7 @@ from __future__ import annotations
 
 import logging
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -51,37 +56,52 @@ from typing import List, Optional, Tuple
 
 import pdfplumber
 
+from ...isolated_parser import isolated
 from ...pdf_parsers import KENYAN_COUNTIES
 
 logger = logging.getLogger(__name__)
 
 
-# Para 18 anchor + capture pattern. Real text:
-#   "The total outstanding National Government pending bills as at
-#    30th June 2025 amounted to KSh 525.9 billion. These comprise of
-#    KSh 404.3 billion (76.9 percent) and KSh 121.6 billion (23.1
-#    percent) for the State Corporations and MDAs, respectively."
-# Three "X billion" numbers in order: total, SOEs, MDAs. We require
-# the trailing "State Corporations and MDAs" anchor AFTER the third
-# number to make sure we're in the right paragraph (not catching a
-# random three-billion-figure narrative elsewhere).
-_NATIONAL_PARA_RE = re.compile(
-    r"total\s+outstanding\s+National\s+Government\s+pending\s+bills"
-    r".{0,200}?"
-    r"(?P<total>[\d,]+\.?\d*)\s*billion"
-    r".{0,300}?"
-    r"(?P<soes>[\d,]+\.?\d*)\s*billion"
-    r".{0,200}?"
-    r"(?P<mdas>[\d,]+\.?\d*)\s*billion"
-    r".{0,200}?"
-    r"State\s+Corporations\s+and\s+MDAs",
-    re.IGNORECASE | re.DOTALL,
+#: Where the national pending-bills paragraph starts. The rest of it is read
+#: by content, because the paper rewords it: 2025 para 18 ended "for the State
+#: Corporations and MDAs, respectively", 2026 para 20 ends "for the State
+#: Corporations (SCs) and Ministries/State Departments/other government entities
+#: respectively", and "as at" became "as of".
+_NATIONAL_ANCHOR_RE = re.compile(
+    r"total\s+outstanding\s+National\s+Government\s+pending\s+bills",
+    re.IGNORECASE,
 )
+
+#: The paragraph's own number, printed just before the anchor: "20. The total".
+_PARAGRAPH_NUMBER_RE = re.compile(r"(?:^|\n)\s*(\d{1,3})\.\s+The\s+$", re.IGNORECASE)
+
+#: The start of the NEXT numbered paragraph, which ends this one. Para 21
+#: follows para 20 on the same page and carries billions of its own.
+_NEXT_PARAGRAPH_RE = re.compile(r"\n\s*\d{1,3}\.\s+[A-Z]")
+
+#: A shilling figure in billions: "KSh 475.5 billion", "KSh. 109.9 billion".
+_KSH_BILLION_RE = re.compile(
+    r"(?:KSh|Kshs?|KES)\.?\s*(?P<amount>\d[\d,]*(?:\.\d+)?)\s*billion",
+    re.IGNORECASE,
+)
+
+#: What each half of the split is called. "State Corporations (SCs)" and
+#: "Ministries/State Departments/other government entities" each match twice;
+#: consecutive matches of one kind count once.
+_HALF_LABEL_RE = re.compile(
+    r"(?P<sc>State\s+Corporations|State[\s-]+Owned\s+Enterprises|\bSCs\b|\bSOEs\b)"
+    r"|(?P<mda>\bMDAs\b|Ministries|State\s+Departments)",
+    re.IGNORECASE,
+)
+
+#: The halves are each printed to 0.1B, so their sum may miss the printed
+#: total by 0.1B through rounding and no more.
+_NATIONAL_TOLERANCE_KES = Decimal("100000000")
 
 # "as at 30th June 2025" → date(2025, 6, 30) — gives the records a
 # stable measurement date for the writer's natural key.
 _AS_AT_RE = re.compile(
-    r"as\s+at\s+(?P<day>\d{1,2})(?:st|nd|rd|th)?\s+(?P<month>"
+    r"as\s+(?:at|of)\s+(?P<day>\d{1,2})(?:st|nd|rd|th)?\s+(?P<month>"
     r"January|February|March|April|May|June|July|August|"
     r"September|October|November|December)\s+(?P<year>\d{4})",
     re.IGNORECASE,
@@ -122,6 +142,16 @@ class NationalPendingBills:
     total: Decimal
     state_corporations: Decimal
     mdas: Decimal
+    #: True only when the paragraph itself prints the date. An inferred
+    #: 30 June is fine as a natural key, but it is not what the publication
+    #: says, so it is not stamped as the figure's as-at date (#238): the
+    #: national + county total is published only when both halves STATE one
+    #: day.
+    as_at_stated: bool = False
+    #: The paragraph's number in this edition (18 in 2025, 20 in 2026), for
+    #: the citation; None when it is not printed before the anchor.
+    paragraph: Optional[int] = None
+    raw_cells: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -145,6 +175,19 @@ class BropParseResult:
     fiscal_year_label: str   # e.g. "FY 2024/25"
     national: Optional[NationalPendingBills]
     counties: List[CountyPendingBill]
+    #: Counties whose row IS in Table 10 but whose pending-bills cells are
+    #: blank. The table says what that means in its own footnote: "Cells
+    #: highlighted in yellow indicate that the respective entities did not
+    #: submit pending bills data". That is ABSENCE, not zero — Narok's row in
+    #: the FY 2024/25 BROP reads "47. Narok 17,567.52 -", carrying only its
+    #: budget and a dash where the ratio would be.
+    #:
+    #: They are listed rather than dropped because a county that reported
+    #: nothing and a county the parser failed to read look identical from the
+    #: outside, and only one of them is a bug. Nothing is written for them.
+    counties_not_reporting: List[str] = field(default_factory=list)
+    #: The Total row's own figure, in whole KSh, for the reconciliation check.
+    printed_total: Optional[Decimal] = None
 
 
 def _parse_kes_billion(token: str) -> Optional[Decimal]:
@@ -191,44 +234,130 @@ def _detect_brop_fiscal_year(pdf: pdfplumber.PDF) -> str:
     return "FY ?"
 
 
+class BropNationalUnreconciled(ValueError):
+    """The paragraph's two halves do not add up to the total it prints.
+
+    Raised rather than skipped: a paragraph that was found but does not add
+    up is a misread (or a misprint), and either way not a figure to publish.
+    """
+
+
+def _half_labels(text: str) -> List[str]:
+    """``"sc"``/``"mda"`` for each label in ``text``, in order, repeats folded."""
+    labels: List[str] = []
+    for m in _HALF_LABEL_RE.finditer(text):
+        kind = "sc" if m.group("sc") else "mda"
+        if not labels or labels[-1] != kind:
+            labels.append(kind)
+    return labels
+
+
+def _read_national_paragraph(
+    text: str, anchor: "re.Match[str]", fy_label: str,
+) -> Optional[NationalPendingBills]:
+    """The split in the paragraph starting at ``anchor``, or None.
+
+    The paragraph runs to the next numbered paragraph. Its first three
+    shilling-billion figures are the total and the two halves; which half is
+    which is read from the labels, not assumed from the order:
+
+    * "KSh A (..) and KSh B (..) for the State Corporations and MDAs,
+      respectively" — nothing labels A before B, so the labels after B map to
+      A and B in order (2025, 2026);
+    * "KSh A for MDAs and KSh B for State Corporations" — each figure is
+      followed by its own label.
+
+    Anything else — fewer than three figures, a label missing, the same half
+    named twice — is None: a figure it cannot label is not guessed.
+    """
+    start = anchor.start()
+    nxt = _NEXT_PARAGRAPH_RE.search(text, anchor.end())
+    body = text[start:nxt.start() if nxt else start + 1500]
+
+    figures = list(_KSH_BILLION_RE.finditer(body))[:3]
+    if len(figures) < 3:
+        return None
+    total_m, first_m, second_m = figures
+
+    between = body[first_m.end():second_m.start()]
+    tail = body[second_m.end():]
+    sentence_end = re.search(r"\.(?:\s|$)", tail)
+    if sentence_end:
+        tail = tail[:sentence_end.start()]
+    if _half_labels(between):
+        labels = _half_labels(between)[:1] + _half_labels(tail)[:1]
+    else:
+        labels = _half_labels(tail)[:2]
+    if sorted(labels) != ["mda", "sc"]:
+        return None
+    halves = dict(zip(labels, (first_m, second_m)))
+
+    total = _parse_kes_billion(total_m.group("amount"))
+    soes = _parse_kes_billion(halves["sc"].group("amount"))
+    mdas = _parse_kes_billion(halves["mda"].group("amount"))
+    if total is None or soes is None or mdas is None:
+        return None
+    if abs(soes + mdas - total) > _NATIONAL_TOLERANCE_KES:
+        raise BropNationalUnreconciled(
+            f"the national pending-bills paragraph prints a total of "
+            f"KSh {total_m.group('amount')} billion but its halves are "
+            f"KSh {halves['sc'].group('amount')} billion (State Corporations) + "
+            f"KSh {halves['mda'].group('amount')} billion (MDAs) = "
+            f"{(soes + mdas) / Decimal(1_000_000_000):,} billion"
+        )
+
+    # The paragraph's own date, printed before its first figure — not any
+    # date on the page: a page can carry another paragraph "as at 31st March".
+    date_match = _AS_AT_RE.search(body[:total_m.start()])
+    if date_match:
+        as_at = date(
+            int(date_match.group("year")),
+            _MONTHS[date_match.group("month").lower()],
+            int(date_match.group("day")),
+        )
+    else:
+        as_at = _infer_fy_end_date(fy_label)
+    number = _PARAGRAPH_NUMBER_RE.search(text[max(0, start - 16):start])
+    return NationalPendingBills(
+        as_at_date=as_at,
+        total=total,
+        state_corporations=soes,
+        mdas=mdas,
+        as_at_stated=date_match is not None,
+        paragraph=int(number.group(1)) if number else None,
+        raw_cells={name: {"raw_value": match.group("amount").replace(",", ""),
+                          "text_span": match.group(0), "offset": start + match.start(),
+                          "end_offset": start + match.end()}
+                   for name, match in (("state_corporations", halves["sc"]), ("mdas", halves["mda"]))},
+    )
+
+
 def _detect_national_paragraph(
     pdf: pdfplumber.PDF, fy_label: str,
 ) -> Optional[NationalPendingBills]:
-    """Walk pages for the para-18 anchor + extract the 3 amounts.
+    """The national pending-bills split, from the paragraph that states it.
 
-    The as-at date normally lives in the paragraph itself ("as at
-    30th June YYYY"). When the regex misses it (e.g. a rephrasing in
-    a future BROP), we infer June 30 of the FY's second calendar
-    year — BROPs are constitutionally tied to the FY end, so this is
-    a correct semantic default, not a sentinel. The previous
-    placeholder ``date(2000, 6, 30)`` would have produced a wrong
-    natural key in the writer.
+    Found by its opening words wherever it falls, not by its number, and read
+    across a page break: the pages are joined before the search.
+
+    The as-at date normally lives in the paragraph itself ("as of 30th June
+    2026"). When it does not, June 30 of the FY's second calendar year is used
+    as a natural key only — ``as_at_stated`` stays False, so it is never
+    published as the figure's date.
     """
-    for page in pdf.pages[:30]:
-        text = page.extract_text() or ""
-        m = _NATIONAL_PARA_RE.search(text)
-        if not m:
-            continue
-        total = _parse_kes_billion(m.group("total"))
-        soes = _parse_kes_billion(m.group("soes"))
-        mdas = _parse_kes_billion(m.group("mdas"))
-        if total is None or soes is None or mdas is None:
-            continue
-        date_match = _AS_AT_RE.search(text)
-        if date_match:
-            as_at = date(
-                int(date_match.group("year")),
-                _MONTHS[date_match.group("month").lower()],
-                int(date_match.group("day")),
-            )
-        else:
-            as_at = _infer_fy_end_date(fy_label)
-        return NationalPendingBills(
-            as_at_date=as_at,
-            total=total,
-            state_corporations=soes,
-            mdas=mdas,
-        )
+    texts = [(page.extract_text() or "") for page in pdf.pages[:40]]
+    text = "\n".join(texts)
+    for anchor in _NATIONAL_ANCHOR_RE.finditer(text):
+        national = _read_national_paragraph(text, anchor, fy_label)
+        if national is not None:
+            offset = 0
+            cells = {name: dict(cell) for name, cell in national.raw_cells.items()}
+            for page, page_text in enumerate(texts, 1):
+                for cell in cells.values():
+                    if offset <= cell["offset"] and cell["end_offset"] <= offset + len(page_text):
+                        cell["page"] = page
+                offset += len(page_text) + 1
+            return replace(national, raw_cells=cells)
     return None
 
 
@@ -250,11 +379,30 @@ def _infer_fy_end_date(fy_label: str) -> date:
     return date(today.year - 1, 6, 30)
 
 
+#: A hyphen that broke a word across lines: attached to a letter, at the end
+#: of the line. NOT a bare "-", which in this table means a nil cell.
+_WORD_BREAK_HYPHEN_RE = re.compile(r"[A-Za-z]-$")
+
+
 def _dehyphenate_text(text: str) -> str:
     """Stitch back county names that pdfplumber broke across lines:
     "Tharaka- / Nithi" → "Tharaka-Nithi". Also fixes "Elgeyo- /
     Marakwet". We only join when the hyphen is the LAST character of
-    a line and the next line starts with an uppercase letter."""
+    a line, is attached to a LETTER, and the next line starts with an
+    uppercase letter.
+
+    The "attached to a letter" part is load-bearing. Table 10 also uses a
+    bare "-" for a nil cell, and Narok's row ends with one::
+
+        47. Narok 17,567.52 -
+        Total 122,625.9 49,121.0 ... 601,689.14 29
+
+    Joining on any trailing hyphen glued those two lines into one, which
+    matched neither the county-row pattern nor the total-row pattern. Narok
+    and the Total row both vanished silently — the county for the whole run,
+    and with it the only figure that could have shown a county was missing.
+    A word-break hyphen always follows a letter ("Elgeyo-"); a nil marker
+    never does."""
     lines = text.split("\n")
     out: List[str] = []
     skip = False
@@ -265,7 +413,7 @@ def _dehyphenate_text(text: str) -> str:
         stripped = line.rstrip()
         if (
             i + 1 < len(lines)
-            and stripped.endswith("-")
+            and _WORD_BREAK_HYPHEN_RE.search(stripped)
             and lines[i + 1].strip()
             and lines[i + 1].strip()[0].isupper()
         ):
@@ -321,6 +469,23 @@ _COUNTY_TABLE_TITLE_RE = re.compile(
     r"Table\s+\d+:\s*County\s+Governments\s+Pending\s+Bills",
     re.IGNORECASE,
 )
+#: A county row whose pending-bills cells are empty. It still carries the row
+#: number and the name, and usually the FY budget and a "-" for the ratio, but
+#: nowhere near the 5-10 numeric columns a reporting row has. Matched
+#: separately so it is recorded as "did not submit" instead of falling through
+#: the main pattern into silence.
+_COUNTY_NO_DATA_ROW_RE = re.compile(
+    r"^\s*(?P<no>\d{1,2})\.\s+"
+    r"(?P<county>[A-Za-z][A-Za-z\s\-']+?)"
+    r"(?:\s+(?:" + _NUM + r"|-)){0,3}\s*$"
+)
+
+#: The Total row, which the county rows must add up to.
+_COUNTY_TOTAL_ROW_RE = re.compile(
+    r"^\s*Total\s+(?P<rest>(?:" + _NUM + r"\s+){4,9}" + _NUM + r")\s*$",
+    re.IGNORECASE,
+)
+
 _END_OF_COUNTY_TABLE_RE = re.compile(
     # Row of "Total ... Source: Controller of Budget" / next section
     # heading marks end of the table.
@@ -330,7 +495,9 @@ _END_OF_COUNTY_TABLE_RE = re.compile(
 )
 
 
-def _parse_county_table(pdf: pdfplumber.PDF) -> List[CountyPendingBill]:
+def _parse_county_table(
+    pdf: pdfplumber.PDF,
+) -> Tuple[List[CountyPendingBill], List[str], Optional[Decimal]]:
     """Extract Table 10 ("County Governments Pending Bills as at
     YYYY-mm-dd") by walking pages from the first one whose text
     contains the table title; stop at the Total/N.B./Source row.
@@ -343,6 +510,8 @@ def _parse_county_table(pdf: pdfplumber.PDF) -> List[CountyPendingBill]:
     noise on this layout, so we use ``extract_text`` line-by-line.
     """
     out: List[CountyPendingBill] = []
+    not_reporting: List[str] = []
+    printed_total: Optional[Decimal] = None
     seen: set = set()
     in_table = False
     # Section D of BROP is well within the front 40 pages — the
@@ -361,9 +530,25 @@ def _parse_county_table(pdf: pdfplumber.PDF) -> List[CountyPendingBill]:
                 # The table can be split across pages, but the actual
                 # END marker (Total / N/B / Source) only appears once.
                 # After we hit it, we're permanently done.
-                return out
+                total_match = _COUNTY_TOTAL_ROW_RE.match(line)
+                if total_match:
+                    total_row = _parse_county_row_numbers(
+                        total_match.group("rest").split()
+                    )
+                    if total_row:
+                        printed_total = total_row.get("total")
+                return out, not_reporting, printed_total
             m = _COUNTY_ROW_RE.match(line)
             if not m:
+                # A county whose cells are blank still has a row. The table's
+                # own footnote says what blank means — the entity did not
+                # submit — so it is recorded, not skipped.
+                blank = _COUNTY_NO_DATA_ROW_RE.match(line)
+                if blank:
+                    name = _normalise_county(blank.group("county"))
+                    if name and name not in seen:
+                        seen.add(name)
+                        not_reporting.append(name)
                 continue
             county = _normalise_county(m.group("county"))
             if not county or county in seen:
@@ -387,7 +572,7 @@ def _parse_county_table(pdf: pdfplumber.PDF) -> List[CountyPendingBill]:
                     pct_of_budget=row.get("pct"),
                 )
             )
-    return out
+    return out, not_reporting, printed_total
 
 
 def _parse_county_row_numbers(tokens: List[str]) -> Optional[dict]:
@@ -449,31 +634,136 @@ def _parse_county_row_numbers(tokens: List[str]) -> Optional[dict]:
     return out
 
 
-def parse_brop_pdf(pdf_path: Path) -> BropParseResult:
-    """Parse a BROP PDF and return the structured pending-bills data."""
+class BropTableIncomplete(ValueError):
+    """Table 10 did not add up, so none of it may be published.
+
+    Raised rather than returned because a partial county table is the failure
+    mode that hides: 46 rows look exactly like 47 rows unless something
+    counts them, and the run that dropped Narok reported success for weeks.
+    """
+
+
+#: Row totals are printed to one decimal of a million, so each can be out by
+#: up to KSh 50,000 and 47 of them by KSh 2.35m. Three million allows that and
+#: still catches a dropped county — the smallest row in the FY 2024/25 table
+#: is Elgeyo Marakwet at KSh 12.1m, four times the tolerance.
+_TOTAL_TOLERANCE_KES = Decimal("3000000")
+
+
+def _check_county_table(
+    counties: List[CountyPendingBill],
+    not_reporting: List[str],
+    printed_total: Optional[Decimal],
+) -> List[str]:
+    """Prove the county table is whole, or refuse it.
+
+    Two checks, both of which the table supplies the answer to itself:
+
+    1. Every county is accounted for — with a figure, or named as one that
+       did not submit. A county that is simply absent means the parse lost a
+       row, which is what happened to Narok.
+    2. The rows add up to the Total the table prints.
+    """
+    checks: List[str] = []
+
+    accounted = {c.county for c in counties} | set(not_reporting)
+    missing = sorted(set(KENYAN_COUNTIES) - accounted)
+    if missing:
+        raise BropTableIncomplete(
+            f"{len(missing)} of {len(KENYAN_COUNTIES)} counties are in neither "
+            f"the reported nor the not-reported list, so Table 10 was not read "
+            f"whole: {', '.join(missing)}"
+        )
+    checks.append(
+        f"all {len(KENYAN_COUNTIES)} counties accounted for "
+        f"({len(counties)} reported, {len(not_reporting)} did not submit"
+        + (f": {', '.join(not_reporting)}" if not_reporting else "")
+        + ")"
+    )
+
+    if printed_total is None:
+        raise BropTableIncomplete(
+            "Table 10's Total row was not read, so there is nothing to check "
+            "the county rows against"
+        )
+    parsed = sum((c.total for c in counties if c.total is not None), Decimal("0"))
+    drift = abs(parsed - printed_total)
+    if drift > _TOTAL_TOLERANCE_KES:
+        raise BropTableIncomplete(
+            f"county rows sum to {parsed:,} but Table 10 prints "
+            f"{printed_total:,} (out by {parsed - printed_total:+,}, tolerance "
+            f"{_TOTAL_TOLERANCE_KES:,})"
+        )
+    checks.append(
+        f"rows sum to the printed total within {drift:,} "
+        f"(rounding allowance {_TOTAL_TOLERANCE_KES:,})"
+    )
+    return checks
+
+
+@isolated(
+    "pdf_path",
+    types=(BropParseResult, NationalPendingBills, CountyPendingBill),
+    errors=(BropNationalUnreconciled, BropTableIncomplete),
+)
+def parse_brop_pdf(
+    pdf_path: Path, *, strict: bool = True, counties: bool = True,
+) -> BropParseResult:
+    """Parse a BROP PDF and return the structured pending-bills data.
+
+    ``counties=False`` skips the county table altogether: the pending_bills
+    fetcher reads counties from the Controller of Budget (#238), and a county
+    table this parser cannot read whole must not cost it the national
+    paragraph. With ``counties=False`` the national paragraph is required.
+
+    ``strict`` runs the Table 10 completeness and reconciliation checks and
+    raises :class:`BropTableIncomplete` if either fails. It defaults to on,
+    because a real BROP that does not add up must not be published. Tests
+    that exercise parsing mechanics on a deliberately partial table pass
+    ``strict=False``; the checks themselves are tested directly against
+    ``_check_county_table``.
+    """
+    county_rows: List[CountyPendingBill] = []
+    not_reporting: List[str] = []
+    printed_total: Optional[Decimal] = None
     with pdfplumber.open(pdf_path) as pdf:
         fy_label = _detect_brop_fiscal_year(pdf)
         national = _detect_national_paragraph(pdf, fy_label)
-        counties = _parse_county_table(pdf)
-    if national is None and not counties:
+        if counties:
+            county_rows, not_reporting, printed_total = _parse_county_table(pdf)
+    if national is None and not county_rows:
         raise ValueError(
-            f"No pending-bills data found in {pdf_path.name} — "
-            "neither the para-18 anchor nor the county table matched"
+            f"No pending-bills data found in {pdf_path.name} — the national "
+            "pending-bills paragraph (\"The total outstanding National Government "
+            "pending bills ...\") was not found or could not be read"
+            + ("" if not counties else ", and no county table matched")
         )
+    if strict and (county_rows or not_reporting):
+        for check in _check_county_table(county_rows, not_reporting, printed_total):
+            logger.info("BROP Table 10 check: %s", check)
     logger.info(
-        "BROP parser extracted national=%s + %d counties (FY %s) from %s",
-        "yes" if national else "no", len(counties),
+        "BROP parser extracted national=%s%s (%s) from %s",
+        f"yes (para {national.paragraph}, as at {national.as_at_date})"
+        if national else "no",
+        (
+            f" + {len(county_rows)} counties ({len(not_reporting)} did not submit)"
+            if counties else ""
+        ),
         fy_label, pdf_path.name,
     )
     return BropParseResult(
         fiscal_year_label=fy_label,
         national=national,
-        counties=counties,
+        counties=county_rows,
+        counties_not_reporting=not_reporting,
+        printed_total=printed_total,
     )
 
 
 __all__ = [
+    "BropNationalUnreconciled",
     "BropParseResult",
+    "BropTableIncomplete",
     "CountyPendingBill",
     "NationalPendingBills",
     "parse_brop_pdf",

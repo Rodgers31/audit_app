@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "about": "When each publisher put out the reports this site uses, read from the publisher itself. A date counts only while the site holds that report. The Controller of Budget's dates live with its figures in controller_of_budget/.",
+  "checked_on": "2026-12-23",
+  "reports": [
+    {
+      "source": "OAG",
+      "title": "Auditor-General's Report on County Governments: County Executives, 2024/25",
+      "published": "2026-05-22",
+      "date_from": "\"Published: 22 May 2026\" in the list at https://oagkenya.go.ke/audit-reports",
+      "urls": [
+        "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf",
+        "https://oagkenya.go.ke/audit-reports/auditor-generals-report-on-county-governments-county-executives-2024-2025-1/view"
+      ]
+    },
+    {
+      "source": "KNBS",
+      "title": "The Kenya Consumer Price Index and Inflation Report, November 2026",
+      "published": "2026-11-30",
+      "date_from": "\"Released on: 30th November 2026\", PDF page 1",
+      "urls": [
+        "https://www.knbs.or.ke/wp-content/uploads/2026/11/Kenya-Consumer-Price-Indices-and-Inflation-Rates-November-2026.pdf"
+      ]
+    },
+    {
+      "source": "Treasury",
+      "title": "Public Debt Bulletin, September 2026",
+      "published": "2026-11-20",
+      "date_from": "The Treasury's web server: file last changed 20 November 2026. The bulletin prints no date.",
+      "urls": [
+        "https://www.treasury.go.ke/sites/default/files/Debt%20Monthly%20Bulletins/September%202026%20Monthly%20Bulletin.pdf"
+      ]
+    },
+    {
+      "source": "CBK",
+      "title": "Statistical Bulletin, June 2026",
+      "published": "2026-12-04",
+      "date_from": "The Central Bank's web server: file last changed 4 December 2026. The bulletin prints no date.",
+      "urls": [
+        "https://centralbank.go.ke/wp-content/uploads/documents/75890805_Statistical-Bulletin-June-2026.pdf"
+      ]
+    },
+    {
+      "source": "CRA",
+      "title": "Recommendation on the Basis for Equitable Sharing of Revenue, 2026/27",
+      "published": "2026-02-03",
+      "date_from": "Upload date in the CRA website's own media list",
+      "urls": [
+        "https://cra.go.ke/wp-content/uploads/2026/02/CRA-Recommendation-on-The-Basis-for-Equitable-Sharing-Of-Revenue-FY-2026-27.pdf"
+      ]
+    }
+  ]
+}

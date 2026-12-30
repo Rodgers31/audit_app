@@ -1,37 +1,47 @@
 'use client';
 
 import AccountDashboard from '@/components/account/AccountDashboard';
-import PageShell from '@/components/layout/PageShell';
+import AccountTermsAcceptance from '@/components/account/AccountTermsAcceptance';
+import AuthModal from '@/components/AuthModal';
+import SignInForm from '@/components/account/SignInForm';
+import { Box, Button, Page, PageHeader } from '@/components/kit/parts';
+import { Loading } from '@/components/kit/states';
+import SectionNavigation from '@/components/layout/SectionNavigation';
 import { useAuth } from '@/lib/auth/AuthProvider';
-import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useLang } from '@/lib/i18n/LangProvider';
+import { ACCOUNT_MESSAGES as copy } from '@/lib/i18n/messages/account';
+import { useMemo, useState } from 'react';
 
 export default function AccountPage() {
-  const { isAuthenticated, isLoading } = useAuth();
-  const router = useRouter();
+  const { authUser, isLoading, logout } = useAuth();
+  const { lang, t } = useLang();
+  const [registering, setRegistering] = useState(false);
+  const sections = useMemo(() => [
+    { id: 'account-details', label: copy.details[lang] },
+    { id: 'account-watchlist', label: copy.watchlist[lang] },
+    { id: 'account-alerts', label: copy.alerts[lang] },
+  ], [lang]);
 
-  // Redirect unauthenticated users to home
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      router.replace('/');
-    }
-  }, [isLoading, isAuthenticated, router]);
-
-  if (isLoading) {
-    return (
-      <PageShell title='Account'>
-        <div className='flex items-center justify-center py-32'>
-          <div className='w-8 h-8 border-3 border-gov-sage/30 border-t-gov-sage rounded-full animate-spin' />
-        </div>
-      </PageShell>
-    );
-  }
-
-  if (!isAuthenticated) return null;
-
+  // Nothing private is on this page until there is an account, so a signed-out reader stays here.
   return (
-    <PageShell title='My Account' subtitle='Manage your watchlist, alerts, and preferences'>
-      <AccountDashboard />
-    </PageShell>
+    <Page header={<PageHeader title={copy.title[lang]} />}>
+      {isLoading ? <Loading label={copy.loading[lang]} />
+        : authUser ? (
+          <SectionNavigation sections={sections}>
+            <div className='page-shell-content min-w-0'>
+              <AccountDashboard key={authUser.id} accountId={authUser.id} />
+              <AccountTermsAcceptance key={`terms:${authUser.id}`} accountId={authUser.id} />
+              <div className='mt-6'><Button onClick={() => { void logout(); }}>{t('shell.sign_out')}</Button></div>
+            </div>
+          </SectionNavigation>
+        ) : (
+          <div className='w-full max-w-[596px]'>
+            <Box title={copy.signInAccount[lang]}>
+              <SignInForm next='/account' onRegister={() => setRegistering(true)} />
+            </Box>
+            <AuthModal isOpen={registering} initialMode='register' next='/account' onClose={() => setRegistering(false)} />
+          </div>
+        )}
+    </Page>
   );
 }

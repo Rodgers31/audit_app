@@ -1,0 +1,169 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "county",
+ "county": "kajiado",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on county governments, county executives, 2024/25",
+   "sha256": "033e2aa26aa77351ec46f062573f25ede47d3e3a99978aeacf9a66af5ba717a5",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf"
+  },
+  {
+   "title": "Auditor-General's report on county governments, county assemblies, 2024/25",
+   "sha256": "aa72b0a512fe01ce8f40b9ed8597bd78657a9f441a8daf4963b07e661104d896",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-ASSEMBLIES-2024-2025-1.pdf"
+  }
+ ],
+ "findings": {
+  "oag:033e2aa26aa7:p437:871": {
+   "office": "County Executive of Kajiado",
+   "heading": "Unsupported Receivables from Non-Exchange Transactions",
+   "text": "Unsupported Receivables from Non-Exchange Transactions The statement of financial position and as disclosed in Note 23 to the financial statements reflects receivables from non-exchange transactions opening balance of Kshs.2,501,193,082. However, the supporting ledgers of the balance were not provided for audit. In the circumstances, the accuracy and completeness of the receivables from non- exchange transactions opening balance of Kshs.2,501,193,082 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p437:872": {
+   "office": "County Executive of Kajiado",
+   "heading": "Unsupported Adjustments in the Statement of Changes in Net Assets",
+   "text": "Unsupported Adjustments in the Statement of Changes in Net Assets The statement of changes in net assets reflects adjustments (to recognize assets and liabilities) balance of Kshs.133,287,878. Further, the statement reflects capital fund additions negative balance of Kshs.2,854,609,720. However, supporting documents for the adjustments were not provided for audit. In the circumstances, the accuracy and completeness of the statement of changes in net assets could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p437:873": {
+   "office": "County Executive of Kajiado",
+   "heading": "Inaccuracies in the Statement of Cash Flows",
+   "text": "Inaccuracies in the Statement of Cash Flows The statement of cash flows reflects cash outflows from operating activities amounting to Kshs.107,526,229 in respect of use of goods and services. The amount is reflected as negative balance which implies that there was an overpayment for goods and services which was not justified. Further, the statement reflects net cash flows from operating activities amount of Kshs.1,388,581,400 which includes an adjustment of Kshs.340,983,877 as disclosed in Note 40 to the financial statements in relation to increase in inventories. However, no disclosure note was included in the financial statements to explain the adjustment. In the circumstances, the accuracy and completeness of the statement of cash flows could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p437:874": {
+   "office": "County Executive of Kajiado",
+   "heading": "Unconfirmed Trade and Other Payables",
+   "text": "Unconfirmed Trade and Other Payables The statement of financial position reflects a balance of Kshs.4,174,866,983 in respect of trade and other payables as disclosed in Note 32 to the financial statements. However, the payables schedule provided for audit did not provide a movement schedule for the pending payables during the year indicating the balance brought forward from previous years, additions during the year, bills paid during the year and outstanding trade and other payables as at 30 June, 2025. In addition, payables totalling Kshs.812,164,056 or approximately 19% of the total payables had been outstanding for over three (3) years, an indication that the payables were not treated as a first charge on the County Revenue Fund in the succeeding years. No explanation was provided for not settling the debts or the measures put in place to settle the bills. In the circumstances, the accuracy and completeness of the trade and other payables balance of Kshs.4,174,866,983 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p438:875": {
+   "office": "County Executive of Kajiado",
+   "heading": "Unsupported Property, Plant and Equipment Balance",
+   "text": "Unsupported Property, Plant and Equipment Balance The statement of financial position and as disclosed in Note 26 to the financial statements reflects property, plant and equipment balance of Kshs.1,357,867,605. However, the balance was not supported by a fixed assets register. Further, the depreciation charge for the year amount of Kshs.218,499,332 was not supported by an accounting policy to guide on the depreciation of various classes of assets as required by the Accounting Standards. In the circumstances, the accuracy and completeness of property, plant and equipment balance of Kshs.1,357,867,605 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p438:876": {
+   "office": "County Executive of Kajiado",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts reflects final receipts budget and actual on comparable basis amounts of Kshs.13,018,989,469 and Kshs.7,345,726,037 respectively, resulting in under-funding of Kshs.5,673,263,431 or 44% of the budget. However, the County Executive spent an amount of Kshs.5,744,336,822 against actual receipts amount of Kshs.7,345,726,037 resulting in under-utilization of Kshs.1,601,389,208 or 22% of the actual receipts. The under-funding and under-utilization affected the planned activities and may have impacted negatively on service delivery to the public. My opinion is not modified in respect of this matter."
+  },
+  "oag:033e2aa26aa7:p438:877": {
+   "office": "County Executive of Kajiado",
+   "heading": "Unresolved Prior Year Matters",
+   "text": "Unresolved Prior Year Matters In the audit report of the previous year, several issues were raised under the Report on Financial Statements, Report on Lawfulness and Effectiveness in Use of Public Resources. Review of the status during audit of the County Executive in the financial year 2024/2025 revealed that the following matters remained unresolved; Audit Issues for 2023/2024 1 Incomplete Projects 2 Non-Operationalization of Municipalities of Kajiado, Ngong and Kitengela 3 Legal Expenses 4 Staff Ethnic, Gender and Persons Living with disabilities Composition 5 Lack of an Approved Staff Establishment 6 Non-Compliance with the One-Third Basic Salary Rule"
+  },
+  "oag:033e2aa26aa7:p439:879": {
+   "office": "County Executive of Kajiado",
+   "heading": "Non-Compliance with the Development Expenditure Threshold",
+   "text": "Non-Compliance with the Development Expenditure Threshold The statement of comparison of budget and actual amounts reflects total expenditure amounting to Kshs.7,320,703,769 comprising of amounts of Kshs.5,744,336,832 and Kshs.1,576,366,937 for recurrent expenditure and development expenditure respectively. The development expenditure of Kshs.1,576,366,936 was approximately 22% of the total expenditure. This was contrary to Regulation 25(1)(g) of the Public Finance Management (County Governments) Regulations, 2015 that stipulates that pursuant to Section 107(5) of the Act, the County Executive actual expenditure on development shall be at least thirty percent (30%) in conformity with the requirement under Section 107(2)(a) of the Act. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p439:880": {
+   "office": "County Executive of Kajiado",
+   "heading": "Irregular Engagement of Casual Workers",
+   "text": "Irregular Engagement of Casual Workers The statement of financial performance reflects an amount of Kshs.4,650,645,574 in respect of employee costs which, as disclosed in Note 9 to the financial statements includes an expenditure of Kshs.9,650,000 paid to casual workers across different Departments. However, review of the human resource records revealed that payment vouchers provided for audit were not supported by daily attendance registers or job cards approved by the responsible supervisors. Further, there was no evidence provided to confirm that the County Public Service Board was involved in recruitment of casuals or approved their engagement. This was contrary to Section 74 of the County Governments Act, 2012 that requires the County Public Service Board to regulate the engagement of persons on contract, volunteer and casual workers in its public bodies and offices. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p440:881": {
+   "office": "County Executive of Kajiado",
+   "heading": "Unsatisfactory Implementation of Projects",
+   "text": "Unsatisfactory Implementation of Projects The County Executive through various Departments entered into contracts for implementation of various projects across the County. However, review of sampled projects files and physical inspection of nine (9) projects valued at Kshs.116,797,538 revealed various discrepancies leading to unsatisfactory mplementation of the projects. In the circumstances, value for money spent on the above projects could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p440:882": {
+   "office": "County Executive of Kajiado",
+   "heading": "Stalled Project for the Construction of County Aggregation and Industrial",
+   "text": "Stalled Project for the Construction of County Aggregation and Industrial Park The County Executive through the Department for Trade, initiated construction of County Aggregation Industrial Park in the financial year 2023/2024, to be funded at a cost of Kshs.500,000,000 which was a joint contribution of Kshs.250,000,000 each by the County Government and the National Government. However, the County Executive budgeted for an amount of Kshs.250,000,000 which was revised downwards to Kshs.30,000,000 in the supplementary budget. Review of procurement records revealed that, the contract was awarded to a contractor at a sum of Kshs.487,548,670 as per the contract agreement signed on 19 September, 2023 to be implemented within a period of ten (10) months. Further, an invoice dated 14 February, 2024 revealed that the contractor requested payment of Kshs.25,702,571 for Certificate No.1, being payment of 16% of work completed. However, payment records to the contractor were not provided. Further, the site meeting and Inspection Committee Report held and issued on 20 February, 2024 and Progress Report indicated that there was slow execution of the project. In addition, physical inspection carried out in October, 2025 revealed that the contractor had abandoned the project. The graded, graveled roadworks, office control room and generator room were overgrown with grass and various materials like block of stones meant for foundation works were still at the site, exposed to risk of theft as the larger part of the land remained unfenced or uncontrolled. Although Management had explained that the delay was occasioned by failure by the National Government to release its part of the contribution towards the project which affected the implementation of the project as required, no measures were put in place to ensure completion of the project. In the circumstances, final implementation of the project and value for money could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p440:883": {
+   "office": "County Executive of Kajiado",
+   "heading": "Failure to Prepare and Submit Quarterly Reports.",
+   "text": "Failure to Prepare and Submit Quarterly Reports. Review of the County Executive quarterly reports for the period ending 31 March, 2025 revealed that the statement of receipts and disbursements, and a statement of arrears of revenue were not prepared and submitted to the County Treasury. This was contrary to Regulation 64(1) and (4) of the Public Finance Management (County Governments) Regulations, 2015 which require the Accounting Officer or receiver of revenue or collector of revenue shall prepare and submit the quarterly reports to the County Treasury not later than the fifteenth day after the end of each quarter. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p441:884": {
+   "office": "County Executive of Kajiado",
+   "heading": "Irregular Payment to Council of Governors and Maa Regional Economic Block",
+   "text": "Irregular Payment to Council of Governors and Maa Regional Economic Block Review of payment details and other supporting documents revealed that Management paid amounts of Kshs.1,000,000 and Kshs.500,000 to the Council of Governors and Maa Regional Economic Blocs respectively. This was contrary to Section 37(b) of the Intergovernmental Relations Act, 2012 which requires that the operational expenses in respect of the structures and institutions established in this Act shall be provided for in the annual estimates of the revenue and expenditure of the National Government. In the circumstances, Management was in breach of the regulations."
+  },
+  "oag:033e2aa26aa7:p441:885": {
+   "office": "County Executive of Kajiado",
+   "heading": "Irregularities in Procurement Planning and Reporting",
+   "text": "Irregularities in Procurement Planning and Reporting Review of documents in respect of the procurement process revealed that, there was no evidence of preparation of quarterly reports on the implementation of the Annual Procurement Plan and submission to the County Committee Member for Finance. This was contrary to Regulation 40(6) of the Public Procurement and Asset Disposal Regulations, 2020 which requires an Accounting Officer of a procuring entity to prepare quarterly reports on the implementation of the Annual Procurement Plan and submit it to the Cabinet Secretary or County Executive Committee Member for Finance or person responsible for the procuring entity or the governing body, as the case may be. Further, there was no evidence to confirm that preparation of the Annual Procurement Plan was preceded by an undertaking of a market survey. This was contrary to Regulation 71(3) of the Public Procurement and Asset Disposal Regulations, 2020 which requires that when estimating the value of the goods, works or services, the Accounting Officer should ensure that the estimate is realistic and based on up-to-date information on economic and market conditions. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p441:886": {
+   "office": "County Executive of Kajiado",
+   "heading": "Irregular Funding of Project Under the National Government Function",
+   "text": "Irregular Funding of Project Under the National Government Function The County Executive through the Department for Education, Vocational Training, Youth and Sports entered into a contract for the fencing of Ilikushin and Oloilalei Primary Schools in Imaroro at a contract sum of Kshs.5,909,736 and construction of Oloolaiser High School gate at a contract sum of Kshs.1,911,573. However, the projects fall under the functions of the National Government. This was contrary to the fourth schedule of the Constitution of Kenya, which places Primary and Secondary Schools under the functions of the National Government. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p442:887": {
+   "office": "County Executive of Kajiado",
+   "heading": "Supply of Medical Equipment to Non-Operational Dispensary",
+   "text": "Supply of Medical Equipment to Non-Operational Dispensary The County Executive through Kitengela Municipality procured medical equipment at a cost of Kshs.2,936,600 for Sholinke Dispensary vide contract agreement dated 28 February, 2025 which was paid in May, 2025. Physical inspection carried out on 28 May, 2025 revealed that the structure was incomplete. Although Management explained that the medical equipment was held in safe custody in another facility awaiting operationalization of the Dispensary, no explanation was provided as to why the medical equipment was procured for a facility that was not complete. This was contrary to Section 153(1) of the Public Finance Management Act, 2012 that requires the Accounting Officer to manage assets in such a way as to ensure that the County Government entity achieves value for money in acquiring, using or disposing of those assets. In the circumstances, Management was in breach of the law and value for money on the expenditure of Kshs.2,936,600 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p442:888": {
+   "office": "County Executive of Kajiado",
+   "heading": "Delay in Construction of County Government Headquarters Complex",
+   "text": "Delay in Construction of County Government Headquarters Complex The County Executive awarded a contract for the construction of the County Government of Kajiado Headquarters Complex at a contract sum of Kshs.492,646,852. The contract agreement was signed on 20 June, 2024 and the contract was to be implemented within one hundred and four (104) weeks commencing 15 November, 2024 to 15 November, 2026. Review of records provided for audit revealed that the contractor was paid an amount of Kshs.98,529,370 being an advance amount paid at the rate of twenty percent (20%) of the contract sum. Further, the project consultant through a letter raised concerns in relation to delayed works. The letter noted that as of 13 February, 2025 with four (4) months of the contract period lapse, only two percent (2%) of the total works had been accomplished signalling delayed works and the need for revision of the workplan. However, audit inspection carried out in May, 2025 revealed that there were no works going on as the contractor had abandoned the site. Further, the foundation works were not completed and heaps of metallic materials for blinding works and erection of pillars were left lying at the project site. In the circumstances, value for money on the expenditure for Kshs.98,529,370 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p442:889": {
+   "office": "County Executive of Kajiado",
+   "heading": "Failure to Retain Facilities Improvement Funds at the Hospitals",
+   "text": "Failure to Retain Facilities Improvement Funds at the Hospitals Review of revenue records obtained from Level 4 and Level 5 health facilities revealed that seven (7) health facilities collected a total amount of Kshs.253,680,164 towards the Health Facilities Improvement (FIF). Out of this amount, a total of Kshs.190,325,503 was transferred to County Revenue Fund. However, the County Treasury reimbursed a total of Kshs.177,163,167 to the health facilities resulting in a deficit of Kshs.13,162,336. This was contrary to Section 5(1) of the Facilities Improvement Financing Act, 2023 which requires that all monies raised or received by or on behalf of all Public Health Facilities be retained in the Hospital Facilities Improvement Financing Account. In addition, failure to reimburse the total amount transferred by the facilities negatively impacted on service delivery by the health facilities. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p443:890": {
+   "office": "County Executive of Kajiado",
+   "heading": "Lack of Audit Committee and Ineffective Internal Audit Function",
+   "text": "Lack of Audit Committee and Ineffective Internal Audit Function Review of the Internal Audit Work Plan revealed that, although the Internal Audit Function had planned to carry out thirteen (13) audits during the financial year under review, the Unit managed to complete five (5) of the planned audits. Further, there was no Audit Committee in place. This was contrary to Section 155(5) of the Public Finance Management Act, 2012 which provides that a County Government entity shall establish an internal auditing committee whose composition and functions are to be prescribed by the regulations. In the circumstances, the effectiveness of the Internal Audit Function in carrying out oversight role in the County Executive could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p443:891": {
+   "office": "County Executive of Kajiado",
+   "heading": "Lack of Risk Management Policy and Disaster Recovery plan",
+   "text": "Lack of Risk Management Policy and Disaster Recovery plan Review of records and information provided by Management in relation to internal controls revealed that the County Executive lacked an approved Risk Management Policy. Further, the County Executive did not have a Disaster Recovery and Business Continuity Plan contrary to the provisions of Regulation 158(b)(1) of the Public Finance Management (County Governments) Regulations, 2015. In addition, there was no evidence that a formal risk assessment was conducted during the year under review. In the circumstances, the effectiveness of Management in addressing emerging risks and assure continuity of business operations in case of a disaster could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p443:892": {
+   "office": "County Executive of Kajiado",
+   "heading": "Weakness in Information Technology Control Environment",
+   "text": "Weakness in Information Technology Control Environment Review of the County’s Information Communication Technology (ICT) environment revealed that the County Executive lacked a formal approved ICT Policy. Management explained that the Policy had already been formulated but was yet to be approved by the Executive Committee. Further, the County Executive was operating without an IT Steering Committee and an up-to-date approved IT Strategic Plan. In the circumstances, the efficiency and effectiveness of Information Communication Technology Controls could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p444:893": {
+   "office": "County Executive of Kajiado",
+   "heading": "Unsatisfactory Sectoral Report",
+   "text": "Unsatisfactory Sectoral Report Review of records provided by the County Executive Climate Change Unit for audit indicated that Management was yet to establish measurement reporting and verification (MRV+) system that will be able to gather data and reports on sectoral greenhouse gas emissions for the National Inventory. This implies that the Climate Change Unit has not been able to file the required reports on mitigation, adaptation actions and benefits with the National Council. Further, no annual reports had been submitted to the National Council on status and progress of performance and implementation of assigned Climate Change duties. In the circumstances, the efficiency and effectiveness of the Unit in measurement and providing timely reports on sectoral greenhouse gas emissions for the National inventory could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p169:455": {
+   "office": "County Assembly of Kajiado",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts reflects total receipts budget and actual on comparable basis of Kshs.1,038,439,476 and Kshs.849,788,236, respectively resulting to underfunding of Kshs.188,651,240 or approximately 18% of the approved budget. However, Management spent an amount of Kshs.849,752,821 out of the actual receipts amounting to Kshs.849,788,236 amounting to a difference of Kshs.135,416 only of the actual receipts. The underfunding affected the implementation of planned activities and programmes and may have negatively impacted on effective service delivery to the public."
+  },
+  "oag:aa72b0a512fe:p169:456": {
+   "office": "County Assembly of Kajiado",
+   "heading": "Long - Outstanding Trade Payables",
+   "text": "Long - Outstanding Trade Payables The statement of financial position and as disclosed in Note 31 to the financial statements reflect trade and other payables balance of Kshs.246,913,494. However, trade payables totalling Kshs.15,820,370 have remained unsettled for more than a year. Failure to settle bills during the year to which they relate distorts the financial statements and adversely affects budgetary provisions for the subsequent years as they form a first charge. My opinion is not modified in respect of these matters."
+  },
+  "oag:aa72b0a512fe:p169:458": {
+   "office": "County Assembly of Kajiado",
+   "heading": "Irregular Payment of Subscriptions",
+   "text": "Irregular Payment of Subscriptions Review of records revealed that an amount of Kshs.500,000 was paid to the Society of Clerks at the Table (SOCATT) while an amount of Kshs.1,500,000 was paid to the County Assemblies Forum as annual subscription fees. This was contrary to Section 37 of the Intergovernmental Relations Act, 2012 which states that the operational expenses in respect of the structures and institutions established in the Act shall be provided for in the annual estimates of the revenue and expenditure of the National Government. In the circumstances, Management was in breach of law."
+  },
+  "oag:aa72b0a512fe:p170:459": {
+   "office": "County Assembly of Kajiado",
+   "heading": "Non-Compliance with One-Third Rule on Basic Salary",
+   "text": "Non-Compliance with One-Third Rule on Basic Salary Review of payroll records for the year and supporting ledger revealed that thirty (30) employees received net salary that was less than one third of their basic salary thereby overcommitting their salaries beyond two thirds. This was contrary to Section 19(3) of the Employment Act, 2007 which states that without prejudice to any right of recovery of any debt due, and notwithstanding the provisions of any other written law, the total amount of all deductions which under the provisions of Subsection (1), may be made by an employer from the wages of his employee at any one time shall not exceed two-thirds of such wages. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p170:460": {
+   "office": "County Assembly of Kajiado",
+   "heading": "Non-Compliance with the Law on Staff Ethnic Composition",
+   "text": "Non-Compliance with the Law on Staff Ethnic Composition As previously reported, review of human resource records revealed that the County Assembly had two hundred and sixty-two (262) employees out of whom one hundred and four (104) or approximately 40% were from the dominant ethnic community in the County. This was contrary to Section 7(1) and (2) of the National Cohesion and Integration Act, 2008 which states that no public establishment shall have more than one third of its staff from the same ethnic community. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p170:461": {
+   "office": "County Assembly of Kajiado",
+   "heading": "Non-Compliance with the Persons with Disabilities Act, 2025",
+   "text": "Non-Compliance with the Persons with Disabilities Act, 2025 As previously reported, review of human resource records revealed that out of a staff population of two hundred and sixty-two (262), the County Assembly has six (6) employees with disabilities which represent approximately 2% of the workforce. This was contrary to Section 5(1)(e) of the Persons with Disabilities Act, 2025 which states that ‘every county government shall promote the inclusion of persons with disabilities in the county public service by putting in place measures to ensure that at least five per centum of the employment positions are filled by persons with disabilities’. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p170:462": {
+   "office": "County Assembly of Kajiado",
+   "heading": "Stalled Works on Kajiado County Assembly Chambers",
+   "text": "Stalled Works on Kajiado County Assembly Chambers Management entered into a contract with a local firm for construction of the County Assembly Chambers at a contract sum of Kshs.577,973,400. The contract was signed on 27 March, 2017 with a contract period of five (5) years commencing on 27 March, 2017 to 26 March, 2022. Review of the project file and physical verification in month of September, 2025 revealed that the project stalled nine (9) months to the completion date, in July, 2021 at approximately 34% completion level. The contractor had been paid a total of Kshs.191,643,286 as per interim certificate No.6 of 16 May, 2020. Further, Management wrote a demand letter dated 11 March, 2022 to the Guarantor of the performance bond two (2) days before its expiry to pay the County Assembly an amount of Kshs.20,000,000 since the contractor had defaulted on the contract but the Guarantor had not paid the amount yet the performance bond was to expire on 13 March, 2022. Management did not provide evidence to confirm the measures put in place to recover the performance bond from the Guarantor. In the circumstances, the value for money from the amount spent on the project totalling Kshs.191,643,286 could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p171:463": {
+   "office": "County Assembly of Kajiado",
+   "heading": "Salaries Paid Outside the Integrated Personnel and Payroll Database",
+   "text": "Salaries Paid Outside the Integrated Personnel and Payroll Database As previously reported, the statement of financial performance reflects a balance of Kshs.332,642,995 in respect of employees’ costs as disclosed in Note 8 to the financial statements. Included in the expenditure is an amount of Kshs.277,110,427 being basic salaries, wages, personal allowances paid as part of salary. However, review of the master payroll for the twelve (12) months revealed that a total of Kshs.268,340,052 was paid through the payroll resulting to a variance of Kshs.8,770,375 which was paid outside the Integrated Payroll and Personnel Database (IPPD). In the circumstances, the effectiveness of internal controls on processing of wages through manual payroll could not be confirmed."
+  }
+ }
+}

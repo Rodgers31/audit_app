@@ -1,0 +1,194 @@
+{
+ "fiscal_year": "2024/25",
+ "scope": "county",
+ "county": "trans-nzoia",
+ "source_reports": [
+  {
+   "title": "Auditor-General's report on county governments, county executives, 2024/25",
+   "sha256": "033e2aa26aa77351ec46f062573f25ede47d3e3a99978aeacf9a66af5ba717a5",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-EXECUTIVES-2024-2025-1.pdf"
+  },
+  {
+   "title": "Auditor-General's report on county governments, county assemblies, 2024/25",
+   "sha256": "aa72b0a512fe01ce8f40b9ed8597bd78657a9f441a8daf4963b07e661104d896",
+   "url": "https://www.oagkenya.go.ke/wp-content/uploads/2026/05/AUDITOR-GENERALS-REPORT-ON-COUNTY-GOVERNMENTS-COUNTY-ASSEMBLIES-2024-2025-1.pdf"
+  }
+ ],
+ "findings": {
+  "oag:033e2aa26aa7:p318:640": {
+   "office": "County Executive of Trans Nzoia",
+   "heading": "Variances in Transfers to Other Government Entities",
+   "text": "Variances in Transfers to Other Government Entities The statement of financial performance reflects transfers to other Government entities amount of Kshs.1,759,936,966 as disclosed in Note 9 to the financial statements. Review of bank statements to which payments were transferred during the year revealed deposits amount of Kshs1,716,964,194 resulting in an unreconciled variance of Kshs.42,972,772. In the circumstances, the accuracy and completeness of transfers to other Government entities amount of Kshs.1,759,936,966 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p318:641": {
+   "office": "County Executive of Trans Nzoia",
+   "heading": "Variances in Trade and Other Payables Balance",
+   "text": "Variances in Trade and Other Payables Balance The statement of financial position reflects trade and other payables balance of Kshs.2,569,999,530 as disclosed in Note 17 to the financial statements. Re-computation of the pending payable balances resulted in a total of Kshs.2,668,124,747 resulting in an unexplained variance of Kshs.98,125,217. Further, review of the ageing analysis revealed long outstanding payable balance of Kshs.450,118,576 which had remained outstanding for more than two (2) years. No explanation was provided by Management on steps being undertaken to settle the payables. In the circumstances, the accuracy and completeness of trade and other payables balance of Kshs.2,569,999,530 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p318:642": {
+   "office": "County Executive of Trans Nzoia",
+   "heading": "Unsupported Refundable Deposits and Prepayments Balance",
+   "text": "Unsupported Refundable Deposits and Prepayments Balance The statement of financial position reflects refundable deposits and prepayments balance of Kshs.38,643,463 as disclosed in Note 18 to the financial statements. However, Management did not provide the supporting schedules, the detailed ageing analysis and movement schedules in support of the balance. In the circumstances, the accuracy and completeness of the refundable deposits and prepayments balance of Kshs.38,643,463 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p318:643": {
+   "office": "County Executive of Trans Nzoia",
+   "heading": "Inaccuracies in the Statement of Cash Flows",
+   "text": "Inaccuracies in the Statement of Cash Flows The statement of cash flows reflects purchase of property, plant and equipment amounting to Kshs.1,176,458,773 which differed with the amount of Kshs.1,321,157,511 recorded in the asset movement schedule as disclosed under Note 16 to the financial statements resulting in an unreconciled variance of Kshs.144,698,738. Further, the statement of cash flows reflects net cash flows from operating activities of Kshs.1,943,554,144 which differed with cash generated from operations amounting to Kshs.1,943,910,636 disclosed in Note 19 to the financial statements resulting in an unreconciled variance of Kshs.356,492. In the circumstances, the accuracy and completeness of the statement of cash flows could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p319:644": {
+   "office": "County Executive of Trans Nzoia",
+   "heading": "Budgetary Control and Performance",
+   "text": "Budgetary Control and Performance The statement of comparison of budget and actual amounts reflects final revenue budget and actual receipts of Kshs.10,455,020,040 and Kshs.9,271,085,823 respectively resulting in under-funding of Kshs.1,183,934,217 or 11% of the budget. The under-funding may have negatively affected the County Executive’s ability to meet its financial obligations and deliver services to the public. My opinion is not modified in respect of this matter."
+  },
+  "oag:033e2aa26aa7:p319:645": {
+   "office": "County Executive of Trans Nzoia",
+   "heading": "Unresolved Prior Year Matters",
+   "text": "Unresolved Prior Year Matters In the previous year’s audit report, several issues were raised under the Report on Financial Statements, Report on Lawfulness and Effectiveness in Use of Public Resources, and Report on Effectiveness of Internal Controls, Risk Management and Governance. Review of the status revealed that twenty-seven (27) issues raised in 2023/2024 financial year remained unresolved as listed at the end of this report."
+  },
+  "oag:033e2aa26aa7:p319:647": {
+   "office": "County Executive of Trans Nzoia",
+   "heading": "Failure to Appoint County Steering Committee for Migration to Accrual",
+   "text": "Failure to Appoint County Steering Committee for Migration to Accrual Reporting During the year, Management was required to transition from cash to accrual financial reporting and was expected to put in place a transition committee. However, there was no evidence that the committee was established contrary to requirements of Paragraph 2.1.1 of The National Treasury and Economic Planning circular No.03/2025 dated 14 April, 2025 which requires that each Accounting Officer of an implementing public entity (both National and County Governments) to establish a Cash-to-Accrual Transition Committee at entity level. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p320:648": {
+   "office": "County Executive of Trans Nzoia",
+   "heading": "Non-Compliance with the One Third Rule on Basic Salary",
+   "text": "Non-Compliance with the One Third Rule on Basic Salary Review of the staff payroll revealed that two hundred and twelve (212) employees were paid net salaries that were below one-third of their basic salaries. This was contrary to the provisions of Section 19(3) of the Employment Act, 2007 which require that the total amount of all deductions that may be made by an employer from the wages of his employee at any one time not to exceed two-thirds of such wages. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p320:649": {
+   "office": "County Executive of Trans Nzoia",
+   "heading": "Non-Compliance with the Persons with Disabilities Act, 2015",
+   "text": "Non-Compliance with the Persons with Disabilities Act, 2015 Review of the master staff register revealed that out of a total of three thousand, six hundred and sixty-nine (3,669) employees, only fifty-one (51) employees, representing one percent (1%), were in the category of persons with disabilities. This was contrary to Section 5(1)(e) of the Persons with Disabilities Act, 2025 which states that every county government shall promote the inclusion of persons with disabilities in the county public service by putting in place measures to ensure that at least five per centum of the employment positions are filled by persons with disabilities. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p320:650": {
+   "office": "County Executive of Trans Nzoia",
+   "heading": "Non-Establishment of the County Alcoholic Drinks Control Fund",
+   "text": "Non-Establishment of the County Alcoholic Drinks Control Fund Review of own source revenue system generated reports, revealed that the County Management had realized total revenue of Kshs.543,894,663 out of which an amount of Kshs.8,651,000 was received from liquor revenue stream. However, the County Executive failed to establish the County Alcoholic Drinks Control Fund contrary to Section 7(1) of the Trans Nzoia County Alcoholic Drinks Control Act, 2018 which provides that there is established a fund to be known as the County Alcoholic Drinks Control Fund. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p320:651": {
+   "office": "County Executive of Trans Nzoia",
+   "heading": "Non-Remittance of Public Procurement Capacity Building Levy",
+   "text": "Non-Remittance of Public Procurement Capacity Building Levy Review of documents revealed that Management did not deduct and remit the public procurement capacity building levy. This was contrary to Paragraph 3(1) of Legal Notice 206 of the Levy Order 2023 which provides that there shall be paid a levy by a supplier on all procurement contracts signed between the supplier and a procuring entity, at the rate of zero point zero three per centum (0.03%) of the value of the signed contract, exclusive of applicable taxes. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p320:652": {
+   "office": "County Executive of Trans Nzoia",
+   "heading": "Lack of Climate Change Fund Steering Committee",
+   "text": "Lack of Climate Change Fund Steering Committee Review of documents provided for audit revealed that the County Executive had not appointed a Trans Nzoia County Climate Change Fund Steering Committee. This was contrary to Section 18(a) of Trans Nzoia County Climate Change Fund Act, 2021 which states that the functions of the County Climate Change Fund Steering Committee shall include to oversee implementation of County Climate Change activities financed by the Fund. In the circumstances, Management was in breach of the law."
+  },
+  "oag:033e2aa26aa7:p321:653": {
+   "office": "County Executive of Trans Nzoia",
+   "heading": "Poor Road Maintenance in Kwanza/Keiyo Ward",
+   "text": "Poor Road Maintenance in Kwanza/Keiyo Ward During the year under review, the County Executive made payments totalling Kshs.5,254,730 to a local contractor for the routine maintenance of Miteitei-Viginia Road in Kwanza /Keiyo Ward. The Company was awarded the contract on 14 February, 2025. However, Management failed to obtain the original performance bond for work not fully or well executed. This was contrary to Section 142(1) of the Public Procurement and Asset Disposal Act, 2015. Further, the work measurement sheet on the road works to be done was not provided hence it was not possible to estimate the volume of gravel required and the length, the width and the depth of the road to be done. Further, physical inspection conducted on 13 June, 2025 revealed that the Bills of Quantities (BQs) provided for gravel wearing course excavation, free haul, spread and compacting on a 6m width. However, only 3.5m (width) for the entire stretch was done. Therefore, 2.5m width of the entire road was not done leading to a possible loss of an amount Kshs.1,942,500. In addition, the (BQs) provided for the planting of 1000 trees at a total sum of Kshs.120,000. However, physical inspection revealed that no trees were planted. The road cambers, side drains and metre drains for easy drainage system were also not done. In the circumstances, the value for money on the expenditure incurred on the road maintenance works totalling Kshs.5,254,730 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p321:654": {
+   "office": "County Executive of Trans Nzoia",
+   "heading": "Poor Maintenance of Kinyoro Ward Road",
+   "text": "Poor Maintenance of Kinyoro Ward Road During the year under review, the County Executive made payments totalling Kshs.3,591,000 to a local contractor for the routine maintenance of Kisawahi - Chekui - Mima Junction in Kinyoro Ward. The company was awarded the contract on 3 January, 2025. Physical inspection conducted on 16 June, 2025 revealed that, although the BQs provided for gravel wearing coarse extraction, free haul, spread and compact at the width of 6m, only 3.5m width of the entire stretch was done. Therefore, there was unaccounted for 2.5m width of the entire road resulting to possible financial loss of an amount of Kshs.1,051,200. Further, the BQs provided for the planting of two hundred and fifty (250) trees at a total cost of Kshs.75,000 but the trees were not planted. In addition, the road cambers, side drains, spot checks and metre drains for easy drainage were also not done. In the circumstances, the value for money on the expenditure incurred on the road maintenance works totalling Kshs.3,591,000 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p322:655": {
+   "office": "County Executive of Trans Nzoia",
+   "heading": "Delay in Completion of Kenyatta Stadium Rehabilitation and Modernization",
+   "text": "Delay in Completion of Kenyatta Stadium Rehabilitation and Modernization Review of procurement documents provided for audit revealed that the Department for Gender contracted for proposed rehabilitation and modernization of Kenyatta Stadium Phase 1A-Kitale at a cost of Kshs.657,305,895 on 1 February, 2023 for a period of six hundred and forty (640) days. The amount already paid to the contractor as at 30 June, 2025 amounted to Kshs.425,307,880 or 65% of the total cost. However, the provided performance bond expired on 31 January, 2025 and had not been renewed as at the time of audit. Further, the rehabilitation and modernization works were still ongoing despite the expiry of the contract period and no evidence of request for variation or extension of the contract period was provided for review. In addition, physical inspection carried out on 12 June, 2025 revealed that works were ongoing. However, there was a dispute on the boundary beacons which was yet to be resolved and unauthorized occupation had taken place. In the circumstances, the value for money on expenditure incurred totalling Kshs.420,307,880 on the rehabilitation and modernization of the stadium project may not have been realized."
+  },
+  "oag:033e2aa26aa7:p322:656": {
+   "office": "County Executive of Trans Nzoia",
+   "heading": "Stalled Construction of Multi-Storey Business Complex",
+   "text": "Stalled Construction of Multi-Storey Business Complex As reported in the previous years, the County Executive awarded a contract for proposed construction of multi-story business complex at a contract sum of Kshs.874,280,383 to a local contractor on 25 June, 2018 for a contract period of seven hundred and thirty-one (731) days and expected completion date of 10 June, 2021. The project’s completion has delayed for over four (4) years from the initial expected date of completion. The contractor had requested for extension of the contract period seven (7) times but no approvals were granted. Further, a Memorandum of Understanding on the co-funding between the Municipality and Ministry of Trade, and ownership documents in the form of land title deeds or allotment letters were not provided for review. Physical inspection carried out on 17 June, 2025 revealed that the contractor was not on site and enquiry from the clerk of works indicated that the project had stalled at 92% since August, 2024. The total amount of money paid to date according to the summary of payment including the most recent certificate paid on 4 February, 2025 amounted to Kshs.818,183,930. In the circumstances, the value for money on the expenditure incurred on the project totalling Kshs.818,183,930 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p322:657": {
+   "office": "County Executive of Trans Nzoia",
+   "heading": "Delay in Completion of Construction of County Aggregation and Industrial",
+   "text": "Delay in Completion of Construction of County Aggregation and Industrial Park Review of records revealed that the County Executive awarded the tender for the construction of the County Aggregation and Industrial Park at Namandala at a contract sum of Kshs.499,166,766 during the financial year 2023/2024. The contract commenced on 1 September, 2023 with expected completion date of 1 March, 2025. The contractor had been paid a total of Kshs.164,420,562 to date. However, review of the tender and project files revealed that there was no land title deed for the 100-acre piece of land at Namandala in Kwanza Sub-County. Further, physical inspection carried out on 17 June, 2025 revealed that the project had stalled and the contractor was not on site. However, Management confirmation dated 5 December, 2025 indicated that the contractor was back on site and that the works were ongoing. In the circumstances, the value for money on the expenditure incurred on the project totalling Kshs.164,420,562 and the ownership of the land could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p323:658": {
+   "office": "County Executive of Trans Nzoia",
+   "heading": "Stalled Construction of Operating Theatre at Matunda Sub-County Hospital",
+   "text": "Stalled Construction of Operating Theatre at Matunda Sub-County Hospital Review of records revealed that a local contractor was awarded the contract to construct an operating theater at Matunda Sub-County Hospital at a contract sum of Kshs.7,995,030 on 2 April, 2024. As at the time of audit, the contractor had been paid a total amount of Kshs.4,587,620 or 57% of the contract sum. Physical inspection carried out on 18 June, 2025 revealed that the construction was incomplete and works had stalled. Further, the contractor was not on site and no explanation was provided for the delay in completing the project. In the circumstances, the value for money on the expenditure incurred on the project totalling Kshs.4,587,620 could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p323:659": {
+   "office": "County Executive of Trans Nzoia",
+   "heading": "Unutilized Alakara Health Facility",
+   "text": "Unutilized Alakara Health Facility Review of documents revealed that a local contractor was awarded the contract to construct a maternity wing at Alakara Health Facility at a contract sum of Kshs.2,949,996 which was completed in June, 2024. However, physical inspection carried out in the month of June, 2025 revealed that the facility remained unutilized, one (1) year after completion. No proper explanation was provided by Management as to why the maternity wing has remained unutilized since completion. Further, the facility was not fenced and two (2) water sinks outside the facility and nine (9) curtain rods had been vandalized. In the circumstances, value for money on the expenditure incurred on the project could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p323:660": {
+   "office": "County Executive of Trans Nzoia",
+   "heading": "Stalled Construction of Wamalwa Kijana Teaching and Referral Hospital",
+   "text": "Stalled Construction of Wamalwa Kijana Teaching and Referral Hospital As previously reported, the County Executive awarded the contract to construct the Wamalwa Kijana Teaching and Referral Hospital to a construction firm at a contract sum of Kshs.1,602,528,713. The contract was to be implemented in two (2) Phases, with estimated completion period of Phase 1-fifty-two (52) weeks and Phase 2 - sixty-two (62) weeks. The 350-bed facility was aimed at providing specialized medical services to the public. According to the records provided for audit review, Phase 1 of the project was completed on 23 July, 2016. Phase 2 of the project commenced on 15 December, 2018 with projected completion date of 30 September, 2020. However, as at 30 June, 2025, the project was incomplete and was approximated at 70% completion level even though an amount of Kshs.1,640,000,000 (or 102% of the contract amount) had been paid. The contractor was not on site and had abandoned the project without attending pending works. Despite this, the Hospital was already in use operating with a partial completion certificate. Management has been undertaking piecemeal operating construction of the Hospital in various departments and a total of Kshs.9,659,016 was utilized in the financial year 2024/2025. In the circumstances, the value for money on the expenditure of Kshs.1,640,000,000 incurred on the project could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p324:661": {
+   "office": "County Executive of Trans Nzoia",
+   "heading": "Inefficiencies in the Revenue Automation System",
+   "text": "Inefficiencies in the Revenue Automation System 661.1. Incomplete Installation of the System Review of records revealed that Management entered into a contract with a vendor on 21 December, 2023 for the delivery, development, installation, deployment, testing and maintenance of a fully automated and integrated County Revenue Collection and Debt Management System at a contract sum of Kshs.26,968,080 with an annual recurring cost of Kshs.7,756,640. However, although the contract sum was fully paid, modules such as Agricultural Cess, Royalties and Public Health had not been configured and automated in line with the contract agreement hence possibility of loss of revenue from the modules and payment for undelivered works or services. Further, it was observed, that there were delays in configuration and automation of the revenue streams such as approval of building plans, building approval fees, house rent, and land rates. The delays may have prevented the County Executive from fully optimizing revenue collection leading to under collection of revenue during the year. In addition, the system was not integrated with the Integrated Financial Management System (IFMIS) system as expected. Instead, data from revenue streams was manually prepared in Excel and then posted to IFMIS. 661.2. Lack of Back-End Visibility The County Management did not have access or visibility into back-end processes, stored data or database contents except as the vendor permitted. Management could not independently query or verify back-end records or audit user actions inside the database. 661.3. Lack of Change Management and System Control During the audit, it was observed that the vendor introduced system changes without notifying or obtaining formal approval from Management. The County Executive did not have visibility of changes due to lack of access to database logs. There was no evidence of a formal change control, testing of changes, or documented approvals prior to production or deployment. In addition, the County Executive had not established a formal change management process, policy or review procedures. 661.4. Lack of Independent Review and Sign-Off of System and Database Logs Further, it was observed that while system and database logs were generated and captured within the revenue collection system, they were not subjected to independent Management review, validation, or formal sign-off. Logs remained under vendor administration, and Management did not actively analyse or verify them. In addition, there was no established log review policy, defined schedule, or documented retention procedures. As a result, although the logs exist, they provided no assurance, since potential anomalies or unauthorized actions may remain undetected. Failure to demonstrate effective monitoring and maintain verifiable audit trails risks breaching legal and regulatory obligations. 661.5. Lack of Approved Business Continuity Policy and Disaster Recovery Plan The County Executive operated without an approved and formally adopted Business Continuity Policy and Information and Communication Technology (ICT) Disaster Recovery Plan (DRP). The document provided as the County’s DRP was found to be inconsistent, contradictory and unreliable. Specifically, the document’s front page bore a copyright year of 2019, while the last page contained two (2) official stamps, one “Checked by ICT Manager” and the other “Authorized by the Chief Officer – Governance,” both dated 2018. The existence of contradictory dates indicates that the document was neither formally approved nor properly version-controlled. Further, the County Executive continues to operate without a valid, tested or approved Business Continuity and Disaster Recovery framework, leaving its critical ICT infrastructure and service delivery processes exposed to paralysis in the event of system failures, cyber incidents, or physical disasters. In the circumstances, the effectiveness of the internal controls on the system could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p325:662": {
+   "office": "County Executive of Trans Nzoia",
+   "heading": "Weakness in Management of Infromation Communication Technology",
+   "text": "Weakness in Management of Infromation Communication Technology The County Executive did not operate or maintain a Data Centre (DC) for hosting its core Infromation Communication Technology (ICT) infrastructure. Consequently, physical and environmental control tests could not be conducted as required, since no designated or controlled facility existed to safeguard critical ICT equipment, including servers, networking devices and data storage units that support the County’s financial and administrative systems. Despite the County Executive’s acquisition of essential ICT assets for system operations, these were found to be hosted in unsecured, non-compliant environments lacking basic safeguards such as fire suppression systems, controlled access, humidity and temperature regulation, backup power, CCTV surveillance, or disaster recovery mechanisms. In the circumstances, the County Executive’s critical ICT infrastructure and service delivery processes are exposed to paralysis in the event of system failures, cyber incidents or physical disasters."
+  },
+  "oag:033e2aa26aa7:p326:663": {
+   "office": "County Executive of Trans Nzoia",
+   "heading": "Inadequate Controls on Collection of Revenue from Cess",
+   "text": "Inadequate Controls on Collection of Revenue from Cess During the year under review, the County Executive generated an amount of Kshs.55,962,288 from cess revenue stream under the Department for Trade, Commerce and Industry. However, Management did not provide records to account for revenue collected from sand, ballast and murram. Further, it was established that collection of revenue for pick-ups and tractors were not effectively enforced despite these vehicles being the major carriers of the products. Random spot checks made at various cess collection points, revealed numerous pick-ups and tractors transporting materials without paying for the required permits. In the circumstances, the effectiveness of the internal controls on revenue collection employed by Management could not be confirmed."
+  },
+  "oag:033e2aa26aa7:p326:664": {
+   "office": "County Executive of Trans Nzoia",
+   "heading": "Inadequate Controls on Collection of Revenue from Parking Fees",
+   "text": "Inadequate Controls on Collection of Revenue from Parking Fees Review of revenue records and revenue system data revealed that the County Executive collected an amount of Kshs.59,641,650 from street parking under the Department for Finance. However, physical inspection conducted on 19 June, 2025 revealed that the parking slots were not labelled or well demarcated and they were not numbered. In addition, there was poor planning regarding the parking spaces in town. Further, Management did not maintain a register of available parking slots within the Municipality, which gives an indication of the in-effectiveness of collection of revenue from both street parking and bus parking. In the circumstances, the effectiveness of the internal controls on revenue collection from parking fees could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p122:324": {
+   "office": "County Assembly of Trans Nzoia",
+   "heading": "Unresolved Prior Year Matters",
+   "text": "Unresolved Prior Year Matters In the previous year’s audit reports, several issues were raised under the Report on Financial Statements, Lawfulness and Effectiveness in Use of Public Resources, and Effectiveness of Internal Controls, Risk Management and Governance. Review of the status during audit revealed that the following seven (7) matters remained unresolved. No. Audit Issues for 2023/2024 1 Non-Compliance with Affirmative Action on Gender Balance, Ethnic and Regional Distribution 2 Unsupported Payment of Legal Fees 3 Irregular Imprest on Printing, Advertising, Information Supplies and Services 4 Delayed Completion in Construction of the Administration Building and Assembly Chambers 5 Lack of Effective Internal Audit Function 6 Non-Implementation of Audit Recommendations 7 Lack of Monitoring and Evaluation Team"
+  },
+  "oag:aa72b0a512fe:p122:326": {
+   "office": "County Assembly of Trans Nzoia",
+   "heading": "Delay in the Completion of Administration Building and Assembly",
+   "text": "Delay in the Completion of Administration Building and Assembly Chambers The tender for the construction to complete the Administration Building and County Assembly Chambers was awarded to a construction company at a contract sum of Kshs.464,359,150. The contract period was thirty-seven (37) weeks commencing from 28 February, 2023 to 4 December, 2023. However, review of the project file revealed that the contractor requested for an extension of time on 25 March, 2024 for a period of thirty (30) weeks which was granted on 2 May, 2024 with a new completion date of 1 July, 2024. The contractor further requested for a second contract extension on 16 December, 2024 for twenty (20) weeks, which was also granted categorically stating that it was the final contract extension with a final completion date set on 18 November, 2024 but the contract was not completed by this date. The contractor however continued with the works without contract extension and the building had not been completed by the time of audit in October, 2025. Further, the performance bond submitted by the company which was issued on 1 March, 2023 and valid until 1 March, 2024 expired, but there was no evidence that the contractor renewed the performance bond. In addition, Clause 19.7.1 of the contract agreement states that if the contractor fails to complete the works within the agreed time, the contractor was to pay damages to the employer for the default at a rate of Kshs.100,000 per week which was to be deducted from any sums due or payable to the contractor or sub-contractor by 30 June, 2025 the project was 89% complete and had been delayed by thirty (30) weeks. There was no evidence that Management had made any claim for the damages arising from the delay in completion of the project. In the circumstances, there was no service delivery and value for money spent on the project could not be confirmed."
+  },
+  "oag:aa72b0a512fe:p123:327": {
+   "office": "County Assembly of Trans Nzoia",
+   "heading": "Non-Remittance of Public Procurement Capacity Building Levy",
+   "text": "Non-Remittance of Public Procurement Capacity Building Levy During the financial year, the County Assembly issued LPOs/LSOs contracts totalling to Kshs.266,053,988. However, Management did not deduct and remit the requisite Public Procurement Capacity Building Levy. This was contrary to Paragraph 3(1) of the Levy Order 2023 which states that there shall be paid a Levy by a supplier on all procurement contracts signed between the supplier and a procuring entity, at the rate of point zero three per centum (0.03%) of the value of the signed contract, exclusive of applicable taxes. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p123:328": {
+   "office": "County Assembly of Trans Nzoia",
+   "heading": "Failure to Publish and Publicize Budget Documents",
+   "text": "Failure to Publish and Publicize Budget Documents Review of the County Assembly’s budget process revealed that Management did not publish and publicize the budget documents on its official website as required by Regulation 129(4) of the Public Finance Management (County Governments) Regulation, 2015, which states that the County Executive Committee Member responsible for planning shall consolidate all the reports received under paragraph (2) of this Regulation, and submit a report to the County Executive Committee Member for the County Treasury to publish and publicize it within seven (7) days after submission to the County Executive Committee Member. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p124:329": {
+   "office": "County Assembly of Trans Nzoia",
+   "heading": "Non-Compliance with the One Third Rule on Basic Salary",
+   "text": "Non-Compliance with the One Third Rule on Basic Salary Review of the payroll data extracted from the Integrated Payroll and Personnel Database for 2024, August 2024, September 2024, October 2024, and November 2024 established that several employees were receiving net salary that was less than one third of their respective basic salary, while others were not earning salaries. This was contrary to Section 19(3) of the Employment Act, 2007 which states that without prejudice to any right of recovery of any debt due, and notwithstanding the provisions of any other written law, the total amount of all deductions which under the provisions of Subsection (1), may be made by an employer from the wages of his employee at any one time shall not exceed two-thirds of such wages. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p124:330": {
+   "office": "County Assembly of Trans Nzoia",
+   "heading": "Non-Preparation of Quarterly Reports",
+   "text": "Non-Preparation of Quarterly Reports During the year under review, Management did not prepare and submit quarterly reports to the Cabinet Secretary, with copies to the Auditor-General, Controller of Budget and The National Treasury detailing information on the financial and non-financial performance of the entity. This was contrary to Section 83(3) of the Public Finance Management Act, 2012 which states that not later than fifteen (15) days after the end of each quarter, the accounting officer shall submit the quarterly report to the Cabinet Secretary responsible for the entity and the National Treasury. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p124:331": {
+   "office": "County Assembly of Trans Nzoia",
+   "heading": "Non-Compliance with the Persons with Disabilities Act, 2025",
+   "text": "Non-Compliance with the Persons with Disabilities Act, 2025 Analysis of the County Assembly employee’s bio data revealed that during the year under review, the County Assembly had ninety (90) staff members out of whom only two (2) members were people with special needs, representing 2% of the total staff. This was contrary to Section 5(1)(e) of the Persons with Disabilities Act, 2025 which states that ‘every county government shall promote the inclusion of persons with disabilities in the county public service by putting in place measures to ensure that at least five per centum of the employment positions are filled by persons with disabilities’. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p124:332": {
+   "office": "County Assembly of Trans Nzoia",
+   "heading": "Non- Compliance with the Law on Fiscal Responsibility - Wages",
+   "text": "Non- Compliance with the Law on Fiscal Responsibility - Wages During the year under review, the County Assembly’s approved revenue budget amounted to Kshs.834,803,000. However, expenditure on personnel emoluments and other employment benefits amounted to Kshs.330,867,902, representing 40% of the total revenue. This was contrary to Regulation 25(1)(b) of the Public Finance Management (County Governments) Regulations, 2015, which requires that, the County Government’s expenditure on wages and benefits should not exceed 35% of its total revenue. In the circumstance, Management is in breach of the law."
+  },
+  "oag:aa72b0a512fe:p125:333": {
+   "office": "County Assembly of Trans Nzoia",
+   "heading": "Irregular Inter-Votes Reallocation of Funds",
+   "text": "Irregular Inter-Votes Reallocation of Funds Review of the 2024/2025 approved budget and supplementary estimates revealed that the County Assembly was allocated an amount of Kshs.660,512,273 for recurrent expenditure and an amount of Kshs.174,290,727 for development. However, funds were reallocated between several sub-votes in excess of the 10% limit prescribed under Section 154(2)(c) of the Public Finance Management Act, 2012 which states that the total of all reallocations made to or from a program or sub-vote does not exceed ten percent (10%) of the total expenditure approved for that program or Sub-vote for that year. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p125:334": {
+   "office": "County Assembly of Trans Nzoia",
+   "heading": "Failure to Initiate Climate Change and Financing Initiatives",
+   "text": "Failure to Initiate Climate Change and Financing Initiatives Review of documents and programmes revealed that the County Assembly did not allocate any budgetary resources for climate change initiatives. Further, evidence of public awareness activities, development of a climate change action plan, and public consultation initiatives on climate change were not provided for audit review. This was contrary to the Climate Change Act, 2016 and Kenya's National Adaptation Plan 2015- 2030, which advocates for attaining Vision 2030 and beyond in enhancing climate resilience. In the circumstances, Management was in breach of the law."
+  },
+  "oag:aa72b0a512fe:p125:335": {
+   "office": "County Assembly of Trans Nzoia",
+   "heading": "Weaknesses in the Internal Audit Function",
+   "text": "Weaknesses in the Internal Audit Function Review of the Internal Audit Unit revealed that the Audit Committee did not meet during the year under review. The Internal Audit Unit did not conduct quarterly audits and submit reports as guided by Regulation 166(1) and (2) of the Public Finance Management (County Governments) Regulations, 2015. Further, the Internal Audit Department did not prepare an approved annual work plan as required by Regulation 163(1), (2) (a) and (b) of the Public Finance Management (County Governments) Regulations, 2015. The regulations states that the internal audit plan shall be approved by the Accounting Officer and the Audit Committee, and consist of a work schedule as well as budget and resource requirements for the next fiscal year. In the circumstances, the effectiveness of internal controls and governance could not be confirmed."
+  }
+ }
+}

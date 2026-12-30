@@ -9,7 +9,9 @@
       "paragraphs": [
         "(1) National security is the protection against internal and external threats to Kenya’s territorial integrity and sovereignty, its people, their rights, freedoms, property, peace, stability and prosperity, and other national interests.",
         "(2) The national security of Kenya shall be promoted and guaranteed in accordance with the following principles— (a) national security is subject to the authority of this Constitution and Parliament; (b) national security shall be pursued in compliance with the law and with the utmost respect for the rule of law, democracy, human rights and fundamental freedoms; (c) in performing their functions and exercising their powers, national security organs shall respect the diverse culture of the communities within Kenya; and (d) recruitment by the national security organs shall reflect the diversity of the Kenyan people in equitable proportions."
-      ]
+      ],
+      "summary": "National security protects Kenya and its people against threats from inside or outside the country, including threats to territory, sovereignty, rights, freedoms, property, peace, stability, prosperity and other national interests. The Constitution and Parliament govern how security is pursued. Security organs must obey the law, respect democracy, human rights and community cultures, and recruit in proportions that fairly reflect Kenya's diversity.",
+      "summarySourcePage": 142
     },
     {
       "number": 239,
@@ -21,7 +23,9 @@
         "(4) A person shall not establish a military, paramilitary, or similar organisation that purports to promote and guarantee national security, except as provided for by this Constitution or an Act of Parliament.",
         "(5) The national security organs are subordinate to civilian authority.",
         "(6) Parliament shall enact legislation to provide for the functions, organisation and administration of the national security organs."
-      ]
+      ],
+      "summary": "The Kenya Defence Forces, National Intelligence Service and National Police Service are the national security organs. They protect national security under Article 238 and answer to civilian authority. The organs and their members must avoid partisan conduct, advancing any political party or cause, or prejudicing a legitimate political interest or cause. Setting up a military, paramilitary or similar national security organisation requires a basis in the Constitution or an Act of Parliament.",
+      "summarySourcePage": 142
     },
     {
       "number": 240,
@@ -35,7 +39,9 @@
         "(6) The Council shall— (a) integrate the domestic, foreign and military policies relating to national security in order to enable the national security organs to co-operate and function effectively; and (b) assess and appraise the objectives, commitments and risks to the Republic in respect of actual and potential national security capabilities.",
         "(7) The Council shall report annually to Parliament on the state of the security of Kenya.",
         "(8) The Council may, with the approval of Parliament— (a) deploy national forces outside Kenya for— (i) regional or international peace support operations; or (ii) other support operations; and (b) approve the deployment of foreign forces in Kenya."
-      ]
+      ],
+      "summary": "The President chairs the National Security Council. It includes the Deputy President, Cabinet Secretaries for defence, foreign affairs and internal security, the Attorney-General, and the heads of the Defence Forces, intelligence and police. It oversees security organs, coordinates security policies, assesses capabilities and risks, and reports annually to Parliament. With Parliament's approval it can deploy national forces abroad for peace or other support operations, and approve deployment of foreign forces in Kenya.",
+      "summarySourcePage": 143
     },
     {
       "number": 241,
@@ -48,7 +54,9 @@
         "(5) There is established a Defence Council.",
         "(6) The Council consist of— (a) the Cabinet Secretary responsible for defence, who is the chairperson; (b) the Chief of the Kenya Defence Forces; (c) the three commanders of the defence forces; and (d) the Principal Secretary in the Ministry responsible for defence.",
         "(7) The Council— (a) is responsible for the overall policy, control, and supervision of the Kenya Defence Forces; and (b) performs any other functions prescribed by national legislation."
-      ]
+      ],
+      "summary": "The Kenya Defence Forces consist of the Army, Air Force and Navy and defend Kenya's sovereignty and territory. They must assist other authorities during an emergency or disaster and report to the National Assembly whenever deployed in those circumstances. Deploying them to restore peace in a part of Kenya affected by unrest or instability requires National Assembly approval. Their command must reflect Kenya's regional and ethnic diversity. The Defence Council, chaired by the Cabinet Secretary for defence, is responsible for overall policy, control and supervision.",
+      "summarySourcePage": 144
     },
     {
       "number": 242,
@@ -56,7 +64,9 @@
       "paragraphs": [
         "(1) There is established the National Intelligence Service.",
         "(2) The National Intelligence Service— (a) is responsible for security intelligence and counter intelligence to enhance national security in accordance with this Constitution; and (b) performs any other functions prescribed by national legislation."
-      ]
+      ],
+      "summary": "The National Intelligence Service is responsible for security intelligence and counterintelligence to strengthen national security in line with the Constitution. National laws can give it additional functions.",
+      "summarySourcePage": 145
     },
     {
       "number": 243,
@@ -66,14 +76,18 @@
         "(2) The National Police Service consists of— (a) the Kenya Police Service; and (b) the Administration Police Service.",
         "(3) The National Police Service is a national service and shall function throughout Kenya.",
         "(4) Parliament shall enact legislation to give full effect to this Article."
-      ]
+      ],
+      "summary": "The Kenya Police Service and Administration Police Service form the National Police Service. It is a national service operating throughout Kenya. Parliament must enact legislation to give the article full effect.",
+      "summarySourcePage": 146
     },
     {
       "number": 244,
       "title": "Objects and functions of the National Police Service",
       "paragraphs": [
         "The National Police Service shall— (a) strive for the highest standards of professionalism and discipline among its members; (b) prevent corruption and promote and practice transparency and accountability; (c) comply with constitutional standards of human rights and fundamental freedoms; (d) train staff to the highest possible standards of competence and integrity and to respect human rights and fundamental freedoms and dignity; and (e) foster and promote relationships with the broader society."
-      ]
+      ],
+      "summary": "The National Police Service must strive for the highest standards of professionalism and discipline, prevent corruption, practise and promote transparency and accountability, and meet constitutional human rights standards. It must train staff to the highest possible standards of competence and integrity and to respect rights, freedoms and human dignity. It must also build relationships with the wider public.",
+      "summarySourcePage": 146
     },
     {
       "number": 245,
@@ -87,7 +101,9 @@
         "(6) The Inspector-General shall be appointed for a single four-year term, and is not eligible for re-appointment.",
         "(7) The Inspector-General may be removed from office by the President only on the grounds of— (a) serious violation of this Constitution or any other law, including a contravention of Chapter Six; (b) gross misconduct whether in the performance of the office holder’s functions or otherwise; (c) physical or mental incapacity to perform the functions of office; (d) incompetence; (e) bankruptcy; or (f) any other just cause.",
         "(8) Parliament shall enact legislation to give full effect to this Article."
-      ]
+      ],
+      "summary": "The President appoints the Inspector-General with Parliament's approval for a single four-year term. The Inspector-General independently commands the police. Each police service has a Deputy Inspector-General appointed by the President on the National Police Service Commission’s recommendation. The police Cabinet Secretary can give written policy directions, while Article 245(4) bars directions about investigating particular offences, enforcing the law against particular people or specified personnel decisions. Under Article 157(4) the Director of Public Prosecutions can separately direct the Inspector-General to investigate an allegation of criminal conduct. That direction must be written. The President can remove the Inspector-General only on the grounds in clause (7).",
+      "summarySourcePage": 146
     },
     {
       "number": 246,
@@ -97,14 +113,18 @@
         "(2) The Commission consists of— (a) the following persons, each appointed by the President— (i) a person who is qualified to be appointed as a High Court Judge; (ii) two retired senior police officers; and (iii) three persons of integrity who have served the public with distinction; (b) the Inspector-General of the National Police Service; and (c) both Deputy Inspectors-General of the National Police Service.",
         "(3) The Commission shall— (a) recruit and appoint persons to hold or act in offices in the service, confirm appointments, and determine promotions and transfers within the National Police Service; (b) observing due process, exercise disciplinary control over and remove persons holding or acting in offices within the Service; and (c) perform any other functions prescribed by national legislation.",
         "(4) The composition of the National Police Service shall reflect the regional and ethnic diversity of the people of Kenya."
-      ]
+      ],
+      "summary": "The National Police Service Commission includes the Inspector-General and both deputies, plus six presidential appointees. Those appointees are a person qualified to be a High Court judge, two retired senior police officers and three people of integrity with distinguished public service. The commission recruits, appoints and confirms police staff and decides promotions and transfers. It disciplines or removes staff with due process. Police service membership must reflect Kenya's regional and ethnic diversity.",
+      "summarySourcePage": 147
     },
     {
       "number": 247,
       "title": "Other police services",
       "paragraphs": [
         "Parliament may enact legislation establishing other police services under the supervision of the National Police Service and the command of the Inspector-General of the Service."
-      ]
+      ],
+      "summary": "Parliament may establish other police services by law. They are supervised by the National Police Service and are under the command of its Inspector-General.",
+      "summarySourcePage": 148
     }
   ]
 }

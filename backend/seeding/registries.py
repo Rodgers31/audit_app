@@ -62,6 +62,7 @@ _BUILTIN_DOMAIN_PACKAGES = [
     "seeding.domains.audits",
     "seeding.domains.economic_indicators",
     "seeding.domains.population",
+    "seeding.domains.county_officials",
     "seeding.domains.national_debt",
     "seeding.domains.national_budget",
     "seeding.domains.pending_bills",
@@ -83,6 +84,14 @@ def load_builtin_domains() -> None:
             importlib.import_module(module_name)
         except ModuleNotFoundError:
             continue
+
+    # New source rollout is explicit: scheduled --all keeps its accepted scope.
+    if SeedingSettings().county_borrowing_ingestion_enabled:
+        importlib.import_module("seeding.domains.county_borrowing")
+    if SeedingSettings().cra_ingestion_enabled:
+        importlib.import_module("seeding.domains.cra")
+    if SeedingSettings().opendata_ingestion_enabled:
+        importlib.import_module("seeding.domains.opendata")
 
 
 __all__ = [

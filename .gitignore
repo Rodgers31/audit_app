@@ -20,6 +20,7 @@ __pycache__/
 .coverage
 .coverage.*
 htmlcov/
+backend/.ci-test-results/
 .pytype/
 .cache/
 
@@ -34,6 +35,12 @@ env/
 *.swp
 *.swo
 
+# Seeding download cache. get_or_download_pdf() persists source PDFs here
+# (and .json sidecars / .part resumes, which *.pdf below does not cover) so a
+# 12-50MB government report survives between runs. 132MB and growing; never a
+# repository artefact.
+backend/data/seeding/cache/
+
 # Documents (never commit raw files)
 *.pdf
 *.doc
@@ -44,6 +51,7 @@ env/
 *.pptx
 
 # Databases
+.local-dev/
 *.sqlite
 *.sqlite3
 *.db
@@ -110,4 +118,13 @@ nul
 # Playwright test artifacts
 frontend/test-results/
 frontend/playwright-report/
+frontend/legacy-results/
+frontend/legacy-report/
 
+
+frontend/acceptance-results/
+frontend/acceptance-report/
+
+# Public application routes are source, not generated test reports.
+!frontend/app/reports/
+!frontend/app/reports/**

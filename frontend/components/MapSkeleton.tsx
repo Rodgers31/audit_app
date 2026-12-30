@@ -10,7 +10,7 @@
 export default function MapSkeleton({ className = '' }: { className?: string }) {
   return (
     <div
-      className={`relative w-full overflow-hidden rounded-xl bg-gradient-to-br from-gov-sage/10 via-gray-100 to-gov-sage/5 ${className}`}
+      className={`relative w-full overflow-hidden rounded bg-surface-sunken ${className}`}
       style={{ aspectRatio: '16 / 10' }}
       role='status'
       aria-label='Map loading'>
