@@ -25,8 +25,9 @@ except ImportError:  # pragma: no cover - defensive fallback
 from .config import SeedingSettings, get_settings
 from .logging import configure_logging
 from .registries import REGISTRY, load_builtin_domains
+from .transport_budget import seconds_waited
 from .types import DomainRunContext, DomainRunResult
-from . import freshness
+from . import freshness, saved_reports
 
 #: Module-level logger for helpers that run outside ``run_seed_command``'s
 #: locally-configured one. ``configure_logging`` attaches handlers to the
@@ -91,6 +92,7 @@ def _validate_domain_result(result, *, domain, dry_run, started_at):
         "seeding_claim_id", "dispatch_command_id", "dispatch_claim_token",
         "execution_plan", "receipt_retention", "source_mode", "source_detail",
         "source_fallback_reason", "publisher_edition", "since", "release_discovery_failure",
+        saved_reports.KEY,
     }:
         refuse("runner-owned metadata")
 
@@ -272,7 +274,31 @@ def _ensure_db_sessionlocal() -> None:
         raise RuntimeError("SessionLocal could not be imported from database module")
 
 
-def _record_dropped_domains(names, total_budget: float, elapsed: float) -> None:
+def _too_slow(domain: str, *, waited: float, elapsed: float) -> Optional[str]:
+    """The error to record when the time went on outside sites, or None when it was ours.
+
+    At least half of it must have been spent waiting for them. The audits save
+    each report as they go, so stopping them never leaves their rows as they were.
+    """
+    if domain == "audits" or not elapsed > 0 or waited * 2 < elapsed:
+        return None
+    return f"stopped: {waited:.0f}s of {elapsed:.0f}s went on waiting for outside sites"
+
+
+def _too_slow_meta(domain: str, error: str) -> dict:
+    """What marks a stopped source as an outside gap; see ``publisher_outage``."""
+    from .publisher_outage import KEY, TOO_SLOW
+    from .refresh_completion import REQUIRED_DOMAINS
+
+    return {
+        KEY: [{"kind": TOO_SLOW, "error": error}],
+        "source_mode": freshness.REFUSED,
+        "source_fallback_reason": "publisher_too_slow",
+        **({"refresh_completion": {"complete": False}} if domain in REQUIRED_DOMAINS else {}),
+    }
+
+
+def _record_dropped_domains(names, total_budget: float, elapsed: float, *, waited: float, execution_plan: dict) -> bool:
     """Leave an ingestion_jobs row for each domain the budget never reached.
 
     A domain that is never attempted used to write no row at all, so it was
@@ -287,17 +313,27 @@ def _record_dropped_domains(names, total_budget: float, elapsed: float) -> None:
     FAILED, not completed_with_errors: the workflow's exit-code check counts
     only ``status == 'failed'``, and a domain that did not run did not refresh.
     Best-effort — never mask the truncation itself by raising here.
+
+    When slow outside sites used up the run, each is recorded as their gap
+    instead. Returns whether that explains every one of them.
     """
-    _record_not_run(
-        names,
-        f"not run: global seed budget of {total_budget:.0f}s was exhausted after {elapsed:.0f}s",
-        {"dropped_by_global_budget": True},
-        dry_run=False,
-        reason="the global budget",
-    )
+    explained = True
+    for name in names:
+        error = _too_slow(name, waited=waited, elapsed=elapsed)
+        explained = explained and error is not None
+        _record_not_run(
+            [name],
+            error or f"not run: global seed budget of {total_budget:.0f}s was exhausted after {elapsed:.0f}s",
+            {"dropped_by_global_budget": True, "execution_plan": execution_plan,
+             **(_too_slow_meta(name, error) if error else {})},
+            dry_run=False,
+            reason="the global budget",
+            outside=error is not None,
+        )
+    return explained
 
 
-def _record_not_run(names, error: str, meta: dict, *, dry_run: bool, reason: str) -> None:
+def _record_not_run(names, error: str, meta: dict, *, dry_run: bool, reason: str, outside: bool = False) -> None:
     """FAILED ``ingestion_jobs`` row per domain this invocation never ran (see above)."""
     if not names:
         return
@@ -313,7 +349,7 @@ def _record_not_run(names, error: str, meta: dict, *, dry_run: bool, reason: str
                 session.add(
                     IngestionJob(
                         domain=name,
-                        status=IngestionStatus.FAILED,
+                        status=IngestionStatus.COMPLETED_WITH_ERRORS if outside else IngestionStatus.FAILED,
                         dry_run=dry_run,
                         started_at=now,
                         finished_at=now,
@@ -403,6 +439,7 @@ def run_seed_command(args: argparse.Namespace, settings: SeedingSettings) -> int
     # passes, and cap the in-flight domain's alarm at the time remaining.
     total_budget = settings.total_timeout_seconds
     loop_start = time.monotonic()
+    loop_waited = seconds_waited()
     deadline = loop_start + total_budget if total_budget > 0 else None
     fair_progress = (getattr(args, "fair_progress", False) is True
                      and total_budget > 0 and len(domains) > 1 and not dry_run)
@@ -447,11 +484,13 @@ def run_seed_command(args: argparse.Namespace, settings: SeedingSettings) -> int
             # A partial run is not a successful one. Recorded and non-zero so
             # the drop is named in the summary and reddens the step; the
             # validation job is kept running by seed.yml's `!cancelled()`
-            # rather than by this run misreporting itself.
-            _record_dropped_domains(
-                skipped, total_budget, time.monotonic() - loop_start
-            )
-            status = 1
+            # rather than by this run misreporting itself. The exception is a
+            # run that slow outside sites used up: those drops are named gaps.
+            if not _record_dropped_domains(
+                skipped, total_budget, time.monotonic() - loop_start,
+                waited=seconds_waited() - loop_waited, execution_plan=execution_plan,
+            ):
+                status = 1
             break
 
         handler = REGISTRY.get(domain)
@@ -466,6 +505,8 @@ def run_seed_command(args: argparse.Namespace, settings: SeedingSettings) -> int
         # Clear any provenance recorded by a previous domain so this run's
         # live-vs-fixture verdict cannot inherit a stale one.
         freshness.reset(domain)
+        saved_reports.take()
+        domain_start, domain_waited = time.monotonic(), seconds_waited()
 
         started_at = datetime.now(timezone.utc)
         result: Optional[DomainRunResult] = None
@@ -612,6 +653,10 @@ def run_seed_command(args: argparse.Namespace, settings: SeedingSettings) -> int
                     edition = freshness.get_publisher_edition(domain)
                     if edition:
                         job.meta["publisher_edition"] = edition
+                    # Which reports it used, so a new release can start with them.
+                    used = saved_reports.take()
+                    if used:
+                        job.meta[saved_reports.KEY] = used
 
                     if result.errors:
                         job.status = IngestionStatus.COMPLETED_WITH_ERRORS
@@ -694,6 +739,16 @@ def run_seed_command(args: argparse.Namespace, settings: SeedingSettings) -> int
                 # Exception here — the handler below already branches on its type.
                 except (DomainTimeoutError, Exception) as exc:
                     session.rollback()
+                    used = saved_reports.take()
+                    stopped_meta = {saved_reports.KEY: used} if used else {}
+                    # Did the time go on slow outside sites, or on our own work?
+                    # The clock that ran out says which stretch of time to judge.
+                    clock_start, waited_before = ((loop_start, loop_waited) if global_capped
+                                                  else (domain_start, domain_waited))
+                    outside = None if dry_run or not isinstance(exc, DomainTimeoutError) else _too_slow(
+                        domain, waited=seconds_waited() - waited_before, elapsed=time.monotonic() - clock_start)
+                    if outside:
+                        stopped_meta.update(_too_slow_meta(domain, outside))
 
                     # A DomainTimeoutError raised because the *global* budget capped
                     # this domain's alarm is an expected, clean "out of time" stop —
@@ -720,9 +775,11 @@ def run_seed_command(args: argparse.Namespace, settings: SeedingSettings) -> int
                                         # was not counted by the workflow's
                                         # exit-code check, so a truncated run
                                         # reported success.
-                                        stopped_job.status = IngestionStatus.FAILED
+                                        stopped_job.status = (IngestionStatus.COMPLETED_WITH_ERRORS if outside
+                                                              else IngestionStatus.FAILED)
                                         stopped_job.finished_at = datetime.now(timezone.utc)
-                                        stopped_job.meta = {**(stopped_job.meta or {}), "execution_plan": execution_plan,
+                                        stopped_job.meta = {**(stopped_job.meta or {}), **stopped_meta,
+                                                            "execution_plan": execution_plan,
                                                             "receipt_retention": retention_scope.summary()}
                                         if context.audits_source_receipt is not None:
                                             stopped_job.meta = {
@@ -730,25 +787,29 @@ def run_seed_command(args: argparse.Namespace, settings: SeedingSettings) -> int
                                                 "audit_source_scope": context.audits_source_receipt,
                                             }
                                         stopped_job.errors = [
-                                            "stopped: global seed budget exhausted"
+                                            outside or "stopped: global seed budget exhausted"
                                         ]
                                         budget_session.commit()
                             except Exception:  # pragma: no cover - best-effort
                                 pass
-                        _record_dropped_domains(
+                        explained = _record_dropped_domains(
                             domains[index + 1 :],
                             total_budget,
                             time.monotonic() - loop_start,
+                            waited=seconds_waited() - loop_waited,
+                            execution_plan=execution_plan,
                         )
-                        status = 1
+                        if not (outside and explained):
+                            status = 1
                         # Stop only after this domain's ownership is settled
                         # below; the timeout unwound its handler in this thread.
                         budget_exhausted = True
                     else:
                         logger.exception(
-                            "Domain run failed", extra={"domain": domain, "error": str(exc)}
+                            "Domain run failed", extra={"domain": domain, "error": outside or str(exc)}
                         )
-                        status = 1
+                        if not outside:
+                            status = 1
 
                         # Try to update job status even on failure
                         if job_id:
@@ -762,10 +823,12 @@ def run_seed_command(args: argparse.Namespace, settings: SeedingSettings) -> int
                                         if domain == "opendata" and context.knbs_discovery is not None:
                                             receipt = _knbs_failed_check(error_session, context.knbs_discovery)
                                             failed_job.meta = {**(failed_job.meta or {}), "release_discovery_failure": receipt}
-                                        failed_job.status = IngestionStatus.FAILED
+                                        failed_job.status = (IngestionStatus.COMPLETED_WITH_ERRORS if outside
+                                                             else IngestionStatus.FAILED)
                                         failed_job.finished_at = finished
-                                        failed_job.errors = [str(exc)]
-                                        failed_job.meta = {**(failed_job.meta or {}), "execution_plan": execution_plan,
+                                        failed_job.errors = [outside or str(exc)]
+                                        failed_job.meta = {**(failed_job.meta or {}), **stopped_meta,
+                                                           "execution_plan": execution_plan,
                                                            "receipt_retention": retention_scope.summary()}
                                         if context.audits_source_receipt is not None:
                                             failed_job.meta = {
@@ -789,7 +852,7 @@ def run_seed_command(args: argparse.Namespace, settings: SeedingSettings) -> int
                             domain=domain,
                             dry_run=dry_run,
                             started_at=started_at,
-                        ).with_error(str(exc))
+                        ).with_error(outside or str(exc))
 
             # Facts and the native observation are committed and their session
             # closed before the optional generated-draft transaction can begin.

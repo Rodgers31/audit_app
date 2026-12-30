@@ -67,7 +67,10 @@ describe('the quiz', () => {
     expect(screen.getAllByText('10 questions')).toHaveLength(6);
     fireEvent.click(screen.getByRole('button', { name: 'Hard' }));
     const hard = quizCategories[0]!.questions.filter(question => question.difficulty === 'hard').length;
-    fireEvent.click(screen.getByRole('button', { name: 'The Constitution' }));
+    // Some days "The Constitution" is also one of today's answers; the topics are the list.
+    const topic = screen.getAllByRole('button', { name: 'The Constitution' }).filter(button => button.closest('li'));
+    expect(topic).toHaveLength(1);
+    fireEvent.click(topic[0]!);
     expect(screen.getByText(`Question 1 of ${hard}`)).toBeInTheDocument();
   });
 

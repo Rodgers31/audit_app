@@ -28,7 +28,7 @@ from .config import SeedingSettings
 from .publisher_outage import TURNED_AWAY, what_it_said
 from .rate_limiter import RateLimiter
 from .storage import SimpleHTTPCache
-from .transport_budget import _wall_clock_budget
+from .transport_budget import _wall_clock_budget, waiting_on_a_site
 from services.receipt_store import configured_receipt_store, ReceiptStore
 from services.response_receipts import capture_response
 
@@ -229,7 +229,7 @@ class SeedingHttpClient(AbstractContextManager["SeedingHttpClient"]):
         response: Optional[httpx.Response] = None
         for attempt in retryer:
             with attempt:
-                with self._rate_limiter.context():
+                with waiting_on_a_site(), self._rate_limiter.context():
                     response = self._client_for(url).request(
                         method_upper, url, **kwargs
                     )
@@ -716,12 +716,12 @@ class SeedingHttpClient(AbstractContextManager["SeedingHttpClient"]):
             if not resuming:
                 tmp.unlink(missing_ok=True)
             raise
-        except BaseException:
-            # Byte-cap breach, HTTP status error, or a SIGALRM-driven abort.
-            # A partial from THIS run may be meaningless, but bytes carried in
-            # from previous runs are still valid, so only discard when nothing
-            # was inherited.
-            if not resuming or started_at == 0:
+        except BaseException as exc:
+            # A byte-cap breach or HTTP status error says something about this
+            # run's bytes, so they go unless some were carried in from earlier.
+            # The command's own clock (not an ``Exception``) says nothing about
+            # them: they are progress, like an unfinished download's.
+            if not resuming or (started_at == 0 and isinstance(exc, Exception)):
                 tmp.unlink(missing_ok=True)
             raise
         return written

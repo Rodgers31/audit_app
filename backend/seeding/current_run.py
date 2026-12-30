@@ -486,7 +486,7 @@ def classify(jobs, plan, context, *, job_times=None):
                 # False claims of complete coverage are malformed, not the known subtype.
                 if completion['complete'] and required_state != 'complete':
                     reasons.append('completion_inconsistent')
-                if domain == 'fiscal_summary' and required_state == 'incomplete':
+                if domain == 'fiscal_summary' and required_state == 'incomplete' and not publisher_unavailable:
                     publisher_unavailable = _fiscal_publisher_outage(job)
                 if (required_state == 'incomplete' and not (held or publisher_unavailable or put_off)
                         and not (domain == 'fiscal_summary' and _fiscal_gap(job))):

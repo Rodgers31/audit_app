@@ -15,6 +15,11 @@ database refused or a page that had changed shape may mean our own reading is
 wrong, and those still stop the refresh. The two are told apart by the
 exception, never by its text.
 
+A site can also be so slow that our own clock stops us. On 30 December that ran
+two sources out of time and left a third no turn. The command measures how much
+of the time went on waiting for outside sites: when it was at least half, it
+records :data:`TOO_SLOW` for the source it stopped and for those it never began.
+
 A fetcher names each silent publisher with :func:`note`. Whoever records the
 error it led to names that error too, there or with
 ``freshness.explain_no_answer``. ``cli.py`` puts the notes on the job row under
@@ -28,6 +33,8 @@ import re
 from typing import Any, Optional
 
 KEY = "publisher_no_answer"
+#: Only ``cli.py`` writes this kind, after it undid what the source had begun.
+TOO_SLOW = "TooSlow"
 _KIND = re.compile(r"HTTP (?:5[0-9]{2}|401|403|429)|[A-Z][A-Za-z]{2,39}")
 _SILENT_MODES = ("refused", "fixture")
 #: "Not you" and "not now". A 404 or 410 is about the address, which is ours to fix.
@@ -157,14 +164,19 @@ def kept_through_outage(job: Any) -> bool:
     """Did this domain only lose a publisher, and leave its earlier rows alone?
 
     Fails closed. The audits and the fiscal summary answer False: they record
-    their own gaps in more detail, and ``current_run`` reads those.
+    their own gaps in more detail, and ``current_run`` reads those. The audits
+    also save each report as they go, so stopping them undoes only the last one.
     """
-    if not only_no_answer(job) or job.domain in ("audits", "fiscal_summary"):
+    if not only_no_answer(job) or job.domain == "audits":
         return False
     counts = (job.items_processed, job.items_created, job.items_updated)
     if getattr(job.status, "value", job.status) != "completed_with_errors" or not all(map(_count, counts)):
         return False
     mode = job.meta.get("source_mode")
+    if [row["kind"] for row in job.meta[KEY]] == [TOO_SLOW]:
+        return mode == "refused" and counts == (0, 0, 0)
+    if job.domain == "fiscal_summary":
+        return False
     if job.domain == "pending_bills":
         return _pending_bills_kept(job.meta, mode, counts)
     if mode == "partial":
@@ -173,5 +185,5 @@ def kept_through_outage(job: Any) -> bool:
     return mode in _SILENT_MODES and counts[1] == counts[2] == 0
 
 
-__all__ = ["KEY", "TURNED_AWAY", "TurnedAway", "kept_through_outage", "no_answer", "note", "noted", "only_no_answer", "own_page",
+__all__ = ["KEY", "TOO_SLOW", "TURNED_AWAY", "TurnedAway", "kept_through_outage", "no_answer", "note", "noted", "only_no_answer", "own_page",
            "what_it_said"]
