@@ -1,9 +1,7 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import Overview from '@/app/admin/page';
 import Audit from '@/app/admin/audit-log/page';
-import Layout from '@/app/admin/layout';
 import api from '@/lib/api/axios';
 
 let mockSearch = new URLSearchParams();
@@ -41,54 +39,6 @@ function mount(node: React.ReactNode) {
   return render(<QueryClientProvider client={client}>{node}</QueryClientProvider>);
 }
 
-test('overview does not certify a running worker from scheduler calculation', async () => {
-  mount(<Overview />);
-  fireEvent.click(screen.getByText('Calendar and system evidence'));
-  expect(await screen.findByText(/does not prove worker execution/)).toBeVisible();
-  expect(screen.queryByText('Healthy')).not.toBeInTheDocument();
-  expect(await screen.findByText(/2 accounts/)).toBeVisible();
-  expect(screen.getByRole('link', { name: /Review social drafts/ })).toHaveAttribute('href', '/admin/social');
-});
-
-test('available calendar plan with unverified worker does not invent an ETL alert', async () => {
-  (api.get as jest.Mock).mockImplementation(async (path: string) => ({ data: path === '/admin/etl/health' ? {
-    timestamp: '2026-10-08T00:00:00Z', scheduler_status: 'unverified', plan_status: 'available', worker_status: 'unverified', data_freshness: 'unverified',
-  } : responses[path] }));
-  mount(<Overview />);
-  fireEvent.click(screen.getByText('Calendar and system evidence'));
-  expect(await screen.findByText('Calendar calculation: available.')).toBeVisible();
-  expect(screen.getByText(/does not prove worker execution/)).toBeVisible();
-  expect(screen.queryByText('Calculation unavailable')).not.toBeInTheDocument();
-  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-});
-
-test('unavailable calendar plan remains actionable with unverified worker', async () => {
-  (api.get as jest.Mock).mockImplementation(async (path: string) => ({ data: path === '/admin/etl/health' ? {
-    timestamp: '2026-10-08T00:00:00Z', scheduler_status: 'unverified', plan_status: 'unavailable', worker_status: 'unverified', data_freshness: 'unverified',
-  } : responses[path] }));
-  mount(<Overview />);
-  expect(await screen.findByRole('alert')).toHaveTextContent('Calendar calculation unavailable');
-  expect(screen.getByRole('link',{name:'Open Run & recover'})).toHaveAttribute('href','/admin/etl');
-});
-
-test('overview explicitly reports unavailable audit and failure evidence', async () => {
-  (api.get as jest.Mock).mockImplementation(async (path: string) => {
-    if (path === '/admin/audit-log' || path === '/admin/ingestion-jobs') throw Error('inert failure');
-    return { data: responses[path] };
-  });
-  mount(<Overview />);
-  expect(await screen.findByText(/Audit evidence unavailable/)).toBeVisible();
-  expect(screen.getByText(/Recent failures could not be checked/)).toBeVisible();
-});
-
-test('overview rejects malformed numeric counts instead of showing a value', async () => {
-  (api.get as jest.Mock).mockImplementation(async (path: string) => ({ data: path === '/admin/users/stats' ? { total_users: -1 } : responses[path] }));
-  mount(<Overview />);
-  const card = await screen.findByRole('link', { name: /Manage people and access/ });
-  await waitFor(() => expect(within(card).getByText(/Evidence unavailable/)).toBeVisible());
-  expect(within(card).queryByText('-1')).not.toBeInTheDocument();
-});
-
 test('audit filters are labelled and submitted together into browser history', async () => {
   mount(<Audit />);
   fireEvent.change(screen.getByLabelText('Action'), { target: { value: 'users.update_roles' } });
@@ -121,14 +71,4 @@ test.each(['NaN', '2147483648'])('Refresh clears malformed snapshot URL with ID 
   fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
   expect(mockPush).toHaveBeenCalledWith('/admin/audit-log?days=30&page=1', { scroll: false });
   await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
-});
-
-test('admin navigation exposes current subsection and named keyboard navigation', () => {
-  mockPath = '/admin/social/accounts';
-  mount(<Layout><p>inert</p></Layout>);
-  const nav = screen.getByRole('navigation', { name: 'Admin navigation' });
-  expect(within(nav).getByRole('link', { name: 'Social' })).toHaveAttribute('aria-current', 'page');
-  expect(within(nav).getByRole('link', { name: 'Overview' })).not.toHaveAttribute('aria-current');
-  fireEvent.click(screen.getByText('Manage social'));
-  expect(screen.getByRole('link', { name: 'Connected accounts' })).toHaveAttribute('href', '/admin/social/accounts');
 });

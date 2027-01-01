@@ -46,6 +46,7 @@ function body(path: string, actor: string): unknown {
     '/admin/social/system/status': { publishing_enabled: false, worker: { state: 'unavailable', heartbeat_at: null, last_scan_at: null }, queue_counts: {} },
     '/admin/etl/schedule': { timestamp, evidence: 'calendar_plan', manual_trigger: { available: false, reason: 'review fixture' }, summary: { sources_running_today: 0, sources_skipping_today: 6, total_sources: 6, skip_percentage: 100, efficiency_vs_fixed_schedule: 'review fixture', sources_to_run: [], sources_not_running: sources }, sources: Object.fromEntries(sources.map(name => [name, { should_run: false, reason: marker, next_run: null, next_reason: '', current_period: 'review fixture' }])) },
     '/admin/etl/dispatch': { timestamp, evidence: 'worker_dispatch', available: false, reason: 'review fixture unavailable', generation: null, worker: { status: 'unavailable', last_seen_at: null, expires_at: null }, sources: Object.fromEntries(sources.map(name => [name, { available: false, reason: 'review fixture' }])) },
+    '/admin/waiting': { posts_to_check: { count: 0, oldest_at: null }, findings_held_back: { count: 0 }, mistakes: { on: false, count: null }, github: { state: 'ok', url: null, asked_at: null } },
     '/admin/etl/commands': { entries: [], total: 0, page: 1, page_size: 20, has_more: false },
   };
   if (!(path in values)) throw new Error('Unexpected review fixture read: ' + path);
