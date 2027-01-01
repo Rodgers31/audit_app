@@ -46,10 +46,10 @@ for (const width of [1728, 375]) {
       await route.fulfill({ status: 200, json: draft, headers: { 'Access-Control-Allow-Origin': '*' } });
     });
     await page.goto(`/admin/social/${id}`);
-    await expect(page.getByText('Copy needs preparation', { exact: true })).toBeVisible();
-    await expect(page.getByRole('list', { name: 'Copy preparation checklist' })).toContainText('add relevant hashtags or a topic');
+    await expect(page).toHaveURL(new RegExp(`/admin/posts/${id}$`));
+    await expect(page.getByText('The words need some work', { exact: true })).toBeVisible();
+    await expect(page.getByRole('list', { name: 'What the words still need' })).toContainText('add a hashtag');
     await expect(page.getByText(/source references are prepared/)).toHaveCount(0);
-    await expect(page.getByText('Publishing paused', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath('copy-needs-preparation.png') });
   });
@@ -121,7 +121,7 @@ for (const { width, height, by } of [
 const NEW = [
   ['/admin/health', 'Is the site OK?'], ['/admin/data', 'Data'], ['/admin/data/needs-a-look', 'Needs a look'], ['/admin/data/add', 'Add a report'],
   ['/admin/data/sources/counties_budget', 'County budgets'], ['/admin/data/nights/2026-12-30', /^The night of \d+ December$/], ['/admin/data/run/counties_budget', 'Run county budgets now'],
-  ['/admin/posts', 'Posts'], ['/admin/posts/new', 'Write a post'], ['/admin/posts/00000000-0000-4000-8000-000000000011', 'Check a post'],
+  ['/admin/posts', 'Posts'], ['/admin/posts/new', 'Write a post'], ['/admin/posts/00000000-0000-4000-8000-000000000011', /^Mombasa County pending bills/],
   ['/admin/posts/scheduled', 'Scheduled'], ['/admin/posts/posted', 'Posted'], ['/admin/posts/pictures', 'Pictures'],
   ['/admin/readers', 'Newsletter'], ['/admin/readers/newsletter', 'Newsletter'], ['/admin/readers/mistakes/1', 'One mistake'],
   ['/admin/settings', 'Settings'], ['/admin/settings/drafts', 'Settings'], ['/admin/settings/alerts', 'Settings'],
@@ -129,8 +129,8 @@ const NEW = [
 ] as const;
 const OLD = [
   ['/admin', 'Today'], ['/status', 'Today'], ['/admin/ingestion', 'Data'], ['/admin/ingestion/3516', 'Data'], ['/admin/etl', 'Data'],
-  ['/admin/etl/commands/00000000-0000-4000-8000-000000000001', 'Data'], ['/admin/social', 'Posts'], ['/admin/social/new', 'Posts'],
-  ['/admin/social/00000000-0000-4000-8000-000000000011', 'Posts'], ['/admin/social/studio', 'Posts'], ['/admin/social/media', 'Posts'],
+  ['/admin/etl/commands/00000000-0000-4000-8000-000000000001', 'Data'], ['/admin/social', 'Posts', '/admin/posts'], ['/admin/social/new', 'Posts', '/admin/posts/new'],
+  ['/admin/social/00000000-0000-4000-8000-000000000011', 'Posts', '/admin/posts/00000000-0000-4000-8000-000000000011'], ['/admin/social/studio', 'Posts'], ['/admin/social/media', 'Posts'],
   ['/admin/social/accounts', 'Settings'], ['/admin/social/automation', 'Settings'], ['/admin/social/privacy', 'Settings'],
   ['/admin/users', 'Settings'], ['/admin/users/00000000-0000-4000-8000-000000000099', 'Settings'], ['/admin/audit-log', 'Settings'],
 ] as const;
@@ -157,9 +157,9 @@ for (const width of [1280, 390]) {
     test.setTimeout(120_000);
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await authenticate(context);
-    for (const [address, section] of OLD) {
+    for (const [address, section, now = address] of OLD) {
       await page.goto(address);
-      await expect(page).toHaveURL(new RegExp(`${address}$`));
+      await expect(page).toHaveURL(new RegExp(`${now}$`));
       await expect(page.getByRole('heading', { level: 1 }), address).toHaveCount(1);
       await expect(menu(page), address).toHaveCount(1);
       await expect(menu(page).locator('[aria-current="page"]'), address).toHaveText(new RegExp(`^${section}`));
@@ -184,18 +184,16 @@ test('on a phone the end of a page is never behind the bottom bar', async ({ pag
 });
 
 for (const { width, height } of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
-  test(`"Save draft" never covers the menu at ${width}px`, async ({ page, context }) => {
+  test(`"Save for later" never covers the menu at ${width}px`, async ({ page, context }) => {
     await page.setViewportSize({ width, height });
     await authenticate(context);
-    for (const address of ['/admin/posts/new', '/admin/social/new', '/admin/posts/00000000-0000-4000-8000-000000000011']) {
+    for (const address of ['/admin/posts/new', '/admin/posts/00000000-0000-4000-8000-000000000011']) {
       await page.goto(address);
-      const save = page.getByRole('button', { name: 'Save draft', exact: true });
+      const save = page.getByRole('button', { name: 'Save for later', exact: true });
       await expect(save).toBeVisible();
-      if (!address.endsWith('/new')) {  // on a saved post it floats once something changed
-        await page.getByRole('button', { name: 'Editor', exact: true }).click();
-        await page.getByRole('textbox', { name: 'Post text' }).fill('A changed draft');
-      }
-      const bar = save.locator('xpath=..');
+      // On a saved post it floats once something changed.
+      if (!address.endsWith('/new')) await page.getByRole('textbox', { name: 'Words' }).fill('A changed draft');
+      const bar = page.getByRole('group', { name: 'Save or approve' });
       await expect(bar).toHaveCSS('position', 'fixed');
       for (const part of [0, 0.5, 1]) {
         const seen = await menu(page).evaluate((nav, part) => {
@@ -208,7 +206,7 @@ for (const { width, height } of [{ width: 390, height: 844 }, { width: 320, heig
         expect(seen, `${address}, scrolled ${part * 100}%`).toEqual(MENU.map(([label]) => label));
       }
       const room = await bar.evaluate(el => {
-        const ends = Array.from(document.querySelectorAll('article[aria-label="Social post composer"] :is(a, button, p, label, input, textarea)'));
+        const ends = Array.from(document.querySelectorAll('article[aria-label="One post"] :is(a, button, p, label, input, textarea)'));
         return el.getBoundingClientRect().top - Math.max(...ends.filter(end => end.checkVisibility()).map(end => end.getBoundingClientRect().bottom));
       });
       expect(room, `${address}: the last line clears the bar`).toBeGreaterThanOrEqual(0);

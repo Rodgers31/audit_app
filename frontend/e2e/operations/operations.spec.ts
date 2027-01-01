@@ -159,11 +159,12 @@ test('operator can reach every Posts and Settings page from the menu and its tab
     return route.fulfill({ status: response.status, contentType: 'application/json', body: await response.text() });
   });
 
-  await page.goto('/admin/social');
+  // The old address still works, and lands on the new page.
+  await page.goto('/admin/social?view=pending');
   const menu = page.getByRole('navigation', { name: 'Admin', exact: true });
-  await expect(page.getByRole('heading', { name: 'Social drafts', level: 1 })).toBeVisible();
-  await page.getByRole('link', { name: /Open draft: Mombasa County pending bills/ }).click();
-  await expect(page.getByRole('heading', { name: 'Review draft', level: 1 })).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/posts\?view=pending$/);
+  await page.getByRole('link', { name: /Open it: Mombasa County pending bills/ }).click();
+  await expect(page.getByRole('heading', { name: 'Mombasa County pending bills · illustrative', level: 1 })).toBeVisible();
   await menu.getByRole('link', { name: /^Posts/ }).click();
   await expect(page.getByRole('heading', { name: 'Posts', level: 1, exact: true })).toBeVisible();
   for (const [item, tabs] of [
@@ -195,7 +196,7 @@ test('a saved draft never shows the public footer, while it loads or after', asy
 
   try {
     await page.goto('/admin/social/' + postId);
-    await expect(page.getByText('Loading draft…', { exact: true })).toBeVisible();
+    await expect(page.getByRole('status', { name: 'Loading the post' })).toBeVisible();
     await expect(page.getByRole('contentinfo')).toHaveCount(0);
   } finally {
     releaseDraft();
