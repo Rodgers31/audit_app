@@ -1,6 +1,6 @@
-import { AdminPage, TodaysPage } from '@/components/admin/kit';
-import MediaPage from '@/app/admin/social/media/page';
+import { AdminPage } from '@/components/admin/kit';
+import PicturesPage from './PicturesPage';
 
 export default function Page() {
-  return <AdminPage at='/admin/posts/pictures'><TodaysPage><MediaPage /></TodaysPage></AdminPage>;
+  return <AdminPage at='/admin/posts/pictures'><PicturesPage /></AdminPage>;
 }

@@ -8,6 +8,10 @@ import { MediaAsset, MediaCapabilities, MediaMime, putMediaFile, socialMediaApi 
 /** What a blind reader hears instead of the picture: the figure and where it is from. */
 export const pictureWords = (figure: Pick<PostFigure, 'sentence' | 'source' | 'early'>) => `${figure.sentence} ${pictureSource(figure)}.`;
 
+/** "a JPEG or PNG picture, or an MP4 video" */
+export const kinds = ({ allowed_mime_types: types }: Pick<MediaCapabilities, 'allowed_mime_types'>) =>
+  ['a JPEG or PNG picture', types.includes('video/mp4') && 'an MP4 video'].filter(Boolean).join(', or ');
+
 /** The picture file from our own server, by the figure's key. */
 export async function fetchPicture(figure: PostFigure, style: PictureStyle | null, signal?: AbortSignal): Promise<File> {
   const query = new URLSearchParams({ key: figure.key, ...(style && style !== figure.picture.style ? { style } : {}) });
@@ -26,8 +30,9 @@ export async function storePicture({ file, words, actor, capabilities, signal }:
   file: File; words: string; actor: string; capabilities: MediaCapabilities; signal?: AbortSignal;
 }): Promise<MediaAsset> {
   if (!capabilities.upload_available) throw new SocialApiError('MEDIA_DISABLED', 'Pictures can’t be saved yet.');
-  if (!capabilities.allowed_mime_types.includes(file.type as MediaMime) || !file.type.startsWith('image/')) throw new SocialApiError('MEDIA_TYPE', 'Use a JPEG or PNG picture.');
-  if (!file.size || file.size > capabilities.max_image_bytes) throw new SocialApiError('MEDIA_SIZE', `Use a picture under ${Math.floor(capabilities.max_image_bytes / 1024 / 1024)} MB.`);
+  if (!capabilities.allowed_mime_types.includes(file.type as MediaMime)) throw new SocialApiError('MEDIA_TYPE', `Use ${kinds(capabilities)}.`);
+  const most = file.type === 'video/mp4' ? capabilities.max_video_bytes : capabilities.max_image_bytes;
+  if (!file.size || file.size > most) throw new SocialApiError('MEDIA_SIZE', `Use one under ${Math.floor(most / 1024 / 1024)} MB.`);
   let step = recoverUpload(actor, JSON.stringify(['pictures', file.name, file.type, file.size, words, await mediaFileDigest(file)]));
   const keep = (next: typeof step) => { step = next; retainUpload(actor, next); };
   if (!step.stored) {
@@ -40,3 +45,7 @@ export async function storePicture({ file, words, actor, capabilities, signal }:
   confirmUpload(actor, step);
   return asset;
 }
+
+/** The saved picture for a figure, in a style: made on our server, then put in the store. */
+export const saveFigurePicture = async (figure: PostFigure, style: PictureStyle | null, to: { actor: string; capabilities: MediaCapabilities; signal?: AbortSignal }) =>
+  storePicture({ ...to, file: await fetchPicture(figure, style, to.signal), words: pictureWords(figure) });

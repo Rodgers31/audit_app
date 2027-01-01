@@ -35,7 +35,7 @@ export const ADDRESSES = [
   { path: '/admin/posts/new', section: 'posts', title: 'Write a post', crumbs: POSTS },
   { path: '/admin/posts/scheduled', section: 'posts', title: 'Scheduled', tabs: true },
   { path: '/admin/posts/posted', section: 'posts', title: 'Posted', tabs: true },
-  { path: '/admin/posts/pictures', section: 'posts', title: 'Pictures', tabs: true },
+  { path: '/admin/posts/pictures', section: 'posts', title: 'Pictures', line: 'Five ready styles, filled in from a figure on the site.', tabs: true },
   { path: '/admin/posts/[postId]', section: 'posts', title: 'Check a post', crumbs: POSTS },
 
   { path: '/admin/readers/newsletter', section: 'readers', title: 'Newsletter', tabs: true },

@@ -42,7 +42,7 @@ it('finishes the same upload after a lost answer, and never takes the space twic
 
 it('asks for nothing while the store is off, or for a file it can’t take', async () => {
   await expect(storePicture({ file, words, actor, capabilities: { ...on, upload_available: false, allowed_mime_types: [] } })).rejects.toThrow('Pictures can’t be saved yet.');
-  await expect(storePicture({ file: new File(['x'], 'a.gif', { type: 'image/gif' }), words, actor, capabilities: on })).rejects.toThrow('JPEG or PNG');
+  await expect(storePicture({ file: new File(['x'], 'a.gif', { type: 'image/gif' }), words, actor, capabilities: on })).rejects.toThrow('a JPEG or PNG picture');
   await expect(storePicture({ file, words, actor, capabilities: { ...on, max_image_bytes: 2 } })).rejects.toThrow('under');
   expect(initiate).not.toHaveBeenCalled();
 });

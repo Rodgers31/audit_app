@@ -15,7 +15,7 @@ function amount(value: unknown): number | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) throw bad();
   return value;
 }
-const STYLES: readonly PictureStyle[] = ['big', 'note', 'receipt', 'stamp', 'bar'];
+export const STYLES: readonly PictureStyle[] = ['big', 'note', 'receipt', 'stamp', 'bar'];
 
 function part(value: unknown): PicturePart {
   const item = row(value);
@@ -46,5 +46,6 @@ export function readFigure(value: unknown): PostFigure {
 }
 export function readFigures(value: unknown): PostFigures {
   const page = row(value);
-  return { figures: list(page.figures, 100).map(readFigure), hasMore: page.has_more === true };
+  if (typeof page.page !== 'number' || typeof page.pages !== 'number') throw bad();
+  return { figures: list(page.figures, 100).map(readFigure), hasMore: page.page < page.pages };
 }

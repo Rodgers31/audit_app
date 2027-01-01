@@ -1,0 +1,48 @@
+/* Pictures: the five styles, your own, and the picture choice on a post. */
+.styles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 30px; margin: 0; padding: 0; list-style: none; }
+.style { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.style > :first-child { width: 100%; margin-bottom: 8px; }
+.style b { font-size: 14px; font-weight: 600; }
+.style > span { font-size: 13px; line-height: 1.5; color: rgb(var(--c-neutral-muted)); }
+.style > :last-child:not(span) { margin-top: 8px; }
+.pair { display: grid; grid-template-columns: minmax(0, 674fr) minmax(0, 518fr); gap: 24px; align-items: stretch; }
+.pair > * { min-width: 0; }
+
+.drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 160px; padding: 20px; border: 2px dashed var(--kit-control); border-radius: 5px; text-align: center; }
+.drop[data-over] { border-color: var(--kit-green-text); background: var(--kit-green-wash); }
+.drop b { font-weight: 600; }
+.drop > span { font-size: 13px; line-height: 1.5; color: rgb(var(--c-neutral-muted)); }
+.drop button { margin-top: 12px; }
+.describe { display: flex; gap: 16px; align-items: flex-start; }
+.describe > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.describe label { font-weight: 600; }
+.describe textarea { display: block; width: 100%; min-height: 88px; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--kit-control); border-radius: 4px; background: rgb(var(--c-surface-elevated)); color: inherit; font: inherit; font-weight: 400; resize: vertical; }
+.describe textarea:focus-visible, .search input:focus-visible { outline: 3px solid rgb(var(--c-focus-ring)); outline-offset: 2px; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.note { margin: 0; font-size: 13px; line-height: 1.5; color: rgb(var(--c-neutral-muted)); }
+.quiet { margin: 0; color: rgb(var(--c-neutral-muted)); }
+.wrong { margin: 0; color: var(--kit-red-text); }
+
+.thumb { display: block; box-sizing: border-box; width: 64px; height: 64px; border: 1px solid rgb(var(--c-neutral-border)); border-radius: 2px; background: var(--kit-empty); object-fit: contain; }
+.thumbWide { width: 100%; height: auto; aspect-ratio: 1; }
+.thumbNone { display: grid; place-items: center; padding: 4px; font-size: 13px; line-height: 1.2; text-align: center; color: rgb(var(--c-neutral-muted)); }
+.search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 20px; }
+.search input { flex: 1 1 180px; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--kit-control); border-radius: 4px; background: rgb(var(--c-surface-elevated)); color: inherit; font: inherit; }
+.after { margin-top: 24px; padding-top: 14px; border-top: 1px solid rgb(var(--c-neutral-border)); display: flex; flex-direction: column; gap: 8px; }
+.after ul { margin: 0; padding: 0 0 0 18px; font-size: 13px; line-height: 1.5; color: rgb(var(--c-neutral-muted)); }
+.more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 24px; }
+
+/* The picture on a post: a small one, one line about it, and two buttons. */
+.choice { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.choice > :first-child { flex: none; width: 130px; }
+.choiceWords { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.choiceWords p { max-width: 42ch; }
+.options { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.options button { display: flex; flex-direction: column; gap: 8px; width: 100%; height: 100%; padding: 8px; border: 2px solid rgb(var(--c-neutral-border)); border-radius: 5px; background: none; color: inherit; font-size: 14px; font-weight: 600; line-height: 1.35; text-align: left; cursor: pointer; }
+.options button > :first-child { width: 100%; }
+.options button:hover { border-color: var(--kit-control); }
+.options button[aria-pressed='true'] { border-color: var(--kit-green); }
+.options button:focus-visible { outline: 3px solid rgb(var(--c-focus-ring)); outline-offset: 2px; }
+.own { display: flex; flex-direction: column; gap: 20px; }
+
+@media (max-width: 1000px) { .styles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; } .pair { grid-template-columns: minmax(0, 1fr); gap: 16px; } }

@@ -125,7 +125,7 @@ describe('another style', () => {
 });
 
 it('refuses a list it can’t read', () => {
-  expect(() => readFigures({ figures: [{ ...FIGURES.big, early: 'no' }] })).toThrow();
-  expect(() => readFigures({ figures: [{ ...FIGURES.big, picture: { ...FIGURES.big.picture, style: 'poster' } }] })).toThrow();
+  expect(() => readFigures({ page: 1, pages: 1, figures: [{ ...FIGURES.big, early: 'no' }] })).toThrow();
+  expect(() => readFigures({ page: 1, pages: 1, figures: [{ ...FIGURES.big, picture: { ...FIGURES.big.picture, style: 'poster' } }] })).toThrow();
   expect(() => readFigures([])).toThrow();
 });

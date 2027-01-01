@@ -1,8 +1,11 @@
 import type { FigurePicture, PictureStyle, PostFigure } from '@/components/admin/kit/types';
 
-export const PICTURE_STYLES: { style: PictureStyle; name: string }[] = [
-  { style: 'big', name: 'Big number' }, { style: 'note', name: 'Torn note' }, { style: 'receipt', name: 'Receipt' },
-  { style: 'stamp', name: 'Stamp' }, { style: 'bar', name: 'Share bar' },
+export const PICTURE_STYLES: { style: PictureStyle; name: string; note: string }[] = [
+  { style: 'big', name: 'Big number', note: 'One figure, as large as it goes' },
+  { style: 'note', name: 'Torn note', note: 'Shares out of 100 shillings' },
+  { style: 'receipt', name: 'Receipt', note: 'A short list of amounts' },
+  { style: 'stamp', name: 'Stamp', note: 'A verdict' },
+  { style: 'bar', name: 'Bar', note: 'One part of a whole' },
 ];
 
 const withoutStop = (words: string) => words.trim().replace(/\.$/, '');
