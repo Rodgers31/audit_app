@@ -79,6 +79,7 @@ data/
 !data/README.md
 !frontend/data/
 !frontend/lib/data/
+!frontend/app/admin/data/
 !frontend/public/data/
 
 # Node / JavaScript

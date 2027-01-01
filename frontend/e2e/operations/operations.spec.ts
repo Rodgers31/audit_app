@@ -1,5 +1,8 @@
 import {test,expect, type BrowserContext} from '@playwright/test';
 import { GET as readSocialFixture } from '../../browser-fixtures/admin-redesign/api';
+import { HEALTH as FACTS } from '../../browser-fixtures/admin-redesign/today';
+
+const HEALTH = { server: { state: 'up' }, ...FACTS };
 const adminId='00000000-0000-4000-8000-000000000001';
 const viewerId='00000000-0000-4000-8000-000000000002';
 function session(id=adminId) {
@@ -122,37 +125,24 @@ test('middleware and real route admin guards reject inert viewer and anonymous a
   await expect(page).toHaveURL(/authRequired=1/);
 });
 
-test('operator status refresh shows current observations and links to worker receipts', async ({ page }) => {
-  let requests = 0;
-  await page.route('**/api/v1/system/pipeline-health/v2', route => {
-    requests += 1;
-    return route.fulfill({ json: {
-      schema_version: 2, status: 'unknown', checked_at: new Date().toISOString(), auto_seeder: null,
-      database: {}, alerts: [], summary: { errors: 0, warnings: 0, total_alerts: 0 },
-      execution: { owner: 'dedicated seeding runner', status: 'not_observed', evidence_url: '/admin/etl' },
-      source_checks_in_progress: false,
-      sources: {
-        knbs: {
-          key: 'knbs', name: 'KNBS', url: 'https://www.knbs.or.ke',
-          ...(requests === 1
-            ? { freshness: 'unknown', outcome: 'not_observed', reachable: null }
-            : { freshness: 'fresh', outcome: 'timeout', reachable: false, observed_at: new Date().toISOString() }),
-        },
-      },
-    } });
+test('the old status address opens "Is the site OK?", and its button looks again', async ({ page }) => {
+  let looked = 0;
+  await page.route('**/api/v1/admin/health**', route => {
+    if (route.request().url().includes('again=true')) looked += 1;
+    return route.fulfill({ json: { ...HEALTH, checked_at: new Date().toISOString(), website: looked
+      ? { state: 'down', addresses: [{ address: 'auditgava.com', state: 'up' }, { address: 'auditgava.org', state: 'down' }] } : HEALTH.website } });
   });
   await page.goto('/status');
-  await expect(page.getByRole('heading', { name: 'System status', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Government source homepages' })).toBeVisible();
-  const source = page.getByRole('article').filter({ hasText: 'KNBS' });
-  await expect(source.getByText('Not yet observed', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Refresh observations', exact: true }).click();
-  await expect(source.getByText('Timeout', { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'Check worker & command receipts' }).click();
-  await expect(page).toHaveURL(/\/admin\/etl$/);
+  await expect(page).toHaveURL(/\/admin\/health$/);
+  await expect(page.getByRole('heading', { name: 'Is the site OK?', level: 1 })).toBeVisible();
+  await expect(page.getByText('auditgava.com and auditgava.org both open.')).toBeVisible();
+  await page.getByRole('button', { name: 'Check again', exact: true }).click();
+  await expect(page.getByText('auditgava.org doesn’t open.')).toBeVisible();
+  await page.getByRole('link', { name: 'Change alerts' }).click();
+  await expect(page).toHaveURL(/\/admin\/settings\/alerts$/);
 });
 
-test('operator can reach every Social workspace from the actual navigation', async ({ page }) => {
+test('operator can reach every Posts and Settings page from the menu and its tabs', async ({ page }) => {
   await page.route('**/api/v1/admin/social/**', async route => {
     if (route.request().method() !== 'GET') return route.fulfill({ status: 403, json: { detail: 'Fixture holds all writes' } });
     const response = await readSocialFixture(new Request(route.request().url()));
@@ -160,32 +150,29 @@ test('operator can reach every Social workspace from the actual navigation', asy
   });
 
   await page.goto('/admin/social');
-  const navigation = page.getByRole('navigation', { name: 'Social workspace' });
+  const menu = page.getByRole('navigation', { name: 'Admin', exact: true });
   await expect(page.getByRole('heading', { name: 'Social drafts', level: 1 })).toBeVisible();
   await page.getByRole('link', { name: /Open draft: Mombasa County pending bills/ }).click();
   await expect(page.getByRole('heading', { name: 'Review draft', level: 1 })).toBeVisible();
-  await navigation.getByRole('link', { name: 'Write a post' }).click();
-  await expect(page.getByRole('heading', { name: 'Write a post', level: 1 })).toBeVisible();
-  await navigation.getByRole('link', { name: 'Studio & calendar' }).click();
-  await expect(page.getByRole('heading', { name: 'Social studio', level: 1 })).toBeVisible();
-
-  for (const [link, title] of [
-    ['Draft automation', 'Source checks & draft controls'],
-    ['Media library', 'Media library'],
-    ['Connected accounts', 'Connected accounts'],
-    ['Privacy & retention', 'Privacy review'],
-  ]) {
-    const target = navigation.getByRole('link', { name: link, exact: true });
-    if (!await target.isVisible()) await navigation.getByText('Manage social', { exact: true }).press('Enter');
-    await target.click();
-    await expect(page.getByRole('heading', { name: title, level: 1, exact: true })).toBeVisible();
+  await menu.getByRole('link', { name: /^Posts/ }).click();
+  await expect(page.getByRole('heading', { name: 'Posts', level: 1, exact: true })).toBeVisible();
+  for (const [item, tabs] of [
+    ['Posts', ['Scheduled', 'Posted', 'Pictures']],
+    ['Settings', ['Automatic drafts', 'Alerts', 'People', 'Privacy', 'History', 'Posting']],
+  ] as const) {
+    await menu.getByRole('link', { name: new RegExp(`^${item}`) }).click();
+    await expect(page.getByRole('heading', { name: item, level: 1, exact: true })).toBeVisible();
+    for (const name of tabs) {
+      const tab = page.getByRole('navigation', { name: / sections$/ }).getByRole('link', { name, exact: true });
+      await tab.click();
+      await expect(tab).toHaveAttribute('aria-current', 'page');
+      await expect(page.getByRole('heading', { name: item === 'Settings' ? 'Settings' : name, level: 1, exact: true })).toBeVisible();
+    }
   }
-  await navigation.getByRole('link', { name: 'Review drafts' }).click();
-  await expect(page.getByRole('heading', { name: 'Social drafts', level: 1 })).toBeVisible();
 });
 
 
-test('loading a saved draft keeps the public footer below the private workspace', async ({ page }) => {
+test('a saved draft never shows the public footer, while it loads or after', async ({ page }) => {
   const postId = '00000000-0000-4000-8000-000000000011';
   let releaseDraft!: () => void;
   const draftReady = new Promise<void>(resolve => { releaseDraft = resolve; });
@@ -199,12 +186,12 @@ test('loading a saved draft keeps the public footer below the private workspace'
   try {
     await page.goto('/admin/social/' + postId);
     await expect(page.getByText('Loading draft…', { exact: true })).toBeVisible();
-    expect(await page.getByRole('contentinfo').evaluate(node => node.getBoundingClientRect().top >= innerHeight)).toBe(true);
+    await expect(page.getByRole('contentinfo')).toHaveCount(0);
   } finally {
     releaseDraft();
   }
   await expect(page.getByRole('heading', { name: 'Mombasa County pending bills · illustrative' })).toBeVisible();
-  expect(await page.getByRole('contentinfo').evaluate(node => node.getBoundingClientRect().top >= innerHeight)).toBe(true);
+  await expect(page.getByRole('contentinfo')).toHaveCount(0);
 });
 
 test('connected account sections use settled initial data without blocking later refreshes', async ({ page }) => {
