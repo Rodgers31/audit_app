@@ -1,0 +1,243 @@
+"""The posting switch: what would go out is what the owner saw, and nothing else."""
+from datetime import timedelta
+from uuid import uuid4
+
+import pytest
+from sqlalchemy import select
+
+from admin_gate import refusals
+from posting_support import states, stored, waiting_post
+from social.api import router
+from social.models import SocialAccount, SocialAuditEvent, SocialControls, SocialWorkerHeartbeat
+from social.posting_switch import Confirmed, TurnOff, TurnOn, posting, send_waiting, turn_off, turn_on
+from social.service import SocialError, SocialService, iso
+from test_api_admin import key, make_client
+from test_domain_support import ACTOR, account, call
+from test_media_support import media, media_db
+
+ADAPTERS = ('facebook', 'instagram')
+
+
+@pytest.fixture
+def db(media_db):
+    return media_db
+
+
+def read(db):
+    db.rollback()
+    return posting(SocialService(db, available_adapters=ADAPTERS))
+
+
+def on(db, seen, *posts, right_away=True):
+    body = TurnOn(expected_controls_version=seen['controls_version'], list_token=seen['list_token'],
+                  posts=[Confirmed(post_id=post, right_away=right_away) for post in posts])
+    return call(db, body, lambda s: turn_on(s, body), route='on', adapters=ADAPTERS)[1]
+
+
+def off(db):
+    body = TurnOff()
+    return call(db, body, turn_off, route='off', adapters=ADAPTERS)[1]
+
+
+def test_three_wait_two_are_confirmed_and_only_two_are_queued(db):
+    page = account(db)
+    first, second, third = (waiting_post(db, (page,), title, hours) for title, hours in (('One', None), ('Two', 48), ('Three', None)))
+    seen = read(db)
+    assert seen['on'] is False
+    assert {(post['title'], post['right_away']) for post in seen['waiting']} == {('One', True), ('Two', False), ('Three', True)}
+    assert all(post['platforms'] == ('Facebook',) and post['problem'] is None for post in seen['waiting'])
+    planned = stored(db, second)[0].scheduled_for
+
+    answer = on(db, seen, first, second)
+    assert answer['on'] is True and answer['queued'] == [str(first), str(second)]
+    assert states(db, first, second, third) == [['queued'], ['queued'], ['ready']]
+    assert stored(db, second)[0].scheduled_for == planned, 'its own time was kept'
+    assert stored(db, third)[0].dispatch_requested_at is None
+
+
+def test_one_left_waiting_can_be_sent_later(db):
+    page = account(db)
+    first, second, third = (waiting_post(db, (page,), title) for title in ('One', 'Two', 'Three'))
+    on(db, read(db), first)
+    seen = read(db)
+    assert {post['title'] for post in seen['waiting']} == {'Two', 'Three'}, 'one already in the queue no longer waits'
+    body = TurnOn(expected_controls_version=seen['controls_version'], list_token=seen['list_token'], posts=[Confirmed(post_id=third, right_away=True)])
+    assert call(db, body, lambda s: send_waiting(s, body), route='send', adapters=ADAPTERS)[1]['queued'] == [str(third)]
+    assert states(db, first, second, third) == [['queued'], ['ready'], ['queued']]
+
+
+def test_nothing_is_sent_later_while_posting_is_off(db):
+    post = waiting_post(db, (account(db),))
+    seen = read(db)
+    body = TurnOn(expected_controls_version=seen['controls_version'], list_token=seen['list_token'], posts=[Confirmed(post_id=post, right_away=True)])
+    with pytest.raises(SocialError, match='PUBLISHING_PAUSED'):
+        call(db, body, lambda s: send_waiting(s, body), route='send', adapters=ADAPTERS)
+    assert states(db, post) == [['ready']]
+
+
+def test_turning_it_on_with_nothing_ticked_queues_nothing(db):
+    post = waiting_post(db, (account(db),))
+    assert on(db, read(db))['queued'] == []
+    assert states(db, post) == [['ready']]
+
+
+def test_off_takes_back_what_was_scheduled_and_on_again_sends_none_of_it(db):
+    page = account(db)
+    later, now = waiting_post(db, (page,), 'Later', 48), waiting_post(db, (page,), 'Now')
+    on(db, read(db), later, now)
+    planned = stored(db, later)[0].scheduled_for
+    answer = off(db)
+    assert answer['on'] is False and set(answer['held_back']) == {str(later), str(now)}
+    for post in (later, now):
+        publication, targets = stored(db, post)
+        assert publication.dispatch_requested_at is None and publication.start_deadline is None and publication.retry_deadline is None
+        assert [(t.state, t.next_action, t.next_action_at) for t in targets] == [('ready', None, None)]
+    assert stored(db, later)[0].scheduled_for == planned
+    assert {post['title']: post['right_away'] for post in answer['waiting']} == {'Later': False, 'Now': True}
+    on(db, read(db))
+    assert states(db, later, now) == [['ready'], ['ready']]
+    db.rollback()
+    assert [e.action for e in db.scalars(select(SocialAuditEvent)) if e.action == 'post.held_back'] == ['post.held_back'] * 2
+
+
+def test_a_post_left_queued_by_the_old_controls_cannot_ride_along(db):
+    """The old settings page only flipped the flag. Its queued posts used to go out when it was flipped back."""
+    post = waiting_post(db, (account(db),), 'Old one', 48)
+    on(db, read(db), post)
+    db.rollback()
+    with db.begin():
+        db.get(SocialControls, 1).publishing_enabled = False
+    seen = read(db)
+    assert [row['title'] for row in seen['waiting']] == ['Old one']
+    on(db, seen)
+    assert states(db, post) == [['ready']]
+
+
+def test_off_is_never_refused(db):
+    assert off(db)['on'] is False
+    assert off(db)['on'] is False
+
+
+def test_a_post_that_had_started_is_shown_and_left_to_the_sender(db):
+    post = waiting_post(db, (account(db),), 'Half way')
+    on(db, read(db), post)
+    db.rollback()
+    with db.begin():
+        target = stored_target(db, post)
+        target.state, target.submit_count = 'processing', 1
+    answer = off(db)
+    assert answer['held_back'] == [] and answer['waiting'] == []
+    assert [(row['title'], row['platforms']) for row in answer['started']] == [('Half way', ('Facebook',))]
+    assert states(db, post) == [['processing']]
+
+
+def stored_target(db, post):
+    from social.models import SocialPostTarget, SocialPublication
+    return db.scalar(select(SocialPostTarget).join(SocialPublication, SocialPublication.id == SocialPostTarget.publication_id).where(SocialPublication.post_id == post))
+
+
+@pytest.mark.parametrize('change', ['another post', 'its time passed', 'somebody turned it on'])
+def test_a_list_that_changed_is_refused(db, change):
+    page = account(db)
+    post = waiting_post(db, (page,), 'Seen', 48)
+    seen = read(db)
+    code = 'LIST_CHANGED'
+    if change == 'another post':
+        waiting_post(db, (page,), 'Not seen')
+    elif change == 'its time passed':
+        db.rollback()
+        publication = stored(db, post)[0]
+        publication.scheduled_for -= timedelta(hours=49); db.commit()
+    else:
+        on(db, seen); code = 'VERSION_CONFLICT'
+    with pytest.raises(SocialError, match=code):
+        on(db, seen, post)
+    assert states(db, post) == [['ready']]
+
+
+def test_right_away_has_to_be_agreed_to(db):
+    post = waiting_post(db, (account(db),), 'Late', -5)
+    seen = read(db)
+    assert seen['waiting'][0]['right_away'] is True and seen['waiting'][0]['planned_for'] is not None
+    with pytest.raises(SocialError, match='RIGHT_AWAY_NOT_CONFIRMED'):
+        on(db, seen, post, right_away=False)
+    assert read(db)['on'] is False
+
+
+def test_one_that_cannot_go_out_says_why_and_turns_nothing_on(db):
+    page = account(db)
+    good, bad = waiting_post(db, (page,), 'Good'), waiting_post(db, (account(db, 'instagram'),), 'Bad')
+    db.rollback()
+    with db.begin():
+        db.scalar(select(SocialAccount).where(SocialAccount.platform == 'instagram')).publishing_enabled = False
+    seen = read(db)
+    assert {row['title']: row['problem'] for row in seen['waiting']} == {'Good': None, 'Bad': 'Instagram is switched off.'}
+    with pytest.raises(SocialError, match='POST_NOT_READY'):
+        on(db, seen, good, bad)
+    assert read(db)['on'] is False and states(db, good, bad) == [['ready'], ['ready']]
+
+
+def test_a_post_that_is_not_on_the_list_is_refused(db):
+    with pytest.raises(SocialError, match='INVALID_REQUEST'):
+        on(db, read(db), uuid4())
+
+
+@pytest.mark.parametrize('beat, sender', [(None, 'stopped'), (('idle', 0), 'running'), (('active', 0), 'running'), (('idle', 3600), 'stopped'), (('stopped', 0), 'stopped'), (('idle', -600), 'unknown')])
+def test_it_says_whether_the_sender_runs(db, beat, sender):
+    if beat:
+        when = SocialService(db).now() - timedelta(seconds=beat[1]); db.rollback()
+        db.add(SocialWorkerHeartbeat(worker_id=uuid4(), state=beat[0], heartbeat_at=when, last_scan_at=when, started_at=when, deployment_version='1')); db.commit()
+    assert read(db)['sender'] == sender
+
+
+def test_since_is_the_last_time_it_was_put_this_way(db):
+    assert read(db)['since'] is None
+    now = SocialService(db).now(); db.rollback()
+    with db.begin():
+        for days, value in ((9, False), (6, True), (3, False), (1, False)):
+            db.add(SocialAuditEvent(id=uuid4(), action='controls.updated', actor_kind='admin', actor_id=ACTOR, request_id='r',
+                                    details={'publishing_enabled': value}, created_at=now - timedelta(days=days)))
+    assert read(db)['since'] == iso(now - timedelta(days=3))
+
+
+def test_accounts_say_why_they_cannot_be_turned_on(db):
+    from test_account_publishing import REGISTRY, connected
+    from social.connections.models import SocialCredential
+    row = connected(db)
+    ends = SocialService(db).now() + timedelta(days=15); db.rollback()
+    with db.begin():
+        parent = db.scalar(select(SocialCredential).where(SocialCredential.credential_kind == 'facebook_user'))
+        parent.data_access_expires_at = ends
+    found = posting(SocialService(db, available_adapters=REGISTRY))['accounts']
+    assert [(a['name'], a['connected'], a['can_turn_on'], a['reasons']) for a in found] == [(row.display_name, True, True, ())]
+    assert found[0]['access_ends_at'] is not None
+    db.rollback()
+    with db.begin():
+        db.get(SocialAccount, row.id).capability_snapshot = {}
+    found = posting(SocialService(db, available_adapters=REGISTRY))['accounts']
+    assert found[0]['can_turn_on'] is False and found[0]['reasons'] == ('We haven’t checked that it lets us post. Use “Check it” first.',)
+
+
+BODY = {'expected_controls_version': 1, 'list_token': 'a' * 64, 'posts': []}
+
+
+@pytest.mark.parametrize('method, path, body', [('GET', '', None), ('POST', '/on', BODY), ('POST', '/send', BODY), ('POST', '/off', {})])
+def test_only_an_admin_gets_in(method, path, body):
+    found, touched = refusals(router, method, '/api/v1/admin/social/posting' + path, body)
+    assert found == [(401, 'AUTHENTICATION_REQUIRED'), (401, 'AUTHENTICATION_REQUIRED'), (403, 'PERMISSION_DENIED')] or [s for s, _ in found] in ([401, 401, 403], [403, 401, 403])
+    assert touched == []
+
+
+def test_an_admin_turns_it_on_and_off_over_http(db):
+    post = waiting_post(db, (account(db),))
+    db.rollback()
+    with make_client(db.bind, adapters=ADAPTERS) as client:
+        seen = client.get('/api/v1/admin/social/posting').json()
+        again = key()
+        body = {'expected_controls_version': seen['controls_version'], 'list_token': seen['list_token'], 'posts': [{'post_id': str(post), 'right_away': True}]}
+        first = client.post('/api/v1/admin/social/posting/on', json=body, headers=again)
+        assert first.status_code == 200 and first.json()['queued'] == [str(post)], first.text
+        assert client.post('/api/v1/admin/social/posting/on', json=body, headers=again).json() == first.json(), 'a repeat is the same answer'
+        stop = client.post('/api/v1/admin/social/posting/off', json={}, headers=key())
+        assert stop.status_code == 200 and stop.json()['held_back'] == [str(post)], stop.text
+    assert states(db, post) == [['ready']]

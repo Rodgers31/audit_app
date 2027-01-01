@@ -1,0 +1,27 @@
+/* Settings, Posting: the one big switch, the accounts and what turning it on would send. */
+.main { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 22px 24px; border: 1px solid rgb(var(--c-neutral-border)); border-radius: 5px; background: rgb(var(--c-surface-elevated)); }
+.main h2 { margin: 0 0 4px; font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 28px; font-weight: 700; line-height: 1.1; text-wrap: balance; }
+.main p { max-width: 480px; margin: 0; color: rgb(var(--c-neutral-muted)); text-wrap: pretty; }
+.main p + p { margin-top: 8px; }
+.main > :last-child { flex: none; }
+.left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; }
+.wrong, .main p.wrong { color: var(--kit-red-text); }
+.foot { margin: 0; font-size: 13px; line-height: 1.5; color: rgb(var(--c-neutral-muted)); }
+.soon { display: block; }
+.choose { margin: 14px 0; }
+.choose label + label { border-top: 1px solid rgb(var(--c-neutral-border)); }
+.more > summary { min-height: 44px; padding: 10px 0; font-weight: 600; cursor: pointer; }
+.more > div, .more > section { margin-top: 16px; }
+.connections { display: flex; flex-direction: column; gap: 16px; }
+.connections p { margin: 0; max-width: 62ch; }
+.connections > div:empty { display: none; }
+.connection { display: flex; flex-direction: column; gap: 14px; }
+.connection + .connection { padding-top: 16px; border-top: 1px solid rgb(var(--c-neutral-border)); }
+.connection h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.connection select { display: block; width: 100%; max-width: 480px; min-height: 44px; margin-top: 6px; padding: 0 10px; border: 1px solid var(--kit-control); border-radius: 4px; background: rgb(var(--c-surface-elevated)); color: inherit; font: inherit; }
+.connectionTop, .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.also { display: flex; align-items: flex-start; gap: 10px; }
+.also input { width: 20px; height: 20px; flex: none; }
+@media (max-width: 700px) {
+  .main { flex-direction: column; align-items: flex-start; gap: 16px; padding: 18px 16px; }
+}

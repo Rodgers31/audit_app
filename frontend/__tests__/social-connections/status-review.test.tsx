@@ -25,8 +25,8 @@ test('an unverified available response cannot enable the real account-management
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   try {
     render(<QueryClientProvider client={qc}><MetaAccounts /></QueryClientProvider>);
-    expect(await screen.findByRole('alert')).toHaveTextContent('INVALID_RESPONSE');
-    expect(screen.queryByRole('button', { name: 'Connect owned Meta accounts' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('The connection service returned an unexpected response.');
+    expect(screen.queryByRole('button', { name: 'Connect Facebook and Instagram' })).not.toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
   } finally { qc.clear(); }
 });
@@ -36,24 +36,24 @@ test.each(['owned_standard','advanced'] as const)('configured %s remains availab
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   try {
     render(<QueryClientProvider client={qc}><MetaAccounts /></QueryClientProvider>);
-    expect(await screen.findByRole('button', { name: 'Connect owned Meta accounts' })).toBeEnabled();
-    expect(await screen.findByText(/No Meta accounts are connected/)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Connect Facebook and Instagram' })).toBeEnabled();
+    expect(await screen.findByText('Neither is connected.')).toBeInTheDocument();
     expect(screen.queryByText(/while account configuration is unavailable/)).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   } finally { qc.clear(); }
 });
 
-test.each(['Connect owned Meta accounts','Reconnect identity'])('a failed status refresh cannot keep previously available %s actionable', async action => {
+test.each(['Connect Facebook and Instagram','Connect again'])('a failed status refresh cannot keep previously available %s actionable', async action => {
   let malformed = false;
   (api.get as jest.Mock).mockImplementation(async (path: string) => ({ data: path.endsWith('/connections/meta/status') ? { ...status, access_mode: malformed ? 'unverified' : 'owned_standard', available: true, blockers: [] } : { accounts } }));
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   try {
     render(<QueryClientProvider client={qc}><MetaAccounts /></QueryClientProvider>);
-    expect(await screen.findByRole('button', { name: 'Connect owned Meta accounts' })).toBeEnabled();
+    expect(await screen.findByRole('button', { name: 'Connect Facebook and Instagram' })).toBeEnabled();
     (await screen.findAllByRole('button', { name: action })).forEach(button => expect(button).toBeEnabled());
-    malformed = true; fireEvent.click(screen.getByRole('button', { name: 'Refresh accounts' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('INVALID_RESPONSE');
-    screen.getAllByRole('button', { name: action }).forEach(button => { expect(button).toBeDisabled(); fireEvent.click(button); });
+    malformed = true; fireEvent.click(screen.getByRole('button', { name: 'Look again' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The connection service returned an unexpected response.');
+    expect(screen.queryAllByRole('button', { name: action })).toHaveLength(0);
     expect(api.post).not.toHaveBeenCalled();
   } finally { qc.clear(); }
 });
