@@ -13,7 +13,7 @@ from typing import Any, Iterable, Optional
 from sqlalchemy.orm import Session
 
 from models import IngestionJob
-from seeding.run_records import off_at, read_switches
+from seeding.run_records import off_at, read_switches, whole_loads
 from seeding.source_plan import LEGACY_DOMAINS
 from services.github_runs import GitHubRuns, Snapshot, github_runs
 from services.night_reasons import judge, reason
@@ -89,7 +89,22 @@ def _is_night_record(job: Any, off: frozenset[str] = frozenset()) -> bool:
     return meta.get("dropped_by_global_budget") is True
 
 
+def without_whole_loads(db: Session, jobs: list[Any], since: datetime, until: datetime) -> list[Any]:
+    """Leave out what a load started by hand read. Its records look just like a night's."""
+    try:
+        with db.begin_nested():
+            loads = whole_loads(db, since, until)
+    except Exception as error:  # a database from before those loads
+        logger.warning("The runs could not be read: %s", type(error).__name__)
+        return jobs
+    return [job for job in jobs if not any(start <= _utc(job.started_at) <= end for start, end in loads)]
+
+
 def _jobs(db: Session, since: datetime, until: datetime) -> list[Any]:
+    return without_whole_loads(db, all_jobs(db, since, until), since, until)
+
+
+def all_jobs(db: Session, since: datetime, until: datetime) -> list[Any]:
     plain = lambda moment: moment.replace(tzinfo=None)  # noqa: E731 - as stored
     return (
         db.query(IngestionJob.id, IngestionJob.domain, IngestionJob.status, IngestionJob.started_at,

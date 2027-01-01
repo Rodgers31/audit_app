@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { AdminPage, LoadingShape, MarkKey, NoServer, StateMark, markOf, marksOf } from '@/components/admin/kit';
-import { Box } from '@/components/kit';
+import { Box, ButtonLink } from '@/components/kit';
 import { nightDate, nightDay, useNights } from '@/lib/admin/nights';
+import { useRunPlace, WHOLE_LOAD } from '@/lib/admin/runs';
 import { inOrder, oneSite, publisherOf, saidOf, useSources, usualTime, type Held } from '@/lib/admin/sources';
 import { sourceLabel } from '@/lib/admin/sourceLabels';
 import type { Night } from '@/components/admin/kit';
@@ -80,8 +81,9 @@ function Nights({ nights }: { nights: readonly Night[] }) {
 export default function Page() {
   const { data, error, isFetching, refetch } = useNights();
   const nights = data?.nights;
+  const load = useRunPlace(WHOLE_LOAD).data;
   return (
-    <AdminPage at='/admin/data' line={nights?.length ? `${nights[0].sources_total} sources, read every night at ${usualTime(nights)}. This is what loaded and what didn’t.` : undefined}>
+    <AdminPage at='/admin/data' actions={load?.can_run && <ButtonLink href='/admin/data/run/all'>Run the load now</ButtonLink>} line={nights?.length ? `${nights[0].sources_total} sources, read every night at ${usualTime(nights)}. This is what loaded and what didn’t.` : undefined}>
       {nights?.length ? <>
         <OneSite nights={nights} />
         <Box key='nights' flush title={`The last ${nights.length} nights`} line='Pick a source or a night to see what happened.' meta={<div className={styles.keyAbove}><MarkKey marks={marksOf(nights.flatMap(night => night.sources))} /></div>}>

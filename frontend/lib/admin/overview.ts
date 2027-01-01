@@ -87,6 +87,12 @@ export function monthsOf(nights: readonly Night[], timeZone?: string): string {
   return Array.from(new Set([...nights].reverse().map(month))).join(' and ');
 }
 
+/** How many sources a night had, true for all of them: "15", or "14 or 15" once one was switched off or on. */
+export function outOf(nights: readonly Night[]): string {
+  const totals = nights.map(night => night.sources_total), fewest = Math.min(...totals), most = Math.max(...totals);
+  return fewest === most ? `${most}` : `${fewest} ${most - fewest === 1 ? 'or' : 'to'} ${most}`;
+}
+
 /** Is the newest night this evening's? In Nairobi the load is due in the morning, and that is still "last night". */
 const isTonight = (night: Night, now: Date, timeZone?: string) =>
   localDay(night.due_at, timeZone) === localDay(now, timeZone) && localHour(night.due_at, timeZone) >= 17;

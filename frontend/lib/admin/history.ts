@@ -39,7 +39,7 @@ const roles = (value: unknown) => {
 };
 
 /** Who it was about, or for a source its own name. */
-const about = (action: string, given: string | null) => given !== null && action.startsWith('sources.') ? sourceLabel(given) : given;
+const about = (action: string, given: string | null) => action === 'sources.all_asked' ? null : given !== null && action.startsWith('sources.') ? sourceLabel(given) : given;
 
 export function readHistory(value: unknown): { entries: HistoryEntry[]; older: string | null } {
   const answer = object(value);
@@ -78,6 +78,7 @@ const ABOUT_A_SOURCE: Record<string, string> = {
   'sources.night_off': 'Stopped reading a source every night', 'sources.night_on': 'Started reading a source every night again',
 };
 const SENTENCES: Record<string, string> = {
+  'sources.all_asked': 'Asked to run the whole load',
   'users.send_reset': 'Sent a password link',
   'users.delete': 'Deleted an account',
   'newsletter.opened': 'Opened a newsletter address',

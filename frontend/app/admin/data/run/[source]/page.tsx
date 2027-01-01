@@ -1,43 +1,20 @@
 'use client';
 
 import { notFound, useParams } from 'next/navigation';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { AdminPage, Dialog, Facts, LoadingShape, NoServer } from '@/components/admin/kit';
-import { Box, Button, ButtonLink, TillSlip } from '@/components/kit';
-import { clock, nightDate } from '@/lib/admin/nights';
-import { amount, goesOn, useRun, useRunPlace, useStartRun, whyRefused, type Change, type Run, type RunKind, type RunPlace } from '@/lib/admin/runs';
+import { useId, useState, type ReactNode } from 'react';
+import { AdminPage, Dialog, LoadingShape, NoServer } from '@/components/admin/kit';
+import { Box, Button, ButtonLink, TextLink, TillSlip } from '@/components/kit';
+import { amount, goesOn, useRun, useRunPlace, WHOLE_LOAD, type Change, type Run, type RunKind, type RunPlace } from '@/lib/admin/runs';
 import { sourceLabel } from '@/lib/admin/sourceLabels';
 import { isSource } from '@/lib/admin/sources';
 import { Out, UNKNOWN } from '../../parts';
+import { Begin, figures, number, pagesSaid, slipTitle, useAsk, useNow } from './shared';
+import { RunWholeLoad } from './whole';
 import styles from './run.module.css';
 
 /** "Run county budgets now": only a name that starts with a common word loses its capital. */
 const inTitle = (name: string) => /^[A-Z][a-z]/.test(name) ? name[0].toLowerCase() + name.slice(1) : name;
-const number = (value: number | null) => value === null ? '–' : value.toLocaleString('en-GB');
-const figures = (value: number) => `${number(value)} figure${value === 1 ? '' : 's'}`;
-/** "8 pm", "7:30 am" */
-const shortClock = (moment: string) => clock(moment).replace(':00', '');
-const sameDay = (moment: string, now: number) => nightDate(moment) === nightDate(new Date(now).toISOString());
-/** "at 9:40 am", and with its date when that wasn't today */
-const when = (moment: string, now: number) => sameDay(moment, now) ? `at ${clock(moment)}` : `on ${nightDate(moment)}, ${clock(moment)}`;
-
-/** The time now, kept fresh: a try may only be loaded for an hour. */
-function useNow(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 15_000);
-    return () => clearInterval(timer);
-  }, []);
-  return now;
-}
-
 /* ── What you get back ── */
-
-function slipTitle(run: Run, now: number): string {
-  if (run.state === 'asked' || run.state === 'not_started') return `Asked ${when(run.asked_at, now)}`;
-  if (run.state === 'started') return `Started ${when(run.started_at ?? run.asked_at, now)}`;
-  return `${run.kind === 'try' ? 'Tried' : run.state === 'finished' ? 'Loaded' : 'Stopped'} ${when(run.finished_at ?? run.asked_at, now)}`;
-}
 
 function outcome({ kind, state, result }: Run): string {
   if (state === 'asked') return 'Waiting';
@@ -58,10 +35,7 @@ function said(run: Run): string {
   if (result!.cant_tell) return result!.cant_tell;
   if (result!.would_change === 0) return 'The report hasn’t changed since we last read it, so there is nothing to load.';
   if (kind === 'try') return `${figures(result!.would_change!)} on the site would change.`;
-  const pages = run.pages_refreshed ? 'The pages show them now.'
-    : run.pages_refreshed === false ? 'The pages weren’t refreshed, so they can be up to a day behind.'
-      : run.over ? 'We can’t tell right now whether the pages were refreshed.' : 'The pages are being refreshed now.';
-  return `${figures(result!.would_change!)} changed. ${pages}`;
+  return `${figures(result!.would_change!)} changed. ${pagesSaid(run, 'them')}`;
 }
 
 function Slip({ run, now }: { run: Run | null; now: number }) {
@@ -121,18 +95,11 @@ const CHOICES: readonly { kind: RunKind; name: string; note: string }[] = [
   { kind: 'load', name: 'Load it', note: 'Reads the report, runs the checks and puts the figures on the site.' },
 ];
 
-function usually(minutes: RunPlace['usual_minutes']): string {
-  if (!minutes) return UNKNOWN;
-  const { from, to } = minutes;
-  return from === to ? `${to} minute${to === 1 ? '' : 's'}` : `${from} to ${to} minutes`;
-}
-
 function RunSource({ source, name, place }: { source: string; name: string; place: RunPlace }) {
-  const now = useNow(), group = useId(), why = useId();
+  const now = useNow(), group = useId();
   const [kind, setKind] = useState<RunKind>('try');
   const [asking, setAsking] = useState(false);
   const [mine, setMine] = useState<string | null>(null);
-  const start = useStartRun(source);
   const id = place.open?.id ?? mine;
   const watched = useRun(id);
   const run = (id && watched.data) || place.open || place.last;
@@ -142,40 +109,23 @@ function RunSource({ source, name, place }: { source: string; name: string; plac
   const inTheWay = place.why_not?.text ?? null;
   const off = going ? 'This one is still going.' : inTheWay
     ?? (kind === 'load' && !tried ? run?.kind === 'try' && run.result?.cant_tell || (run?.result?.would_change === 0 ? 'Nothing would change, so there is nothing to load.' : 'Try it first, then you can load it.') : null);
-  const refused = start.error ? whyRefused(start.error) ?? 'We can’t reach the server, so we don’t know if it started.' : null;
-  // Two clicks at once are one.
-  const sending = useRef(false);
-  const ask = (what: Parameters<typeof start.mutate>[0]) => {
-    if (sending.current) return;
-    sending.current = true;
-    start.mutate(what, { onSuccess: answer => { setMine(answer.id); setKind('try'); }, onSettled: () => { sending.current = false; } });
-  };
+  const { ask, asking: sending, refused, forget } = useAsk(source, answer => { setMine(answer.id); setKind('try'); });
   const back = `/admin/data/sources/${source}`;
-  const night = place.why_not?.code.startsWith('night_');
   return <>
     <div className={styles.twoBoxes}>
       <Box title={<span id={group}>What should it do?</span>}>
         <div className={styles.ask}>
           <div role='radiogroup' aria-labelledby={group} className={styles.choices}>
-            {CHOICES.map(choice => (
+            {CHOICES.filter(choice => place.can_load || choice.kind === 'try').map(choice => (
               <label key={choice.kind}>
-                <input type='radio' name='kind' checked={kind === choice.kind} disabled={going || start.isPending} onChange={() => { start.reset(); setKind(choice.kind); }} />
+                <input type='radio' name='kind' checked={kind === choice.kind} disabled={going || sending} onChange={() => { forget(); setKind(choice.kind); }} />
                 <span><b>{choice.name}</b><span>{choice.note}</span></span>
               </label>
             ))}
           </div>
-          <Facts items={[
-            { label: 'Source', value: name },
-            { label: 'Usually takes', value: usually(place.usual_minutes) },
-            { label: sameDay(place.next_night_at, now) ? 'Tonight’s load' : 'The next load', value: `${shortClock(place.next_night_at)}${night || !place.can_run ? '' : '. This won’t delay it'}` },
-          ]} />
-          <div className={styles.buttons}>
-            {place.can_run && <Button kind={tried ? 'other' : 'main'} disabled={!!off || start.isPending} aria-describedby={off ? why : undefined}
-              onClick={() => kind === 'load' ? setAsking(true) : ask({ kind: 'try' })}>{start.isPending ? 'Asking GitHub' : 'Start'}</Button>}
-            {!going && <ButtonLink href={back}>Cancel</ButtonLink>}
-            {(off || !place.can_run) && <span id={why} className={styles.why}>{place.can_run ? off : 'Nothing can be started from here yet. The server has no key for GitHub.'}</span>}
-          </div>
-          {refused && <p role='alert' className={styles.refused}>{refused}</p>}
+          {!place.can_load && <p>It can’t be loaded on its own. It loads with all the others, every night or when you ask: <TextLink href='/admin/data/run/all'>Run the load now</TextLink></p>}
+          <Begin facts={{ label: 'Source', value: name }} place={place} now={now} still='This won’t delay it' off={off} asking={sending} refused={refused} main={!tried}
+            going={going} back={back} onStart={() => kind === 'load' ? setAsking(true) : ask({ kind: 'try' })} />
         </div>
       </Box>
       <Box title='What you get back' line={run ? undefined : 'It fills in as the run goes.'}>
@@ -184,7 +134,7 @@ function RunSource({ source, name, place }: { source: string; name: string; plac
           <p role='status'>{run && said(run)}</p>
           {watched.error && going && <p role='alert' className={styles.refused}>We can’t reach the server, so this may have moved on.</p>}
           {run && !going && <div className={styles.buttons}>
-            {tried && <Button kind='main' disabled={!!inTheWay || start.isPending} onClick={() => setAsking(true)}>Load it</Button>}
+            {tried && <Button kind='main' disabled={!!inTheWay || sending} onClick={() => setAsking(true)}>Load it</Button>}
             <ButtonLink href={back}>Done</ButtonLink>
             {run.state !== 'finished' && run.record_url && <Out href={run.record_url}>Open on GitHub</Out>}
           </div>}
@@ -202,7 +152,7 @@ function RunSource({ source, name, place }: { source: string; name: string; plac
 }
 
 /** County borrowing has a page, but its own load brings it in and not this one. */
-const RUNS = (source: string) => isSource(source) && source !== 'county_borrowing';
+const RUNS = (source: string) => source === WHOLE_LOAD || isSource(source) && source !== 'county_borrowing';
 
 export default function Page() {
   const { source } = useParams<{ source: string }>();
@@ -212,17 +162,17 @@ export default function Page() {
 
 function RunPage({ source }: { source: string }) {
   const { data, error, isFetching, refetch } = useRunPlace(source);
-  const name = sourceLabel(source);
+  const whole = source === WHOLE_LOAD, name = sourceLabel(source);
   let inside: ReactNode;
-  if (data) inside = <RunSource source={source} name={name} place={data} />;
+  if (data) inside = whole ? <RunWholeLoad place={data} /> : <RunSource source={source} name={name} place={data} />;
   else inside = (
     <Box caption='This page'>
       {error ? <NoServer unknown='if it can be run now' onRetry={() => void refetch()} retrying={isFetching} /> : <LoadingShape lines={9} />}
     </Box>
   );
   return (
-    <AdminPage at='/admin/data/run/[source]' title={`Run ${inTitle(name)} now`}
-      crumbs={[{ label: 'Data', href: '/admin/data' }, { label: name, href: `/admin/data/sources/${source}` }]}>
+    <AdminPage at='/admin/data/run/[source]' title={whole ? 'Run the load now' : `Run ${inTitle(name)} now`}
+      crumbs={[{ label: 'Data', href: '/admin/data' }, ...(whole ? [] : [{ label: name, href: `/admin/data/sources/${source}` }])]}>
       {inside}
     </AdminPage>
   );

@@ -1,4 +1,4 @@
-"""One source, read when the owner asks: started on GitHub, followed, and kept.
+"""One source, or the whole load, read when the owner asks: started on GitHub, followed, and kept.
 
 GitHub's own load does the reading, on the release that is live and approved.
 This module only asks for it, with a key that can do nothing else, and looks
@@ -22,13 +22,18 @@ from sqlalchemy.orm import Session
 from models import IngestionJob
 from seeding.admin_run import CANT_TELL
 from seeding.night_switches import FEWEST
-from seeding.run_records import add_run, add_switch, change_run, last_run, off_at, open_run, read_run, read_switches
+from seeding.run_records import (
+    WHOLE_LOAD, WHOLE_LOAD_TAKES, add_run, add_switch, change_run, last_run, off_at, open_run, read_run, read_switches,
+)
 from seeding.source_plan import ADMIN_SOURCES
 from services.github_runs import (
     API, LOAD_WORKFLOW, RELEASE_TAG, REPO, Unreadable, github_runs, parse_time, refresh_outcome,
 )
 from services.night_reasons import REASONS as NIGHT_REASONS, judge
-from services.nights import NIGHT_SOURCES, _is_night_record, _iso, _status, _utc, due_at, last_due, read_night
+from services.nights import (
+    NIGHT_SOURCES, _is_night_record, _iso, _source, _status, _switched_off, _utc, all_jobs, due_at, last_due, read_night,
+    switch_changes, without_whole_loads,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +42,7 @@ KEY = "GITHUB_RUN_TOKEN"
 #: The part of the load that reads the source, by the name the workflow gives it.
 READING_JOB = "Seed Data Domains"
 #: GitHub shows a run by this name. A run whose answer got lost is found again by it. The workflow writes it.
-RUN_NAME = "One source, asked for on the admin page: "
+RUN_NAME = "Asked for on the admin page: "
 STARTS_WITHIN = timedelta(minutes=2)
 #: Nothing starts this long before the night, so the night never waits for us.
 NIGHT_COMES_FIRST = timedelta(minutes=45)
@@ -52,7 +57,8 @@ REASONS = {
     "try_first": "Try it first, then you can load it.",
     "try_too_old": "That try is more than an hour old. Try it again first.",
     "nothing_to_load": "Nothing would change, so there is nothing to load.",
-    "cant_tell_changes": "We can’t tell what would change, so it can’t be loaded from here. The night loads it.",
+    "cant_tell_changes": "We can’t tell what would change, so it can’t be loaded on its own. It loads with all the others.",
+    "no_try": "The whole load can’t be tried first, and it takes no file.",
     "busy": "Another load is still going.",
     "night_soon": "Tonight’s load starts soon, and this would delay it. Try again after it.",
     "night_running": "The nightly load is running. Try again after it.",
@@ -69,7 +75,7 @@ REASONS = {
 
 #: What the load keeps as a code, as the page says it.
 CANT_TELL_TEXT = {
-    "plan_only": "A try of this source only makes a plan, so we can’t tell what would change. The night reads it.",
+    "plan_only": "A try of this source only makes a plan, so we can’t tell what would change. It loads with all the others.",
     "not_compared": "The source was read, but we couldn’t compare it with what we have.",
 }
 
@@ -148,9 +154,9 @@ def _live_release() -> str:
 
 # ── May it start ─────────────────────────────────────────────────────────────
 
-def _keep_clear_of_the_night(db: Session, now: datetime) -> None:
+def _keep_clear_of_the_night(db: Session, source: str, now: datetime) -> None:
     night = last_due(now)
-    if due_at(night + timedelta(days=1)) - now <= NIGHT_COMES_FIRST:
+    if due_at(night + timedelta(days=1)) - now <= (WHOLE_LOAD_TAKES if source == WHOLE_LOAD else NIGHT_COMES_FIRST):
         raise Refused("night_soon")
     if now < due_at(night) + LONGEST:
         last = read_night(db, night, now=now)
@@ -181,15 +187,17 @@ def start(db: Session, source: str, *, kind: str, of: Optional[str], file: Optio
     now = now or utc_now()
     if not os.getenv(KEY, "").strip():
         raise Refused("no_key")
+    if source == WHOLE_LOAD and (kind != "load" or of is not None or file is not None):
+        raise Refused("no_try")
     if file is not None and not file_is_ready(source, file):
         raise Refused("file_not_ready")
     tried = None
-    if kind == "load":
+    if kind == "load" and source != WHOLE_LOAD:
         tried = read_run(db, of) if of else None
         _may_be_loaded(tried, source, file, now)
     if (going := open_run(db)) is not None and follow(db, going, now=now)["over_at"] is None:
         raise Refused("busy")
-    _keep_clear_of_the_night(db, now)
+    _keep_clear_of_the_night(db, source, now)
     try:
         sha = _live_release()
         if tried and tried["release_sha"] != sha:
@@ -334,6 +342,24 @@ def _why(db: Session, run: dict) -> Optional[dict]:
     return why or reason("not_read")
 
 
+def _source_by_source(db: Session, run: dict) -> dict:
+    """What came of each source in a whole load, from the records the load keeps as it goes."""
+    since = run["started_at"] or run["asked_at"]
+    until = min(run["finished_at"] or run["asked_at"] + WHOLE_LOAD_TAKES, run["asked_at"] + WHOLE_LOAD_TAKES)
+    jobs = all_jobs(db, run["asked_at"], until + timedelta(seconds=1))
+    first: dict[str, Any] = {}
+    for job in jobs:
+        # A restart of the server leaves a record of its own. One being read now has no plan on it yet.
+        if _is_night_record(job, frozenset(NIGHT_SOURCES)) or _status(job) == "running":
+            first.setdefault(job.domain, job)
+    over = run["state"] in ("finished", "failed", "not_started")
+    off = off_at(switch_changes(db), since) - set(first)
+    sources = [_switched_off(name) if name in off else _source(name, first.get(name), over=over) for name in NIGHT_SOURCES]
+    sources.sort(key=lambda row: (row["started_at"] is None, row["started_at"] or "", row["source"]))
+    return {"sources": sources, "sources_total": sum(row["state"] != "switched_off" for row in sources),
+            "sources_loaded": sum(row["state"] == "loaded" for row in sources)}
+
+
 def describe(db: Session, run: dict) -> dict:
     """A run as the page reads it. Who asked for it stays in the history."""
     result = run["result"]
@@ -348,6 +374,7 @@ def describe(db: Session, run: dict) -> dict:
         "record_url": f"https://github.com/{REPO}/actions/runs/{run['github_run_id']}" if run["github_run_id"] else None,
         "pages_refreshed": run["pages_refreshed"],
         "load_until": _iso(run["finished_at"] + LOAD_WITHIN) if may_load else None, "result": result,
+        **(_source_by_source(db, run) if run["source"] == WHOLE_LOAD else {}),
     }
 
 
@@ -361,9 +388,14 @@ def _usual_minutes(db: Session, source: str, now: datetime) -> Optional[dict]:
 
     ``None`` when GitHub's record of those nights isn't known. The read alone would promise too little.
     """
+    if source == WHOLE_LOAD:
+        took = [(run.ended_at - run.created_at).total_seconds() / 60 for run in github_runs.snapshot().runs
+                if run.ended_at and run.checks in ("passed", "failed")]  # without the checks, it stopped early
+        return {"from": max(1, round(min(took))), "to": max(1, round(max(took)))} if took else None
     rows = (db.query(IngestionJob.domain, IngestionJob.status, IngestionJob.started_at, IngestionJob.finished_at, IngestionJob.meta)
             .filter(IngestionJob.domain.in_(NIGHT_SOURCES), IngestionJob.dry_run.is_(False), IngestionJob.finished_at.isnot(None),
                     IngestionJob.started_at >= (now - USUAL_FROM).replace(tzinfo=None)).order_by(IngestionJob.started_at).all())
+    rows = without_whole_loads(db, rows, now - USUAL_FROM, now)
     began, took = {}, []
     asked = {last_due(run.created_at): run.created_at for run in github_runs.snapshot().runs}
     for row in rows:
@@ -376,19 +408,31 @@ def _usual_minutes(db: Session, source: str, now: datetime) -> Optional[dict]:
     return {"from": max(1, round(min(took))), "to": max(1, round(max(took)))} if took else None
 
 
-def _nightly(db: Session, source: str, now: datetime) -> Optional[dict]:
-    if source not in NIGHT_SOURCES:
-        return None
+def _switches(db: Session) -> Optional[list[dict]]:
+    """``None`` when they can't be read, which isn't the same as none."""
     try:
         with db.begin_nested():
-            changes = read_switches(db)
+            return read_switches(db)
     except Exception as error:
         logger.warning("The night switches could not be read: %s", type(error).__name__)
+        return None
+
+
+def _nightly(db: Session, source: str, now: datetime) -> Optional[dict]:
+    if source not in NIGHT_SOURCES or (changes := _switches(db)) is None:
         return None
     off = off_at(changes, now) & set(NIGHT_SOURCES)
     newest = max((change["changed_at"] for change in changes if change["source"] == source), default=None)
     return {"on": source not in off, "changed_at": _iso(newest),
             "can_switch": source in off or len(NIGHT_SOURCES) - len(off) > FEWEST}
+
+
+def _sources_on(db: Session, now: datetime) -> Optional[dict]:
+    """How many the whole load would read. ``None`` when the switches can't be read."""
+    changes = _switches(db)
+    if changes is None:
+        return None
+    return {"on": len(NIGHT_SOURCES) - len(off_at(changes, now) & set(NIGHT_SOURCES)), "of": len(NIGHT_SOURCES)}
 
 
 def place(db: Session, source: str, *, now: Optional[datetime] = None) -> dict:
@@ -410,12 +454,13 @@ def place(db: Session, source: str, *, now: Optional[datetime] = None) -> dict:
             why = reason("busy")
         else:
             try:
-                _keep_clear_of_the_night(db, now)
+                _keep_clear_of_the_night(db, source, now)
             except Refused as refused:
                 why = reason(refused.code)
     mine = going if going and going["source"] == source else None
     return {
-        "source": source, "can_run": can_run, "why_not": why if mine is None else None,
+        "source": source, "can_run": can_run, "can_load": source not in CANT_TELL,
+        "sources": _sources_on(db, now) if source == WHOLE_LOAD else None, "why_not": why if mine is None else None,
         "usual_minutes": _usual_minutes(db, source, now),
         "next_night_at": _iso(due_at(last_due(now) + timedelta(days=1))), "nightly": _nightly(db, source, now),
         "open": describe(db, mine) if mine else None, "last": describe(db, last) if last else None,
@@ -436,4 +481,4 @@ def switch_nightly(db: Session, source: str, on: bool, *, by: str, now: Optional
     return _nightly(db, source, utc_now()), True
 
 
-__all__ = ["ADMIN_SOURCES", "REASONS", "Refused", "file_is_ready", "one_run", "place", "reason", "start", "switch_nightly"]
+__all__ = ["ADMIN_SOURCES", "REASONS", "Refused", "WHOLE_LOAD", "file_is_ready", "one_run", "place", "reason", "start", "switch_nightly"]

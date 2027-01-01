@@ -90,6 +90,36 @@ for (const width of [1280, 390]) for (const scheme of ['light', 'dark'] as const
     expect(server.asked.map(one => one.kind)).toEqual(['try', 'load']);
   });
 
+  test(`the whole load is asked about, started and followed at ${width}px in ${scheme}`, async ({ page }) => {
+    const name = (what: string) => `${what}-${width}-${scheme}`;
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await page.addInitScript(theme => localStorage.setItem('theme', theme), scheme);
+    await page.goto('/admin/data');
+    await page.getByRole('link', { name: 'Run the load now' }).click();
+    await expect(page).toHaveURL(/\/admin\/data\/run\/all$/);
+    await expect(page.getByText('8 pm. It still runs')).toBeVisible();
+    expect((await page.getByRole('button', { name: 'Start' }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await picture(page, name('whole-before'));
+    await page.getByRole('button', { name: 'Start' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Run the whole load now?' });
+    await expect(dialog).toContainText('It usually takes 47 to 61 minutes.');
+    if (process.env.RUN_PICTURES) await page.screenshot({ path: `${process.env.RUN_PICTURES}/${name('whole-ask')}.png` });
+    await dialog.getByRole('button', { name: 'Run it' }).click();
+    const status = page.getByRole('status').filter({ hasText: /\w/ }), list = page.getByRole('region', { name: 'Source by source' });
+    await expect(status).toContainText('It hasn’t started yet.');
+    await soon(page);
+    await expect(list.getByText('Reading now')).toBeVisible();
+    await soon(page);
+    await expect(list.getByText('Loaded')).toHaveCount(6);
+    expect(await fits(page)).toBe(true);
+    await picture(page, name('whole-going'));
+    await soon(page); await expect(status).toContainText('The pages are being refreshed now.');
+    await soon(page); await expect(status).toContainText('1 source didn’t load, and keeps the figures it had. The pages show the new ones now.');
+    await picture(page, name('whole-done'));
+    expect(server.asked).toEqual([{ source: 'all', kind: 'load' }]);
+  });
+
   test(`the other answers fit at ${width}px in ${scheme}`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
@@ -105,6 +135,7 @@ for (const width of [1280, 390]) for (const scheme of ['light', 'dark'] as const
       ['run-nothing-new', '/admin/data/run/counties_budget', 'The report hasn’t changed since we last read it, so there is nothing to load.'],
       ['run-not-started', '/admin/data/run/pending_bills', 'GitHub locked the account over billing. Nothing on the site moved.'],
       ['run-no-key', '/admin/data/run/audits', 'Nothing can be started from here yet.'], ['run-night-soon', '/admin/data/run/population', 'Tonight’s load starts soon'],
+      ['run-audits', '/admin/data/run/audits', 'It can’t be loaded on its own.'],
       ['source-off', '/admin/data/sources/stalled_projects', 'Off keeps the figures we have and stops trying.'],
       ['night-off', `/admin/data/nights/${nights[1].night}`, 'You switched it off.'], ['data-off', '/admin/data', 'Switched off'],
     ]) {

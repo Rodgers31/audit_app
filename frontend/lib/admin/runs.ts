@@ -1,12 +1,16 @@
 import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Reason } from '@/components/admin/kit';
+import type { Night, Reason } from '@/components/admin/kit';
 import api from '@/lib/api/axios';
 import { useAdmin } from '@/lib/auth/admin';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { count, object, text } from './audit';
+import { readSources } from './nights';
 
-/* ── One source, read when the owner asks: /api/v1/admin/runs ── */
+/* ── One source, or the whole load, read when the owner asks: /api/v1/admin/runs ── */
+
+/** The night's own load, started now. It has no try, and is told source by source. */
+export const WHOLE_LOAD = 'all';
 
 const KINDS = ['try', 'load'] as const;
 const STATES = ['asked', 'started', 'finished', 'failed', 'not_started'] as const;
@@ -29,7 +33,7 @@ export interface RunResult {
   changes_total: number | null;
   cant_tell: string | null;
 }
-export interface Run {
+export interface Run extends Partial<Pick<Night, 'sources' | 'sources_total' | 'sources_loaded'>> {
   id: string; source: string; kind: RunKind; of: string | null; state: RunState;
   asked_at: string; started_at: string | null; finished_at: string | null;
   /** GitHub is done with it, so another may start */
@@ -44,6 +48,10 @@ export interface RunPlace {
   source: string;
   /** False when the server has no key for GitHub. Then there is no button at all. */
   can_run: boolean;
+  /** False for the one that only loads with all the others */
+  can_load: boolean;
+  /** How many the whole load would read. Only on its own page, and `null` when it can't be told */
+  sources: { on: number; of: number } | null;
   /** Why it can't start just now */
   why_not: Reason | null;
   usual_minutes: { from: number; to: number } | null;
@@ -88,8 +96,9 @@ export function readRun(value: unknown): Run {
     asked_at: time(row.asked_at), started_at: orNull(row.started_at, time), finished_at: orNull(row.finished_at, time),
     over: yes(row.over), reason: orNull(row.reason, readReason), record_url: record, pages_refreshed: orNull(row.pages_refreshed, yes),
     load_until: orNull(row.load_until, time), result: orNull(row.result, readResult),
+    ...(row.source === WHOLE_LOAD && readSources(row)),
   };
-  if ((state === 'finished') !== (run.result !== null)) throw bad();
+  if ((state === 'finished' && run.source !== WHOLE_LOAD) !== (run.result !== null)) throw bad();
   return run;
 }
 
@@ -97,7 +106,7 @@ const readNightly = (value: unknown): Nightly => { const row = object(value); re
 export function readRunPlace(value: unknown): RunPlace {
   const row = object(value);
   return {
-    source: words(row.source), can_run: yes(row.can_run), why_not: orNull(row.why_not, readReason), next_night_at: time(row.next_night_at),
+    source: words(row.source), can_run: yes(row.can_run), can_load: yes(row.can_load), sources: orNull(row.sources, given => { const many = object(given); return { on: count(many.on), of: count(many.of) }; }), why_not: orNull(row.why_not, readReason), next_night_at: time(row.next_night_at),
     usual_minutes: orNull(row.usual_minutes, given => { const minutes = object(given); return { from: count(minutes.from), to: count(minutes.to) }; }),
     nightly: orNull(row.nightly, readNightly), open: orNull(row.open, readRun), last: orNull(row.last, readRun),
   };
@@ -151,7 +160,7 @@ export function useStartRun(source: string) {
   const { user } = useAuth();
   const queries = useQueryClient();
   return useMutation({
-    mutationFn: async (ask: { kind: 'try' } | { kind: 'load'; of: string }) => readRun((await api.post(at(source), ask)).data),
+    mutationFn: async (ask: { kind: 'try' } | { kind: 'load'; of?: string }) => readRun((await api.post(at(source), ask)).data),
     onSuccess: run => queries.setQueryData(['admin', 'run', user?.id, run.id], run),
     onSettled: () => queries.invalidateQueries({ queryKey: ['admin', 'run-place'] }),
   });

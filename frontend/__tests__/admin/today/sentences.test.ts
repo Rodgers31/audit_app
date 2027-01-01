@@ -1,4 +1,4 @@
-import { allLoaded, didNotStart, GITHUB_BILLING, githubUnread, mostMissed, monthsOf, NAMED_SOURCES, nightAnswer, notBegunYet, postsLine, runningNow, serverUnread, someMissed, today, type Answer, type Facts } from '@/lib/admin/overview';
+import { allLoaded, didNotStart, GITHUB_BILLING, githubUnread, mostMissed, monthsOf, outOf, NAMED_SOURCES, nightAnswer, notBegunYet, postsLine, runningNow, serverUnread, someMissed, today, type Answer, type Facts } from '@/lib/admin/overview';
 import type { Night } from '@/components/admin/kit/types';
 import { due, HEALTH, idle, LOCKED, NAMES, night, nightsOf, NO_TIME, SLOW, TEN, WAITING, why } from '@/browser-fixtures/admin-redesign/today';
 
@@ -245,5 +245,13 @@ describe('a source somebody switched off', () => {
     expect(answer.title).toBe('Everything loaded last night');
     expect(answer.slip).toContain('Sources loaded: 14 of 14');
     expect(answer.happened).toBe('Every source that is switched on was read and every check passed.');
+  });
+
+  test('and the heading over the bars is true for every one of them', () => {
+    const one = without(night('2026-12-31'), 'pending_bills'), two = without(one, 'population');
+    expect(outOf([night('2026-12-30'), night('2026-12-29')])).toBe('15');
+    expect(outOf([one, night('2026-12-30'), night('2026-12-29')])).toBe('14 or 15');
+    expect(outOf([one, one])).toBe('14');
+    expect(outOf([night('2027-01-01'), two, one, one])).toBe('13 to 15');
   });
 });

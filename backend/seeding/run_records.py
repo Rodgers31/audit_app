@@ -18,6 +18,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 KINDS = ("try", "load")
+#: The night's own load, started earlier. It reads every source that is switched on, and has no try.
+WHOLE_LOAD = "all"
+#: It keeps this much clear of the night, so nothing it reads can fall in one.
+WHOLE_LOAD_TAKES = timedelta(minutes=90)
 STATES = ("asked", "started", "finished", "failed", "not_started")
 
 metadata = MetaData(schema="auditgava_private")
@@ -44,7 +48,7 @@ runs = Table(
     Column("pages_refreshed", Boolean),
     CheckConstraint("kind IN ('try', 'load')", name="admin_source_runs_kind"),
     CheckConstraint("state IN ('asked', 'started', 'finished', 'failed', 'not_started')", name="admin_source_runs_state"),
-    CheckConstraint("kind <> 'load' OR of_run IS NOT NULL", name="admin_source_runs_load_follows_a_try"),
+    CheckConstraint("kind <> 'load' OR of_run IS NOT NULL OR source = 'all'", name="admin_source_runs_load_follows_a_try"),
     CheckConstraint("state <> 'not_started' OR over_at IS NOT NULL", name="admin_source_runs_given_up"),
 )
 # GitHub does one load at a time and keeps one waiting. A second run of ours could
@@ -106,6 +110,19 @@ def last_run(db: Session, source: str) -> Optional[dict]:
     """The newest one of this source that is over."""
     return _row(db.execute(select(runs).where(runs.c.source == source, runs.c.over_at.isnot(None))
                            .order_by(runs.c.asked_at.desc(), runs.c.id).limit(1)).first())
+
+
+def whole_loads(db: Session, since: datetime, until: datetime) -> list[tuple[datetime, datetime]]:
+    """From when to when each whole load read. What it read is never the night's.
+
+    Nothing else reads meanwhile: GitHub does one load at a time. One that was
+    killed has no end of its own, and never reached the next night.
+    """
+    found = db.execute(select(runs.c.asked_at, runs.c.finished_at).where(
+        runs.c.source == WHOLE_LOAD, runs.c.state != "not_started",
+        runs.c.asked_at > since - WHOLE_LOAD_TAKES, runs.c.asked_at < until))
+    return [(utc(asked), min(utc(finished) or utc(asked) + WHOLE_LOAD_TAKES, utc(asked) + WHOLE_LOAD_TAKES))
+            for asked, finished in found]
 
 
 def change_run(db: Session, run_id: str, *, only_from: Iterable[str] = STATES, when: Iterable[Any] = (),

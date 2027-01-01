@@ -71,6 +71,11 @@ def test_the_gate_lets_the_admin_page_read_each_source(source):
     assert write_gate(SEED_PLAN_DOMAIN=source, **LOAD).returncode == 0
 
 
+def test_the_gate_lets_the_admin_page_start_the_whole_load():
+    """The night's own load, started earlier. It is never tried, and never with a repair."""
+    assert write_gate(SEED_PLAN_DOMAIN='all', **LOAD).returncode == 0
+
+
 REPAIR, REPORTS = {'SEED_PLAN_AUDITS_REVIEW': 'oag-2542-20261026'}, \
     {'SEED_PLAN_AUDITS_SOURCE_ACCEPTANCE': 'oag-combined-catalogue-20261101'}
 NIGHT = {'SEED_PLAN_ROUTED_CRON': DAILY, 'SEED_PLAN_DOMAIN': 'all', **LOAD}
@@ -85,11 +90,21 @@ NIGHT = {'SEED_PLAN_ROUTED_CRON': DAILY, 'SEED_PLAN_DOMAIN': 'all', **LOAD}
                  id='the timer of main'),
     pytest.param({'DISPATCH_EVENT': 'repository_dispatch'}, id='another event'),
     pytest.param({'REPOSITORY': 'someone/audit_app'}, id='another repository'),
-    pytest.param({'SEED_PLAN_DOMAIN': 'all'}, id='every source'),
+    pytest.param({'SEED_PLAN_DOMAIN': 'all'}, id='a try of every source'),
+    pytest.param({'SEED_PLAN_DOMAIN': 'all', **LOAD, 'ROUTED_VALIDATION': 'false'}, id='every source without the checks'),
+    pytest.param({'SEED_PLAN_DOMAIN': 'all', **LOAD, 'SEED_PLAN_BOOTSTRAP': 'true'}, id='every source with the weekly base data'),
+    pytest.param({'SEED_PLAN_DOMAIN': 'all', **LOAD, 'DISPATCH_ACTOR': 'github-actions[bot]'}, id='every source, by the bot'),
+    pytest.param({'SEED_PLAN_DOMAIN': 'all', **LOAD, 'DISPATCH_REF': MAIN}, id='every source, from main'),
+    pytest.param({'SEED_PLAN_DOMAIN': 'all', **LOAD, 'SEED_PLAN_ADMIN_RUN': ''}, id='every source with no id'),
+    pytest.param({'SEED_PLAN_DOMAIN': 'all', **LOAD, 'SEED_PLAN_ADMIN_RUN': 'yes'}, id='every source with a word for an id'),
+    pytest.param({'SEED_PLAN_DOMAIN': 'all', **LOAD, 'DISPATCH_SHA': 'b' * 40}, id='every source, of another commit'),
     pytest.param({'SEED_PLAN_DOMAIN': ''}, id='no source'),
     pytest.param({'SEED_PLAN_DOMAIN': 'county_borrowing'}, id='a source the page does not have'),
     pytest.param({'SEED_PLAN_DOMAIN': 'audits counties_budget'}, id='two sources'),
-    pytest.param({'SEED_PLAN_DOMAIN': 'all', **REPAIR}, id='every source with a repair'),
+    pytest.param({'SEED_PLAN_DOMAIN': 'all', **LOAD, **REPAIR}, id='every source with a repair'),
+    pytest.param({'SEED_PLAN_DOMAIN': 'all', **LOAD, **REPORTS}, id='every source with the reviewed audit reports'),
+    pytest.param({'SEED_PLAN_DOMAIN': 'all', **LOAD, 'SEED_PLAN_REACQUIRE_PENDING_BILLS_PDF': 'true'},
+                 id='every source with the fresh download'),
     pytest.param({'SEED_PLAN_DOMAIN': 'audits', **REPAIR}, id='the audit repair'),
     pytest.param({'SEED_PLAN_DOMAIN': 'audits', **REPORTS}, id='the reviewed audit reports'),
     pytest.param({'SEED_PLAN_DOMAIN': 'pending_bills', 'SEED_PLAN_REACQUIRE_PENDING_BILLS_PDF': 'true'},
@@ -154,7 +169,7 @@ def test_routed_plan_preserves_daily_and_weekly_opt_in_semantics(monkeypatch, cr
     ('schedule', None, None, 'Database Seeding & Data Refresh'),
     ('workflow_dispatch', 'true', '', 'Database Seeding & Data Refresh'),
     # The id is in the name, so a run whose answer we lost can be found again.
-    ('workflow_dispatch', 'true', RUN, f'One source, asked for on the admin page: {RUN}'),
+    ('workflow_dispatch', 'true', RUN, f'Asked for on the admin page: {RUN}'),
 ])
 def test_each_run_is_named_for_what_it_is(event, routing, asked, starts):
     """The stand-in's grey "skipped" was read as a failed night on 28 December 2026."""

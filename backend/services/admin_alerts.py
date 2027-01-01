@@ -243,13 +243,16 @@ class Alerts:
         over = [night for night in nights if night["state"] in ("loaded", "partly", "failed")]
         if not choices["three_nights"] or len(over) < IN_A_ROW:
             return
-        came = [{row["source"]: row["state"] for row in night["sources"]} for night in over]
-        # A night a source was switched off is no miss, and the nights before it no longer count.
+        came = [(night["night"], {row["source"]: row["state"] for row in night["sources"]}) for night in over]
         since: dict[str, str] = {}  # the source, and the first night of the nights it has missed
-        for source in came[0]:
-            missed = next((i for i, night in enumerate(came) if night.get(source) in ("loaded", "switched_off")), len(came))
+        for source, newest in came[0][1].items():
+            if newest == "switched_off":
+                continue
+            # A night it was switched off says nothing about it, like a night that never began.
+            read = [(date, states.get(source)) for date, states in came if states.get(source) != "switched_off"]
+            missed = next((i for i, (_, state) in enumerate(read) if state == "loaded"), len(read))
             if missed >= IN_A_ROW:
-                since[source] = over[missed - 1]["night"] if missed < len(came) else ""
+                since[source] = read[missed - 1][0] if missed < len(read) else ""
 
         def new(db: Session) -> list[str]:
             told = [item.rpartition(":") for item in _items(_told(db, "three_nights"))]

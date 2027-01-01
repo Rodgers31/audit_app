@@ -1,4 +1,6 @@
+import type { NightSource } from '@/components/admin/kit';
 import type { Change, Run, RunPlace } from '@/lib/admin/runs';
+import { NAMES, why } from './today';
 
 /** Made-up answers for running one source, in the shapes of contracts/run.md. Nothing here reaches GitHub. */
 const respond = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'private,no-store' } });
@@ -25,10 +27,24 @@ export const found = (source: string, more: Partial<Run> = {}): Run => run(sourc
   load_until: '2027-01-01T16:36:00Z',
   result: { report: '2025/26', read: 421, same: 421 - CHANGES.length + 1, would_change: CHANGES.length, refused: 0, changes: CHANGES, changes_total: CHANGES.length, cant_tell: null }, ...more,
 });
+/** The whole load, `read` sources in: unpaid bills fails, and the next one is being read while it goes on. */
+export function whole(read: number, more: Partial<Run> = {}, off: string[] = []): Run {
+  const ended = !['asked', 'started'].includes(more.state ?? 'finished'), on = NAMES.filter(name => !off.includes(name));
+  const time = (i: number) => `2027-01-01T15:${String(38 + i).padStart(2, '0')}:00Z`;
+  const row = (source: string, i: number): NightSource => {
+    const nothing = { source, started_at: null, finished_at: null, minutes: null, job_id: null, reason: null };
+    if (i >= read) return { ...nothing, state: ended ? 'not_started' : null, started_at: i === read && more.state === 'started' ? time(i) : null };
+    const failed = source === 'pending_bills';
+    return { ...nothing, state: failed ? 'no_answer' : 'loaded', started_at: time(i), finished_at: time(i + 1), minutes: 1, job_id: i + 1, reason: failed ? why('publisher_too_slow', 'Their site was too slow. We stopped after 10 minutes.') : null };
+  };
+  const sources = [...on.map(row), ...off.map((source): NightSource => ({ ...row(source, NAMES.length), started_at: null, state: 'switched_off', reason: why('switched_off', 'You switched it off.') }))];
+  return run('all', { kind: 'load', result: null, ...more, sources, sources_total: on.length, sources_loaded: sources.filter(one => one.state === 'loaded').length });
+}
 /** Not read by the night: each has a load of its own, or none. */
-const NOT_NIGHTLY = ['cra', 'opendata'];
+const NOT_NIGHTLY = ['cra', 'opendata', 'all'];
 export const place = (source: string, more: Partial<RunPlace> = {}): RunPlace => ({
-  source, can_run: true, why_not: null, usual_minutes: { from: 2, to: 9 }, next_night_at: '2027-01-02T02:00:00Z',
+  source, can_run: true, can_load: source !== 'audits', sources: source === 'all' ? { on: NAMES.length, of: NAMES.length } : null, why_not: null,
+  usual_minutes: source === 'all' ? { from: 47, to: 61 } : { from: 2, to: 9 }, next_night_at: '2027-01-02T02:00:00Z',
   nightly: NOT_NIGHTLY.includes(source) ? null : { on: true, changed_at: null, can_switch: true }, open: null, last: null, ...more,
 });
 
@@ -41,6 +57,8 @@ export class MadeUpRuns {
   private runs: Record<string, { run: Run; steps: Partial<Run>[] }> = {};
   constructor(private now: () => number, public steps: (run: Run) => Partial<Run>[] = run => {
     const at = utc(this.now()), until = utc(this.now() + 3_600_000), result = found(run.source).result;
+    if (run.source === 'all') return [{}, whole(0, { ...run, state: 'started', started_at: at, record_url: RECORD }), whole(6, { ...run, state: 'started', started_at: at, record_url: RECORD }),
+      whole(15, { ...run, state: 'finished', started_at: at, finished_at: at, record_url: RECORD }), { over: true, pages_refreshed: true }];
     return [{}, { state: 'started', started_at: at, record_url: RECORD }, run.kind === 'try' ? { state: 'finished', finished_at: at, over: true, load_until: until, result }
       : { state: 'finished', finished_at: at, result }, ...(run.kind === 'load' ? [{ over: true, pages_refreshed: true }] : [])];
   }) {}
@@ -66,6 +84,7 @@ export class MadeUpRuns {
     if (open) return answer({ code: 'busy', text: 'Another load is still going.' }, 409);
     const given = run(first, { id: id(Object.keys(this.runs).length + 1), kind: body!.kind!, of: body!.of ?? null, state: 'asked', asked_at: utc(this.now()),
       started_at: null, finished_at: null, over: false, record_url: null, result: null });
+    if (first === 'all') Object.assign(given, whole(0, given));
     this.asked.push({ source: first, kind: body!.kind!, ...(body!.of && { of: body!.of }) });
     this.runs[given.id] = { run: given, steps: this.steps(given) };
     return answer(given, 202);

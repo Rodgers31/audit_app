@@ -5,7 +5,7 @@ name: Database Seeding & Data Refresh
 run-name: >-
   ${{ github.event_name == 'schedule' && vars.INGESTION_APPROVED_TAG_SCHEDULE_ENABLED == 'true'
   && 'Skipped on purpose: the nightly refresh is the other entry'
-  || inputs.admin_run && format('One source, asked for on the admin page: {0}', inputs.admin_run)
+  || inputs.admin_run && format('Asked for on the admin page: {0}', inputs.admin_run)
   || 'Database Seeding & Data Refresh' }}
 
 on:
@@ -83,7 +83,7 @@ on:
       # The dispatcher recognizes this declaration on the exact pinned writer.
       approved_monitor: {type: boolean, required: false, default: false}
       admin_run:
-        description: 'Reserved for the admin page: the id it made for one run of one source'
+        description: 'Reserved for the admin page: the id it made for one run'
         required: false
         type: string
         default: ''
@@ -231,7 +231,7 @@ jobs:
           "$INGESTION_SCRATCH/runtime/bin/python" -B tools/nightly_acceptance_20261105/runtime.py verify-python
           printf '%s\n' "$INGESTION_SCRATCH/runtime/bin" >> "$GITHUB_PATH"
       # Which sources the owner switched off on the admin pages. Only the real
-      # night asks. If this can't be read, the list is empty and every source is read.
+      # night asks, and the same load started earlier. If this can't be read, the list is empty and every source is read.
       - name: Prepare verified TLS for the night switches
         id: night_switches_tls
         if: >-
@@ -239,10 +239,13 @@ jobs:
           vars.INGESTION_NIGHTLY_ENABLED == 'true' && github.sha == vars.INGESTION_WRITE_APPROVED_SHA &&
           ((github.event_name == 'schedule' && github.ref == 'refs/heads/main' &&
             vars.INGESTION_APPROVED_TAG_SCHEDULE_ENABLED != 'true') ||
-           (github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' && !inputs.admin_run &&
+           (github.event_name == 'workflow_dispatch' &&
             vars.INGESTION_APPROVED_TAG_SCHEDULE_ENABLED == 'true' &&
             github.ref == format('refs/tags/ingestion-release-{0}', github.sha) &&
-            (inputs.approved_schedule == '0 2 * * 1-6' || inputs.approved_schedule == '0 3 * * 0')))
+            ((github.actor == 'github-actions[bot]' && !inputs.admin_run &&
+              (inputs.approved_schedule == '0 2 * * 1-6' || inputs.approved_schedule == '0 3 * * 0')) ||
+             (github.actor == github.repository_owner && inputs.admin_run && inputs.domain == 'all' &&
+              !inputs.dry_run && !inputs.approved_schedule))))
         continue-on-error: true
         env:
           AUDIT_GITHUB_DATABASE_TLS: '1'
@@ -828,8 +831,9 @@ jobs:
               test "$NIGHTLY_ENABLED" = true
               test "${APPROVED_SCHEDULE_ROUTING:-}" = true
               if [ -n "${SEED_PLAN_ADMIN_RUN:-}" ]; then
-                # One source, asked for on the admin page by the owner, with the id
-                # the server made for it. The id is looked up before anything is read.
+                # Asked for on the admin page by the owner, with the id the server made
+                # for it: one source, or the night's whole load, which is never tried.
+                # The id is looked up before anything is read.
                 test "$DISPATCH_ACTOR" = "${REPOSITORY%%/*}"
                 test "$DISPATCH_ATTEMPT" = 1
                 [[ "$SEED_PLAN_ADMIN_RUN" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$ ]] || exit 1
@@ -837,6 +841,7 @@ jobs:
                   audits|counties_budget|county_officials|debt_timeline|economic_indicators|fiscal_summary|\
                   imf_weo|learning_hub|national_budget|national_debt|national_gdp|pending_bills|population|\
                   revenue_by_source|stalled_projects|cra|opendata) ;;
+                  all) test "$SEED_PLAN_DRY_RUN" = false ;;
                   *) exit 1 ;;
                 esac
                 case "$SEED_PLAN_DRY_RUN:$ROUTED_VALIDATION" in true:false|false:true) ;; *) exit 1 ;; esac

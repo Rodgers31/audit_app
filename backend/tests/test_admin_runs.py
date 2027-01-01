@@ -162,7 +162,7 @@ def tried(site, db, github, source="debt_timeline", **more):
 def test_every_route_is_for_admins_only(site):
     assert unguarded(site.app) == []
     for method, path, body in (("GET", f"{RUNS}/debt_timeline", None), ("GET", f"{RUNS}/run/{uuid4()}", None),
-                               ("POST", f"{RUNS}/debt_timeline", {"kind": "try"}),
+                               ("POST", f"{RUNS}/debt_timeline", {"kind": "try"}), ("POST", f"{RUNS}/all", {"kind": "load"}),
                                ("PUT", f"{RUNS}/debt_timeline/nightly", {"on": False})):
         anybody = TestClient(site.app, raise_server_exceptions=False)
         for headers, expected in ((None, 401), (bearer("x"), 401), (bearer("reader"), 403)):
@@ -174,7 +174,7 @@ def test_every_route_is_for_admins_only(site):
                                   {"kind": "try", "file": "../etc"}])
 def test_nothing_but_these_words_gets_through(site, github, body):
     assert site.post(f"{RUNS}/debt_timeline", json=body).status_code == 422
-    assert site.post(f"{RUNS}/all", json={"kind": "try"}).status_code == 404
+    assert site.post(f"{RUNS}/county_borrowing", json={"kind": "try"}).status_code == 404
     assert not github.asked
 
 
@@ -331,6 +331,125 @@ def test_the_night_starting_halfway_leaves_our_run_to_its_end(site, db, github, 
     github.begins("completed", "success")
     assert site.look(run_id)["state"] == "finished"
     refused(site.ask(kind="load", of=run_id), "night_running")
+
+
+# ── The whole load ──────────────────────────────────────────────────────────
+
+def whole(site):
+    return site.post(f"{RUNS}/all", json={"kind": "load"})
+
+
+def read_by_it(db, source, minute, status=IngestionStatus.COMPLETED, minutes=2, plan=LEGACY_DOMAINS, **more):
+    began = datetime(2027, 1, 1, 14, minute)
+    db.add(IngestionJob(domain=source, status=status, started_at=began, dry_run=False, errors=[],
+                        finished_at=None if status == IngestionStatus.RUNNING else began + timedelta(minutes=minutes),
+                        meta={"execution_plan": {"planned_domains": list(plan)}} if plan else {}, **more))
+    db.commit()
+
+
+def test_the_whole_load_needs_no_try_and_is_followed_source_by_source(site, db, github, history, clock):
+    answer = whole(site)
+    assert answer.status_code == 202, answer.json()
+    run = answer.json()
+    assert github.sent == [{"ref": f"ingestion-release-{SHA}", "return_run_details": True, "inputs": {
+        "domain": "all", "dry_run": "false", "run_validation": "true", "admin_run": run["id"]}}]
+    assert [entry[1:] for entry in history] == [("sources.all_asked", "source", "all", {"run": run["id"]})]
+    assert (run["state"], run["sources_total"], run["sources_loaded"]) == ("asked", 15, 0)
+
+    github.begins()
+    clock.on(minutes=1)
+    site.look(run["id"])
+    read_by_it(db, "national_budget", 2, plan=None)  # the server restarted: not ours
+    read_by_it(db, "audits", 3)
+    read_by_it(db, "pending_bills", 6, IngestionStatus.FAILED)
+    read_by_it(db, "cra", 7)
+    read_by_it(db, "population", 9, IngestionStatus.RUNNING, plan=None)
+    clock.on(minutes=10)
+    now = site.look(run["id"])
+    states = {row["source"]: row["state"] for row in now["sources"]}
+    assert (now["state"], now["sources_loaded"], len(now["sources"])) == ("started", 1, 15)
+    assert (states["audits"], states["pending_bills"], states["population"], states["national_budget"]) == (
+        "loaded", "failed", None, None)
+    assert next(row for row in now["sources"] if row["source"] == "population")["started_at"] == "2027-01-01T14:09:00Z"
+
+    clock.on(minutes=30)
+    change_run(db, run["id"], state="finished", finished_at=clock.now)
+    github.jobs[77] = [{"id": 1, "name": REFRESH_JOB, "status": "completed", "conclusion": "success"}]
+    github.begins("completed", "success")
+    done = site.look(run["id"])
+    assert (done["state"], done["over"], done["pages_refreshed"], done["result"]) == ("finished", True, True, None)
+    assert {row["state"] for row in done["sources"]} == {"loaded", "failed", "not_started"}
+    assert site.get(f"{RUNS}/all").json()["last"]["sources_loaded"] == 1
+
+
+def test_the_whole_load_leaves_out_what_is_switched_off(site, db, github, clock):
+    add_switch(db, "audits", False, by="owner", at=NOW - timedelta(days=1))
+    assert site.get(f"{RUNS}/all").json()["sources"] == {"on": 14, "of": 15}
+    run = whole(site).json()
+    assert run["sources_total"] == 14
+    assert next(row for row in run["sources"] if row["source"] == "audits")["state"] == "switched_off"
+
+
+def test_the_whole_load_is_never_tried_and_takes_no_file(site, github):
+    refused(site.post(f"{RUNS}/all", json={"kind": "try"}), "no_try")
+    refused(site.post(f"{RUNS}/all", json={"kind": "load", "file": "c" * 64}), "no_try")
+    refused(site.post(f"{RUNS}/all", json={"kind": "load", "of": str(uuid4())}), "no_try")
+    assert site.put(f"{RUNS}/all/nightly", json={"on": False}).status_code == 404
+    assert not github.sent
+
+
+@pytest.mark.parametrize(("time", "code"), [
+    ("2027-01-02T00:29:59", None), ("2027-01-02T00:30:00", "night_soon"), ("2027-01-02T02:05:00", "night_running")])
+def test_the_whole_load_keeps_ninety_minutes_clear(site, github, clock, time, code):
+    clock.now = datetime.fromisoformat(time).replace(tzinfo=timezone.utc)
+    place = site.get(f"{RUNS}/all").json()
+    assert (place["why_not"] and place["why_not"]["code"]) == code
+    if code:
+        refused(whole(site), code)
+    else:
+        assert whole(site).status_code == 202
+        assert site.get(f"{RUNS}/debt_timeline").json()["why_not"]["code"] == "busy"
+
+
+def test_two_clicks_on_the_whole_load_start_one(site, github):
+    assert whole(site).status_code == 202
+    refused(whole(site), "busy")
+    refused(site.ask(), "busy")
+    assert len(github.sent) == 1
+
+
+def test_the_whole_load_never_paints_a_missed_night(site, db, github, clock):
+    """Every source read by it looks just like the night's own record, and its night stays what it was."""
+    run = whole(site).json()
+    github.begins()
+    for minute, source in enumerate(LEGACY_DOMAINS):
+        read_by_it(db, source, minute + 2, minutes=1)
+    clock.on(minutes=40)
+    night = nights.read_night(db, date(2027, 1, 1), now=clock.now)
+    assert (night["state"], night["sources_loaded"]) == ("not_started", 0)
+    # GitHub killed it, and nobody looked before the next night, which is its own.
+    change_run(db, run["id"], state="started", finished_at=None, over_at=None)
+    for minute, source in enumerate(LEGACY_DOMAINS):
+        began = datetime(2027, 1, 2, 2, 5) + timedelta(minutes=minute)
+        db.add(IngestionJob(domain=source, status=IngestionStatus.COMPLETED, started_at=began, dry_run=False, errors=[],
+                            finished_at=began + timedelta(minutes=1),
+                            meta={"execution_plan": {"planned_domains": list(LEGACY_DOMAINS)}}))
+    db.commit()
+    later = nights.read_night(db, date(2027, 1, 2), now=datetime(2027, 1, 2, 6, tzinfo=timezone.utc))
+    assert (later["state"], later["sources_loaded"]) == ("loaded", 15)
+
+
+def test_how_long_the_whole_load_takes_is_what_the_nights_took(site, monkeypatch):
+    def took(day, minutes, checks="passed"):
+        began = datetime(2026, 12, day, 2, 3, tzinfo=timezone.utc)
+        return Run(day, "", began, True, checks=checks, ended_at=began + timedelta(minutes=minutes))
+    assert site.get(f"{RUNS}/all").json()["usual_minutes"] is None
+    monkeypatch.setattr(github_runs, "_snapshot", Snapshot(NOW, True, (took(30, 52), took(29, 61), took(28, 3, None))))
+    assert site.get(f"{RUNS}/all").json()["usual_minutes"] == {"from": 52, "to": 61}
+
+
+def test_only_the_audit_findings_cant_be_loaded_on_their_own(site):
+    assert [source for source in ("all", *ADMIN_SOURCES) if not site.get(f"{RUNS}/{source}").json()["can_load"]] == ["audits"]
 
 
 # ── When nothing starts ─────────────────────────────────────────────────────

@@ -535,3 +535,60 @@ def test_every_run_kept_is_over(pg, monkeypatch):
     ("billion_KES", "KES billion"), ("persons", "people"), ("KES", "KES"), (None, None), ("some_new_code", "some new code")])
 def test_a_unit_is_said_in_words_and_never_as_it_is_stored(stored, shown):
     assert run_figures.unit_in_words(stored) == shown
+
+
+# ── The whole load ───────────────────────────────────────────────────────────
+
+def test_the_whole_load_reads_every_source_that_is_on(pg, monkeypatch):
+    """Through the night's own command, with one that breaks. Nothing is compared, and nothing is left open."""
+    for source in LEGACY_DOMAINS:
+        reads(monkeypatch, source, lambda session: None, processed=1)
+
+    def broken(session, settings, context):
+        raise RuntimeError("postgresql://secret")
+    registries.REGISTRY._handlers["pending_bills"] = broken
+    run_id = ask(pg, monkeypatch, "all", "load")
+    assert admin_run.main(["--admit"]) == 0
+    on = [source for source in LEGACY_DOMAINS if source != "audits"]
+    command = ["--execute", "seed", *(word for source in on for word in ("--domain", source)), "--fair-progress", "--no-dry-run"]
+    assert admin_run.main(command) == 1, "the night's own answer when one fails"
+    done = row(pg, run_id)
+    assert (done["state"], done["result"], done["reason"], done["job_id"]) == ("finished", None, None, None), done
+    with pg.session() as db:
+        kept = {job.domain: job.status.value for job in db.query(IngestionJob)}
+        assert set(kept) == set(on) and kept["pending_bills"] == "failed"
+        assert db.query(IngestionJob).first().meta["execution_plan"]["planned_domains"] == on
+
+
+def test_a_whole_load_that_never_got_going_is_failed(pg, monkeypatch):
+    run_id = ask(pg, monkeypatch, "all", "load")
+    assert admin_run.main(["--admit"]) == 0
+    monkeypatch.setattr(cli, "main", lambda command: 1)
+    assert admin_run.main(["--execute", "seed", "--no-dry-run"]) == 1
+    assert (row(pg, run_id)["state"], row(pg, run_id)["reason"]) == ("failed", {"code": "not_read"})
+
+
+def test_the_database_takes_a_load_without_a_try_only_for_the_whole_load(pg):
+    from sqlalchemy.exc import IntegrityError
+
+    given = {"kind": "load", "asked_by": "owner", "asked_at": datetime.now(timezone.utc), "release_sha": SHA, "state": "asked"}
+    with pg.engine.connect() as c:
+        with pytest.raises(IntegrityError):
+            c.execute(runs.insert().values(id=str(uuid4()), source="audits", **given))
+        c.rollback()
+        c.execute(runs.insert().values(id=str(uuid4()), source="all", **given))
+        c.rollback()
+
+
+def test_the_plan_of_the_whole_load_is_the_nights():
+    from seeding.source_plan import build_plan
+
+    given = dict(event="workflow_dispatch", schedule="", domain="all", cra="true", opendata="true", discovery="false",
+                 admin_run=str(uuid4()))
+    plan = build_plan(dry_run="false", switched_off="audits", **given)
+    assert plan.domains == tuple(source for source in LEGACY_DOMAINS if source != "audits") and not plan.bootstrap
+    assert build_plan(dry_run="false", **given).argv[-2:] == ["--fair-progress", "--no-dry-run"]
+    with pytest.raises(ValueError):
+        build_plan(dry_run="true", **given)
+    with pytest.raises(ValueError):
+        build_plan(dry_run="false", audits_review="oag-2542-20261026", **given)

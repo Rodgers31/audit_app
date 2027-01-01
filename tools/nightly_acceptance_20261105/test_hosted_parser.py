@@ -70,6 +70,7 @@ def test_release_tag_reaches_provisioning_only_with_the_exact_approved_context(
 @pytest.mark.parametrize('changes', [
     {},
     {'SEED_PLAN_DOMAIN': 'cra', 'SEED_PLAN_DRY_RUN': 'false'},
+    pytest.param({'SEED_PLAN_DOMAIN': 'all', 'SEED_PLAN_DRY_RUN': 'false'}, id='the whole load'),
     pytest.param({'GITHUB_SHA': 'b' * 40}, id='another commit'),
     pytest.param({'GITHUB_REF': 'refs/heads/main'}, id='main'),
     pytest.param({'GITHUB_REF': 'refs/tags/v1'}, id='another tag'),
@@ -82,7 +83,9 @@ def test_release_tag_reaches_provisioning_only_with_the_exact_approved_context(
     pytest.param({'SEED_PLAN_ADMIN_RUN': '7d8f2a10-3b5c-4e6f-8a9b-0c1d2e3f4a5b\n'}, id='an id with a line end'),
     pytest.param({'SEED_PLAN_ROUTED_CRON': '0 3 * * 0'}, id='at the hour of the night'),
     pytest.param({'SEED_PLAN_ROUTED_CRON': '0 3 * * 0', 'GITHUB_ACTOR': 'github-actions[bot]'}, id='the night, with an id'),
-    pytest.param({'SEED_PLAN_DOMAIN': 'all'}, id='every source'),
+    pytest.param({'SEED_PLAN_DOMAIN': 'all'}, id='a try of every source'),
+    pytest.param({'SEED_PLAN_DOMAIN': 'all', 'SEED_PLAN_DRY_RUN': 'false', 'SEED_PLAN_AUDITS_REVIEW': 'oag-2542-20261026'},
+                 id='the whole load with a repair'),
     pytest.param({'SEED_PLAN_DOMAIN': 'county_borrowing'}, id='a source the page does not have'),
     pytest.param({'SEED_PLAN_BOOTSTRAP': 'true'}, id='the weekly base data'),
     pytest.param({'SEED_PLAN_AUDITS_REVIEW': 'oag-2542-20261026'}, id='the audit repair'),
@@ -109,7 +112,8 @@ def test_one_source_from_the_admin_page_reaches_provisioning_only_as_asked(write
     })
     writer['GITHUB_WORKFLOW_REF'] = f"Rodgers31/audit_app/.github/workflows/seed.yml@{writer['GITHUB_REF']}"
     monkeypatch.setattr(hosted_parser, 'prepare', stop_at_provisioning)
-    allowed = changes.get('SEED_PLAN_DOMAIN') == 'cra' or not changes
+    allowed = (not changes or changes.get('SEED_PLAN_DOMAIN') in ('cra', 'all') and changes.get('SEED_PLAN_DRY_RUN') == 'false'
+               and 'SEED_PLAN_AUDITS_REVIEW' not in changes)
     with pytest.raises(ProvisioningReached if allowed else Refusal):
         hosted_parser.main()
     assert bool(list(tmp_path.iterdir())) is allowed

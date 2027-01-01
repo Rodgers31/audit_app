@@ -43,7 +43,7 @@ def upgrade():
         sa.CheckConstraint("kind IN ('try', 'load')", name="admin_source_runs_kind"),
         sa.CheckConstraint("state IN ('asked', 'started', 'finished', 'failed', 'not_started')",
                            name="admin_source_runs_state"),
-        sa.CheckConstraint("kind <> 'load' OR of_run IS NOT NULL", name="admin_source_runs_load_follows_a_try"),
+        sa.CheckConstraint("kind <> 'load' OR of_run IS NOT NULL OR source = 'all'", name="admin_source_runs_load_follows_a_try"),
         sa.CheckConstraint("state <> 'not_started' OR over_at IS NOT NULL", name="admin_source_runs_given_up"),
         schema=SCHEMA,
     )

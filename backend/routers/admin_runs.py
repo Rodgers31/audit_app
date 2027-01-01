@@ -1,4 +1,4 @@
-"""Reading one source on demand, and which sources the night reads. Admins only."""
+"""Reading one source on demand, or all of them, and which sources the night reads. Admins only."""
 from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -30,8 +30,8 @@ class Nightly(BaseModel):
     on: StrictBool
 
 
-def _known(source: str) -> str:
-    if source not in admin_runs.ADMIN_SOURCES:
+def _known(source: str, *, whole: bool = False) -> str:
+    if source not in admin_runs.ADMIN_SOURCES and not (whole and source == admin_runs.WHOLE_LOAD):
         raise HTTPException(status_code=404, detail="We don’t know that source.")
     return source
 
@@ -50,17 +50,18 @@ def one_run(id: str, db: Session = Depends(get_db)) -> dict:
 
 @router.get("/{source}")
 def place(source: str, db: Session = Depends(get_db)) -> dict:
-    return admin_runs.place(db, _known(source))
+    return admin_runs.place(db, _known(source, whole=True))
 
 
 @router.post("/{source}", status_code=202)
 def start(source: str, ask: Ask, db: Session = Depends(get_db), admin: AdminUser = Depends(require_admin)):
-    _known(source)
+    _known(source, whole=True)
     try:
         run = admin_runs.start(db, source, kind=ask.kind, of=ask.of, file=ask.file, by=admin.id)
     except admin_runs.Refused as refused:
         return _refused(refused)
-    record_admin_action(db, actor=admin, action="sources.load_asked" if ask.kind == "load" else "sources.try_asked",
+    record_admin_action(db, actor=admin, action="sources.all_asked" if source == admin_runs.WHOLE_LOAD
+                        else "sources.load_asked" if ask.kind == "load" else "sources.try_asked",
                         target_type="source", target_id=source, payload={"run": run["id"]})
     return admin_runs.describe(db, run)
 

@@ -7,7 +7,7 @@ import { Box, Button, ButtonLink, TextLink } from '@/components/kit';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { askHealth, errorsLine, githubLine, healthKey, number, serverLine, useHealth, websiteLine, type Health, type Told } from '@/lib/admin/health';
 import { nightDate, useNights, zoneName } from '@/lib/admin/nights';
-import { GITHUB_BILLING, monthsOf, nightAnswer, postsLine, serverUnread, today, type Answer } from '@/lib/admin/overview';
+import { GITHUB_BILLING, monthsOf, nightAnswer, outOf, postsLine, serverUnread, today, type Answer } from '@/lib/admin/overview';
 import { useWaiting } from '@/lib/admin/waiting';
 import type { Night, Waiting } from '@/components/admin/kit/types';
 import styles from './today.module.css';
@@ -32,7 +32,7 @@ function LastNight({ answer, nights, onAgain, looking }: { answer: Answer; night
         </div>
       </div>
       <div className={styles.strip}>
-        <div><h3>Sources loaded each night, of {nights[0].sources_total}</h3><span>{monthsOf(nights)}</span></div>
+        <div><h3>Sources loaded each night, of {outOf(nights)}</h3><span>{monthsOf(nights)}</span></div>
         <NightBars nights={nights} href={wholeNight} />
       </div>
     </>

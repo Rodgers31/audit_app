@@ -143,11 +143,12 @@ ADMIN_SOURCES = frozenset('audits counties_budget county_officials cra debt_time
 
 
 def admin_run_allowed(env):
-    """One source, asked for on the admin page by the owner, with the id the server made, and nothing else."""
+    """Asked for on the admin page by the owner, with the id the server made: one source, or the whole load."""
     return (re.fullmatch('[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}',
                          env['SEED_PLAN_ADMIN_RUN']) is not None
             and env.get('GITHUB_ACTOR') == REPOSITORY.split('/')[0] and env.get('GITHUB_RUN_ATTEMPT') == '1'
-            and env.get('SEED_PLAN_DOMAIN') in ADMIN_SOURCES and env.get('SEED_PLAN_DRY_RUN') in ('true', 'false')
+            and (env.get('SEED_PLAN_DOMAIN') in ADMIN_SOURCES and env.get('SEED_PLAN_DRY_RUN') in ('true', 'false')
+                 or (env.get('SEED_PLAN_DOMAIN'), env.get('SEED_PLAN_DRY_RUN')) == ('all', 'false'))
             and env.get('SEED_PLAN_BOOTSTRAP') == env.get('SEED_PLAN_REACQUIRE_PENDING_BILLS_PDF') == 'false'
             and not any(env.get(name) for name in ('SEED_PLAN_ROUTED_CRON', 'SEED_PLAN_AUDITS_REVIEW',
                                                    'SEED_PLAN_AUDITS_SOURCE_ACCEPTANCE')))

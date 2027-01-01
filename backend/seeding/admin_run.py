@@ -306,7 +306,7 @@ def execute(command: list[str]) -> int:
 
     from . import cli
     from .registries import REGISTRY, load_builtin_domains
-    from .run_records import change_run, read_run
+    from .run_records import WHOLE_LOAD, change_run, read_run
 
     run_id, source, dry_run, sha, github_run = _asked()
     with SessionLocal() as db:
@@ -315,6 +315,8 @@ def execute(command: list[str]) -> int:
                 or row["release_sha"] != sha or row["kind"] != ("try" if dry_run else "load")):
             raise ValueError("The server's record of this run differs")
         tried = read_run(db, row["of_run"]) if row["of_run"] else None
+    if source == WHOLE_LOAD:
+        return _whole_load(command, run_id)
     watch = Watch(load=not dry_run, agreed=tried["changes_sha256"] if tried else None)
     code = 1
     try:
@@ -335,6 +337,27 @@ def execute(command: list[str]) -> int:
             change_run(db, run_id, only_from=("started",), finished_at=datetime.now(timezone.utc),
                        **outcome(source, job, watch))
     return code
+
+
+def _whole_load(command: list[str], run_id: str) -> int:
+    """The night's own command, as the night runs it. What came of each source is in its own record."""
+    from sqlalchemy import func, select
+
+    from database import SessionLocal
+    from models import IngestionJob
+
+    from . import cli
+    from .run_records import change_run
+
+    with SessionLocal() as db:
+        before = db.scalar(select(func.max(IngestionJob.id))) or 0
+    try:
+        return cli.main(command)
+    finally:
+        with SessionLocal() as db:
+            read = db.scalar(select(IngestionJob.id).where(IngestionJob.id > before, IngestionJob.dry_run.is_(False)).limit(1))
+            change_run(db, run_id, only_from=("started",), finished_at=datetime.now(timezone.utc),
+                       **({"state": "finished"} if read else {"state": "failed", "reason": {"code": "not_read"}}))
 
 
 def main(argv: Optional[list[str]] = None) -> int:

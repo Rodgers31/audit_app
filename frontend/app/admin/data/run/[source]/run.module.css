@@ -19,6 +19,9 @@
 .choices b { display: block; font-weight: 600; }
 .choices span > span { display: block; margin-top: 2px; font-size: 13px; color: rgb(var(--c-neutral-muted)); text-wrap: pretty; }
 
+.noMark { display: block; width: 18px; height: 18px; border: 1px solid rgb(var(--c-neutral-border)); border-radius: 50%; }
+.word { font-size: 13px; color: rgb(var(--c-neutral-muted)); }
+
 .changes { margin: 0; padding: 0 24px; list-style: none; }
 .changes li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 4px 24px; padding: 12px 0; }
 .changes li + li { border-top: 1px solid rgb(var(--c-neutral-border)); }

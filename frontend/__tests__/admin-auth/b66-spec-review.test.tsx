@@ -37,7 +37,7 @@ function verified(id = actorA) {
 function body(path: string, actor: string): unknown {
   const timestamp = new Date().toISOString();
   const values: Record<string, unknown> = {
-    '/admin/runs/counties_budget': { source: 'counties_budget', can_run: true, why_not: { code: 'busy', text: actor === actorA ? 'Only actor A' : 'Only actor B' }, usual_minutes: null, next_night_at: '2027-01-02T02:00:00Z', nightly: null, open: null, last: null },
+    '/admin/runs/counties_budget': { source: 'counties_budget', can_run: true, can_load: true, sources: null, why_not: { code: 'busy', text: actor === actorA ? 'Only actor A' : 'Only actor B' }, usual_minutes: null, next_night_at: '2027-01-02T02:00:00Z', nightly: null, open: null, last: null },
     '/admin/nights': MORNINGS.Main.nights,
     '/admin/health': { ...HEALTH, server: { state: 'up' }, readers: { ...HEALTH.readers, sign_ups: actor === actorA ? 1111 : 2222 } },
     '/admin/waiting': { posts_to_check: { count: 0, oldest_at: null }, findings_held_back: { count: 0 }, mistakes: { on: false, count: null }, github: { state: 'ok', url: null, asked_at: null } },

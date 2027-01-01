@@ -242,6 +242,7 @@ def build_plan(*, event, schedule, domain, dry_run, cra, opendata, discovery,
                routed_schedule='', switched_off='', admin_run=''):
     # Nonempty choices satisfy Actions semantic validation. Preserve older API
     # dispatches carrying empty inputs, and keep schedule inputs strictly empty.
+    asked_for = domain
     if event == 'workflow_dispatch':
         domain = '' if domain == 'all' else domain
         audits_review = '' if audits_review == 'none' else audits_review
@@ -249,10 +250,15 @@ def build_plan(*, event, schedule, domain, dry_run, cra, opendata, discovery,
     if type(admin_run) is not str or type(switched_off) is not str:
         raise ValueError('Unsupported source plan request')
     if admin_run:
-        # One source, asked for on the admin page, and nothing else with it.
-        if (event != 'workflow_dispatch' or schedule or routed_schedule or domain not in ADMIN_SOURCES
+        # Asked for on the admin page: one source, or what the night reads, and nothing else with it.
+        if (event != 'workflow_dispatch' or schedule or routed_schedule or domain not in ('', *ADMIN_SOURCES)
                 or boolean(bootstrap) or boolean(reacquire_pending_pdf) or audits_review or audits_source_acceptance):
             raise ValueError('Unsupported admin source run')
+        if not domain:
+            if asked_for != 'all' or boolean(dry_run):
+                raise ValueError('Unsupported admin source run')
+            off = understood(switched_off)
+            return SourcePlan(tuple(d for d in LEGACY_DOMAINS if d not in off), False, False)
         return SourcePlan((domain,), False, boolean(dry_run))
     if routed_schedule:
         if event != 'workflow_dispatch' or schedule:
