@@ -27,6 +27,7 @@ from seeding.run_records import (
     WHOLE_LOAD, WHOLE_LOAD_TAKES, add_run, add_switch, change_run, last_change, last_run, off_at, open_run, read_run, read_switches,
 )
 from seeding.source_plan import ADMIN_SOURCES
+from services import handed_in_reports
 from services.github_runs import (
     API, LOAD_WORKFLOW, RELEASE_TAG, REPO, Unreadable, github_runs, parse_time, refresh_outcome,
 )
@@ -76,6 +77,7 @@ REASONS = {
     "our_checks": "Our own checks stopped it before anything was read.",
     "last_ones": "The night has to read at least two sources.",
     "not_read": NIGHT_REASONS["unknown"],
+    **handed_in_reports.REASONS,
 }
 
 #: What the load keeps as a code, as the page says it.
@@ -211,9 +213,9 @@ def _in_the_way_back(db: Session, load: dict, now: datetime) -> Optional[str]:
     return None
 
 
-def file_is_ready(source: str, sha256: str) -> bool:
-    """Is this handed-in file checked and ready to be read for this source? There are none yet."""
-    return False
+def file_is_ready(db: Session, source: str, sha256: str) -> bool:
+    """Is this handed-in file checked and ready to be read for this source? If so, GitHub's load is lent a link to it."""
+    return handed_in_reports.lend(db, source, sha256)
 
 
 def start(db: Session, source: str, *, kind: str, of: Optional[str], file: Optional[str], by: str,
@@ -224,7 +226,7 @@ def start(db: Session, source: str, *, kind: str, of: Optional[str], file: Optio
         raise Refused("no_key")
     if source == WHOLE_LOAD and (kind != "load" or of is not None or file is not None):
         raise Refused("no_try")
-    if file is not None and not file_is_ready(source, file):
+    if file is not None and not file_is_ready(db, source, file):
         raise Refused("file_not_ready")
     follows = None
     if kind == "put_back":

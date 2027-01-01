@@ -22,7 +22,7 @@ from .publisher_outage import kept_through_outage, noted
 from .source_plan import environment_plan, validate_plan
 from .refresh_completion import REQUIRED_DOMAINS, accepted_records, fiscal_components_complete, audit_inventory_complete, required_refresh_failures
 
-SCHEMA_HEAD = 'a80e27010001'
+SCHEMA_HEAD = 'a70e27010001'
 MAX_JOBS = 18
 PRIOR_STEPS = frozenset(('checkout', 'python', 'ocr', 'setup_python', 'dependencies', 'writer_tls',
     'database', 'pdf_cache_period', 'restore_pdfs', 'county_archive', 'native_boundary', 'cli',

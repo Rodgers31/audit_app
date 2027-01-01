@@ -51,6 +51,12 @@ def safe_audit_payload(action: str, payload: Any) -> dict:
             result["run"] = str(UUID(payload["run"]))
         except (KeyError, TypeError, ValueError, AttributeError):
             pass
+    elif action in {"reports.handed_in", "reports.thrown_away"}:
+        # Which report, and which file exactly. Never a link to it.
+        for key, shape in (("kind", "county|national"), ("year", r"20\d\d/\d\d"), ("part", "Q1|H1|9M|"), ("sha256", "[0-9a-f]{64}")):
+            value = payload.get(key)
+            if isinstance(value, str) and re.fullmatch(shape, value):
+                result[key] = value
     elif action == "privacy.request_added":
         # Numbers only. The address of the person who asked is never kept.
         if payload.get("kind") in {"see", "delete"}:

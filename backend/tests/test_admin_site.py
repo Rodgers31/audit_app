@@ -16,7 +16,6 @@ from services import admin_waiting
 from services.github_runs import Snapshot, Start, github_runs
 from social.models import SocialPost
 
-LATER = ("admin_reports",)
 NIGHTS, WAITING = "/api/v1/admin/nights", "/api/v1/admin/waiting"
 
 
@@ -112,13 +111,6 @@ def test_the_live_app_has_them_and_they_are_closed_there_too(client, login):
     assert {("GET", NIGHTS), ("GET", NIGHTS + "/{night}"), ("GET", WAITING)} <= mounted
     for path in (NIGHTS, WAITING):
         assert client.get(path, headers=bearer("x")).status_code == 401
-
-
-@pytest.mark.parametrize("name", LATER)
-def test_the_empty_files_for_later_cards_check_for_an_admin(name):
-    part = getattr(admin_site, name)
-    assert part.router.routes == [] and part.router.prefix.startswith("/api/v1/admin/")
-    assert [given.dependency for given in part.router.dependencies] == [supabase_auth.require_admin]
 
 
 def test_bad_requests_say_little(site):
