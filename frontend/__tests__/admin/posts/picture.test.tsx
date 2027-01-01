@@ -95,6 +95,14 @@ describe('the picked picture goes out with the post', () => {
 });
 
 describe('an old number never goes out in a picture', () => {
+  test('a changed number never goes out with the old picture', async () => {
+    withSaved();
+    await edit();
+    fireEvent.change(words(), { target: { value: bills.words.replace('86.9', '68.9') } });
+    await tick(); await approved();
+    expect(saved().document.master).toEqual(expect.objectContaining({ text: bills.words.replace('86.9', '68.9'), media: [] }));
+  });
+
   test.each([['the amount', '86.9', '68.9'], ['what it is counted in', 'billion', 'million'], ['the place', 'Nairobi', 'Mombasa']])('words that change %s take the picture off and say so', async (_, from, to) => {
     withSaved();
     await edit();

@@ -102,6 +102,7 @@
 .post .words :is(textarea, input):not([type='checkbox']) { margin: 0; }
 .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
 .chooser > [role='img'] { max-width: 130px; }
+.chooser > button { margin-top: 10px; }
 .leftOut { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .leftOut p { margin: 0; color: rgb(var(--c-neutral-muted)); }
 .more > summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; }

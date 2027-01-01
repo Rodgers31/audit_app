@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-import posting_support  # noqa: F401  (gives the service its queue_waiting until card 4's is here)
+import social.api  # noqa: F401  (first, as the app does: it and posting_switch need each other)
 from social.contracts import ApproveCommand, CapabilitySet, CreatePost
 from social.models import SocialAccount
 from social.posting_switch import Confirmed, TurnOff, TurnOn, posting, turn_off, turn_on

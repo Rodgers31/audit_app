@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import sharp from 'sharp';
 import { PostRoom, WAITING_POSTS } from '../admin-redesign/posts';
 import { GET as operations } from '../admin-redesign/operations';
 import { GET as social } from '../admin-redesign/api';
@@ -6,11 +7,18 @@ import { session } from './service.cjs';
 
 const shots = process.env.ADMIN_SHELL_SHOTS;
 /** Opens a page with a pretend posts server behind it. Every other write is refused, and every other computer is blocked. */
+/** What the pages put in the pretend picture store, by its address there */
+const stored = new Map<string, Buffer>();
 async function open(page: Page, width: number, address: string, room = new PostRoom(), heldMs = 0) {
   await page.setViewportSize({ width, height: width < 700 ? 844 : 900 });
   await page.context().addCookies([{ name: 'sb-127-auth-token', value: 'base64-' + Buffer.from(JSON.stringify(session('admin'))).toString('base64url'), domain: '127.0.0.1', path: '/' }]);
   await page.route('**/*', async route => {
     const request = route.request(), url = new URL(request.url());
+    if (room.store && url.hostname === `${'a'.repeat(32)}.r2.cloudflarestorage.com`) {
+      const id = url.pathname.split('/').at(-2)!, headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'PUT', 'Access-Control-Allow-Headers': '*' };
+      if (request.method() === 'PUT') { stored.set(id, request.postDataBuffer()!); return route.fulfill({ status: 200, headers }); }
+      return request.method() === 'OPTIONS' ? route.fulfill({ status: 204, headers }) : route.fulfill({ status: 200, contentType: 'image/jpeg', body: stored.get(id), headers });
+    }
     if (url.hostname !== '127.0.0.1') return route.abort('blockedbyclient');
     if (!url.pathname.startsWith('/api/v1/')) return route.continue();
     const reading = request.method() === 'GET';
@@ -178,3 +186,49 @@ for (const width of [1280, 390]) {
     }
   });
 }
+
+const dark = (page: Page) => page.addInitScript(() => { localStorage.setItem('theme', 'dark'); new MutationObserver(() => { if (!document.documentElement.classList.contains('dark')) document.documentElement.classList.add('dark'); }).observe(document, { attributes: true, subtree: true, attributeFilter: ['class'] }); });
+for (const width of [1280, 390]) {
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`the picture is made by our own server and goes out with the post, at ${width}px in ${scheme}`, async ({ page }) => {
+      if (scheme === 'dark') await dark(page);
+      const end = scheme === 'dark' ? '-dark' : '';
+      const room = await open(page, width, '/admin/posts/new?figure=debt-payments%3A2025%2F26&style=bar', new PostRoom(false, true));
+      await expect(page.getByRole('textbox', { name: 'Words' })).toHaveValue(/^72 of every 100 shillings/);
+      await expect(page.getByRole('checkbox', { name: /^Instagram/ })).toBeChecked();
+      await picture(page, `write-picture-${width}${end}`);
+      await page.getByText('The figure matches the report', { exact: true }).click();
+      await page.getByRole('button', { name: 'Approve', exact: true }).click();
+      await expect(page.getByText('Approved. It waits in Scheduled until you turn posting on.')).toBeVisible();
+      const made = room.posts.at(-1)!, [media] = made.document.master.media, file = stored.get(media.asset_id)!;
+      expect(made.document.targets.map(target => target.format)).toEqual(['image', 'image']);
+      expect(media.alt_text).toBe('72 of every 100 shillings the government raised went to debt in 2025/26. Treasury, 2025/26, p. 34, early figure.');
+      expect(await sharp(file).metadata()).toMatchObject({ format: 'jpeg', width: 1080, height: 1080 });
+
+      // The same post again: its own saved picture is there, and comes off as soon as the number changes.
+      await page.goto(`/admin/posts/${made.id}`);
+      await expect(page.getByRole('region', { name: 'How the post will look' }).getByRole('img', { name: /^72 of every 100/ })).toHaveJSProperty('complete', true);
+      await picture(page, `check-picture-${width}${end}`);
+      await page.getByRole('textbox', { name: 'Words' }).fill('27 of every 100 shillings the government raised in 2025/26 went to paying debt.');
+      await expect(page.getByText('The words don’t say this figure any more, so its picture is left out.')).toBeVisible();
+      await picture(page, `check-changed-${width}${end}`);
+      await page.getByRole('button', { name: 'Save for later' }).click();
+      await expect(page.getByText('Saved. It waits in To check.')).toBeVisible();
+      expect(room.posts.at(-1)!.document.master.media).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    });
+  }
+}
+
+test('the small pictures under “Ideas from the site” keep their words inside', async ({ page }) => {
+  await open(page, 1280, '/admin/posts');
+  const ideas = page.getByRole('region', { name: 'Ideas from the site' }).or(page.locator('section', { has: page.getByRole('heading', { name: 'Ideas from the site' }) })).first();
+  await expect(ideas.getByRole('img')).toHaveCount(4);
+  await page.evaluate(() => document.fonts.ready);
+  const over = await ideas.getByRole('img').evaluateAll(all => all.flatMap(one => {
+    const edge = one.getBoundingClientRect();
+    return Array.from(one.querySelectorAll('*')).filter(part => part.childElementCount === 0 && part.textContent).flatMap(part => { const box = part.getBoundingClientRect(); return box.right > edge.right + 0.5 || box.bottom > edge.bottom + 0.5 || box.left < edge.left - 0.5 ? [part.textContent] : []; });
+  }));
+  expect(over).toEqual([]);
+  if (shots) await ideas.screenshot({ path: `${shots}/ideas-1280.png` });
+});

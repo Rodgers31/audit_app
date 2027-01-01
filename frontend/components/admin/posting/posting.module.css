@@ -10,6 +10,7 @@
 .soon { display: block; }
 .choose { margin: 14px 0; }
 .warned { display: block; margin-top: 2px; font-weight: 400; color: var(--kit-amber-text); }
+.choose label { padding: 8px 0; }
 .choose label + label { border-top: 1px solid rgb(var(--c-neutral-border)); }
 .more > summary { min-height: 44px; padding: 10px 0; font-weight: 600; cursor: pointer; }
 .more > div, .more > section { margin-top: 16px; }

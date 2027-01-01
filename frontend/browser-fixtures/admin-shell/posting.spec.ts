@@ -50,6 +50,26 @@ for (const width of [1280, 390]) {
   });
 }
 
+for (const width of [1280, 390]) {
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`what was found in a post is shown and agreed to before it is sent, at ${width}px in ${scheme}`, async ({ page }) => {
+      if (scheme === 'dark') await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
+      await page.setViewportSize({ width, height: 900 });
+      const asked = await pretend(page, { waits: 3, warned: true, sender: 'running' });
+      await page.goto('/admin/settings');
+      await page.getByRole('switch', { name: 'Posting' }).click();
+      const list = page.getByRole('dialog'), first = list.getByRole('checkbox').first();
+      await expect(list.getByText('Its picture has no description for blind readers. Tick it if that’s all right.')).toBeVisible();
+      await expect(first).not.toBeChecked();
+      await page.evaluate(async wanted => { await document.fonts.ready; document.documentElement.classList.toggle('dark', wanted); }, scheme === 'dark');
+      if (process.env.ADMIN_SHELL_SHOTS) await page.screenshot({ path: `${process.env.ADMIN_SHELL_SHOTS}/turn-on-${width}${scheme === 'dark' ? '-dark' : ''}.png` });
+      await first.check(); await list.getByRole('button', { name: 'Turn it on' }).click();
+      await expect.poll(() => asked.length).toBe(1);
+      expect((asked[0].body.posts as { agreed_warnings: string[] }[]).map(post => post.agreed_warnings)).toEqual([['ALT_TEXT_MISSING'], []]);
+    });
+  }
+}
+
 test('each old address goes to its new page, and a link to one load keeps the load', async ({ page }) => {
   await pretend(page);
   for (const [from, to] of [['studio', '/admin/posts/scheduled'], ['media', '/admin/posts/pictures'], ['accounts', '/admin/settings'], ['automation', '/admin/settings/drafts'],
