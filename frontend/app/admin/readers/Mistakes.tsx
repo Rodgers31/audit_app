@@ -18,21 +18,23 @@ function Reported({ website }: { website: boolean }) {
   const [asking, setAsking] = useState(false);
   const list = useMistakes(show === 'done', offset);
   const { data } = list;
-  const open = data && data.setup.tables && data.setup.server && website;
+  const loading = !data || list.isPlaceholderData;
+  // The website knows its own setting before the server answers.
+  const open = website && data ? data.setup.tables && data.setup.server : website ? null : false;
   const pick = (next: 'new' | 'done') => { setShow(next); setOffset(0); };
-  const more = <Button onClick={() => setAsking(true)}>{open ? 'See what is missing' : 'Turn it on'}</Button>;
+  const more = !list.isError && <Button onClick={() => setAsking(true)}>{open ? 'See what is missing' : 'Turn it on'}</Button>;
   return <>
-    {data && !open && <NoticeBar lead='“Report a mistake” is switched off.' action={more} />}
-    {open && !data.setup.email && <NoticeBar lead='No answer can go out by email yet.' action={more}>The server has no email settings.</NoticeBar>}
-    <div className={styles.list}>
+    {open === false && <NoticeBar lead='“Report a mistake” is switched off.' action={more} />}
+    {open && !data?.setup.email && <NoticeBar lead='No answer can go out by email yet.' action={more}>The server has no email settings.</NoticeBar>}
+    <div className={styles.list} data-loading={loading || undefined}>
       <Box title='Reported mistakes' meta={<FilterChips label='Which ones' value={show} onChange={pick} items={[{ value: 'new', label: 'New' }, { value: 'done', label: 'Done' }]} />}
-        foot={data && data.total !== null && data.total > PAGE_SIZE ? <div className={styles.pages}>
+        foot={!loading && data.total !== null && data.total > PAGE_SIZE ? <div className={styles.pages}>
           <Button disabled={!offset} onClick={() => setOffset(offset - PAGE_SIZE)}>Newer</Button>
           <Button disabled={offset + PAGE_SIZE >= data.total} onClick={() => setOffset(offset + PAGE_SIZE)}>Older</Button>
           <span>{offset + 1} to {Math.min(offset + PAGE_SIZE, data.total)} of {data.total}</span>
         </div> : undefined}>
         {list.isError ? <NoServer unknown='what readers reported' onRetry={() => void list.refetch()} retrying={list.isFetching} />
-          : !data ? <LoadingShape lines={6} />
+          : loading ? <LoadingShape lines={6} />
             : data.mistakes.length ? <ul className={styles.rows} aria-label='Reported mistakes'>{data.mistakes.map(one => <OneRow key={one.id} one={one} keptDays={data.setup.kept_days} />)}</ul>
               : show === 'done' ? <Empty heading='Nothing is done yet'>What you have answered or published shows up here.</Empty>
                 : open ? <Empty>No mistakes are waiting.</Empty>

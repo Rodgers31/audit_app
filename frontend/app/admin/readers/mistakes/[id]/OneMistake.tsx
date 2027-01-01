@@ -136,7 +136,7 @@ function Working({ one, step, reload, say }: {
       const saved = await step.mutateAsync({ step: which, revision, work: body });
       setRevision(saved.revision);
       setAsking(false);
-      say(which === 'save' ? 'Saved. Nobody else sees it.' : saidAfter(saved));
+      say(which === 'save' ? 'Saved. Readers don’t see it.' : saidAfter(saved));
       window.scrollTo({ top: 0 });
     } catch (error) {
       if (whyNot(error) !== 'changed') return;
@@ -194,7 +194,7 @@ function Working({ one, step, reload, say }: {
         {verdict === 'they_right' && <p>This doesn’t change the figure on the site. Put it right first, under <TextLink href='/admin/data/needs-a-look'>Needs a look</TextLink> or with a new load of <TextLink href='/admin/data'>its source</TextLink>.</p>}
       </Box>
     </div>
-    <Box title='Tell readers' line='Opens once you say they’re right.'>
+    <Box title='Tell readers' line={verdict === null || verdict === 'they_right' ? 'Opens once you say they’re right.' : undefined}>
       {verdict ? <div className={styles.form}>
         {publishes && <>
           <Words label='What readers will see' note='On the Corrections page' rows={3} value={mine.public_summary} onChange={write('public_summary')}

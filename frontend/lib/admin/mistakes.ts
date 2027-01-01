@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api/axios';
 import { useAdmin } from '@/lib/auth/admin';
 import { useAuth } from '@/lib/auth/AuthProvider';
@@ -117,6 +117,8 @@ export function useMistakes(done: boolean, offset: number) {
   const reader = useReader();
   return useQuery({
     queryKey: ['admin', 'mistakes', reader.id, 'list', done, offset], enabled: reader.on, retry: false,
+    // While another list loads, the last answer still says what is set up. Its rows are not shown.
+    placeholderData: keepPreviousData,
     queryFn: async ({ signal }) => readMistakes((await api.get(ROOT, { signal, params: { done, offset, limit: PAGE_SIZE } })).data),
   });
 }

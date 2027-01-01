@@ -54,7 +54,7 @@ describe('the list', () => {
     show(<Mistakes website={false} />);
     expect(await screen.findByText('“Report a mistake” is switched off.')).toBeVisible();
     expect(screen.queryByText(/example/i)).toBeNull();
-    expect(screen.getByText('No one has reported anything')).toBeVisible();
+    expect(await screen.findByText('No one has reported anything')).toBeVisible();
     press('Turn it on');
     expect(dialog().getAllByRole('listitem').map(one => [within(one).getByText(/^The (tables|.* settings?)$/).textContent, within(one).getByText(/^(Ready|Missing)$/).textContent])).toEqual([
       ['The tables', 'Missing'], ['The email settings', 'Ready'], ['The server’s setting', 'Missing'], ['The website’s setting', 'Missing']]);
@@ -67,6 +67,26 @@ describe('the list', () => {
     answers(list(setup));
     show(<Mistakes website={website} />);
     expect(await screen.findByText('“Report a mistake” is switched off.')).toBeVisible();
+  });
+
+  test('the website knows by itself that it is off, so the bar is there before the server answers and stays while the list changes', async () => {
+    let answer = (_: unknown) => {};
+    mockGet.mockImplementation(() => new Promise(done => { answer = done; }));
+    show(<Mistakes website={false} />);
+    const bar = screen.getByText('“Report a mistake” is switched off.');
+    await settle();
+    answer({ data: list({}, [row()]) });
+    await screen.findByText(`“${WORDS}”`);
+    press('Done');
+    expect(screen.getByText('“Report a mistake” is switched off.')).toBe(bar);
+    expect(screen.queryByText(`“${WORDS}”`)).toBeNull(); // a new one is never shown as done
+  });
+
+  test('when the server doesn’t answer, the bar says what the website knows, and asks nothing of it', async () => {
+    answers(new Error('down'));
+    show(<Mistakes website={false} />);
+    expect(await screen.findByText(/we don’t know what readers reported/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Turn it on' })).toBeNull();
   });
 
   test('on, without email settings, says what doesn’t work', async () => {
@@ -180,6 +200,7 @@ describe('one mistake', () => {
     await open();
     press(words);
     expect(screen.getByText('Nothing goes on the site.')).toBeVisible();
+    expect(screen.queryByText('Opens once you say they’re right.')).toBeNull();
     expect(screen.queryByLabelText('What readers will see')).toBeNull();
     press('Close it');
     expect(dialog().getByText('They asked for an answer, and you haven’t written one.')).toBeVisible();
@@ -207,7 +228,7 @@ describe('one mistake', () => {
     fill();
     press('We’re right');
     press('Save for later');
-    expect(await screen.findByText('Saved. Nobody else sees it.')).toBeVisible();
+    expect(await screen.findByText('Saved. Readers don’t see it.')).toBeVisible();
     expect(mockPut).toHaveBeenCalledWith(`/admin/mistakes/${ONE}`, { revision: 1, work: { ...WORK, verdict: 'we_right' } });
     press('Save for later');
     await waitFor(() => expect(mockPut).toHaveBeenLastCalledWith(`/admin/mistakes/${ONE}`, { revision: 2, work: { ...WORK, verdict: 'we_right' } }));
