@@ -25,6 +25,9 @@ GROUPS = {
 ASKED = ("generation.detected", "generation.reports_detected")
 # Written along with "asked for drafts", which says how many there were.
 PART_OF_ASKING = ("generation.draft_created", "generation.baseline")
+# What the server did by itself, in the admin's own list.
+OURSELVES = "auditgava"
+ALERT, ALERT_OUTCOMES = "alerts.sent", ("sending", "sent", "not_sent")
 ADDRESS = re.compile(r"[^\s@<>()\"',;:]+@[^\s@<>()\"',;:]+")
 
 
@@ -52,6 +55,15 @@ def _older_than(table, source, before, as_stored):
     return or_(table.created_at < at, and_(table.created_at == at, same_moment))
 
 
+def _not_said_again():
+    """An email writes one entry before it goes and one after. Once the second is there, the first is left out."""
+    after = aliased(AdminAuditLog)
+    arrived = exists().where(after.action == ALERT, after.target_id == AdminAuditLog.target_id, after.id > AdminAuditLog.id,
+                             after.payload["outcome"].astext == "sent")
+    # An entry that doesn't say how it went is never left out.
+    return ~and_(AdminAuditLog.action == ALERT, func.coalesce(AdminAuditLog.payload["outcome"].astext, "") == "sending", arrived)
+
+
 def _utc(value: datetime) -> datetime:
     return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
 
@@ -76,14 +88,18 @@ def _cursor(entry) -> str:
 
 def _admin_entry(row, reader_id):
     payload, target = safe_audit_payload(row.action, row.payload), row.target_type
+    alert, outcome = (payload.get("event"), payload.get("outcome")) if row.action == ALERT else (None, None)
     return dict(
         key=f"admin:{row.id}", at=_utc(row.created_at), action=row.action,
-        who="you" if row.actor_id == reader_id else "admin", who_address=hidden_address(row.actor_email),
+        who="site" if row.actor_id == OURSELVES else "you" if row.actor_id == reader_id else "admin",
+        who_address=hidden_address(row.actor_email),
         post_id=None, person_id=row.target_id if target == "user" and row.action != "users.delete" else None,
         request_id=row.target_id if target == "data_request" else None,
         about=hidden_address(payload.get("email") or payload.get("deleted_email")),
         roles_before=payload.get("old"), roles_after=payload.get("new"), only_tried=payload.get("dry_run"),
-        request_kind=payload.get("kind"), reason=None, drafts=None)
+        request_kind=payload.get("kind"), reason=None, drafts=None,
+        alert=alert if isinstance(alert, str) and re.fullmatch(r"[a-z_]{1,40}", alert) else None,
+        alert_outcome=outcome if outcome in ALERT_OUTCOMES else None)
 
 
 def _posting_entry(row, reader_id, addresses, drafts):
@@ -96,7 +112,8 @@ def _posting_entry(row, reader_id, addresses, drafts):
         post_id=str(row.post_id) if row.post_id else None, person_id=None, request_id=None, about=None,
         roles_before=None, roles_after=None, only_tried=None, request_kind=None,
         reason=ADDRESS.sub(lambda found: hidden_address(found[0]) or "••••", row.reason[:500]) if row.reason else None,
-        drafts=drafts.get(row.request_id, 0) if row.action in ASKED else None)
+        drafts=drafts.get(row.request_id, 0) if row.action in ASKED else None,
+        alert=None, alert_outcome=None)
 
 
 def read_history(audit: Session, db: Session, *, reader_id: str, group: str, before, limit: int):
@@ -106,6 +123,7 @@ def read_history(audit: Session, db: Session, *, reader_id: str, group: str, bef
     own = audit.scalars(select(AdminAuditLog).where(
         _in_group(AdminAuditLog.action, group, False),
         _older_than(AdminAuditLog, "admin", before, lambda at: at.replace(tzinfo=None)),
+        _not_said_again(),
     ).order_by(AdminAuditLog.created_at.desc(), AdminAuditLog.id.desc()).limit(limit + 1)).all()
     posting = db.scalars(select(SocialAuditEvent).where(
         _in_group(SocialAuditEvent.action, group, True),

@@ -5,7 +5,7 @@ const other = { ...me, id: '00000000-0000-4000-8000-000000000099', display_name:
 
 let n = 0;
 const entry = (at: string, action: string, more: object = {}) => ({ key: `admin:${n += 1}`, at, action, who: 'you', who_address: null, post_id: null, person_id: null, request_id: null, about: null,
-  roles_before: null, roles_after: null, only_tried: null, request_kind: null, reason: null, drafts: null, ...more });
+  roles_before: null, roles_after: null, only_tried: null, request_kind: null, reason: null, drafts: null, alert: null, alert_outcome: null, ...more });
 const entries = [
   entry('2026-11-03T23:36:00Z', 'generation.controls_updated'),
   entry('2026-11-03T14:33:00Z', 'connection.publishing_access_verified'),

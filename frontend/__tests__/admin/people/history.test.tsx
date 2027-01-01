@@ -16,7 +16,7 @@ jest.mock('@/lib/api/axios', () => ({ __esModule: true, default: {
 
 const entry = (more: Partial<HistoryEntry> = {}): HistoryEntry => ({
   key: `admin:${Math.random()}`, at: '2026-11-03T23:36:00Z', action: 'generation.controls_updated', who: 'you', who_address: null, post_id: null, person_id: null,
-  request_id: null, about: null, roles_before: null, roles_after: null, only_tried: null, request_kind: null, reason: null, drafts: null, ...more,
+  request_id: null, about: null, roles_before: null, roles_after: null, only_tried: null, request_kind: null, reason: null, drafts: null, alert: null, alert_outcome: null, ...more,
 });
 let pages: Record<string, { entries: HistoryEntry[]; older: string | null } | Error>;
 beforeEach(() => {
@@ -45,15 +45,35 @@ describe('the words', () => {
     [{ action: 'something.new' }, 'something.new'], [{ action: 'constructor' }, 'constructor'], [{ action: '' }, 'No name was saved'],
   ] as [Partial<HistoryEntry>, string][])('%j', (more, words) => expect(sentence(entry(more))).toBe(words));
 
+  test.each([
+    ['post.plan_saved', 'Saved when a post should go out'], ['post.held_back', 'Took a post out of the queue'],
+    ['post.waiting_moved', 'Moved a post to another time'], ['alerts.settings', 'Changed the alert emails'],
+  ])('%s', (action, words) => expect(sentence(entry({ action }))).toBe(words));
+
+  test.each([
+    ['site_down', 'sent', 'Sent an email about the site being down'], ['morning', 'sent', 'Sent the morning note'],
+    ['load_not_started', 'sending', 'Got an email ready about a load that didn’t start. We can’t tell if it went out'],
+    ['morning', 'sending', 'Got the morning note ready. We can’t tell if it went out'],
+    ['site_back', 'not_sent', 'Noted the site being back. No email was sent'],
+    ['post_not_out', null, 'Noted a post that may not have gone out. We can’t tell if an email went out'],
+    [null, 'sent', 'Sent an email to the admins'], [null, 'sending', 'Got an email to the admins ready. We can’t tell if it went out'],
+    [null, null, 'Noted an alert. We can’t tell if an email went out'], ['constructor', 'sent', 'Sent an email to the admins'],
+    [null, 'something_new', 'Noted an alert. We can’t tell if an email went out'],
+  ])('an alert: %s, %s', (alert, alert_outcome, words) => expect(sentence(entry({ action: 'alerts.sent', who: 'site', alert, alert_outcome }))).toBe(words));
+
   test('every action the server writes has a sentence', () => {
     const files = (folder: string): string[] => readdirSync(folder, { withFileTypes: true }).flatMap(one =>
       one.isDirectory() ? files(join(folder, one.name)) : one.name.endsWith('.py') ? [join(folder, one.name)] : []);
     const server = join(__dirname, '../../../../backend');
-    const found = Array.from(new Set([...files(join(server, 'social')), ...files(join(server, 'routers')), ...files(join(server, 'services'))].flatMap(file =>
-      Array.from(readFileSync(file, 'utf8').matchAll(/(?:\baudit\(\s*|\baction=\s*|\b[A-Z]+(?:, [A-Z]+)* = .*?)["']([a-z_]+\.[a-z_]+)["']/g), match => match[1]))));
-    expect(found.length).toBeGreaterThan(30);
-    const bare = found.filter(action => /^(users|privacy|newsletter|post|target|generation|controls|connection|automation|render|media|metrics|credential|account|provider_events)\./.test(action) && sentence(entry({ action })) === action);
-    expect(bare).toEqual([]);
+    // Every name that looks like one, however it is passed: in the call, or by a constant.
+    const looksLikeOne = /["']((?:users|privacy|newsletter|posts?|target|generation|controls|(?:platform_)?connection|automation|render|media|metrics|credential|account|provider_events|alerts|etl|sources|reports|posting|meta|threads)\.[a-z_]+)["']/g;
+    // What X lets an app do, a file, and web addresses.
+    const other = ['users.read', 'media.write', 'post.fields', 'reports.json', 'threads.com', 'threads.net', 'threads.py'];
+    const named = (code: string) => Array.from(code.matchAll(looksLikeOne), match => match[1]);
+    expect(named('SETTINGS, SENT = "alerts.settings", "alerts.sent"')).toEqual(['alerts.settings', 'alerts.sent']);
+    const found = Array.from(new Set(['social', 'routers', 'services'].flatMap(folder => files(join(server, folder))).flatMap(file => named(readFileSync(file, 'utf8')))));
+    expect(found.length).toBeGreaterThan(60);
+    expect(found.filter(action => !other.includes(action) && sentence(entry({ action })) === action)).toEqual([]);
   });
 
   test('who did it', () => {

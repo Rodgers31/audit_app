@@ -193,6 +193,8 @@ class HistoryEntry(BaseModel):
     request_kind: Optional[str]
     reason: Optional[str]
     drafts: Optional[int]
+    alert: Optional[str]
+    alert_outcome: Optional[Literal["sending", "sent", "not_sent"]]
 
 
 class History(BaseModel):

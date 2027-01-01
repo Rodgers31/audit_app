@@ -25,6 +25,9 @@ export interface HistoryEntry {
   request_kind: string | null;
   reason: string | null;
   drafts: number | null;
+  /** What an email to the admins was about, and how it went. Null when that isn't known. */
+  alert: string | null;
+  alert_outcome: string | null;
 }
 
 const maybe = (value: unknown) => value === null ? null : text(value, 600);
@@ -47,6 +50,7 @@ export function readHistory(value: unknown): { entries: HistoryEntry[]; older: s
         post_id: maybe(row.post_id), person_id: maybe(row.person_id), request_id: maybe(row.request_id), about: maybe(row.about),
         roles_before: roles(row.roles_before), roles_after: roles(row.roles_after), only_tried: row.only_tried as boolean | null,
         request_kind: maybe(row.request_kind), reason: maybe(row.reason), drafts: row.drafts === null ? null : count(row.drafts),
+        alert: maybe(row.alert), alert_outcome: maybe(row.alert_outcome),
       };
     }),
   };
@@ -77,7 +81,8 @@ const SENTENCES: Record<string, string> = {
 
   'post.created': 'Wrote a post', 'post.duplicated': 'Copied a post', 'post.revised': 'Changed a post',
   'post.submitted': 'Sent a post to be checked', 'post.approved': 'Approved a post', 'post.rejected': 'Turned a post down',
-  'post.scheduled': 'Scheduled a post', 'post.rescheduled': 'Moved a post to another time',
+  'post.scheduled': 'Scheduled a post', 'post.rescheduled': 'Moved a post to another time', 'post.waiting_moved': 'Moved a post to another time',
+  'post.plan_saved': 'Saved when a post should go out', 'post.held_back': 'Took a post out of the queue',
   'post.publish_requested': 'Asked for a post to go out', 'post.publish_now_requested': 'Asked for a post to go out now',
   'post.cancel_requested': 'Stopped a post', 'post.resumed': 'Let a post go ahead again', 'post.archived': 'Put a post away',
   'target.retry_requested': 'Tried to send a post again',
@@ -91,6 +96,7 @@ const SENTENCES: Record<string, string> = {
   'generation.controls_updated': 'Changed the automatic draft settings',
 
   'controls.updated': 'Changed the posting settings', 'account.publishing_updated': 'Turned posting on or off for a social account',
+  'alerts.settings': 'Changed the alert emails',
   'provider_events.pruned': 'Cleared old messages from the social sites',
   'connection.publishing_access_verified': 'Checked a social account’s connection',
   'connection.started': 'Started connecting a social account', 'connection.state_consumed': 'Came back from a social site’s sign-in',
@@ -127,6 +133,21 @@ const SENTENCES: Record<string, string> = {
   'privacy.restore_suppression': 'Kept deleted details from coming back',
 };
 
+const ALERTS: Record<string, string> = {
+  load_not_started: 'a load that didn’t start', site_down: 'the site being down', site_back: 'the site being back',
+  three_nights: 'three missed nights in a row', post_not_out: 'a post that may not have gone out', post_waiting: 'posts waiting for a check',
+};
+
+/** Only an entry that says "sent" says an email went out. */
+function alertWords({ alert, alert_outcome: outcome }: HistoryEntry): string {
+  const about = alert !== null && Object.hasOwn(ALERTS, alert) ? ALERTS[alert] : null;
+  const email = alert === 'morning' ? 'the morning note' : about ? `an email about ${about}` : 'an email to the admins';
+  if (outcome === 'sent') return `Sent ${email}`;
+  if (outcome === 'sending') return `${alert === 'morning' ? 'Got the morning note ready' : about ? `Got an email ready about ${about}` : 'Got an email to the admins ready'}. We can’t tell if it went out`;
+  if (outcome === 'not_sent') return `Noted ${about ?? 'an alert'}. No email was sent`;
+  return `Noted ${about ?? 'an alert'}. We can’t tell if an email went out`;
+}
+
 const drafts = (n: number) => n === 0 ? 'None were written' : n === 1 ? '1 was written' : `${n} were written`;
 
 /** One plain sentence. An action nobody has written one for shows its own name. */
@@ -136,6 +157,7 @@ export function sentence(entry: HistoryEntry): string {
     const was = before?.includes('admin'), is = after?.includes('admin');
     return before && after && was !== is ? is ? 'Made a person an admin' : 'Took the admin role from a person' : 'Changed what a person can do';
   }
+  if (action === 'alerts.sent') return alertWords(entry);
   if (action === 'etl.trigger') return entry.only_tried ? 'Tried a data load. Nothing was changed' : 'Started a data load';
   if (action === 'privacy.request_added') return entry.request_kind === 'see' ? 'Added a request to see a person’s data' : entry.request_kind === 'delete' ? 'Added a request to delete a person’s data' : 'Added a request about a person’s data';
   const words = Object.hasOwn(SENTENCES, action) ? SENTENCES[action] : action || 'No name was saved';

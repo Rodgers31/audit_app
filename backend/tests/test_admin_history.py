@@ -89,6 +89,59 @@ def test_asking_for_drafts_is_one_line(people):  # noqa: F811
         ("generation.draft_created", None), ("generation.detected", 3)]
 
 
+def alert(minutes, outcome, key="site-down:1", event="site_down"):
+    return AdminAuditLog(actor_id="auditgava", actor_email=None, action="alerts.sent", target_type="alert", target_id=key,
+                         payload={"event": event, "outcome": outcome, "items": ["1"]} if outcome else {},
+                         created_at=(START + timedelta(minutes=minutes)).replace(tzinfo=None))
+
+
+@pytest.fixture
+def alerts(people, monkeypatch):  # noqa: F811
+    """Read as the server does once it lets an alert's own fields through."""
+    from services import admin_history
+    monkeypatch.setattr(admin_history, "safe_audit_payload", lambda action, payload: dict(payload))
+
+    def shown(*rows, **query):
+        people.db.add_all(rows)
+        people.db.commit()
+        return [(row["who"], row["alert"], row["alert_outcome"]) for row in read(people, **query)["entries"]]
+    return shown
+
+
+def test_the_site_wrote_it_and_one_email_is_one_line(alerts):
+    assert alerts(alert(0, "sending"), alert(1, "sent")) == [("site", "site_down", "sent")]
+
+
+def test_an_email_that_never_arrived_still_shows(alerts):
+    """Another email's answer, or an earlier one, says nothing about this one."""
+    assert alerts(alert(0, "sent"), alert(1, "sending"), alert(2, "sent", "morning:1", "morning"),
+                  alert(3, "not_sent", "site-back:1", "site_back"), alert(4, None)) == [
+        ("site", None, None), ("site", "site_back", "not_sent"), ("site", "morning", "sent"),
+        ("site", "site_down", "sending"), ("site", "site_down", "sent")]
+
+
+def test_the_left_out_line_takes_no_room_on_a_page(alerts, people):  # noqa: F811
+    alerts(*[alert(2 * n + done, outcome, f"morning:{n}", "morning") for n in range(3) for done, outcome in enumerate(("sending", "sent"))])
+    page = read(people, limit=2, group="settings")
+    last = read(people, limit=2, group="settings", before=page["older"])
+    assert [len(page["entries"]), len(last["entries"]), last["older"]] == [2, 1, None]
+
+
+@pytest.mark.parametrize("payload", [{}, {"event": ["x"], "outcome": ["sent"]}, {"event": "a@example.com", "outcome": "a@example.com"}])
+def test_an_alert_that_says_nothing_we_know_is_unknown(alerts, payload):
+    row = alert(0, "sent")
+    row.payload = payload
+    assert alerts(row) == [("site", None, None)]
+
+
+def test_an_alert_before_its_fields_are_let_through(people):  # noqa: F811
+    """Whatever the audit policy keeps, the line shows, and says it was the site."""
+    people.db.add_all([alert(0, "sending"), alert(1, "sent")])
+    people.db.commit()
+    [row] = read(people)["entries"]
+    assert row["who"] == "site" and row["alert_outcome"] in (None, "sent")
+
+
 def test_no_address_in_full_and_no_stored_details(people):  # noqa: F811
     post = SocialPost(id=uuid4(), title="A post", content_type="general", editorial_state="draft")
     people.db.add(post)
