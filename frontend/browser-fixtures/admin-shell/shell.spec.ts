@@ -218,6 +218,40 @@ for (const { width, height } of [{ width: 390, height: 844 }, { width: 320, heig
   });
 }
 
+for (const { width, height } of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+  for (const [theme, paper] of [['light', [243, 238, 228]], ['dark', [13, 23, 17]]] as const) {
+    test(`a short page is ${theme} down to the foot of the window at ${width}px`, async ({ page, context }) => {
+      await page.setViewportSize({ width, height });
+      await authenticate(context);
+      await page.addInitScript(value => localStorage.setItem('theme', value), theme);
+      // /status paints its own color in light, so it is checked in dark only.
+      for (const address of theme === 'dark' ? ['/admin/posts/posted', '/status'] : ['/admin/posts/posted']) {
+        await page.goto(address);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await expect(menu(page)).toBeVisible();
+        if (address === '/admin/posts/posted') expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), 'the page is short').toBeLessThanOrEqual(0);
+        await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+        // The left edge holds no content, so it shows what is painted behind the page.
+        const foot = width > 700 ? height : Math.floor((await menu(page).boundingBox())!.y);
+        const wrong = async () => {
+          const picture = (await page.screenshot({ animations: 'disabled' })).toString('base64');
+          return page.evaluate(async ({ picture, paper, from, foot }) => {
+            const image = new Image(); image.src = `data:image/png;base64,${picture}`; await image.decode();
+            const canvas = document.createElement('canvas'); canvas.width = image.width; canvas.height = image.height;
+            const pen = canvas.getContext('2d')!; pen.drawImage(image, 0, 0);
+            return Array.from({ length: foot - from }, (_, i) => from + i).flatMap(y => {
+              const seen = Array.from(pen.getImageData(3, y, 1, 1).data).slice(0, 3);
+              return seen.some((part, i) => Math.abs(part - paper[i]) > 8) ? [`${y}: ${seen}`] : [];
+            });
+          }, { picture, paper: [...paper], from: foot - 250, foot });
+        };
+        await expect.poll(wrong, { message: address }).toEqual([]);
+        if (process.env.ADMIN_SHELL_SHOTS) await page.screenshot({ path: `${process.env.ADMIN_SHELL_SHOTS}/short${address.replaceAll('/', '_')}-${theme}-${width}.png` });
+      }
+    });
+  }
+}
+
 for (const width of [1280, 390]) {
   test(`your account and the light and dark switch are at the foot of Settings at ${width}px`, async ({ page, context }) => {
     await page.setViewportSize({ width, height: 844 });
