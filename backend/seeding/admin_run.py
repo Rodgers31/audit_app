@@ -21,6 +21,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any, Callable, Iterator, Optional
 
+from .handed_in import CantTake, Taken, take
 from .run_figures import MOST_SHOWN, READERS, Changes, Figures, compare, cra_rows, newest_period, opendata_rows, stalled_rows
 from .source_plan import LEGACY_DOMAINS
 
@@ -43,9 +44,12 @@ class Stopped(RuntimeError):
         self.code = code
 
 
-def handed_in_file(source: str, sha256: str) -> Path:
-    """Where the checked bytes of a handed-in file are. There is no place for them yet."""
-    raise Stopped("file_not_ready")
+def handed_in_file(source: str, sha256: str) -> Taken:
+    """The checked bytes of a handed-in file, and the way this source takes them."""
+    try:
+        return take(source, sha256)
+    except CantTake as no:
+        raise Stopped(no.code) from None
 
 
 # ── What a read would change ─────────────────────────────────────────────────
@@ -61,11 +65,14 @@ class Watch:
         self.changes: Optional[Changes] = None
         self.job_id: Optional[int] = None
         self.stopped: Optional[str] = None
+        self.file: Optional[Taken] = None
 
     def settle(self, before: Figures, after: Figures) -> None:
         """Work out the changes. Called before the first thing is saved."""
+        if self.file is not None and not self.file.was_read:
+            self.stop("file_not_read")
         if self.load and (code := _not_theirs(self.source)) is not None:
-            self.stop(code)
+            self.stop(code if self.file is None else "file_not_understood")
         self.before, self.after, self.changes = before, after, compare(before, after)
         if self.going_back:
             # Exactly what that load changed, the other way round.
@@ -345,8 +352,11 @@ def outcome(source: str, job: Any, watch: Watch) -> dict:
     # A night calls a report it refused part of failed. Here the rest of it can be shown, with how much was refused.
     in_part = came == "failed" and status == "completed_with_errors" and meta.get("source_mode") in (LIVE, PARTIAL)
     if came != "loaded" and not in_part or not job.items_processed and source not in CANT_TELL:
-        return {**done, "state": "failed"}  # why is read from its record, where the night's reasons come from too
+        # Why is read from its record, where the night's reasons come from too. Those are about a site, not a file.
+        return {**done, "state": "failed", **({"reason": {"code": "file_not_understood"}} if watch.file else {})}
     result: dict[str, Any] = {"files": _files(meta), "refused": len(job.errors or [])}
+    if watch.file:
+        result |= {"files": [watch.file.as_read()], "handed_in": watch.file.what_we_saw()}
     if not told:
         result |= {"report": None, "read": None, "same": None, "would_change": None, "counts": None,
                    "changes": [], "changes_total": None, "cant_tell": "plan_only" if source in CANT_TELL else "not_compared"}
@@ -391,6 +401,20 @@ def admit() -> int:
     return 1
 
 
+def _on_the_file(handler: Callable, watch: Watch) -> Callable:
+    """The reader itself, or the reader on the file the owner handed in."""
+    if watch.file is None:
+        return handler
+    reader = watch.file.reader(handler)
+
+    def run(**given):
+        try:
+            return reader(**given)
+        except CantTake as no:
+            watch.stop(no.code)
+    return run
+
+
 def execute(command: list[str]) -> int:
     """Run the night's own command for one source, and keep what came of it."""
     from database import SessionLocal
@@ -417,11 +441,11 @@ def execute(command: list[str]) -> int:
     code = 1
     try:
         if row["file_sha256"]:
-            handed_in_file(source, row["file_sha256"])
+            watch.file = handed_in_file(source, row["file_sha256"])
         load_builtin_domains()
         handler = REGISTRY._handlers[source]
         REGISTRY._handlers[source] = (going_back(source, follows, row["asked_by"], watch, run_id) if back
-                                      else watched(source, handler, watch, run_id))
+                                      else watched(source, _on_the_file(handler, watch), watch, run_id))
         try:
             code = cli.main(command)
         finally:
