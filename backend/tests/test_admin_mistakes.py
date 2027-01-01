@@ -195,6 +195,35 @@ def test_what_cannot_go_out(mistakes, work, why):  # noqa: F811
     assert mistakes.ask("GET", f"/{identity}").json()["state"] == "new"
 
 
+#: The example in the drawing of this page.
+DRAWN = ("The year on this finding says 2024/25. The report I opened is for 2023/24.",
+         "We had the wrong year on an Example County finding. It now says 2023/24. Thank you to the reader who told us.")
+TREASURY = "I work at the county treasury in Kisumu. The bill is KES 4 million and not 40 million."
+LEFT_OUT = "The total on this page leaves out the county bills."
+
+
+@pytest.mark.parametrize("they_wrote, we_write, goes_out", [
+    pytest.param("wrong", "The amount was wrong. It is KES 4 million.", True, id="one-word"),
+    pytest.param("2023/24", "The figure for 2023/24 is now KES 4 million.", True, id="only-a-year"),
+    pytest.param(TREASURY, "The bill is KES 4 million and not 40 million.", False, id="one-sentence-of-two"),
+    pytest.param("My name is A. Reader. The bill is wrong.", "My name is A. Reader. The bill is wrong", False, id="all-but-the-last-stop"),
+    pytest.param(LEFT_OUT, "The total on this page leaves out loans.", True, id="seven-in-a-row"),
+    pytest.param(LEFT_OUT, "We looked. THE total -- on this\npage, leaves out the loans.", False, id="eight-in-a-row"),
+    pytest.param("This total leaves out the county bills", "This total leaves out the county bills.", True, id="a-message-of-seven"),
+    pytest.param("The pending bill is KES 4,000,000 this year.", "The pending bill is KES 4,000,000.", True, id="an-amount-is-one-word"),
+    pytest.param(*DRAWN, True, id="the-drawing"),
+])
+def test_eight_of_their_words_in_a_row_never_go_out(mistakes, they_wrote, we_write, goes_out):  # noqa: F811
+    identity = mistakes.reported(message=they_wrote)
+    answer = finish(mistakes, identity, verdict="they_right", public_summary=we_write)
+    if goes_out:
+        assert answer.status_code == 200, answer.text
+        assert [line["summary"] for line in mistakes.public()] == [we_write]
+    else:
+        assert answer.status_code == 422 and answer.json() == {"detail": "private_words"}
+        assert mistakes.public() == [] and mistakes.history() == []
+
+
 def test_an_offices_reply_stays_theirs(mistakes):  # noqa: F811
     identity = mistakes.reported(kind="reply", organisation="Made-up Treasury", email=MAIL)
     assert finish(mistakes, identity, verdict="we_right", public_summary=SUMMARY).json() == {"detail": "whose_reply"}

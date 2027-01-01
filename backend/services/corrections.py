@@ -7,6 +7,7 @@ admin confirmed it.
 
 import hashlib
 import hmac
+import re
 from collections.abc import Callable
 from datetime import date, datetime, timedelta, timezone
 from typing import Annotated, Literal
@@ -25,6 +26,9 @@ from sqlalchemy.orm import Session
 #: How long we keep what a reader sent: their email, their words and our answer.
 #: The owner decides this number. Everything that says it, or keeps to it, reads it here.
 DAYS_WE_KEEP_DETAILS = 90
+
+#: This many of a reader's words in a row, and what we publish is theirs and not ours.
+WORDS_IN_A_ROW = 8
 
 # The database step c9e101010001 owns these tables. The application's model registry and
 # create_all paths must keep working on the previous production schema.
@@ -304,6 +308,12 @@ def save_work(db: Session, correction_id: UUID, revision: int, work: Work, site_
     return saved
 
 
+def _rows_of_words(text: str) -> set[tuple[str, ...]]:
+    """Every ``WORDS_IN_A_ROW`` words that stand together, by letters and figures alone. 4,000,000 is one word."""
+    words = re.findall(r"[^\W_]+", re.sub(r"(?<=\d)[.,](?=\d)|['’]", "", text.casefold()))
+    return set(zip(*(words[start:] for start in range(WORDS_IN_A_ROW))))
+
+
 def check_finished(work: Work, *, kind: str, email: str | None, message: str, evidence: str | None) -> None:
     """Refuse what isn't ready, or what would print a reader's own words or address."""
     if work.verdict is None:
@@ -318,7 +328,7 @@ def check_finished(work: Work, *, kind: str, email: str | None, message: str, ev
     printed = f"{work.public_summary or ''}\n{work.named_body or ''}".casefold()
     if any(value and value.casefold() in printed for value in (email, evidence)):
         raise CorrectionUnfinished("private_words")
-    if work.public_summary and " ".join(message.casefold().split()) in " ".join(printed.split()):
+    if work.public_summary and _rows_of_words(message) & _rows_of_words(work.public_summary):
         raise CorrectionUnfinished("private_words")
     if work.answer is not None and email is None:
         raise CorrectionUnfinished("no_email")
