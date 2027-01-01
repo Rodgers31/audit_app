@@ -1,3 +1,4 @@
+import { pictureSizes } from './pictureFit';
 import type { FigurePicture, PictureStyle, PostFigure } from '@/components/admin/kit/types';
 
 export const PICTURE_STYLES: { style: PictureStyle; name: string; note: string }[] = [
@@ -15,7 +16,7 @@ const withoutStop = (words: string) => words.trim().replace(/\.$/, '');
  * that style needs. Nothing is worked out here: a part without a size can't be
  * a share, and a stamp is a verdict, so only a figure that came with one has it.
  */
-export function pictureInStyle(figure: Pick<PostFigure, 'picture' | 'sentence' | 'proof'>, style: PictureStyle): FigurePicture | null {
+function drawnAs(figure: Pick<PostFigure, 'picture' | 'sentence' | 'proof'>, style: PictureStyle): FigurePicture | null {
   const { picture, sentence, proof } = figure;
   if (picture.style === style) return picture;
   const { parts, tone } = picture;
@@ -31,6 +32,12 @@ export function pictureInStyle(figure: Pick<PostFigure, 'picture' | 'sentence' |
   const top = sentence.slice(0, at).trim(), bottom = withoutStop(sentence.slice(at + proof.shown.length));
   if (!top && !bottom) return null;
   return { ...base, style, top, big: proof.shown, bottom, parts: style === 'bar' ? parts : [] };
+}
+
+/** The same, and null too when the words are too long for that style. A figure's own style is always there. */
+export function pictureInStyle(figure: Pick<PostFigure, 'picture' | 'sentence' | 'proof'>, style: PictureStyle): FigurePicture | null {
+  const picture = drawnAs(figure, style);
+  return picture && (style === figure.picture.style || pictureSizes(picture).fits) ? picture : null;
 }
 
 /** The styles a figure can be drawn in, its own first. */

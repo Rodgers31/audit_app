@@ -52,9 +52,9 @@
 .postRows > li + li { border-top: 1px solid rgb(var(--c-neutral-border)); }
 .postRow { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 44px; padding: 16px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 .postRow > span { flex: 1; min-width: 0; }
-.postRow b, .postRow small { display: block; }
-.postRow b { font-weight: 600; }
-.postRow small { font-size: 13px; line-height: 1.5; color: rgb(var(--c-neutral-muted)); }
+.postRow > span > b, .postRow > span > small { display: block; }
+.postRow > span > b { font-weight: 600; }
+.postRow > span > small { font-size: 13px; line-height: 1.5; color: rgb(var(--c-neutral-muted)); }
 .thumb { flex: none; overflow: hidden; }
 .when { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
 .when + .foot { margin-top: 10px; }

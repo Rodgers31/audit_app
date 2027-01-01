@@ -1,25 +1,10 @@
 import { Stamp } from '@/components/kit';
 import { piecePath, wavePath } from '@/components/kit/geometry';
+import { firstShare, keepAmounts, NOTE, pictureSizes, sourceSize, squares, tornAt, type PictureSizes } from '@/lib/admin/pictureFit';
 import type { FigurePicture, PostFigure } from './types';
 import styles from './postPicture.module.css';
 
-/** Everything is drawn on a 360 square and grows or shrinks with it. */
-const WIDE = 316;
-/** The largest size, up to `most`, at which words fit on one line. `each` is a letter's width next to its height. */
-const fit = (words: string, most: number, width = WIDE, each = 0.36) => Math.min(most, width / (each * Math.max(1, words.length)));
 const sized = (size: number) => ({ '--size': size.toFixed(1) }) as React.CSSProperties;
-
-/** Every part's size, or nothing when one of them has none: a share can't be drawn from half the parts. */
-function amounts(picture: FigurePicture): number[] | null {
-  const all = picture.parts.map(part => part.amount);
-  return all.length > 1 && all.every((amount): amount is number => typeof amount === 'number' && Number.isFinite(amount) && amount >= 0) ? all : null;
-}
-const sum = (all: number[]) => all.reduce((a, b) => a + b, 0);
-/** The first part's share of them all, from 0 to 1. */
-function firstShare(picture: FigurePicture): number | null {
-  const all = amounts(picture);
-  return all && sum(all) > 0 ? all[0] / sum(all) : null;
-}
 
 /** The pile of unpaid bills from the site. */
 function Bills() {
@@ -32,64 +17,61 @@ function Bills() {
 }
 
 /** The torn note from the site, in two pieces. */
-function Note({ picture }: { picture: FigurePicture }) {
+function Note({ picture, sizes }: { picture: FigurePicture; sizes: PictureSizes }) {
   const share = firstShare(picture);
   if (share === null) return null;
-  const H = 110, gap = 12, room = WIDE - gap;
-  // A very thin piece still has room for its number.
-  const cut = Math.min(room - 52, Math.max(52, room * share));
+  const { wide: W, tall: H, gap } = NOTE, room = W - gap, cut = tornAt(share);
   const [left, right] = picture.parts;
-  const number = (words: string, width: number) => fit(words, 62, width - 22, 0.44);
   return (
-    <svg viewBox={`0 0 ${WIDE} ${H + 6}`} className={styles.note}>
+    <svg viewBox={`0 0 ${W} ${H + 6}`} className={styles.note}>
       <g data-piece='first'>
         <path d={piecePath(0, cut, H, null, 1, 7)} />
         <path d={wavePath(cut, H)} className={styles.waves} clipPath='inset(0)' />
-        <text x={cut / 2} y={H / 2} fontSize={number(left.value, cut)}>{left.value}</text>
+        <text x={cut / 2} y={H / 2} fontSize={sizes.note[0]}>{left.value}</text>
       </g>
       <g data-piece='rest' transform={`translate(${gap} 3)`}>
         <path d={piecePath(cut, room, H, 1, null, 7)} />
-        <text x={(cut + room) / 2} y={H / 2} fontSize={Math.min(42, number(right.value, room - cut))}>{right.value}</text>
+        <text x={(cut + room) / 2} y={H / 2} fontSize={sizes.note[1]}>{right.value}</text>
       </g>
     </svg>
   );
 }
 
-function Drawing({ picture }: { picture: FigurePicture }) {
-  const { style, top, big, bottom, parts } = picture;
-  const share = firstShare(picture);
+function Drawing({ picture, sizes }: { picture: FigurePicture; sizes: PictureSizes }) {
+  const { style, big, parts } = picture, top = keepAmounts(picture.top), bottom = keepAmounts(picture.bottom);
+  const at = (size: number) => sized(size * sizes.scale);
   if (style === 'note') {
-    return <><p className={styles.headline} style={sized(31)}>{top}</p><Note picture={picture} />{bottom && <p className={styles.after} style={sized(21)}>{bottom}</p>}</>;
+    return <><p className={styles.headline} style={at(31)}>{top}</p><Note picture={picture} sizes={sizes} />{bottom && <p className={styles.after} style={at(21)}>{bottom}</p>}</>;
   }
   if (style === 'receipt') {
     return <>
-      <p className={styles.headline} style={sized(27)}>{top}</p>
-      <dl className={styles.receipt}>{parts.map(part => <div key={part.label}><dt>{part.label}</dt><dd>{part.value}</dd></div>)}</dl>
-      {bottom && <p className={styles.small}>{bottom}</p>}
+      <p className={styles.headline} style={at(27)}>{top}</p>
+      <dl className={styles.receipt} style={at(14)}>{parts.map(part => <div key={part.label}><dt>{part.label}</dt><dd>{part.value}</dd></div>)}</dl>
+      {bottom && <p className={styles.small} style={at(20)}>{bottom}</p>}
     </>;
   }
   if (style === 'stamp') {
-    // One square for each, when they can be counted at a glance.
-    const each = amounts(picture), all = each?.every(Number.isInteger) ? sum(each) : 0;
+    const shown = squares(picture);
     return <>
-      <p className={styles.headline} style={sized(36)}>{top}</p>
-      <div className={styles.stamp} style={sized(fit(big, 36, 240, 0.48))}><Stamp text={big} tone={picture.tone === 'bad' ? 'bad' : 'good'} size='large' /></div>
-      {bottom && <p className={styles.small}>{bottom}</p>}
-      {each && all > 1 && all <= 64 && <div className={styles.squares}>{Array.from({ length: all }, (_, i) => <i key={i} data-first={i < each[0] || undefined} />)}</div>}
+      <p className={styles.headline} style={at(36)}>{top}</p>
+      <div className={styles.stamp} style={sized(sizes.stamp)}><Stamp text={big} tone={picture.tone === 'bad' ? 'bad' : 'good'} size='large' /></div>
+      {bottom && <p className={styles.small} style={at(20)}>{bottom}</p>}
+      {shown && <div className={styles.squares}>{Array.from({ length: shown.all }, (_, i) => <i key={i} data-first={i < shown.first || undefined} />)}</div>}
     </>;
   }
   if (style === 'bar') {
+    const share = firstShare(picture);
     return <>
-      {top && <p className={styles.headline} style={sized(25)}>{top}</p>}
-      <p className={styles.big} style={sized(42)}>{big}</p>
-      <p className={styles.under}>{bottom}</p>
+      {top && <p className={styles.headline} style={at(25)}>{top}</p>}
+      <p className={styles.big} style={at(42)}>{keepAmounts(big)}</p>
+      <p className={styles.under} style={at(24)}>{bottom}</p>
       {share !== null && <div className={styles.bar}><i style={{ width: `${share * 100}%` }} /></div>}
     </>;
   }
   return <>
-    <p className={styles.headline} style={sized(25)}>{top}</p>
-    <p className={styles.big} data-one style={sized(fit(big, 56))}>{big}</p>
-    <p className={styles.headline} style={sized(25)}>{bottom}</p>
+    <p className={styles.headline} style={at(25)}>{top}</p>
+    <p className={styles.big} data-one style={sized(sizes.big)}>{big}</p>
+    <p className={styles.headline} style={at(25)}>{bottom}</p>
     {picture.art === 'bills' && <Bills />}
   </>;
 }
@@ -114,12 +96,13 @@ export default function PostPicture({ figure, size }: {
   /** The widest it may be, in px. Left out, it fills its space. */
   size?: number;
 }) {
-  const source = pictureSource(figure);
+  const source = pictureSource(figure), sizes = pictureSizes(figure.picture);
   return (
     <div role='img' aria-label={`${figure.sentence} ${source}.`} className={styles.space} style={size ? { maxWidth: size } : undefined}>
-      <div aria-hidden='true' className={styles.picture} data-style={figure.picture.style} data-tone={figure.picture.tone ?? (figure.picture.style === 'stamp' ? 'good' : 'bad')}>
+      <div aria-hidden='true' className={styles.picture} data-style={figure.picture.style} data-tone={figure.picture.tone ?? (figure.picture.style === 'stamp' ? 'good' : 'bad')}
+        style={{ '--small': sizes.small, '--source': sourceSize(source) } as React.CSSProperties}>
         <div className={styles.flag}><i /><i /><i /></div>
-        <div className={styles.inside}><Drawing picture={figure.picture} /></div>
+        <div className={styles.inside}><Drawing picture={figure.picture} sizes={sizes} /></div>
         <div className={styles.foot}><span>{source}</span><b><i>AG</i>AUDITGAVA</b></div>
       </div>
     </div>

@@ -5,7 +5,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import sharp from 'sharp';
 import { pictureSource } from '@/components/admin/kit/PostPicture';
 import type { FigurePicture, PostFigure } from '@/components/admin/kit/types';
-import { pictureSizes } from '@/lib/admin/pictureFit';
+import { firstShare, keepAmounts, NOTE, pictureSizes, sourceSize, squares, tornAt, type PictureSizes } from '@/lib/admin/pictureFit';
 import { piecePath, wavePath } from '@/components/kit/geometry';
 
 /**
@@ -21,17 +21,6 @@ const COLOR = {
   red: '#b8352b', green: '#174a34', greenText: '#176b49', redPale: '#c98f84', flagRed: '#c9473d',
 };
 
-const fit = (words: string, most: number, width = WIDE, each = 0.36) => Math.min(most, width / (each * Math.max(1, words.length)));
-function amounts(picture: FigurePicture): number[] | null {
-  const all = picture.parts.map(part => part.amount);
-  return all.length > 1 && all.every((amount): amount is number => typeof amount === 'number' && Number.isFinite(amount) && amount >= 0) ? all : null;
-}
-const sum = (all: number[]) => all.reduce((a, b) => a + b, 0);
-function firstShare(picture: FigurePicture): number | null {
-  const all = amounts(picture);
-  return all && sum(all) > 0 ? all[0] / sum(all) : null;
-}
-
 /** A drawing handed over as a file, so its shapes are read exactly as written. */
 function Shape({ view, width, height, style, children }: { view: string; width: number; height: number; style?: CSSProperties; children: string }) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view}" width="${u(width)}" height="${u(height)}">${children}</svg>`;
@@ -44,13 +33,11 @@ function Words({ size, children, style }: { size: number; children: string; styl
 }
 const small: CSSProperties = { marginTop: u(12), fontWeight: 600, lineHeight: 1.1 };
 
-function Note({ picture, tone }: { picture: FigurePicture; tone: string }) {
+function Note({ picture, tone, sizes }: { picture: FigurePicture; tone: string; sizes: PictureSizes }) {
   const share = firstShare(picture);
   if (share === null) return null;
-  const H = 110, gap = 12, room = WIDE - gap;
-  const cut = Math.min(room - 52, Math.max(52, room * share));
+  const { tall: H, gap } = NOTE, room = WIDE - gap, cut = tornAt(share);
   const [left, right] = picture.parts;
-  const number = (words: string, width: number) => fit(words, 62, width - 22, 0.44);
   const label = (from: number, width: number, top: number, size: number, words: string) => (
     <div style={{ position: 'absolute', left: u(from), top: u(top), width: u(width), height: u(H), display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: u(size), lineHeight: 1 }}>{words}</div>
   );
@@ -60,8 +47,8 @@ function Note({ picture, tone }: { picture: FigurePicture; tone: string }) {
         `<path d="${piecePath(0, cut, H, null, 1, 7)}" fill="${tone}"/><path d="${wavePath(cut, H)}" fill="none" stroke="#fff" stroke-opacity=".22"/>`
         + `<path transform="translate(${gap} 3)" d="${piecePath(cut, room, H, 1, null, 7)}" fill="${COLOR.green}"/>`
       }</Shape>
-      {label(0, cut, 0, number(left.value, cut), left.value)}
-      {label(cut + gap, room - cut, 3, Math.min(42, number(right.value, room - cut)), right.value)}
+      {label(0, cut, 0, sizes.note[0], left.value)}
+      {label(cut + gap, room - cut, 3, sizes.note[1], right.value)}
     </div>
   );
 }
@@ -85,12 +72,12 @@ function Stamp({ words, tone, size }: { words: string; tone: string; size: numbe
  * They are kept apart because next/og places a fixed thing by its parent.
  */
 function drawing(picture: FigurePicture, tone: string): { words: ReactNode[]; fixed: ReactNode } {
-  const { style, top, big, bottom, parts } = picture;
+  const { style, big, parts } = picture, top = keepAmounts(picture.top), bottom = keepAmounts(picture.bottom);
   const share = firstShare(picture), sizes = pictureSizes(picture), at = (size: number) => size * sizes.scale;
   const under = bottom ? <Words key='under' size={at(20)} style={small}>{bottom}</Words> : null;
   if (style === 'note') {
     return { fixed: null, words: [
-      <Words key='top' size={at(31)}>{top}</Words>, <Note key='note' picture={picture} tone={tone} />,
+      <Words key='top' size={at(31)}>{top}</Words>, <Note key='note' picture={picture} tone={tone} sizes={sizes} />,
       bottom ? <Words key='after' size={at(21)} style={{ marginTop: u(12), color: COLOR.greenText }}>{bottom}</Words> : null,
     ] };
   }
@@ -109,16 +96,16 @@ function drawing(picture: FigurePicture, tone: string): { words: ReactNode[]; fi
     ] };
   }
   if (style === 'stamp') {
-    const each = amounts(picture), all = each?.every(Number.isInteger) ? sum(each) : 0;
+    const shown = squares(picture);
     const square = (WIDE - 15 * 5) / 16;
     return {
       words: [<Words key='top' size={at(36)}>{top}</Words>, <Stamp key='stamp' words={big} tone={tone} size={sizes.stamp} />, under],
-      fixed: each && all > 1 && all <= 64 ? (
+      fixed: shown ? (
         <div style={{ position: 'absolute', left: u(22), bottom: u(56), width: u(WIDE), display: 'flex', flexDirection: 'column' }}>
-          {Array.from({ length: Math.ceil(all / 16) }, (_, row) => (
+          {Array.from({ length: Math.ceil(shown.all / 16) }, (_, row) => (
             <div key={row} style={{ display: 'flex', marginTop: row ? u(5) : 0 }}>
-              {Array.from({ length: Math.min(16, all - row * 16) }, (_, i) => (
-                <div key={i} style={{ width: u(square), height: u(14), marginRight: i < 15 ? u(5) : 0, background: row * 16 + i < each[0] ? tone : COLOR.pale }} />
+              {Array.from({ length: Math.min(16, shown.all - row * 16) }, (_, i) => (
+                <div key={i} style={{ width: u(square), height: u(14), marginRight: i < 15 ? u(5) : 0, background: row * 16 + i < shown.first ? tone : COLOR.pale }} />
               ))}
             </div>
           ))}
@@ -130,7 +117,7 @@ function drawing(picture: FigurePicture, tone: string): { words: ReactNode[]; fi
     return {
       words: [
         top ? <Words key='top' size={at(25)}>{top}</Words> : null,
-        <Words key='big' size={at(42)} style={{ color: tone, marginTop: top ? u(4) : 0 }}>{big}</Words>,
+        <Words key='big' size={at(42)} style={{ color: tone, marginTop: top ? u(4) : 0 }}>{keepAmounts(big)}</Words>,
         <div key='under' style={{ display: 'flex', marginTop: u(10), fontSize: u(at(24)), fontWeight: 600, lineHeight: 1.1 }}>{bottom}</div>,
       ],
       fixed: share === null ? null : (
@@ -167,7 +154,7 @@ function Picture({ figure }: { figure: Drawn }) {
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', flex: 1, padding: `${u(20)}px ${u(22)}px ${u(46)}px` }}>{words}</div>
       {fixed}
-      <div style={{ position: 'absolute', left: u(22), bottom: u(16), width: u(WIDE), display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: COLOR.muted, fontFamily: 'Sans', fontWeight: 400, fontSize: u(11.5), lineHeight: 1.25 }}>
+      <div style={{ position: 'absolute', left: u(22), bottom: u(16), width: u(WIDE), display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: COLOR.muted, fontFamily: 'Sans', fontWeight: 400, fontSize: u(sourceSize(pictureSource(figure))), lineHeight: 1.25 }}>
         <div style={{ display: 'flex', flex: 1, marginRight: u(8) }}>{pictureSource(figure)}</div>
         <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0, color: COLOR.ink, fontFamily: 'Display', fontWeight: 700, fontSize: u(15), lineHeight: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: u(20), height: u(20), marginRight: u(6), borderRadius: u(2), background: COLOR.ink, color: '#fff', fontSize: u(11) }}>AG</div>

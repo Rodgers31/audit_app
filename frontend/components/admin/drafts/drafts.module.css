@@ -8,7 +8,7 @@
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .try { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; min-height: 130px; }
 .try > :first-child { flex: 0 1 360px; }
-.try p { margin: 0; }
+.try > div > p, .tried > div > p { margin: 0; }
 .pick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .tried { display: flex; gap: 16px; flex: 0 1 440px; }
 .tried > div + div { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }

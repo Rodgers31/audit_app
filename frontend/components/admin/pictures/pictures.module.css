@@ -2,7 +2,7 @@
 .styles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 30px; margin: 0; padding: 0; list-style: none; }
 .style { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
 .style > :first-child { width: 100%; margin-bottom: 8px; }
-.style b { font-size: 14px; font-weight: 600; }
+.style > b { font-size: 14px; font-weight: 600; }
 .style > span { font-size: 13px; line-height: 1.5; color: rgb(var(--c-neutral-muted)); }
 .style > :last-child:not(span) { margin-top: 8px; }
 .pair { display: grid; grid-template-columns: minmax(0, 674fr) minmax(0, 518fr); gap: 24px; align-items: stretch; }
