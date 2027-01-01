@@ -25,40 +25,40 @@ beforeEach(() => { jest.clearAllMocks(); Object.defineProperty(crypto, 'randomUU
 
 test('confirmation archives without save/queue calls and preserves read-only recovery', async () => {
   const p = fixture(); send.mockResolvedValue({ data: archived(p) }); mount(p);
-  fireEvent.click(screen.getByRole('button', { name: 'Archive post' })); expect(send).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm archive' })); await screen.findByText(retained);
+  fireEvent.click(screen.getByRole('button', { name: 'Put it away' })); expect(send).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Yes, put it away' })); await screen.findByText(retained);
   expect(send).toHaveBeenCalledTimes(1); expect(send.mock.calls[0][0]).toBe(`/admin/social/posts/${p.id}/archive`);
   expect(send.mock.calls[0][1]).toEqual({ expected_version: 1 }); expect(api.patch).not.toHaveBeenCalled();
-  expect(screen.getByLabelText('Draft title')).toBeDisabled();
-  expect(screen.queryByRole('button', { name: 'Publish now' })).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Cancel unsent deliveries' })).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Duplicate as new manual draft' })).toBeEnabled();
+  expect(screen.getByLabelText('Title')).toBeDisabled();
+  expect(screen.queryByRole('button', { name: 'Post it now' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Stop what hasn’t gone out' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Copy to a new post' })).toBeEnabled();
 });
 
 test('ambiguous retry retains version/key and invalid receipt preserves original', async () => {
   const p = fixture(); send.mockRejectedValueOnce(new Error('connection lost')).mockResolvedValue({ data: { ...archived(p), revision_id: actorId } }); mount(p);
-  fireEvent.click(screen.getByRole('button', { name: 'Archive post' })); fireEvent.click(screen.getByRole('button', { name: 'Confirm archive' }));
-  await screen.findByRole('alert'); fireEvent.click(screen.getByRole('button', { name: 'Confirm archive' }));
-  await screen.findByText(/archive receipt did not confirm/);
+  fireEvent.click(screen.getByRole('button', { name: 'Put it away' })); fireEvent.click(screen.getByRole('button', { name: 'Yes, put it away' }));
+  await screen.findByRole('alert'); fireEvent.click(screen.getByRole('button', { name: 'Yes, put it away' }));
+  await screen.findByText(/didn’t make sense/);
   expect(send).toHaveBeenCalledTimes(2); expect(send.mock.calls[0]).toEqual(send.mock.calls[1]);
-  expect(screen.getByLabelText('Draft title')).toBeEnabled();
+  expect(screen.getByLabelText('Title')).toBeEnabled();
 });
 
 test('unsafe eligibility explains independent cancellation', () => {
   const p = fixture(); p.archive = { eligible: false, archived_at: null, message: 'Use independent cancellation or reconciliation before archive.' }; mount(p);
-  fireEvent.click(screen.getByText('More draft actions')); expect(screen.getByRole('button', { name: 'Archive post' })).toBeDisabled(); expect(screen.getByText(/Use independent cancellation/)).toBeVisible();
+  fireEvent.click(screen.getByText('More')); expect(screen.getByRole('button', { name: 'Put it away' })).toBeDisabled(); expect(screen.getByText(/Use independent cancellation/)).toBeVisible();
 });
 
 test('local edits cannot be implicitly saved by archive', () => {
-  mount(); fireEvent.change(screen.getByLabelText('Draft title'), { target: { value: 'Unsaved title' } });
-  expect(screen.getByRole('button', { name: 'Archive post' })).toBeDisabled(); expect(send).not.toHaveBeenCalled();
+  mount(); fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Unsaved title' } });
+  expect(screen.getByRole('button', { name: 'Put it away' })).toBeDisabled(); expect(send).not.toHaveBeenCalled();
 });
 
 test('Archived queue fetches explicit state filter', async () => {
   get.mockImplementation(async (path: string) => ({ data: path.includes('/system/') ? { ...system, publishing_enabled: false } : path.endsWith('/accounts') ? { accounts: [] } : { posts: [], total: 0, page: 1, page_size: 20, has_more: false } }));
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(<QueryClientProvider client={qc}><SocialWorkspace /></QueryClientProvider>);
-  fireEvent.click(screen.getByText('Filter & history')); fireEvent.change(screen.getByLabelText('View'), { target: { value: 'archived' } });
+  fireEvent.click(screen.getByText('More filters')); fireEvent.change(screen.getByLabelText('View'), { target: { value: 'archived' } });
   await waitFor(() => expect(get.mock.calls.some(([path, options]) => path === '/admin/social/posts' && options.params.editorial_state === 'archived')).toBe(true));
 });
 
@@ -69,11 +69,11 @@ test.each([null, {}, { eligible: 'true', archived_at: null, message: 'x' }, { el
 test('pending archive disables editing and sibling commands until its receipt settles', async () => {
   const p = fixture(); let settle!: (value: { data: SocialPost }) => void;
   send.mockImplementation(() => new Promise(resolve => { settle = resolve; })); mount(p);
-  fireEvent.click(screen.getByRole('button', { name: 'Archive post' })); fireEvent.click(screen.getByRole('button', { name: 'Confirm archive' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Put it away' })); fireEvent.click(screen.getByRole('button', { name: 'Yes, put it away' }));
   await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
-  expect(screen.getByLabelText('Draft title')).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Submit for review' })).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Duplicate as new manual draft' })).toBeDisabled();
+  expect(screen.getByLabelText('Title')).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Put it in To check' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Copy to a new post' })).toBeDisabled();
   settle({ data: archived(p) }); await screen.findByText(retained);
 });
 
@@ -81,9 +81,9 @@ test('legacy archived history without a timestamp remains visible and read-only'
   const p = { ...fixture(), editorial_state: 'archived', archive: { eligible: false, archived_at: null, message: retained } };
   expect(decodePost(p).archive?.archived_at).toBeNull();
   mount(decodePost(p));
-  expect(screen.getByLabelText('Draft title')).toBeDisabled();
-  expect(screen.getByRole('heading', { name: 'Archived history' })).toBeVisible();
-  expect(screen.getByRole('button', { name: 'Duplicate as new manual draft' })).toBeEnabled();
+  expect(screen.getByLabelText('Title')).toBeDisabled();
+  expect(screen.getByText(/^This post was put away, so it can’t be changed/)).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Copy to a new post' })).toBeEnabled();
 });
 
 
@@ -91,8 +91,8 @@ test('valid eligible draft metadata is accepted and remains editable', () => {
   const p = fixture(); p.archive = { eligible: true, archived_at: null, message: 'x' };
   expect(decodePost(p)).toEqual(p);
   mount(decodePost(p));
-  expect(screen.getByLabelText('Draft title')).toBeEnabled();
-  expect(screen.getByRole('button', { name: 'Archive post' })).toBeEnabled();
+  expect(screen.getByLabelText('Title')).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Put it away' })).toBeEnabled();
 });
 
 
@@ -108,11 +108,10 @@ test('inconsistent timestamp returned by the API cannot render an editable compo
   get.mockImplementation(async (path: string) => ({ data: path.includes('/system/') ? { ...system, publishing_enabled: false } : path.endsWith('/accounts') ? { accounts: [] } : p }));
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(<QueryClientProvider client={qc}><SocialEditorPage postId={p.id} /></QueryClientProvider>);
-  await waitFor(() => expect(screen.queryByText('Loading draft…')).not.toBeInTheDocument());
-  expect(screen.getByRole('alert')).toHaveTextContent('INVALID RESPONSE');
-  expect(screen.queryByLabelText('Internal title')).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Archive post' })).not.toBeInTheDocument();
+  expect(await screen.findByRole('alert')).toHaveTextContent(/didn’t make sense/);
+  expect(screen.queryByLabelText('Title')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Save for later' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Put it away' })).not.toBeInTheDocument();
   expect(send).not.toHaveBeenCalled(); expect(api.patch).not.toHaveBeenCalled();
 });
 

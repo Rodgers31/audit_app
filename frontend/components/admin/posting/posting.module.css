@@ -1,0 +1,106 @@
+/* Settings, Posting: the one big switch, the accounts and what turning it on would send. */
+.main { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 22px 24px; border: 1px solid rgb(var(--c-neutral-border)); border-radius: 5px; background: rgb(var(--c-surface-elevated)); }
+.main h2 { margin: 0 0 4px; font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 28px; font-weight: 700; line-height: 1.1; text-wrap: balance; }
+.main p { max-width: 480px; margin: 0; color: rgb(var(--c-neutral-muted)); text-wrap: pretty; }
+.main p + p { margin-top: 8px; }
+.main > :last-child { flex: none; }
+.left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; }
+.wrong, .main p.wrong { color: var(--kit-red-text); }
+.foot { margin: 0; font-size: 13px; line-height: 1.5; color: rgb(var(--c-neutral-muted)); }
+.soon { display: block; }
+.choose { margin: 14px 0; }
+.warned { display: block; margin-top: 2px; font-weight: 400; color: var(--kit-amber-text); }
+.choose label { padding: 8px 0; }
+.choose label + label { border-top: 1px solid rgb(var(--c-neutral-border)); }
+.more > summary { min-height: 44px; padding: 10px 0; font-weight: 600; cursor: pointer; }
+.more > div, .more > section { margin-top: 16px; }
+.connections { display: flex; flex-direction: column; gap: 16px; }
+.connections p { margin: 0; max-width: 62ch; }
+.connections > div:empty { display: none; }
+.connection { display: flex; flex-direction: column; gap: 14px; }
+.connection + .connection { padding-top: 16px; border-top: 1px solid rgb(var(--c-neutral-border)); }
+.connection h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.connection select { display: block; width: 100%; max-width: 480px; min-height: 44px; margin-top: 6px; padding: 0 10px; border: 1px solid var(--kit-control); border-radius: 4px; background: rgb(var(--c-surface-elevated)); color: inherit; font: inherit; }
+.connectionTop, .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.also { display: flex; align-items: flex-start; gap: 10px; }
+.also input { width: 20px; height: 20px; flex: none; }
+@media (max-width: 700px) {
+  .main { flex-direction: column; align-items: flex-start; gap: 16px; padding: 18px 16px; }
+}
+
+/* Scheduled and Posted */
+.plan, .results { display: grid; gap: 24px; align-items: start; }
+.plan > div, .results > div { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.plan { grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr); }
+.results { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); }
+.padded { margin: 0; padding: 20px 24px; }
+.turn { display: flex; gap: 8px; }
+.turn a { display: inline-flex; align-items: center; gap: 8px; }
+.calendar { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.calendar th { padding: 8px 10px; text-align: left; font-size: 13px; font-weight: 600; color: rgb(var(--c-neutral-muted)); }
+.calendar td { height: 104px; padding: 8px; vertical-align: top; border-top: 1px solid rgb(var(--c-neutral-border)); border-left: 1px solid rgb(var(--c-neutral-border)); }
+.calendar td:first-child { border-left: 0; }
+.noDay { background: rgb(var(--page-bg-rgb)); }
+.day { display: inline-block; font-size: 13px; font-weight: 600; line-height: 20px; }
+.calendar td[aria-current] .day { min-width: 17px; padding: 0 5px; border-radius: 3px; background: rgb(var(--c-neutral-text)); color: rgb(var(--c-surface-elevated)); text-align: center; line-height: 17px; }
+.onDay { display: block; box-sizing: border-box; width: 100%; margin-top: 6px; padding: 7px 8px; border: 1px solid var(--kit-green); border-radius: 4px; background: var(--kit-green); color: #fff; font: inherit; font-size: 13px; line-height: 1.25; text-align: left; text-decoration: none; cursor: pointer; overflow-wrap: anywhere; }
+.onDay b, .onDay span, .onDay small { display: block; font-size: 13px; }
+.onDay small { margin-top: 3px; }
+.onDay[data-state='waiting'], .onDay[data-state='not_out'] { background: transparent; color: inherit; border-style: dashed; }
+.onDay[data-state='not_out'] { border: 1px solid var(--kit-red-text); }
+.reportsRoom { min-height: 162px; }
+.postRows, .postedList, .readers { margin: 0; padding: 0; list-style: none; }
+.postRows { padding: 0 24px; }
+.postRows > li + li { border-top: 1px solid rgb(var(--c-neutral-border)); }
+.postRow { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 44px; padding: 16px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.postRow > span { flex: 1; min-width: 0; }
+.postRow > span > b, .postRow > span > small { display: block; }
+.postRow > span > b { font-weight: 600; }
+.postRow > span > small { font-size: 13px; line-height: 1.5; color: rgb(var(--c-neutral-muted)); }
+.thumb { flex: none; overflow: hidden; }
+.when { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+.when + .foot { margin-top: 10px; }
+.when label { flex: 1 1 140px; font-weight: 600; }
+.when input { display: block; box-sizing: border-box; width: 100%; min-height: 44px; margin-top: 6px; padding: 0 10px; border: 1px solid var(--kit-control); border-radius: 4px; background: rgb(var(--c-surface-elevated)); color: inherit; font: inherit; }
+.nothing { min-height: 222px; display: grid; align-content: center; }
+.nothing p { max-width: 400px; }
+.nothing h3 { font-size: 24px; }
+.nothing .buttons { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
+.posted { display: flex; align-items: flex-start; gap: 22px; }
+.posted + .posted { margin-top: 20px; padding-top: 20px; border-top: 1px solid rgb(var(--c-neutral-border)); }
+.posted > :last-child { flex: 1; min-width: 0; }
+.postedTop { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.postedTop h3 { margin: 0; font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 20px; font-weight: 700; line-height: 1.2; }
+.postedTop h3 a { color: inherit; text-decoration: none; }
+.postedTop h3 a:hover { text-decoration: underline; }
+.postedTop > span { flex: none; font-size: 13px; color: rgb(var(--c-neutral-muted)); }
+.place { display: grid; grid-template-columns: 1.1fr repeat(3, 1fr); align-items: baseline; gap: 4px 12px; padding: 13px 0; }
+.place + .place, .place + .notOut, .notOut + .place, .notOut + .notOut { border-top: 1px solid rgb(var(--c-neutral-border)); }
+.place h4, .notOut h4 { margin: 0; font-size: 14px; font-weight: 600; }
+.count { font-size: 13px; color: rgb(var(--c-neutral-muted)); }
+.count b { font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 22px; font-weight: 700; line-height: 1.1; color: rgb(var(--c-neutral-text)); }
+.unknown { grid-column: 3 / -1; font-size: 13px; color: rgb(var(--c-neutral-muted)); }
+.place h4 + .unknown { grid-column: 2 / -1; }
+.counted { grid-column: 2 / -1; font-size: 13px; color: rgb(var(--c-neutral-muted)); }
+.notOut { display: flex; align-items: center; gap: 16px; padding: 10px 0; }
+.notOut > div { flex: 1; min-width: 0; }
+.notOut p { margin: 2px 0 0; font-size: 13px; line-height: 1.5; color: rgb(var(--c-neutral-muted)); }
+.notOut > svg, .notOut > button { flex: none; }
+.readers li { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; }
+.readers li + li { margin-top: 18px; }
+.readers li > i { grid-column: 1 / -1; height: 8px; background: var(--kit-empty); }
+.readers li > i > i { display: block; height: 100%; background: var(--kit-green); }
+@media (max-width: 1000px) { .plan, .results { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) {
+  .plan, .results, .plan > div, .results > div { gap: 16px; }
+  .padded { padding: 16px; }
+  .postRows { padding: 0 16px; }
+  .postRow { padding: 13px 0; }
+  .posted { flex-direction: column; gap: 14px; }
+  .posted > :last-child { width: 100%; }
+  .place { grid-template-columns: repeat(3, 1fr); }
+  .place h4 { grid-column: 1 / -1; }
+  .unknown, .place h4 + .unknown, .counted { grid-column: 1 / -1; }
+}
+/* On one column the boxes under the month show once its length is known, so they never jump. */
+@media (max-width: 1000px) { .plan[data-wait] > :last-child { visibility: hidden; } }

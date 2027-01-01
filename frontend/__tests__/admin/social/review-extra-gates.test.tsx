@@ -40,9 +40,9 @@ function mediaPost() {
   return p;
 }
 async function validate() {
-  fireEvent.click(screen.getByRole('button', { name: 'Save & validate' }));
-  await screen.findByRole('region', { name: 'Backend validation' });
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Save & validate' })).toBeEnabled());
+  fireEvent.click(screen.getByRole('button', { name: 'Save and check' }));
+  await screen.findByRole('region', { name: 'What the check found' });
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Save and check' })).toBeEnabled());
 }
 function authorizationExpired() {
   return { isAxiosError: true, response: { status: 409, data: { detail: { code: 'AUTHORIZATION_EXPIRED', message: 'Original authorization expired. Create a new reviewed draft.', field_errors: [], target_errors: [], retryable: false, request_id: actorId } } } };
@@ -66,7 +66,7 @@ test.each(['wrong order', 'wrong asset', 'missing asset', 'extra asset', 'duplic
   if (attack === 'changed explicit alt' || attack === 'changed explicit empty alt') payload.assets[0].alt_text = 'Unexpected backend replacement';
   if (attack === 'wrong caption') payload.assets[0].caption_asset_id = '00000000-0000-4000-8000-000000000038';
   send.mockResolvedValue({ data: result }); mount(p); await validate();
-  expect(screen.getByRole('button', { name: 'Publish now' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Post it now' })).toBeDisabled();
   expect(send.mock.calls.some(c => c[0].endsWith('/publish'))).toBe(false);
 });
 
@@ -74,20 +74,20 @@ test.each([null, undefined])('backend default alt enrichment for reference alt=%
   const p = mediaPost(); p.document.master.media[0].alt_text = alt;
   const result = validation(p); result.targets[0].resolved_preview!.assets[0].alt_text = 'Storage-provided accessible description';
   send.mockResolvedValue({ data: result }); mount(p); await validate();
-  expect(screen.getByRole('button', { name: 'Publish now' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Post it now' })).toBeEnabled();
 });
 
 test('intentional empty alt is permitted when the resolved payload preserves it exactly', async () => {
   const p = mediaPost(); p.document.master.media[0].alt_text = '';
   send.mockResolvedValue({ data: validation(p) }); mount(p); await validate();
-  expect(screen.getByRole('button', { name: 'Publish now' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Post it now' })).toBeEnabled();
 });
 
 test('master assets cannot replace explicitly overridden account assets in a complete preview', async () => {
   const p = mediaPost(); p.document.targets[0].overrides.media = { mode: 'replace', value: [{ asset_id: asset2, alt_text: 'Account-only description', caption_asset_id: null }] };
   const result = validation(p); result.targets[0].resolved_preview!.assets[0].asset_id = assetId;
   send.mockResolvedValue({ data: result }); mount(p); await validate();
-  expect(screen.getByRole('button', { name: 'Publish now' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Post it now' })).toBeDisabled();
 });
 
 test.each(['swapped existing IDs', 'new existing ID', 'new publication ID'])('ready authorization rejects a receipt with %s and retains its command key', async attack => {
@@ -98,11 +98,11 @@ test.each(['swapped existing IDs', 'new existing ID', 'new publication ID'])('re
   send.mockImplementation(async path => ({ data: path.endsWith('/validate') ? validation(p) : receipt }));
   const qc = mount(p);
   for (let attempt = 0; attempt < 2; attempt++) {
-    await validate(); fireEvent.click(screen.getByRole('button', { name: 'Publish now' }));
+    await validate(); fireEvent.click(screen.getByRole('button', { name: 'Post it now' }));
     await screen.findByRole('alert');
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Save & validate' })).toBeEnabled());
-    expect(screen.queryByText(/Publication accepted/)).not.toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent('INVALID RESPONSE');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save and check' })).toBeEnabled());
+    expect(screen.queryByText(/Sending to/)).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(/didn’t make sense/);
     expect(qc.getQueryData<SocialPost>(socialKeys.detail(actorId, p.id))?.publication?.id).toBe(p.publication!.id);
   }
   const requests = send.mock.calls.filter(c => c[0].endsWith('/publish'));
@@ -115,8 +115,8 @@ test('a direct two-account draft permits freshly created unique receipt IDs in e
   receipt.publication_id = '00000000-0000-4000-8000-000000000069';
   receipt.targets[0].id = freshId; receipt.targets[1].id = '00000000-0000-4000-8000-000000000058'; receipt.targets.reverse();
   send.mockImplementation(async path => ({ data: path.endsWith('/validate') ? validation(p) : receipt }));
-  mount(p); await validate(); fireEvent.click(screen.getByRole('button', { name: 'Publish now' }));
-  await screen.findByText(/Publication accepted for 2 destination/);
+  mount(p); await validate(); fireEvent.click(screen.getByRole('button', { name: 'Post it now' }));
+  await screen.findByText(/Sending to 2 accounts/);
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
@@ -124,22 +124,22 @@ test('a direct two-account draft rejects a receipt whose newly-created IDs are d
   const p = post(); p.document.targets.push({ account_id: instagramId, format: 'image', overrides: {} });
   const receipt = publicationReceipt(p); receipt.targets.forEach(t => { t.id = freshId; });
   send.mockImplementation(async path => ({ data: path.endsWith('/validate') ? validation(p) : receipt }));
-  mount(p); await validate(); fireEvent.click(screen.getByRole('button', { name: 'Publish now' }));
-  await screen.findByRole('alert'); expect(screen.queryByText(/Publication accepted/)).not.toBeInTheDocument();
+  mount(p); await validate(); fireEvent.click(screen.getByRole('button', { name: 'Post it now' }));
+  await screen.findByRole('alert'); expect(screen.queryByText(/Sending to/)).not.toBeInTheDocument();
 });
 
 test.each(['draft', 'pending_review', 'rejected', 'archived'] as const)('cancelled targets on an editorial %s post cannot resume', async state => {
   const p = approved(['cancelled']); p.editorial_state = state;
   send.mockResolvedValue({ data: validation(p) }); mount(p);
-  if (screen.queryByRole('button', { name: 'Save & validate' })) await validate();
-  expect(screen.queryByRole('button', { name: 'Resume unsent deliveries' })).not.toBeInTheDocument();
+  if (screen.queryByRole('button', { name: 'Save and check' })) await validate();
+  expect(screen.queryByRole('button', { name: 'Send what was stopped' })).not.toBeInTheDocument();
   expect(send.mock.calls.some(c => c[0].endsWith('/resume'))).toBe(false);
 });
 
 test.each(['ready', 'queued', 'claimed', 'dispatching', 'processing', 'retry_wait', 'reconciling', 'blocked', 'published', 'failed', 'outcome_unknown'] as TargetState[])('approved mixed cancelled/%s targets cannot resume', async state => {
   const p = approved(['cancelled', state]); send.mockResolvedValue({ data: validation(p) }); mount(p);
-  if (screen.queryByRole('button', { name: 'Save & validate' })) await validate();
-  expect(screen.queryByRole('button', { name: 'Resume unsent deliveries' })).not.toBeInTheDocument();
+  if (screen.queryByRole('button', { name: 'Save and check' })) await validate();
+  expect(screen.queryByRole('button', { name: 'Send what was stopped' })).not.toBeInTheDocument();
   expect(send.mock.calls.some(c => c[0].endsWith('/resume'))).toBe(false);
 });
 
@@ -151,15 +151,15 @@ test('AUTHORIZATION_EXPIRED on resume preserves the reason, identity and key wit
   });
   const qc = mount(p); await validate();
   const reason = '  Reviewed the unchanged original destinations  ';
-  fireEvent.change(screen.getByLabelText('Reason to resume'), { target: { value: reason } });
+  fireEvent.change(screen.getByLabelText('Why start it again?'), { target: { value: reason } });
   for (let attempt = 0; attempt < 2; attempt++) {
-    const button = screen.getByRole('button', { name: 'Resume unsent deliveries' });
+    const button = screen.getByRole('button', { name: 'Send what was stopped' });
     if ((button as HTMLButtonElement).disabled) await validate();
     fireEvent.click(button);
-    await screen.findByText(/Original authorization expired/);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Save & validate' })).toBeEnabled());
-    expect(screen.getByLabelText('Reason to resume')).toHaveValue(reason);
-    expect(screen.queryByText(/Resume accepted/)).not.toBeInTheDocument();
+    await screen.findByText(/This approval is too old to use/);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save and check' })).toBeEnabled());
+    expect(screen.getByLabelText('Why start it again?')).toHaveValue(reason);
+    expect(screen.queryByText(/Started again/)).not.toBeInTheDocument();
     expect(qc.getQueryData<SocialPost>(socialKeys.detail(actorId, p.id))?.targets.every(t => t.state === 'cancelled')).toBe(true);
   }
   const requests = send.mock.calls.filter(c => c[0].endsWith('/resume'));
@@ -170,36 +170,36 @@ test('AUTHORIZATION_EXPIRED on resume preserves the reason, identity and key wit
 test.each(['title', 'hashtags', 'override', 'source'])('an approved %s edit then semantic revert cannot enable submit or revoke authorization by no-op save', async field => {
   const p = approved(); send.mockResolvedValue({ data: validation(p) }); const qc = mount(p);
   if (field === 'title') {
-    fireEvent.change(screen.getByLabelText('Draft title'), { target: { value: 'Temporary title' } });
-    fireEvent.change(screen.getByLabelText('Draft title'), { target: { value: p.title } });
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Temporary title' } });
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: p.title } });
   }
-  if (field === 'hashtags') fireEvent.change(screen.getByLabelText(/Master hashtags/), { target: { value: '#Evidence  ' } });
-  if (field === 'override') { fireEvent.click(screen.getByRole('button', { name: 'Customize text' })); fireEvent.click(screen.getByRole('button', { name: 'Reset text to master' })); }
-  if (field === 'source') { fireEvent.click(screen.getByRole('button', { name: 'Add source reference' })); fireEvent.click(screen.getByRole('button', { name: 'Remove source 1' })); }
-  expect(screen.getByRole('button', { name: 'Submit for review' })).toBeDisabled();
-  fireEvent.click(screen.getByRole('button', { name: 'Submit for review' }));
+  if (field === 'hashtags') fireEvent.change(screen.getByLabelText('Hashtags'), { target: { value: '#Evidence  ' } });
+  if (field === 'override') { fireEvent.click(screen.getByRole('button', { name: 'Use different words' })); fireEvent.click(screen.getByRole('button', { name: 'Use the same words' })); }
+  if (field === 'source') { fireEvent.click(screen.getByRole('button', { name: 'Add a report' })); fireEvent.click(screen.getByRole('button', { name: 'Take out report 1' })); }
+  expect(screen.getByRole('button', { name: 'Put it in To check' })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Put it in To check' }));
   expect(send).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
-  await screen.findByText('Saved content is unchanged. The current revision and authorization were kept.');
+  fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
+  await screen.findByText('Nothing had changed, so there was nothing to save.');
   expect(patch).not.toHaveBeenCalled();
   expect(qc.getQueryData<SocialPost>(socialKeys.detail(actorId, p.id))?.publication?.id).toBe(p.publication!.id);
-  await validate(); expect(screen.getByRole('button', { name: 'Publish now' })).toBeEnabled();
+  await validate(); expect(screen.getByRole('button', { name: 'Post it now' })).toBeEnabled();
 });
 
 test.each(['healthy', 'unavailable', 'unexpected'])('unknown worker state %s cannot appear fresh with valid timestamps', state => {
   jest.useFakeTimers({ now: new Date('2026-10-03T12:00:00Z') });
   const timestamp = new Date(Date.now()).toISOString();
   render(<QueryClientProvider client={client()}><SocialSystemStrip status={{ ...system, worker: { state, heartbeat_at: timestamp, last_scan_at: timestamp } }} refresh={jest.fn()} /></QueryClientProvider>);
-  expect(screen.queryByText(`Worker: ${state}`)).not.toBeInTheDocument();
+  expect(screen.queryByText('The part that sends posts is running.')).not.toBeInTheDocument();
 });
 
 test('fresh active heartbeat cannot mask a stale scan and a stopped worker may omit its scan', () => {
   jest.useFakeTimers({ now: new Date('2026-10-03T12:00:00Z') });
   const timestamp = new Date(Date.now()).toISOString(), qc = client();
   const { rerender } = render(<QueryClientProvider client={qc}><SocialSystemStrip status={{ ...system, worker: { state: 'active', heartbeat_at: timestamp, last_scan_at: '2026-10-03T11:59:14Z' } }} refresh={jest.fn()} /></QueryClientProvider>);
-  expect(screen.queryByText('Worker: active')).not.toBeInTheDocument();
+  expect(screen.queryByText('The part that sends posts is running.')).not.toBeInTheDocument();
   rerender(<QueryClientProvider client={qc}><SocialSystemStrip status={{ ...system, worker: { state: 'stopped', heartbeat_at: timestamp, last_scan_at: null } }} refresh={jest.fn()} /></QueryClientProvider>);
-  expect(screen.getByText('Worker: stopped')).toBeInTheDocument();
+  expect(screen.getByText('The part that sends posts isn’t running.')).toBeInTheDocument();
 });
 
 beforeEach(() => { window.history.replaceState({}, "", "/admin/social"); });

@@ -1,90 +1,95 @@
-"""Durable private intake, moderation, and explicitly projected corrections."""
+"""What readers tell us is wrong: taken in, worked through by an admin, answered, and deleted on time.
+
+A reader's words and address stay private. What the site prints is only what an
+admin wrote. Nothing here sends an email except ``send_answer``, once, after an
+admin confirmed it.
+"""
 
 import hashlib
 import hmac
+import re
 from collections.abc import Callable
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator, model_validator
 from sqlalchemy import (
-    BigInteger, CheckConstraint, Column, DateTime, ForeignKey, Index, Integer, MetaData,
-    String, Table, Text, delete, select, update,
+    CheckConstraint, Column, DateTime, ForeignKey, Index, Integer, MetaData, String, Table, Text,
+    and_, delete, func, inspect, or_, select, update,
 )
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from models import Audit
-from services.publication_gate import publishable_audit_criterion
+#: How long we keep what a reader sent: their email, their words and our answer.
+#: The owner decides this number. Everything that says it, or keeps to it, reads it here.
+DAYS_WE_KEEP_DETAILS = 90
 
-# An explicit migration owns this table. The application's model registry and
+#: This many of a reader's words in a row, and what we publish is theirs and not ours.
+WORDS_IN_A_ROW = 8
+
+# The database step c9e101010001 owns these tables. The application's model registry and
 # create_all paths must keep working on the previous production schema.
 metadata = MetaData(schema="auditgava_private")
 corrections = Table(
     "corrections",
     metadata,
     Column("id", String(36), primary_key=True),
+    # What they sent
     Column("request_key", String(64), unique=True),
     Column("request_digest", String(64)),
     Column("page", String(2048), nullable=False),
-    Column("finding_id", BigInteger),
     Column("kind", String(8), nullable=False),
-    Column("name", String(150)),
     Column("email", String(254)),
     Column("organisation", String(200)),
     Column("message", Text),
     Column("evidence", String(2048)),
-    Column("redacted_at", DateTime(timezone=True)),
-    Column("status", String(12), nullable=False),
-    Column("revision", Integer, nullable=False),
     Column("received_at", DateTime(timezone=True), nullable=False),
-    Column("reviewed_at", DateTime(timezone=True)),
-    Column("reviewed_by", String(36)),
-    Column("published_at", DateTime(timezone=True)),
-    Column("published_by", String(36)),
+    Column("redacted_at", DateTime(timezone=True)),
+    # What the admin made of it. Until done_at is set this is work in progress, and readers don't see it.
+    Column("revision", Integer, nullable=False),
+    Column("saved_at", DateTime(timezone=True)),
+    Column("verdict", String(12)),
+    Column("figure", String(200)),
+    Column("site_says", String(200)),
+    Column("report_says", String(200)),
     Column("public_summary", Text),
     Column("named_body", String(200)),
+    Column("answer", Text),
+    Column("done_at", DateTime(timezone=True)),
+    Column("done_by", String(36)),
+    Column("published_at", DateTime(timezone=True)),
     CheckConstraint("kind IN ('error', 'reply')", name="corrections_kind"),
-    CheckConstraint("kind <> 'reply' OR finding_id > 0 AND finding_id IS NOT NULL", name="corrections_reply_target"),
-    CheckConstraint("status IN ('received', 'accepted', 'rejected', 'published')", name="corrections_status"),
     CheckConstraint("revision > 0", name="corrections_revision"),
+    CheckConstraint("verdict IN ('they_right', 'we_right', 'no_figure')", name="corrections_verdict"),
     CheckConstraint(
-        "(redacted_at IS NULL AND request_key IS NOT NULL AND request_digest IS NOT NULL "
-        "AND name IS NOT NULL AND email IS NOT NULL AND message IS NOT NULL) OR "
-        "(redacted_at IS NOT NULL AND status = 'published' AND request_key IS NULL "
-        "AND request_digest IS NULL AND name IS NULL AND email IS NULL AND organisation IS NULL "
-        "AND message IS NULL AND evidence IS NULL)",
+        "(redacted_at IS NULL AND request_key IS NOT NULL AND request_digest IS NOT NULL AND message IS NOT NULL "
+        "AND (kind <> 'reply' OR organisation IS NOT NULL)) OR "
+        "(redacted_at IS NOT NULL AND published_at IS NOT NULL AND request_key IS NULL AND request_digest IS NULL "
+        "AND email IS NULL AND organisation IS NULL AND message IS NULL AND evidence IS NULL AND answer IS NULL)",
         name="corrections_private_payload",
     ),
+    CheckConstraint("done_at IS NULL OR (verdict IS NOT NULL AND done_by IS NOT NULL)", name="corrections_done"),
     CheckConstraint(
-        "status <> 'published' OR reviewed_by IS NOT NULL AND published_by IS NOT NULL "
-        "AND published_at IS NOT NULL AND public_summary IS NOT NULL "
-        "AND (kind <> 'reply' OR named_body IS NOT NULL)",
+        "published_at IS NULL OR (done_at IS NOT NULL AND public_summary IS NOT NULL "
+        "AND (verdict = 'they_right' OR kind = 'reply') AND (kind <> 'reply' OR named_body IS NOT NULL))",
         name="corrections_publication",
     ),
 )
-Index("ix_corrections_queue", corrections.c.status, corrections.c.received_at, corrections.c.id)
+Index("ix_corrections_received", corrections.c.received_at, corrections.c.id)
 Index("ix_corrections_published", corrections.c.published_at, corrections.c.id,
-      postgresql_where=corrections.c.status == "published")
-Index("ix_corrections_finding_replies", corrections.c.finding_id, corrections.c.published_at, corrections.c.id,
-      postgresql_where=(corrections.c.status == "published") & (corrections.c.kind == "reply"))
+      postgresql_where=corrections.c.published_at.is_not(None))
 
-notifications = Table(
-    "correction_notifications",
+#: The one email a reader can get: our answer. The row comes before the email, so a restart never sends it twice.
+answers = Table(
+    "correction_answers",
     metadata,
     Column("correction_id", String(36), ForeignKey(corrections.c.id, ondelete="CASCADE"), primary_key=True),
-    Column("recipient", String(12), primary_key=True),
-    Column("attempted_at", DateTime(timezone=True)),
-    Column("outcome", String(12)),
-    CheckConstraint("recipient IN ('submitter', 'maintainer')", name="correction_notification_recipient"),
-    CheckConstraint(
-        "(attempted_at IS NULL AND outcome IS NULL) OR "
-        "(attempted_at IS NOT NULL AND outcome IS NOT NULL AND outcome IN ('unconfirmed', 'sent'))",
-        name="correction_notification_outcome",
-    ),
+    Column("attempted_at", DateTime(timezone=True), nullable=False),
+    Column("outcome", String(12), nullable=False),
+    CheckConstraint("outcome IN ('unconfirmed', 'sent')", name="correction_answer_outcome"),
 )
 rate_buckets = Table(
     "correction_rate_buckets",
@@ -96,23 +101,37 @@ rate_buckets = Table(
     CheckConstraint("accepted > 0", name="correction_rate_count"),
 )
 Index("ix_correction_rate_window", rate_buckets.c.window)
+TABLES = (corrections, answers, rate_buckets)
 
-TargetResolver = Callable[[str, int | None], bool]
-Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]
-Organisation = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
-Summary = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=3000)]
+
+def tables_ready(db: Session) -> bool:
+    """Are the three tables there, and can this server use them? The live database gets them in a step of its own."""
+    if db.get_bind().dialect.name != "postgresql":
+        return all(inspect(db.connection()).has_table(table.name, schema=table.schema) for table in TABLES)
+    checks = [func.has_table_privilege(func.to_regclass(table.fullname), operation).is_(True)
+              for table in TABLES for operation in ("SELECT", "INSERT", "UPDATE", "DELETE")]
+    return db.scalar(select(and_(*checks))) is True
+
+
+TargetResolver = Callable[[str], bool]
+Verdict = Literal["they_right", "we_right", "no_figure"]
+Outcome = Literal["unconfirmed", "sent"]
+
+
+def _words(longest: int):
+    return Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=longest)]
 
 
 class CorrectionDraft(BaseModel):
-    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+    """What a reader sends. An email only if they want an answer, and an office only if it is replying."""
 
-    name: Name
-    email: Annotated[EmailStr, Field(max_length=254)]
-    organisation: Organisation | None = None
+    model_config = ConfigDict(extra="forbid")
+
+    email: Annotated[EmailStr, Field(max_length=254)] | None = None
+    organisation: _words(200) | None = None
     page: Annotated[str, Field(min_length=1, max_length=2048)]
-    finding_id: Annotated[int, Field(strict=True, ge=1, le=9_007_199_254_740_991)] | None = Field(default=None, alias="findingId")
-    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)]
-    evidence: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2048)] | None = None
+    message: _words(5000)
+    evidence: _words(2048) | None = None
     kind: Literal["error", "reply"]
 
     @field_validator("page")
@@ -136,18 +155,25 @@ class CorrectionDraft(BaseModel):
                 raise ValueError("Use an HTTP or HTTPS link without credentials")
         return value
 
+    @model_validator(mode="after")
+    def name_the_office(self):
+        if (self.kind == "reply") != (self.organisation is not None):
+            raise ValueError("A reply says which office it is from, and nothing else does")
+        return self
 
-class Publication(BaseModel):
-    model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
-    summary: Summary
-    named_body: Organisation | None = Field(default=None, alias="namedBody")
+class Work(BaseModel):
+    """What the admin has written so far. Empty boxes are ``None``."""
 
+    model_config = ConfigDict(extra="forbid")
 
-class ModerationEntry(CorrectionDraft):
-    id: UUID
-    revision: int
-    status: Literal["received", "accepted", "rejected", "published"]
+    verdict: Verdict | None = None
+    #: Which of the page's figures is compared with the report
+    figure: _words(200) | None = None
+    report_says: _words(200) | None = None
+    public_summary: _words(3000) | None = None
+    named_body: _words(200) | None = None
+    answer: _words(3000) | None = None
 
 
 class PublicCorrection(BaseModel):
@@ -158,25 +184,36 @@ class PublicCorrection(BaseModel):
     kind: Literal["error", "reply"]
     status: Literal["published"] = "published"
     named_body: str | None = Field(default=None, serialization_alias="namedBody")
-    finding_id: int | None = Field(default=None, serialization_alias="findingId")
 
 
 class CorrectionTargetUnavailable(ValueError):
-    """The cited page or finding could not be verified against public data."""
+    """The cited page could not be found among our public pages."""
 
 
 class CorrectionConflict(ValueError):
-    """The request key, revision, or proposed transition conflicts with the stored state."""
+    """The request key or the revision doesn't match what is stored."""
 
 
 class CorrectionRateLimited(ValueError):
     """Intake is temporarily at capacity for this window."""
 
 
-def admit_new_submission(db: Session, now: datetime, secret: str, peer: str, email: str) -> None:
-    """Debit the durable intake quota only inside the new submission transaction."""
+class CorrectionUnfinished(ValueError):
+    """Not ready to be published or sent. The reason is one of a fixed list the page has words for."""
+
+
+# ── Taken in ─────────────────────────────────────────────────────────────────
+
+def admit_new_submission(db: Session, now: datetime, secret: str, peer: str, email: str | None) -> None:
+    """Debit the durable intake quota only inside the new submission transaction.
+
+    Somebody who leaves no email is still held by the other two.
+    """
     window = now.astimezone(timezone.utc).replace(minute=0, second=0, microsecond=0)
-    for scope, identity, limit in (("peer", peer, 6), ("recipient", email.casefold(), 3), ("overall", "", 60)):
+    limits = [("peer", peer, 6), ("overall", "", 60)]
+    if email is not None:
+        limits.insert(1, ("recipient", email.casefold(), 3))
+    for scope, identity, limit in limits:
         digest = hmac.new(secret.encode(), f"{scope}:{identity}".encode(), hashlib.sha256).hexdigest()
         accepted = db.execute(
             insert(rate_buckets)
@@ -195,28 +232,22 @@ def admit_new_submission(db: Session, now: datetime, secret: str, peer: str, ema
 def submit_correction(
     db: Session, draft: CorrectionDraft, key: UUID | str, now: datetime, resolve_target: TargetResolver,
 ) -> tuple[UUID, bool]:
-    """Persist the intake and its delivery jobs in one transaction."""
+    """Keep the report. Nothing is sent: the only email a reader can get is an answer an admin confirmed."""
     digest = hashlib.sha256(draft.model_dump_json().encode()).hexdigest()
     lookup = select(corrections.c.id, corrections.c.request_digest).where(corrections.c.request_key == str(key))
     previous = db.execute(lookup).one_or_none()
     if previous is not None:
         return _duplicate_receipt(previous, digest)
-    if (draft.kind == "reply" and draft.finding_id is None) or not resolve_target(draft.page, draft.finding_id):
+    if not resolve_target(draft.page):
         raise CorrectionTargetUnavailable()
     inserted = db.execute(
         insert(corrections)
-        .values(
-            **draft.model_dump(), id=str(uuid4()), request_key=str(key), request_digest=digest,
-            received_at=now, status="received", revision=1,
-        )
+        .values(**draft.model_dump(), id=str(uuid4()), request_key=str(key), request_digest=digest,
+                received_at=now, revision=1)
         .on_conflict_do_nothing(index_elements=[corrections.c.request_key])
         .returning(corrections.c.id)
     ).scalar_one_or_none()
     if inserted is not None:
-        db.execute(notifications.insert(), [
-            {"correction_id": inserted, "recipient": "submitter"},
-            {"correction_id": inserted, "recipient": "maintainer"},
-        ])
         return UUID(inserted), True
     return _duplicate_receipt(db.execute(lookup).one(), digest)
 
@@ -227,152 +258,187 @@ def _duplicate_receipt(previous, digest: str) -> tuple[UUID, bool]:
     return UUID(previous.id), False
 
 
-def review_correction(
-    db: Session, correction_id: UUID, revision: int, reviewer: UUID,
-    decision: Literal["accepted", "rejected"], now: datetime,
-) -> int:
-    if decision not in {"accepted", "rejected"}:
-        raise CorrectionConflict()
-    result = db.execute(
-        update(corrections)
-        .where(corrections.c.id == str(correction_id), corrections.c.revision == revision,
-               corrections.c.status == "received")
-        .values(status=decision, revision=revision + 1, reviewed_by=str(reviewer), reviewed_at=now)
+# ── Worked through ───────────────────────────────────────────────────────────
+
+_NEW = corrections.c.done_at.is_(None)
+#: Everything except the address itself, which is only read by ``open_email`` and ``send_answer``.
+_SHOWN = [column for column in corrections.c if column.name not in {"email", "request_key", "request_digest"}]
+
+
+def utc(value: datetime | None) -> datetime | None:
+    return value.replace(tzinfo=timezone.utc) if value is not None and value.tzinfo is None else value
+
+
+def list_mistakes(db: Session, *, done: bool, limit: int = 50, offset: int = 0) -> tuple[int, list]:
+    """How many there are, and one page of them, newest first."""
+    chosen = corrections.c.done_at.is_not(None) if done else _NEW
+    newest = corrections.c.done_at if done else corrections.c.received_at
+    rows = db.execute(select(*_SHOWN).where(chosen).order_by(newest.desc(), corrections.c.id.desc())
+                      .offset(offset).limit(limit)).all()
+    return db.scalar(select(func.count()).select_from(corrections).where(chosen)), rows
+
+
+def read_mistake(db: Session, correction_id: UUID):
+    """One report, with whether an email was left and what became of the answer. ``None`` when it isn't there."""
+    return db.execute(
+        select(*_SHOWN, corrections.c.email.is_not(None).label("left_email"), answers.c.outcome)
+        .outerjoin(answers, answers.c.correction_id == corrections.c.id)
+        .where(corrections.c.id == str(correction_id))
+    ).one_or_none()
+
+
+def open_email(db: Session, correction_id: UUID) -> str | None:
+    """The caller writes this to the history first."""
+    return db.scalar(select(corrections.c.email).where(corrections.c.id == str(correction_id)))
+
+
+def _open_row(correction_id: UUID, revision: int):
+    return and_(corrections.c.id == str(correction_id), corrections.c.revision == revision, _NEW)
+
+
+def save_work(db: Session, correction_id: UUID, revision: int, work: Work, site_says: str | None, now: datetime) -> int:
+    """Keep it for later. Readers see none of it."""
+    saved = db.execute(
+        update(corrections).where(_open_row(correction_id, revision))
+        .values(**work.model_dump(), site_says=site_says and site_says[:200], saved_at=now, revision=revision + 1)
         .returning(corrections.c.revision)
     ).scalar_one_or_none()
-    if result is None:
+    if saved is None:
         raise CorrectionConflict()
-    return result
+    return saved
 
 
-def publish_correction(
-    db: Session, correction_id: UUID, revision: int, publisher: UUID, publication: Publication,
-    now: datetime, resolve_target: TargetResolver,
-) -> int:
-    row = db.execute(
-        select(corrections.c.kind, corrections.c.page, corrections.c.finding_id)
-        .where(corrections.c.id == str(correction_id), corrections.c.revision == revision,
-               corrections.c.status == "accepted")
-        .with_for_update()
-    ).one_or_none()
+def _rows_of_words(text: str) -> set[tuple[str, ...]]:
+    """Every ``WORDS_IN_A_ROW`` words that stand together, by letters and figures alone. 4,000,000 is one word."""
+    words = re.findall(r"[^\W_]+", re.sub(r"(?<=\d)[.,](?=\d)|['’]", "", text.casefold()))
+    return set(zip(*(words[start:] for start in range(WORDS_IN_A_ROW))))
+
+
+def check_finished(work: Work, *, kind: str, email: str | None, message: str, evidence: str | None) -> None:
+    """Refuse what isn't ready, or what would print a reader's own words or address."""
+    if work.verdict is None:
+        raise CorrectionUnfinished("no_verdict")
+    if work.public_summary is None:
+        if work.verdict == "they_right":
+            raise CorrectionUnfinished("nothing_for_readers")
+    elif kind != "reply" and work.verdict != "they_right":
+        raise CorrectionUnfinished("not_for_readers")
+    if (work.named_body is not None) != (kind == "reply" and work.public_summary is not None):
+        raise CorrectionUnfinished("whose_reply")
+    printed = f"{work.public_summary or ''}\n{work.named_body or ''}".casefold()
+    if any(value and value.casefold() in printed for value in (email, evidence)):
+        raise CorrectionUnfinished("private_words")
+    if work.public_summary and _rows_of_words(message) & _rows_of_words(work.public_summary):
+        raise CorrectionUnfinished("private_words")
+    if work.answer is not None and email is None:
+        raise CorrectionUnfinished("no_email")
+
+
+def finish_mistake(
+    db: Session, correction_id: UUID, revision: int, actor: UUID, work: Work, site_says: str | None, now: datetime,
+) -> None:
+    """Close it: what readers will see goes on the Corrections page, and an answer is written down as about to go.
+
+    The email itself goes after this is committed (``send_answer``), so it can be lost but never sent twice.
+    """
+    row = db.execute(select(corrections.c.kind, corrections.c.email, corrections.c.message, corrections.c.evidence)
+                     .where(_open_row(correction_id, revision)).with_for_update()).one_or_none()
     if row is None:
         raise CorrectionConflict()
-    if (row.kind == "reply") != (publication.named_body is not None):
-        raise CorrectionConflict()
-    private = db.execute(select(corrections.c.email, corrections.c.message, corrections.c.evidence)
-                         .where(corrections.c.id == str(correction_id))).one()
-    authored = (publication.summary + "\n" + (publication.named_body or "")).casefold()
-    if (any(value and value.casefold() in authored for value in (private.email, private.evidence))
-            or publication.summary.casefold() == private.message.casefold()):
-        raise CorrectionConflict()
-    if not resolve_target(row.page, row.finding_id):
-        raise CorrectionTargetUnavailable()
-    return db.execute(
-        update(corrections)
-        .where(corrections.c.id == str(correction_id), corrections.c.revision == revision,
-               corrections.c.status == "accepted")
-        .values(status="published", revision=revision + 1, published_at=now, published_by=str(publisher),
-                public_summary=publication.summary, named_body=publication.named_body)
-        .returning(corrections.c.revision)
-    ).scalar_one()
+    check_finished(work, **row._asdict())
+    db.execute(update(corrections).where(_open_row(correction_id, revision)).values(
+        **work.model_dump(), site_says=site_says and site_says[:200], saved_at=now, revision=revision + 1,
+        done_at=now, done_by=str(actor), published_at=now if work.public_summary else None,
+    ))
+    if work.answer is not None:
+        db.execute(answers.insert().values(correction_id=str(correction_id), attempted_at=now, outcome="unconfirmed"))
 
 
-def list_moderation_queue(db: Session, *, limit: int = 50, offset: int = 0) -> list[ModerationEntry]:
-    """Return contact details to the guarded admin caller."""
-    if not 1 <= limit <= 100 or offset < 0:
-        raise ValueError("Invalid corrections page range")
-    query = (
-        select(
-            corrections.c.id, corrections.c.revision, corrections.c.status, corrections.c.name,
-            corrections.c.email, corrections.c.organisation, corrections.c.page, corrections.c.finding_id,
-            corrections.c.message, corrections.c.evidence, corrections.c.kind,
-        )
-        .where(corrections.c.status.in_(("received", "accepted")))
-        .order_by(corrections.c.received_at, corrections.c.id)
-        .offset(offset).limit(limit)
-    )
-    return [ModerationEntry.model_validate(row) for row in db.execute(query).mappings()]
+def answer_frame(kind: str, title: str) -> dict:
+    """What stands around the admin's answer in the email, so the reader knows what it is about."""
+    subject, before = (("About your reply to AuditGava", "You sent AuditGava a reply about this page")
+                       if kind == "reply" else
+                       ("About the mistake you reported to AuditGava", "You told AuditGava about a mistake on this page"))
+    return {"subject": subject, "before": f"{before}: {title}.", "after": "AuditGava\nhttps://www.auditgava.com/corrections"}
 
 
-def list_published_corrections(
-    db: Session, *, limit: int = 50, offset: int = 0, finding_id: int | None = None,
-    require_visible_finding: bool = False,
-) -> list[PublicCorrection]:
-    if not 1 <= limit <= 100 or offset < 0:
-        raise ValueError("Invalid corrections page range")
-    query = (
-        select(corrections.c.id, corrections.c.published_at, corrections.c.page, corrections.c.public_summary,
-               corrections.c.kind, corrections.c.named_body, corrections.c.finding_id)
-        .where(corrections.c.status == "published")
-    )
-    if finding_id is not None:
-        query = query.where(corrections.c.kind == "reply", corrections.c.finding_id == finding_id)
-    if require_visible_finding:
-        visible = select(Audit.id).where(Audit.id == corrections.c.finding_id, publishable_audit_criterion())
-        query = query.where((corrections.c.kind == "error") | visible.exists())
-    rows = db.execute(query.order_by(corrections.c.published_at.desc(), corrections.c.id.desc())
-                      .offset(offset).limit(limit))
-    return [
-        PublicCorrection(id=row.id, date=_publication_date(row.published_at), path=row.page, summary=row.public_summary,
-                         kind=row.kind, named_body=row.named_body, finding_id=row.finding_id if row.kind == "reply" else None)
-        for row in rows
-    ]
-
-
-def _publication_date(value: datetime) -> date:
-    if value.tzinfo is None:
-        value = value.replace(tzinfo=timezone.utc)
-    return value.astimezone(ZoneInfo("Africa/Nairobi")).date()
-
-
-def deliver_next_notification(
-    db: Session, now: datetime, maintainer: str, send: Callable[[str, str, str], bool],
-) -> Literal["empty", "sent", "unconfirmed"]:
-    """Claim once before calling the externally supplied transactional adapter."""
-    with db.begin():
-        job = db.execute(
-            select(notifications.c.correction_id, notifications.c.recipient, corrections.c.email)
-            .join(corrections, corrections.c.id == notifications.c.correction_id)
-            .where(notifications.c.attempted_at.is_(None), corrections.c.redacted_at.is_(None))
-            .order_by(corrections.c.received_at, notifications.c.correction_id, notifications.c.recipient)
-            .limit(1).with_for_update(skip_locked=True, of=notifications)
-        ).one_or_none()
-        if job is None:
-            return "empty"
-        identity = (notifications.c.correction_id == job.correction_id,
-                    notifications.c.recipient == job.recipient)
-        db.execute(update(notifications).where(*identity).values(attempted_at=now, outcome="unconfirmed"))
-    if job.recipient == "maintainer":
-        address, subject = maintainer, "New AuditGava corrections submission"
-        body = "A new submission is in the private corrections queue. Sign in to AuditGava to review it."
-    else:
-        address, subject = job.email, "AuditGava received your submission"
-        body = "We received your corrections or right-of-reply submission."
-    # Ambiguous delivery keeps its committed state. It needs an operator
-    # decision before another send because SMTP may already have accepted it.
+def send_answer(db: Session, correction_id: UUID, title: str, send: Callable[[str, str, str], bool]) -> Outcome:
+    """Send the confirmed answer, once. Anything but a clear yes stays "unconfirmed" and is never tried again."""
+    row = db.execute(
+        select(corrections.c.email, corrections.c.answer, corrections.c.kind, answers.c.outcome)
+        .join(answers, answers.c.correction_id == corrections.c.id).where(corrections.c.id == str(correction_id))
+    ).one()
+    db.rollback()
+    frame = answer_frame(row.kind, title)
     try:
-        sent = send(address, subject, body)
+        sent = send(row.email, frame["subject"], f"{frame['before']}\n\n{row.answer}\n\n{frame['after']}\n")
     except Exception:
-        return "unconfirmed"
+        sent = False
     if sent is not True:
         return "unconfirmed"
-    with db.begin():
-        db.execute(update(notifications).where(*identity).values(outcome="sent"))
+    db.execute(update(answers).where(answers.c.correction_id == str(correction_id)).values(outcome="sent"))
+    db.commit()
     return "sent"
 
 
-def expire_private_corrections(
-    db: Session, *, received_before: datetime, buckets_before: datetime, now: datetime,
-) -> None:
-    """Use the operator-approved cutoff, retaining only the editorial publication."""
-    expired = corrections.c.received_at < received_before
-    db.execute(delete(notifications).where(notifications.c.correction_id.in_(
-        select(corrections.c.id).where(expired)
-    )))
-    db.execute(delete(corrections).where(expired, corrections.c.status != "published"))
-    db.execute(update(corrections).where(expired, corrections.c.status == "published",
-                                         corrections.c.redacted_at.is_(None)).values(
-        request_key=None, request_digest=None, name=None, email=None, organisation=None,
-        message=None, evidence=None, redacted_at=now,
-    ))
-    db.execute(delete(rate_buckets).where(rate_buckets.c.window < buckets_before))
+# ── On the public page ───────────────────────────────────────────────────────
+
+def list_published_corrections(db: Session, *, limit: int = 50, offset: int = 0) -> list[PublicCorrection]:
+    """Only what an admin wrote: never the reader's words, name or address."""
+    rows = db.execute(
+        select(corrections.c.id, corrections.c.published_at, corrections.c.page, corrections.c.public_summary,
+               corrections.c.kind, corrections.c.named_body)
+        .where(corrections.c.published_at.is_not(None))
+        .order_by(corrections.c.published_at.desc(), corrections.c.id.desc()).offset(offset).limit(limit))
+    return [PublicCorrection(id=row.id, date=utc(row.published_at).astimezone(ZoneInfo("Africa/Nairobi")).date(),
+                             path=row.page, summary=row.public_summary, kind=row.kind, named_body=row.named_body)
+            for row in rows]
+
+
+# ── When somebody asks what we hold about them ───────────────────────────────
+
+def messages_from(db: Session, email: str) -> list[str]:
+    """The reports that came with this address. None while the tables aren't there."""
+    if not tables_ready(db):
+        return []
+    return list(db.scalars(select(corrections.c.id).where(func.lower(corrections.c.email) == email.lower())
+                           .order_by(corrections.c.received_at.desc()).limit(20)))
+
+
+def _same_sender(ids: list[str]):
+    """These reports, and any other the same address sent since."""
+    senders = select(func.lower(corrections.c.email)).where(corrections.c.id.in_(ids), corrections.c.email.is_not(None))
+    return or_(corrections.c.id.in_(ids), func.lower(corrections.c.email).in_(senders))
+
+
+def messages_held(db: Session, ids: list[str]) -> list:
+    """What we still hold of what they sent. What was deleted on time is not in it."""
+    if not ids or not tables_ready(db):
+        return []
+    return db.execute(select(corrections.c.email, corrections.c.received_at, corrections.c.page, corrections.c.message, corrections.c.evidence,
+                             corrections.c.organisation, corrections.c.answer)
+                      .where(_same_sender(ids), corrections.c.redacted_at.is_(None)).order_by(corrections.c.received_at)).all()
+
+
+def delete_messages(db: Session, ids: list[str], now: datetime) -> None:
+    """Safe to run again: what is already gone is skipped."""
+    if ids and tables_ready(db):
+        _delete_details(db, corrections.c.id.in_(list(db.scalars(select(corrections.c.id).where(_same_sender(ids))))), now)
+
+
+# ── Deleted on time ──────────────────────────────────────────────────────────
+
+def _delete_details(db: Session, which, now: datetime) -> int:
+    """A line on the Corrections page stays: it holds only an admin's words. The rest goes whole."""
+    db.execute(delete(answers).where(answers.c.correction_id.in_(select(corrections.c.id).where(which))))
+    gone = db.execute(delete(corrections).where(which, corrections.c.published_at.is_(None))).rowcount
+    return gone + db.execute(update(corrections).where(which, corrections.c.redacted_at.is_(None)).values(
+        request_key=None, request_digest=None, email=None, organisation=None, message=None, evidence=None,
+        answer=None, redacted_at=now)).rowcount
+
+
+def expire_private_corrections(db: Session, now: datetime) -> int:
+    """Delete what readers sent more than ``DAYS_WE_KEEP_DETAILS`` days ago. Returns how many reports that was."""
+    gone = _delete_details(db, corrections.c.received_at < now - timedelta(days=DAYS_WE_KEEP_DETAILS), now)
+    db.execute(delete(rate_buckets).where(rate_buckets.c.window < now - timedelta(days=1)))
+    return gone

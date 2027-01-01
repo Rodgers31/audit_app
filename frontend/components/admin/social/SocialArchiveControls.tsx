@@ -4,6 +4,7 @@ import { decodePost, SocialApiError, SocialPost } from '@/lib/api/social';
 import { useSocialMutation } from '@/lib/hooks/useSocial';
 import { useRef, useState } from 'react';
 import { SocialErrorBanner } from './SocialNotice';
+import { dayOf } from '@/components/admin/posts/posts';
 import { draftFingerprint } from './socialDocument';
 import styles from './social.module.css';
 
@@ -26,14 +27,14 @@ export default function SocialArchiveControls({ post, disabled, onUpdated, onBus
     } catch { /* Typed error remains visible; retries retain the command key. */ }
     finally { running.current = false; onBusyChange(false); }
   }
-  return <section className={styles.fields} aria-label='Archive and retention'>
-    <h3>{archived ? 'Archived history' : 'Archive post'}</h3>
-    <p className={styles.muted}>{post.archive?.message ?? 'Refresh the revision to check archive eligibility. Archived history is retained read-only; recover content by duplicating a new manual draft.'}</p>
-    {archived && post.archive?.archived_at && <p role='status'>Archived at {post.archive.archived_at} (UTC). The original remains available in the Archived queue.</p>}
+  return <section className={styles.fields} aria-label='Put it away'>
+    <h3>{archived ? 'Put away' : 'Put it away'}</h3>
+    <p className={styles.muted}>{post.archive?.message ?? 'Load the post again to see if it can be put away.'}</p>
+    {archived && post.archive?.archived_at && <p role='status'>Put away on {dayOf(post.archive.archived_at)}. It is under old drafts, in Put away.</p>}
     {mutation.error && <SocialErrorBanner error={mutation.error} onRetry={eligible && !disabled ? archive : undefined} />}
-    {!archived && <><button type='button' className={styles.button} disabled={disabled || mutation.isPending || !eligible} aria-expanded={confirming} onClick={() => setConfirming(!confirming)}>Archive post</button>
-      {disabled && <p className={styles.muted}>Save or discard local edits and refresh a changed revision before archiving.</p>}
-      {confirming && <div className={styles.schedule}><p>Keep this original as read-only history? Revisions, sources, approvals and delivery evidence are retained. Recovery creates a new manual draft. Archive never cancels delivery or deletes remote posts.</p><button type='button' className={styles.button} disabled={disabled || mutation.isPending || !eligible} onClick={archive}>Confirm archive</button><button type='button' className={styles.button} disabled={mutation.isPending} onClick={() => setConfirming(false)}>Keep post open</button></div>}
+    {!archived && <><button type='button' className={styles.button} disabled={disabled || mutation.isPending || !eligible} aria-expanded={confirming} onClick={() => setConfirming(!confirming)}>Put it away</button>
+      {disabled && <p className={styles.muted}>Save your changes first.</p>}
+      {confirming && <div className={styles.schedule}><p>It can’t be changed after this, only read and copied to a new post. It doesn’t stop anything that is going out, and it deletes nothing.</p><button type='button' className={styles.button} disabled={disabled || mutation.isPending || !eligible} onClick={archive}>Yes, put it away</button><button type='button' className={styles.button} disabled={mutation.isPending} onClick={() => setConfirming(false)}>Keep it here</button></div>}
     </>}
   </section>;
 }

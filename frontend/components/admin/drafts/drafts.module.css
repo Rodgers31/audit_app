@@ -1,0 +1,39 @@
+/* Settings, Automatic drafts */
+.main { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 22px 24px; border: 1px solid rgb(var(--c-neutral-border)); border-radius: 5px; background: rgb(var(--c-surface-elevated)); }
+.main h2 { margin: 0 0 4px; font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 28px; font-weight: 700; line-height: 1.1; text-wrap: balance; }
+.main p { max-width: 510px; margin: 0; color: rgb(var(--c-neutral-muted)); text-wrap: pretty; }
+.main .wrong, .wrong { color: var(--kit-red-text); }
+.main > :last-child { flex: none; }
+.switchSpace { height: 44px; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.try { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; min-height: 130px; }
+.try > :first-child { flex: 0 1 360px; }
+.try > div > p, .tried > div > p { margin: 0; }
+.pick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.tried { display: flex; gap: 16px; flex: 0 1 440px; }
+.tried > div + div { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.words { font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; }
+.more > summary { min-height: 44px; padding: 10px 0; font-weight: 600; cursor: pointer; }
+.stack { display: flex; flex-direction: column; gap: 24px; margin-top: 8px; }
+.form { display: grid; gap: 14px; max-width: 560px; }
+.form p { margin: 0; }
+.form > label, .form input:not([type='checkbox']) { display: block; }
+.form > label { font-weight: 600; }
+.form :is(input:not([type='checkbox']), select) { box-sizing: border-box; width: 100%; min-height: 44px; margin-top: 6px; padding: 0 12px; border: 1px solid var(--kit-control); border-radius: 4px; background: rgb(var(--c-surface-elevated)); color: inherit; font: inherit; }
+.form fieldset { margin: 0; padding: 0; border: 0; }
+.form h3 { margin: 0; font-weight: 600; }
+.form legend { margin-bottom: 4px; padding: 0; font-weight: 600; }
+.hand, .part { display: grid; gap: 14px; }
+.hand { max-width: 640px; }
+.hand :is(p, h3, fieldset) { margin: 0; padding: 0; border: 0; }
+.hand legend { padding: 0; margin-bottom: 10px; font-weight: 600; }
+.hand label:has(:is(select, input:not([type='checkbox']))) { display: block; font-weight: 600; }
+.hand label:has([type='checkbox']) { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.hand [type='checkbox'] { width: 20px; height: 20px; flex: none; }
+.hand :is(input:not([type='checkbox']), select) { display: block; box-sizing: border-box; width: 100%; min-height: 44px; margin-top: 6px; padding: 0 12px; border: 1px solid var(--kit-control); border-radius: 4px; background: rgb(var(--c-surface-elevated)); color: inherit; font: inherit; }
+.hand summary { min-height: 44px; padding: 10px 0; font-weight: 600; cursor: pointer; }
+.hand a { text-decoration: underline; }
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.pages { display: flex; gap: 8px; margin-top: 14px; }
+@media (max-width: 900px) { .pair { grid-template-columns: minmax(0, 1fr); } .try { flex-direction: column; } .try > *, .try > :first-child { flex: none; width: 100%; } }
+@media (max-width: 700px) { .pair, .stack { gap: 20px; } .main { flex-direction: column; align-items: flex-start; gap: 16px; padding: 18px 16px; } }

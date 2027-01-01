@@ -50,7 +50,7 @@ test.each(['queued', 'failed'] as const)('compact version older than full detail
   const { qc } = mount(full);
   await waitFor(() => expect(statusReads()).toBe(1));
   await screen.findByRole('alert');
-  expect(screen.getByRole('alert')).toHaveTextContent('INVALID RESPONSE');
+  expect(screen.getByRole('alert')).toHaveTextContent(/didn’t make sense/);
   expect(qc.getQueryData(socialKeys.detail(actorId, full.id))).toEqual(full);
   await advance(90_000);
   expect(statusReads()).toBe(1); expect(detailReads()).toBe(0);
@@ -83,7 +83,7 @@ test('compact version 2 then version 1 is rejected while the version-2 full refr
   expect(statusReads()).toBe(2); expect(detailReads()).toBe(1);
   await act(async () => { resolveFull({ data: next }); });
   await screen.findByText(/Full version two content.*processing/);
-  expect(screen.getByRole('alert')).toHaveTextContent('INVALID RESPONSE');
+  expect(screen.getByRole('alert')).toHaveTextContent(/didn’t make sense/);
   expect(qc.getQueryData(socialKeys.detail(actorId, original.id))).toEqual(next);
   await advance(60_000); expect(statusReads()).toBe(2);
 });

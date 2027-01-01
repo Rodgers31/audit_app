@@ -26,6 +26,7 @@ import supabase_admin
 from database import get_db
 from models import AdminAuditLog
 from routers.admin_audit_log import PRIVATE, router
+from services.admin_audit_storage import get_audit_db
 from supabase_auth import _decode_supabase_jwt
 from tests.admin_audit_epoch.ephemeral_database import head
 from tests.admin_audit_epoch.resource_cleanup import cleanup_owned,database_identity,role_identity
@@ -104,7 +105,13 @@ def sessions():
     with sessionmaker(bind=reader)() as db:yield db
 
 
-app.dependency_overrides[get_db]=sessions
+def posting_sessions():
+    with sessionmaker(bind=owner)() as db:yield db
+
+
+# The admin list keeps its restricted reader. The posting list is read as the site reads it.
+app.dependency_overrides[get_audit_db]=sessions
+app.dependency_overrides[get_db]=posting_sessions
 
 
 def identity(request):

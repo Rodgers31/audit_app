@@ -1,8 +1,3 @@
-'use client';
+import { moved } from '@/components/admin/posts/moved';
 
-import PageShell from '@/components/admin/AdminPageShell';
-import { SocialEditorPage } from '@/components/admin/social/SocialWorkspace';
-
-export default function CreateSocialPostPage() {
-  return <PageShell title='Write a post' subtitle='Start with the message. Preview it before sending it for review.' back={{ href: '/admin/social', label: 'Social publishing' }}><SocialEditorPage /></PageShell>;
-}
+export default function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) { return moved('/admin/posts/new', searchParams); }

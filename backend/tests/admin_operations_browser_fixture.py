@@ -29,7 +29,7 @@ import httpx
 import database
 import supabase_auth
 from models import IngestionJob, IngestionStatus
-from routers import admin, etl_admin
+from routers import admin, admin_nights, admin_sources, etl_admin
 
 # Reject external transports before any auth handler/route can use one.
 def blocked(*args, **kwargs):
@@ -66,6 +66,8 @@ app = FastAPI()
 app.add_middleware(CORSMiddleware,allow_origins=['http://127.0.0.1:3152'],allow_methods=['GET','POST'],allow_headers=['*'])
 app.include_router(admin.router)
 app.include_router(etl_admin.router)
+app.include_router(admin_nights.router)
+app.include_router(admin_sources.router)
 @app.get('/health')
 def health():
     return {'synthetic':True,'database':'disposable SQLite','port':8152}
