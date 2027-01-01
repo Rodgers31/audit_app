@@ -40,9 +40,8 @@ def _findings_held_back(db: Session) -> dict:
 def _mistakes(db: Session) -> dict:
     if not corrections_enabled():
         return {"on": False, "count": None}
-    # The same rows as the list of reports the owner works through.
-    waiting = corrections.c.status.in_(("received", "accepted"))
-    return {"on": True, "count": db.query(func.count(corrections.c.id)).filter(waiting).scalar()}
+    # The same rows as "New" in the list the owner works through.
+    return {"on": True, "count": db.query(func.count(corrections.c.id)).filter(corrections.c.done_at.is_(None)).scalar()}
 
 
 def _github(github: GitHubRuns, now: Optional[datetime] = None) -> dict:

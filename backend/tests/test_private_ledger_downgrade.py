@@ -40,6 +40,18 @@ from test_b17_opendata_migration import BACKEND, migrated, opendata_url  # noqa:
             "Newsletter consent receipts exist",
             id="newsletter-consent",
         ),
+        pytest.param(
+            "a62e12020001",
+            "c9e101010001",
+            "auditgava_private.corrections",
+            """INSERT INTO auditgava_private.corrections
+                (id, request_key, request_digest, page, kind, message, received_at, revision)
+                VALUES ('00000000-0000-0000-0000-000000000009', repeat('d', 64), repeat('e', 64), '/debt', 'error',
+                        'Inert report', now(), 1)
+                RETURNING *""",
+            "Readers have reported mistakes",
+            id="reported-mistakes",
+        ),
     ],
 )
 def test_downgrade_preserves_receipts_committed_after_its_snapshot(

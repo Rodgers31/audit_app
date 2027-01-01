@@ -7,7 +7,7 @@ from uuid import UUID
 _COVERS = ("account", "sign_up")
 
 #: The boxes on the Alerts page, and the events an email can be about.
-ALERT_CHOICES = ("load_not_started", "site_down", "three_nights", "post_not_out", "post_waiting", "morning")
+ALERT_CHOICES = ("load_not_started", "site_down", "three_nights", "post_not_out", "mistake_reported", "post_waiting", "morning")
 _ALERT_EVENTS = frozenset((*ALERT_CHOICES, "site_back"))
 
 
@@ -80,6 +80,13 @@ def safe_audit_payload(action: str, payload: Any) -> dict:
             result["items"] = list(items)
         result |= {key: payload[key] for key in ("people", "reached")
                    if type(payload.get(key)) is int and 0 <= payload[key] <= 10_000}
+    elif action == "mistakes.done":
+        # What became of a report. Never a word of it, or of the person who sent it.
+        result = {key: payload[key] for key in ("published", "answered") if type(payload.get(key)) is bool}
+        if payload.get("verdict") in {"they_right", "we_right", "no_figure"}:
+            result["verdict"] = payload["verdict"]
+    elif action == "mistakes.details_deleted" and type(payload.get("reports")) is int and 0 < payload["reports"] <= 1_000_000:
+        result["reports"] = payload["reports"]
     if set(payload) - set(result):
         result["_redacted"] = "Unsupported fields omitted"
     return result

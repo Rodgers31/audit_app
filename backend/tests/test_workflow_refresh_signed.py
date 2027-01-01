@@ -8,7 +8,7 @@ import pytest
 from test_cache_generation_status import isolated, SECRET
 
 CONTEXT = {'source_sha': 'a' * 40, 'plan_sha256': 'b' * 64,
-           'run_id': '1234', 'run_attempt': '1', 'schema_head': 'a62e12020001'}
+           'run_id': '1234', 'run_attempt': '1', 'schema_head': 'c9e101010001'}
 
 
 def request(client, path, **changes):

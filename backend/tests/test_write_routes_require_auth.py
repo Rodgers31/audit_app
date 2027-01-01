@@ -78,7 +78,7 @@ PUBLIC_WRITE_ROUTES = {
     ("POST", "/api/v1/corrections/submissions"): (
         "The corrections form accepts reports without an account. The gated route bounds, "
         "validates, and rate-limits intake, persists only privately, and requires an administrator "
-        "to publish through a separate route. The corrections tests exercise those boundaries."
+        "to publish through the admin's own router. The corrections tests exercise those boundaries."
     ),
     ("POST", "/api/v1/newsletter/subscribe"): (
         "Newsletter sign-up needs no account by design (NewsletterBanner). "
@@ -198,11 +198,8 @@ def write_route_inventory(monkeypatch):
         register_corrections_routes(configured)
     optional = _mounted_write_routes(configured)
     public = ("POST", "/api/v1/corrections/submissions")
-    admin = ("POST", "/api/v1/admin/corrections/{correction_id}")
-    assert {(method, path) for method, path, *_ in optional} == {public, admin}
-    for method, path, _, dependant in optional:
-        authenticated = bool(AUTH_DEPENDENCIES.intersection(_dependency_calls(dependant)))
-        assert authenticated is ((method, path) == admin)
+    assert [(method, path) for method, path, *_ in optional] == [public]
+    assert not AUTH_DEPENDENCIES.intersection(_dependency_calls(optional[0][3]))
 
     return [*_mounted_write_routes(), *optional]
 
