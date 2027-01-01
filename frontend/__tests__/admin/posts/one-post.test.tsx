@@ -192,6 +192,25 @@ test('when the figures can’t be read, a post still opens once, and the page sa
   expect(screen.getByRole('button', { name: 'Start from a blank page instead' })).toBeInTheDocument();
 });
 
+test.each([[false, 'Waits until posting is on'], [true, 'Goes out right away'], [null, 'Goes out right away if posting is on']] as const)('“When I approve it” says what would really happen (posting on: %s)', async (on, words) => {
+  room.postingOn = !!on;
+  if (on === null) { const plain = room.answer.bind(room); room.answer = async request => request.url.endsWith('/system/status') ? null : plain(request); }
+  show(<SocialEditorPage postId={nairobi} />); await tick();
+  expect(await screen.findByRole('radio', { name: `When I approve it ${words}` })).toBeChecked();
+});
+
+test('the kind of post is in plain words, and any other kind can still be typed', async () => {
+  show(<NewPost />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Start from a blank page instead' }));
+  const kind = screen.getByLabelText('Kind of post');
+  expect(kind).toHaveValue('General post');
+  fireEvent.change(kind, { target: { value: 'Correction' } });
+  expect(kind).toHaveValue('Correction');
+  fireEvent.change(screen.getByLabelText('Words'), { target: { value: 'Typed by hand.' } });
+  fireEvent.click(button('Save for later'));
+  await waitFor(() => expect(room.calls[0]?.body).toMatchObject({ content_type: 'correction' }));
+});
+
 test('a blank page is still there, and saves what is typed', async () => {
   show(<NewPost />);
   fireEvent.click(await screen.findByRole('button', { name: 'Start from a blank page instead' }));

@@ -34,7 +34,9 @@ export function Where({ accounts, targets, master, onSelect }: {
 }
 
 export type When = 'now' | 'at';
-export function WhenToPost({ when, onWhen, localTime, onLocalTime, timeZone, onTimeZone, error, choices, offset, onOffset, utc, disabled }: {
+export function WhenToPost({ postingOn, when, onWhen, localTime, onLocalTime, timeZone, onTimeZone, error, choices, offset, onOffset, utc, disabled }: {
+  /** Nothing when we can't tell */
+  postingOn: boolean | undefined;
   when: When; onWhen: (when: When) => void;
   localTime: string; onLocalTime: (value: string) => void;
   timeZone: string; onTimeZone: (value: string) => void;
@@ -51,7 +53,7 @@ export function WhenToPost({ when, onWhen, localTime, onLocalTime, timeZone, onT
       <div>
         <label data-on={when === 'now' || undefined}>
           <input type='radio' name='when' checked={when === 'now'} onChange={() => onWhen('now')} />
-          <span><b>When I approve it</b><small>Goes out right away</small></span>
+          <span><b>When I approve it</b><small>{postingOn === undefined ? 'Goes out right away if posting is on' : postingOn ? 'Goes out right away' : 'Waits until posting is on'}</small></span>
         </label>
         <label data-on={when === 'at' || undefined}>
           <input type='radio' name='when' checked={when === 'at'} onChange={() => onWhen('at')} />

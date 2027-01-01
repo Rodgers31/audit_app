@@ -81,10 +81,10 @@ test.each(contradictory)('contradictory capabilities fail closed in decoder and 
   expect(() => decodeMediaCapabilities(data)).toThrow('The media service returned an invalid response.');
   get.mockResolvedValue({ data });
   mount(<SocialMedia label='Master' media={[]} onChange={jest.fn()} />);
-  await waitFor(() => expect(screen.getByText('The private media service is unavailable. Existing references are retained.')).toBeInTheDocument());
-  const button = screen.getByRole('button', { name: 'Upload media' });
+  await waitFor(() => expect(screen.getByText('We can’t tell right now if pictures can be added. The ones here are kept.')).toBeInTheDocument());
+  const button = screen.getByRole('button', { name: 'Add a picture or video' });
   expect(button).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Choose from library' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Pick one you added before' })).toBeDisabled();
   fireEvent.click(button);
   expect(screen.queryByRole('heading', { name: 'Upload original media' })).not.toBeInTheDocument();
   expect(post).not.toHaveBeenCalled();

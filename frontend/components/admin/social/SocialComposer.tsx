@@ -10,6 +10,7 @@ import PictureChooser, { type PictureChoice } from '@/components/admin/posts/Pic
 import { fromFigure, sourcesOf, useFigureOfPost, type Figure } from '@/components/admin/posts/posts';
 import { KENYA, momentOf, shortKenya, suggestedTime } from '@/components/admin/posts/times';
 import { Where, WhenToPost, type When } from '@/components/admin/posts/WhereAndWhen';
+import { KINDS, kindFrom } from '@/components/admin/posts/words';
 import { Box, Button, Choices, LinkButton } from '@/components/kit';
 import { clock } from '@/lib/admin/nights';
 import layout from '@/components/admin/posts/posts.module.css';
@@ -528,7 +529,7 @@ export default function SocialComposer({ initialPost, startFrom, accounts, accou
 
           <details className={layout.more} data-more><summary>More</summary><div>
             <fieldset disabled={busy || archivePending || locked} className={`${styles.destinations} ${styles.fields}`}>
-              <div className={styles.twoFields}><label>Title<input value={input.title} {...fieldIssueProps('title')} onChange={e => edit({ ...input, title: e.target.value })} /></label><label>Kind of post<input value={input.content_type} {...fieldIssueProps('content_type')} onChange={e => edit({ ...input, content_type: e.target.value })} /></label></div>
+              <div className={styles.twoFields}><label>Title<input value={input.title} {...fieldIssueProps('title')} onChange={e => edit({ ...input, title: e.target.value })} /></label><label>Kind of post<input list='post-kinds' value={KINDS[input.content_type] ?? input.content_type} {...fieldIssueProps('content_type')} onChange={e => edit({ ...input, content_type: kindFrom(e.target.value) })} /></label><datalist id='post-kinds'>{Object.values(KINDS).map(words => <option key={words} value={words} />)}</datalist></div>
               <section className={styles.fields} aria-label='The reports it is from'><h3>The reports it is from</h3>
                 {input.references.map((reference, index) => <div className={styles.fields} key={index}><label>Report {index + 1}, address<input type='url' value={reference.url} {...fieldIssueProps(`references.${index}.url`)} onChange={e => edit({ ...input, references: input.references.map((r, i) => i === index ? { ...r, url: e.target.value } : r) })} /></label><label>Report {index + 1}, name<input value={reference.label ?? ''} {...fieldIssueProps(`references.${index}.label`)} onChange={e => edit({ ...input, references: input.references.map((r, i) => i === index ? { ...r, label: e.target.value } : r) })} /></label><div className={styles.actions}>{httpsUrl(reference.url) && <a href={httpsUrl(reference.url)} target='_blank' rel='noopener noreferrer'>Open report {index + 1}</a>}<button type='button' className={styles.button} onClick={() => edit({ ...input, references: input.references.filter((_, i) => i !== index) })}>Take out report {index + 1}</button></div></div>)}
                 <div><button type='button' className={styles.button} onClick={() => edit({ ...input, references: [...input.references, { url: '' }] })}>Add a report</button></div>
@@ -565,7 +566,7 @@ export default function SocialComposer({ initialPost, startFrom, accounts, accou
             {!accountsAvailable ? <p className={styles.notice}>We can’t read the connected accounts right now. What you picked is kept.</p> : !accounts.length && <p>No accounts are connected yet. You can still save the post.</p>}
             <Where accounts={accounts} targets={input.document.targets} master={master} onSelect={select} />
           </fieldset>
-          {!queued && <WhenToPost when={when} onWhen={setWhen} localTime={localTime} onLocalTime={value => { setLocalTime(value); setOffsetChoice(''); }} timeZone={timezone} onTimeZone={value => { setTimezone(value); setOffsetChoice(''); }}
+          {!queued && <WhenToPost postingOn={system?.publishing_enabled} when={when} onWhen={setWhen} localTime={localTime} onLocalTime={value => { setLocalTime(value); setOffsetChoice(''); }} timeZone={timezone} onTimeZone={value => { setTimezone(value); setOffsetChoice(''); }}
             error={civil.error} choices={civil.candidates} offset={offsetChoice} onOffset={setOffsetChoice} utc={selectedTime?.utc ?? momentOf(localTime, timezone)} disabled={commandBusy} />}
         </Box>
       </div>}

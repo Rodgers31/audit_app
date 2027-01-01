@@ -28,3 +28,7 @@ const SAID: Record<string, string> = {
 };
 /** The server's own sentence is used for the rare codes that aren't here: it writes those for people, and never passes on a raw error. */
 export const plainError = (error: SocialApiError): string => SAID[error.code] ?? (error.message || 'It failed, and we don’t know why. What you wrote is still here.');
+
+/** What each kind of post is called. A kind that isn't here shows as it was typed. */
+export const KINDS: Record<string, string> = { announcement: 'General post', debt_update: 'Financial update', budget_update: 'Budget update', new_report: 'New report', dataset_availability: 'Report availability', audit_finding: 'Audit finding', correction: 'Correction' };
+export const kindFrom = (typed: string): string => Object.keys(KINDS).find(kind => KINDS[kind] === typed) ?? typed;

@@ -42,8 +42,8 @@ function mount(destinationAccounts=readyAccounts, status={...system,publishing_e
 test.each(['image/png','video/mp4'] as const)('add %s, review saved preview without writing or Save & validate',async mime=>{
   kind=mime;mount();
   await waitFor(()=>expect(send.mock.calls.filter(c=>c[0].endsWith('/validate'))).toHaveLength(1));
-  await waitFor(()=>expect(screen.getByRole('button',{name:'Choose from library'})).toBeEnabled());
-  fireEvent.click(screen.getByRole('button',{name:'Choose from library'}));
+  await waitFor(()=>expect(screen.getByRole('button',{name:'Pick one you added before'})).toBeEnabled());
+  fireEvent.click(screen.getByRole('button',{name:'Pick one you added before'}));
   fireEvent.click(await screen.findByRole('button',{name:`Use ${mime==='image/png'?'report.png':'report.mp4'}`}));
   await waitFor(()=>expect(patch).toHaveBeenCalledTimes(1),{timeout:2500});
   await waitFor(()=>expect(send.mock.calls.filter(c=>c[0].endsWith('/validate'))).toHaveLength(2));
@@ -81,7 +81,7 @@ test('a delayed autosave stops its validation chain when the composer unmounts',
   }));
   const view=mount();
   await waitFor(()=>expect(send).toHaveBeenCalledTimes(1));
-  fireEvent.click(screen.getByRole('button',{name:'Choose from library'}));
+  fireEvent.click(screen.getByRole('button',{name:'Pick one you added before'}));
   fireEvent.click(await screen.findByRole('button',{name:'Use report.png'}));
   await waitFor(()=>expect(patch).toHaveBeenCalledTimes(1),{timeout:2500});
   view.unmount();complete!({});
@@ -158,8 +158,8 @@ test('a refused current-source preparation stays visibly held without changing t
 test('generated draft media remains discoverable from the default preview and publishes only after a human decision', async () => {
   send.mockImplementation(async (path:string) => ({data:path.endsWith('/validate')?validation(saved):publicationReceipt(saved)}));
   mount(readyAccounts, deliverySystem());
-  await waitFor(()=>expect(screen.getByRole('button',{name:'Choose from library'})).toBeEnabled());
-  fireEvent.click(screen.getByRole('button',{name:'Choose from library'}));
+  await waitFor(()=>expect(screen.getByRole('button',{name:'Pick one you added before'})).toBeEnabled());
+  fireEvent.click(screen.getByRole('button',{name:'Pick one you added before'}));
   fireEvent.click(await screen.findByRole('button',{name:'Use report.png'}));
   await waitFor(()=>expect(patch).toHaveBeenCalledTimes(1),{timeout:2500});
   await waitFor(()=>expect(screen.getByRole('button',{name:'Post it now'})).toBeEnabled());

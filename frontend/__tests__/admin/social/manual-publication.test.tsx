@@ -25,10 +25,10 @@ beforeEach(() => {
 
 test('manual media and publication are visible without expanding secondary controls', async () => {
   mount();
-  expect(screen.getByRole('button', { name: 'Choose from library' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Pick one you added before' })).toBeVisible();
   expect(screen.getByRole('button', { name: 'Approve' })).toBeVisible();
-  expect(await screen.findByText('Private uploads are paused for launch acceptance.')).toBeVisible();
-  expect(screen.getByRole('button', { name: 'Upload media' })).toBeDisabled();
+  expect(await screen.findByText('New pictures and videos can’t be added yet. You can still pick one you added before.')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Add a picture or video' })).toBeDisabled();
 });
 
 test('publication readiness explains system, account, worker and saved-validation holds', async () => {
@@ -83,9 +83,9 @@ test('human publication accepts queued receipt without claiming remote publicati
 test('media availability never offers uploads when only the inspected library is available', async () => {
   get.mockImplementation(async (path: string) => ({ data: path.endsWith('/media/capabilities') ? { upload_available: false, library_available: true, allowed_mime_types: [], max_image_bytes: 10485760, max_video_bytes: 52428800, unavailable_reason: null } : post() }));
   mount();
-  expect(await screen.findByText('Media uploads are unavailable. You can still choose inspected assets from the library.')).toBeVisible();
-  expect(screen.getByRole('button', { name: 'Upload media' })).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Choose from library' })).toBeEnabled();
+  expect(await screen.findByText('New pictures and videos can’t be added yet. You can still pick one you added before.')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Add a picture or video' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Pick one you added before' })).toBeEnabled();
 });
 
 

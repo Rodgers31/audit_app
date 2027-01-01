@@ -62,7 +62,7 @@ test('review exposes exact financial record and publisher evidence identities',a
   mount(<GeneratedEvidence postId='p1' revisionId='r1' expectedVersion={1} />);
   expect(await screen.findByRole('article',{name:'Financial source authority'})).toHaveTextContent('Source record 12 · Publisher report evidence 23');
   expect(screen.getByText(/561.00 KES \(billions\)/)).toBeInTheDocument();
-  expect(screen.getByText(/Human approval remains required/)).toBeInTheDocument();
+  expect(screen.getByText(/You still approve it yourself/)).toBeInTheDocument();
 });
 
 test.each([{record_id:true},{report_record_id:0},{published_on:null},{period_start:'2026-01-01'},{authority_fingerprint:'unbound'}])('malformed financial authority refuses (%j)',change=>{

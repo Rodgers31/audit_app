@@ -24,8 +24,8 @@ function mount(p = post()) {
   render(<QueryClientProvider client={qc}><SocialComposer initialPost={p} accounts={accounts} system={deliverySystem()} /></QueryClientProvider>);
 }
 async function upload(index: number) {
-  await waitFor(() => expect(screen.getAllByRole('button', { name: 'Upload media' })[index]).toBeEnabled());
-  fireEvent.click(screen.getAllByRole('button', { name: 'Upload media' })[index]);
+  await waitFor(() => expect(screen.getAllByRole('button', { name: 'Add a picture or video' })[index]).toBeEnabled());
+  fireEvent.click(screen.getAllByRole('button', { name: 'Add a picture or video' })[index]);
   fireEvent.change(screen.getByLabelText('Media file'), { target: { files: [new File(['data'], 'proof.png', { type: 'image/png' })] } });
   fireEvent.click(screen.getByRole('button', { name: 'Upload and inspect' }));
   await waitFor(() => expect(send.mock.calls.some(call => call[0].endsWith('/complete'))).toBe(true));
@@ -52,7 +52,7 @@ test('pending media blocks publication commands and completion preserves current
   fireEvent.change(screen.getByLabelText('Words on this account'), { target: { value: 'A newer Facebook override.' } });
   expect(screen.getByRole('button', { name: 'Save for later' })).toBeDisabled();
   await act(async () => finish({ data: asset() }));
-  await screen.findByLabelText('Post media 1 alt text');
+  await screen.findByLabelText('Post picture 1, described for blind readers');
   fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
   await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
   const document = patch.mock.calls[0][1].document;
@@ -68,7 +68,7 @@ test('switching account while an override uploads never attaches that asset to t
   fireEvent.click(screen.getByRole('button', { name: 'On Instagram' }));
   await act(async () => finish({ data: asset() }));
   await waitFor(() => expect(screen.queryByText('Inspecting actual media bytes…')).not.toBeInTheDocument());
-  expect(screen.queryByLabelText('Account media 1 alt text')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Account picture 1, described for blind readers')).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Words'), { target: { value: 'Save the explicitly empty account overrides.' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
   await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
@@ -84,7 +84,7 @@ test('a same-revision status refresh cannot reconcile over a pending media opera
   expect(screen.queryByRole('button', { name: 'Use theirs' })).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Save and check' })).toBeDisabled();
   await act(async () => { finish({ data: asset() }); });
-  expect(await screen.findByLabelText('Post media 1 alt text')).toHaveValue('Evidence description');
+  expect(await screen.findByLabelText('Post picture 1, described for blind readers')).toHaveValue('Evidence description');
   expect(await screen.findByText(/The other admin saved it at/)).toBeVisible();
   expect(screen.getByRole('button', { name: 'Save for later' })).toBeDisabled();
   expect(patch).not.toHaveBeenCalled();

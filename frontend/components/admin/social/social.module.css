@@ -14,8 +14,8 @@
 .workspace textarea { display: block; resize: vertical; line-height: 1.65; }
 .workspace label { display: block; font-weight: 500; }
 .workspace label > :is(input, textarea, select) { margin-top: 5px; }
-.workspace h2 { font: 600 30px/1.12 'Barlow Condensed', 'Arial Narrow', sans-serif; margin: 0; }
-.workspace h3 { font: 600 22px/1.2 'Barlow Condensed', 'Arial Narrow', sans-serif; margin: 0; }
+.workspace h2 { font: 600 30px/1.12 var(--font-audit-display), 'Arial Narrow', sans-serif; margin: 0; }
+.workspace h3 { font: 600 22px/1.2 var(--font-audit-display), 'Arial Narrow', sans-serif; margin: 0; }
 .workspace p { margin: 0; }
 .workspace a { color: var(--forest); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
 .workspace a:not(.button) { display: inline-flex; align-items: center; min-height: 44px; }

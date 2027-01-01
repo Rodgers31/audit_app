@@ -1,11 +1,12 @@
 'use client';
 
-import { decodeControls, EditorialState, SocialAccount, SocialPost, SocialSummary, SocialSystemStatus } from '@/lib/api/social';
+import { EditorialState, SocialAccount, SocialPost, SocialSummary, SocialSystemStatus } from '@/lib/api/social';
 import { Box } from '@/components/kit';
 import { AdminPage, AdminTag, Empty, FilterChips, LoadingShape } from '@/components/admin/kit';
 import { dayOf, sourcesOf, useFigureOfPost, type Figure } from '@/components/admin/posts/posts';
+import { KINDS } from '@/components/admin/posts/words';
 import { justDone } from '@/components/admin/posts/justDone';
-import { useSocialAccounts, useSocialMutation, useSocialPost, useSocialPosts, useSocialSystem } from '@/lib/hooks/useSocial';
+import { useSocialAccounts, useSocialPost, useSocialPosts, useSocialSystem } from '@/lib/hooks/useSocial';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -21,11 +22,7 @@ type View = QueueView;
 const viewLabels: Record<View, string> = { old: 'All old drafts', dropped: 'Dropped', drafts: 'Not finished', archived: 'Put away', pending: 'To check', needs_attention: 'Needs attention', scheduled: 'Scheduled', history: 'Delivery history' };
 const states: Partial<Record<View, EditorialState>> = { dropped: 'rejected', drafts: 'draft', pending: 'pending_review', archived: 'archived' };
 const stateWords: Record<EditorialState, string> = { draft: 'Not finished', pending_review: 'Waits for your check', approved: 'Approved', rejected: 'Dropped', archived: 'Put away' };
-const contentLabels: Record<string, string> = { debt_update: 'Financial update', budget_update: 'Budget update', new_report: 'New report', dataset_availability: 'Report availability', audit_finding: 'Audit finding', correction: 'Correction' };
 export function SocialSystemStrip({ status, error, refresh }: { status?: SocialSystemStatus; error?: unknown; refresh: () => void }) {
-  const [editingControls, setEditingControls] = useState(false);
-  const [reason, setReason] = useState('');
-  const controls = useSocialMutation();
   const [now, setNow] = useState(() => Date.now());
   const heartbeat = status?.worker.heartbeat_at;
   const scan = status?.worker.last_scan_at;
@@ -44,18 +41,18 @@ export function SocialSystemStrip({ status, error, refresh }: { status?: SocialS
   const scanAge = scan ? now - Date.parse(scan) : NaN;
   const withinLimit = (value: number) => Number.isFinite(value) && value >= -5_000 && value <= freshnessLimit;
   const fresh = ['active', 'idle', 'stopped'].includes(health ?? '') && withinLimit(age) && (health === 'stopped' && scan === null || withinLimit(scanAge));
-  async function changeControls() {
-    if (!status) return;
-    try {
-      await controls.run('/controls', { expected_version: status.controls_version, publishing_enabled: !status.publishing_enabled, reason }, decodeControls, { method: 'patch' });
-      setEditingControls(false); setReason('');
-    } catch { /* Preserve the typed error and exact idempotent command. */ }
-  }
+  const on = status?.publishing_enabled;
   return <div className={styles.fields}>
-    <div className={styles.status} aria-label='Publishing system status'><strong>{status ? status.publishing_enabled ? 'Publishing enabled' : 'Publishing paused' : 'Publishing status unavailable'}</strong><span className={styles.muted}>{status?.publishing_enabled === false ? 'You can edit and review drafts. New deliveries are paused; requests already in flight may complete.' : 'Every delivery requires its own approval and account checks.'}</span><details className={styles.systemDetails}><summary>System details</summary><div><span>{fresh && health ? `Worker: ${health}` : heartbeat ? 'Worker heartbeat stale or unavailable' : 'Worker health unavailable'}</span><button className={styles.button} type='button' onClick={refresh}>Refresh status</button><button type='button' className={styles.button} disabled={!status || controls.isPending} aria-expanded={editingControls} onClick={() => setEditingControls(!editingControls)}>{status?.publishing_enabled ? 'Pause publishing' : 'Publishing controls'}</button></div></details></div>
-    {editingControls && status && <div className={styles.schedule}><p>{status.publishing_enabled ? 'Pausing stops new dispatches. Already accepted or in-flight requests may complete.' : 'Enabling permits approved deliveries when backend account and adapter gates pass. Automatic generation and approval remain off.'}</p><label>Reason for control change<input value={reason} disabled={controls.isPending} onChange={e => setReason(e.target.value)} /></label><button type='button' className={styles.button} disabled={controls.isPending || !reason.trim()} onClick={changeControls}>{status.publishing_enabled ? 'Confirm pause' : 'Enable publishing'}</button></div>}
-    {controls.error && <SocialErrorBanner error={controls.error} context='controls' />}
-    {editingControls && status && <p className={styles.muted}>Available adapters: {status.adapters_available.join(', ') || 'none'}. {Object.keys(status.queue_counts).length ? Object.entries(status.queue_counts).map(([state, count]) => `${state.replaceAll('_', ' ')}: ${count}`).join(' · ') : 'No queued destinations reported.'} Automatic publishing is off.</p>}
+    <div className={styles.status} role='group' aria-label='Posting'>
+      <strong>{on === undefined ? 'We can’t tell right now if posting is on' : on ? 'Posting is on' : 'Posting is off'}</strong>
+      <span className={styles.muted}>{on === false ? 'You can still check and approve. Nothing goes out until you turn it on.' : 'Each post still needs its own approval.'}</span>
+      <Link href='/admin/settings' className={styles.button}>{on === undefined ? 'Open Settings' : on ? 'Turn posting off' : 'Turn posting on'}</Link>
+      <details className={styles.systemDetails}><summary>System details</summary><div>
+        <span>{fresh && health ? `Worker: ${health}` : heartbeat ? 'Worker heartbeat stale or unavailable' : 'Worker health unavailable'}</span>
+        {status && <span>Can post to: {status.adapters_available.map(name => platformLabels[name as keyof typeof platformLabels] ?? name).join(', ') || 'nowhere yet'}. {Object.entries(status.queue_counts).map(([state, count]) => `${state.replaceAll('_', ' ')}: ${count}`).join(' · ') || 'Nothing is lined up to go out.'}</span>}
+        <button className={styles.button} type='button' onClick={refresh}>Refresh status</button>
+      </div></details>
+    </div>
     {!!error && <SocialErrorBanner error={error} onRetry={refresh} />}
   </div>;
 }
@@ -128,7 +125,7 @@ export default function SocialWorkspace() {
       <details className={styles.filters} open={!chips.some(chip => chip.value === view) || !!origin || !!category}><summary>More filters</summary><div className={styles.actions}>
         <label>View<select value={view} onChange={e => changeView(e.target.value as View)}>{(Object.keys(viewLabels) as View[]).map(key => <option value={key} key={key}>{viewLabels[key]}</option>)}</select></label>
         <label>Origin<select value={origin} onChange={e => {selectQueue({...selection,origin:e.target.value,page:1});}}><option value=''>Generated & manual</option><option value='manual'>Written manually</option><option value='generated'>Generated from data</option></select></label>
-        <label>Content type<select value={category} onChange={e => {selectQueue({...selection,category:e.target.value,page:1});}}><option value=''>All topics</option>{Object.entries(contentLabels).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+        <label>Content type<select value={category} onChange={e => {selectQueue({...selection,category:e.target.value,page:1});}}><option value=''>All topics</option>{Object.entries(KINDS).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>
         <button className={styles.button} type='button' disabled={list.isFetching} onClick={() => list.refetch()}>Refresh list</button>
       </div></details>
       {accounts.error && <SocialErrorBanner error={accounts.error} onRetry={() => accounts.refetch()} />}
@@ -139,7 +136,7 @@ export default function SocialWorkspace() {
         {posts?.map(p => <article key={p.id} className={styles.queueCard}>
           <div className={styles.fields}>
             <h3><Link href={draftHref(p.id)}>{p.title}</Link></h3>
-            <div className={styles.actions}><AdminTag>{stateWords[p.editorial_state]}</AdminTag><span className={styles.muted}>{p.origin_type === 'generated' ? 'Written by the site' : 'Written by a person'}, {contentLabels[p.content_type]?.toLowerCase() ?? p.content_type.replaceAll('_', ' ')}{p.delivery_status !== 'not_requested' && p.delivery_status !== 'draft' ? `, ${p.delivery_status.replaceAll('_',' ')}` : ''}</span></div>
+            <div className={styles.actions}><AdminTag>{stateWords[p.editorial_state]}</AdminTag><span className={styles.muted}>{p.origin_type === 'generated' ? 'Written by the site' : 'Written by a person'}, {KINDS[p.content_type]?.toLowerCase() ?? p.content_type.replaceAll('_', ' ')}{p.delivery_status !== 'not_requested' && p.delivery_status !== 'draft' ? `, ${p.delivery_status.replaceAll('_',' ')}` : ''}</span></div>
             {sent && <DeliverySummary post={p} accounts={accounts.data ?? []} historical={view === 'history'} attention={view === 'needs_attention'} />}
             {view === 'history' && <HistoryLinks post={p} />}
           </div>

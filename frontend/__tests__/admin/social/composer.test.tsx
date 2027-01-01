@@ -31,8 +31,8 @@ beforeEach(() => {
 test('empty accounts preserve first-class manual draft creation and disabled media controls', async () => {
   mount(undefined, []);
   expect(screen.getByText(/No accounts are connected yet/)).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Upload media' })).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Choose from library' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Add a picture or video' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Pick one you added before' })).toBeDisabled();
   fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Manual announcement' } });
   fireEvent.change(screen.getByLabelText('Words'), { target: { value: 'A manual draft without destinations.' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
@@ -215,18 +215,16 @@ test('nullable source/media payloads and missing account platform decode and rem
   fireEvent.click(screen.getByRole('button', { name: 'Save and check' }));
   await screen.findByText(/An account that’s gone/);
   expect(screen.getByLabelText('Report 1, name')).toHaveValue('');
-  expect(screen.getByLabelText('Post media 1 alt text')).toHaveValue('');
+  expect(screen.getByLabelText('Post picture 1, described for blind readers')).toHaveValue('');
   expect(screen.queryByText(/didn’t make sense/)).not.toBeInTheDocument();
 });
 
-test('system status never fabricates worker health and uses versioned pause commands', async () => {
-  const qc = new QueryClient(); patch.mockResolvedValue({ data: { ...system, version: 2, publishing_enabled: false } });
-  render(<QueryClientProvider client={qc}><div><SocialSystemStrip status={system} refresh={jest.fn()} /></div></QueryClientProvider>);
+test.each([true, false])('the old drafts show if posting is on (%s), and leave the switch to Settings', on => {
+  render(<QueryClientProvider client={new QueryClient()}><div><SocialSystemStrip status={{ ...system, publishing_enabled: on }} refresh={jest.fn()} /></div></QueryClientProvider>);
   expect(screen.getByText('Worker health unavailable')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Pause publishing' }));
-  fireEvent.change(screen.getByLabelText('Reason for control change'), { target: { value: 'Editorial hold' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm pause' }));
-  await waitFor(() => expect(patch).toHaveBeenCalledWith('/admin/social/controls', { expected_version: 1, publishing_enabled: false, reason: 'Editorial hold' }, expect.any(Object)));
+  expect(screen.getByText(on ? 'Posting is on' : 'Posting is off')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: on ? 'Turn posting off' : 'Turn posting on' })).toHaveAttribute('href', '/admin/settings');
+  expect(screen.queryByRole('button', { name: /publishing|posting/i })).not.toBeInTheDocument();
 });
 
 
