@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "about": "What the admin's figures for posts need and the site's other reviewed files don't hold: how a report names its tables and rows, the page a sum is printed on when a finding runs over two pages, and the Auditor-General's own totals for all counties. Every line was read in the report. No figure of the site is repeated here except county_problems, which a test keeps the same as frontend/data/pages/audits.ts.",
+  "checked_on": "2027-01-01",
+  "tables": {
+    "County Governments Budget Implementation Review Report for FY 2025/26": {
+      "Table 2.10": "Trade Payables for the Counties as of 30 June 2026",
+      "Table 2.5": "County Budget Allocation, Expenditure, and Absorption Rate for FY 2025/26"
+    },
+    "National Government Budget Implementation Review Report FY 2025/26": {
+      "sectors": "Annex XI: MDAs Expenditure by Sector"
+    },
+    "Annual Public Debt Report 2025/26": {
+      "payments": "Table 4: Trend in Public Debt Service"
+    },
+    "Auditor-General's Report on County Governments: County Executives, 2024/25": {
+      "clean": "Appendix A: Certificates with Unqualified Opinion"
+    }
+  },
+  "printed_county": {
+    "nairobi": "Nairobi City", "elgeyo-marakwet": "Elgeyo-Marakwet", "taita-taveta": "Taita-Taveta", "tharaka-nithi": "Tharaka-Nithi"
+  },
+  "printed_sector": {
+    "agriculture": "Agriculture, Rural and Urban Development",
+    "energy-roads-ict": "Energy, Infrastructure and ICT",
+    "trade-economy": "General Economics and Commercial Affairs (GECA)",
+    "health": "Health",
+    "education": "Education",
+    "justice-law-order": "Governance, Justice, Law and Order (GJLOS)",
+    "public-administration": "Public Administration and International Relations (PAIR)",
+    "national-security": "National Security",
+    "social-protection": "Social Protection, Culture and Recreation",
+    "environment-water": "Environment Protection, Water and Natural Resources"
+  },
+  "sum_is_on_page": {
+    "oag:033e2aa26aa7:p323:660": 324,
+    "oag:d8c72b4fbda2:p722:2250": 723,
+    "oag:d8c72b4fbda2:p16:9": 17,
+    "oag:d8c72b4fbda2:p842:2662": 843,
+    "oag:d8c72b4fbda2:p849:2681": 850,
+    "oag:d8c72b4fbda2:p859:2718": 860,
+    "oag:d8c72b4fbda2:p783:2446": 784,
+    "oag:d8c72b4fbda2:p677:2118": 678
+  },
+  "county_problems": {
+    "year": "2024/25",
+    "report": "https://oagkenya.go.ke/audit-reports/auditor-generals-simplified-report-on-county-government-2024-2025/view",
+    "problems": [
+      {"id": "books", "name": "Books that don’t match", "short": "Books don’t match", "kes": 36000000000, "counties": 29,
+       "says": "What these counties reported was not what their own records showed.", "page": 26,
+       "quote": "did not match with the books of accounts and other financial records in 29 County Executives at Kshs.36 Billion with the highest County being Kilifi with Kshs.16.75 Billion",
+       "worst": {"county": "Kilifi", "kes": 16750000000, "page": 26, "sentence": "Kilifi’s books don’t match its records by {amount}",
+                 "quote": "did not match with the books of accounts and other financial records in 29 County Executives at Kshs.36 Billion with the highest County being Kilifi with Kshs.16.75 Billion"}},
+      {"id": "stalled", "name": "Projects stalled or abandoned", "short": "Stalled projects", "kes": 14580000000, "counties": 32,
+       "says": "161 projects were started, then stopped or left.", "page": 29,
+       "quote": "32 County Executives had 161 stalled or abandoned projects valued at Kshs.14.58 Billion"},
+      {"id": "buying", "name": "Buying rules broken", "short": "Buying rules broken", "kes": 14450000000, "counties": 25,
+       "says": "Contracts were given out without following the law on buying.", "page": 27,
+       "quote": "25 County Executives had various procurement irregularities amounting to Kshs.14.45Billion",
+       "worst": {"county": "Kericho", "kes": 5760000000, "page": 28, "sentence": "Kericho broke buying rules on contracts worth {amount}, the auditor says",
+                 "quote": "Kericho County Executive had the highest procurement irregularities on contracts valued at Kshs.5.76 Billion followed by the Nairobi City County Executive at Kshs.2.77 Billion"}},
+      {"id": "deductions", "name": "Staff deductions not passed on", "short": "Staff deductions", "kes": 12220000000, "counties": null, "where": "County governments",
+       "says": "Tax, health and pension money was taken from staff pay but not sent on.", "page": 32,
+       "quote": "County Executives did not remit statutory deductions totalling Kshs.12.22 Billion"},
+      {"id": "wasteful", "name": "Avoidable or wasteful spending", "short": "Wasteful spending", "kes": 10990000000, "counties": 22,
+       "says": "Penalties, interest, legal costs with no papers, and work that isn’t the county’s job.", "page": 28,
+       "quote": "Twenty two (22) County Executives showed that Management incurred avoidable and wasteful expenditures amounting to Kshs.10.99 Billion"},
+      {"id": "not-accounted", "name": "Spending not accounted for", "short": "Not accounted for", "kes": 8370000000, "counties": null, "where": "Nairobi alone",
+       "says": "The money left the account, and the county couldn’t show the auditor what it paid for.", "page": 28,
+       "quote": "The County Executive with the highest unaccounted for expenditure being Nairobi City County Executive with Kshs.8.37 Billion followed by Kiambu County Executive with Kshs.855 Million"},
+      {"id": "idle", "name": "Finished projects nobody uses", "short": "Projects nobody uses", "kes": 1790000000, "counties": 27,
+       "says": "They were built and paid for, then left with no equipment, water or staff.", "page": 29,
+       "quote": "27 County Executives had completed projects totalling Kshs.1.79 Billion that remained idle due to poor planning, lack of equipment, incomplete works, and governance failures"}
+    ]
+  }
+}

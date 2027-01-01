@@ -26,14 +26,14 @@ test.each([-1, 1])('dirty browser traversal %s can be cancelled without losing t
   // A manual draft stays dirty until explicitly saved. Generated drafts
   // autosave after 750ms and cannot establish an unsaved-navigation fixture.
   render(<QueryClientProvider client={queryClient}><SocialComposer accounts={accounts} system={system} /></QueryClientProvider>);
-  fireEvent.change(screen.getByLabelText('Post text'), { target: { value: 'Unsaved review wording' } });
+  fireEvent.change(screen.getByLabelText('Words'), { target: { value: 'Unsaved review wording' } });
   const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false);
   const reached = jest.fn(); window.addEventListener('popstate', reached);
   try {
     act(() => window.history.go(direction));
     await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(window.location.pathname).toBe('/admin/social/review'));
-    expect(screen.getByLabelText('Post text')).toHaveValue('Unsaved review wording');
+    expect(screen.getByLabelText('Words')).toHaveValue('Unsaved review wording');
     expect(reached).not.toHaveBeenCalled();
     confirm.mockReturnValue(true);
     act(() => window.history.go(direction));

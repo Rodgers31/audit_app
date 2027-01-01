@@ -27,6 +27,7 @@
       "title": "Public Debt Bulletin, September 2026",
       "published": "2026-11-20",
       "date_from": "The Treasury's web server: file last changed 20 November 2026. The bulletin prints no date.",
+      "only_a_file_time": true,
       "urls": [
         "https://www.treasury.go.ke/sites/default/files/Debt%20Monthly%20Bulletins/September%202026%20Monthly%20Bulletin.pdf"
       ]
@@ -36,6 +37,7 @@
       "title": "Statistical Bulletin, June 2026",
       "published": "2026-12-04",
       "date_from": "The Central Bank's web server: file last changed 4 December 2026. The bulletin prints no date.",
+      "only_a_file_time": true,
       "urls": [
         "https://centralbank.go.ke/wp-content/uploads/documents/75890805_Statistical-Bulletin-June-2026.pdf"
       ]

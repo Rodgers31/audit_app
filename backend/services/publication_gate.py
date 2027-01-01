@@ -89,6 +89,7 @@ if __package__.startswith('backend.'):
         citation_page,
         safe_source_url,
     )
+    from backend.services.needs_a_look import REMOVED, put_decisions_back
 else:
     from models import Audit, SourceDocument
     from services.audit_citations import (
@@ -98,6 +99,7 @@ else:
         citation_page,
         safe_source_url,
     )
+    from services.needs_a_look import REMOVED, put_decisions_back
 
 
 # --------------------------------------------------------------------------
@@ -255,6 +257,22 @@ def retired_audit_fixture_criterion():
     return sa_and(Audit.extraction_id.is_(None), Audit.source_document_id.in_(fixture_docs))
 
 
+def _removed_after_review():
+    """An admin deleted this finding (``services/needs_a_look.py``). It is kept, and never shows."""
+    return func.coalesce(Audit.quarantine_reason, "") == REMOVED
+
+
+def why_held_back():
+    """The first of this gate's rules that a finding breaks, in the gate's order."""
+    return case(
+        (~_source_document_has_url(), "source_document_has_no_url"),
+        (~_source_document_is_resolvable(), "source_document_has_invalid_url"),
+        (~_finding_text_is_readable(), "finding_text_unreadable_cid"),
+        (~_has_page_locator_criterion(Audit.page_ref), "no_page_reference"),
+        else_="unclassified",
+    )
+
+
 def publishable_audit_criterion():
     """SQL criterion: this finding resolves to a document a reader can open.
 
@@ -300,6 +318,7 @@ def publishable_audit_criterion():
         # report's PREAMBLE, published today as Homa Bay's only CRITICAL
         # finding with no amount and no page.
         _has_page_locator_criterion(Audit.page_ref),
+        ~_removed_after_review(),
     )
 
 
@@ -351,6 +370,12 @@ def count_withheld_by_reason(db, entity_id=None, entity_types=None) -> dict:
         "finding_text_unreadable_cid": _count(sa_and(resolvable, ~readable)),
         "no_page_reference": _count(sa_and(resolvable, readable, ~located)),
     }
+    # A deleted finding stays under what was wrong with it, so deleting one
+    # moves no public number. Only if a later load puts that right is the
+    # deletion itself the reason.
+    removed = _count(sa_and(resolvable, readable, located, _removed_after_review()))
+    if removed:
+        reasons[REMOVED] = removed
 
     # The named clauses above cover the criterion, so a residual means an
     # eligibility clause was added without a word for it. Report it rather
@@ -392,6 +417,16 @@ def count_withheld_audits(db, entity_id=None, entity_types=None) -> int:
             Entity.type.in_(entity_types)
         )
     return q.scalar() or 0
+
+
+def count_findings_to_decide(db) -> int:
+    """Findings held back that no admin has decided about. For the admin's own pages.
+
+    :func:`count_withheld_audits` is the public number, and still has the deleted ones.
+    """
+    return db.query(func.count(Audit.id)).filter(
+        ~publishable_audit_criterion(), ~retired_audit_fixture_criterion(), ~_removed_after_review(),
+    ).scalar() or 0
 
 
 def backfill_publishable_audits(session, *, source_document_ids=None) -> Dict[str, int]:
@@ -436,6 +471,10 @@ def backfill_publishable_audits(session, *, source_document_ids=None) -> Dict[st
             )
         scope = Audit.source_document_id.in_(source_document_ids)
 
+    # What an admin decided comes first: a load may have just written over it.
+    put_decisions_back(session, source_document_ids)
+    kept = ~_removed_after_review()
+
     crit = sa_and(scope, publishable_audit_criterion())
     # Which clause failed? In order: missing URL, invalid URL, text integrity,
     # then the locator. A row can fail more than one; the earliest reason wins,
@@ -453,6 +492,8 @@ def backfill_publishable_audits(session, *, source_document_ids=None) -> Dict[st
     invalid_url = sa_and(scope, ~retired, has_url, ~resolvable)
     unreadable = sa_and(scope, ~retired, resolvable, ~readable)
     unlocated = sa_and(scope, ~retired, resolvable, readable, ~located)
+
+    removed = sa_and(scope, ~retired, resolvable, readable, located, ~kept)
 
     # The counts describe the TABLE, so they are read, not inferred from how
     # many rows this particular call happened to write. Previously they were
@@ -472,6 +513,10 @@ def backfill_publishable_audits(session, *, source_document_ids=None) -> Dict[st
     ).scalar_one()
     withheld_no_page = session.execute(
         select(func.count(Audit.id)).where(unlocated)
+    ).scalar_one()
+
+    withheld_removed = session.execute(
+        select(func.count(Audit.id)).where(removed)
     ).scalar_one()
 
     # Write only where the stored verdict differs from the computed one.
@@ -517,38 +562,39 @@ def backfill_publishable_audits(session, *, source_document_ids=None) -> Dict[st
     )
     session.execute(
         update(Audit)
-        .where(no_url, _needs(False, "source_document_has_no_url"))
+        .where(no_url, kept, _needs(False, "source_document_has_no_url"))
         .values(publishable=False, quarantine_reason="source_document_has_no_url")
         .execution_options(synchronize_session=False)
     )
     session.execute(
         update(Audit)
-        .where(invalid_url, _needs(False, "source_document_has_invalid_url"))
+        .where(invalid_url, kept, _needs(False, "source_document_has_invalid_url"))
         .values(publishable=False, quarantine_reason="source_document_has_invalid_url")
         .execution_options(synchronize_session=False)
     )
     session.execute(
         update(Audit)
-        .where(unreadable, _needs(False, "finding_text_unreadable_cid"))
+        .where(unreadable, kept, _needs(False, "finding_text_unreadable_cid"))
         .values(publishable=False, quarantine_reason="finding_text_unreadable_cid")
         .execution_options(synchronize_session=False)
     )
     session.execute(
         update(Audit)
-        .where(unlocated, _needs(False, "no_page_reference"))
+        .where(unlocated, kept, _needs(False, "no_page_reference"))
         .values(publishable=False, quarantine_reason="no_page_reference")
         .execution_options(synchronize_session=False)
     )
     session.execute(
         update(Audit)
-        .where(retired, _needs(False, "retired_legacy_fixture"))
+        .where(retired, kept, _needs(False, "retired_legacy_fixture"))
         .values(publishable=False, quarantine_reason="retired_legacy_fixture")
         .execution_options(synchronize_session=False)
     )
     session.flush()
     stats = {
         "published": published,
-        "withheld": no_url_count + invalid_url_count + withheld_cid + withheld_no_page,
+        "withheld": no_url_count + invalid_url_count + withheld_cid + withheld_no_page
+        + withheld_removed,
     }
     logger.info(
         "publishable backfill: %d published, %d withheld "

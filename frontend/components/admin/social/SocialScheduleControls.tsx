@@ -4,6 +4,7 @@ import { useSocialMutation } from '@/lib/hooks/useSocial';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { SocialErrorBanner } from './SocialNotice';
 import useDeliveryWorkerReadiness from './useDeliveryWorkerReadiness';
+import { kenyaFirst } from '@/components/admin/posts/times';
 import { resolveCivilTime } from './socialDocument';
 import styles from './social.module.css';
 
@@ -56,23 +57,23 @@ export default function SocialScheduleControls({ post, system, disabled, onUpdat
         return next;
       }, { postId: post.id });
       onUpdated(result); setAcknowledged([]);
-      setMessage(scheduled ? 'Schedule updated for unchanged unsent destinations. Each delivery remains independently tracked.' : 'Publish-now accepted for unchanged unsent destinations. The worker confirms each delivery separately.');
+      setMessage(scheduled ? 'Moved.' : 'It is going out now. What happened shows below.');
     } catch { /* The typed error and exact command key remain available. */ }
     finally { running.current = false; }
   }
-  return <section className={styles.schedule} aria-label='Schedule management'>
-    <h3>Manage unchanged deliveries</h3>
-    <p>{publication.requested_local_time ?? 'Local time unavailable'} · {publication.schedule_timezone ?? 'Timezone unavailable'}{publication.scheduled_for ? ` · ${publication.scheduled_for} (UTC)` : ' · Dispatch has not been requested'}</p>
-    <p className={styles.muted}>Reviewed by {publication.approved_by} at {publication.approved_at}. Only untouched unsent destinations can move. A worker claim blocks schedule changes; accepted remote requests may still complete after cancellation.</p>
-    {publication.cancel_requested_at && <p className={styles.notice}>Cancellation requested at {publication.cancel_requested_at} (UTC). Worker-owned or attempted destinations remain visible until acknowledged.</p>}
-    <label>Reason for schedule change<input value={reason} disabled={disabled || mutation.isPending} onChange={e => setReason(e.target.value)} /></label>
-    <div className={styles.twoFields}><label>New local publish time<input type='datetime-local' value={localTime} disabled={disabled || mutation.isPending} onChange={e => { setLocalTime(e.target.value); setOffsetChoice(''); }} /></label><label>Schedule timezone<input value={timezone} disabled={disabled || mutation.isPending} onChange={e => { setTimezone(e.target.value); setOffsetChoice(''); }} /></label></div>
+  return <section className={styles.schedule} aria-label='Change its time'>
+    <h3>Change its time</h3>
+    <p>{publication.scheduled_for ? kenyaFirst(publication.scheduled_for) : 'It has no time yet'}</p>
+    <p className={styles.muted}>Only what hasn’t started to go out can move.</p>
+    {publication.cancel_requested_at && <p className={styles.notice}>It was stopped. Anything already on its way still shows below until we know.</p>}
+    <label>Why change it?<input value={reason} disabled={disabled || mutation.isPending} onChange={e => setReason(e.target.value)} /></label>
+    <div className={styles.twoFields}><label>New day and time<input type='datetime-local' value={localTime} disabled={disabled || mutation.isPending} onChange={e => { setLocalTime(e.target.value); setOffsetChoice(''); }} /></label><label>Time zone for it<input value={timezone} disabled={disabled || mutation.isPending} onChange={e => { setTimezone(e.target.value); setOffsetChoice(''); }} /></label></div>
     {civil.error && <p className={styles.notice}>{civil.error}</p>}
-    {civil.candidates.length > 1 && <label>New UTC offset<select value={offsetChoice} onChange={e => setOffsetChoice(e.target.value)}><option value=''>Choose the intended occurrence</option>{civil.candidates.map(c => <option key={c.offset} value={c.offset}>{c.offset} · {c.utc}</option>)}</select></label>}
-    {selected && <p className={styles.muted}>New UTC due time: {selected.utc}</p>}
+    {civil.candidates.length > 1 && <label>The clocks change, so this hour comes twice<select value={offsetChoice} onChange={e => setOffsetChoice(e.target.value)}><option value=''>Pick one</option>{civil.candidates.map(c => <option key={c.offset} value={c.offset}>{kenyaFirst(c.utc)}</option>)}</select></label>}
+    {selected && <p className={styles.muted}>{kenyaFirst(selected.utc)}</p>}
     {warnings.map(w => <label key={`${w.code}:${w.field}`} className={styles.reviewCheck}><input type='checkbox' checked={acknowledged.includes(w.code)} onChange={e => setAcknowledged(e.target.checked ? [...acknowledged, w.code] : acknowledged.filter(c => c !== w.code))} />{w.message}</label>)}
-    {workerIssue && <p className={styles.muted} id={workerDescriptionId}>{workerIssue} Future rescheduling remains a separate decision.</p>}
-    <div className={styles.actions}><button type='button' className={styles.button} disabled={blocked || !selected || Date.parse(selected.utc) <= Date.now()} onClick={() => change(true)}>Confirm reschedule</button><button type='button' className={styles.button} disabled={blocked || !!workerIssue} aria-describedby={workerIssue ? workerDescriptionId : undefined} onClick={() => change(false)}>Publish unsent now</button></div>
+    {workerIssue && <p className={styles.muted} id={workerDescriptionId}>{workerIssue}</p>}
+    <div className={styles.actions}><button type='button' className={styles.button} disabled={blocked || !selected || Date.parse(selected.utc) <= Date.now()} onClick={() => change(true)}>Move it</button><button type='button' className={styles.button} disabled={blocked || !!workerIssue} aria-describedby={workerIssue ? workerDescriptionId : undefined} onClick={() => change(false)}>Send it now instead</button></div>
     {mutation.error && <SocialErrorBanner error={mutation.error} context='schedule' />}
     {message && <p role='status' className={styles.success}>{message}</p>}
   </section>;

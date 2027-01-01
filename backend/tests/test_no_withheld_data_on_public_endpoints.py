@@ -51,12 +51,28 @@ COUNTY_ID = 900
 NATIONAL_ID = 901
 COUNTRY_ID = 1
 
-# Routes we cannot meaningfully call. Each needs a reason; the list is asserted
-# to stay small so it cannot quietly become "skip everything".
+# Left out on purpose: a sign-in stands in front of them, so no citizen sees
+# them. Each one is asked without a sign-in and must refuse, so a public route
+# cannot hide here. They are listed but never counted as public routes missed.
 SKIP_PREFIXES = (
-    "/api/v1/admin",  # auth-gated; not public
-    "/api/v1/auth",  # auth-gated; not public
+    "/api/v1/admin",
+    "/api/v1/auth",
 )
+AUTH_GATED = "auth-gated"
+
+
+def _untried(skipped):
+    """The public routes the sweep could not try, each with its reason."""
+    return [(path, why) for path, why in skipped if why != AUTH_GATED]
+
+
+def _assert_more_tried_than_missed(bodies, skipped):
+    untried = _untried(skipped)
+    gated = [path for path, why in skipped if why == AUTH_GATED]
+    assert len(untried) < len(bodies), (
+        f"more public routes skipped ({len(untried)}) than exercised "
+        f"({len(bodies)}): {untried}; auth-gated, not counted: {gated}"
+    )
 
 
 def _representations(amount: Decimal) -> set[str]:
@@ -228,7 +244,8 @@ def _public_get_routes(client):
         if "get" not in ops:
             continue
         if path.startswith(SKIP_PREFIXES):
-            skipped.append((path, "auth-gated"))
+            refused = client.get(path).status_code in (401, 403)
+            skipped.append((path, AUTH_GATED if refused else "answers without a sign-in"))
             continue
         names = re.findall(r"\{(\w+)\}", path)
         missing = [n for n in names if n not in params]
@@ -294,7 +311,7 @@ def test_public_sweep_withholds_only_what_it_should(client, db_session, sentinel
         f"only {len(bodies)} routes answered 2xx — too narrow to prove "
         f"anything. skipped={skipped} errored={errored}"
     )
-    assert len(skipped) < len(bodies), f"more skipped than exercised: {skipped}"
+    _assert_more_tried_than_missed(bodies, skipped)
     # A route answering 4xx/5xx contributes no body, so "no sentinel found"
     # in it is not evidence. Keep that population small and visible.
     assert len(errored) <= len(bodies) // 2, (
@@ -374,6 +391,30 @@ def test_public_sweep_withholds_only_what_it_should(client, db_session, sentinel
     assert not prose_leaks, (
         "prose quoting an unpublishable KES figure:\n  " + "\n  ".join(prose_leaks)
     )
+
+
+def test_only_public_routes_we_could_not_try_count_as_missed():
+    bodies = {f"/api/v1/page-{n}": "{}" for n in range(88)}
+    admin = [(f"/api/v1/admin/part-{n}", AUTH_GATED) for n in range(200)]
+    _assert_more_tried_than_missed(bodies, admin + [("/api/v1/one", "no fixture for ['key']")])
+
+    for why in ("no fixture for ['key']", "required query param ['q']", "answers without a sign-in"):
+        missed = [(f"/api/v1/public-{n}", why) for n in range(88)]
+        with pytest.raises(AssertionError, match=r"more public routes skipped \(88\) than exercised \(88\)"):
+            _assert_more_tried_than_missed(bodies, admin + missed)
+
+
+def test_a_public_route_cannot_hide_among_the_auth_gated(client, monkeypatch):
+    """Listing public addresses as auth-gated must not make the sweep pass."""
+    _, before = _public_get_routes(client)
+    assert [p for p, why in before if why == AUTH_GATED], "no auth-gated route was seen"
+    assert not [p for p, why in before if why == "answers without a sign-in"]
+
+    monkeypatch.setitem(globals(), "SKIP_PREFIXES", ("/api/v1/",))
+    urls, skipped = _public_get_routes(client)
+    assert len(_untried(skipped)) > len(urls)
+    with pytest.raises(AssertionError, match="more public routes skipped"):
+        _assert_more_tried_than_missed(dict(urls), skipped)
 
 
 # ── the specific leak this task closes ─────────────────────────────────────

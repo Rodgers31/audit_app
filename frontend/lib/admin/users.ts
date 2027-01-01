@@ -187,10 +187,6 @@ export function parseRoleAck(
     invalid();
   return { ...detail, ...ack };
 }
-export function userPage(value: string | null): number {
-  const page = Number(value ?? '1');
-  return Number.isSafeInteger(page) && page > 0 ? page : 1;
-}
 export function userError(error: unknown, fallback: string): string {
   if (record(error) && record(error.response) && record(error.response.data)) {
     const detail = error.response.data.detail;

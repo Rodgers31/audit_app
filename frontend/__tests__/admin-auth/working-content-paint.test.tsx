@@ -34,12 +34,11 @@ function expectPainted(element: Element | null) {
   }
 }
 
-test('overview working cards are visible at their first frame after access is verified', () => {
+test('every box of Today is there at the first frame after access is verified', () => {
   const document = firstFrame('/admin', <Overview />);
-  const cards = Array.from(document.querySelectorAll('.page-shell-content a'))
-    .filter(element => element.querySelector('strong'));
-  expect(cards.length).toBeGreaterThanOrEqual(5);
-  cards.forEach(expectPainted);
+  const boxes = Array.from(document.querySelectorAll('h2'));
+  expect(boxes.map(box => box.textContent)).toEqual(['Last night’s load', 'Waiting for you', 'Is the site OK?', 'Posts', 'Readers']);
+  boxes.forEach(expectPainted);
 });
 
 test('ETL planning cards and source container are visible without another entrance delay', () => {
