@@ -1,5 +1,6 @@
 import { NIGHTS, WAITING } from '../../app/admin-kit-preview/samples';
 import { postFigures } from './posts';
+import { answer as posting } from './posting.cjs';
 /** Closed browser fixtures. All unknown reads and every write refuse. */
 const respond=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private,no-store'}});
 const domains=['treasury','cob','oag','knbs','opendata','cra'];
@@ -28,6 +29,7 @@ export async function GET(req:Request){
  if(path==='/admin/etl/dispatch')return respond({timestamp:now(),evidence:'worker_dispatch',available:false,reason:'Dedicated worker is held in this offline fixture.',generation:null,worker:{status:'unavailable',last_seen_at:null,expires_at:null},sources:Object.fromEntries(domains.map(source=>[source,{available:false,reason:'Worker held in offline fixture'}]))});
  if(path==='/admin/etl/commands')return respond({entries:[],total:0,page:1,page_size:20,has_more:false});
  if(path==='/system/pipeline-health/v2')return respond({schema_version:2,status:'unknown',checked_at:now(),auto_seeder:{is_running:false},database:{entities:{total:48,counties:47,has_national:true}},sources:{cob:{key:'cob',name:'Controller of Budget',url:'https://cob.go.ke',freshness:'unknown',outcome:'not_observed',reachable:null}},source_checks_in_progress:false,execution:{owner:'dedicated',status:'not_observed',evidence_url:'/admin/etl'},alerts:[],summary:{errors:0,warnings:0,total_alerts:0}});
+ const mine=posting(new URL(req.url));if(mine)return respond(mine[1],mine[0]);
  return respond({detail:'Unlisted inert read refused'},404);
 }
 export async function POST(){return respond({detail:'All operations writes held in offline fixture'},403);}

@@ -18,3 +18,8 @@ export function useMediaPreview(id: string, active: boolean) {
   const { actor, enabled } = useMediaAccess();
   return useQuery({ queryKey: [...mediaKeys.root(actor), 'preview', id], queryFn: ({ signal }) => socialMediaApi.preview(id, signal), enabled: enabled && active, retry: false, staleTime: 0, gcTime: 0, refetchOnWindowFocus: false });
 }
+/** What the picture store holds, and whether a picture can go out with a post. */
+export function usePictureSpace() {
+  const { actor, enabled } = useMediaAccess();
+  return useQuery({ queryKey: [...mediaKeys.root(actor), 'space'], queryFn: ({ signal }) => socialMediaApi.space(signal), enabled, retry: false, staleTime: 30000, gcTime: 60000 });
+}

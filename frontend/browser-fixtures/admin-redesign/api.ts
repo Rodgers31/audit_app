@@ -2,6 +2,7 @@
 import { accounts, post, system } from '@/tests/socialFixtures';
 import type { SocialAccount, SocialPost } from '@/lib/api/social';
 import { sourceRecordsFixture } from './operations';
+import { answer as posting } from './posting.cjs';
 import samples from './comparison-examples.json';
 import { fixtureAsset } from './media';
 const platforms = ['facebook','instagram','threads','x','tiktok'] as const;
@@ -29,6 +30,7 @@ export async function GET(req:Request){
  if(path==='/generation/controls')return respond({version:1,drafts_enabled:false,shadow_enabled:false,source_allowlist:[],targets:[]});
  if(path==='/generation/capabilities')return respond([{domain:'pending_bills',financial:true,reports:true,reason:'qualified_native_cells_required'},{domain:'national_budget',financial:true,reports:true,reason:'qualified_native_cells_required'},{domain:'revenue_by_source',financial:true,reports:true,reason:'qualified_native_cells_required'},{domain:'opendata',financial:false,reports:false,reason:'source_extracted_not_publication_qualified'}]);
  if(path==='/generation/source-records')return sourceRecordsFixture(u);
+ const mine=posting(u);if(mine)return respond(mine[1],mine[0]);
  return respond({detail:'Unknown inert fixture path'},404);
 }
 export async function POST(req:Request){

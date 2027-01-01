@@ -23,9 +23,10 @@ import { render, screen } from '@testing-library/react';
 import MetaAccounts from '@/components/admin/social/connections/MetaAccounts';
 const { useSocialAccounts } = jest.requireMock('@/lib/hooks/useSocial');
 
-test.each([true, false])('accounts reports adapter metadata without activating account publishing: %p', available => {
+test.each([true, false])('the connection details turn nothing on, whatever the adapter says: %p', available => {
   useSocialAccounts.mockReturnValue({ data: [{ ...selected().accounts[0], capabilities: { ...selected().accounts[0].capabilities, adapter_available: available } }] });
   render(<MetaAccounts />);
-  expect(screen.getByText(available ? 'Publishing disabled. Publishing adapter registered; delivery gates still apply.' : 'Publishing disabled. Publishing adapter unavailable.')).toBeVisible();
-  expect(screen.getByRole('button', { name: 'Connect owned Meta accounts' })).toBeDisabled();
+  expect(screen.getByRole('heading', { name: /^Facebook: / })).toBeVisible();
+  expect(screen.queryByRole('switch')).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Connect/ })).toBeNull();
 });

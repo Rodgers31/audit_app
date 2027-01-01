@@ -1,6 +1,7 @@
 // Inert loopback auth transport for the REAL app middleware and AuthProvider.
 // No product aliases, seeded database, upstream proxy, or live credentials.
 const { createServer } = require('node:http');
+const { FIGURES } = require('../admin-redesign/figures.cjs');
 
 const port = Number(process.env.ADMIN_SHELL_API_PORT ?? 8137);
 const site = `http://127.0.0.1:${process.env.ADMIN_SHELL_PORT ?? 3137}`;
@@ -29,6 +30,11 @@ function startService() {
     const role = roleOf(req);
     if (req.method === 'GET' && req.url?.startsWith('/auth/v1/user')) return role ? send(200, user(role)) : send(401, { message: 'No fixture session' });
     if (req.method === 'GET' && req.url?.startsWith('/rest/v1/profiles')) return send(200, { id: actor, email: 'shell@example.invalid', display_name: 'Local reviewer', roles: role === 'admin' ? ['admin'] : ['editor'] });
+    // The picture file is made on our own server, so this one read comes from there and not from the page.
+    if (req.method === 'GET' && role === 'admin' && req.url?.startsWith('/api/v1/admin/post-figures/one?')) {
+      const figure = FIGURES.find(item => item.key === new URL(req.url, site).searchParams.get('key'));
+      return figure ? send(200, figure) : send(404, { detail: 'No such figure' });
+    }
     if (req.method === 'POST' && req.url?.startsWith('/auth/v1/logout')) return send(204, null);
     // Unlisted reads and EVERY product write refuse, including public SSR fetches.
     return send(req.method === 'GET' ? 503 : 403, { detail: 'Inert shell fixture: unavailable' });
