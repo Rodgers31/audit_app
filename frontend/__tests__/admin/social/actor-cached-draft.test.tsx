@@ -28,7 +28,8 @@ test('verified admin actor change retires prior local caption even when next act
   client.setQueryData([...socialKeys.root(other),'accounts'],accounts);
   client.setQueryData([...socialKeys.root(other),'system'],{...system,publishing_enabled:false});
   actor=other;mounted.rerender(view());
-  expect(screen.getByLabelText('Words')).toHaveValue('B authorized saved caption');
+  expect(screen.queryByDisplayValue('PRIVATE_ACTOR_A_UNSAVED_CAVEAT')).toBeNull();
+  expect(await screen.findByLabelText('Words')).toHaveValue('B authorized saved caption');
   expect(screen.queryByDisplayValue('PRIVATE_ACTOR_A_UNSAVED_CAVEAT')).toBeNull();
  }finally{client.clear();actor=actorId}
 });

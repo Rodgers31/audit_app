@@ -115,7 +115,7 @@ test('stale save preserves local text and expected version until explicit confli
   fireEvent.change(screen.getByLabelText('Words'), { target: { value: 'Preserve my local edit' } });
   patch.mockRejectedValueOnce(typedError('VERSION_CONFLICT', 'Another admin edited this post.'));
   fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
-  await screen.findByText(/Someone changed this after you opened it/);
+  await screen.findByText(/The other admin saved it at/);
   expect(screen.getByLabelText('Words')).toHaveValue('Preserve my local edit');
   expect(patch.mock.calls[0][1].expected_version).toBe(1);
   savedPost = post({ version: 2, document: { ...p.document, master: { ...p.document.master, text: 'New server content' } } });

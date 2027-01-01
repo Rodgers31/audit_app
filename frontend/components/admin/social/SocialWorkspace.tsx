@@ -3,7 +3,7 @@
 import { decodeControls, EditorialState, SocialAccount, SocialPost, SocialSummary, SocialSystemStatus } from '@/lib/api/social';
 import { Box } from '@/components/kit';
 import { AdminPage, AdminTag, Empty, FilterChips, LoadingShape } from '@/components/admin/kit';
-import { dayOf, sourcesOf, type Figure } from '@/components/admin/posts/posts';
+import { dayOf, sourcesOf, useFigureOfPost, type Figure } from '@/components/admin/posts/posts';
 import { justDone } from '@/components/admin/posts/justDone';
 import { useSocialAccounts, useSocialMutation, useSocialPost, useSocialPosts, useSocialSystem } from '@/lib/hooks/useSocial';
 import Link from 'next/link';
@@ -166,9 +166,15 @@ export function SocialEditorPage({ at, postId, startFrom, back = '/admin/posts' 
   const accounts = useSocialAccounts();
   const system = useSocialSystem();
   const [copySlot, setCopySlot] = useState<HTMLElement | null>(null);
-  const ready = postId ? post.data : !accounts.isPending;
-  return <AdminPage at={at ?? (postId ? '/admin/posts/[postId]' : '/admin/posts/new')} title={postId ? post.data?.title ?? (post.error ? undefined : null) : undefined}
-    line={post.data && writtenLine(post.data)} crumbs={[{ label: 'Posts', href: back }]} actions={postId && <span ref={setCopySlot} className={styles.copySlot} />}>
+  const saysWhat = useFigureOfPost(postId, post.data?.revision_id);
+  // Everything arrives together, so nothing moves under a thumb. Once it is open it stays open:
+  // a newer version from someone else must never close the page on words being typed.
+  const which = `${user?.id}:${postId}`, [opened, setOpened] = useState('');
+  const arrived = postId ? !!post.data && saysWhat.isFetched : !accounts.isPending;
+  useEffect(() => { if (arrived) setOpened(which); }, [arrived, which]);
+  const ready = arrived || opened === which && (!postId || !!post.data);
+  return <AdminPage key={ready ? 'post' : 'loading'} at={at ?? (postId ? '/admin/posts/[postId]' : '/admin/posts/new')} title={postId ? ready ? post.data!.title : post.error ? undefined : null : undefined}
+    line={ready && post.data ? writtenLine(post.data) : undefined} crumbs={[{ label: 'Posts', href: back }]} actions={postId && ready && <span ref={setCopySlot} className={styles.copySlot} />}>
     {accounts.error && <SocialErrorBanner error={accounts.error} onRetry={() => accounts.refetch()} />}
     {postId && post.error && <SocialErrorBanner error={post.error} onRetry={() => post.refetch()} />}
     {!ready && !post.error && <LoadingShape title={postId ? 'Check the figure' : 'Pick a figure'} label='Loading the post' lines={9} />}

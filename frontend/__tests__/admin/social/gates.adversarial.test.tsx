@@ -132,12 +132,12 @@ test('a saved unavailable account cannot enable publication from a contradictory
   expectClosed();
 });
 
-test.each([['VERSION_CONFLICT', 'Someone changed this after you opened it.'], ['TARGET_VALIDATION_FAILED', 'Something has to be fixed before this can go out. Nothing was sent.'], ['PUBLISHING_PAUSED', 'Posting is off. Your post is saved.']])('server %s rejection revokes prior validation until review', async (code, said) => {
+test.each([['VERSION_CONFLICT', /^The other admin saved it at/], ['TARGET_VALIDATION_FAILED', 'Something has to be fixed before this can go out. Nothing was sent.'], ['PUBLISHING_PAUSED', 'Posting is off. Your post is saved.']])('server %s rejection revokes prior validation until review', async (code, said) => {
   mount(post()); await validate(); openSchedule();
   expect(screen.getByRole('button', { name: 'Post it now' })).toBeEnabled();
   send.mockRejectedValueOnce(typedError(code, 'Authoritative publication rejection.'));
   fireEvent.click(screen.getByRole('button', { name: 'Post it now' }));
-  await screen.findByText(said, { selector: '[role="alert"] strong' });
+  await screen.findByText(said);
   await waitFor(() => expect(screen.getByRole('button', { name: 'Save and check' })).toBeEnabled());
   expect(screen.getByLabelText('Words')).toHaveValue(post().document.master.text);
   expect(screen.getByRole('checkbox', { name: /^Facebook/ })).toBeChecked();
@@ -163,7 +163,7 @@ test('stale save rejection preserves edits and does not retry with a newer versi
   fireEvent.change(screen.getByLabelText('Words'), { target: { value: 'Never discard on a conflict' } });
   patch.mockRejectedValue(typedError('VERSION_CONFLICT', 'Save conflict fixture.'));
   fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
-  await screen.findByText(/Someone changed this after you opened it/);
+  await screen.findByText(/The other admin saved it at/);
   expect(screen.getByLabelText('Words')).toHaveValue('Never discard on a conflict');
   expect(patch).toHaveBeenCalledTimes(1);
   expect(patch.mock.calls[0][1].expected_version).toBe(1);

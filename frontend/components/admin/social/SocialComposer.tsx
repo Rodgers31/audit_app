@@ -213,7 +213,7 @@ export default function SocialComposer({ initialPost, startFrom, accounts, accou
   const waiting = effectivePost?.editorial_state === 'approved' && !!currentPublication && !queued;
   const approveIssue = mediaPending ? 'A picture is still being added.'
     : stale ? 'Someone changed this post. Look at theirs first.'
-      : !input.document.master.text.trim() ? 'Write the words first.'
+      : !input.document.master.text.trim() ? pickerOpen ? 'Pick a figure first.' : 'Write the words first.'
         : accountIssues[0] ?? input.document.targets.map(t => {
           const on = accounts.find(a => a.id === t.account_id)!, content = resolveContent(input.document.master, t);
           if (NEEDS_PICTURE.has(on.platform) && !content.media.length) return `${platformLabels[on.platform]} needs a picture, and this post has none that can be sent yet.`;
@@ -298,14 +298,15 @@ export default function SocialComposer({ initialPost, startFrom, accounts, accou
       }
     } finally { running.current = false; if (contextIsCurrent()) setBusy(false); }
   }
-  async function validate() {
+  /** `byItself` is the check that runs when a post opens: it shows what it found and says nothing more, so the page doesn't move. */
+  async function validate(byItself = false) {
     await perform(async () => {
       const saved = !post || dirty ? await save() : post;
       if (!contextIsCurrent()) return;
       const result = await socialApi.validate(saved.id, saved.version);
       if (!contextIsCurrent()) return;
       setValidation({ version: saved.version, value: result }); setAcknowledged([]);
-      setMessage(result.valid ? 'Saved and checked.' : 'Saved. The check found something to fix.');
+      if (!byItself) setMessage(result.valid ? 'Saved and checked.' : 'Saved. The check found something to fix.');
     });
   }
   // Validation reads the exact saved revision. Generated edits/media are saved
@@ -319,7 +320,7 @@ export default function SocialComposer({ initialPost, startFrom, accounts, accou
     const timer = setTimeout(() => {
       if (running.current || archiveRunning.current || mediaOperations.current.size) return;
       autoAttempt.current = attempt;
-      void validate();
+      void validate(true);
     }, dirty ? 750 : 0);
     return () => clearTimeout(timer);
     // validate captures this exact document/revision. Busy/attempt guards prevent loops.
@@ -467,7 +468,7 @@ export default function SocialComposer({ initialPost, startFrom, accounts, accou
     {/* What just happened, or what stands in the way */}
     <div className={layout.messages}>
       {signedOut && <SignedOut onSignIn={() => window.location.assign('/account')} />}
-      {error && !signedOut && <SocialErrorBanner error={error} id={errorId} fieldLinks={fieldLinks} onFieldSelect={selectField} />}
+      {error && !signedOut && error.code !== 'VERSION_CONFLICT' && <SocialErrorBanner error={error} id={errorId} fieldLinks={fieldLinks} onFieldSelect={selectField} />}
       {live.error && <SocialErrorBanner error={live.error} onRetry={() => live.refetch()} />}
       {delivery.error && <SocialErrorBanner error={delivery.error} onRetry={() => delivery.refetch()} />}
       {message && <DoneMessage onUndo={putAside ? () => { edit(putAside); setHashtagText(typed(putAside.document.master.hashtags)); } : undefined}>{message}</DoneMessage>}
@@ -541,7 +542,7 @@ export default function SocialComposer({ initialPost, startFrom, accounts, accou
             {post?.origin_type === 'generated' && <GeneratedEvidence key={post.revision_id} postId={post.id} revisionId={post.revision_id} expectedVersion={post.version} />}
             {!locked && <section className={styles.fields} aria-label='One step at a time'><h3>One step at a time</h3>
               <p className={styles.muted}>“Approve” does all of these for you.</p>
-              <div className={styles.actions}><button type='button' className={styles.button} disabled={commandBusy || stale} onClick={validate}>Save and check</button><button type='button' className={styles.button} disabled={!canSubmit} onClick={() => editorial('submit')}>Put it in To check</button><button type='button' className={styles.button} aria-describedby={readinessId} disabled={!canPublishNow} onClick={() => publish(false)}>Post it now</button><button type='button' className={styles.button} aria-describedby={readinessId} disabled={!canPublish || when !== 'at' || !selectedTime || Date.parse(selectedTime.utc) <= Date.now()} onClick={() => publish(true)}>Schedule it</button></div>
+              <div className={styles.actions}><button type='button' className={styles.button} disabled={commandBusy || stale} onClick={() => validate()}>Save and check</button><button type='button' className={styles.button} disabled={!canSubmit} onClick={() => editorial('submit')}>Put it in To check</button><button type='button' className={styles.button} aria-describedby={readinessId} disabled={!canPublishNow} onClick={() => publish(false)}>Post it now</button><button type='button' className={styles.button} aria-describedby={readinessId} disabled={!canPublish || when !== 'at' || !selectedTime || Date.parse(selectedTime.utc) <= Date.now()} onClick={() => publish(true)}>Schedule it</button></div>
               <div id={readinessId} className={styles.muted}>{publicationIssues.length ? <ul>{publicationIssues.map(issue => <li key={issue}>{issue}</li>)}</ul> : <p>It can go out now.</p>}</div>
             </section>}
             {cancelledAuthorization && !locked && <div className={styles.fields}><h3>Start it again</h3><label>Why start it again?<input value={resumeReason} disabled={commandBusy} onChange={e => setResumeReason(e.target.value)} /></label><div><button type='button' className={styles.button} disabled={!canResume} onClick={resume}>Send what was stopped</button></div><p className={styles.muted}>Only what never went out is sent, at its own time. Anything older needs a new post.</p></div>}

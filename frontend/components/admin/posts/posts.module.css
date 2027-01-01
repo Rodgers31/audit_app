@@ -62,7 +62,8 @@
 .proof dt { font-size: 13px; color: rgb(var(--c-neutral-muted)); }
 .proof dd { margin: 0; font-family: var(--font-audit-display), 'Arial Narrow', sans-serif; font-size: 24px; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
 .proof dl > div:first-child dd { font-size: 36px; font-weight: 700; line-height: 1.05; color: var(--kit-red-text); }
-.openPage { display: flex; align-items: baseline; gap: 8px; font-size: 13px; }
+.openPage { display: flex; align-items: center; margin-block: -8px; gap: 8px; font-size: 13px; }
+.post .openPage a { display: inline-flex; align-items: center; min-height: 44px; }
 .openPage::before { content: ''; flex: none; width: 8px; height: 8px; background: rgb(var(--c-neutral-muted)); }
 .slip { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid rgb(var(--c-neutral-border)); background: rgb(var(--c-surface-elevated)); box-shadow: 4px 4px 0 var(--kit-empty); }
 .slipHead { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: rgb(var(--c-neutral-muted)); }
@@ -96,8 +97,8 @@
 .label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .label > span { font-size: 13px; color: rgb(var(--c-neutral-muted)); }
 .post .words label, .caption { display: block; margin: 0 0 6px; font-weight: 600; }
-.post :is(input:not([type='checkbox'], [type='radio'], [type='search'], [type='file']), textarea, select) { display: block; width: 100%; min-width: 0; min-height: 45px; margin: 5px 0 0; padding: 10px 13px; border: 1px solid var(--kit-control); border-radius: 4px; background: rgb(var(--c-surface-elevated)); color: rgb(var(--c-neutral-text)); font: inherit; }
-.post textarea { resize: vertical; }
+.post :is(input:not([type='checkbox'], [type='radio'], [type='search'], [type='file']), textarea, select) { display: block; width: 100%; min-width: 0; min-height: 45px; margin: 5px 0 0; padding: 10px 13px; border: 1px solid var(--kit-control); border-radius: 4px; background: rgb(var(--c-surface-elevated)); color: rgb(var(--c-neutral-text)); font: inherit; font-weight: 400; }
+.post textarea { min-height: 150px; resize: vertical; field-sizing: content; }
 .post .words :is(textarea, input):not([type='checkbox']) { margin: 0; }
 .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
 .chooser > [role='img'] { max-width: 130px; }
@@ -106,6 +107,7 @@
 .more[open] > summary::before { content: '–'; }
 .more > div { display: flex; flex-direction: column; gap: 28px; padding-top: 14px; }
 .more section { scroll-margin: 120px; }
+.more section > button { justify-self: start; }
 .both { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
 
 .where > label { padding: 12px 0; }
@@ -156,7 +158,7 @@
   .bar { padding: 14px 16px; }
   /* The fixed buttons never lie over the last words on the page. */
   .stepSave:empty { min-height: 104px; }
-  .figures li { align-items: flex-start; flex-wrap: wrap; }
+  .figures li { gap: 10px; }
 }
 /* On a phone, over the page and above the menu: 62px and its line. */
 .barFixed { position: fixed; bottom: calc(63px + env(safe-area-inset-bottom)); left: 0; right: 0; z-index: 30; gap: 6px; padding: 8px 12px 10px; border-width: 1px 0 0; border-radius: 0; box-shadow: 0 -3px 12px rgb(16 27 20 / .1); }

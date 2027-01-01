@@ -176,6 +176,22 @@ test('a figure that is no longer on the site says so', async () => {
   expect(screen.queryByLabelText('Words')).toBeNull();
 });
 
+test('when the figures can’t be read, a post still opens once, and the page says what it can’t show', async () => {
+  const plain = room.answer.bind(room);
+  let asked = 0;
+  room.answer = async request => { if (!request.url.includes('/post-figures')) return plain(request); asked += 1; return null; };
+  const page = show(<SocialEditorPage postId={nairobi} />);
+  expect(await screen.findByText('We can’t look up the figure right now, so check it in the report.')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /Open the report/ })).toBeInTheDocument();
+  const before = asked;
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 150)); });
+  expect(asked).toBe(before);
+  expect(screen.getByLabelText('Words')).toHaveValue(WAITING_POSTS[0].document.master.text);
+  page.unmount(); show(<NewPost />);
+  expect(await screen.findByRole('button', { name: /Try again/ })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Start from a blank page instead' })).toBeInTheDocument();
+});
+
 test('a blank page is still there, and saves what is typed', async () => {
   show(<NewPost />);
   fireEvent.click(await screen.findByRole('button', { name: 'Start from a blank page instead' }));
@@ -199,6 +215,22 @@ test('dropping it from its own page asks why, and Posts can bring it back', asyn
   expect(await screen.findByText('Dropped.')).toBeInTheDocument();
   fireEvent.click(button('Undo'));
   expect(await screen.findByRole('heading', { name: '3 to check' })).toBeInTheDocument();
+});
+
+test('another admin saves it while you type: your words stay, and Undo puts them back after looking at theirs', async () => {
+  show(<SocialEditorPage postId={nairobi} />);
+  await tick();
+  Object.assign(room.posts[0], { version: 2, revision_id: '00000000-0000-4000-8000-000000000999' });
+  room.posts[0].document.master.text = 'Words from the other admin.';
+  fireEvent.change(screen.getByLabelText('Words'), { target: { value: 'My own words.' } });
+  fireEvent.click(button('Save for later'));
+  fireEvent.click(await screen.findByRole('button', { name: 'See both' }));
+  expect(await screen.findByText('Words from the other admin.')).toBeInTheDocument();
+  expect(screen.getByLabelText('Words')).toHaveValue('My own words.');
+  fireEvent.click(button('Use theirs'));
+  await waitFor(() => expect(screen.getByLabelText('Words')).toHaveValue('Words from the other admin.'));
+  fireEvent.click(button('Undo'));
+  expect(screen.getByLabelText('Words')).toHaveValue('My own words.');
 });
 
 test('signed out while saving: the words are kept in this tab and come back with the post, once', async () => {
