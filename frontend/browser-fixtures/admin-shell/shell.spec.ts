@@ -183,6 +183,41 @@ test('on a phone the end of a page is never behind the bottom bar', async ({ pag
   }
 });
 
+for (const { width, height } of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
+  test(`"Save draft" never covers the menu at ${width}px`, async ({ page, context }) => {
+    await page.setViewportSize({ width, height });
+    await authenticate(context);
+    for (const address of ['/admin/posts/new', '/admin/social/new', '/admin/posts/00000000-0000-4000-8000-000000000011']) {
+      await page.goto(address);
+      const save = page.getByRole('button', { name: 'Save draft', exact: true });
+      await expect(save).toBeVisible();
+      if (!address.endsWith('/new')) {  // on a saved post it floats once something changed
+        await page.getByRole('button', { name: 'Editor', exact: true }).click();
+        await page.getByRole('textbox', { name: 'Post text' }).fill('A changed draft');
+      }
+      const bar = save.locator('xpath=..');
+      await expect(bar).toHaveCSS('position', 'fixed');
+      for (const part of [0, 0.5, 1]) {
+        const seen = await menu(page).evaluate((nav, part) => {
+          scrollTo({ top: part * (document.documentElement.scrollHeight - innerHeight), behavior: 'instant' });
+          return Array.from(nav.querySelectorAll('a')).filter(link => {
+            const box = link.getBoundingClientRect(), top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+            return link === top || link.contains(top);
+          }).map(link => link.textContent?.match(/^[A-Z][a-z]+/)?.[0]);
+        }, part);
+        expect(seen, `${address}, scrolled ${part * 100}%`).toEqual(MENU.map(([label]) => label));
+      }
+      const room = await bar.evaluate(el => {
+        const ends = Array.from(document.querySelectorAll('article[aria-label="Social post composer"] :is(a, button, p, label, input, textarea)'));
+        return el.getBoundingClientRect().top - Math.max(...ends.filter(end => end.checkVisibility()).map(end => end.getBoundingClientRect().bottom));
+      });
+      expect(room, `${address}: the last line clears the bar`).toBeGreaterThanOrEqual(0);
+      await save.click({ trial: true });
+      if (process.env.ADMIN_SHELL_SHOTS) await page.screenshot({ path: `${process.env.ADMIN_SHELL_SHOTS}/save${address.slice(1).replaceAll('/', '_')}-${width}.png` });
+    }
+  });
+}
+
 for (const width of [1280, 390]) {
   test(`your account and the light and dark switch are at the foot of Settings at ${width}px`, async ({ page, context }) => {
     await page.setViewportSize({ width, height: 844 });

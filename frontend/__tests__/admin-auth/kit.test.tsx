@@ -6,6 +6,9 @@ import {
   pictureSource, type FigurePicture,
 } from '@/components/admin/kit';
 
+// The parts ask nobody who is signed in, and the real provider needs settings that tests don't have.
+jest.mock('@/lib/auth/AuthProvider', () => ({ useAuth: () => ({ user: null }) }));
+
 beforeAll(() => {
   // The test browser has no dialogs of its own.
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
