@@ -152,3 +152,6 @@
 .sourceCheck { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: clamp(16px, 3vw, 24px); }
 .sourceCheck > p { max-width: 86ch; }
 .sourceCheck > fieldset { margin: 0; padding: 0; border: 0; }
+
+/* The old drafts: the rows start at the box's own edge. */
+.strip { margin-top: 24px; }

@@ -49,6 +49,8 @@ SENSITIVE_CATEGORIES = frozenset({"debt_update", "budget_update", "audit_finding
 #: Approved by a person, and nobody has asked for it to be sent: it waits for posting to be turned on.
 WAITING = (SocialPublication.authorization_kind == "human", SocialPublication.dispatch_requested_at.is_(None),
            SocialPublication.cancel_requested_at.is_(None), SocialPublication.revoked_at.is_(None))
+#: Neither waiting for a check nor approved: dropped, not finished or put away.
+OLD_STATES = ("draft", "rejected", "archived")
 INFLIGHT = frozenset({"dispatching", "processing", "reconciling", "outcome_unknown", "published"})
 
 
@@ -760,7 +762,7 @@ class SocialService:
     def posts(self, page=1, page_size=20, editorial_state=None, delivery_filter="all", origin_type=None, content_type=None):
         if type(page) is not int or not 1 <= page <= 2_147_483_647 or type(page_size) is not int or not 1 <= page_size <= 100:
             raise SocialError("INVALID_REQUEST", "Choose a valid post page and page size.", 422)
-        if delivery_filter not in {"all", "scheduled", "history", "needs_attention", "waiting"}:
+        if delivery_filter not in {"all", "scheduled", "history", "needs_attention", "waiting", "old"}:
             raise SocialError("INVALID_REQUEST", "Choose a supported delivery filter.", 422)
         now = self.now()
         condition = [SocialPost.editorial_state == editorial_state] if editorial_state else []
@@ -772,6 +774,8 @@ class SocialService:
             condition.append(SocialPost.content_type == content_type)
         if delivery_filter == "waiting":
             condition += [SocialPost.editorial_state == "approved", select(SocialPublication.id).where(SocialPublication.post_id == SocialPost.id, *WAITING).exists()]
+        elif delivery_filter == "old":
+            condition.append(SocialPost.editorial_state.in_(OLD_STATES))
         elif delivery_filter != "all":
             membership = [SocialPublication.post_id == SocialPost.id]
             if delivery_filter == "scheduled":

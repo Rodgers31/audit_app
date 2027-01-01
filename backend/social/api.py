@@ -178,7 +178,7 @@ Admin = Annotated[AdminUser, Depends(social_admin)]
 Service = Annotated[SocialService, Depends(service)]
 
 @router.get('/posts', response_model=PostList)
-def list_posts(svc: Service, page: int=Query(1, ge=1, le=2_147_483_647), page_size: int=Query(20, ge=1, le=100), editorial_state: Union[EditorialState, None]=None, delivery_filter: Literal['all', 'scheduled', 'history', 'needs_attention', 'waiting']='all', origin_type: Union[Literal['manual', 'generated'], None]=None, content_type: Union[str, None]=Query(None, max_length=64)):
+def list_posts(svc: Service, page: int=Query(1, ge=1, le=2_147_483_647), page_size: int=Query(20, ge=1, le=100), editorial_state: Union[EditorialState, None]=None, delivery_filter: Literal['all', 'scheduled', 'history', 'needs_attention', 'waiting', 'old']='all', origin_type: Union[Literal['manual', 'generated'], None]=None, content_type: Union[str, None]=Query(None, max_length=64)):
     return svc.posts(page, page_size, editorial_state, delivery_filter, origin_type, content_type)
 
 @router.post('/posts', response_model=PostDetail, status_code=201)

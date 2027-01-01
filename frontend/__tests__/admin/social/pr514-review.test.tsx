@@ -73,9 +73,9 @@ test.each(['failed', 'blocked', 'reconciling', 'outcome_unknown'] as const)('att
   p.historical_target_count = 21;
   get.mockImplementation(async path => ({ data: path.endsWith('/accounts') ? { accounts } : path.endsWith('/system/status') ? system : { posts: [p], total: 1, page: 1, page_size: 20, has_more: false } }));
   const { container } = render(<QueryClientProvider client={client()}><SocialWorkspace /></QueryClientProvider>);
-  fireEvent.click(screen.getByRole('button', { name: 'Needs attention' }));
-  await screen.findByText('1 post needing attention');
-  const row = within(screen.getByRole('region', { name: 'Post queue' }));
+  fireEvent.change(screen.getByLabelText('View'), { target: { value: 'needs_attention' } });
+  await screen.findByText('1 post');
+  const row = within(screen.getByRole('region', { name: 'Old posts' }));
   expect(row.getByText(new RegExp(`Current Facebook.*${state.replaceAll('_', ' ')}`))).toBeInTheDocument();
   expect(row.getByText(/Historical Facebook.*failed/)).toBeInTheDocument();
   expect(row.queryByText(/Historical Facebook.*cancelled/)).not.toBeInTheDocument();
@@ -93,8 +93,8 @@ test('attention prefers the current result and deduplicates its historical proje
   p.historical_targets = [historical('failed', p.targets[0].id)]; p.historical_target_count = 1;
   get.mockImplementation(async path => ({ data: path.endsWith('/accounts') ? { accounts } : path.endsWith('/system/status') ? system : { posts: [p], total: 1, page: 1, page_size: 20, has_more: false } }));
   render(<QueryClientProvider client={client()}><SocialWorkspace /></QueryClientProvider>);
-  fireEvent.click(screen.getByRole('button', { name: 'Needs attention' }));
-  await screen.findByText('1 post needing attention');
+  fireEvent.change(screen.getByLabelText('View'), { target: { value: 'needs_attention' } });
+  await screen.findByText('1 post');
   expect(screen.getByText(/Current Facebook.*blocked/)).toBeInTheDocument();
   expect(screen.queryByText(/Historical Facebook.*failed/)).not.toBeInTheDocument();
 });
@@ -105,8 +105,8 @@ test('attention keeps all unresolved past states when the current revision has n
   p.historical_target_count = 4;
   get.mockImplementation(async path => ({ data: path.endsWith('/accounts') ? { accounts } : path.endsWith('/system/status') ? system : { posts: [p], total: 1, page: 1, page_size: 20, has_more: false } }));
   render(<QueryClientProvider client={client()}><SocialWorkspace /></QueryClientProvider>);
-  fireEvent.click(screen.getByRole('button', { name: 'Needs attention' }));
-  await screen.findByText('1 post needing attention');
+  fireEvent.change(screen.getByLabelText('View'), { target: { value: 'needs_attention' } });
+  await screen.findByText('1 post');
   for (const state of ['failed', 'blocked', 'reconciling', 'outcome unknown']) expect(screen.getByText(new RegExp(`Historical Facebook.*${state}`))).toBeInTheDocument();
   expect(screen.queryByText(/Current Facebook/)).not.toBeInTheDocument();
 });

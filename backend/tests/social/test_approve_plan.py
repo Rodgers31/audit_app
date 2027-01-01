@@ -5,7 +5,7 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy import select
 
-from social.contracts import ApprovePlanCommand, CreatePost, PatchPost, QueueWaitingCommand, ResumeCommand, VersionCommand
+from social.contracts import ApprovePlanCommand, CreatePost, PatchPost, QueueWaitingCommand, RejectCommand, ResumeCommand, VersionCommand
 from social.models import SocialAuditEvent, SocialControls, SocialPostTarget, SocialPublication
 from social.service import SocialError, SocialService, utc
 from test_api_admin import key, make_client
@@ -228,3 +228,17 @@ def test_approving_with_a_plan_over_http(db):
     answer = send({"when": "at", "schedule": nairobi()})
     assert answer.status_code == 200 and answer.json()["waiting"] is True
     assert [p["id"] for p in client.get(base, params={"delivery_filter": "waiting"}).json()["posts"]] == [post["id"]]
+
+
+def test_dropped_and_unfinished_posts_are_the_old_ones(db):
+    waiting, unfinished, dropped = (make(db, (account(db),)) for _ in range(3))
+    for post in (waiting, dropped):
+        body = VersionCommand(expected_version=post["version"])
+        call(db, body, lambda s, post=post, body=body: s.submit(UUID(post["id"]), body), route="submit")
+    body = RejectCommand(expected_version=dropped["version"] + 1, reason="It doesn’t say anything new")
+    call(db, body, lambda s: s.reject(UUID(dropped["id"]), body), route="reject")
+    assert set(listed(db, "old")) == {unfinished["id"], dropped["id"]}
+    # It can be brought back.
+    body = VersionCommand(expected_version=dropped["version"] + 2)
+    assert call(db, body, lambda s: s.submit(UUID(dropped["id"]), body), route="submit")[1]["editorial_state"] == "pending_review"
+    assert listed(db, "old") == [unfinished["id"]]

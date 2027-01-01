@@ -58,7 +58,7 @@ test('Archived queue fetches explicit state filter', async () => {
   get.mockImplementation(async (path: string) => ({ data: path.includes('/system/') ? { ...system, publishing_enabled: false } : path.endsWith('/accounts') ? { accounts: [] } : { posts: [], total: 0, page: 1, page_size: 20, has_more: false } }));
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(<QueryClientProvider client={qc}><SocialWorkspace /></QueryClientProvider>);
-  fireEvent.click(screen.getByText('Filter & history')); fireEvent.change(screen.getByLabelText('View'), { target: { value: 'archived' } });
+  fireEvent.click(screen.getByText('More filters')); fireEvent.change(screen.getByLabelText('View'), { target: { value: 'archived' } });
   await waitFor(() => expect(get.mock.calls.some(([path, options]) => path === '/admin/social/posts' && options.params.editorial_state === 'archived')).toBe(true));
 });
 

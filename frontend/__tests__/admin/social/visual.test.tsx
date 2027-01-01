@@ -25,7 +25,7 @@ test('renders the approved queue/editor/preview direction with ready fixture met
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const { container, rerender } = render(<QueryClientProvider client={qc}><PageShell title='Social publishing' subtitle='Review the evidence. Shape the message. Choose where it goes.'><SocialWorkspace /></PageShell></QueryClientProvider>);
   const queueLink = await screen.findByRole('link', { name: 'What does unsupported expenditure mean?' });
-  expect(queueLink).toHaveAttribute('href', `/admin/social/${p.id}`);
+  expect(queueLink).toHaveAttribute('href', `/admin/posts/${p.id}?queue=view%3Dold`);
   rerender(<QueryClientProvider client={qc}><PageShell title='Review draft'><SocialEditorPage postId={p.id} /></PageShell></QueryClientProvider>);
   await screen.findByRole('article', { name: 'Social post composer' });
   fireEvent.click(screen.getByRole('button', { name: 'Save & validate' }));

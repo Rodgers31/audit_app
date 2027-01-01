@@ -64,7 +64,7 @@ def test_every_figure_has_a_report_page_to_check_it_against(db_session):
 def test_the_words_are_plain_and_say_where_they_come_from(db_session):
     for figure in every(db_session):
         words = figure["words"]
-        assert re.search(r" Source: (Controller of Budget|National Treasury|Auditor-General), page \d+\.( Early figure\.)?$", words), words
+        assert re.search(r"\n\nSource: (Controller of Budget|National Treasury|Auditor-General), page \d+\.( Early figure\.)?$", words), words
         assert f"page {figure['source']['page']}." in words
         assert ("Early figure." in words) is figure["early"]
         assert not post_figures.NOT_OURS_TO_SAY.search(figure["sentence"] + words)
@@ -77,8 +77,8 @@ def test_nairobis_unpaid_bills_as_drawn(db_session):
     assert figure == {
         "key": "county-unpaid-bills:nairobi:2025/26", "group": "counties",
         "sentence": "Nairobi County owes KES 86.9 billion in unpaid bills.",
-        "words": "Nairobi County owes KES 86.9 billion in unpaid bills. That is work, goods and other costs it has not "
-                 "paid for, as at 30 June 2026. Source: Controller of Budget, page 52.",
+        "words": "Nairobi County owes KES 86.9 billion in unpaid bills.\n\nThat is work, goods and other costs it has not "
+                 "paid for, as at 30 June 2026.\n\nSource: Controller of Budget, page 52.",
         "hashtags": ["PendingBills", "NairobiCounty"], "page_url": "/counties/nairobi-county",
         "picture": {"style": "big", "top": "Nairobi County owes", "big": "KES 86.9 billion", "bottom": "in unpaid bills",
                     "parts": [], "art": "bills"},
@@ -99,8 +99,8 @@ def test_the_drawn_sentences_come_out_of_the_records(db_session):
     assert said["county-problem:books:kilifi:2024/25"] == "Kilifi’s books don’t match its records by KES 16.75 billion"
     assert said["county-bills-share:narok:2025/26"] == "Narok owes suppliers 25 shillings for every 100 in a year’s budget"
     words = one(db_session, "debt-payments:2025/26")["words"]
-    assert words == ("72 of every 100 shillings the government raised in 2025/26 went to paying debt. Three years earlier it "
-                     "was 59. Source: National Treasury, page 34. Early figure.")
+    assert words == ("72 of every 100 shillings the government raised in 2025/26 went to paying debt.\n\nThree years earlier it "
+                     "was 59.\n\nSource: National Treasury, page 34. Early figure.")
 
 
 def test_figures_are_the_public_pages_figures(db_session):
@@ -139,8 +139,8 @@ def test_half_rounds_up_like_everywhere_on_the_site():
 def test_the_largest_finding_of_a_place(db_session):
     figure = one(db_session, "county-finding:kakamega:2024/25")
     assert figure["sentence"] == "Kakamega County’s largest audit finding: Health projects worth KES 6.85B have stopped"
-    assert figure["words"] == ("Health projects worth KES 6.85B have stopped. It is the largest sum in the auditor’s 2024/25 "
-                               "findings on Kakamega County. Source: Auditor-General, page 12.")
+    assert figure["words"] == ("Health projects worth KES 6.85B have stopped.\n\nIt is the largest sum in the auditor’s 2024/25 "
+                               "findings on Kakamega County.\n\nSource: Auditor-General, page 12.")
     assert figure["proof"] == {"shown": "KES 6.85B", "printed": "Kshs.6,850,505,141", "unit": None, "table": None,
                                "row": "The auditor's heading", "quote": "Kshs.6,850,505,141 was not explained", "in_full": None}
     assert one(db_session, "county-finding:narok:2024/25")["sentence"].endswith("than it planned for (KES 2.58 billion)")
@@ -191,7 +191,7 @@ def test_finding_one_by_a_place_or_a_word(db_session, q, expected):
 
 
 def test_nothing_found_is_an_empty_list(db_session):
-    assert post_figures.figures(db_session, q="zebra") == {"figures": [], "total": 0, "page": 1, "pages": 1, "unread": []}
+    assert post_figures.figures(db_session, q="zebra") == {"figures": [], "total": 0, "page": 1, "pages": 1, "unread": [], "has_more": False}
 
 
 # ── From a post back to its figure ───────────────────────────────────────────

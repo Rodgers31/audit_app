@@ -115,7 +115,9 @@ def _figure(*, key: str, group: str, kind: str, as_of: str, sentence: str, says:
     """One figure, or None when there is no report page to check it against."""
     if not url or not page:
         return None
-    words = f"{says} Source: {publisher}, page {page}." + (" Early figure." if early else "")
+    source = f"Source: {publisher}, page {page}." + (" Early figure." if early else "")
+    # The figure, what it means, and where it is from, each on its own line.
+    words = "\n\n".join((*re.split(r"(?<=\.)\s+(?=[A-Z0-9])", says, maxsplit=1), source))
     if NOT_OURS_TO_SAY.search(f"{sentence} {words}"):
         logger.warning("A figure was left out because of its words: %s", key)
         return None
@@ -559,6 +561,7 @@ def figures(db, *, group: Optional[str] = None, q: Optional[str] = None, page: i
     return {
         "figures": [figure.public for figure in found[(page - 1) * PER_PAGE: page * PER_PAGE]],
         "total": len(found), "page": page, "pages": max(1, -(-len(found) // PER_PAGE)), "unread": unread,
+        "has_more": page * PER_PAGE < len(found),
     }
 
 
@@ -568,6 +571,24 @@ def figure(db, key: str) -> Optional[dict]:
         if held.public["key"] == key:
             return held.public
     return next((held.public for held in _kept_findings(db) or [] if held.public["key"] == key), None)
+
+
+#: The four shapes drawn under "Ideas from the site", and the kind of figure each one shows best
+IDEAS = ("debt-payments", "county-verdicts", "county-problems", "county-bills-share")
+
+
+def ideas(used: Iterable[str] = ()) -> List[dict]:
+    """One figure of each shape, leaving out places and figures a post already has. Reads no database."""
+    used, held = set(used), _mixed(_from_files())
+    places = {name for figure in held if figure.public["key"] in used and figure.public["group"] == "counties"
+              for name in figure.names}
+    found = []
+    for kind in IDEAS:
+        fits = (figure.public for figure in held if figure.kind == kind and figure.public["key"] not in used
+                and not places.intersection(figure.names)
+                and (figure.public["picture"]["style"] != "bar" or figure.public["picture"]["parts"]))
+        found += [public for public in [next(fits, None)] if public]
+    return found
 
 
 # ── From a post back to its figure ──────────────────────────────────────────
