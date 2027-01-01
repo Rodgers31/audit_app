@@ -74,7 +74,7 @@ function Requests() {
   const close = () => { if (!step.isPending) { setAdding(false); setOpened(null); } };
   const start = (open: () => void) => { step.reset(); setDone(null); open(); };
   const add = <Button onClick={() => start(() => setAdding(true))}>Add a request that came by email</Button>;
-  const rows = requests.data;
+  const rows = requests.data?.requests;
   const fromFacebook = facebook.data?.total;
 
   return <>
@@ -103,17 +103,19 @@ function Requests() {
       </Box>
     </div>
     {!!fromFacebook && <Box title='Requests from Facebook'><PrivacyReview /></Box>}
-    {adding && <AddRequest busy={step.isPending} error={step.error} onAdd={request => take({ step: 'add', request })} onClose={close} />}
+    {adding && <AddRequest messages={requests.data?.messages ?? null} busy={step.isPending} error={step.error} onAdd={request => take({ step: 'add', request })} onClose={close} />}
     {opened && <OneRequest id={opened} busy={step.isPending} error={step.error} onStep={take} onClose={close} />}
   </>;
 }
 
-function AddRequest({ busy, error, onAdd, onClose }: {
-  busy: boolean; error: unknown; onAdd: (request: { email: string; kind: DataRequest['kind']; covers: Covers[]; asked_on: string }) => void; onClose: () => void;
+function AddRequest({ messages, busy, error, onAdd, onClose }: {
+  /** Can we hold any yet? `null` while we can’t tell. */
+  messages: boolean | null; busy: boolean; error: unknown; onAdd: (request: { email: string; kind: DataRequest['kind']; covers: Covers[]; asked_on: string }) => void; onClose: () => void;
 }) {
   const [email, setEmail] = useState('');
   const [kind, setKind] = useState<DataRequest['kind']>('delete');
-  const [covers, setCovers] = useState<Covers[]>(['account', 'sign_up', 'messages']);
+  const [picked, setCovers] = useState<Covers[]>(['account', 'sign_up', 'messages']);
+  const covers = picked.filter(part => part !== 'messages' || messages);
   const [askedOn, setAskedOn] = useState(today);
   const ready = email.includes('@') && covers.length > 0 && askedOn && askedOn <= today() && !busy;
   const add = (event?: FormEvent) => { event?.preventDefault(); if (ready) onAdd({ email: email.trim(), kind, covers, asked_on: askedOn }); };
@@ -129,7 +131,8 @@ function AddRequest({ busy, error, onAdd, onClose }: {
         <fieldset><legend>What it covers</legend>
           <Tick checked={covers.includes('account')} onChange={pick('account')}>{COVERS.account}</Tick>
           <Tick checked={covers.includes('sign_up')} onChange={pick('sign_up')} note='For the newsletter'>{COVERS.sign_up}</Tick>
-          <Tick checked={covers.includes('messages')} onChange={pick('messages')} note='With “Report a mistake”'>{COVERS.messages}</Tick>
+          <Tick checked={covers.includes('messages')} disabled={!messages} onChange={pick('messages')}
+            note={messages ? 'With “Report a mistake”' : messages === null ? 'We can’t tell right now if there are any' : 'Nobody can send us messages on the site yet'}>{COVERS.messages}</Tick>
         </fieldset>
         <Field label='The day they asked' type='date' max={today()} value={askedOn} onChange={event => setAskedOn(event.target.value)} />
         {!!error && <p role='alert' className={styles.wrong}>{whyNot(error, 'The request couldn’t be added. Try again.')}</p>}

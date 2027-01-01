@@ -71,3 +71,12 @@ def test_seeing_gives_what_they_sent_and_what_we_answered(mistakes, ask):  # noq
     assert message == {"page": "/debt", "message": WORDS, "link": "https://example.com/report", "office": None,
                        "our_answer": "The report says the same."}
     assert held["address"] == MAIL and held["account"] is None and held["newsletter_sign_ups"] == []
+
+
+def test_the_page_knows_whether_messages_can_be_held_also_while_the_form_is_off(mistakes, ask, monkeypatch):  # noqa: F811
+    mistakes.reported(email=MAIL)
+    monkeypatch.delenv("AUDITGAVA_CORRECTIONS_ENABLED", raising=False)
+    assert ask("GET")["messages"] is True
+    assert ask("POST", **request_for("see"))["covers"] == ["messages"]
+    monkeypatch.setattr(admin_users.corrections, "tables_ready", lambda db: False)
+    assert ask("GET")["messages"] is False

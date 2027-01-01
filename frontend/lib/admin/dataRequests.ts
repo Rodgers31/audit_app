@@ -54,9 +54,9 @@ export function useDataRequests() {
   return useQuery({
     queryKey: ['admin', 'data-requests', reader.id], enabled: reader.on, retry: false,
     queryFn: async ({ signal }) => {
-      const { requests } = object((await api.get(ROOT, { signal })).data);
-      if (!Array.isArray(requests)) throw new Error('Invalid admin answer');
-      return requests.map(readRequest);
+      const { requests, messages } = object((await api.get(ROOT, { signal })).data);
+      if (!Array.isArray(requests) || typeof messages !== 'boolean') throw new Error('Invalid admin answer');
+      return { requests: requests.map(readRequest), messages };
     },
   });
 }

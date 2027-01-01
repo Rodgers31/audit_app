@@ -385,6 +385,7 @@ class DataRequestDetail(DataRequestRow):
 
 class DataRequestList(BaseModel):
     requests: List[DataRequestRow]
+    messages: bool  # Can we hold messages from readers yet?
 
 
 class HeldSignUp(BaseModel):
@@ -480,7 +481,8 @@ def _delete_what_it_covers(db: Session, actor: AdminUser, request: DataRequest) 
 @router.get('/requests', response_model=DataRequestList, summary="Requests to see or delete a person's data")
 def list_data_requests(actor: AdminUser = Depends(require_admin), db: Session = Depends(get_db),
                        audit: Session = Depends(get_audit_db)):
-    return {'requests': [_row(one, actor, None if one.outcome else _address(db, one)) for one in read_requests(audit)]}
+    return {'requests': [_row(one, actor, None if one.outcome else _address(db, one)) for one in read_requests(audit)],
+            'messages': corrections.tables_ready(db)}
 
 
 @router.post('/requests', response_model=DataRequestDetail, status_code=201, summary='Add a request that came by email')
