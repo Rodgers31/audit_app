@@ -70,3 +70,14 @@ describe('the size of the words', () => {
     expect(pictureSizes(long.picture).big).toBeLessThan(52);
   });
 });
+
+describe('what the store says about itself', () => {
+  const { decodePictureSpace } = jest.requireActual('@/lib/api/socialMedia') as typeof import('@/lib/api/socialMedia');
+  const off = { can_send: false, reason: 'store_off', text: 'Pictures can’t be sent yet. The picture store is off.', saved: 0, used_bytes: 0, limit_bytes: 10, your_used_bytes: 0, your_limit_bytes: 5, count_agrees: true, unfinished: [], unfinished_total: 0, unfinished_bytes: 0 };
+  it('reads it, and refuses one that says yes and no at once', () => {
+    expect(decodePictureSpace(off)).toEqual(off);
+    expect(() => decodePictureSpace({ ...off, can_send: true })).toThrow();
+    expect(() => decodePictureSpace({ ...off, unfinished_total: 1 })).toThrow();
+    expect(() => decodePictureSpace({ ...off, used_bytes: null })).toThrow();
+  });
+});
