@@ -22,7 +22,7 @@ function outcome({ kind, state, result }: Run): string {
   if (state === 'not_started') return 'Didn’t start';
   if (state === 'failed') return 'Failed';
   if (result!.would_change === null) return 'Can’t tell';
-  if (result!.would_change === 0) return 'Nothing new';
+  if (result!.would_change === 0) return result!.refused ? 'Part refused' : 'Nothing new';
   return kind === 'load' ? 'Loaded' : kind === 'put_back' ? 'Put back' : `${number(result!.would_change)} new`;
 }
 
@@ -34,9 +34,10 @@ function said(run: Run, nightly: RunPlace['nightly']): string {
   if (state !== 'finished') return `${reason?.text ?? `${UNKNOWN} why.`}${kind === 'try' || state === 'not_started' ? ' Nothing on the site moved.' : ''}`;
   if (kind === 'put_back') return [`${figures(result!.would_change!)} ${result!.would_change === 1 ? 'is what it was' : 'are what they were'} before that load.`, pagesSaid(run, 'them'), nightly?.on === false && 'This source isn’t read every night any more.'].filter(Boolean).join(' ');
   if (result!.cant_tell) return result!.cant_tell;
-  if (result!.would_change === 0) return 'The report hasn’t changed since we last read it, so there is nothing to load.';
-  if (kind === 'try') return `${figures(result!.would_change!)} on the site would change.`;
-  return `${figures(result!.would_change!)} changed. ${pagesSaid(run, 'them')}`;
+  const refused = !!result!.refused && ' We refused part of the report.';
+  if (result!.would_change === 0) return refused ? 'We refused part of the report. Nothing in the rest of it would change, so there is nothing to load.' : 'The report hasn’t changed since we last read it, so there is nothing to load.';
+  if (kind === 'try') return `${figures(result!.would_change!)} on the site would change.${refused || ''}`;
+  return `${figures(result!.would_change!)} changed.${refused || ''} ${pagesSaid(run, 'them')}`;
 }
 
 function Slip({ run, now }: { run: Run | null; now: number }) {

@@ -25,11 +25,13 @@ from models import (
     QuickQuestion, RevenueBySource, SourceDocument,
 )
 from seeding import admin_run, cli, old_figures, registries, run_figures
-from seeding.freshness import mark_live
+from seeding.freshness import mark_fixture, mark_live, mark_partial, record_no_answer
 from seeding.registries import load_builtin_domains
 from seeding.run_records import add_run, add_switch, change_run, open_run, read_run, read_switches, runs
 from seeding.source_plan import ADMIN_SOURCES, LEGACY_DOMAINS
 from seeding.types import DomainRunResult
+from services import admin_runs
+from services.night_reasons import REASONS as NIGHT_REASONS, judge
 from test_b17_opendata_native import BACKEND, opendata_url  # noqa: F401 - one PostgreSQL for all of these
 
 SHA, GITHUB_RUN = "a" * 40, 456
@@ -104,10 +106,14 @@ def go(pg, monkeypatch, source, kind="try", of=None, **more):
     return code, row(pg, run_id)
 
 
-def reads(monkeypatch, source, write, processed=2, errors=(), metadata=None):
+def from_them(source):
+    mark_live(source, detail="A made-up report")
+
+
+def reads(monkeypatch, source, write, processed=2, errors=(), metadata=None, came=from_them):
     """Stand in for the source's own reader. ``write`` puts in the session what its report says."""
     def handler(session, settings, context):
-        mark_live(source, detail="A made-up report")
+        came(source)
         write(session)
         return DomainRunResult(domain=source, dry_run=context.dry_run, started_at=datetime.now(timezone.utc),
                                items_processed=processed, errors=list(errors), metadata=dict(metadata or {}))
@@ -304,6 +310,66 @@ def test_a_report_we_refused_part_of_says_how_much(pg, monkeypatch):
     reads(monkeypatch, "debt_timeline", lambda session: None, processed=3, errors=["one row"])
     result = go(pg, monkeypatch, "debt_timeline")[1]["result"]
     assert (result["read"], result["refused"], result["same"]) == (3, 1, None), "the same can't be told"
+
+
+def our_own_copy(source):
+    mark_fixture(source, reason="pdf_download_timeout")
+
+
+def their_site_was_down(source):
+    mark_partial(source, reason="one_part_unavailable")
+    record_no_answer(source, kind="HTTP 503")
+
+
+@pytest.mark.parametrize(("came", "why"), [(our_own_copy, "unknown"), (their_site_was_down, "publisher_down")])
+@pytest.mark.parametrize("errors", [(), ("one part was not read",)])
+@pytest.mark.parametrize("differs", [False, True])
+def test_a_try_that_never_saw_their_report_is_failed_as_in_a_night(pg, monkeypatch, came, why, differs, errors):
+    """No change then doesn't mean that the report hasn't changed, and a change is only our own old copy."""
+    hold(pg, "debt_timeline")
+    before = figures(pg, "debt_timeline")
+    reads(monkeypatch, "debt_timeline", HELD["debt_timeline"][1] if differs else lambda session: None, came=came,
+          errors=errors)
+    tried = go(pg, monkeypatch, "debt_timeline")[1]
+    assert (tried["state"], tried["result"], tried["changes_sha256"]) == ("failed", None, None), tried
+    with pg.session() as db:
+        job = db.get(IngestionJob, tried["job_id"])
+        night = judge("debt_timeline", status=job.status.value, errors=job.errors, meta=job.meta, minutes=0)
+        assert night[0] != "loaded" and night[1]["code"] == why
+        assert admin_runs._why(db, tried) == night[1], "a run and a night say the same of one record"
+        with pytest.raises(admin_runs.Refused, match="try_first"):
+            admin_runs._may_be_loaded(tried, "debt_timeline", None, datetime.now(timezone.utc))
+    assert figures(pg, "debt_timeline") == before
+
+
+@pytest.mark.parametrize(("came", "why"), [(our_own_copy, "unknown"), (their_site_was_down, "publisher_down")])
+def test_a_load_saves_nothing_when_their_site_went_down_after_the_try(pg, monkeypatch, came, why):
+    """Our own copy can hold the very figures of the try."""
+    hold(pg, "debt_timeline")
+    before = everything(pg)
+    reads(monkeypatch, "debt_timeline", HELD["debt_timeline"][1])
+    tried = go(pg, monkeypatch, "debt_timeline")[1]
+    reads(monkeypatch, "debt_timeline", HELD["debt_timeline"][1], came=came)
+    loaded = go(pg, monkeypatch, "debt_timeline", "load", tried["id"])[1]
+    assert (loaded["state"], loaded["reason"], loaded["result"]) == ("failed", {"code": why}, None), loaded
+    with pg.session() as db:
+        assert admin_runs._why(db, loaded)["text"] == NIGHT_REASONS[why], "in the night's own words"
+    assert everything(pg) == before
+
+
+def test_a_report_read_and_partly_refused_still_shows_what_would_change(pg, monkeypatch):
+    hold(pg, "debt_timeline")
+    reads(monkeypatch, "debt_timeline", HELD["debt_timeline"][1], errors=["one row"])
+    tried = go(pg, monkeypatch, "debt_timeline")[1]
+    assert (tried["state"], tried["result"]["would_change"], tried["result"]["refused"]) == ("finished", 2, 1)
+    assert go(pg, monkeypatch, "debt_timeline", "load", tried["id"])[1]["state"] == "finished"
+
+
+def test_the_questions_have_no_publisher_so_our_own_are_the_real_ones(pg, monkeypatch):
+    hold(pg, "learning_hub")
+    reads(monkeypatch, "learning_hub", HELD["learning_hub"][1],
+          came=lambda source: mark_fixture(source, reason="no_live_source"))
+    assert load(pg, monkeypatch, "learning_hub")["result"]["would_change"] == 2
 
 
 def test_nothing_read_is_not_a_result(pg, monkeypatch):

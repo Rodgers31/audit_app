@@ -107,6 +107,21 @@ test('"Load it" asks first, with the number that will change, and loads that ver
   expect(screen.getByRole('region', { name: 'What changed' })).toBeInTheDocument();
 });
 
+test('with part of the report refused, no change never reads as an unchanged report', async () => {
+  const { result, ...rest } = run('counties_budget');
+  await open({ last: { ...rest, result: { ...result!, same: null, refused: 3 } } });
+  expect(screen.getByRole('status')).toHaveTextContent('We refused part of the report. Nothing in the rest of it would change, so there is nothing to load.');
+  expect(slip()).toHaveTextContent(/Refused\s*3/);
+  expect(document.body).not.toHaveTextContent(/hasn’t changed|Nothing new/);
+});
+
+test('and with something to change it says that part of it was refused', async () => {
+  const last = found('counties_budget');
+  await open({ last: { ...last, result: { ...last.result!, same: null, refused: 3 } } });
+  expect(screen.getByRole('status')).toHaveTextContent(`${CHANGES.length} figures on the site would change. We refused part of the report.`);
+  expect(within(slip()).getByRole('button', { name: 'Load it' })).toBeEnabled();
+});
+
 /* ── Putting the old ones back ── */
 
 const LOADED = { run: '00000000-0000-4000-8000-000000000009', loaded_at: '2027-01-01T15:20:00Z', figures: 31, why_not: null };

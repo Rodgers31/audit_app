@@ -53,7 +53,8 @@ def handed_in_file(source: str, sha256: str) -> Path:
 class Watch:
     """The figures before and after one read."""
 
-    def __init__(self, *, load: bool, agreed: Optional[str] = None, going_back: bool = False):
+    def __init__(self, source: str, *, load: bool, agreed: Optional[str] = None, going_back: bool = False):
+        self.source = source
         self.load, self.agreed, self.going_back = load, agreed, going_back
         self.before: Figures = {}
         self.after: Figures = {}
@@ -63,6 +64,8 @@ class Watch:
 
     def settle(self, before: Figures, after: Figures) -> None:
         """Work out the changes. Called before the first thing is saved."""
+        if self.load and (code := _not_theirs(self.source)) is not None:
+            self.stop(code)
         self.before, self.after, self.changes = before, after, compare(before, after)
         if self.going_back:
             # Exactly what that load changed, the other way round.
@@ -93,6 +96,25 @@ def _stored(session, *extractors: str) -> Any:
 
     return session.scalar(select(Extraction.extracted_json).where(Extraction.extractor.in_(extractors))
                           .order_by(Extraction.id.desc()).limit(1))
+
+
+def _not_theirs(source: str) -> Optional[str]:
+    """Why what was just read isn't the publisher's own, as a night would say it. ``None`` when it is.
+
+    A site can go down between the try and the load, and our own copy can hold the same figures.
+    """
+    from services.night_reasons import judge
+
+    from . import freshness
+    from .publisher_outage import KEY
+
+    came, silent = freshness.get(source), freshness.get_no_answer(source)
+    ours = came["mode"] == freshness.FIXTURE and not freshness.is_curated_reference(source, came["mode"], came.get("reason"))
+    if not (ours or silent):
+        return None
+    _, why = judge(source, status="completed_with_errors", errors=[], minutes=None,
+                   meta={"source_detail": came.get("detail"), **({KEY: silent} if silent else {})})
+    return why["code"]
 
 
 def held(source: str, session) -> Figures:
@@ -308,13 +330,21 @@ def _files(meta: dict) -> list[dict]:
 
 def outcome(source: str, job: Any, watch: Watch) -> dict:
     """The run's row once the command is done: its state, and the figures it read and would change."""
+    from services.night_reasons import judge
+
+    from .freshness import LIVE, PARTIAL
+
     status = getattr(getattr(job, "status", None), "value", None)
     done = {"job_id": job.id if job is not None else None}
     if watch.stopped or job is None:
         return {**done, "state": "failed", "reason": {"code": watch.stopped or "not_read"}}
     meta = job.meta if isinstance(job.meta, dict) else {}
     told = watch.changes is not None
-    if status not in ("completed", "completed_with_errors") or not job.items_processed and source not in CANT_TELL:
+    took = (job.finished_at - job.started_at).total_seconds() / 60 if job.finished_at and job.started_at else None
+    came, _ = judge(source, status=status or "", errors=job.errors, meta=meta, minutes=took)
+    # A night calls a report it refused part of failed. Here the rest of it can be shown, with how much was refused.
+    in_part = came == "failed" and status == "completed_with_errors" and meta.get("source_mode") in (LIVE, PARTIAL)
+    if came != "loaded" and not in_part or not job.items_processed and source not in CANT_TELL:
         return {**done, "state": "failed"}  # why is read from its record, where the night's reasons come from too
     result: dict[str, Any] = {"files": _files(meta), "refused": len(job.errors or [])}
     if not told:
@@ -382,8 +412,8 @@ def execute(command: list[str]) -> int:
     back = row["kind"] == "put_back"
     if back and not (follows and follows["source"] == source and follows["kind"] == "load" and follows["kept"]):
         raise ValueError("There is no such load to put back")
-    watch = (Watch(load=False, agreed=follows["kept"]["changes"], going_back=True) if back
-             else Watch(load=not dry_run, agreed=follows["changes_sha256"] if follows else None))
+    watch = (Watch(source, load=False, agreed=follows["kept"]["changes"], going_back=True) if back
+             else Watch(source, load=not dry_run, agreed=follows["changes_sha256"] if follows else None))
     code = 1
     try:
         if row["file_sha256"]:

@@ -53,7 +53,7 @@ LONGEST = timedelta(hours=3)
 USUAL_FROM = timedelta(days=30)
 
 REASONS = {
-    **{code: NIGHT_REASONS[code] for code in ("github_billing_lock", "github_no_start")},
+    **NIGHT_REASONS,
     "no_key": "The server has no key for GitHub yet.",
     "try_first": "Try it first, then you can load it.",
     "try_too_old": "That try is more than an hour old. Try it again first.",
