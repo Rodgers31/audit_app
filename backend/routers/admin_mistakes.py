@@ -194,7 +194,7 @@ def open_email(mistake_id: UUID, actor: AdminUser = Depends(require_admin), db: 
     return OpenedEmail(email=address)
 
 
-@router.put("/{mistake_id}", response_model=Mistake, summary="Save for later. Nobody else sees it")
+@router.put("/{mistake_id}", response_model=Mistake, summary="Save for later. Readers don't see it")
 def save(mistake_id: UUID, change: Change, actor: AdminUser = Depends(require_admin), db: Session = Depends(get_db),
          email: bool = Depends(email_ready)):
     page = _found(db, mistake_id).page

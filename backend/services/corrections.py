@@ -44,7 +44,7 @@ corrections = Table(
     Column("evidence", String(2048)),
     Column("received_at", DateTime(timezone=True), nullable=False),
     Column("redacted_at", DateTime(timezone=True)),
-    # What the admin made of it. Until done_at is set this is work in progress, and nobody else sees it.
+    # What the admin made of it. Until done_at is set this is work in progress, and readers don't see it.
     Column("revision", Integer, nullable=False),
     Column("saved_at", DateTime(timezone=True)),
     Column("verdict", String(12)),
@@ -293,7 +293,7 @@ def _open_row(correction_id: UUID, revision: int):
 
 
 def save_work(db: Session, correction_id: UUID, revision: int, work: Work, site_says: str | None, now: datetime) -> int:
-    """Keep it for later. Nobody else sees any of it."""
+    """Keep it for later. Readers see none of it."""
     saved = db.execute(
         update(corrections).where(_open_row(correction_id, revision))
         .values(**work.model_dump(), site_says=site_says and site_says[:200], saved_at=now, revision=revision + 1)

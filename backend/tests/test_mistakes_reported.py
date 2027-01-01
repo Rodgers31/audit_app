@@ -7,7 +7,8 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, func, select, update
+from sqlalchemy import create_engine, event, func, select, update
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 
 import database
@@ -83,6 +84,30 @@ def test_three_an_hour_for_one_address_however_it_is_written(mistakes):  # noqa:
     addresses = [MAIL, MAIL, MAIL.replace("amina", "AMINA"), MAIL]
     assert [mistakes.report(email=to, message=f"{n}").status_code for n, to in enumerate(addresses)] == [201, 201, 201, 429]
     assert all(MAIL not in str(dict(bucket)) for bucket in rows(mistakes, store.rate_buckets))
+
+
+def test_only_what_is_kept_counts(mistakes):  # noqa: F811
+    """A repeat, and one that another limit turned away, leave the other readers their turns."""
+    key = uuid4().hex * 2
+    assert [mistakes.report(key, email=MAIL).status_code for _ in range(3)] == [201, 409, 409]
+    assert [mistakes.report(email=MAIL, message=f"{n}").status_code for n in range(4)] == [201, 201, 429, 429]
+    assert [mistakes.report(message=f"No address {n}").status_code for n in range(4)] == [201, 201, 201, 429]
+
+
+def test_one_that_could_not_be_saved_can_be_sent_again(mistakes):  # noqa: F811
+    key = uuid4().hex * 2
+
+    def lost(db):
+        raise OperationalError("commit", {}, Exception(WORDS))
+
+    event.listen(Session, "before_commit", lost)
+    try:
+        failed = mistakes.report(key)
+    finally:
+        event.remove(Session, "before_commit", lost)
+    assert failed.status_code == 503 and WORDS not in failed.text
+    assert rows(mistakes) == [] and rows(mistakes, store.rate_buckets) == []
+    assert mistakes.report(key).status_code == 201
 
 
 def test_sixty_an_hour_from_everybody(mistakes):  # noqa: F811
@@ -179,9 +204,9 @@ def test_after_ninety_days_only_our_own_line_is_left(mistakes):  # noqa: F811
     published = finished(mistakes, verdict="they_right", public_summary="We had the wrong year.", answer="Thank you.")
     finished(mistakes, verdict="we_right", answer="The report says the same.")
     with Session(mistakes.engine) as db:
-        made_older(mistakes, 89)
+        made_older(mistakes, 89.9)
         assert mistake_keeper.delete_old_details(db) == 0 and len(rows(mistakes)) == 3
-        made_older(mistakes, 91)
+        made_older(mistakes, 90.1)
         assert mistake_keeper.delete_old_details(db) == 3
         assert mistake_keeper.delete_old_details(db) == 0
     row, = rows(mistakes)

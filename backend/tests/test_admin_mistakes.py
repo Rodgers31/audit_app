@@ -1,4 +1,6 @@
 """The owner works through what readers reported. Nothing goes out that they didn't write and confirm."""
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from uuid import uuid4
 
 import pytest
@@ -7,6 +9,7 @@ from sqlalchemy.orm import Session
 
 import database
 from routers import admin_mistakes
+from services import email_service
 from tests.reported_mistakes_database import OWNER, READER, WORDS, mistakes, newest_database  # noqa: F401
 
 MAIL = "amina@example.com"
@@ -128,6 +131,28 @@ def test_from_the_form_to_the_answer_and_the_public_line(mistakes):  # noqa: F81
     assert mistakes.history() == [("mistakes.done", identity, {"verdict": "they_right", "published": True, "answered": True})]
     # Done is done: a second click changes and sends nothing.
     assert finish(mistakes, identity, 2, **RIGHT, answer=ANSWER).json() == {"detail": "changed"} and len(mistakes.box) == 1
+
+
+def test_two_admins_press_at_the_same_moment_and_one_email_goes(mistakes):  # noqa: F811
+    identity, both = mistakes.reported(email=MAIL), Barrier(2)
+
+    def press():
+        both.wait(5)
+        return finish(mistakes, identity, **RIGHT, answer=ANSWER).status_code
+
+    with ThreadPoolExecutor(2) as pool:
+        assert sorted(job.result() for job in [pool.submit(press), pool.submit(press)]) == [200, 409]
+    assert len(mistakes.box) == 1 and len(mistakes.public()) == 1
+
+
+def test_the_real_sender_says_no_without_writing_the_address_down(monkeypatch, caplog):
+    def refuse(message):
+        raise RuntimeError(f"Refused {message['To']}")
+
+    monkeypatch.setattr(email_service, "_smtp_configured", lambda: True)
+    monkeypatch.setattr(email_service, "_send_message", refuse)
+    assert admin_mistakes.mail_sender()(MAIL, "A subject", ANSWER) is False
+    assert MAIL not in caplog.text and ANSWER not in caplog.text
 
 
 def test_a_reader_without_an_email_gets_no_answer_and_still_a_public_line(mistakes):  # noqa: F811
