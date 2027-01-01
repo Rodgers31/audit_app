@@ -447,13 +447,13 @@ def test_a_login_is_used_when_the_server_has_one(monkeypatch, caplog):
     monkeypatch.setattr(github_runs.httpx, "get", get)
     monkeypatch.delenv("GITHUB_READ_TOKEN", raising=False)
     answers[:] = [200]
-    assert github_runs._public_get("/x") == ({}, 4999) and sent == [None]
+    assert github_runs.public_get("/x") == ({}, 4999) and sent == [None]
     monkeypatch.setenv("GITHUB_READ_TOKEN", " made-up-login\n")
     answers[:] = [200]
-    github_runs._public_get("/x")
+    github_runs.public_get("/x")
     assert sent.pop() == "Bearer made-up-login"
     answers[:] = [401, 200]  # a login that ran out must not be worse than none
-    assert github_runs._public_get("/x") == ({}, 4999) and sent[-2:] == ["Bearer made-up-login", None]
+    assert github_runs.public_get("/x") == ({}, 4999) and sent[-2:] == ["Bearer made-up-login", None]
     answers[:] = [403]
     GitHubRuns().refresh()
     assert "HTTP 403" in caplog.text and "made-up-login" not in caplog.text

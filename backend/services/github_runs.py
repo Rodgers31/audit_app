@@ -67,7 +67,7 @@ def _kept_time(value: Any) -> datetime:
     return found
 
 
-def _public_get(path: str) -> tuple[Any, Optional[int]]:
+def public_get(path: str) -> tuple[Any, Optional[int]]:
     """One public read: the body, and how many calls are left this hour."""
     login = os.getenv("GITHUB_READ_TOKEN", "").strip()
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "nightly-load-reader"}
@@ -179,7 +179,7 @@ def is_nightly(row: dict) -> bool:
 
 
 class GitHubRuns:
-    def __init__(self, get: Callable[[str], tuple[Any, Optional[int]]] = _public_get,
+    def __init__(self, get: Callable[[str], tuple[Any, Optional[int]]] = public_get,
                  now: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
                  kept_file: Optional[Path] = None):
         self._get, self._now, self._file = get, now, kept_file

@@ -16,7 +16,7 @@ from services import admin_waiting
 from services.github_runs import Snapshot, Start, github_runs
 from social.models import SocialPost
 
-LATER = ("admin_health", "admin_alerts", "admin_sources", "admin_post_figures", "admin_newsletter", "admin_reports")
+LATER = ("admin_sources", "admin_post_figures", "admin_newsletter", "admin_reports")
 NIGHTS, WAITING = "/api/v1/admin/nights", "/api/v1/admin/waiting"
 
 
