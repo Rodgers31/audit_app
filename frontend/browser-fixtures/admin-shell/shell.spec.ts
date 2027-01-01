@@ -128,7 +128,7 @@ const NEW = [
   ['/admin/settings/people', 'Settings'], ['/admin/settings/privacy', 'Settings'], ['/admin/settings/history', 'Settings'],
 ] as const;
 const OLD = [
-  ['/admin', 'Today'], ['/status', 'Today'], ['/admin/ingestion', 'Data'], ['/admin/ingestion/3516', 'Data'], ['/admin/etl', 'Data'],
+  ['/admin', 'Today'], ['/status', 'Today'], ['/admin/etl', 'Data'],
   ['/admin/etl/commands/00000000-0000-4000-8000-000000000001', 'Data'], ['/admin/social', 'Posts'], ['/admin/social/new', 'Posts'],
   ['/admin/social/00000000-0000-4000-8000-000000000011', 'Posts'], ['/admin/social/studio', 'Posts'], ['/admin/social/media', 'Posts'],
   ['/admin/social/accounts', 'Settings'], ['/admin/social/automation', 'Settings'], ['/admin/social/privacy', 'Settings'],

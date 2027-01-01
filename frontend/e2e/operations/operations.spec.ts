@@ -20,53 +20,31 @@ test.beforeEach(async ({context}) => {
     return ['127.0.0.1','localhost'].includes(url.hostname) ? route.continue() : route.abort();
   });
 });
-test('real list filters, pagination, history and keyboard detail navigation',async ({page})=>{
-  await page.goto('/admin/ingestion');
-  await expect(page.getByText('45 matching jobs in the last 7 days.')).toBeVisible();
-  await page.getByRole('button',{name:'Next',exact:true}).click();
-  await expect(page).toHaveURL(/page=2/);
-  await expect(page.getByText('Page 2',{exact:true})).toBeVisible();
-  await page.getByRole('combobox',{name:'Outcome',exact:true}).selectOption('failed');
-  await expect(page).toHaveURL(/status=failed/);
-  await expect(page).not.toHaveURL(/page=/);
-  await expect(page.getByText('15 matching jobs in the last 7 days.')).toBeVisible();
+test('the Data page shows every source and night from the real server, by keyboard too',async ({page})=>{
+  await page.goto('/admin/data');
+  const table=page.getByRole('table',{name:'The last 14 nights'});
+  await expect(table.getByRole('rowheader')).toHaveCount(15);
+  await expect(table.getByRole('link',{name:/^The night of/})).toHaveCount(14);
+  // The fixture's database has no reports, and that is not the same as holding none.
+  await expect(table.getByText('We can’t tell right now')).toHaveCount(15);
+  const source=table.getByRole('link',{name:'County budgets',exact:true});
+  await source.focus(); await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/admin\/data\/sources\/counties_budget$/);
+  await expect(page.getByRole('heading',{name:'What we hold'})).toBeVisible();
   await page.goBack();
-  await expect(page).toHaveURL(/page=2/);
-  const link=page.getByRole('link',{name:'Inspect outcome → County budgets job #21',exact:true});
-  await link.focus(); await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/admin\/ingestion\/21\?page=2$/);
-  await expect(page.getByText('Data update · job #21',{exact:true})).toBeVisible();
-  await expect(page.getByRole('heading',{name:'Data outcome'})).toBeVisible();
-  await expect(page.getByText('PRIVATE_DIAGNOSTIC')).toHaveCount(0);
-  await page.getByRole('button',{name:'Refresh outcome',exact:true}).click();
-  await page.getByRole('link',{name:'Back to data updates'}).click();
-  await expect(page).toHaveURL(/\/admin\/ingestion\?page=2$/);
-  await expect(page.getByText('Page 2',{exact:true})).toBeVisible();
-  await page.getByRole('combobox',{name:'Source',exact:true}).selectOption('audits');
-  await expect(page).toHaveURL(/domain=audits/);
-  await expect(page).not.toHaveURL(/page=/);
-  await expect(page.getByText('22 matching jobs in the last 7 days.')).toBeVisible();
-  await page.getByRole('combobox',{name:'Time window',exact:true}).selectOption('30');
-  await expect(page).toHaveURL(/days=30/);
-  await expect(page.getByText('22 matching jobs in the last 30 days.')).toBeVisible();
-  await page.getByRole('button',{name:'Clear filters',exact:true}).click();
-  await expect(page).toHaveURL(/\/admin\/ingestion$/);
-  await expect(page.getByText('45 matching jobs in the last 7 days.')).toBeVisible();
+  await expect(table).toBeVisible();
 });
-test('bad URL values are canonicalized, empty later pages can recover, missing IDs are distinct',async ({page})=>{
-  const requests:string[]=[];page.on('request',request=>{if(request.url().includes('/api/v1/admin/ingestion-jobs')) requests.push(request.url());});
-  await page.goto('/admin/ingestion?days=NaN&page=-2&status=alien');
-  await expect(page).toHaveURL(/\/admin\/ingestion$/);
-  await expect(page.getByText('45 matching jobs in the last 7 days.')).toBeVisible();
-  expect(requests.some(url=>url.includes('NaN') || url.includes('alien') || url.includes('page=-2'))).toBe(false);
-  await page.goto('/admin/ingestion?page=4');
-  await expect(page.getByText('No jobs on this page.')).toBeVisible();
-  await page.getByRole('button',{name:'Prev',exact:true}).click();
-  await expect(page.getByText('Page 3',{exact:true})).toBeVisible();
-  await page.goto('/admin/ingestion/999');
-  await expect(page.getByText('Job not found.',{exact:true})).toBeVisible();
-  await page.goto('/admin/ingestion/invalid');
-  await expect(page.getByRole('heading',{name:'Invalid job ID'})).toBeVisible();
+test('old links lead to the pages that took their place, and never show private words',async ({page})=>{
+  for(const old of ['/admin/ingestion','/admin/ingestion?days=NaN&page=-2&status=alien','/admin/ingestion/999','/admin/ingestion/invalid']) {
+    await page.goto(old); await expect(page).toHaveURL(/\/admin\/data$/);
+    await expect(page.getByRole('table')).toBeVisible();
+  }
+  await page.goto('/admin/ingestion/1');
+  await expect(page).toHaveURL(/\/admin\/data\/(nights\/\d{4}-\d\d-\d\d|sources\/counties_budget)$/);
+  await expect(page.getByRole('heading',{name:/What we hold|Who was read, and when/})).toBeVisible();
+  const record=page.getByRole('button',{name:'Show the record'});
+  if(await record.count()) { await record.click(); await expect(page.locator('summary').first()).toBeVisible(); }
+  await expect(page.getByText(/PRIVATE/)).toHaveCount(0);
 });
 test('calendar plan and disabled execution controls agree with real rejection',async ({page,request})=>{
   await page.goto('/admin/etl');
@@ -88,28 +66,22 @@ test('calendar plan and disabled execution controls agree with real rejection',a
     expect((await response.json()).detail.code).toBe('manual_dispatch_unavailable');
   }
 });
-test('mobile job cards preserve dry-run and navigation without horizontal overflow',async ({page})=>{
+test('on a phone each source is a card that fits',async ({page})=>{
   await page.setViewportSize({width:390,height:844});
-  await page.goto('/admin/ingestion');
-  await expect(page.getByText('45 matching jobs in the last 7 days.')).toBeVisible();
-  const card=page.getByRole('article').filter({hasText:'Job #1 ·'});
-  const mobile=card.getByRole('link',{name:'Inspect outcome → County budgets job #1', exact:true});
-  await expect(mobile).toBeVisible();
-  await expect(card.getByText(/Job #1 · .* · Dry run/)).toBeVisible();
+  await page.goto('/admin/data');
+  await expect(page.getByRole('rowheader')).toHaveCount(15);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-  await mobile.click();
-  await expect(page.getByText('Data update · job #1',{exact:true})).toBeVisible();
+  await page.getByRole('link',{name:'County budgets',exact:true}).click();
+  await expect(page).toHaveURL(/counties_budget$/);
 });
-test('malformed API refreshes fail safely and retry recovers',async ({page})=>{
-  await page.goto('/admin/ingestion');
-  await expect(page.getByText('45 matching jobs in the last 7 days.')).toBeVisible();
-  await page.route('**/api/v1/admin/ingestion-jobs?*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({jobs:null,total:true})}));
-  await page.getByRole('button',{name:'Refresh updates',exact:true}).click();
-  await expect(page.getByText('Could not load data updates. Their outcomes are unknown.')).toBeVisible();
-  await expect(page.getByText('45 matching jobs in the last 7 days.')).toHaveCount(0);
-  await page.unroute('**/api/v1/admin/ingestion-jobs?*');
-  await page.getByRole('button',{name:'Retry',exact:true}).click();
-  await expect(page.getByText('45 matching jobs in the last 7 days.')).toBeVisible();
+test('a malformed answer is no answer, and trying again recovers',async ({page})=>{
+  await page.route('**/api/v1/admin/nights?*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({nights:null})}));
+  await page.goto('/admin/data');
+  await expect(page.getByText(/we don’t know how the nights went/)).toBeVisible();
+  await expect(page.getByRole('table')).toHaveCount(0);
+  await page.unroute('**/api/v1/admin/nights?*');
+  await page.getByRole('button',{name:'Try again',exact:true}).click();
+  await expect(page.getByRole('table')).toBeVisible();
 });
 test('middleware and real route admin guards reject inert viewer and anonymous access',async ({page,context,request})=>{
   await context.clearCookies();await signIn(context,viewerId);

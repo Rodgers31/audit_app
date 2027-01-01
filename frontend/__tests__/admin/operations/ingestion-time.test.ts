@@ -1,4 +1,4 @@
-import { parseIngestionJob, ingestionAge, formatIngestionTime } from '@/lib/admin/ingestion';
+import { parseIngestionJob, formatIngestionTime } from '@/lib/admin/ingestion';
 const job={id:1,domain:'imf_weo',status:'completed',dry_run:false,
   started_at:'2026-10-27T04:38:48',finished_at:'2026-10-27T04:39:18',created_at:'2026-10-27T04:38:47',
   duration_seconds:30,items_processed:188,items_created:0,items_updated:0,
@@ -18,16 +18,8 @@ test('pending unknown times stay unknown',()=>{
 });
 
 
-test.each(['2026-02-30T01:00:00','2026-10-27T25:00:00Z','2026-10-27T04:38:48+24:00','NaN','',null,undefined])('unknown/invalid displays never invent an age: %s',value=>{
-  expect(ingestionAge(value)).toBe('—');expect(formatIngestionTime(value)).toBe('—');
-});
-
-test('relative ages use instants across zones, DST and future clocks',()=>{
-  const now=Date.UTC(2026,10,1,8,30);
-  expect(ingestionAge('2026-11-01T01:30:00-05:00',now)).toBe('2h ago');
-  expect(ingestionAge('2026-11-01T01:30:00-06:00',now)).toBe('1h ago');
-  expect(ingestionAge('2026-11-01T09:35:00Z',now)).toBe('in 1h');
-  expect(ingestionAge('2026-11-01T08:30:00Z',Number.NaN)).toBe('—');
+test.each(['2026-02-30T01:00:00','2026-10-27T25:00:00Z','2026-10-27T04:38:48+24:00','NaN','',null,undefined])('unknown/invalid displays stay unknown: %s',value=>{
+  expect(formatIngestionTime(value)).toBe('—');
 });
 
 test.each([
