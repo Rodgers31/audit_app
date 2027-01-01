@@ -44,7 +44,7 @@ test.each(['image/png','video/mp4'] as const)('add %s, review saved preview with
   await waitFor(()=>expect(send.mock.calls.filter(c=>c[0].endsWith('/validate'))).toHaveLength(1));
   await waitFor(()=>expect(screen.getByRole('button',{name:'Pick one you added before'})).toBeEnabled());
   fireEvent.click(screen.getByRole('button',{name:'Pick one you added before'}));
-  fireEvent.click(await screen.findByRole('button',{name:`Use ${mime==='image/png'?'report.png':'report.mp4'}`}));
+  fireEvent.click(await screen.findByRole('button',{name:mime==='image/png'?'An inspected source illustration':'report.mp4'}));
   await waitFor(()=>expect(patch).toHaveBeenCalledTimes(1),{timeout:2500});
   await waitFor(()=>expect(send.mock.calls.filter(c=>c[0].endsWith('/validate'))).toHaveLength(2));
   const document=patch.mock.calls[0][1].document;
@@ -82,7 +82,7 @@ test('a delayed autosave stops its validation chain when the composer unmounts',
   const view=mount();
   await waitFor(()=>expect(send).toHaveBeenCalledTimes(1));
   fireEvent.click(screen.getByRole('button',{name:'Pick one you added before'}));
-  fireEvent.click(await screen.findByRole('button',{name:'Use report.png'}));
+  fireEvent.click(await screen.findByRole('button',{name:'An inspected source illustration'}));
   await waitFor(()=>expect(patch).toHaveBeenCalledTimes(1),{timeout:2500});
   view.unmount();complete!({});
   await new Promise(resolve=>setTimeout(resolve,40));
@@ -160,7 +160,7 @@ test('generated draft media remains discoverable from the default preview and pu
   mount(readyAccounts, deliverySystem());
   await waitFor(()=>expect(screen.getByRole('button',{name:'Pick one you added before'})).toBeEnabled());
   fireEvent.click(screen.getByRole('button',{name:'Pick one you added before'}));
-  fireEvent.click(await screen.findByRole('button',{name:'Use report.png'}));
+  fireEvent.click(await screen.findByRole('button',{name:'An inspected source illustration'}));
   await waitFor(()=>expect(patch).toHaveBeenCalledTimes(1),{timeout:2500});
   await waitFor(()=>expect(screen.getByRole('button',{name:'Post it now'})).toBeEnabled());
   expect(screen.getByText(/^Picture 1, for blind readers: An inspected source illustration/)).toBeInTheDocument();

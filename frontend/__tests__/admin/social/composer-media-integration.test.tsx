@@ -4,6 +4,7 @@ import { SocialPost } from '@/lib/api/social';
 import { socialKeys } from '@/lib/hooks/useSocial';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { addPicture, drawFiles } from '../../../tests/addPicture';
 import { deliverySystem, accounts, actorId, facebookId, instagramId, post, validation } from '../../../tests/socialFixtures';
 
 jest.mock('@/lib/api/axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn(), patch: jest.fn() } }));
@@ -24,13 +25,11 @@ function mount(p = post()) {
   render(<QueryClientProvider client={qc}><SocialComposer initialPost={p} accounts={accounts} system={deliverySystem()} /></QueryClientProvider>);
 }
 async function upload(index: number) {
-  await waitFor(() => expect(screen.getAllByRole('button', { name: 'Add a picture or video' })[index]).toBeEnabled());
-  fireEvent.click(screen.getAllByRole('button', { name: 'Add a picture or video' })[index]);
-  fireEvent.change(screen.getByLabelText('Media file'), { target: { files: [new File(['data'], 'proof.png', { type: 'image/png' })] } });
-  fireEvent.click(screen.getByRole('button', { name: 'Upload and inspect' }));
+  await addPicture({ panel: index });
   await waitFor(() => expect(send.mock.calls.some(call => call[0].endsWith('/complete'))).toBe(true));
 }
 beforeEach(() => {
+  drawFiles();
   jest.clearAllMocks(); saved = post(); qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   Object.defineProperty(crypto, 'randomUUID', { configurable: true, value: () => `00000000-0000-4000-8000-${String(Math.random()).slice(2).padEnd(12,'0').slice(0,12)}` });
   get.mockImplementation(async (path: string) => ({ data: path.endsWith('/media/capabilities') ? { upload_available: true, library_available: true, allowed_mime_types: ['image/png'], max_image_bytes: 10485760, max_video_bytes: 52428800, unavailable_reason: null } : saved }));
@@ -67,7 +66,7 @@ test('switching account while an override uploads never attaches that asset to t
   mount(p); await upload(1);
   fireEvent.click(screen.getByRole('button', { name: 'On Instagram' }));
   await act(async () => finish({ data: asset() }));
-  await waitFor(() => expect(screen.queryByText('Inspecting actual media bytes…')).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByText('Saving…')).not.toBeInTheDocument());
   expect(screen.queryByLabelText('Account picture 1, described for blind readers')).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Words'), { target: { value: 'Save the explicitly empty account overrides.' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));

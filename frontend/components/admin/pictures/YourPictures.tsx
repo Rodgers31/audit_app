@@ -2,14 +2,15 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useDeferredValue, useState } from 'react';
-import { Dialog, FilterChips, LoadingShape, NoServer, Row, Rows } from '@/components/admin/kit';
-import { Button, TextLink } from '@/components/kit';
+import { Dialog, LoadingShape, NoServer, Row, Rows } from '@/components/admin/kit';
+import { Button, ButtonLink, TextLink } from '@/components/kit';
 import { decodeMediaAsset, socialMediaApi, type MediaAsset, type PictureSpace } from '@/lib/api/socialMedia';
 import { SocialApiError } from '@/lib/api/social';
 import { mediaKeys, useMediaAccess, useMediaLibrary } from '@/lib/hooks/useSocialMedia';
 import { useSocialMutation } from '@/lib/hooks/useSocial';
 import { dayMonthYear } from '@/lib/admin/kenyaTime';
 import OwnPicture from './OwnPicture';
+import { FindPicture } from './SavedPictures';
 import styles from './pictures.module.css';
 
 /** "3.1 MB", and never "0 MB" for something that does take space. */
@@ -24,6 +25,7 @@ function One({ asset, onAsk }: { asset: MediaAsset; onAsk: (asset: MediaAsset) =
     : !posts.length ? 'No post uses it yet' : <>Used by {posts.map(([id, title], i) => <span key={id}>{i > 0 && ', '}<TextLink href={`/admin/posts/${id}`}>{title}</TextLink></span>)}{usage.data.has_more && ' and more'}</>;
   return (
     <Row start={<OwnPicture id={asset.id} words={asset.default_alt_text} hidden />} title={asset.default_alt_text || asset.filename} note={<>{dayMonthYear(asset.created_at)}. {used}</>}>
+      <ButtonLink href={`/admin/posts/new?picture=${asset.id}`}>Use it<span className='sr-only'>: {asset.default_alt_text || asset.filename}</span></ButtonLink>
       {usage.data?.archive_eligible && <Button onClick={() => onAsk(usage.data.asset)}>Put away</Button>}
     </Row>
   );
@@ -40,8 +42,6 @@ function LeftBehind({ space }: { space: PictureSpace }) {
     </div>
   );
 }
-
-const KINDS = [{ value: '', label: 'All' }, { value: 'image', label: 'Pictures' }, { value: 'video', label: 'Videos' }] as const;
 
 export default function YourPictures({ space }: { space: PictureSpace | undefined }) {
   const { actor } = useMediaAccess(), client = useQueryClient(), command = useSocialMutation();
@@ -71,10 +71,7 @@ export default function YourPictures({ space }: { space: PictureSpace | undefine
   return (
     <>
       {(data.total > 6 || searching) && (
-        <div className={styles.search}>
-          <input type='search' value={q} placeholder='Search what they show' aria-label='Search your pictures' maxLength={100} onChange={event => { setQ(event.target.value); setPage(1); }} />
-          <FilterChips label='Kind' items={KINDS} value={kind} onChange={next => { setKind(next); setPage(1); }} />
-        </div>
+        <FindPicture q={q} onQ={next => { setQ(next); setPage(1); }} kind={kind} onKind={next => { setKind(next); setPage(1); }} />
       )}
       {data.assets.length ? <Rows label='Your pictures'>{data.assets.map(asset => <One key={asset.id} asset={asset} onAsk={next => { command.reset(); setPutting(next); }} />)}</Rows> : <p>Nothing matches that.</p>}
       {(page > 1 || data.has_more) && (

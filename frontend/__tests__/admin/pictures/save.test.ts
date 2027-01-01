@@ -1,4 +1,5 @@
 import { FIGURES } from '@/app/admin-kit-preview/samples';
+import { pictureName } from '@/lib/admin/pictureMatch';
 import { pictureSizes } from '@/lib/admin/pictureFit';
 import { fetchPicture, pictureWords, storePicture } from '@/lib/admin/savePicture';
 import { putMediaFile, socialMediaApi, type MediaCapabilities } from '@/lib/api/socialMedia';
@@ -48,12 +49,17 @@ it('asks for nothing while the store is off, or for a file it can’t take', asy
 });
 
 it('asks our server by key, and sends none of the words', async () => {
-  const answer = { ok: true, headers: new Headers({ 'content-type': 'image/jpeg' }), blob: async () => new Blob(['x']) };
+  const name = pictureName(FIGURES.note, 'bar');
+  const answer = { ok: true, headers: new Headers({ 'content-type': 'image/jpeg', 'x-picture-name': name }), blob: async () => new Blob(['x']) };
   const ask = jest.fn().mockResolvedValue(answer);
   const before = globalThis.fetch; globalThis.fetch = ask as never;
   try {
-    expect((await fetchPicture(FIGURES.note, 'bar')).name).toBe('auditgava-sample-note-bar.jpg');
+    expect((await fetchPicture(FIGURES.note, 'bar')).name).toBe(name);
+    expect(name).toMatch(/^auditgava-sample-note-[0-9a-f]{8}-bar\.jpg$/);
     expect(ask.mock.calls[0][0]).toBe('/admin/posts/pictures/file?key=sample%3Anote&style=bar');
+    // The site drew another number than the page shows.
+    ask.mockResolvedValueOnce({ ...answer, headers: new Headers({ 'content-type': 'image/jpeg', 'x-picture-name': pictureName({ ...FIGURES.note, picture: { ...FIGURES.note.picture, parts: FIGURES.note.picture.parts.map(part => ({ ...part, value: '1' })) } }, 'bar') }) });
+    await expect(fetchPicture(FIGURES.note, 'bar')).rejects.toThrow('This figure changed on the site');
     ask.mockResolvedValueOnce({ ...answer, ok: false });
     await expect(fetchPicture(FIGURES.note, null)).rejects.toThrow('We couldn’t make the picture');
   } finally { globalThis.fetch = before; }

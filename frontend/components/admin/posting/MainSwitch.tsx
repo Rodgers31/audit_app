@@ -7,7 +7,7 @@ import type { Posting } from '@/lib/api/posting';
 import { SocialApiError } from '@/lib/api/social';
 import { dayMonth } from '@/lib/admin/kenyaTime';
 import { usePosting, useTurnPosting } from '@/lib/hooks/usePosting';
-import TurnOnDialog from './TurnOnDialog';
+import TurnOnDialog, { type Send } from './TurnOnDialog';
 import { heading, posts } from './words';
 import styles from './posting.module.css';
 
@@ -16,7 +16,7 @@ const SAYS: Record<string, string> = {
   VERSION_CONFLICT: 'The posting settings changed while this was open. Look again.',
   INVALID_STATE: 'Somebody turned posting on while this was open.',
 };
-const OURS = new Set(['POST_NOT_READY', 'RIGHT_AWAY_NOT_CONFIRMED', 'WAITING_POSTS_UNAVAILABLE']);
+const OURS = new Set(['POST_NOT_READY', 'RIGHT_AWAY_NOT_CONFIRMED', 'WARNINGS_NOT_ACKNOWLEDGED', 'WAITING_POSTS_UNAVAILABLE']);
 function say(error: unknown) {
   if (!(error instanceof SocialApiError)) return 'We don’t know if that worked. Look again before you try once more.';
   return SAYS[error.code] ?? (OURS.has(error.code) ? error.message : 'We don’t know if that worked. Look again before you try once more.');
@@ -38,7 +38,7 @@ export default function MainSwitch({ posting }: { posting: Posting }) {
     if (next) { setError(null); setDone(null); setAsking(true); return; }
     void go('off', {}, ({ held_back: held }) => `Posting is off.${held.length ? ` ${posts(held.length)} that had been scheduled ${held.length === 1 ? 'is' : 'are'} waiting again.` : ''}`);
   };
-  const yes = (chosen: { post_id: string; right_away: boolean }[]) => void go(on ? 'send' : 'on',
+  const yes = (chosen: Send[]) => void go(on ? 'send' : 'on',
     { expected_controls_version: posting.controls_version, list_token: posting.list_token, posts: chosen },
     ({ queued }) => `${on ? '' : 'Posting is on. '}${queued.length ? `${posts(queued.length)} will go out.` : 'Nothing goes out now.'}`);
 

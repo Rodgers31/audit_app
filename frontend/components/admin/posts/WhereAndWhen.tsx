@@ -1,8 +1,8 @@
 'use client';
 
 import { Tick } from '@/components/admin/kit';
-import type { DocumentTarget, SocialAccount, SocialContent } from '@/lib/api/social';
-import { resolveContent, type CivilCandidate } from '@/components/admin/social/socialDocument';
+import type { DocumentTarget, SocialAccount } from '@/lib/api/social';
+import type { CivilCandidate } from '@/components/admin/social/socialDocument';
 import { PLATFORM } from './posts';
 import { kenyaFirst } from './times';
 import styles from './posts.module.css';
@@ -10,22 +10,28 @@ import styles from './posts.module.css';
 const NEEDS_PICTURE = new Set(['instagram', 'tiktok']);
 
 /** One sentence on what stands between this account and a post. */
-export function accountNote(account: SocialAccount, hasPicture: boolean, twins: boolean): string {
+export function accountNote(account: SocialAccount, hasPicture: boolean, twins: boolean, storeOff = true): string {
   const name = account.platform === 'facebook' || twins ? `${account.display_name}${account.platform === 'facebook' ? ' page' : ''}. ` : '';
   const state = account.connection_state !== 'connected' ? 'Not connected'
     : account.publishing_enabled ? 'Connected' : 'Connected, but posting to it is off';
-  return `${name}${state}${NEEDS_PICTURE.has(account.platform) ? `. It needs a picture, and this post ${hasPicture ? 'has one' : 'has none that can be sent yet'}` : ''}`;
+  return `${name}${state}${NEEDS_PICTURE.has(account.platform) ? `. It needs a picture, and this post ${hasPicture ? 'has one' : `has none${storeOff ? ' that can be sent yet' : ''}`}` : ''}`;
 }
 
-export function Where({ accounts, targets, master, onSelect }: {
-  accounts: readonly SocialAccount[]; targets: readonly DocumentTarget[]; master: SocialContent; onSelect: (account: string, on: boolean) => void;
+export function Where({ accounts, targets, getsPicture, storeOff, onSelect }: {
+  accounts: readonly SocialAccount[]; targets: readonly DocumentTarget[];
+  /** Will this account get a picture? Asked without an account for one that isn't ticked. */
+  getsPicture: (target?: DocumentTarget) => boolean;
+  /** No picture we make can be saved yet */
+  storeOff: boolean;
+  onSelect: (account: string, on: boolean) => void;
 }) {
   const platforms = accounts.map(account => account.platform);
   return <>
     {accounts.map(account => {
       const target = targets.find(given => given.account_id === account.id);
       const twins = platforms.filter(platform => platform === account.platform).length > 1;
-      return <Tick key={account.id} checked={!!target} onChange={on => onSelect(account.id, on)} note={accountNote(account, resolveContent(master, target).media.length > 0, twins)}>{PLATFORM[account.platform]}</Tick>;
+      const has = getsPicture(target);
+      return <Tick key={account.id} checked={!!target} disabled={!target && !has && NEEDS_PICTURE.has(account.platform)} onChange={on => onSelect(account.id, on)} note={accountNote(account, has, twins, storeOff)}>{PLATFORM[account.platform]}</Tick>;
     })}
     {targets.filter(target => !accounts.some(account => account.id === target.account_id)).map(target => (
       <Tick key={target.account_id} checked onChange={() => onSelect(target.account_id, false)} note='We can’t find this account any more. Untick it to leave it out.'>An account that’s gone</Tick>

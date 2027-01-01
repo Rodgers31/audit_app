@@ -2,7 +2,7 @@ import { SOCIAL_PLATFORMS, type SocialPlatform } from './social';
 import api from './axios';
 
 /** The posting switch and the accounts behind it, as backend/social/posting_switch.py sends them. */
-export interface WaitingPost { post_id: string; title: string; platforms: string[]; planned_for: string | null; right_away: boolean; problem: string | null; warnings: string[] }
+export interface WaitingPost { post_id: string; title: string; platforms: string[]; planned_for: string | null; right_away: boolean; problem: string | null; /** What its check found. Each is shown, and agreed to, before it is sent. */ warnings: { code: string; text: string }[] }
 export interface StartedPost { post_id: string; title: string; platforms: string[] }
 export interface AccountSwitch {
   account_id: string; platform: SocialPlatform; name: string; connected: boolean; checked_at: string | null;
@@ -37,7 +37,7 @@ export function decodePosting(v: unknown): Posting {
         on: yes(a.on), can_turn_on: yes(a.can_turn_on), reasons: list(a.reasons, text), state_token: text(a.state_token), access_ends_at: date(a.access_ends_at) };
       return account.can_turn_on === (account.reasons.length === 0) ? account : wrong();
     }),
-    waiting: list(o.waiting, item => { const w = object(item); return { ...post(w), planned_for: date(w.planned_for), right_away: yes(w.right_away), problem: maybe(w.problem), warnings: list(w.warnings, text) }; }),
+    waiting: list(o.waiting, item => { const w = object(item); return { ...post(w), planned_for: date(w.planned_for), right_away: yes(w.right_away), problem: maybe(w.problem), warnings: list(w.warnings, given => { const warning = object(given); return { code: text(warning.code), text: text(warning.text) }; }) }; }),
     waiting_total: count(o.waiting_total), started: list(o.started, post), list_token: text(o.list_token),
   };
 }

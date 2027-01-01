@@ -6,6 +6,9 @@ import { AdminPage, AdminTag, Empty, FilterChips, LoadingShape } from '@/compone
 import { dayOf, sourcesOf, useFigureOfPost, type Figure } from '@/components/admin/posts/posts';
 import { KINDS } from '@/components/admin/posts/words';
 import { justDone } from '@/components/admin/posts/justDone';
+import type { PictureStyle } from '@/components/admin/kit/types';
+import type { MediaAsset } from '@/lib/api/socialMedia';
+import { useMediaCapabilities } from '@/lib/hooks/useSocialMedia';
 import { useSocialAccounts, useSocialPost, useSocialPosts, useSocialSystem } from '@/lib/hooks/useSocial';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -48,7 +51,7 @@ export function SocialSystemStrip({ status, error, refresh }: { status?: SocialS
       <span className={styles.muted}>{on === false ? 'You can still check and approve. Nothing goes out until you turn it on.' : 'Each post still needs its own approval.'}</span>
       <Link href='/admin/settings' className={styles.button}>{on === undefined ? 'Open Settings' : on ? 'Turn posting off' : 'Turn posting on'}</Link>
       <details className={styles.systemDetails}><summary>System details</summary><div>
-        <span>{fresh && health ? `Worker: ${health}` : heartbeat ? 'Worker heartbeat stale or unavailable' : 'Worker health unavailable'}</span>
+        <span>{fresh ? health === 'stopped' ? 'The part that sends posts isn’t running.' : 'The part that sends posts is running.' : heartbeat ? 'The part that sends posts hasn’t reported lately.' : 'We can’t tell if the part that sends posts is running.'}</span>
         {status && <span>Can post to: {status.adapters_available.map(name => platformLabels[name as keyof typeof platformLabels] ?? name).join(', ') || 'nowhere yet'}. {Object.entries(status.queue_counts).map(([state, count]) => `${state.replaceAll('_', ' ')}: ${count}`).join(' · ') || 'Nothing is lined up to go out.'}</span>}
         <button className={styles.button} type='button' onClick={refresh}>Refresh status</button>
       </div></details>
@@ -156,7 +159,7 @@ const writtenLine = (post: SocialPost) => {
   return `Written ${dayOf(post.created_at)}${from ? ` from the ${from}’s report` : ''}.`;
 };
 /** One post, or a new one, with its own title. `startFrom` is the figure a new one is filled in from. */
-export function SocialEditorPage({ at, postId, startFrom, back = '/admin/posts' }: { at?: '/admin/posts/new' | '/admin/posts/[postId]'; postId?: string; startFrom?: Figure; back?: string }) {
+export function SocialEditorPage({ at, postId, startFrom, startStyle, startOwn, back = '/admin/posts' }: { at?: '/admin/posts/new' | '/admin/posts/[postId]'; postId?: string; startFrom?: Figure; startStyle?: PictureStyle | null; startOwn?: MediaAsset; back?: string }) {
   const { user } = useAuth();
   const router = useRouter();
   const post = useSocialPost(postId);
@@ -164,10 +167,11 @@ export function SocialEditorPage({ at, postId, startFrom, back = '/admin/posts' 
   const system = useSocialSystem();
   const [copySlot, setCopySlot] = useState<HTMLElement | null>(null);
   const saysWhat = useFigureOfPost(postId, post.data?.revision_id);
+  const { isFetched: pictures } = useMediaCapabilities();
   // Everything arrives together, so nothing moves under a thumb. Once it is open it stays open:
   // a newer version from someone else must never close the page on words being typed.
   const which = `${user?.id}:${postId}`, [opened, setOpened] = useState('');
-  const arrived = postId ? !!post.data && saysWhat.isFetched : !accounts.isPending;
+  const arrived = pictures && (postId ? !!post.data && saysWhat.isFetched : !accounts.isPending);
   useEffect(() => { if (arrived) setOpened(which); }, [arrived, which]);
   const ready = arrived || opened === which && (!postId || !!post.data);
   return <AdminPage key={ready ? 'post' : 'loading'} at={at ?? (postId ? '/admin/posts/[postId]' : '/admin/posts/new')} title={postId ? ready ? post.data!.title : post.error ? undefined : null : undefined}
@@ -175,7 +179,7 @@ export function SocialEditorPage({ at, postId, startFrom, back = '/admin/posts' 
     {accounts.error && <SocialErrorBanner error={accounts.error} onRetry={() => accounts.refetch()} />}
     {postId && post.error && <SocialErrorBanner error={post.error} onRetry={() => post.refetch()} />}
     {!ready && !post.error && <LoadingShape title={postId ? 'Check the figure' : 'Pick a figure'} label='Loading the post' lines={9} />}
-    {ready && <SocialComposer key={`${user?.id}:${postId ?? 'new'}:${startFrom?.key ?? ''}`} initialPost={post.data} startFrom={startFrom} accounts={accounts.data ?? []} accountsAvailable={!!accounts.data && !accounts.error} system={system.data} copySlot={postId ? copySlot : undefined}
+    {ready && <SocialComposer key={`${user?.id}:${postId ?? 'new'}:${startFrom?.key ?? ''}:${startStyle ?? ''}:${startOwn?.id ?? ''}`} initialPost={post.data} startFrom={startFrom} startStyle={startStyle} startOwn={startOwn} accounts={accounts.data ?? []} accountsAvailable={!!accounts.data && !accounts.error} system={system.data} copySlot={postId ? copySlot : undefined}
       onSaved={saved => router.push(`/admin/posts/${saved.id}`)}
       onApproved={(approved, said, undo) => { justDone.keep({ post: approved, said, undo: undo ? 'approve' : null }); router.push('/admin/posts'); }}
       onLeave={dropped => { if (dropped) justDone.keep({ post: dropped, said: 'Dropped.', undo: 'drop' }); router.push('/admin/posts'); }} />}

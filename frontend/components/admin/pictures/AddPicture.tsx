@@ -3,6 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/kit';
+import { plainError } from '@/components/admin/posts/words';
 import { kinds, storePicture } from '@/lib/admin/savePicture';
 import { toSocialError } from '@/lib/api/social';
 import type { MediaAsset } from '@/lib/api/socialMedia';
@@ -10,12 +11,15 @@ import { mediaKeys, useMediaAccess, useMediaCapabilities, usePictureSpace } from
 import styles from './pictures.module.css';
 
 /** Drop a file or choose one, describe it, and it is saved. Says why when it can't be. */
-export default function AddPicture({ onAdded }: { onAdded: (asset: MediaAsset) => void }) {
+export default function AddPicture({ onAdded, onBusy }: { onAdded: (asset: MediaAsset) => void; /** While one is being saved */ onBusy?: (busy: boolean) => void }) {
   const { actor } = useMediaAccess(), client = useQueryClient();
   const capabilities = useMediaCapabilities(), space = usePictureSpace();
   const [file, setFile] = useState<File | null>(null), [shown, setShown] = useState<string | null>(null);
   const [words, setWords] = useState(''), [wrong, setWrong] = useState(''), [over, setOver] = useState(false), [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null), box = useRef<HTMLTextAreaElement>(null), leaving = useRef<AbortController | null>(null);
+  const tell = useRef(onBusy), added = useRef(onAdded);
+  useEffect(() => { tell.current = onBusy; added.current = onAdded; });
+  useEffect(() => { tell.current?.(busy); }, [busy]);
 
   useEffect(() => {
     if (!file) return setShown(null);
@@ -23,7 +27,7 @@ export default function AddPicture({ onAdded }: { onAdded: (asset: MediaAsset) =
     setShown(address); box.current?.focus();
     return () => URL.revokeObjectURL(address);
   }, [file]);
-  useEffect(() => () => leaving.current?.abort(), []);
+  useEffect(() => () => { leaving.current?.abort(); tell.current?.(false); }, []);
 
   const can = capabilities.data;
   const off = capabilities.isPending ? null : !can ? 'We can’t reach the picture store, so nothing can be added right now.'
@@ -37,15 +41,15 @@ export default function AddPicture({ onAdded }: { onAdded: (asset: MediaAsset) =
     setWrong(''); setWords(''); setFile(next);
   };
   async function save() {
-    if (!file || !can || !actor || busy || !words.trim()) return;
+    if (!file || !can || !ready || !actor || busy || !words.trim()) return;
     const control = leaving.current = new AbortController();
     setBusy(true); setWrong('');
     try {
       const asset = await storePicture({ file, words: words.trim(), actor, capabilities: can, signal: control.signal });
       if (control.signal.aborted) return;
-      setFile(null); setWords(''); onAdded(asset);
+      setFile(null); setWords(''); added.current(asset);
     } catch (error) {
-      if (!control.signal.aborted) setWrong(toSocialError(error).message);
+      if (!control.signal.aborted) setWrong(plainError(toSocialError(error)));
     } finally {
       // A failed one still takes space, so the count is read again either way.
       if (!control.signal.aborted) { setBusy(false); void client.invalidateQueries({ queryKey: mediaKeys.root(actor) }); }
@@ -64,8 +68,9 @@ export default function AddPicture({ onAdded }: { onAdded: (asset: MediaAsset) =
             <textarea ref={box} value={words} maxLength={1000} required disabled={busy} onChange={event => setWords(event.target.value)} />
           </label>
           {wrong && <p role='alert' className={styles.wrong}>{wrong}</p>}
+          {off && <p className={styles.note}>{off}</p>}
           <div className={styles.buttons}>
-            <Button kind='main' type='submit' disabled={busy || !words.trim()}>{busy ? 'Saving…' : wrong ? 'Try again' : 'Save it'}</Button>
+            <Button kind='main' type='submit' disabled={busy || !ready || !words.trim()}>{busy ? 'Saving…' : wrong ? 'Try again' : 'Save it'}</Button>
             <Button disabled={busy} onClick={() => { setFile(null); setWrong(''); }}>Choose another</Button>
           </div>
         </div>

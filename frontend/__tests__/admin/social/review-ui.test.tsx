@@ -153,21 +153,21 @@ test.each([['active', 46_000], ['idle', 151_000]] as const)('%s heartbeat expire
   jest.useFakeTimers({ now: new Date('2026-10-03T12:00:00Z') });
   const timestamp = new Date(Date.now() - age).toISOString();
   render(<QueryClientProvider client={client()}><SocialSystemStrip status={{ ...system, worker: { state, heartbeat_at: timestamp, last_scan_at: timestamp } }} refresh={jest.fn()} /></QueryClientProvider>);
-  expect(screen.queryByText(`Worker: ${state}`)).not.toBeInTheDocument();
-  expect(screen.getByText('Worker heartbeat stale or unavailable')).toBeInTheDocument();
+  expect(screen.queryByText('The part that sends posts is running.')).not.toBeInTheDocument();
+  expect(screen.getByText('The part that sends posts hasn’t reported lately.')).toBeInTheDocument();
 });
 test.each(['active', 'idle'] as const)('%s heartbeat loses freshness locally when its deadline passes', async state => {
   jest.useFakeTimers({ now: new Date('2026-10-03T12:00:00Z') });
   const timestamp = new Date(Date.now()).toISOString();
   render(<QueryClientProvider client={client()}><SocialSystemStrip status={{ ...system, worker: { state, heartbeat_at: timestamp, last_scan_at: timestamp } }} refresh={jest.fn()} /></QueryClientProvider>);
-  expect(screen.getByText(`Worker: ${state}`)).toBeInTheDocument();
+  expect(screen.getByText('The part that sends posts is running.')).toBeInTheDocument();
   await act(async () => { jest.advanceTimersByTime((state === 'active' ? 45_000 : 150_000) + 1); });
-  expect(screen.queryByText(`Worker: ${state}`)).not.toBeInTheDocument();
+  expect(screen.queryByText('The part that sends posts is running.')).not.toBeInTheDocument();
 });
 test.each([null, '2026-10-03T11:59:14Z', '2026-10-03T12:00:06Z', 'bad-time'])('active status with missing/stale/future/malformed scan %p is unavailable', last_scan_at => {
   jest.useFakeTimers({ now: new Date('2026-10-03T12:00:00Z') });
   render(<QueryClientProvider client={client()}><SocialSystemStrip status={{ ...system, worker: { state: 'active', heartbeat_at: new Date(Date.now()).toISOString(), last_scan_at } }} refresh={jest.fn()} /></QueryClientProvider>);
-  expect(screen.queryByText('Worker: active')).not.toBeInTheDocument();
+  expect(screen.queryByText('The part that sends posts is running.')).not.toBeInTheDocument();
 });
 
 test.each(['approved', 'pending_review', 'archived'] as const)('an unchanged %s post cannot submit for review', state => {

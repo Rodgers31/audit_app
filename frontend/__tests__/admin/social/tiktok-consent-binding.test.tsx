@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import SocialComposer from '@/components/admin/social/SocialComposer';
 import type { DocumentTarget, SocialAccount, SocialDraftInput, TikTokPostOptions } from '@/lib/api/social';
@@ -5,6 +6,7 @@ import { clearChangedTikTokConfirmations } from '@/components/admin/social/tikto
 import { accounts, facebookId, post, system } from '../../../tests/socialFixtures';
 
 jest.mock('@/lib/auth/AuthProvider', () => ({ useAuth: () => ({ user: null }) }));
+jest.mock('@/lib/auth/admin', () => ({ useAdmin: () => ({ isAdmin: false }) }));
 jest.mock('@/lib/api/axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }));
 jest.mock('@/lib/hooks/useSocial', () => ({ useSocialMutation: () => ({ run: jest.fn() }), useSocialPost: () => ({}), useSocialDeliveryStatus: () => ({}) }));
 jest.mock('@/components/admin/posts/posts', () => ({ ...jest.requireActual('@/components/admin/posts/posts'), useFigureOfPost: () => ({ isPending: false }) }));
@@ -18,7 +20,7 @@ const creator: SocialAccount = { ...accounts[0], platform: 'tiktok', capabilitie
 function mount(overrides: DocumentTarget['overrides'] = {}, options = confirmed) {
   const source = post();
   const initial = post({ document: { ...source.document, targets: [{ account_id: facebookId, format: 'video', overrides, tiktok_options: options }] } });
-  render(<SocialComposer initialPost={initial} accounts={[creator]} system={system} />);
+  render(<QueryClientProvider client={new QueryClient()}><SocialComposer initialPost={initial} accounts={[creator]} system={system} /></QueryClientProvider>);
 }
 function options(): TikTokPostOptions { return JSON.parse(screen.getByTestId('consent-options').textContent!); }
 

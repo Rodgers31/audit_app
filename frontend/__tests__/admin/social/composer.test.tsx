@@ -223,7 +223,7 @@ test('nullable source/media payloads and missing account platform decode and rem
 
 test.each([true, false])('the old drafts show if posting is on (%s), and leave the switch to Settings', on => {
   render(<QueryClientProvider client={new QueryClient()}><div><SocialSystemStrip status={{ ...system, publishing_enabled: on }} refresh={jest.fn()} /></div></QueryClientProvider>);
-  expect(screen.getByText('Worker health unavailable')).toBeInTheDocument();
+  expect(screen.getByText('We can’t tell if the part that sends posts is running.')).toBeInTheDocument();
   expect(screen.getByText(on ? 'Posting is on' : 'Posting is off')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: on ? 'Turn posting off' : 'Turn posting on' })).toHaveAttribute('href', '/admin/settings');
   expect(screen.queryByRole('button', { name: /publishing|posting/i })).not.toBeInTheDocument();

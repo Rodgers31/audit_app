@@ -6,43 +6,16 @@ import PostPicture from '@/components/admin/kit/PostPicture';
 import type { PostFigure, PictureStyle } from '@/components/admin/kit/types';
 import AddPicture from '@/components/admin/pictures/AddPicture';
 import OwnPicture from '@/components/admin/pictures/OwnPicture';
+import SavedPictures from '@/components/admin/pictures/SavedPictures';
 import styles from '@/components/admin/pictures/pictures.module.css';
 import { Button } from '@/components/kit';
 import { inStyle, PICTURE_STYLES, stylesFor } from '@/lib/admin/pictureStyles';
-import { useMediaLibrary } from '@/lib/hooks/useSocialMedia';
+import type { MediaAsset } from '@/lib/api/socialMedia';
 
 /** What the post carries: one of the ready styles, or a picture of the owner's own. */
-export type PictureChoice = { style: PictureStyle } | { assetId: string };
+export type PictureChoice = { style: PictureStyle } | { assetId: string; /** What is known about it, when it was just picked or added */ asset?: MediaAsset };
 
 const styleName = (style: PictureStyle) => PICTURE_STYLES.find(item => item.style === style)!.name;
-
-/** The pictures already added, newest first, to tap one. */
-function Saved({ chosen, onPick }: { chosen: string | null; onPick: (id: string) => void }) {
-  const [page, setPage] = useState(1);
-  const { data, error, isFetching } = useMediaLibrary(page, '', '', true);
-  if (error) return <p role='alert'>We can’t reach the server, so we can’t show the pictures you have added.</p>;
-  if (!data) return <p role='status'>Loading your pictures…</p>;
-  if (!data.total) return null;
-  return (
-    <div>
-      <ul className={styles.options} aria-label='Your pictures'>
-        {data.assets.map(asset => (
-          <li key={asset.id}>
-            <button type='button' aria-pressed={asset.id === chosen} onClick={() => onPick(asset.id)}>
-              <OwnPicture id={asset.id} words={asset.default_alt_text} wide hidden />{asset.default_alt_text || asset.filename}
-            </button>
-          </li>
-        ))}
-      </ul>
-      {(page > 1 || data.has_more) && (
-        <div className={styles.more}>
-          <Button disabled={page === 1 || isFetching} onClick={() => setPage(page - 1)}>Newer</Button>
-          <Button disabled={!data.has_more || isFetching} onClick={() => setPage(page + 1)}>Older</Button>
-        </div>
-      )}
-    </div>
-  );
-}
 
 /**
  * The picture for a post: a small one, one line about it, "Another style" and
@@ -81,7 +54,7 @@ export default function PictureChooser({ figure, value, onChange }: {
         </ul>
       </Dialog>
       <Dialog open={open === 'own'} title='Use my own' onClose={() => setOpen(null)} actions={<Button onClick={() => setOpen(null)}>Keep this one</Button>}>
-        <div className={styles.own}><Saved chosen={own} onPick={assetId => pick({ assetId })} /><AddPicture onAdded={asset => pick({ assetId: asset.id })} /></div>
+        <div className={styles.own}><SavedPictures chosen={own ? [own] : []} onPick={asset => pick({ assetId: asset.id, asset })} /><AddPicture onAdded={asset => pick({ assetId: asset.id, asset })} /></div>
       </Dialog>
     </div>
   );

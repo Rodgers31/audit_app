@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { AdminTag, DoneMessage, Empty, LoadingShape, NoPicture, NoServer, NoticeBar, PostPicture } from '@/components/admin/kit';
-import AssetPreview from '@/components/admin/social/media/AssetPreview';
+import OwnPicture from '@/components/admin/pictures/OwnPicture';
 import { Box, Button, ButtonLink, SourceLine, TextLink } from '@/components/kit';
 import { decodePost, toSocialError } from '@/lib/api/social';
 import { useSocialMutation } from '@/lib/hooks/useSocial';
@@ -16,7 +16,7 @@ function Card({ post, onDrop }: { post: WaitingPost; onDrop: () => void }) {
   const source = sourceOf(post), href = `/admin/posts/${post.id}`;
   return (
     <li className={styles.card}>
-      {post.own_picture ? <div><AssetPreview id={post.own_picture} /></div>
+      {post.own_picture ? <div><OwnPicture id={post.own_picture} words={null} hidden wide /></div>
         : post.figure ? <div><PostPicture figure={post.figure} size={169} /></div>
           : <div className={styles.noPicture}><NoPicture size={169} /></div>}
       <div className={styles.cardWords}>

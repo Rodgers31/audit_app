@@ -38,7 +38,7 @@ describe('Pictures', () => {
     show(<PicturesPage />);
     const use = await screen.findAllByRole('link', { name: /^Use it/ });
     expect(use.map(link => link.getAttribute('href'))).toEqual(
-      ['big', 'note', 'receipt', 'stamp', 'bar'].map(style => `/admin/posts/new?figure=${encodeURIComponent(FIGURES.find(figure => figure.picture.style === style)!.key)}`));
+      ['big', 'note', 'receipt', 'stamp', 'bar'].map(style => `/admin/posts/new?figure=${encodeURIComponent(FIGURES.find(figure => figure.picture.style === style)!.key)}&style=${style}`));
   });
 
   it('says so when no figure fits a style, and gives it no button', async () => {
@@ -79,10 +79,18 @@ describe('Pictures', () => {
     expect(await screen.findByText('1 upload didn’t finish.')).toBeVisible();
     expect(screen.getByText(/It still takes 2 MB, until somebody clears it by hand/)).toBeVisible();
     expect(screen.getByText('3 MB of 200 MB used')).toBeVisible();
+    expect(screen.getByRole('link', { name: /^Use it\s?: A half-built market in Narok, with no roof\.$/ })).toHaveAttribute('href', `/admin/posts/new?picture=${ASSETS[0].id}`);
     // Only the one no post uses can be put away, and it asks first.
     fireEvent.click(await screen.findByRole('button', { name: 'Put away' }));
     expect(screen.getByRole('dialog')).toHaveTextContent('it still takes its space');
     expect(post).not.toHaveBeenCalled();
+    // A lost answer is asked for again with the same key, so it is done once.
+    post.mockRejectedValueOnce(new Error('lost reply')).mockResolvedValueOnce({ data: { ...ASSETS[1], state: 'archived', version: 3 } } as never);
+    const yes = screen.getByRole('button', { name: 'Put it away' });
+    fireEvent.click(yes); await within(screen.getByRole('dialog')).findByRole('alert');
+    fireEvent.click(yes); await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const keys = post.mock.calls.map(call => (call[2] as { headers: Record<string, string> }).headers['Idempotency-Key']);
+    expect(keys).toEqual([keys[0], keys[0]]);
   });
 });
 
@@ -113,7 +121,7 @@ describe('the picture on a post', () => {
     const onChange = choose(FIGURES[0]);
     fireEvent.click(screen.getByRole('button', { name: 'Use my own' }));
     fireEvent.click(await screen.findByRole('button', { name: /A half-built market/ }));
-    expect(onChange).toHaveBeenCalledWith({ assetId: ASSETS[0].id });
+    expect(onChange).toHaveBeenCalledWith({ assetId: ASSETS[0].id, asset: ASSETS[0] });
     const back = choose(FIGURES[0], { assetId: ASSETS[0].id });
     fireEvent.click(screen.getByRole('button', { name: 'Use the figure’s picture' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Big number$/ }));

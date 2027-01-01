@@ -3,15 +3,12 @@
 import { Tick } from '@/components/admin/kit';
 import { LinkButton, SourceLine, TextLink } from '@/components/kit';
 import { reportHref } from '@/components/kit/format';
+import { stillShows } from '@/lib/admin/pictureMatch';
 import type { Figure, Source } from './posts';
 import styles from './posts.module.css';
 
-const numbers = (words: string) => words.match(/\d(?:[\d,.]*\d)?/g) ?? [];
 /** Do the words still say the figure's own numbers? After an edit they may not, and then the report page shown beside them would be proof of something else. */
-export function stillSays(words: string, figure: Figure): boolean {
-  const said = new Set(numbers(words));
-  return numbers(figure.sentence).every(number => said.has(number));
-}
+export const stillSays = (words: string, figure: Figure): boolean => stillShows(words, figure.sentence);
 
 /** The number lit up in the auditor's own sentence. */
 function Quote({ quote, printed }: { quote: string; printed: string }) {

@@ -5,6 +5,7 @@
  * server by the figure's key. Nothing the browser sends is ever drawn.
  */
 import { NextResponse } from 'next/server';
+import { pictureName } from '@/lib/admin/pictureMatch';
 import { pictureInStyle, PICTURE_STYLES } from '@/lib/admin/pictureStyles';
 import { figureByKey } from '@/lib/server/postFigure';
 import { pictureFile } from '@/lib/server/pictureFile';
@@ -39,7 +40,7 @@ export async function GET(request: Request) {
     const picture = style ? pictureInStyle(figure, style) : figure.picture;
     if (!picture) return no(422, 'This figure can’t be drawn in that style.');
     const file = await pictureFile({ ...figure, picture });
-    return new NextResponse(new Uint8Array(file), { headers: { ...PRIVATE, 'Content-Type': 'image/jpeg', 'Content-Length': String(file.length) } });
+    return new NextResponse(new Uint8Array(file), { headers: { ...PRIVATE, 'Content-Type': 'image/jpeg', 'Content-Length': String(file.length), 'X-Picture-Name': pictureName(figure, picture.style) } });
   } catch {
     // The reason may name our own servers, so it stays here.
     console.error('[post-picture] the picture could not be made');

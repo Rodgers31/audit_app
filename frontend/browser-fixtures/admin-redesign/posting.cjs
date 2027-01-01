@@ -18,10 +18,10 @@ const waiting = [
 ];
 const account = (n, platform, name, state) => ({ account_id: id(n), platform, name, connected: true, checked_at: '2026-11-03T09:00:00Z', on: !!state.accounts, can_turn_on: !state.blocked,
   reasons: state.blocked ? ['We haven’t checked that it lets us post. Use “Check it” first.'] : [], state_token: 'b'.repeat(64), access_ends_at: '2027-01-16T00:00:00Z' });
-/** The switch. `on`, `sender`, `waits` (how many posts wait), `accounts` on, `blocked` accounts, `started`. */
+/** The switch. `on`, `sender`, `waits` (how many posts wait), `accounts` on, `blocked` accounts, `started`, `warned`: something was found in the first. */
 const posting = state => ({ on: !!state.on, since: '2026-11-03T09:00:00Z', controls_version: 4, sender: state.sender ?? 'stopped', sender_seen_at: '2026-10-15T09:00:00Z',
   accounts: [account(21, 'facebook', 'AuditGava page', state), account(22, 'instagram', 'AuditGava', state)],
-  waiting: waiting.slice(0, state.waits ?? 0), waiting_total: state.waits ?? 0, started: state.started ? [{ post_id: id(15), title: 'Roads that were never built', platforms: ['Facebook'] }] : [], list_token: 'c'.repeat(64) });
+  waiting: waiting.slice(0, state.waits ?? 0).map((post, i) => i || !state.warned ? post : { ...post, warnings: [{ code: 'ALT_TEXT_MISSING', text: 'Its picture has no description for blind readers.' }] }), waiting_total: state.waits ?? 0, started: state.started ? [{ post_id: id(15), title: 'Roads that were never built', platforms: ['Facebook'] }] : [], list_token: 'c'.repeat(64) });
 const SCOPES = { facebook: [], threads: [], x: [], tiktok: [] };
 const connection = { available: false, blockers: ['CALLBACK_INGRESS_UNVERIFIED'] };
 

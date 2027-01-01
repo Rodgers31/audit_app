@@ -7,12 +7,17 @@ import FigurePicker from '@/components/admin/posts/FigurePicker';
 import { keptWords, keepWords } from '@/components/admin/posts/keep';
 import { fullLink, shortLink } from '@/components/admin/posts/links';
 import PictureChooser, { type PictureChoice } from '@/components/admin/posts/PictureChooser';
+import { inRightFormat, withoutMismatch, withoutOld } from '@/components/admin/posts/postPicture';
 import { fromFigure, sourcesOf, useFigureOfPost, type Figure } from '@/components/admin/posts/posts';
 import { KENYA, momentOf, shortKenya, suggestedTime } from '@/components/admin/posts/times';
 import { Where, WhenToPost, type When } from '@/components/admin/posts/WhereAndWhen';
 import { KINDS, kindFrom } from '@/components/admin/posts/words';
 import { Box, Button, Choices, LinkButton } from '@/components/kit';
+import type { PictureStyle } from '@/components/admin/kit/types';
 import { clock } from '@/lib/admin/nights';
+import { pictureName, shownBy, stillShows } from '@/lib/admin/pictureMatch';
+import { inStyle } from '@/lib/admin/pictureStyles';
+import { pictureWords, saveFigurePicture } from '@/lib/admin/savePicture';
 import layout from '@/components/admin/posts/posts.module.css';
 import GeneratedEvidence from './GeneratedEvidence';
 import { useAuth } from '@/lib/auth/AuthProvider';
@@ -22,6 +27,8 @@ import SocialArchiveControls from './SocialArchiveControls';
 import useDeliveryWorkerReadiness from './useDeliveryWorkerReadiness';
 
 import { decodePost, decodePublication, DocumentTarget, MediaReference, PublishInput, SocialAccount, SocialApiError, SocialDraftInput, SocialPost, SocialSystemStatus, SocialValidation, socialApi, toSocialError } from '@/lib/api/social';
+import { rememberPicture, useMediaCapabilities, useSavedPictures } from '@/lib/hooks/useSocialMedia';
+import { useQueryClient } from '@tanstack/react-query';
 import { useSocialDeliveryStatus, useSocialMutation, useSocialPost } from '@/lib/hooks/useSocial';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -57,10 +64,12 @@ const PUT_BACK = 'Your words are back. Nothing was lost.';
  * Checks, writes and approves one post: the figure beside its report, the words,
  * how it will look, then where and when. What is rarely needed is behind "More".
  */
-export default function SocialComposer({ initialPost, startFrom, accounts, accountsAvailable = true, system, onSaved, onApproved, onLeave, copySlot, onDirtyChange }: {
+export default function SocialComposer({ initialPost, startFrom, startStyle = null, startOwn, accounts, accountsAvailable = true, system, onSaved, onApproved, onLeave, copySlot, onDirtyChange }: {
   initialPost?: SocialPost;
   /** A new post's figure. Everything is filled in from it. */
   startFrom?: Figure;
+  /** How its picture is drawn, or a picture of the owner's own in its place */
+  startStyle?: PictureStyle | null; startOwn?: MediaAsset;
   accounts: SocialAccount[]; accountsAvailable?: boolean; system?: SocialSystemStatus;
   onSaved?: (post: SocialPost) => void;
   /** `said` is what the next page tells the owner, and `undo` whether it can still be taken back */
@@ -80,13 +89,26 @@ export default function SocialComposer({ initialPost, startFrom, accounts, accou
   const contextIsCurrent = () => mounted.current && currentActor.current === actor;
   const [post, setPost] = useState(initialPost);
   const [kept] = useState(() => keptWords(actor, initialPost?.id));
-  const [input, setInput] = useState(() => kept ?? (startFrom ? fromFigure(startFrom, draftInput(initialPost), accounts) : draftInput(initialPost)));
+  const client = useQueryClient(), capabilities = useMediaCapabilities().data;
+  /** Can a picture we draw be saved, and so go out with a post? */
+  const canSave = !!capabilities?.upload_available && capabilities.allowed_mime_types.includes('image/jpeg');
+  const [input, setInput] = useState(() => {
+    if (kept) return kept;
+    const draft = draftInput(initialPost);
+    if (startOwn) draft.document.master.media = [{ asset_id: startOwn.id, alt_text: startOwn.default_alt_text, caption_asset_id: null }];
+    const filled = startFrom ? fromFigure(startFrom, draft, accounts, canSave) : draft;
+    return startOwn ? { ...filled, document: inRightFormat(filled.document, accounts, new Map([[startOwn.id, startOwn]])) } : filled;
+  });
   const [hashtagText, setHashtagText] = useState(() => typed(input.document.master.hashtags));
   const [dirty, setDirty] = useState(!!kept);
   // The figure just picked. A saved post's figure is looked up by the server instead.
   const [picked, setPicked] = useState(kept ? undefined : startFrom);
   const [picking, setPicking] = useState(!initialPost);
-  const [picture, setPicture] = useState<PictureChoice | null>(null);
+  // How the figure's picture is drawn. Empty is the figure's own way.
+  const [style, setStyle] = useState(startStyle);
+  const [leftOut, setLeftOut] = useState(false);
+  const [making, setMaking] = useState(false);
+  const made = useRef(new Map<string, MediaAsset>());
   const [blank, setBlank] = useState(false);
   const [dropping, setDropping] = useState(false);
   const [both, setBoth] = useState(false);
@@ -138,7 +160,29 @@ export default function SocialComposer({ initialPost, startFrom, accounts, accou
   const locked = dispatchStarted(latestPost) || dispatchStarted(post) || effectivePost?.editorial_state === 'archived';
   const target = input.document.targets.find(t => t.account_id === activeAccount);
   const account = accounts.find(a => a.id === target?.account_id);
-  const valid = !dirty && !stale && !!post && validation?.version === post.version ? validation.value : undefined;
+
+  /* ── The figure, and its picture ── */
+  const saidBy = useFigureOfPost(initialPost ? post?.id : undefined, post?.revision_id);
+  const figure = picked ?? saidBy.data?.figure ?? null;
+  const savedIds = Array.from(new Set([...input.document.master.media, ...input.document.targets.flatMap(t => t.overrides.media?.value ?? [])].map(item => item.asset_id)));
+  const { known, looking } = useSavedPictures(savedIds);
+  const firstSaved = input.document.master.media[0], drawn = firstSaved ? shownBy(known.get(firstSaved.asset_id)) : null;
+  const ownId = firstSaved && !drawn && !looking ? firstSaved.asset_id : null;
+  const styleNow = style ?? drawn?.style ?? null;
+  /** Do the words still say the figure? If not, its picture would be wrong beside them. */
+  const says = !!figure && stillShows(input.document.master.text, figure.sentence);
+  /** The figure's picture goes out with this post: it is made when the post is saved or approved. */
+  const makes = canSave && says && !leftOut && (!firstSaved || !!drawn);
+  const pictureMissing = makes && known.get(firstSaved?.asset_id ?? '')?.filename !== pictureName(figure!, styleNow);
+  /** Will this account get a picture or a video? */
+  const getsPicture = (t?: DocumentTarget) => {
+    const content = resolveContent(input.document.master, t);
+    return !t?.overrides.media && (makes || !!drawn) ? makes && stillShows(content.text, figure!.sentence) : content.media.length > 0;
+  };
+  const needsPicture = (t: DocumentTarget) => NEEDS_PICTURE.has(accounts.find(a => a.id === t.account_id)?.platform ?? '');
+
+  // A check of a post whose picture isn't made yet would only say that it has none.
+  const valid = !dirty && !stale && !!post && validation?.version === post.version && !(pictureMissing && input.document.targets.some(needsPicture)) ? validation.value : undefined;
   // Never accept a valid=true envelope that omits/duplicates a selected destination.
   const selectedIds = input.document.targets.map(t => t.account_id);
   const distinctSelection = new Set(selectedIds).size === selectedIds.length;
@@ -157,7 +201,7 @@ export default function SocialComposer({ initialPost, startFrom, accounts, accou
   const warnings = warningsOf(valid);
   const warningCodes = Array.from(new Set(warnings.map(w => w.code)));
   const warningsAccepted = warningCodes.every(code => acknowledged.includes(code));
-  const publicationGates = !commandBusy && !locked && accountsAvailable && system?.publishing_enabled === true && allValid && warningsAccepted && ['draft', 'pending_review', 'approved'].includes(post?.editorial_state ?? '');
+  const publicationGates = !commandBusy && !locked && !pictureMissing && accountsAvailable && system?.publishing_enabled === true && allValid && warningsAccepted && ['draft', 'pending_review', 'approved'].includes(post?.editorial_state ?? '');
   const canPublish = publicationGates && (!currentPublication || readyAuthorization);
   const canResume = publicationGates && cancelledAuthorization && !!resumeReason.trim();
   const canSubmit = !commandBusy && !locked && !stale && (!post || hasContentChanges || ['draft', 'rejected'].includes(post.editorial_state));
@@ -187,37 +231,63 @@ export default function SocialComposer({ initialPost, startFrom, accounts, accou
   if (mediaPending) publicationIssues.push('A picture is still being added. Wait for it to finish.');
   if (!post || dirty) publicationIssues.push('Save and check it first.');
   else if (stale) publicationIssues.push('Someone changed this post. Look at theirs first.');
-  else if (!valid) publicationIssues.push('Save and check it first.');
+  else if (!valid || pictureMissing) publicationIssues.push('Save and check it first.');
   else if (!allValid) publicationIssues.push('The check found something to fix. It is listed above.');
   if (valid && !warningsAccepted) publicationIssues.push('Read and tick each warning above.');
   if (currentPublication && !readyAuthorization) publicationIssues.push('It is already approved with a time, or was stopped. See “What happened” below.');
   if (post && !['draft', 'pending_review', 'approved'].includes(post.editorial_state)) publicationIssues.push('Put it back in To check first.');
   if (commandBusy && !mediaPending) publicationIssues.push('Wait for the last change to finish.');
 
-  /* ── The figure, and the one button ── */
-  const saidBy = useFigureOfPost(initialPost ? post?.id : undefined, post?.revision_id);
-  const figure = picked ?? saidBy.data?.figure ?? null;
+  /* ── The one button ── */
   const pickerOpen = !locked && !blank && (picking || !picked && !!saidBy.data?.needs_a_figure && !figure);
   function pick(next: Figure) {
-    const filled = fromFigure(next, input, accounts);
-    edit(filled); setHashtagText(typed(filled.document.master.hashtags)); setPicked(next); setPicture(null);
+    // The picture of the figure before goes first. The owner's own picture stays.
+    const filled = fromFigure(next, { ...input, document: withoutOld(input.document, known, next) }, accounts, canSave);
+    edit(filled, next); setHashtagText(typed(filled.document.master.hashtags)); setPicked(next); setStyle(null); setLeftOut(false);
     if (!filled.document.targets.some(t => t.account_id === activeAccount)) setActiveAccount(filled.document.targets[0]?.account_id ?? '');
   }
   function choosePicture(choice: PictureChoice) {
-    setPicture(choice);
-    if ('assetId' in choice) {
-      mediaMimeTypes.current.set(choice.assetId, 'image/jpeg');
-      changeMasterMedia([{ asset_id: choice.assetId, alt_text: figure?.sentence ?? null, caption_asset_id: null }]);
-    } else if (picture && 'assetId' in picture) changeMasterMedia([]);
+    setLeftOut(false);
+    if ('assetId' in choice) changeMasterMedia([{ asset_id: choice.assetId, alt_text: choice.asset?.default_alt_text ?? null, caption_asset_id: null }], choice.asset);
+    else { setStyle(choice.style); takePictureOff(); }
+  }
+  /** Takes the post's own picture off. The words stay as they are, so what was ticked about them stays too. */
+  function takePictureOff() {
+    if (firstSaved) setInput(previous => ({ ...previous, document: inRightFormat({ ...previous.document, master: { ...previous.document.master, media: [] } }, accounts, known) }));
+    if (firstSaved || canSave) { setDirty(true); setValidation(undefined); setAcknowledged([]); }
+  }
+  function leavePictureOut() { setLeftOut(true); takePictureOff(); }
+  /**
+   * The post with the picture it shows. The picture is made from the figure now,
+   * unless the post has that same one already, so an old number never goes out.
+   */
+  async function withPicture(draft: SocialDraftInput): Promise<SocialDraftInput> {
+    let document = withoutOld(draft.document, known, figure), all = known;
+    if (makes) {
+      const name = pictureName(figure!, styleNow);
+      if (!document.master.media.some(item => known.get(item.asset_id)?.filename === name)) {
+        setMaking(true);
+        try {
+          const asset = made.current.get(name) ?? await saveFigurePicture(figure!, styleNow, { actor: actor!, capabilities: capabilities! });
+          if (!contextIsCurrent()) throw new SocialApiError('ACCESS_DENIED', MOVED_ON);
+          made.current.set(name, asset); rememberPicture(client, actor, asset);
+          all = new Map([...Array.from(known), [asset.id, asset]]);
+          document = { ...document, master: { ...document.master, media: [{ asset_id: asset.id, alt_text: pictureWords(figure!), caption_asset_id: null }] } };
+        } finally { if (contextIsCurrent()) setMaking(false); }
+      }
+    }
+    if (document === draft.document && !drawn) return draft;
+    return { ...draft, document: inRightFormat(withoutMismatch(document, all), accounts, all) };
   }
   const queued = !!currentPublication && !effectivePost?.targets.every(t => t.state === 'ready');
   const waiting = effectivePost?.editorial_state === 'approved' && !!currentPublication && !queued;
   const approveIssue = mediaPending ? 'A picture is still being added.'
+    : looking ? 'Looking up its picture…'
     : stale ? 'Someone changed this post. Look at theirs first.'
       : !input.document.master.text.trim() ? pickerOpen ? 'Pick a figure first.' : 'Write the words first.'
         : accountIssues[0] ?? input.document.targets.map(t => {
           const on = accounts.find(a => a.id === t.account_id)!, content = resolveContent(input.document.master, t);
-          if (NEEDS_PICTURE.has(on.platform) && !content.media.length) return `${platformLabels[on.platform]} needs a picture, and this post has none that can be sent yet.`;
+          if (needsPicture(t) && !getsPicture(t)) return makes ? `The words on ${platformLabels[on.platform]} say something else than the picture, and it needs one.` : `${platformLabels[on.platform]} needs a picture, and this post has none${canSave ? '' : ' that can be sent yet'}.`;
           return postDestinationIssue(content) && 'The link must go to a page on auditgava.com.';
         }).find(Boolean)
         ?? (when === 'at' && !selectedTime ? 'Pick a day and a time.'
@@ -258,11 +328,23 @@ export default function SocialComposer({ initialPost, startFrom, accounts, accou
     return () => { window.removeEventListener('beforeunload', beforeUnload); document.removeEventListener('click', linkGuard, true); };
   }, [dirty, confirmNavigationClick]);
 
-  function edit(next: SocialDraftInput) { setInput(previous => clearChangedTikTokConfirmations(previous, next)); setDirty(true); setValidation(undefined); setAcknowledged([]); setAttested(false); setError(undefined); setMessage(''); setPutAside(undefined); }
+  // A saved post can hold a picture that no longer matches. It comes off as soon as we know what it shows.
+  useEffect(() => {
+    if (locked || queued || waiting || looking || withoutOld(input.document, known, figure) === input.document) return;
+    edit(input); setMessage('Its old picture came off, because it doesn’t show what the post says now.');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- typing does the same in edit()
+  }, [known, looking, figure]);
+
+  function edit(given: SocialDraftInput, about: Figure | null = figure) {
+    const document = withoutOld(given.document, known, about);
+    const next = document === given.document ? given : { ...given, document: inRightFormat(document, accounts, known) };
+    setInput(previous => clearChangedTikTokConfirmations(previous, next)); setDirty(true); setValidation(undefined); setAcknowledged([]); setAttested(false); setError(undefined); setMessage(''); setPutAside(undefined);
+  }
   function changeTarget(next: DocumentTarget) { edit({ ...input, document: { ...input.document, targets: input.document.targets.map(t => t.account_id === next.account_id ? next : t) } }); }
   function select(id: string, checked: boolean) {
     const targets = checked ? [...input.document.targets, { account_id: id, format: 'text' as const, overrides: {} }] : input.document.targets.filter(t => t.account_id !== id);
-    edit({ ...input, document: { ...input.document, targets } });
+    const document = { ...input.document, targets };
+    edit({ ...input, document: checked && firstSaved ? inRightFormat(document, accounts, known) : document });
     if (checked) setActiveAccount(id); else if (activeAccount === id) setActiveAccount(targets[0]?.account_id ?? '');
   }
   function adopt(saved: SocialPost) {
@@ -271,10 +353,10 @@ export default function SocialComposer({ initialPost, startFrom, accounts, accou
     if (!saved.document.targets.some(t => t.account_id === activeAccount)) setActiveAccount(saved.document.targets[0]?.account_id ?? '');
   }
   /** Saves the words and leaves the post in To check. */
-  async function save(): Promise<SocialPost> {
+  async function save(draft: SocialDraftInput = input): Promise<SocialPost> {
     if (!contextIsCurrent()) throw new SocialApiError('ACCESS_DENIED', MOVED_ON);
-    if (post && !hasContentChanges) { if (dirty) adopt(post); return post; }
-    const submitted = { ...input, title: input.title.trim() || Array.from(input.document.master.text.trim().split(/\r?\n/)[0]).slice(0, 180).join('') || 'Untitled draft' };
+    if (post && draftFingerprint(post) === draftFingerprint(draft)) { if (dirty) adopt(post); return post; }
+    const submitted = { ...draft, title: draft.title.trim() || Array.from(draft.document.master.text.trim().split(/\r?\n/)[0]).slice(0, 180).join('') || 'Untitled draft' };
     const saved = await mutation.run(post ? `/posts/${encodeURIComponent(post.id)}` : '/posts', post ? { ...submitted, expected_version: post.version, for_check: true } : { ...submitted, for_check: true }, value => {
       const result = decodePost(value);
       if (post && (result.id !== post.id || result.version <= post.version || result.revision_id === post.revision_id)) throw new SocialApiError('INVALID_RESPONSE', 'The save did not confirm a new revision of this post. Your local edits remain here; refresh before continuing.');
@@ -302,7 +384,7 @@ export default function SocialComposer({ initialPost, startFrom, accounts, accou
   /** `byItself` is the check that runs when a post opens: it shows what it found and says nothing more, so the page doesn't move. */
   async function validate(byItself = false) {
     await perform(async () => {
-      const saved = !post || dirty ? await save() : post;
+      const saved = await save(byItself ? input : await withPicture(input));
       if (!contextIsCurrent()) return;
       const result = await socialApi.validate(saved.id, saved.version);
       if (!contextIsCurrent()) return;
@@ -329,7 +411,7 @@ export default function SocialComposer({ initialPost, startFrom, accounts, accou
   }, [post?.id, post?.version, post?.origin_type, autoFingerprint, dirty, validation?.version, locked, stale, commandBusy, accountsAvailable, currentPublication?.scheduled_for]);
 
   function changeMasterMedia(media: SocialDraftInput['document']['master']['media'], selectedAsset?: MediaAsset) {
-    if (selectedAsset?.mime_type) mediaMimeTypes.current.set(selectedAsset.id, selectedAsset.mime_type);
+    if (selectedAsset?.mime_type) { mediaMimeTypes.current.set(selectedAsset.id, selectedAsset.mime_type); rememberPicture(client, actor, selectedAsset); }
     const document = automaticMediaFormats({ ...input.document, master: { ...input.document.master, media } }, accounts, mediaMimeTypes.current);
     edit({ ...input, document });
   }
@@ -397,13 +479,23 @@ export default function SocialComposer({ initialPost, startFrom, accounts, accou
       setMessage(action === 'cancel' ? 'Stopped. Anything already on its way may still go out: look at each account below.' : action === 'submit' ? 'It is in To check.' : 'Copied to a new post.');
     });
   }
+  /** The words are never lost for the sake of the picture: when it can't be made, they are saved without it. */
+  async function keepForLater() {
+    await perform(async () => {
+      let draft = input, without = false;
+      try { draft = await withPicture(input); } catch (e) { if (!contextIsCurrent()) throw e; without = true; }
+      const saved = await save(draft);
+      setMessage(without ? 'Saved without its picture, because we couldn’t make it. We try again when you approve.' : post && saved.revision_id === post.revision_id ? 'Nothing had changed, so there was nothing to save.' : 'Saved. It waits in To check.');
+      if (!initialPost) onSaved?.(saved);
+    });
+  }
   /** One button: save what changed, check it, then approve it with its time. It stops at the first thing to fix or to read. */
   async function approve() {
     if (!canApprove) return;
     const plan = when === 'now' ? { when } : { when, schedule: { local_time: localTime.length === 16 ? `${localTime}:00` : localTime, timezone, utc_offset: selectedTime!.offset } };
     const due = when === 'at' ? selectedTime!.utc : null, accepted = acknowledged;
     await perform(async () => {
-      let current = !post || hasContentChanges ? await save() : post;
+      let current = await save(await withPicture(input));
       if (!['pending_review', 'approved'].includes(current.editorial_state)) {
         const id = current.id;
         current = await mutation.run(`/posts/${encodeURIComponent(id)}/submit`, { expected_version: current.version }, value => {
@@ -453,14 +545,14 @@ export default function SocialComposer({ initialPost, startFrom, accounts, accou
   // On a phone the buttons stay above the menu while there is something to save.
   // They are drawn on the body, so no frame around the page can hold them in.
   const bar = !locked && <div role='group' aria-label='Save or approve' className={`${layout.bar} ${isMobile && unsaved ? layout.barFixed : ''}`}>
-    <p>{approveIssue && !queued ? approveIssue
+    <p>{making ? 'Making the picture…' : approveIssue && !queued ? approveIssue
       : !system ? 'We can’t tell right now if posting is on.'
         : !system.publishing_enabled ? 'Posting is off, so it will wait in Scheduled until you turn it on.'
           : when === 'at' && selectedTime ? `Posting is on, so it goes out ${shortKenya(selectedTime.utc)}.` : 'Posting is on, so it goes out as soon as you approve it.'}</p>
     <div>
       {(!post || effectivePost?.editorial_state === 'pending_review') && <Button disabled={commandBusy || stale} onClick={() => post ? setDropping(true) : onLeave?.()}>Drop it</Button>}
       {post && !dirty && ['draft', 'rejected'].includes(effectivePost?.editorial_state ?? '') ? <Button disabled={!canSubmit} onClick={() => editorial('submit')}>Bring it back</Button>
-        : <Button disabled={commandBusy || stale || !unsaved} onClick={() => perform(async () => { const saved = await save(); setMessage(hasContentChanges ? 'Saved. It waits in To check.' : 'Nothing had changed, so there was nothing to save.'); if (!initialPost) onSaved?.(saved); })}>Save for later</Button>}
+        : <Button disabled={commandBusy || stale || !unsaved} onClick={keepForLater}>Save for later</Button>}
       {!queued && <Button kind='main' disabled={!canApprove} onClick={approve}>{when === 'at' ? 'Approve and schedule' : 'Approve'}</Button>}
     </div>
   </div>;
@@ -474,7 +566,7 @@ export default function SocialComposer({ initialPost, startFrom, accounts, accou
       {delivery.error && <SocialErrorBanner error={delivery.error} onRetry={() => delivery.refetch()} />}
       {message && <DoneMessage onUndo={putAside ? () => { edit(putAside); setHashtagText(typed(putAside.document.master.hashtags)); } : undefined}>{message}</DoneMessage>}
       {(stale || error?.code === 'VERSION_CONFLICT') && !commandBusy && <SomeoneChanged time={clock(latestPost?.updated_at ?? new Date().toISOString())} onSeeBoth={() => setBoth(true)}
-        onUseTheirs={() => perform(async () => { const mine = dirty ? input : undefined; if (post) { adopt(await socialApi.post(post.id)); setPicked(undefined); setPicture(null); } setPutAside(mine); setMessage('This is the post as the other admin saved it.'); })} />}
+        onUseTheirs={() => perform(async () => { const mine = dirty ? input : undefined; if (post) { adopt(await socialApi.post(post.id)); setPicked(undefined); setStyle(null); setLeftOut(false); } setPutAside(mine); setMessage('This is the post as the other admin saved it.'); })} />}
       {both && latestPost && <Box title='Both versions'><div className={layout.both}>
         <div><h3>Yours</h3><p className={styles.copy}>{master.text}</p></div><div><h3>Theirs</h3><p className={styles.copy}>{latestPost.document.master.text}</p></div>
       </div></Box>}
@@ -510,7 +602,9 @@ export default function SocialComposer({ initialPost, startFrom, accounts, accou
               <div><label htmlFor={fieldIssueProps('document.master.link').id}>Link</label><input inputMode='url' autoCapitalize='none' spellCheck={false} value={shortLink(master.link)} {...fieldIssueProps('document.master.link')} onChange={e => changeMaster({ link: fullLink(e.target.value) })} /></div>
               <div><label htmlFor={fieldIssueProps('document.master.hashtags').id}>Hashtags</label><input autoCapitalize='none' value={hashtagText} {...fieldIssueProps('document.master.hashtags')} onChange={e => { setHashtagText(e.target.value); changeMaster({ hashtags: e.target.value.split(/\s+/).filter(Boolean) }); }} /></div>
             </div>
-            <div><p className={layout.caption}>Picture</p>{figure ? <div className={layout.chooser}><PictureChooser figure={figure} value={picture} onChange={choosePicture} /></div> : media}</div>
+            <div><p className={layout.caption}>Picture</p>{!figure ? media
+              : leftOut || !says && !ownId ? <div className={layout.leftOut}><p>{says ? 'No picture goes out with this post.' : 'The words don’t say this figure any more, so its picture is left out.'}</p>{says && <LinkButton onClick={() => choosePicture({ style: styleNow ?? figure.picture.style })}>Put the picture back</LinkButton>}</div>
+                : <div className={layout.chooser}><PictureChooser figure={figure} value={ownId ? { assetId: ownId } : styleNow && { style: styleNow }} onChange={choosePicture} />{canSave && <LinkButton onClick={leavePictureOut}>Leave the picture out</LinkButton>}</div>}</div>
             {post?.origin_type === 'generated' && <section className={styles.fields} aria-label='Written by the site'>
               <p role='status'><strong>{dirty ? 'Your changes are being saved' : error?.code === 'SOURCE_REVIEW_REQUIRED' ? 'The source needs another look' : !accountsAvailable ? 'We can’t check the words right now' : preparationIssues.length ? 'The words need some work' : 'Read the saved words'}</strong></p>
               {accountsAvailable && preparationIssues.length > 0 && <ul aria-label='What the words still need'>{preparationIssues.map(issue => <li key={issue}>{issue}</li>)}</ul>}
@@ -556,7 +650,7 @@ export default function SocialComposer({ initialPost, startFrom, accounts, accou
       <div className={layout.stepLook}>
         <Box title='How it will look'>
           {input.document.targets.length > 1 && <Choices label='Where' options={input.document.targets.map(t => { const a = accounts.find(a => a.id === t.account_id); const twins = accounts.filter(b => b.platform === a?.platform).length > 1; return { value: t.account_id, label: a ? twins ? a.display_name : platformLabels[a.platform] : 'Gone' }; })} value={target?.account_id ?? ''} onChange={setActiveAccount} />}
-          <SocialPreview master={master} target={target} account={account} figure={figure} validation={valid?.targets.find(t => t.account_id === target?.account_id)} />
+          <SocialPreview master={master} target={target} account={account} figure={says && !leftOut ? inStyle(figure, styleNow) as Figure : null} pictureGoes={getsPicture(target)} validation={valid?.targets.find(t => t.account_id === target?.account_id)} />
         </Box>
       </div>
 
@@ -564,7 +658,7 @@ export default function SocialComposer({ initialPost, startFrom, accounts, accou
         <Box title={<><i>3</i>Where and when</>}>
           <fieldset disabled={busy || archivePending} className={`${styles.destinations} ${layout.where}`} aria-label='Where'>
             {!accountsAvailable ? <p className={styles.notice}>We can’t read the connected accounts right now. What you picked is kept.</p> : !accounts.length && <p>No accounts are connected yet. You can still save the post.</p>}
-            <Where accounts={accounts} targets={input.document.targets} master={master} onSelect={select} />
+            <Where accounts={accounts} targets={input.document.targets} getsPicture={getsPicture} storeOff={!canSave} onSelect={select} />
           </fieldset>
           {!queued && <WhenToPost postingOn={system?.publishing_enabled} when={when} onWhen={setWhen} localTime={localTime} onLocalTime={value => { setLocalTime(value); setOffsetChoice(''); }} timeZone={timezone} onTimeZone={value => { setTimezone(value); setOffsetChoice(''); }}
             error={civil.error} choices={civil.candidates} offset={offsetChoice} onOffset={setOffsetChoice} utc={selectedTime?.utc ?? momentOf(localTime, timezone)} disabled={commandBusy} />}

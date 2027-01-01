@@ -71,7 +71,7 @@
 .overrideHead { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
 .mediaList { display: grid; gap: 10px; list-style: none; margin: 10px 0 0; padding: 0; }
 .mediaItem { background: var(--soft); border: 1px solid var(--line); border-radius: 5px; padding: 12px; display: grid; gap: 10px; overflow-wrap: anywhere; }
-.mediaId { font-family: monospace; font-size: 13px; }
+.mediaShown { max-width: 200px; }
 .mediaControls { display: flex; flex-wrap: wrap; gap: 5px; }
 .reviewCheck { display: flex !important; gap: 9px; align-items: start; min-height: 44px; font-size: 13px; }
 .reviewCheck input { margin-top: 3px; }

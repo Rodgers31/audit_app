@@ -25,7 +25,7 @@ function MakeOne() {
           <li key={style} className={styles.style}>
             {figure ? <PostPicture figure={figure} /> : <NoPicture />}
             <b>{name}</b><span>{data && !figure ? 'No figure on the site fits this one right now.' : note}</span>
-            {figure ? <ButtonLink href={`/admin/posts/new?figure=${encodeURIComponent(figure.key)}`}>Use it<span className='sr-only'>: {name}</span></ButtonLink> : <LoadingRoom done={!!data} />}
+            {figure ? <ButtonLink href={`/admin/posts/new?figure=${encodeURIComponent(figure.key)}&style=${style}`}>Use it<span className='sr-only'>: {name}</span></ButtonLink> : <LoadingRoom done={!!data} />}
           </li>
         );
       })}

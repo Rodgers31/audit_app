@@ -151,11 +151,12 @@ const kindOf = (figure: Figure) => figure.source.label.startsWith('Auditor') ? '
 /**
  * Fills a post in from a figure: its words, link, hashtags, report and title. What
  * the owner already chose, where it goes and its own pictures, stays. A post that
- * goes nowhere yet gets Facebook, and Instagram only when there is a picture to send.
+ * goes nowhere yet gets Facebook, and Instagram only when there is a picture to send:
+ * one it has, or one that can be made from the figure.
  */
-export function fromFigure(figure: Figure, post: SocialDraftInput, accounts: readonly SocialAccount[]): SocialDraftInput {
+export function fromFigure(figure: Figure, post: SocialDraftInput, accounts: readonly SocialAccount[], canMake = false): SocialDraftInput {
   const { master, targets } = post.document;
-  const ready = accounts.filter(account => account.connection_state === 'connected' && account.publishing_enabled && (account.platform === 'facebook' || account.platform === 'instagram' && master.media.length > 0));
+  const ready = accounts.filter(account => account.connection_state === 'connected' && account.publishing_enabled && (account.platform === 'facebook' || account.platform === 'instagram' && (canMake || master.media.length > 0)));
   return {
     title: figure.sentence.replace(/\.$/, '').slice(0, 180), content_type: kindOf(figure),
     references: [{ url: figure.source.url, label: figure.source.label }],

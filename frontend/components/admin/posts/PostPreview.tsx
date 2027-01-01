@@ -1,7 +1,7 @@
 'use client';
 
 import { PostPicture } from '@/components/admin/kit';
-import AssetPreview from '@/components/admin/social/media/AssetPreview';
+import OwnPicture from '@/components/admin/pictures/OwnPicture';
 import { auditgavaUrl } from '@/components/admin/social/socialDocument';
 import type { MediaReference, SocialPlatform } from '@/lib/api/social';
 import { pageTitle, shortLink } from './links';
@@ -36,7 +36,7 @@ export default function PostPreview({ platform, name, words, hashtags, link, med
     <section className={styles.preview} aria-label='How the post will look'>
       <div className={styles.by}><i aria-hidden='true'>AG</i><div><b>{name}</b><span>Just now</span></div></div>
       {!pictureFirst && text}
-      {media.length ? <div className={styles.ownMedia}>{media.map((item, index) => <AssetPreview key={`${item.asset_id}-${index}`} id={item.asset_id} alt={item.alt_text} />)}</div>
+      {media.length ? <div className={styles.ownMedia}>{media.map((item, index) => <OwnPicture key={`${item.asset_id}-${index}`} id={item.asset_id} words={item.alt_text ?? null} wide />)}</div>
         : figure && <div className={styles.figurePicture}><PostPicture figure={figure} /></div>}
       {pictureFirst && text}
       {link && !pictureFirst && <LinkCard link={link} />}

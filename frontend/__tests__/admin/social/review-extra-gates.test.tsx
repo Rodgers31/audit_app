@@ -190,16 +190,16 @@ test.each(['healthy', 'unavailable', 'unexpected'])('unknown worker state %s can
   jest.useFakeTimers({ now: new Date('2026-10-03T12:00:00Z') });
   const timestamp = new Date(Date.now()).toISOString();
   render(<QueryClientProvider client={client()}><SocialSystemStrip status={{ ...system, worker: { state, heartbeat_at: timestamp, last_scan_at: timestamp } }} refresh={jest.fn()} /></QueryClientProvider>);
-  expect(screen.queryByText(`Worker: ${state}`)).not.toBeInTheDocument();
+  expect(screen.queryByText('The part that sends posts is running.')).not.toBeInTheDocument();
 });
 
 test('fresh active heartbeat cannot mask a stale scan and a stopped worker may omit its scan', () => {
   jest.useFakeTimers({ now: new Date('2026-10-03T12:00:00Z') });
   const timestamp = new Date(Date.now()).toISOString(), qc = client();
   const { rerender } = render(<QueryClientProvider client={qc}><SocialSystemStrip status={{ ...system, worker: { state: 'active', heartbeat_at: timestamp, last_scan_at: '2026-10-03T11:59:14Z' } }} refresh={jest.fn()} /></QueryClientProvider>);
-  expect(screen.queryByText('Worker: active')).not.toBeInTheDocument();
+  expect(screen.queryByText('The part that sends posts is running.')).not.toBeInTheDocument();
   rerender(<QueryClientProvider client={qc}><SocialSystemStrip status={{ ...system, worker: { state: 'stopped', heartbeat_at: timestamp, last_scan_at: null } }} refresh={jest.fn()} /></QueryClientProvider>);
-  expect(screen.getByText('Worker: stopped')).toBeInTheDocument();
+  expect(screen.getByText('The part that sends posts isn’t running.')).toBeInTheDocument();
 });
 
 beforeEach(() => { window.history.replaceState({}, "", "/admin/social"); });

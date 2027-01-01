@@ -64,7 +64,27 @@ describe('the one big switch', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Turn it on' }));
     expect(await screen.findByText('Posting is on. 2 posts will go out.')).toBeVisible();
     expect(post.mock.calls[0].slice(0, 2)).toEqual(['/admin/social/posting/on', { expected_controls_version: 4, list_token: now.list_token,
-      posts: [{ post_id: now.waiting[0].post_id, right_away: true }, { post_id: now.waiting[1].post_id, right_away: false }] }]);
+      posts: [{ post_id: now.waiting[0].post_id, right_away: true, agreed_warnings: [] }, { post_id: now.waiting[1].post_id, right_away: false, agreed_warnings: [] }] }]);
+  });
+
+  it.each([[false, 'Turn it on', '/admin/social/posting/on'], [true, 'Send them', '/admin/social/posting/send']] as const)('shows what was found in a post, and sends it only when the owner ticks it (posting on: %s)', async (on, yes, path) => {
+    now = posting({ on, waits: 2, sender: 'running', warned: true });
+    post.mockImplementation((async () => ({ data: { ...posting({ on: true, sender: 'running', waits: 0 }), queued: [now.waiting[0].post_id] } })) as never);
+    show(); if (on) fireEvent.click(await screen.findByRole('button', { name: 'Choose what to send' })); else fireEvent.click(await main());
+    const [first, second] = screen.getAllByRole('checkbox');
+    expect(first).not.toBeChecked(); expect(second).toBeChecked();
+    expect(first.closest('label')).toHaveTextContent('Its picture has no description for blind readers. Tick it if that’s all right.');
+    fireEvent.click(first); fireEvent.click(second);
+    fireEvent.click(screen.getByRole('button', { name: yes }));
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(post.mock.calls[0].slice(0, 2)).toEqual([path, { expected_controls_version: 4, list_token: now.list_token, posts: [{ post_id: now.waiting[0].post_id, right_away: true, agreed_warnings: ['ALT_TEXT_MISSING'] }] }]);
+  });
+
+  it('asks about a single post too when something was found in it', async () => {
+    now = posting({ waits: 1, sender: 'running', warned: true });
+    show(); fireEvent.click(await main());
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
+    expect(screen.getByText('Nothing goes out now. The posts you leave out keep waiting.')).toBeVisible();
   });
 
   it('shows the new list when it changed while the box was open', async () => {
