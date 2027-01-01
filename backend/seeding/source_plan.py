@@ -18,8 +18,13 @@ from .cbk_catalogue import CBK_CATALOGUE_URL, cbk_catalogue_uses_widget, cbk_doc
 from .registries import _BUILTIN_DOMAIN_PACKAGES
 from .cbk_inflation_source import CBK_INFLATION_PAGE
 from .cbk_tbill_auction import CBK_TBILL_RESULTS
+from .night_switches import understood
 
 LEGACY_DOMAINS = tuple(sorted(p.rsplit('.', 1)[1] for p in _BUILTIN_DOMAIN_PACKAGES))
+#: Off until the owner turns them on. Asking for one on the admin page turns it on for that run alone.
+ADMIN_OPT_INS = {'cra': 'SEED_CRA_INGESTION_ENABLED', 'opendata': 'SEED_OPENDATA_INGESTION_ENABLED'}
+#: What the admin page can read by itself. seed.yml and hosted_parser.py repeat this list; a test compares them.
+ADMIN_SOURCES = (*LEGACY_DOMAINS, *ADMIN_OPT_INS)
 DAILY = '0 2 * * 1-6'
 WEEKLY = '0 3 * * 0'
 OAG_SOURCE_ACCEPTANCE = 'oag-combined-catalogue-20261101'
@@ -234,13 +239,21 @@ class SourcePlan:
 def build_plan(*, event, schedule, domain, dry_run, cra, opendata, discovery,
                bootstrap='false', county_borrowing='false', audits_review='',
                reacquire_pending_pdf='false', audits_source_acceptance='',
-               routed_schedule=''):
+               routed_schedule='', switched_off='', admin_run=''):
     # Nonempty choices satisfy Actions semantic validation. Preserve older API
     # dispatches carrying empty inputs, and keep schedule inputs strictly empty.
     if event == 'workflow_dispatch':
         domain = '' if domain == 'all' else domain
         audits_review = '' if audits_review == 'none' else audits_review
         audits_source_acceptance = '' if audits_source_acceptance == 'none' else audits_source_acceptance
+    if type(admin_run) is not str or type(switched_off) is not str:
+        raise ValueError('Unsupported source plan request')
+    if admin_run:
+        # One source, asked for on the admin page, and nothing else with it.
+        if (event != 'workflow_dispatch' or schedule or routed_schedule or domain not in ADMIN_SOURCES
+                or boolean(bootstrap) or boolean(reacquire_pending_pdf) or audits_review or audits_source_acceptance):
+            raise ValueError('Unsupported admin source run')
+        return SourcePlan((domain,), False, boolean(dry_run))
     if routed_schedule:
         if event != 'workflow_dispatch' or schedule:
             raise ValueError('Unsupported routed source plan')
@@ -266,7 +279,8 @@ def build_plan(*, event, schedule, domain, dry_run, cra, opendata, discovery,
         # Admit explicit opt-ins before legacy work can consume the shared
         # native budget. This is priority, not a completion/capacity promise;
         # the unchanged CLI records and fails any remaining budget drop.
-        domains = (*(d for d, on in enabled.items() if weekly and on), *LEGACY_DOMAINS)
+        off = understood(switched_off)
+        domains = (*(d for d, on in enabled.items() if weekly and on), *(d for d in LEGACY_DOMAINS if d not in off))
         return SourcePlan(domains, weekly, False)
     if event != 'workflow_dispatch' or schedule != '':
         raise ValueError('Unsupported source plan event')
@@ -295,7 +309,9 @@ def environment_plan():
         audits_review=os.environ.get('SEED_PLAN_AUDITS_REVIEW', ''),
         reacquire_pending_pdf=os.environ.get('SEED_PLAN_REACQUIRE_PENDING_BILLS_PDF', 'false'),
         audits_source_acceptance=os.environ.get('SEED_PLAN_AUDITS_SOURCE_ACCEPTANCE', ''),
-        routed_schedule=os.environ.get('SEED_PLAN_ROUTED_CRON', ''))
+        routed_schedule=os.environ.get('SEED_PLAN_ROUTED_CRON', ''),
+        switched_off=os.environ.get('SEED_PLAN_SWITCHED_OFF', ''),
+        admin_run=os.environ.get('SEED_PLAN_ADMIN_RUN', ''))
 
 
 def validate_plan(plan):
@@ -574,6 +590,11 @@ def main():
                 # The manual source-only path must not inherit ordinary nightly
                 # generation permissions. Never modify the parent's controls.
                 options['env'].update(dict.fromkeys(OAG_SOURCE_ONLY_CONTROLS, 'false'))
+            if os.environ.get('SEED_PLAN_ADMIN_RUN'):
+                # The same command, in a process that also keeps what it would change.
+                args = [sys.executable, '-m', 'seeding.admin_run', '--execute', *args[3:]]
+                if plan.domains[0] in ADMIN_OPT_INS:
+                    options['env'] = {**os.environ, ADMIN_OPT_INS[plan.domains[0]]: 'true'}
             return subprocess.run(args, **options).returncode
         return 0
     except (KeyError, ValueError) as exc:

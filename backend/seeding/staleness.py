@@ -1876,6 +1876,9 @@ def run_all(
     that check is — the nightly passes the counts it already computed for
     its own floors.
     """
+    from .night_switches import switched_off
+
+    off = switched_off(session)
     findings = (
         check_table_freshness(session, now)
         + check_series_freshness(session, now)
@@ -1890,7 +1893,36 @@ def run_all(
     from .edition_gates import check_publisher_editions
 
     findings += check_publisher_editions(session)
-    return findings
+    return excuse_switched_off(findings, off)
+
+
+#: Which sources bring the figures a check is about, where its name doesn't say.
+_BROUGHT_BY = {
+    "Audit findings": ("audits",),
+    COUNTY_AUDIT_LABEL: ("audits",),
+    "Budget lines": ("counties_budget", "national_budget"),
+    "Economic indicators": ("economic_indicators",),
+    "Monthly inflation (CBK 12-month CPI)": ("economic_indicators",),
+    "stalled_projects edition": ("stalled_projects",),
+    FISCAL_SPLIT_LABEL: ("fiscal_summary",),
+}
+
+
+def excuse_switched_off(findings: List[Finding], off) -> List[Finding]:
+    """The owner told the night to leave these out, so their old figures hold nothing back.
+
+    A FAIL here keeps every page from being refreshed, also for the sources
+    that were read. It stays in the record as a warning.
+    """
+    from .edition_gates import EDITION_RULES
+
+    by_label = {**_BROUGHT_BY, **{rule.label: (rule.domain,) for rule in EDITION_RULES}}
+    return [
+        Finding(WARN, finding.label, f"switched off by the owner, figures kept. {finding.message}")
+        if finding.level == FAIL and set(by_label.get(finding.label, (finding.label.removesuffix(" ingestion"),))) & set(off)
+        else finding
+        for finding in findings
+    ]
 
 
 __all__ = [
@@ -1918,6 +1950,7 @@ __all__ = [
     "check_series_freshness",
     "check_stalled_projects_edition",
     "check_table_freshness",
+    "excuse_switched_off",
     "hollow_run_findings",
     "in_publication_lull",
     "latest_job_per_domain",

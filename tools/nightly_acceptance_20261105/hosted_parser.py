@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -135,6 +136,23 @@ def prove_no_writer_secrets(env):
             'provisioning must run before writer secrets are present')
 
 
+#: What the admin page can read by itself. A test compares this with seeding/source_plan.py.
+ADMIN_SOURCES = frozenset('audits counties_budget county_officials cra debt_timeline economic_indicators '
+                          'fiscal_summary imf_weo learning_hub national_budget national_debt national_gdp opendata '
+                          'pending_bills population revenue_by_source stalled_projects'.split())
+
+
+def admin_run_allowed(env):
+    """One source, asked for on the admin page by the owner, with the id the server made, and nothing else."""
+    return (re.fullmatch('[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}',
+                         env['SEED_PLAN_ADMIN_RUN']) is not None
+            and env.get('GITHUB_ACTOR') == REPOSITORY.split('/')[0] and env.get('GITHUB_RUN_ATTEMPT') == '1'
+            and env.get('SEED_PLAN_DOMAIN') in ADMIN_SOURCES and env.get('SEED_PLAN_DRY_RUN') in ('true', 'false')
+            and env.get('SEED_PLAN_BOOTSTRAP') == env.get('SEED_PLAN_REACQUIRE_PENDING_BILLS_PDF') == 'false'
+            and not any(env.get(name) for name in ('SEED_PLAN_ROUTED_CRON', 'SEED_PLAN_AUDITS_REVIEW',
+                                                   'SEED_PLAN_AUDITS_SOURCE_ACCEPTANCE')))
+
+
 def main():
     env = os.environ
     ref = env.get('GITHUB_REF')
@@ -148,7 +166,7 @@ def main():
     revision = digest(env.get('GITHUB_SHA'), length=40)
 
     if ref == 'refs/heads/main':
-        allowed_dispatch = not routed_schedule and (
+        allowed_dispatch = not routed_schedule and not env.get('SEED_PLAN_ADMIN_RUN') and (
             event == 'workflow_dispatch'
             or (event == 'schedule' and nightly_enabled and not routing_enabled)
         )
@@ -156,9 +174,10 @@ def main():
         allowed_dispatch = (
             ref == f'refs/tags/ingestion-release-{revision}'
             and event == 'workflow_dispatch'
-            and env.get('GITHUB_ACTOR') == 'github-actions[bot]'
             and routing_enabled and nightly_enabled
-            and routed_schedule in ('0 2 * * 1-6', '0 3 * * 0')
+            and (admin_run_allowed(env) if env.get('SEED_PLAN_ADMIN_RUN')
+                 else env.get('GITHUB_ACTOR') == 'github-actions[bot]'
+                 and routed_schedule in ('0 2 * * 1-6', '0 3 * * 0'))
         )
     require(env.get('GITHUB_ACTIONS') == 'true'
             and env.get('RUNNER_ENVIRONMENT') == 'github-hosted'

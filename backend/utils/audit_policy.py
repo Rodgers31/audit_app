@@ -46,6 +46,11 @@ def safe_audit_payload(action: str, payload: Any) -> dict:
             result["job_id"] = job_id
         if type(payload.get("dry_run")) is bool:
             result["dry_run"] = payload["dry_run"]
+    elif action in {"sources.try_asked", "sources.load_asked"}:
+        try:
+            result["run"] = str(UUID(payload["run"]))
+        except (KeyError, TypeError, ValueError, AttributeError):
+            pass
     elif action == "privacy.request_added":
         # Numbers only. The address of the person who asked is never kept.
         if payload.get("kind") in {"see", "delete"}:

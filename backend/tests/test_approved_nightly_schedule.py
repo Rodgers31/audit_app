@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from seeding.source_plan import DAILY, WEEKLY, build_plan, environment_plan
+from seeding.source_plan import ADMIN_SOURCES, DAILY, WEEKLY, build_plan, environment_plan
 
 ROOT = Path(__file__).resolve().parents[2]
 APPROVED = 'a' * 40
@@ -44,6 +44,91 @@ def test_write_gate(ref, event, actor, cron, routing, enabled, sha, expected):
     assert (result.returncode == 0) is expected, result.stdout + result.stderr
 
 
+# ── One source, asked for on the admin page ──────────────────────────────────
+
+RUN = '7d8f2a10-3b5c-4e6f-8a9b-0c1d2e3f4a5b'
+ASKED = {
+    'REPOSITORY': 'Rodgers31/audit_app', 'APPROVED_SHA': APPROVED, 'DISPATCH_REF': TAG, 'DISPATCH_SHA': APPROVED,
+    'DISPATCH_EVENT': 'workflow_dispatch', 'DISPATCH_ACTOR': 'Rodgers31', 'DISPATCH_ATTEMPT': '1',
+    'DISPATCH_MONITOR': 'false', 'NIGHTLY_ENABLED': 'true', 'APPROVED_SCHEDULE_ROUTING': 'true',
+    'ROUTED_VALIDATION': 'false', 'SEED_PLAN_ADMIN_RUN': RUN, 'SEED_PLAN_ROUTED_CRON': '',
+    'SEED_PLAN_DOMAIN': 'counties_budget', 'SEED_PLAN_DRY_RUN': 'true', 'SEED_PLAN_BOOTSTRAP': 'false',
+    'SEED_PLAN_AUDITS_REVIEW': '', 'SEED_PLAN_AUDITS_SOURCE_ACCEPTANCE': '',
+    'SEED_PLAN_REACQUIRE_PENDING_BILLS_PDF': 'false',
+}
+LOAD = {'SEED_PLAN_DRY_RUN': 'false', 'ROUTED_VALIDATION': 'true'}
+
+
+def write_gate(**changed):
+    workflow = yaml.safe_load((ROOT / '.github/workflows/seed.yml').read_text())
+    command = workflow['jobs']['migrate']['steps'][0]['run']
+    return subprocess.run(['bash', '-e', '-c', command], env={**ASKED, **changed}, capture_output=True, text=True)
+
+
+@pytest.mark.parametrize('source', ADMIN_SOURCES)
+def test_the_gate_lets_the_admin_page_read_each_source(source):
+    assert write_gate(SEED_PLAN_DOMAIN=source).returncode == 0
+    assert write_gate(SEED_PLAN_DOMAIN=source, **LOAD).returncode == 0
+
+
+REPAIR, REPORTS = {'SEED_PLAN_AUDITS_REVIEW': 'oag-2542-20261026'}, \
+    {'SEED_PLAN_AUDITS_SOURCE_ACCEPTANCE': 'oag-combined-catalogue-20261101'}
+NIGHT = {'SEED_PLAN_ROUTED_CRON': DAILY, 'SEED_PLAN_DOMAIN': 'all', **LOAD}
+
+
+@pytest.mark.parametrize('changed', [
+    pytest.param({'DISPATCH_SHA': 'b' * 40}, id='another commit'),
+    pytest.param({'DISPATCH_REF': 'refs/tags/ingestion-release-' + 'b' * 40}, id='the tag of another release'),
+    pytest.param({'DISPATCH_REF': 'refs/tags/v1'}, id='another tag'),
+    pytest.param({'DISPATCH_REF': MAIN}, id='main'),
+    pytest.param({'DISPATCH_REF': MAIN, 'DISPATCH_EVENT': 'schedule', 'APPROVED_SCHEDULE_ROUTING': 'false'},
+                 id='the timer of main'),
+    pytest.param({'DISPATCH_EVENT': 'repository_dispatch'}, id='another event'),
+    pytest.param({'REPOSITORY': 'someone/audit_app'}, id='another repository'),
+    pytest.param({'SEED_PLAN_DOMAIN': 'all'}, id='every source'),
+    pytest.param({'SEED_PLAN_DOMAIN': ''}, id='no source'),
+    pytest.param({'SEED_PLAN_DOMAIN': 'county_borrowing'}, id='a source the page does not have'),
+    pytest.param({'SEED_PLAN_DOMAIN': 'audits counties_budget'}, id='two sources'),
+    pytest.param({'SEED_PLAN_DOMAIN': 'all', **REPAIR}, id='every source with a repair'),
+    pytest.param({'SEED_PLAN_DOMAIN': 'audits', **REPAIR}, id='the audit repair'),
+    pytest.param({'SEED_PLAN_DOMAIN': 'audits', **REPORTS}, id='the reviewed audit reports'),
+    pytest.param({'SEED_PLAN_DOMAIN': 'pending_bills', 'SEED_PLAN_REACQUIRE_PENDING_BILLS_PDF': 'true'},
+                 id='the fresh download'),
+    pytest.param({'SEED_PLAN_BOOTSTRAP': 'true'}, id='the weekly base data'),
+    pytest.param({'SEED_PLAN_ADMIN_RUN': ''}, id='no id'),
+    pytest.param({'SEED_PLAN_ADMIN_RUN': 'yes'}, id='a word for an id'),
+    pytest.param({'SEED_PLAN_ADMIN_RUN': RUN.upper()}, id='an id in capitals'),
+    pytest.param({'SEED_PLAN_ADMIN_RUN': RUN + '\n'}, id='an id with a line end'),
+    pytest.param({'SEED_PLAN_ADMIN_RUN': RUN.replace('-4e6f', '-1e6f')}, id='another kind of id'),
+    pytest.param({'SEED_PLAN_ADMIN_RUN': 'x' + RUN}, id='an id with something before it'),
+    pytest.param({**NIGHT, 'SEED_PLAN_ADMIN_RUN': ''}, id='the night, started by a person'),
+    pytest.param(NIGHT, id='the night, started by a person, with an id'),
+    pytest.param({**NIGHT, 'DISPATCH_ACTOR': 'github-actions[bot]'}, id='the night, started by the bot, with an id'),
+    pytest.param({'SEED_PLAN_ROUTED_CRON': DAILY}, id='one source at the hour of the night'),
+    pytest.param({'DISPATCH_ACTOR': 'github-actions[bot]'}, id='the bot'),
+    pytest.param({'DISPATCH_ACTOR': 'someone'}, id='somebody else'),
+    pytest.param({'DISPATCH_MONITOR': 'true'}, id='the alarm of the night'),
+    pytest.param({'DISPATCH_ATTEMPT': '2'}, id='the same run again'),
+    pytest.param({'SEED_PLAN_DRY_RUN': 'false'}, id='a load without the checks'),
+    pytest.param({'ROUTED_VALIDATION': 'true'}, id='a try with the checks of a load'),
+    pytest.param({'SEED_PLAN_DRY_RUN': ''}, id='neither a try nor a load'),
+    pytest.param({'NIGHTLY_ENABLED': 'false'}, id='loads switched off'),
+    pytest.param({'APPROVED_SCHEDULE_ROUTING': 'false'}, id='the approved release not in use'),
+])
+def test_the_gate_refuses_everything_else_from_the_admin_page(changed):
+    assert write_gate(**changed).returncode != 0
+
+
+def test_the_lists_of_sources_agree():
+    """The gate runs before any code is checked out, so it carries its own list. So does the tool after it."""
+    gate = yaml.safe_load((ROOT / '.github/workflows/seed.yml').read_text())['jobs']['migrate']['steps'][0]['run']
+    listed = re.search(r'case "\$SEED_PLAN_DOMAIN" in\n([^)]+)\)', gate)
+    assert sorted(re.findall(r'[a-z_]+', listed[1])) == sorted(ADMIN_SOURCES)
+    tool = (ROOT / 'tools/nightly_acceptance_20261105/hosted_parser.py').read_text()
+    listed = re.search(r"ADMIN_SOURCES = frozenset\(([^)]+)\.split\(\)\)", tool)
+    assert sorted(re.findall(r'[a-z_]+', listed[1])) == sorted(ADMIN_SOURCES)
+
+
 @pytest.mark.parametrize('cron', [DAILY, WEEKLY])
 def test_routed_plan_preserves_daily_and_weekly_opt_in_semantics(monkeypatch, cron):
     for key in ('SEED_PLAN_DRY_RUN', 'SEED_PLAN_BOOTSTRAP', 'SEED_PLAN_AUDITS_REVIEW',
@@ -63,13 +148,15 @@ def test_routed_plan_preserves_daily_and_weekly_opt_in_semantics(monkeypatch, cr
         environment_plan()
 
 
-@pytest.mark.parametrize(('event', 'routing', 'skipped'), [
-    ('schedule', 'true', True),
-    ('schedule', 'false', False),
-    ('schedule', None, False),
-    ('workflow_dispatch', 'true', False),
+@pytest.mark.parametrize(('event', 'routing', 'asked', 'starts'), [
+    ('schedule', 'true', None, 'Skipped on purpose'),
+    ('schedule', 'false', None, 'Database Seeding & Data Refresh'),
+    ('schedule', None, None, 'Database Seeding & Data Refresh'),
+    ('workflow_dispatch', 'true', '', 'Database Seeding & Data Refresh'),
+    # The id is in the name, so a run whose answer we lost can be found again.
+    ('workflow_dispatch', 'true', RUN, f'One source, asked for on the admin page: {RUN}'),
 ])
-def test_only_the_stand_in_run_is_named_as_skipped_on_purpose(event, routing, skipped):
+def test_each_run_is_named_for_what_it_is(event, routing, asked, starts):
     """The stand-in's grey "skipped" was read as a failed night on 28 December 2026."""
     text = (ROOT / '.github/workflows/seed.yml').read_text()
     workflow = yaml.safe_load(text)
@@ -77,11 +164,12 @@ def test_only_the_stand_in_run_is_named_as_skipped_on_purpose(event, routing, sk
     # GitHub allows no other context here, and refuses the whole file if one is used.
     assert set(re.findall(r'\b(\w+)\.\w', re.sub(r"'[^']*'", '', expression))) <= {'github', 'inputs', 'vars'}
     # These operators mean the same in GitHub's expressions and in JavaScript.
-    script = f'const github={json.dumps({"event_name": event})},' \
+    script = f'const format=(t,a)=>t.replace("{{0}}",a),inputs={json.dumps({"admin_run": asked})};' \
+             f'const github={json.dumps({"event_name": event})},' \
              f'vars={json.dumps({"INGESTION_APPROVED_TAG_SCHEDULE_ENABLED": routing or ""})};console.log({expression})'
     name = subprocess.run(['node', '-e', script], capture_output=True, text=True, check=True).stdout.strip()
-    assert name.startswith('Skipped on purpose') is skipped
-    assert skipped or name == workflow['name']
+    assert name.startswith(starts)
+    assert starts != workflow['name'] or name == workflow['name']
 
 
 def test_scheduler_dispatches_the_verified_tag_even_when_main_has_advanced():

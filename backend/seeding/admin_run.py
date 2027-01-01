@@ -1,0 +1,354 @@
+"""One source, read because the owner asked for it on the admin pages.
+
+GitHub's load calls this twice. ``--admit`` checks, before anything is read, that
+the server asked for exactly this run and hasn't given it up. ``--execute`` then
+reads the source through the same command, writer and checks as the night, and
+works out every figure it would change.
+
+A try writes what the source says, compares, and takes it all back. A load does
+the same and stops before saving if the changes aren't the ones the owner saw.
+"""
+from __future__ import annotations
+
+import logging
+import os
+import re
+import sys
+from contextlib import ExitStack, contextmanager
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import Any, Callable, Iterator, Optional
+
+from .run_figures import MOST_SHOWN, READERS, Changes, Figures, compare, cra_rows, newest_period, opendata_rows, stalled_rows
+
+logger = logging.getLogger("seeding.admin_run")
+
+RUN_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
+#: A run asked for longer ago than this doesn't begin, however late GitHub gets to it.
+ADMIT_WITHIN = timedelta(minutes=15)
+#: A try of the Auditor-General's findings only makes a plan, and loading them saves as it goes.
+CANT_TELL = frozenset({"audits"})
+#: Figures these give are forecasts, names or questions: the newest year in them isn't their report's.
+NO_REPORT_YEAR = frozenset({"imf_weo", "county_officials", "learning_hub"})
+
+
+class Stopped(RuntimeError):
+    """We stopped it ourselves, before anything was saved."""
+
+    def __init__(self, code: str):
+        super().__init__(f"stopped before saving: {code}")
+        self.code = code
+
+
+def handed_in_file(source: str, sha256: str) -> Path:
+    """Where the checked bytes of a handed-in file are. There is no place for them yet."""
+    raise Stopped("file_not_ready")
+
+
+# ── What a read would change ─────────────────────────────────────────────────
+
+class Watch:
+    """The figures before and after one read."""
+
+    def __init__(self, *, load: bool, agreed: Optional[str]):
+        self.load, self.agreed = load, agreed
+        self.before: Figures = {}
+        self.after: Figures = {}
+        self.changes: Optional[Changes] = None
+        self.job_id: Optional[int] = None
+        self.stopped: Optional[str] = None
+
+    def settle(self, before: Figures, after: Figures) -> None:
+        """Work out the changes. Called before the first thing is saved."""
+        self.before, self.after, self.changes = before, after, compare(before, after)
+        if self.load and self.changes.sha256 != self.agreed:
+            self.stopped = "report_changed"
+            raise Stopped(self.stopped)
+
+
+@contextmanager
+def _in_place_of(module: Any, name: str, stand_in: Callable) -> Iterator[None]:
+    original = getattr(module, name)
+    setattr(module, name, stand_in)
+    try:
+        yield
+    finally:
+        setattr(module, name, original)
+
+
+def _stored(session, *extractors: str) -> Any:
+    from sqlalchemy import select
+
+    from models import Extraction
+
+    return session.scalar(select(Extraction.extracted_json).where(Extraction.extractor.in_(extractors))
+                          .order_by(Extraction.id.desc()).limit(1))
+
+
+def _seen_where_it_is_written(source: str, watch: Watch) -> Any:
+    """The sources whose writer saves by itself or writes nothing in a try: compared as they are handed over."""
+    if source == "stalled_projects":
+        from .domains.stalled_projects import writer
+
+        real_write, real_clear = writer.write, writer.clear_owned_keys
+
+        def write(counties, edition, db_session, dry_run=False):
+            before, after = _stalled(db_session, counties, edition)
+            watch.settle(before, after)
+            return real_write(counties, edition, db_session, dry_run=dry_run)
+
+        def clear_owned_keys(db_session, dry_run=False, **more):
+            # A report we couldn't read changes nothing from here. The night may still tidy up.
+            return real_clear(db_session, dry_run=True, **more)
+
+        stack = ExitStack()
+        stack.enter_context(_in_place_of(writer, "write", write))
+        stack.enter_context(_in_place_of(writer, "clear_owned_keys", clear_owned_keys))
+        return stack
+    if source == "cra":
+        from .domains.cra import writer
+        from .domains.cra.parser import EXTRACTOR
+
+        names, rows = (EXTRACTOR,), cra_rows
+    else:
+        from .domains.opendata import writer
+        from .domains.opendata.parser import EDITION_EXTRACTOR, EXTRACTOR
+
+        names, rows = (EXTRACTOR, EDITION_EXTRACTOR), opendata_rows
+    real_persist = writer.persist
+
+    def persist(session, context, payload, parsed, fetched_at, **more):
+        stored = _stored(session, *names)
+        watch.settle(rows(stored) if stored else {}, rows(parsed))
+        return real_persist(session, context, payload, parsed, fetched_at, **more)
+
+    return _in_place_of(writer, "persist", persist)
+
+
+def _stalled(session, counties, edition) -> tuple[Figures, Figures]:
+    """What each county's page shows now, and what it would show. By the writer's own matching."""
+    from .domains.stalled_projects import writer
+
+    by_name = {county["county"]: county for county in counties}
+    now, then = [], []
+    with writer._project_transaction(session, dry_run=True) as entities:
+        for entity in entities:
+            name = writer.normalise_county(writer.OFFICIAL_COUNTY_CODES[writer.official_county_code(entity.canonical_name)])
+            county = by_name.get(name) if name else None
+            now.append((entity.slug, entity.canonical_name, (entity.meta or {}).get(writer.OWNED_PREFIX)))
+            if county is not None:
+                then.append((entity.slug, entity.canonical_name, writer.build_county_block(county, edition)))
+    return stalled_rows(now), stalled_rows(then)
+
+
+@contextmanager
+def _written_for_real(source: str) -> Iterator[None]:
+    """In a try, these would only count. They write, and the command takes it back at the end."""
+    if source == "pending_bills":
+        from .domains.pending_bills import writer
+
+        real = writer.write_pending_bills
+
+        def write(**given):
+            # The two left out prove which job wrote it, and a try's job writes nothing that stays.
+            return real(**{**given, "dry_run": False, "context": None, "native_report_authority": None})
+
+        with _in_place_of(writer, "write_pending_bills", write):
+            yield
+    elif source == "imf_weo":
+        from .domains.imf_weo import writer
+
+        real_persist = writer.persist_imf_weo
+        with _in_place_of(writer, "persist_imf_weo",
+                          lambda session, records, context: real_persist(session, records, replace(context, dry_run=False))):
+            yield
+    elif source == "counties_budget":
+        from .domains import counties_budget
+
+        real_remove = counties_budget.remove_formula_rows
+        with _in_place_of(counties_budget, "remove_formula_rows", lambda session, **_: real_remove(session)):
+            yield
+    else:
+        yield
+
+
+def _counties_of_the_census(session, settings, result):
+    """A try of the population leaves the counties out. Read them too, and keep nothing."""
+    from sqlalchemy import select
+
+    from models import Country
+    from services.receipt_store import LocalReceiptStore
+
+    from .domains.population import census_counties
+    from .http_client import create_http_client
+
+    country_id = session.scalar(select(Country.id).where(Country.iso_code == "KEN"))
+    if country_id is None:
+        return result
+    with TemporaryDirectory(prefix="admin-run-") as folder, create_http_client(settings) as client:
+        client.receipt_store = LocalReceiptStore(Path(folder))
+        census = census_counties.load_census_population(session, client, settings, country_id=country_id)
+    return result.model_copy(update={
+        "items_processed": result.items_processed + census.processed,
+        "items_created": result.items_created + census.created,
+        "items_updated": result.items_updated + census.updated,
+        "errors": [*result.errors, *census.errors]})
+
+
+def watched(source: str, handler: Callable, watch: Watch, run_id: str) -> Callable:
+    """The source's own reader, with its figures compared before the command saves or takes back."""
+    def run(session, settings, context):
+        watch.job_id = context.job_id
+        reader = READERS.get(source)
+        if source in CANT_TELL:
+            if watch.load:
+                watch.stopped = "cant_tell_changes"
+                raise Stopped(watch.stopped)
+            result = handler(session=session, settings=settings, context=context)
+        elif source in SEEN_WHERE_WRITTEN:
+            with _seen_where_it_is_written(source, watch):
+                result = handler(session=session, settings=settings, context=context)
+        else:
+            before = reader(session)
+            session.rollback()  # the download can take minutes, and nothing should wait on us meanwhile
+            if watch.load:
+                result = handler(session=session, settings=settings, context=context)
+            else:
+                with _written_for_real(source):
+                    result = handler(session=session, settings=settings, context=context)
+                    if source == "population":
+                        result = _counties_of_the_census(session, settings, result)
+            session.flush()
+            watch.settle(before, reader(session))
+        if result is not None:
+            # So a page about the nights never takes this for a night's own record.
+            result.metadata["admin_run_id"] = run_id
+        return result
+    return run
+
+
+SEEN_WHERE_WRITTEN = frozenset({"stalled_projects", "cra", "opendata"})
+
+
+# ── What came of it ──────────────────────────────────────────────────────────
+
+def _files(meta: dict) -> list[dict]:
+    from . import saved_reports
+
+    files = [{"url": entry["url"], "sha256": entry["sha256"], "bytes": entry["bytes"], "handed_in": False}
+             for entry in filter(None, map(saved_reports._entry, meta.get(saved_reports.KEY) or []))]
+    url, sha256 = meta.get("source_url"), meta.get("artifact_sha256")
+    if not files and isinstance(url, str) and url.startswith("https://") and isinstance(sha256, str):
+        files.append({"url": url, "sha256": sha256, "bytes": None, "handed_in": False})
+    return files
+
+
+def outcome(source: str, job: Any, watch: Watch) -> dict:
+    """The run's row once the command is done: its state, and the figures it read and would change."""
+    status = getattr(getattr(job, "status", None), "value", None)
+    done = {"job_id": job.id if job is not None else None}
+    if watch.stopped or job is None:
+        return {**done, "state": "failed", "reason": {"code": watch.stopped or "not_read"}}
+    meta = job.meta if isinstance(job.meta, dict) else {}
+    told = watch.changes is not None
+    if status not in ("completed", "completed_with_errors") or not job.items_processed and source not in CANT_TELL:
+        return {**done, "state": "failed"}  # why is read from its record, where the night's reasons come from too
+    result: dict[str, Any] = {"files": _files(meta), "refused": len(job.errors or [])}
+    if not told:
+        result |= {"report": None, "read": None, "same": None, "would_change": None, "counts": None,
+                   "changes": [], "changes_total": None, "cant_tell": "plan_only" if source in CANT_TELL else "not_compared"}
+        return {**done, "state": "finished", "result": result}
+    changes = watch.changes
+    same = job.items_processed - changes.changed - changes.added
+    result |= {
+        "report": None if source in NO_REPORT_YEAR else newest_period(watch.after),
+        "read": job.items_processed, "same": same if same >= 0 and not job.errors else None,
+        "would_change": changes.total,
+        "counts": {"changed": changes.changed, "added": changes.added, "gone": changes.gone},
+        "changes": changes.rows[:MOST_SHOWN], "changes_total": changes.total, "cant_tell": None}
+    return {**done, "state": "finished", "result": result, "changes_sha256": changes.sha256}
+
+
+# ── What GitHub calls ────────────────────────────────────────────────────────
+
+def _asked() -> tuple[str, str, bool, str, int]:
+    """Who asked for what, from the workflow. Anything odd stops here."""
+    run_id, source = os.environ.get("SEED_PLAN_ADMIN_RUN", ""), os.environ.get("SEED_PLAN_DOMAIN", "")
+    dry_run, sha = os.environ.get("SEED_PLAN_DRY_RUN", ""), os.environ.get("GITHUB_SHA", "")
+    github_run = os.environ.get("GITHUB_RUN_ID", "")
+    if (RUN_ID.fullmatch(run_id) is None or dry_run not in ("true", "false")
+            or re.fullmatch(r"[0-9a-f]{40}", sha) is None or re.fullmatch(r"[1-9][0-9]{0,17}", github_run) is None):
+        raise ValueError("The run's own details are missing or malformed")
+    return run_id, source, dry_run == "true", sha, int(github_run)
+
+
+def admit() -> int:
+    from database import SessionLocal
+
+    from .run_records import admit_run
+
+    run_id, source, dry_run, sha, github_run = _asked()
+    with SessionLocal() as db:
+        if admit_run(db, run_id, source=source, dry_run=dry_run, release_sha=sha, github_run_id=github_run,
+                     now=datetime.now(timezone.utc), within=ADMIT_WITHIN):
+            print("The server asked for this run.")
+            return 0
+    print("The server didn't ask for this run, or has given it up.", file=sys.stderr)
+    return 1
+
+
+def execute(command: list[str]) -> int:
+    """Run the night's own command for one source, and keep what came of it."""
+    from database import SessionLocal
+    from models import IngestionJob
+
+    from . import cli
+    from .registries import REGISTRY, load_builtin_domains
+    from .run_records import change_run, read_run
+
+    run_id, source, dry_run, sha, github_run = _asked()
+    with SessionLocal() as db:
+        row = read_run(db, run_id)
+        if (row is None or row["state"] != "started" or row["github_run_id"] != github_run or row["source"] != source
+                or row["release_sha"] != sha or row["kind"] != ("try" if dry_run else "load")):
+            raise ValueError("The server's record of this run differs")
+        tried = read_run(db, row["of_run"]) if row["of_run"] else None
+    watch = Watch(load=not dry_run, agreed=tried["changes_sha256"] if tried else None)
+    code = 1
+    try:
+        if row["file_sha256"]:
+            handed_in_file(source, row["file_sha256"])
+        load_builtin_domains()
+        handler = REGISTRY._handlers[source]
+        REGISTRY._handlers[source] = watched(source, handler, watch, run_id)
+        try:
+            code = cli.main(command)
+        finally:
+            REGISTRY._handlers[source] = handler
+    except Stopped as stop:
+        watch.stopped = stop.code
+    finally:
+        with SessionLocal() as db:
+            job = db.get(IngestionJob, watch.job_id) if watch.job_id else None
+            change_run(db, run_id, only_from=("started",), finished_at=datetime.now(timezone.utc),
+                       **outcome(source, job, watch))
+    return code
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    try:
+        if argv == ["--admit"]:
+            return admit()
+        if argv[:1] == ["--execute"]:
+            return execute(argv[1:])
+        raise ValueError("Expected --admit or --execute")
+    except ValueError as error:
+        print(f"Run refused: {error}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

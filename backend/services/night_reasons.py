@@ -24,6 +24,7 @@ REASONS = {
     "took_too_long": "It took too long.",
     "github_billing_lock": "GitHub has locked the account over a billing problem.",
     "github_no_start": "GitHub didn’t start it.",
+    "switched_off": "You switched it off.",
     "unknown": "It failed, and we don’t know why.",
 }
 
