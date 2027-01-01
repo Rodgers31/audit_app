@@ -1,5 +1,6 @@
-import { AdminPage, BeingBuilt } from '@/components/admin/kit';
+import { AdminPage } from '@/components/admin/kit';
+import PostedPage from './PostedPage';
 
 export default function Page() {
-  return <AdminPage at='/admin/posts/posted'><BeingBuilt /></AdminPage>;
+  return <AdminPage at='/admin/posts/posted'><PostedPage /></AdminPage>;
 }
