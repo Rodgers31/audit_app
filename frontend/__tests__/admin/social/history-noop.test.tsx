@@ -19,12 +19,12 @@ it('REAL first-entry Back cannot leave approval for later edited Forward navigat
  act(()=>window.history.back());await settle();expect(window.location.pathname).toBe('/admin/social/review');
  (api.get as jest.Mock).mockResolvedValue({data:post()});const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
  const tree=render(<QueryClientProvider client={client}><NavTrailTracker/><AdminPageShell title='Review' back={{href:'/admin/social',label:'Back to queue'}}><SocialComposer initialPost={post()} accounts={accounts} system={system}/></AdminPageShell></QueryClientProvider>);
- fireEvent.change(screen.getByLabelText('Post text'),{target:{value:'First local edit'}});
+ fireEvent.change(screen.getByLabelText('Words'),{target:{value:'First local edit'}});
  sessionStorage.setItem('auditgava-nav-trail',JSON.stringify([{pathname:'/admin/social',search:'?page=4',ts:1},{pathname:'/admin/social/review',search:'',ts:2}]));
  const confirm=jest.spyOn(window,'confirm').mockReturnValue(true);
  fireEvent.click(screen.getByRole('link',{name:'← Back to queue'}));await settle();
  expect(mockBack).toHaveBeenCalledTimes(1);expect(window.location.pathname).toBe('/admin/social/review'); // Actual Back is out of range.
- fireEvent.change(screen.getByLabelText('Post text'),{target:{value:'Later edit after the attempted action'}});confirm.mockReturnValue(false);
+ fireEvent.change(screen.getByLabelText('Words'),{target:{value:'Later edit after the attempted action'}});confirm.mockReturnValue(false);
  act(()=>window.history.forward());await settle();
  try {expect(window.location.pathname).toBe('/admin/social/review');expect(confirm).toHaveBeenCalledTimes(2);}
  finally {tree.unmount();client.clear();}

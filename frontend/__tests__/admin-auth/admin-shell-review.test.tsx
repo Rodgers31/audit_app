@@ -6,7 +6,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 const back = jest.fn();
 jest.mock('next/navigation', () => ({ useRouter: () => ({ back }), usePathname: () => '/status' }));
-jest.mock('@/lib/auth/admin', () => ({ AdminGuard: ({ children }: { children: React.ReactNode }) => children }));
+jest.mock('@/lib/auth/AuthProvider', () => ({ useAuth: () => ({ user: { id: 'inert-admin' } }) }));
+jest.mock('@/lib/auth/admin', () => ({ useAdmin: () => ({ isAdmin: true, isLoading: false }), AdminGuard: ({ children }: { children: React.ReactNode }) => children }));
 jest.mock('@/lib/api/axios', () => ({ __esModule: true, default: { get: jest.fn() } }));
 afterEach(() => { sessionStorage.clear(); jest.clearAllMocks(); });
 
@@ -22,7 +23,7 @@ test('the separately guarded status route includes shared admin navigation while
   (api.get as jest.Mock).mockImplementation(() => new Promise(() => {}));
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const tree = render(<QueryClientProvider client={queryClient}><StatusPage /></QueryClientProvider>);
-  expect(screen.getByRole('navigation', { name: 'Admin navigation' })).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'System status' })).toHaveAttribute('aria-current', 'page');
+  expect(screen.getAllByRole('navigation', { name: 'Admin' })).toHaveLength(2); // the header, and the phone's bottom bar
+  screen.getAllByRole('link', { name: 'Today' }).forEach(item => expect(item).toHaveAttribute('aria-current', 'page'));
   tree.unmount(); queryClient.clear();
 });

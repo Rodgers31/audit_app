@@ -22,7 +22,7 @@ await writeFile(resolve(root,'app/layout.tsx'),`import './globals.css';import Ha
 await mkdir(resolve(root,'app/admin'),{recursive:true});
 await writeFile(resolve(root,'app/admin/layout.tsx'),`export {default} from ${JSON.stringify(resolve('app/admin/layout'))};`);
 await writeFile(resolve(root,'app/admin/page.tsx'),`export {default} from ${JSON.stringify(resolve('app/admin/page'))};`);
-for(const route of ['social','social/new','social/[postId]','social/automation','social/accounts','social/media','social/studio','social/privacy','ingestion','ingestion/[jobId]','etl','etl/commands/[commandId]','users','users/[userId]','audit-log']){await mkdir(resolve(root,'app/admin',route),{recursive:true});await writeFile(resolve(root,'app/admin',route,'page.tsx'),`export {default} from ${JSON.stringify(resolve('app/admin',route,'page'))};`);}
+for(const route of ['social','social/new','social/[postId]','social/automation','social/accounts','social/media','social/studio','social/privacy','posts/scheduled','posts/posted','posts/pictures','settings','settings/drafts','ingestion','ingestion/[jobId]','etl','etl/commands/[commandId]','users','users/[userId]','audit-log']){await mkdir(resolve(root,'app/admin',route),{recursive:true});await writeFile(resolve(root,'app/admin',route,'page.tsx'),`export {default} from ${JSON.stringify(resolve('app/admin',route,'page'))};`);}
 await mkdir(resolve(root,'app/api/v1/admin/social/[...path]'),{recursive:true});
 await writeFile(resolve(root,'app/api/v1/admin/social/[...path]/route.ts'),`export {GET,POST,PATCH} from ${JSON.stringify(resolve('browser-fixtures/admin-redesign/api'))};`);
 await mkdir(resolve(root,'app/status'),{recursive:true});

@@ -17,12 +17,12 @@ const failure=(field:string,message='Correct this field')=>({isAxiosError:true,r
 
 test('indexed master hashtag error reveals the settings control',async()=>{
  get.mockResolvedValue({data:post()});send.mockRejectedValue(failure('body.document.master.hashtags.0','This field is invalid or unsupported.'));mount();
- fireEvent.click(screen.getByText('Post settings & hashtags'));fireEvent.change(screen.getByLabelText(/Master hashtags/),{target:{value:'#'+'a'.repeat(100)}});fireEvent.click(screen.getByText('Post settings & hashtags'));
- fireEvent.change(screen.getByLabelText('Post text'),{target:{value:'A clear draft'}});fireEvent.click(screen.getByRole('button',{name:'Save draft'}));
- await screen.findByRole('alert');const field=screen.getByLabelText(/Master hashtags/);if(!field.closest('details')?.open)throw new Error('INDEXED_SETTING_HIDDEN: document.master.hashtags.0 did not reveal the invalid hashtag control');expect(field).toHaveAttribute('aria-invalid','true');expect(field).toBeVisible();
+ fireEvent.change(screen.getByLabelText('Hashtags'),{target:{value:'#'+'a'.repeat(100)}});
+ fireEvent.change(screen.getByLabelText('Words'),{target:{value:'A clear draft'}});fireEvent.click(screen.getByRole('button',{name:'Save for later'}));
+ await screen.findByRole('alert');const field=screen.getByLabelText('Hashtags');expect(field).toHaveAttribute('aria-invalid','true');expect(field).toBeVisible();
 });
 test('account override schema error reveals the account field rather than the master URL',async()=>{
  const p=post();get.mockResolvedValue({data:p});patch.mockRejectedValue(failure('body.document.targets.0.overrides.link.value','Use an absolute HTTPS URL without embedded credentials'));mount(p);
- fireEvent.click(screen.getByText('Customize this destination'));fireEvent.click(screen.getByRole('button',{name:'Customize link'}));fireEvent.change(screen.getByLabelText(/Account URL/),{target:{value:'http://example.org/report'}});fireEvent.click(screen.getByText('Customize this destination'));fireEvent.click(screen.getByRole('button',{name:'Save draft'}));
- await screen.findByRole('alert');const field=screen.getByLabelText(/Account URL/);if(!field.closest('details')?.open)throw new Error('ACCOUNT_OVERRIDE_HIDDEN: document.targets.0.overrides.link.value did not reveal the account URL correction control');expect(field).toHaveAttribute('aria-invalid','true');expect(field).toBeVisible();expect(screen.getByLabelText('Website URL')).not.toHaveAttribute('aria-invalid','true');
+ fireEvent.click(screen.getByText('More'));fireEvent.click(screen.getByRole('button',{name:'Use different link'}));fireEvent.change(screen.getByLabelText(/Link on this account/),{target:{value:'http://example.org/report'}});fireEvent.click(screen.getByText('More'));fireEvent.click(screen.getByRole('button',{name:'Save for later'}));
+ await screen.findByRole('alert');const field=screen.getByLabelText(/Link on this account/);if(!field.closest('details')?.open)throw new Error('ACCOUNT_OVERRIDE_HIDDEN: document.targets.0.overrides.link.value did not reveal the account URL correction control');expect(field).toHaveAttribute('aria-invalid','true');expect(field).toBeVisible();expect(screen.getByLabelText('Link')).not.toHaveAttribute('aria-invalid','true');
 });

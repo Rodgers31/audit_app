@@ -152,40 +152,38 @@ test('operator status refresh shows current observations and links to worker rec
   await expect(page).toHaveURL(/\/admin\/etl$/);
 });
 
-test('operator can reach every Social workspace from the actual navigation', async ({ page }) => {
+test('operator can reach every Posts and Settings page from the menu and its tabs', async ({ page }) => {
   await page.route('**/api/v1/admin/social/**', async route => {
     if (route.request().method() !== 'GET') return route.fulfill({ status: 403, json: { detail: 'Fixture holds all writes' } });
     const response = await readSocialFixture(new Request(route.request().url()));
     return route.fulfill({ status: response.status, contentType: 'application/json', body: await response.text() });
   });
 
-  await page.goto('/admin/social');
-  const navigation = page.getByRole('navigation', { name: 'Social workspace' });
-  await expect(page.getByRole('heading', { name: 'Social drafts', level: 1 })).toBeVisible();
-  await page.getByRole('link', { name: /Open draft: Mombasa County pending bills/ }).click();
-  await expect(page.getByRole('heading', { name: 'Review draft', level: 1 })).toBeVisible();
-  await navigation.getByRole('link', { name: 'Write a post' }).click();
-  await expect(page.getByRole('heading', { name: 'Write a post', level: 1 })).toBeVisible();
-  await navigation.getByRole('link', { name: 'Studio & calendar' }).click();
-  await expect(page.getByRole('heading', { name: 'Social studio', level: 1 })).toBeVisible();
-
-  for (const [link, title] of [
-    ['Draft automation', 'Source checks & draft controls'],
-    ['Media library', 'Media library'],
-    ['Connected accounts', 'Connected accounts'],
-    ['Privacy & retention', 'Privacy review'],
-  ]) {
-    const target = navigation.getByRole('link', { name: link, exact: true });
-    if (!await target.isVisible()) await navigation.getByText('Manage social', { exact: true }).press('Enter');
-    await target.click();
-    await expect(page.getByRole('heading', { name: title, level: 1, exact: true })).toBeVisible();
+  // The old address still works, and lands on the new page.
+  await page.goto('/admin/social?view=pending');
+  const menu = page.getByRole('navigation', { name: 'Admin', exact: true });
+  await expect(page).toHaveURL(/\/admin\/posts\?view=pending$/);
+  await page.getByRole('link', { name: /Open it: Mombasa County pending bills/ }).click();
+  await expect(page.getByRole('heading', { name: 'Mombasa County pending bills · illustrative', level: 1 })).toBeVisible();
+  await menu.getByRole('link', { name: /^Posts/ }).click();
+  await expect(page.getByRole('heading', { name: 'Posts', level: 1, exact: true })).toBeVisible();
+  for (const [item, tabs] of [
+    ['Posts', ['Scheduled', 'Posted', 'Pictures']],
+    ['Settings', ['Automatic drafts', 'Alerts', 'People', 'Privacy', 'History', 'Posting']],
+  ] as const) {
+    await menu.getByRole('link', { name: new RegExp(`^${item}`) }).click();
+    await expect(page.getByRole('heading', { name: item, level: 1, exact: true })).toBeVisible();
+    for (const name of tabs) {
+      const tab = page.getByRole('navigation', { name: / sections$/ }).getByRole('link', { name, exact: true });
+      await tab.click();
+      await expect(tab).toHaveAttribute('aria-current', 'page');
+      await expect(page.getByRole('heading', { name: item === 'Settings' ? 'Settings' : name, level: 1, exact: true })).toBeVisible();
+    }
   }
-  await navigation.getByRole('link', { name: 'Review drafts' }).click();
-  await expect(page.getByRole('heading', { name: 'Social drafts', level: 1 })).toBeVisible();
 });
 
 
-test('loading a saved draft keeps the public footer below the private workspace', async ({ page }) => {
+test('a saved draft never shows the public footer, while it loads or after', async ({ page }) => {
   const postId = '00000000-0000-4000-8000-000000000011';
   let releaseDraft!: () => void;
   const draftReady = new Promise<void>(resolve => { releaseDraft = resolve; });
@@ -198,47 +196,32 @@ test('loading a saved draft keeps the public footer below the private workspace'
 
   try {
     await page.goto('/admin/social/' + postId);
-    await expect(page.getByText('Loading draft…', { exact: true })).toBeVisible();
-    expect(await page.getByRole('contentinfo').evaluate(node => node.getBoundingClientRect().top >= innerHeight)).toBe(true);
+    await expect(page.getByRole('status', { name: 'Loading the post' })).toBeVisible();
+    await expect(page.getByRole('contentinfo')).toHaveCount(0);
   } finally {
     releaseDraft();
   }
   await expect(page.getByRole('heading', { name: 'Mombasa County pending bills · illustrative' })).toBeVisible();
-  expect(await page.getByRole('contentinfo').evaluate(node => node.getBoundingClientRect().top >= innerHeight)).toBe(true);
+  await expect(page.getByRole('contentinfo')).toHaveCount(0);
 });
 
-test('connected account sections use settled initial data without blocking later refreshes', async ({ page }) => {
-  let releaseAccounts!: () => void;
-  const accountsReady = new Promise<void>(resolve => { releaseAccounts = resolve; });
-  let releaseRefresh!: () => void;
-  const refreshReady = new Promise<void>(resolve => { releaseRefresh = resolve; });
-  let accountsRequests = 0;
+test('the posting page says nothing before it knows, and keeps what it knew while it asks again', async ({ page }) => {
+  let releasePosting!: () => void;
+  const postingReady = new Promise<void>(resolve => { releasePosting = resolve; });
   await page.route('**/api/v1/admin/social/**', async route => {
     if (route.request().method() !== 'GET') return route.fulfill({ status: 403 });
-    const url = new URL(route.request().url());
-    if (url.pathname.endsWith('/accounts')) {
-      accountsRequests++;
-      await (accountsRequests === 1 ? accountsReady : refreshReady);
-    }
+    if (new URL(route.request().url()).pathname.endsWith('/social/posting')) await postingReady;
     const response = await readSocialFixture(new Request(route.request().url()));
     return route.fulfill({ status: response.status, contentType: 'application/json', body: await response.text() });
   });
-
   try {
     await page.goto('/admin/social/accounts');
-    await expect(page.getByRole('heading', { name: 'Connected accounts', exact: true })).toBeVisible();
-    await expect(page.getByText('Threads, X and TikTok connections', { exact: true })).toHaveCount(0);
-    await expect(page.getByText('Loading connected accounts…', { exact: true })).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/settings$/);
+    await expect(page.getByRole('heading', { name: 'Settings', level: 1, exact: true })).toBeVisible();
+    await expect(page.getByText(/Posting is (on|off)/)).toHaveCount(0);
   } finally {
-    releaseAccounts();
+    releasePosting();
   }
-  await expect(page.getByRole('heading', { name: 'Connected identities' })).toBeVisible();
-  await expect(page.getByText('Threads, X and TikTok connections', { exact: true })).toBeVisible();
-  try {
-    await page.getByRole('button', { name: 'Refresh accounts', exact: true }).click();
-    await expect.poll(() => accountsRequests).toBe(2);
-    await expect(page.getByRole('heading', { name: /Facebook Page · AuditGava facebook/ })).toBeVisible();
-  } finally {
-    releaseRefresh();
-  }
+  await expect(page.getByText(/Posting is off/).first()).toBeVisible();
+  await expect(page.getByText('Facebook', { exact: true }).first()).toBeVisible();
 });

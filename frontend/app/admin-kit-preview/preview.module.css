@@ -1,0 +1,20 @@
+.part { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.part > h2 { font-size: 13px; }
+.stack { display: flex; flex-direction: column; gap: 20px; }
+.line { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.line + .line { margin-top: 16px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* This address isn't under /admin, so the public header would show too. */
+:global(body):has(.only) > :global(header) { display: none; }
+.night, .grid, .three { display: grid; align-items: start; gap: 24px; }
+.night > *, .grid > *, .three > * { min-width: 0; }
+@media (min-width: 900px) {
+  .night { grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr); }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.pictures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
+.pictures li > b { display: block; margin-top: 10px; }
+@media (min-width: 900px) { .pictures { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.big { width: 1080px; }
+@media (max-width: 1100px) { .big { display: none; } }
