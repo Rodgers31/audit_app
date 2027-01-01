@@ -1,4 +1,5 @@
 import { allLoaded, didNotStart, GITHUB_BILLING, githubUnread, mostMissed, monthsOf, outOf, NAMED_SOURCES, nightAnswer, notBegunYet, postsLine, runningNow, serverUnread, someMissed, today, type Answer, type Facts } from '@/lib/admin/overview';
+import { reports } from '@/browser-fixtures/admin-redesign/reports';
 import type { Night } from '@/components/admin/kit/types';
 import { due, HEALTH, idle, LOCKED, NAMES, night, nightsOf, NO_TIME, SLOW, TEN, WAITING, why } from '@/browser-fixtures/admin-redesign/today';
 
@@ -39,6 +40,34 @@ describe('the eight cases', () => {
       readers: 'The figures we already had for those three. The pages weren’t refreshed, so the rest could be up to a day behind. Nothing was lost.',
       todo: 'Nothing yet. We try all three again tonight.', buttons: ['night'],
     });
+  });
+
+  describe('with what we know about handing in a report', () => {
+    const MORNING = '2026-12-30T14:00:00Z', HUMAN = why('publisher_asked_human', 'Their site asked us to prove we are human, so we left.');
+    const todo = (missed: object, more: Partial<ReturnType<typeof reports>> = {}, rest: Partial<Facts> = {}) => {
+      const { todo, buttons } = read(someMissed(facts(night('2026-12-30', some(missed)), MORNING, { reports: reports(more), ...rest })));
+      return [todo, buttons];
+    };
+    const all = reports().uses.map(use => ({ ...use, ready: true }));
+
+    test('the drawn words, once those sources take a file', () =>
+      expect(todo({ counties_budget: ['failed', SLOW], pending_bills: ['failed', SLOW], fiscal_summary: ['cut_off', NO_TIME] }, { uses: all }))
+        .toEqual(['Nothing yet. We try all three again tonight. If the site stays slow, add the report yourself.', ['night', 'report']]));
+    test('no button for a source that takes none, or one its site didn’t keep out', () => {
+      expect(todo({ counties_budget: ['failed', SLOW], pending_bills: ['failed', SLOW] })).toEqual(['Nothing yet. We try both again tonight.', ['night']]);
+      expect(todo({ stalled_projects: ['failed', NO_TIME] })).toEqual(['Nothing yet. We try it again tonight.', ['night']]);
+    });
+    test('a site that asks for a human isn’t called slow', () =>
+      expect(todo({ stalled_projects: ['no_answer', HUMAN] })).toEqual(['Nothing yet. We try it again tonight. If the site keeps asking that, add the report yourself.', ['night', 'report']]));
+    test('only what the next load reads is promised', () => {
+      const three = { counties_budget: ['failed', TEN], pending_bills: ['failed', TEN], fiscal_summary: ['cut_off', NO_TIME] };
+      expect(todo(three, { switched_off: ['counties_budget'] })[0]).toBe('Nothing yet. We try yearly budget totals and unpaid bills again tonight. You switched the rest off.');
+      expect(todo(three, { switched_off: Object.keys(three) })[0]).toBe('Nothing. You switched all three off, so the next load leaves them out.');
+      expect(todo({ counties_budget: ['failed', TEN] }, { switched_off: ['counties_budget'] })[0]).toBe('Nothing. You switched it off, so the next load leaves it out.');
+      expect(todo(three, { switched_off: null })[0]).toBe('Nothing yet. We try all three again tonight.');
+    });
+    test('a bill to fix comes first, and then that is all', () =>
+      expect(todo({ stalled_projects: ['failed', SLOW] }, {}, { waiting: LOCKED })).toEqual(['Fix the billing on GitHub.', ['billing', 'night']]));
   });
 
   test('3. most did not load', () => {

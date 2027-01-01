@@ -32,9 +32,13 @@ export interface RunResult {
   /** `changes` holds the first two hundred of them */
   changes_total: number | null;
   cant_tell: string | null;
+  /** Only when it read a report the owner handed in: what its cover says, and how many of its tables we could add up */
+  handed_in?: { year: string; part: string; tables: { checked: number; match: number } | null };
 }
 export interface Run extends Partial<Pick<Night, 'sources' | 'sources_total' | 'sources_loaded'>> {
   id: string; source: string; kind: RunKind; of: string | null; state: RunState;
+  /** The fingerprint of the handed-in report it read. `null` when it read the publisher's site. */
+  file: string | null;
   asked_at: string; started_at: string | null; finished_at: string | null;
   /** GitHub is done with it, so another may start */
   over: boolean;
@@ -73,6 +77,11 @@ const time = (value: unknown): string => { const given = text(value, 40); if (!/
 const oneOf = <T extends string>(choices: readonly T[]) => (value: unknown): T => { if (!choices.includes(value as T)) throw bad(); return value as T; };
 const readReason = (value: unknown): Reason => { const given = object(value); return { code: words(given.code), text: words(given.text) }; };
 
+const readHandedIn = (value: unknown) => {
+  const given = object(value);
+  return { year: words(given.year), part: words(given.part), tables: orNull(given.tables, told => { const tables = object(told); return { checked: count(tables.checked), match: count(tables.match) }; }) };
+};
+
 function readResult(value: unknown): RunResult {
   const row = object(value);
   const answer = {
@@ -85,6 +94,7 @@ function readResult(value: unknown): RunResult {
         parts: list(change.parts, part => { const given = object(part); return { label: words(given.label), unit: orNull(given.unit, words), old: orNull(given.old, words), new: orNull(given.new, words) }; }),
       };
     }),
+    ...(row.handed_in !== undefined && { handed_in: readHandedIn(row.handed_in) }),
   };
   // A number that isn't known is never left without its reason.
   if ((answer.would_change === null) !== (answer.cant_tell !== null) || (answer.changes_total === null ? answer.changes.length > 0 : answer.changes.length > answer.changes_total)) throw bad();
@@ -95,7 +105,7 @@ export function readRun(value: unknown): Run {
   const row = object(value), record = orNull(row.record_url, words), state = oneOf(STATES)(row.state);
   if (record !== null && !record.startsWith('https://github.com/')) throw bad();
   const run = {
-    id: words(row.id), source: words(row.source), kind: oneOf(KINDS)(row.kind), of: orNull(row.of, words), state,
+    id: words(row.id), source: words(row.source), kind: oneOf(KINDS)(row.kind), of: orNull(row.of, words), file: orNull(row.file ?? null, words), state,
     asked_at: time(row.asked_at), started_at: orNull(row.started_at, time), finished_at: orNull(row.finished_at, time),
     over: yes(row.over), reason: orNull(row.reason, readReason), record_url: record, pages_refreshed: orNull(row.pages_refreshed, yes),
     load_until: orNull(row.load_until, time), result: orNull(row.result, readResult),
@@ -164,7 +174,7 @@ export function useStartRun(source: string) {
   const { user } = useAuth();
   const queries = useQueryClient();
   return useMutation({
-    mutationFn: async (ask: { kind: 'try' } | { kind: 'load' | 'put_back'; of?: string }) => readRun((await api.post(at(source), ask)).data),
+    mutationFn: async (ask: { kind: 'try'; file?: string } | { kind: 'load' | 'put_back'; of?: string; file?: string }) => readRun((await api.post(at(source), ask)).data),
     onSuccess: run => queries.setQueryData(['admin', 'run', user?.id, run.id], run),
     onSettled: () => queries.invalidateQueries({ queryKey: ['admin', 'run-place'] }),
   });

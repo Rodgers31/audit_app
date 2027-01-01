@@ -2,6 +2,7 @@ import { NIGHTS, WAITING } from '../../app/admin-kit-preview/samples';
 import { people } from './people';
 import { dataFixture } from './data';
 import { runsFixture } from './runs';
+import { reports } from './reports';
 import { today } from './today';
 import { postFigures } from './posts';
 import { answer as posting } from './posting.cjs';
@@ -25,6 +26,7 @@ export async function GET(req:Request){
  if(path==='/admin/audit-log'){const page=Number(params.get('page')??1),size=Number(params.get('page_size')??25);return respond({entries:page===1?[{id:1,actor_id:person.id,actor_email:person.email,action:'users.update_roles',target_type:'user',target_id:person.id,payload:{roles:['admin']},created_at:'2026-10-28T12:00:00Z'}]:[],total:1,page,page_size:size,has_more:false,snapshot_id:1,as_of:now(),visibility_snapshot:null});}
  if(path.startsWith('/admin/sources'))return dataFixture(u);
  if(path.startsWith('/admin/runs/'))return runsFixture(path);
+ if(path==='/admin/reports')return respond(reports());
  const mine=today(path);if(mine)return mine;
  if(path.startsWith('/admin/post-figures'))return postFigures(u);
  if(path==='/admin/waiting')return respond(WAITING);

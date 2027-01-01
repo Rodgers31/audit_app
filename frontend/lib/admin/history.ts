@@ -80,6 +80,7 @@ const ABOUT_A_SOURCE: Record<string, string> = {
 };
 const SENTENCES: Record<string, string> = {
   'sources.all_asked': 'Asked to run the whole load',
+  'reports.handed_in': 'Handed in a report', 'reports.thrown_away': 'Threw away a report that was handed in',
   'users.send_reset': 'Sent a password link',
   'users.delete': 'Deleted an account',
   'newsletter.opened': 'Opened a newsletter address',

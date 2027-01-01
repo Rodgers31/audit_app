@@ -4,10 +4,11 @@ import { notFound, useParams } from 'next/navigation';
 import { useId, useState, type ReactNode } from 'react';
 import { AdminPage, Dialog, LoadingShape, NoServer } from '@/components/admin/kit';
 import { Box, Button, ButtonLink, TextLink, TillSlip } from '@/components/kit';
-import { amount, goesOn, useRun, useRunPlace, WHOLE_LOAD, type Change, type Run, type RunKind, type RunPlace, type WayBack } from '@/lib/admin/runs';
+import { goesOn, useRun, useRunPlace, WHOLE_LOAD, type Run, type RunKind, type RunPlace, type WayBack } from '@/lib/admin/runs';
 import { sourceLabel } from '@/lib/admin/sourceLabels';
 import { isSource } from '@/lib/admin/sources';
 import { Out, UNKNOWN } from '../../parts';
+import { Changes } from './Changes';
 import { Begin, figures, number, pagesSaid, slipTitle, useAsk, useNow, when } from './shared';
 import { RunWholeLoad } from './whole';
 import styles from './run.module.css';
@@ -51,42 +52,6 @@ function Slip({ run, now }: { run: Run | null; now: number }) {
       { label: run?.kind === 'load' ? 'Changed' : 'Would change', value: told(result?.would_change) },
       { label: 'Refused', value: told(result?.refused), wrong: !!result?.refused },
     ]} />
-  );
-}
-
-const SHORT = 20;
-const WHAT = { changed: null, added: 'new', gone: 'taken out' } as const;
-
-/** Every figure that would change, old beside new. */
-function Changes({ run }: { run: Run }) {
-  const [all, setAll] = useState(false);
-  const { changes, changes_total: total } = run.result!, done = run.kind !== 'try';
-  const rows = all ? changes : changes.slice(0, SHORT);
-  const moved = (change: Change) => change.parts.filter(part => part.old !== part.new);
-  return (
-    <Box title={done ? 'What changed' : 'What would change'} line={done ? 'The figure before, and the figure now.' : 'The figure we have, and the new one.'} flush>
-      <ul className={styles.changes}>
-        {rows.map((change, i) => (
-          <li key={i}>
-            <div><b>{change.place}</b><span>{[change.what, change.period, WHAT[change.kind]].filter(Boolean).join(', ')}</span></div>
-            <dl>{moved(change).map(part => (
-              <div key={part.label}>
-                <dt className={change.parts.length === 1 ? 'sr-only' : undefined}>{part.label}</dt>
-                <dd>{change.kind !== 'added' && <span><span className='sr-only'>{done ? 'before ' : 'now '}</span>{amount(part.old, part.unit)}</span>}
-                  {change.kind === 'changed' && <i aria-hidden='true'>→</i>}
-                  {change.kind !== 'gone' && <b><span className='sr-only'>{done ? 'now ' : 'new '}</span>{amount(part.new, part.unit)}</b>}</dd>
-              </div>
-            ))}</dl>
-          </li>
-        ))}
-      </ul>
-      {(changes.length > SHORT || changes.length < total!) && (
-        <div className={styles.more}>
-          {changes.length > SHORT && <Button onClick={() => setAll(!all)} aria-expanded={all}>{all ? 'Show fewer' : `Show ${number(changes.length)}`}</Button>}
-          {changes.length < total! && <span>{number(total)} in all. We list the first {number(changes.length)}.</span>}
-        </div>
-      )}
-    </Box>
   );
 }
 
@@ -175,7 +140,7 @@ function RunSource({ source, name, place }: { source: string; name: string; plac
     {place.can_run && place.back && <PutBack name={name} place={place} way={place.back} off={going || sending ? 'Another run is still going.' : inTheWay} onYes={() => ask({ kind: 'put_back', of: place.back!.run })} />}
     {run?.result && run.result.changes.length > 0 && <Changes key={run.id} run={run} />}
     <Dialog open={asking && !!tried} title={`Load ${name} for real?`} onClose={() => setAsking(false)} actions={<>
-      <Button kind='main' onClick={() => { setAsking(false); ask({ kind: 'load', of: tried!.id }); }}>Load it</Button>
+      <Button kind='main' onClick={() => { setAsking(false); ask({ kind: 'load', of: tried!.id, ...(tried!.file && { file: tried!.file }) }); }}>Load it</Button>
       <Button onClick={() => setAsking(false)}>Cancel</Button>
     </>}>
       {tried && <p>{figures(tried.result!.would_change!)} on the site will change.{canGoBack(place) && ' You can put the old ones back.'}</p>}

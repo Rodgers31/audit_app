@@ -5,6 +5,7 @@ import { Fragment, type ReactNode } from 'react';
 import { AdminPage, Empty, Facts, LoadingShape, MarkKey, NoServer, Row, Rows, StateMark, Switch, markOf, marksOf, type Night, type NightSource } from '@/components/admin/kit';
 import { Box, ButtonLink, SourceLine } from '@/components/kit';
 import { clock, nightDate, nightDay, useNights } from '@/lib/admin/nights';
+import { takesFile, useReports, type Reports } from '@/lib/admin/reports';
 import { useNightSwitch, useRunPlace, whyRefused, type Nightly as Switched } from '@/lib/admin/runs';
 import { ended, isNightly, isOurs, isSource, publicPage, saidOf, sourceLine, useSource, type SourceAnswer } from '@/lib/admin/sources';
 import { sourceLabel } from '@/lib/admin/sourceLabels';
@@ -63,12 +64,27 @@ function WhatWeHold({ answer }: { answer: SourceAnswer }) {
 /** "25 September 2026". A publisher's date is a day, and not a moment in somebody's own time. */
 const nightFull = (day: string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(day));
 
-/** Card 7 puts "You can hand us the report" on top of this. */
-function KeepsMissing({ source, nightly }: { source: string; nightly: Switched | null }) {
+/** A report can be handed in only for some sources, and for national spending only for part of a year. */
+function HandItIn({ source, reports }: { source: string; reports: Reports | undefined }) {
+  const uses = reports?.uses.filter(use => use.source === source) ?? [];
+  if (!uses.length) return null;
+  const not = uses.find(use => !use.ready);
+  return (
+    <div className={styles.handIn}>
+      {takesFile(reports, source) ? <>
+        <p>You can hand us the report. Open it in your own browser, save it, then add it here. It goes through the same checks as the nightly load.{not && ` We can’t take ${not.full_year ? 'the full-year report' : 'every report'} yet.`}</p>
+        <ButtonLink kind='main' href='/admin/data/add'>Add this report</ButtonLink>
+      </> : <p>You can’t hand us this report yet.</p>}
+    </div>
+  );
+}
+
+function KeepsMissing({ source, nightly, reports }: { source: string; nightly: Switched | null; reports: Reports | undefined }) {
   const change = useNightSwitch(source);
   const on = change.isPending ? change.variables : nightly?.on;
   return (
     <Box title='If it keeps missing'>
+      <HandItIn source={source} reports={reports} />
       <Rows>
         <Row title='Read it every night' note='Off keeps the figures we have and stops trying.'>
           {on === undefined ? UNKNOWN : (
@@ -83,7 +99,7 @@ function KeepsMissing({ source, nightly }: { source: string; nightly: Switched |
 }
 
 /** One that is read every night: how long each took, and why it missed. */
-function Nightly({ answer, nights: { data, isFetching, refetch }, nightly }: { answer: SourceAnswer; nights: ReturnType<typeof useNights>; nightly: Switched | null }) {
+function Nightly({ answer, nights: { data, isFetching, refetch }, nightly, reports }: { answer: SourceAnswer; nights: ReturnType<typeof useNights>; nightly: Switched | null; reports: Reports | undefined }) {
   const { source } = answer;
   if (!data) {
     return (
@@ -114,15 +130,15 @@ function Nightly({ answer, nights: { data, isFetching, refetch }, nightly }: { a
           </Rows>
         ) : tried ? 'It loaded every night.' : 'No night got as far as reading it.'}
       </Box>
-      <KeepsMissing source={source} nightly={nightly} />
+      <KeepsMissing source={source} nightly={nightly} reports={reports} />
     </div>
   </>;
 }
 
-/** Both answers are asked for at once, and the page is drawn once. */
+/** All the answers are asked for at once, and the page is drawn once. */
 function NightlyPage({ source }: { source: string }) {
-  const held = useSource(source), nights = useNights(), place = useRunPlace(source);
-  return <SourcePage source={source} held={held} waiting={nights.isPending || place.isPending} canRun={place.data?.can_run}>{answer => <Nightly answer={answer} nights={nights} nightly={place.data?.nightly ?? null} />}</SourcePage>;
+  const held = useSource(source), nights = useNights(), place = useRunPlace(source), reports = useReports();
+  return <SourcePage source={source} held={held} waiting={nights.isPending || place.isPending || reports.isLoading} canRun={place.data?.can_run}>{answer => <Nightly answer={answer} nights={nights} nightly={place.data?.nightly ?? null} reports={reports.data} />}</SourcePage>;
 }
 
 function OtherPage({ source }: { source: string }) {

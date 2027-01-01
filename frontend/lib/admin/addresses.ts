@@ -29,7 +29,7 @@ export const ADDRESSES = [
 
   { path: '/admin/data', section: 'data', title: 'Data', tabs: true, line: 'All our sources, read every night. This is what loaded and what didn’t.' },
   { path: '/admin/data/needs-a-look', section: 'data', title: 'Needs a look', tabs: true },
-  { path: '/admin/data/add', section: 'data', title: 'Add a report', tabs: true },
+  { path: '/admin/data/add', section: 'data', title: 'Add a report', tabs: true, line: 'For when a publisher’s site won’t let our computer in. You open the report, we do the rest.' },
   { path: '/admin/data/sources/[source]', section: 'data', title: null, crumbs: DATA },
   { path: '/admin/data/nights/[night]', section: 'data', title: null, crumbs: DATA },
   { path: '/admin/data/run/[source]', section: 'data', title: null, crumbs: DATA },

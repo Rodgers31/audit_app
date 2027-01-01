@@ -45,9 +45,9 @@ describe('the address list', () => {
     for (const { href } of [...MENU, ...Object.values(TABS).flat(), ...ADDRESSES.flatMap(entry => ('crumbs' in entry ? [...entry.crumbs] : []))]) expect(pages).toContain(href);
   });
 
-  test('a page that shows its section’s tabs is one of them, but for the page card 7 adds the tab for', () => {
+  test('a page that shows its section’s tabs is one of them', () => {
     const tabs = Object.values(TABS).flat().map(tab => tab.href);
-    expect(ADDRESSES.filter(entry => 'tabs' in entry && !tabs.includes(entry.path)).map(entry => entry.path)).toEqual(['/admin/data/add']);
+    expect(ADDRESSES.filter(entry => 'tabs' in entry && !tabs.includes(entry.path)).map(entry => entry.path)).toEqual([]);
   });
 
   test('a page names the address it is at', () => {

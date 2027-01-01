@@ -19,7 +19,7 @@ export interface AdminTab {
 export const TABS: Record<Exclude<Section, 'today'>, readonly AdminTab[]> = {
   data: [
     { label: 'Sources', href: '/admin/data' },
-    // Card 7 adds { label: 'Reports to add', href: '/admin/data/add' } here.
+    { label: 'Reports to add', href: '/admin/data/add' },
     { label: 'Needs a look', href: '/admin/data/needs-a-look', waits: 'findings_held_back' },
   ],
   posts: [

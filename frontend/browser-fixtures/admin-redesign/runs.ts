@@ -18,7 +18,7 @@ export const CHANGES: Change[] = [
 ];
 
 export const run = (source: string, more: Partial<Run> = {}): Run => ({
-  id: id(1), source, kind: 'try', of: null, state: 'finished', asked_at: '2027-01-01T15:36:00Z', started_at: '2027-01-01T15:36:20Z', finished_at: '2027-01-01T15:40:00Z',
+  id: id(1), source, kind: 'try', of: null, file: null, state: 'finished', asked_at: '2027-01-01T15:36:00Z', started_at: '2027-01-01T15:36:20Z', finished_at: '2027-01-01T15:40:00Z',
   over: true, reason: null, record_url: RECORD, pages_refreshed: null, load_until: null,
   result: { report: '2025/26', read: 421, same: 421, would_change: 0, refused: 0, changes: [], changes_total: 0, cant_tell: null }, ...more,
 });
@@ -75,7 +75,7 @@ export class MadeUpRuns {
     return one.run;
   }
 
-  ask(method: string, path: string, body?: { kind?: RunKind; of?: string; on?: boolean }): Answer {
+  ask(method: string, path: string, body?: { kind?: RunKind; of?: string; file?: string; on?: boolean }): Answer {
     const [first, second] = path.replace('/admin/runs/', '').split('/');
     if (first === 'run') { const one = this.next(second); return answer(one ?? { detail: 'There is no record of that run.' }, one ? 200 : 404); }
     const mine = Object.values(this.runs).map(one => one.run).filter(one => one.source === first), open = mine.find(one => !one.over) ?? null;
@@ -91,7 +91,7 @@ export class MadeUpRuns {
     }
     if (method !== 'POST') return answer({ detail: 'Refused' }, 403);
     if (open) return answer({ code: 'busy', text: 'Another load is still going.' }, 409);
-    const given = run(first, { id: id(Object.keys(this.runs).length + 1), kind: body!.kind!, of: body!.of ?? null, state: 'asked', asked_at: utc(this.now()),
+    const given = run(first, { id: id(Object.keys(this.runs).length + 1), kind: body!.kind!, of: body!.of ?? null, file: body!.file ?? null, state: 'asked', asked_at: utc(this.now()),
       started_at: null, finished_at: null, over: false, record_url: null, result: null });
     if (first === 'all') Object.assign(given, whole(0, given));
     this.asked.push({ source: first, kind: body!.kind!, ...(body!.of && { of: body!.of }) });
