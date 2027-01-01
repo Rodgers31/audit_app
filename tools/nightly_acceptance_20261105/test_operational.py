@@ -71,7 +71,8 @@ def test_inert_envelope_is_only_structural_and_never_acceptance(envelope):
                                        ('commit','bad'),('admitted_sha','b'*40),('tree',None),
                                        ('schema_revision','unknown'),('schema_revision','b953a11e0001'),
                                        ('schema_revision','a939e1206001'),('schema_revision','f1077e000001'),
-                                       ('schema_revision','f1077e000002'),('schema_revision','a62e12020001')])
+                                       ('schema_revision','f1077e000002'),('schema_revision','a62e12020001'),
+                                       ('schema_revision','c9e101010001')])
 def test_binding_adversaries_refuse(envelope, field, value):
     path, original, _, save = envelope
     data=copy.deepcopy(original);data['binding'][field]=value

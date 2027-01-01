@@ -42,6 +42,18 @@ from test_b17_opendata_migration import BACKEND, migrated, opendata_url  # noqa:
         ),
         pytest.param(
             "a62e12020001",
+            "c9e101010001",
+            "auditgava_private.corrections",
+            """INSERT INTO auditgava_private.corrections
+                (id, request_key, request_digest, page, kind, message, received_at, revision)
+                VALUES ('00000000-0000-0000-0000-000000000009', repeat('d', 64), repeat('e', 64), '/debt', 'error',
+                        'Inert report', now(), 1)
+                RETURNING *""",
+            "Readers have reported mistakes",
+            id="reported-mistakes",
+        ),
+        pytest.param(
+            "c9e101010001",
             "a80e27010001",
             "auditgava_private.admin_source_runs",
             """INSERT INTO auditgava_private.admin_source_runs
@@ -53,7 +65,7 @@ from test_b17_opendata_migration import BACKEND, migrated, opendata_url  # noqa:
             id="admin-source-run",
         ),
         pytest.param(
-            "a62e12020001",
+            "c9e101010001",
             "a80e27010001",
             "auditgava_private.admin_source_switches",
             """INSERT INTO auditgava_private.admin_source_switches (source, read_nightly, changed_by, changed_at)
