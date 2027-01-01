@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Button } from '@/components/kit/parts';
 import { intakeLimits, sendCorrection, validateCorrection, type IntakeDraft, type IntakeField } from '@/lib/api/corrections-intake';
 import { useLang } from '@/lib/i18n/LangProvider';
 import { correctionsText, type CorrectionsMessage } from './messages';
@@ -124,9 +125,7 @@ export default function CorrectionsForm({ page }: { page: string }) {
           {choice('reply', 'reply', field('organisation', 'organisation'))}
           {choice('answer', 'answer', field('email', 'email', 'emailHint'))}
           <div hidden><input ref={website} name='website' autoComplete='off' tabIndex={-1} maxLength={256} /></div>
-          <button type='submit' aria-disabled={sending} className={`audit-control ${styles.primary}`}>
-            {t(sending ? 'sending' : 'send')}
-          </button>
+          <Button type='submit' kind='main' aria-disabled={sending}>{t(sending ? 'sending' : 'send')}</Button>
         </form>
       )}
       <p role='status' ref={feedback} tabIndex={success ? -1 : undefined}
@@ -134,11 +133,11 @@ export default function CorrectionsForm({ page }: { page: string }) {
         {status && t(status)}
       </p>
       {success && (
-        <button type='button' className='audit-control mt-3' onClick={() => {
+        <Button onClick={() => {
           setStatus(null);
           // The form is mounted again after the feedback is removed.
           requestAnimationFrame(() => form.current?.querySelector('input')?.focus());
-        }}>{t('more')}</button>
+        }}>{t('more')}</Button>
       )}
     </>
   );

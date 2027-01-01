@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
-import { Box, ButtonLink, Page, PageHeader } from '@/components/kit/parts';
+import { useEffect, useState } from 'react';
+import { Box, Button, ButtonLink, Page, PageHeader } from '@/components/kit/parts';
 import { CHANGED_FIGURES, type ChangedFigure } from '@/data/corrections';
 import { correctionsPageSize, readCorrectionsLog, type OpenForm } from '@/lib/api/corrections';
 import type { readPublicCorrections } from '@/lib/corrections/contracts';
@@ -23,7 +23,6 @@ function CorrectionsLog() {
   const [hasMore, setHasMore] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [loading, setLoading] = useState(false);
-  const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
@@ -48,22 +47,16 @@ function CorrectionsLog() {
     : entries === undefined ? 'logLoading' : entries.length === 0 ? 'logEmpty'
       : loading ? 'logLoading' : loadFailed ? 'logUnavailable' : null;
   return (
-    <section aria-labelledby='corrections-log-title' className={`audit-panel p-4 sm:p-6 ${styles.panel}`}>
-      <h2 id='corrections-log-title' ref={heading} tabIndex={-1} className='audit-figure text-audit-section'>{t('log')}</h2>
-      {entries && <PublishedCorrections entries={entries} />}
-      {status && <p role='status' className='mt-3 text-base text-neutral-muted'>{t(status)}</p>}
-      {loadFailed && (
-        <button type='button' className='audit-control mt-3' onClick={() => {
-          heading.current?.focus();
-          if (offset === 0) setEntries(undefined);
-          setRevision(current => current + 1);
-        }}>{t('retry')}</button>
-      )}
-      {hasMore && !loadFailed && (
-        <button type='button' className='audit-control mt-3' disabled={loading}
-          onClick={() => setOffset(current => current + correctionsPageSize)}>{t('older')}</button>
-      )}
-    </section>
+    <Box id='corrections-log' title={t('log')}>
+      {entries && entries.length > 0 && <PublishedCorrections entries={entries} />}
+      {status && <p role='status'>{t(status)}</p>}
+      {loadFailed && <div><Button onClick={() => {
+        document.getElementById('corrections-log-title')?.focus();
+        if (offset === 0) setEntries(undefined);
+        setRevision(current => current + 1);
+      }}>{t('retry')}</Button></div>}
+      {hasMore && !loadFailed && <div><Button disabled={loading} onClick={() => setOffset(current => current + correctionsPageSize)}>{t('older')}</Button></div>}
+    </Box>
   );
 }
 
@@ -80,23 +73,22 @@ export default function CorrectionsPage({ page, form, changed = CHANGED_FIGURES 
   const live = changed.filter(entry => entry.live);
   return (
     <Page header={<PageHeader title={t(form ? 'title' : 'pageTitle')} line={form ? t('subtitle') : undefined} />}>
-      <Box title={t('changed')} foot={<ButtonLink href={form ? '#corrections-form-title' : 'mailto:auditgava@gmail.com'}>{t('reportFigure')}</ButtonLink>}>
+      {/* While the form is on, the record beside it says what was corrected. */}
+      {(live.length > 0 || !form) && <Box title={t('changed')} foot={<ButtonLink href={form ? '#corrections-form-title' : 'mailto:auditgava@gmail.com'}>{t('reportFigure')}</ButtonLink>}>
         {live.length > 0 ? (
           <ul className={styles.changed}>
             {live.map(entry => <li key={entry.what.en}><b>{entry.what[lang]}</b><p>{entry.change[lang]}</p></li>)}
           </ul>
         ) : <p>{t('noneYet')}</p>}
-      </Box>
-      {form && <div className='grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'>
-        <section aria-labelledby='corrections-form-title' className={`audit-panel space-y-4 p-4 sm:p-6 ${styles.panel}`}>
-          <h2 id='corrections-form-title' className={`audit-figure text-audit-section ${styles.panel}`}>{t('report')}</h2>
-          <p className='text-sm text-neutral-muted'>{t('privacy').replace('{days}', String(form.keptDays))}</p>
-          <Link href='/privacy' className='audit-receipt'>{t('policy')}</Link>
+      </Box>}
+      {form && <div className={styles.columns}>
+        <Box id='corrections-form' title={t('report')} line={t('privacy').replace('{days}', String(form.keptDays))}>
           <CorrectionsForm page={page} />
-          <a href='mailto:auditgava@gmail.com' className='audit-receipt flex w-fit flex-wrap break-all'>
-            {t('emailAction')} <span className='inline-block'>auditgava@gmail.com</span>
-          </a>
-        </section>
+          <p className={styles.other}>
+            <Link href='/privacy' className='audit-receipt'>{t('policy')}</Link>
+            <a href='mailto:auditgava@gmail.com' className='audit-receipt'>{t('emailAction')}</a>
+          </p>
+        </Box>
         <CorrectionsLog />
       </div>}
     </Page>

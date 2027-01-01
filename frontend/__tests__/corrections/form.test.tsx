@@ -39,6 +39,14 @@ test('a reader says what is wrong and leaves nothing about themselves', async ()
   expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
 });
 
+test('it never says there are no corrections above a list of them', async () => {
+  const entry = { id: 'one', date: '2027-01-02', status: 'published', path: '/debt', kind: 'error', summary: 'Our debt total was a month behind.', namedBody: null };
+  global.fetch = jest.fn(async () => ({ ok: true, status: 200, json: async () => [entry] })) as unknown as typeof fetch;
+  render(<CorrectionsPage page='' form={{ keptDays: 90 }} />);
+  expect(await screen.findByText('Our debt total was a month behind.')).toBeVisible();
+  expect(screen.queryByText(/No corrections yet/)).toBeNull();
+});
+
 test('we ask for an email only from someone who wants an answer', async () => {
   answers = [RECEIVED];
   await show();
