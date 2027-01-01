@@ -33,6 +33,11 @@ class QueueWaiting(ScheduleEditCommand):
     right_away: StrictBool = False
 
 
+class Warned(StrictModel):
+    code: str
+    text: str
+
+
 class WaitingPost(StrictModel):
     post_id: UUID
     title: str
@@ -42,7 +47,8 @@ class WaitingPost(StrictModel):
     right_away: StrictBool
     #: Why it can't go out, in one sentence. Such a post can't be ticked.
     problem: str | None
-    warnings: tuple[str, ...]
+    #: What its check warned about. Each has to be agreed to before it is sent.
+    warnings: tuple[Warned, ...]
 
 
 class StartedPost(StrictModel):
@@ -82,6 +88,8 @@ class Posting(StrictModel):
 class Confirmed(StrictModel):
     post_id: UUID
     right_away: StrictBool
+    #: The codes of the warnings that were shown with it, and agreed to
+    agreed_warnings: Annotated[tuple[str, ...], Field(max_length=LIMIT)] = ()
 
 
 class TurnOn(StrictModel):
@@ -150,6 +158,13 @@ def _platforms(targets, accounts):
     return tuple(NAMES.get(name, name) for name in NAMES if name in {accounts[t.account_id].platform for t in targets})
 
 
+WARNINGS = {'ALT_TEXT_MISSING': 'Its picture has no description for blind readers.'}
+
+
+def _warnings(codes):
+    return tuple(dict(code=code, text=WARNINGS.get(code, 'Something about it needs a look. Open the post to read it.')) for code in codes)
+
+
 def _check(svc, post, targets, accounts):
     """Why this one can't go out (or None), and what its writer was warned about."""
     from .generation.service import verify_generated_revision
@@ -194,7 +209,7 @@ def _list(svc, found, on):
         planned = utc(publication.scheduled_for) if publication.scheduled_for else None
         problem, warnings = _check(svc, post, targets, accounts)
         waiting.append(dict(post_id=str(post.id), title=post.title, platforms=_platforms(targets, accounts), planned_for=iso(planned),
-                            right_away=planned is None or planned <= now, problem=problem, warnings=warnings))
+                            right_away=planned is None or planned <= now, problem=problem, warnings=_warnings(warnings)))
     for publication, post, targets, untouched in found:
         moving = [t for t in targets if t.state in STARTED or (not untouched and t.state == 'queued')]
         if moving or (publication.authorization_kind != 'human' and any(t.state == 'queued' for t in targets)):
@@ -317,18 +332,20 @@ def _queue(svc, body, on):
             raise SocialError('POST_NOT_READY', f"“{row['title']}” can’t go out. {row['problem']}", 422)
         if row['right_away'] and not post.right_away:
             raise SocialError('RIGHT_AWAY_NOT_CONFIRMED', f"“{row['title']}” would go out right away. Agree to that first.", 422)
+        if not {warning['code'] for warning in row['warnings']} <= set(post.agreed_warnings):
+            raise SocialError('WARNINGS_NOT_ACKNOWLEDGED', f"Read what we found in “{row['title']}” and agree to it first.", 422)
     if chosen and not hasattr(svc, 'queue_waiting'):
         raise SocialError('WAITING_POSTS_UNAVAILABLE', 'Approved posts can’t be sent from here yet. Nothing was changed.', 503)
     if not on:
         # Left over from before this switch took posts back: none may ride along.
         _hold_back(svc, found)
         svc.controls(ControlsCommand(expected_version=body.expected_controls_version, publishing_enabled=True, reason='Posting was turned on'))
-    for identifier in chosen:
+    for identifier, agreed in chosen.items():
         row = svc._post(identifier)
         publication = svc._publication(row)
         svc.queue_waiting(identifier, QueueWaiting(expected_version=row.row_version, publication_id=publication.id,
                                                    expected_publication_version=publication.version, reason='Sent from the posting switch',
-                                                   acknowledged_warning_codes=shown[identifier]['warnings'], right_away=shown[identifier]['right_away']))
+                                                   acknowledged_warning_codes=agreed.agreed_warnings, right_away=shown[identifier]['right_away']))
     return {**posting(svc), 'queued': [str(identifier) for identifier in chosen]}
 
 

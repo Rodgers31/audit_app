@@ -8,7 +8,7 @@ from sqlalchemy import select
 from admin_gate import refusals
 from posting_support import states, stored, waiting_post
 from social.api import router
-from social.models import SocialAccount, SocialAuditEvent, SocialControls, SocialWorkerHeartbeat
+from social.models import SocialAccount, SocialAuditEvent, SocialControls, SocialMediaAsset, SocialWorkerHeartbeat
 from social.posting_switch import Confirmed, Move, TurnOff, TurnOn, move, posting, send_waiting, turn_off, turn_on
 from social.service import SocialError, SocialService, iso
 from test_api_admin import key, make_client
@@ -53,6 +53,45 @@ def test_three_wait_two_are_confirmed_and_only_two_are_queued(db):
     assert states(db, first, second, third) == [['queued'], ['queued'], ['ready']]
     assert stored(db, second)[0].scheduled_for == planned, 'its own time was kept'
     assert stored(db, third)[0].dispatch_requested_at is None
+
+
+def undescribed(db):
+    """A picture with no words for people who can't see it. The check warns about it."""
+    row = SocialMediaAsset(id=uuid4(), storage_provider='fixture', bucket='fixture', storage_key=str(uuid4()), original_filename='market.jpg',
+                           mime_type='image/jpeg', byte_size=100, sha256='a' * 64, width=1080, height=1080, state='ready', created_by=ACTOR)
+    db.add(row)
+    db.commit()
+    return row.id
+
+
+NO_DESCRIPTION = {'code': 'ALT_TEXT_MISSING', 'text': 'Its picture has no description for blind readers.'}
+
+
+@pytest.mark.parametrize('later', [False, True])
+def test_a_warning_is_shown_in_plain_words_and_has_to_be_agreed_to(db, later):
+    page = account(db)
+    if later:
+        on(db, read(db))
+    post = waiting_post(db, (page,), picture=undescribed(db))
+    seen = read(db)
+    assert seen['waiting'][0]['warnings'] == (NO_DESCRIPTION,) and seen['waiting'][0]['problem'] is None
+    action = send_waiting if later else turn_on
+
+    def send(agreed):
+        body = TurnOn(expected_controls_version=seen['controls_version'], list_token=seen['list_token'],
+                      posts=[Confirmed(post_id=post, right_away=True, agreed_warnings=agreed)])
+        return call(db, body, lambda s: action(s, body), route='switch', adapters=ADAPTERS)[1]
+    for agreed in ((), ('SOMETHING_ELSE',)):
+        with pytest.raises(SocialError, match='WARNINGS_NOT_ACKNOWLEDGED'):
+            send(agreed)
+    assert states(db, post) == [['ready']] and read(db)['on'] is later, 'nothing was changed'
+    assert send(('ALT_TEXT_MISSING',))['queued'] == [str(post)]
+    assert states(db, post) == [['queued']]
+
+
+def test_a_warning_we_have_no_words_for_is_still_shown():
+    from social.posting_switch import _warnings
+    assert _warnings(['NEW_ONE']) == (dict(code='NEW_ONE', text='Something about it needs a look. Open the post to read it.'),)
 
 
 def test_one_left_waiting_can_be_sent_later(db):

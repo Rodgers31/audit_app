@@ -30,9 +30,15 @@ if not REAL:
     SocialService.queue_waiting = queue_waiting
 
 
-def waiting_post(db, accounts, title='Nairobi’s unpaid bills', hours=None):
+def waiting_post(db, accounts, title='Nairobi’s unpaid bills', hours=None, picture=None):
     """Approved while posting is off. ``hours`` from now is its planned time; None is right away."""
     body = draft_body(accounts, title=title)
+    if picture is not None:
+        document = body.document.model_dump(mode='json')
+        document['master']['media'] = [{'asset_id': str(picture), 'alt_text': None}]
+        for target in document['targets']:
+            target['format'] = 'image'
+        body = draft_body(accounts, title=title, document=document)
     post = call(db, body, lambda s: s.create(body), route='create', status=201)[1]
     yes = ApproveCommand(expected_version=post['version'], revision_id=post['revision_id'])
     call(db, yes, lambda s: s.approve(UUID(post['id']), yes), route='approve/' + str(uuid4()), adapters=('facebook', 'instagram'))
