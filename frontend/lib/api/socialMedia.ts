@@ -10,6 +10,10 @@ export interface MediaPreview { asset: MediaAsset; url: string; expires_at: stri
 export interface MediaUsage { asset: MediaAsset; references: { post_id: string; revision_id: string; revision_no: number; title: string }[]; total: number; page: number; page_size: number; has_more: boolean; archive_eligible: boolean; archive_reason: string }
 export interface UploadIntent { filename: string; declared_mime_type: MediaMime; declared_size: number; alt_text: string | null }
 export interface UploadGrant extends MediaPreview { method: 'PUT'; headers: { 'Content-Type': MediaMime; 'If-None-Match': '*' } }
+export type UnfinishedReason = 'saving' | 'stopped' | 'refused' | 'unconfirmed';
+export interface UnfinishedPicture { asset_id: string; filename: string; started_at: string; held_bytes: number; reason: UnfinishedReason; text: string }
+/** What the picture store holds, and whether a picture can go out with a post. */
+export interface PictureSpace { can_send: boolean; reason: 'store_off' | 'checker_missing' | null; text: string | null; saved: number; used_bytes: number; limit_bytes: number; your_used_bytes: number; your_limit_bytes: number; count_agrees: boolean; unfinished: UnfinishedPicture[]; unfinished_total: number; unfinished_bytes: number }
 const mimes: MediaMime[] = ['image/jpeg', 'image/png', 'video/mp4'];
 const bad = () => new SocialApiError('INVALID_MEDIA_RESPONSE', 'The media service returned an invalid response. Refresh before continuing.');
 type ObjectValue = Record<string, unknown>;
@@ -65,6 +69,18 @@ export function decodeMediaUsage(v: unknown): MediaUsage {
   if (references.length !== Math.max(0, Math.min(page_size, total - (page - 1) * page_size)) || has_more !== (page * page_size < total) || new Set(references.map(r => r.revision_id)).size !== references.length || archive_eligible && (total !== 0 || asset.state !== 'ready')) throw bad();
   return { asset, references, total, page, page_size, has_more, archive_eligible, archive_reason: string(o.archive_reason) };
 }
+export function decodePictureSpace(v: unknown): PictureSpace {
+  const o = object(v, ['can_send', 'reason', 'text', 'saved', 'used_bytes', 'limit_bytes', 'your_used_bytes', 'your_limit_bytes', 'count_agrees', 'unfinished', 'unfinished_total', 'unfinished_bytes']);
+  const can_send = bool(o.can_send), reason = nullableString(o.reason), text = nullableString(o.text), unfinished_total = number(o.unfinished_total, 0);
+  if (reason !== null && reason !== 'store_off' && reason !== 'checker_missing' || can_send !== (reason === null) || (reason === null) !== (text === null)) throw bad();
+  const unfinished = array(o.unfinished).map(value => {
+    const r = object(value, ['asset_id', 'filename', 'started_at', 'held_bytes', 'reason', 'text']);
+    if (!['saving', 'stopped', 'refused', 'unconfirmed'].includes(r.reason as string)) throw bad();
+    return { asset_id: uuid(r.asset_id), filename: string(r.filename, 200), started_at: date(r.started_at), held_bytes: number(r.held_bytes, 0), reason: r.reason as UnfinishedReason, text: string(r.text, 300) };
+  });
+  if (unfinished.length !== Math.min(50, unfinished_total)) throw bad();
+  return { can_send, reason, text, saved: number(o.saved, 0), used_bytes: number(o.used_bytes, 0), limit_bytes: number(o.limit_bytes), your_used_bytes: number(o.your_used_bytes, 0), your_limit_bytes: number(o.your_limit_bytes), count_agrees: bool(o.count_agrees), unfinished, unfinished_total, unfinished_bytes: number(o.unfinished_bytes, 0) };
+}
 function expiry(v: unknown, url: string, maximum: number): string {
   const s = date(v), delta = Date.parse(s) - Date.now(), params = new URL(url).searchParams;
   const signed = params.get('X-Amz-Date')!;
@@ -91,6 +107,7 @@ async function post<T>(path: string, body: object, key: string, decode: (v: unkn
   try { return decode((await api.post(`/admin/social/media${path}`, body, { headers: { 'Idempotency-Key': key }, ...(signal ? { signal } : {}) })).data); } catch (error) { throw toSocialError(error); }
 }
 export const socialMediaApi = {
+  space: (signal?: AbortSignal) => get('/space', decodePictureSpace, signal),
   capabilities: (signal?: AbortSignal) => get('/capabilities', decodeMediaCapabilities, signal),
   library: (page: number, q: string, kind: '' | 'image' | 'video', signal?: AbortSignal) => get('/assets', v => { const result = decodeMediaLibrary(v); if (result.page !== page || result.page_size !== 20) throw bad(); return result; }, signal, { page, page_size: 20, q, ...(kind ? { kind } : {}) }),
   preview: (id: string, signal?: AbortSignal) => get(`/assets/${encodeURIComponent(id)}/preview`, v => { const result = decodeMediaPreview(v); if (result.asset.id !== id.toLowerCase()) throw bad(); return result; }, signal),

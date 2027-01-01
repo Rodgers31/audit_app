@@ -59,7 +59,6 @@ export const SHELL_MESSAGES = {
   'shell.terms': { en: 'Terms of use', sw: 'Masharti ya matumizi', plain: 'Terms of use' },
   'shell.corrections': { en: 'Corrections', sw: 'Masahihisho', plain: 'Corrections' },
   'shell.accessibility': { en: 'Accessibility', sw: 'Ufikivu', plain: 'Accessibility' },
-  'shell.newsletter': { en: 'Newsletter', sw: 'Jarida', plain: 'Newsletter' },
   'shell.footer': { en: 'Footer navigation', sw: 'Urambazaji wa kijachini', plain: 'Footer navigation' },
   'shell.footer_sources': { en: 'Data & sources', sw: 'Data na vyanzo', plain: 'Data & sources' },
   'shell.footer_privacy': { en: 'Privacy', sw: 'Faragha', plain: 'Privacy' },

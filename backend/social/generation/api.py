@@ -240,3 +240,39 @@ def generation_source_records(svc: Service, domain: str = Query(max_length=100),
         raise SocialError('REQUEST_SESSION_UNAVAILABLE', 'A fresh request session is required.', 503)
     return source_records(sessionmaker(bind=svc.db.get_bind(), expire_on_commit=False),
                           domain=domain, ingestion_id=ingestion_id, reports=reports, page=page)
+
+
+class NightlyDTO(StrictModel):
+    """Whether the newest load wrote drafts. ``unknown`` is never shown as off."""
+    reports: Literal['on', 'off', 'unknown']
+    figures: Literal['on', 'off', 'unknown']
+
+
+class DraftProof(StrictModel):
+    label: str
+    page: int | None
+    url: str
+
+
+class TriedDTO(StrictModel):
+    source: str
+    found: bool
+    why: str | None
+    words: str | None
+    figure: dict | None
+    proof: DraftProof | None
+
+
+@router.get('/generation/nightly', response_model=NightlyDTO)
+def generation_nightly(svc: Service):
+    from .try_it import nightly
+    return nightly(svc.db)
+
+
+@router.get('/generation/try', response_model=TriedDTO)
+def generation_try(svc: Service, source: str = Query(max_length=20)):
+    from sqlalchemy.orm import sessionmaker
+    from .try_it import try_it
+    if svc.db.in_transaction():
+        raise SocialError('REQUEST_SESSION_UNAVAILABLE', 'A fresh request session is required.', 503)
+    return try_it(sessionmaker(bind=svc.db.get_bind(), expire_on_commit=False), source)

@@ -24,7 +24,7 @@ function issuePath(issue: SocialIssue, targets: DocumentTarget[]): string | unde
 }
 function within(issue: string, field: string) {return issue===field||issue.startsWith(field+'.');}
 
-export default function useComposerErrors(error: SocialApiError|undefined,targets:DocumentTarget[],activeAccount:string,setActiveAccount:(id:string)=>void,mobilePanel:'editor'|'preview',setMobilePanel:(panel:'editor'|'preview')=>void){
+export default function useComposerErrors(error: SocialApiError|undefined,targets:DocumentTarget[],activeAccount:string,setActiveAccount:(id:string)=>void){
   const context=useId().replaceAll(':','');
   const errorId=`social-command-error-${context}`;
   const editorRef=useRef<HTMLElement>(null);
@@ -56,13 +56,11 @@ export default function useComposerErrors(error: SocialApiError|undefined,target
     }
     setFieldLinks(links);
     const field=preferred?find(preferred):undefined;
-    const panel=field?.closest<HTMLElement>('[data-composer-panel]')?.dataset.composerPanel;
-    if((panel==='editor'||panel==='preview')&&panel!==mobilePanel){setMobilePanel(panel);return;}
     if(request.focusField&&field){field.focus();field.scrollIntoView?.({block:'center'});}
     else document.getElementById(errorId)?.focus();
     recovery.current=undefined;
-  // A new error or destination/panel transition must resolve against the mounted controls.
-  },[error,issues,targets,activeAccount,mobilePanel,recoveryVersion,errorId,setActiveAccount,setMobilePanel]);
+  // A new error or account must resolve against the mounted controls.
+  },[error,issues,targets,activeAccount,recoveryVersion,errorId,setActiveAccount]);
   return {editorRef,errorId,fieldIssueProps,fieldLinks,selectField:(issue:SocialIssue)=>{
     const path=issues.find(candidate=>candidate.key===socialIssueKey(issue))?.path;
     if(path){recovery.current={path,focusField:true};setRecoveryVersion(version=>version+1);}

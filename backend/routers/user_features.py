@@ -358,6 +358,16 @@ def mark_all_read(
 
 # ── Newsletter ──────────────────────────────────────────────────────
 
+# The owner took the sign-up box off the site on 1 January 2027 (#937). While
+# this is False nobody can be added, by a form or by a confirmation link, and
+# everyone who signed up can still leave. A later newsletter turns it on.
+SIGN_UPS_OPEN = False
+
+
+def _refuse_while_closed() -> None:
+    if not SIGN_UPS_OPEN:
+        raise HTTPException(410, "Newsletter sign-ups are closed.", headers={"Cache-Control": "no-store"})
+
 
 class _NewsletterDispatch:
     """Bound the newsletter email operation within the admitted single worker."""
@@ -448,7 +458,7 @@ def _notice_for_language(notices: tuple[ConsentNotice, ...], language: Language)
 
 @router.get("/api/v1/newsletter/consent-notice", response_model=NewsletterConsentOffer)
 def get_newsletter_consent_notice(response: Response, language: Language = "en"):
-    notices = reviewed_newsletter_notices()
+    notices = reviewed_newsletter_notices() if SIGN_UPS_OPEN else ()
     response.headers["Cache-Control"] = "no-store"
     return NewsletterConsentOffer(
         active=bool(notices),
@@ -460,6 +470,7 @@ def get_newsletter_consent_notice(response: Response, language: Language = "en")
 def confirm_newsletter(
     body: NewsletterConfirmation, response: Response, db: Session = Depends(get_db),
 ):
+    _refuse_while_closed()
     headers = {"Cache-Control": "no-store"}
     if not reviewed_newsletter_notices():
         raise HTTPException(503, "Newsletter confirmation is unavailable.", headers=headers)
@@ -498,6 +509,7 @@ def subscribe_newsletter(
     db: Session = Depends(get_db),
 ):
     """Create one subscription. Retries never enqueue another welcome email."""
+    _refuse_while_closed()
     from services.email_service import (
         newsletter_link_origin, send_welcome_email, unsubscribe_email_ready, verify_unsubscribe_token,
     )

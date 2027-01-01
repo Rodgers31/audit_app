@@ -16,7 +16,7 @@ node browser-fixtures/admin-paint/prepare.mjs /absolute/fresh/fixture
 NEXT_TELEMETRY_DISABLED=1 node node_modules/next/dist/bin/next dev /absolute/fresh/fixture --hostname 127.0.0.1 --port 33610
 ```
 
-In Chrome, open `http://127.0.0.1:33610/admin/etl`. The heading and working content
+In Chrome, open `http://127.0.0.1:33610/admin/data/run/counties_budget`. The heading and working content
 must have combined ancestor opacity 1, even with the animation timeline held.
 With the entrance class present, they render at opacity 0.01. `/counties`,
 `/administrator` and `/status-extra` must still have opacity between 0 and 0.1.

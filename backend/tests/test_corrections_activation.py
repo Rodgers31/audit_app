@@ -9,11 +9,7 @@ from routers.corrections import register_corrections_routes
 
 
 ROOT = "/api/v1/corrections"
-ADMIN = "/api/v1/admin/corrections"
-MOUNTED = {
-    f"{ROOT}/availability", f"{ROOT}/submissions", f"{ROOT}/log",
-    f"{ROOT}/findings/{{finding_id}}/replies", ADMIN, f"{ADMIN}/{{correction_id}}",
-}
+MOUNTED = {f"{ROOT}/availability", f"{ROOT}/submissions", f"{ROOT}/log"}
 
 
 @pytest.mark.parametrize("value", [None, "false", "True", "true "])
@@ -34,8 +30,7 @@ def test_disabled_registers_no_routes_or_openapi_contracts(monkeypatch, value):
     assert not MOUNTED.intersection(client.get("/openapi.json").json()["paths"])
     assert client.get(f"{ROOT}/availability").status_code == 404
     assert client.get(f"{ROOT}/log").status_code == 404
-    assert client.get(ADMIN).status_code == 404
-    assert client.post(f"{ROOT}/submissions", json={"name": "Synthetic check"}).status_code == 404
+    assert client.post(f"{ROOT}/submissions", json={"message": "Synthetic check"}).status_code == 404
 
 
 def test_configured_app_still_refuses_before_dependencies_if_flag_is_withdrawn(monkeypatch):

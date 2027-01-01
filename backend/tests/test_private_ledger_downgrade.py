@@ -40,6 +40,52 @@ from test_b17_opendata_migration import BACKEND, migrated, opendata_url  # noqa:
             "Newsletter consent receipts exist",
             id="newsletter-consent",
         ),
+        pytest.param(
+            "a62e12020001",
+            "c9e101010001",
+            "auditgava_private.corrections",
+            """INSERT INTO auditgava_private.corrections
+                (id, request_key, request_digest, page, kind, message, received_at, revision)
+                VALUES ('00000000-0000-0000-0000-000000000009', repeat('d', 64), repeat('e', 64), '/debt', 'error',
+                        'Inert report', now(), 1)
+                RETURNING *""",
+            "Readers have reported mistakes",
+            id="reported-mistakes",
+        ),
+        pytest.param(
+            "c9e101010001",
+            "a80e27010001",
+            "auditgava_private.admin_source_runs",
+            """INSERT INTO auditgava_private.admin_source_runs
+                (id, source, kind, asked_by, asked_at, release_sha, state, over_at)
+                VALUES ('7d8f2a10-3b5c-4e6f-8a9b-0c1d2e3f4a5b', 'learning_hub', 'try', 'inert', now(),
+                        repeat('a', 40), 'finished', now())
+                RETURNING *""",
+            "The admin's source runs or switches exist",
+            id="admin-source-run",
+        ),
+        pytest.param(
+            "c9e101010001",
+            "a80e27010001",
+            "auditgava_private.admin_source_switches",
+            """INSERT INTO auditgava_private.admin_source_switches (source, read_nightly, changed_by, changed_at)
+                VALUES ('learning_hub', false, 'inert', now())
+                RETURNING *""",
+            "The admin's source runs or switches exist",
+            id="admin-source-switch",
+        ),
+        pytest.param(
+            "a80e27010001",
+            "a70e27010001",
+            "auditgava_private.admin_handed_in_reports",
+            """INSERT INTO auditgava_private.admin_handed_in_reports
+                (id, sha256, bytes, address, state, handed_in_by, asked_at, cleared)
+                VALUES ('7d8f2a10-3b5c-4e6f-8a9b-0c1d2e3f4a5b', repeat('a', 64), 9, 'https://example.invalid/', 'asked',
+                        'inert', now(), false)
+                RETURNING *""",
+            "Reports have been handed in",
+            id="handed-in-report",
+        ),
     ],
 )
 def test_downgrade_preserves_receipts_committed_after_its_snapshot(

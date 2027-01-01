@@ -29,40 +29,39 @@ function mount(empty = false, composer = false) {
   return p;
 }
 function accountsNavigation() {
-  const summary = screen.getByText('Manage social'); if (!summary.closest('details')?.open) fireEvent.click(summary);
-  return within(screen.getByRole('navigation', { name: 'Social workspace' })).getByRole('link', { name: 'Connected accounts' });
+  // In the header, and again in the phone's bottom bar.
+  return within(screen.getAllByRole('navigation', { name: 'Admin' })[0]).getByRole('link', { name: 'Settings' });
 }
 beforeEach(() => { jest.clearAllMocks(); clients = []; });
 afterEach(() => { clients.forEach(qc => qc.clear()); jest.restoreAllMocks(); });
 
-test('the existing Accounts navigation opens the connected-account route once', () => {
+test('Settings, where the accounts are, opens once', () => {
   mount(); fireEvent.click(accountsNavigation());
   expect(router.push).toHaveBeenCalledTimes(1);
-  expect(router.push.mock.calls[0][0]).toBe('/admin/social/accounts');
-  expect(accountsNavigation()).toHaveAttribute('href', '/admin/social/accounts');
+  expect(router.push.mock.calls[0][0]).toBe('/admin/settings');
+  expect(accountsNavigation()).toHaveAttribute('href', '/admin/settings');
   expect(screen.queryByText(/Account connection and OAuth are unavailable in this batch/)).not.toBeInTheDocument();
-  expect(within(screen.getByRole('navigation', { name: 'Social workspace' })).getAllByRole('link', { name: /^(Connected accounts|Accounts)$/ })).toHaveLength(1);
 });
 
-test('Accounts navigation preserves the existing unsaved-draft decision', async () => {
+test('leaving through the menu preserves the existing unsaved-draft decision', async () => {
   mount(false, true);
-  await screen.findByRole('article', { name: 'Social post composer' });
-  fireEvent.change(screen.getByLabelText('Post text'), { target: { value: 'Unsaved evidence review' } });
+  await screen.findByRole('article', { name: 'One post' });
+  fireEvent.change(screen.getByLabelText('Words'), { target: { value: 'Unsaved evidence review' } });
   const confirm = jest.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
   fireEvent.click(accountsNavigation());
   expect(confirm).toHaveBeenCalledTimes(1);
   expect(confirm).toHaveBeenCalledWith('This draft has unsaved edits. Leave without saving?');
   expect(router.push).not.toHaveBeenCalled();
-  expect(screen.getByLabelText('Post text')).toHaveValue('Unsaved evidence review');
+  expect(screen.getByLabelText('Words')).toHaveValue('Unsaved evidence review');
   fireEvent.click(accountsNavigation());
   expect(confirm).toHaveBeenCalledTimes(2);
   expect(router.push).toHaveBeenCalledTimes(1);
-  expect(router.push.mock.calls[0][0]).toBe('/admin/social/accounts');
+  expect(router.push.mock.calls[0][0]).toBe('/admin/settings');
 });
 
 test('an empty composer reports missing identities without inventing unavailable OAuth', () => {
   mount(true, true);
-  expect(screen.getByText(/No connected accounts\. You can save a manual draft\./)).toBeInTheDocument();
+  expect(screen.getByText(/No accounts are connected yet/)).toBeInTheDocument();
   expect(screen.queryByText(/Account connection is unavailable in this batch/)).not.toBeInTheDocument();
 });
 

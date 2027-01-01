@@ -26,10 +26,10 @@ test('a refused journal admission populates the typed mutation error before send
 test('a refused journal admission is visible in the actual destination retry UI', async () => {
   jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('Storage denied'); });
   render(<SocialResults targets={[target('failed')]} accounts={accounts} postId={postId} />, { wrapper });
-  fireEvent.change(screen.getByLabelText('Reason to retry Facebook'), { target: { value: 'Reviewed the failed fixture target' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Request safe retry for Facebook' }));
+  fireEvent.change(screen.getByLabelText('Why try again on Facebook'), { target: { value: 'Reviewed the failed fixture target' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Try again on Facebook' }));
   const banner = await screen.findByRole('alert');
-  expect(banner).toHaveTextContent(/recovery/i); expect(send).not.toHaveBeenCalled();
+  expect(banner).toHaveTextContent('This browser can’t remember what was sent, so we stopped.'); expect(send).not.toHaveBeenCalled();
 });
 
 test('a journal cleanup failure after acceptance surfaces uncertainty without falsely claiming no send', async () => {

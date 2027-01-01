@@ -55,7 +55,7 @@ function currentRun(needs, context) {
   let r;
   try { r = JSON.parse(raw); } catch { return null; }
   if (!keys(r,['version','generator_sha256','source_sha','schema_head','plan_sha256','selected_domains','dry_run','bootstrap_selected','job_floor','run_id','run_attempt','cli_executed','cli_exit_zero','cli_exit','classification','cache_eligible','refusals','jobs']) || r.version !== 1 || !hex(r.generator_sha256,64) || !hex(r.source_sha,40) || !hex(r.plan_sha256,64) ||
-      r.schema_head !== 'a62e12020001' || typeof r.dry_run !== 'boolean' ||
+      r.schema_head !== 'a70e27010001' || typeof r.dry_run !== 'boolean' ||
       typeof r.bootstrap_selected !== 'boolean' || !count(r.job_floor) ||
       typeof r.cli_executed !== 'boolean' || typeof r.cli_exit_zero !== 'boolean' ||
       !(r.cli_exit === null || count(r.cli_exit) && r.cli_exit <= 255) || r.cli_exit_zero !== (r.cli_exit === 0) ||
@@ -82,6 +82,8 @@ function currentRun(needs, context) {
     if (hasOutage) fields.push('publisher_unavailable');
     const hasPutOff = object(j) && Object.hasOwn(j, 'reports_put_off');
     if (hasPutOff) fields.push('reports_put_off');
+    const hasPutBack = object(j) && Object.hasOwn(j, 'put_back');
+    if (hasPutBack) fields.push('put_back');
     if (!keys(j,fields) || !r.selected_domains.includes(j.domain) || seenDomains.has(j.domain) ||
         !count(j.job_id) || j.job_id <= r.job_floor || seenIds.has(j.job_id) ||
         !['completed','completed_with_errors'].includes(j.status) || !['live','partial','fixture','unknown',...(hasOutage ? ['refused'] : [])].includes(j.source_mode) ||
@@ -127,9 +129,14 @@ function currentRun(needs, context) {
     const putOff = hasPutOff && j.reports_put_off === true && auditReports &&
       j.status === 'completed' && j.error_count === 0;
     if (hasPutOff && !putOff) return null;
-    if (r.classification === 'complete' && (isRequired && j.required_completion !== 'complete' ||
+    // Old figures the owner put back. No publisher was read, so no refresh is claimed.
+    const putBack = hasPutBack && j.put_back === true && r.selected_domains.length === 1 && j.domain !== 'audits' &&
+      j.source_mode === 'unknown' && j.status === 'completed' && j.error_count === 0 && j.processed > 0 &&
+      j.required_completion === 'not_required' && j.held_proposals.length === 0;
+    if (hasPutBack && !putBack) return null;
+    if (r.classification === 'complete' && !putBack && (isRequired && j.required_completion !== 'complete' ||
         !isRequired && j.required_completion !== 'not_required')) return null;
-    if (r.cache_eligible) {
+    if (r.cache_eligible && !putBack) {
       const editorial=j.domain === 'learning_hub' && j.source_mode === 'fixture' &&
         j.required_completion === 'not_required' &&
         (j.status === 'completed' && j.error_count === 0 || j.status === 'completed_with_errors' && j.error_count === 1);
@@ -149,9 +156,9 @@ function currentRun(needs, context) {
   if (r.classification !== 'unsafe' &&
       r.classification !== (ours ? 'required_source_incomplete' : gaps ? 'complete_with_gaps' : 'complete')) return null;
   if (r.cache_eligible !== (!r.dry_run && r.classification !== 'unsafe')) return null;
-  if (r.cache_eligible && (!r.cli_executed || !r.cli_exit_zero || r.jobs.some(j=>
+  if (r.cache_eligible && (!r.cli_executed || !r.cli_exit_zero || r.jobs.some(j=>!j.put_back && (
       j.source_mode === 'unknown' || j.required_completion === 'unknown' ||
-      (required.has(j.domain) ? j.required_completion === 'not_required' : j.required_completion !== 'not_required')))) return null;
+      (required.has(j.domain) ? j.required_completion === 'not_required' : j.required_completion !== 'not_required'))))) return null;
   return r;
 }
 
@@ -222,7 +229,7 @@ function diagnosticDescription(needs, context) {
       !hex(p.plan_sha256,64) || p.plan_sha256!==needs.source_plan?.outputs?.plan_sha256 || p.plan_sha256!==needs.seed?.outputs?.plan_sha256 ||
       p.run_id!==String(context?.runId) || p.run_attempt!==context?.runAttempt || !count(p.job_floor) ||
       !Array.isArray(selected) || selected.length<1 || selected.length>18 || !selected.every(d=>DOMAINS.has(d)) || new Set(selected).size!==selected.length ||
-      original.version!==1 || original.schema_head!=='a62e12020001' || original.source_sha!==p.source_sha || original.plan_sha256!==p.plan_sha256 || original.run_id!==p.run_id || original.run_attempt!==p.run_attempt || original.job_floor!==p.job_floor || JSON.stringify(original.selected_domains)!==JSON.stringify(selected) || !Array.isArray(p.rows) || p.rows.length>2 || new Set(p.rows.map(row=>row?.domain)).size!==p.rows.length ||
+      original.version!==1 || original.schema_head!=='a70e27010001' || original.source_sha!==p.source_sha || original.plan_sha256!==p.plan_sha256 || original.run_id!==p.run_id || original.run_attempt!==p.run_attempt || original.job_floor!==p.job_floor || JSON.stringify(original.selected_domains)!==JSON.stringify(selected) || !Array.isArray(p.rows) || p.rows.length>2 || new Set(p.rows.map(row=>row?.domain)).size!==p.rows.length ||
       JSON.stringify(p.rows.map(row=>row?.domain).sort())!==JSON.stringify(selected.filter(d=>['county_officials','debt_timeline'].includes(d)).sort()))
     return 'Current source component diagnostics: unverified.\n';
   let text='Component diagnostics only; publisher/source authority is separate.\n';
