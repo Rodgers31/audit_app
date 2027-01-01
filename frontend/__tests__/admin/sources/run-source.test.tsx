@@ -107,10 +107,80 @@ test('"Load it" asks first, with the number that will change, and loads that ver
   expect(screen.getByRole('region', { name: 'What changed' })).toBeInTheDocument();
 });
 
-test('the page doesn’t promise what isn’t built: that the old figures can be put back', async () => {
+/* ── Putting the old ones back ── */
+
+const LOADED = { run: '00000000-0000-4000-8000-000000000009', loaded_at: '2027-01-01T15:20:00Z', figures: 31, why_not: null };
+const way = () => screen.getByRole('region', { name: 'Put the old figures back' });
+const putBack = () => screen.getByRole('dialog', { name: 'Put the old figures of County budgets back?' });
+
+test('the question before a load says that the old ones can be put back', async () => {
   await open({ last: found('counties_budget') });
   fireEvent.click(within(slip()).getByRole('button', { name: 'Load it' }));
-  expect(document.body).not.toHaveTextContent(/put the old ones back/i);
+  expect(screen.getByRole('dialog')).toHaveTextContent(`${CHANGES.length} figures on the site will change. You can put the old ones back.`);
+});
+
+test('and doesn’t for one of the last two the night reads, where it wouldn’t be true', async () => {
+  await open({ last: found('counties_budget'), nightly: { on: true, changed_at: null, can_switch: false } });
+  fireEvent.click(within(slip()).getByRole('button', { name: 'Load it' }));
+  expect(screen.getByRole('dialog')).toHaveTextContent('will change.');
+  expect(screen.getByRole('dialog')).not.toHaveTextContent(/put the old ones back/i);
+});
+
+test('without a load from here there is nothing to put back', async () => {
+  await open({ last: found('counties_budget') });
+  expect(screen.queryByRole('region', { name: 'Put the old figures back' })).not.toBeInTheDocument();
+});
+
+test('it says what that does to the night before you agree, then puts them back', async () => {
+  await open({ back: LOADED });
+  expect(way()).toHaveTextContent(/The load at \d+:20 [ap]m changed 31 figures\./);
+  fireEvent.click(within(way()).getByRole('button', { name: 'Put them back' }));
+  expect(putBack()).toHaveTextContent('31 figures on the site go back to what they were before that load. The next night would load the new ones again, so we also stop reading this source every night. You can turn that on again later.');
+  fireEvent.click(within(putBack()).getByRole('button', { name: 'Cancel' }));
+  await wait(10);
+  expect(posts()).toEqual([]);
+  fireEvent.click(within(way()).getByRole('button', { name: 'Put them back' }));
+  fireEvent.click(within(putBack()).getByRole('button', { name: 'Put them back' }));
+  await wait(10);
+  expect(posts()).toEqual([['POST', '/admin/runs/counties_budget', { kind: 'put_back', of: LOADED.run }]]);
+  expect(screen.getByRole('status')).toHaveTextContent('GitHub has our request. It hasn’t started yet.');
+  expect(within(way()).getByRole('button')).toBeDisabled();
+  await wait(5_100);
+  expect(screen.getByRole('status')).toHaveTextContent('GitHub is putting them back now.');
+  await wait(10_200);
+  expect(slip()).toHaveTextContent(/Put back at/); expect(slip()).toHaveTextContent(/Figures put back\s*31/);
+  expect(slip()).not.toHaveTextContent(/Refused|Figures read/);
+  expect(screen.getByRole('status')).toHaveTextContent('31 figures are what they were before that load. The pages show them now. This source isn’t read every night any more.');
+  expect(screen.getByRole('region', { name: 'What changed' })).toHaveTextContent('The figure before, and the figure now.');
+  expect(screen.queryByRole('region', { name: 'Put the old figures back' })).not.toBeInTheDocument();
+});
+
+test.each<[string, Partial<RunPlace>, string]>([
+  ['off already', { nightly: { on: false, changed_at: null, can_switch: true } }, 'This source isn’t read every night, so they stay.'],
+  ['never read by the night', { nightly: null }, 'The night doesn’t read this source, so they stay.'],
+])('one that is %s says that and nothing about switching', async (_, more, words) => {
+  await open({ back: LOADED, ...more });
+  fireEvent.click(within(way()).getByRole('button', { name: 'Put them back' }));
+  expect(putBack()).toHaveTextContent(words); expect(putBack()).not.toHaveTextContent(/we also stop/);
+});
+
+test('when they have changed again since, the button is off and says why', async () => {
+  const text = 'The figures have changed again since that load, so the old ones can’t be put back.';
+  await open({ back: { ...LOADED, why_not: { code: 'changed_since', text } } });
+  expect(within(way()).getByRole('button', { name: 'Put them back' })).toBeDisabled();
+  expect(within(way()).getByRole('button')).toHaveAccessibleDescription(text);
+});
+
+test('without the key it isn’t offered', async () => {
+  await open({ back: LOADED, can_run: false });
+  expect(screen.queryByRole('region', { name: 'Put the old figures back' })).not.toBeInTheDocument();
+});
+
+test('one that fails says why, and doesn’t say they went back', async () => {
+  const last = run('counties_budget', { kind: 'put_back', state: 'failed', result: null, reason: { code: 'changed_since', text: 'The figures have changed again since that load, so the old ones can’t be put back.' } });
+  await open({ last });
+  expect(screen.getByRole('status')).toHaveTextContent(/^The figures have changed again/);
+  expect(slip()).toHaveTextContent('Failed'); expect(slip()).not.toHaveTextContent('Put back at');
 });
 
 test.each<[string, Partial<Run>, string]>([

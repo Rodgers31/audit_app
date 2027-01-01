@@ -1,5 +1,5 @@
 import type { NightSource } from '@/components/admin/kit';
-import type { Change, Run, RunPlace } from '@/lib/admin/runs';
+import type { Change, Run, RunKind, RunPlace } from '@/lib/admin/runs';
 import { NAMES, why } from './today';
 
 /** Made-up answers for running one source, in the shapes of contracts/run.md. Nothing here reaches GitHub. */
@@ -45,8 +45,13 @@ const NOT_NIGHTLY = ['cra', 'opendata', 'all'];
 export const place = (source: string, more: Partial<RunPlace> = {}): RunPlace => ({
   source, can_run: true, can_load: source !== 'audits', sources: source === 'all' ? { on: NAMES.length, of: NAMES.length } : null, why_not: null,
   usual_minutes: source === 'all' ? { from: 47, to: 61 } : { from: 2, to: 9 }, next_night_at: '2027-01-02T02:00:00Z',
-  nightly: NOT_NIGHTLY.includes(source) ? null : { on: true, changed_at: null, can_switch: true }, open: null, last: null, ...more,
+  nightly: NOT_NIGHTLY.includes(source) ? null : { on: true, changed_at: null, can_switch: true }, open: null, last: null, back: null, ...more,
 });
+
+/** The same changes, the other way round. */
+const back = (changes: Change[]): Change[] => changes.map(change => ({
+  ...change, kind: change.kind === 'added' ? 'gone' : change.kind === 'gone' ? 'added' : 'changed', parts: change.parts.map(part => ({ ...part, old: part.new, new: part.old })),
+}));
 
 type Answer = { status: number; data: unknown };
 const answer = (data: unknown, status = 200): Answer => ({ status, data });
@@ -60,7 +65,7 @@ export class MadeUpRuns {
     if (run.source === 'all') return [{}, whole(0, { ...run, state: 'started', started_at: at, record_url: RECORD }), whole(6, { ...run, state: 'started', started_at: at, record_url: RECORD }),
       whole(15, { ...run, state: 'finished', started_at: at, finished_at: at, record_url: RECORD }), { over: true, pages_refreshed: true }];
     return [{}, { state: 'started', started_at: at, record_url: RECORD }, run.kind === 'try' ? { state: 'finished', finished_at: at, over: true, load_until: until, result }
-      : { state: 'finished', finished_at: at, result }, ...(run.kind === 'load' ? [{ over: true, pages_refreshed: true }] : [])];
+      : { state: 'finished', finished_at: at, result: run.kind === 'put_back' ? { ...result!, changes: back(CHANGES) } : result }, ...(run.kind !== 'try' ? [{ over: true, pages_refreshed: true }] : [])];
   }) {}
 
   private next(id: string): Run | null {
@@ -70,11 +75,15 @@ export class MadeUpRuns {
     return one.run;
   }
 
-  ask(method: string, path: string, body?: { kind?: 'try' | 'load'; of?: string; on?: boolean }): Answer {
+  ask(method: string, path: string, body?: { kind?: RunKind; of?: string; on?: boolean }): Answer {
     const [first, second] = path.replace('/admin/runs/', '').split('/');
     if (first === 'run') { const one = this.next(second); return answer(one ?? { detail: 'There is no record of that run.' }, one ? 200 : 404); }
     const mine = Object.values(this.runs).map(one => one.run).filter(one => one.source === first), open = mine.find(one => !one.over) ?? null;
-    if (method === 'GET') return answer(place(first, { ...this.places[first], open, ...(mine.length && { last: mine.at(-1) }) }));
+    const newest = mine.filter(one => one.kind !== 'try' && one.state === 'finished' && one.over).at(-1);
+    const way = newest && first !== 'all' && { back: newest.kind === 'load' ? { run: newest.id, loaded_at: newest.finished_at!, figures: newest.result!.would_change!, why_not: null } : null };
+    // Putting figures back stops the night from reading it.
+    if (newest?.kind === 'put_back' && !NOT_NIGHTLY.includes(first)) this.places[first] = { ...this.places[first], nightly: { on: false, changed_at: newest.finished_at, can_switch: true } };
+    if (method === 'GET') return answer(place(first, { ...this.places[first], open, ...way, ...(mine.length && { last: mine.at(-1) }) }));
     if (method === 'PUT' && second === 'nightly') {
       const nightly = { on: body!.on!, changed_at: utc(this.now()), can_switch: true };
       this.places[first] = { ...this.places[first], nightly };

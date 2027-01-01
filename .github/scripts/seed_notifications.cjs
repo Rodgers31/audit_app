@@ -82,6 +82,8 @@ function currentRun(needs, context) {
     if (hasOutage) fields.push('publisher_unavailable');
     const hasPutOff = object(j) && Object.hasOwn(j, 'reports_put_off');
     if (hasPutOff) fields.push('reports_put_off');
+    const hasPutBack = object(j) && Object.hasOwn(j, 'put_back');
+    if (hasPutBack) fields.push('put_back');
     if (!keys(j,fields) || !r.selected_domains.includes(j.domain) || seenDomains.has(j.domain) ||
         !count(j.job_id) || j.job_id <= r.job_floor || seenIds.has(j.job_id) ||
         !['completed','completed_with_errors'].includes(j.status) || !['live','partial','fixture','unknown',...(hasOutage ? ['refused'] : [])].includes(j.source_mode) ||
@@ -127,9 +129,14 @@ function currentRun(needs, context) {
     const putOff = hasPutOff && j.reports_put_off === true && auditReports &&
       j.status === 'completed' && j.error_count === 0;
     if (hasPutOff && !putOff) return null;
-    if (r.classification === 'complete' && (isRequired && j.required_completion !== 'complete' ||
+    // Old figures the owner put back. No publisher was read, so no refresh is claimed.
+    const putBack = hasPutBack && j.put_back === true && r.selected_domains.length === 1 && j.domain !== 'audits' &&
+      j.source_mode === 'unknown' && j.status === 'completed' && j.error_count === 0 && j.processed > 0 &&
+      j.required_completion === 'not_required' && j.held_proposals.length === 0;
+    if (hasPutBack && !putBack) return null;
+    if (r.classification === 'complete' && !putBack && (isRequired && j.required_completion !== 'complete' ||
         !isRequired && j.required_completion !== 'not_required')) return null;
-    if (r.cache_eligible) {
+    if (r.cache_eligible && !putBack) {
       const editorial=j.domain === 'learning_hub' && j.source_mode === 'fixture' &&
         j.required_completion === 'not_required' &&
         (j.status === 'completed' && j.error_count === 0 || j.status === 'completed_with_errors' && j.error_count === 1);
@@ -149,9 +156,9 @@ function currentRun(needs, context) {
   if (r.classification !== 'unsafe' &&
       r.classification !== (ours ? 'required_source_incomplete' : gaps ? 'complete_with_gaps' : 'complete')) return null;
   if (r.cache_eligible !== (!r.dry_run && r.classification !== 'unsafe')) return null;
-  if (r.cache_eligible && (!r.cli_executed || !r.cli_exit_zero || r.jobs.some(j=>
+  if (r.cache_eligible && (!r.cli_executed || !r.cli_exit_zero || r.jobs.some(j=>!j.put_back && (
       j.source_mode === 'unknown' || j.required_completion === 'unknown' ||
-      (required.has(j.domain) ? j.required_completion === 'not_required' : j.required_completion !== 'not_required')))) return null;
+      (required.has(j.domain) ? j.required_completion === 'not_required' : j.required_completion !== 'not_required'))))) return null;
   return r;
 }
 

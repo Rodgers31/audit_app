@@ -76,7 +76,7 @@ for (const width of [1280, 390]) for (const scheme of ['light', 'dark'] as const
     await picture(page, name('run-tried'));
     await page.getByRole('region', { name: 'What you get back' }).getByRole('button', { name: 'Load it' }).click();
     const dialog = page.getByRole('dialog', { name: 'Load County budgets for real?' });
-    await expect(dialog).toContainText(`${CHANGES.length} figures on the site will change.`);
+    await expect(dialog).toContainText(`${CHANGES.length} figures on the site will change. You can put the old ones back.`);
     if (process.env.RUN_PICTURES) await page.screenshot({ path: `${process.env.RUN_PICTURES}/${name('run-ask')}.png` });
     await dialog.getByRole('button', { name: 'Load it' }).click();
     await expect(status).toContainText('It hasn’t started yet.');
@@ -87,7 +87,28 @@ for (const width of [1280, 390]) for (const scheme of ['light', 'dark'] as const
     await soon(page);
     await expect(status).toContainText('The pages show them now.');
     await picture(page, name('run-loaded'));
-    expect(server.asked.map(one => one.kind)).toEqual(['try', 'load']);
+    await page.getByRole('region', { name: 'Put the old figures back' }).getByRole('button', { name: 'Put them back' }).click();
+    const sure = page.getByRole('dialog', { name: 'Put the old figures of County budgets back?' });
+    await expect(sure).toContainText('so we also stop reading this source every night.');
+    if (process.env.RUN_PICTURES) await page.screenshot({ path: `${process.env.RUN_PICTURES}/${name('back-ask')}.png` });
+    await sure.getByRole('button', { name: 'Put them back' }).click();
+    await expect(status).toContainText('It hasn’t started yet.');
+    await soon(page);
+    await expect(status).toContainText('GitHub is putting them back now.');
+    await soon(page);
+    await expect(status).toContainText('The pages are being refreshed now.');
+    await soon(page);
+    await expect(status).toContainText('This source isn’t read every night any more.');
+    expect(await fits(page)).toBe(true);
+    // A figure goes to the next line whole.
+    expect(await page.getByRole('region', { name: 'What changed' }).locator('dd > b').evaluateAll(all => all.filter(one => {
+      const range = document.createRange(); range.selectNodeContents(one.lastChild!);
+      return new Set(Array.from(range.getClientRects(), box => Math.round(box.top))).size > 1;
+    }).length)).toBe(0);
+    await picture(page, name('back-done'));
+    await page.goto('/admin/data/sources/counties_budget');
+    await expect(page.getByRole('switch', { name: 'Read it every night' })).not.toBeChecked();
+    expect(server.asked.map(one => one.kind)).toEqual(['try', 'load', 'put_back']);
   });
 
   test(`the whole load is asked about, started and followed at ${width}px in ${scheme}`, async ({ page }) => {

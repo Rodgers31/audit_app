@@ -14,7 +14,7 @@ export const figures = (value: number) => `${number(value)} figure${value === 1 
 const shortClock = (moment: string) => clock(moment).replace(':00', '');
 const sameDay = (moment: string, now: number) => nightDate(moment) === nightDate(new Date(now).toISOString());
 /** "at 9:40 am", and with its date when that wasn't today */
-const when = (moment: string, now: number) => sameDay(moment, now) ? `at ${clock(moment)}` : `on ${nightDate(moment)}, ${clock(moment)}`;
+export const when = (moment: string, now: number) => sameDay(moment, now) ? `at ${clock(moment)}` : `on ${nightDate(moment)}, ${clock(moment)}`;
 
 /** The time now, kept fresh: a try may only be loaded for an hour. */
 export function useNow(): number {
@@ -29,7 +29,7 @@ export function useNow(): number {
 export function slipTitle(run: Run, now: number): string {
   if (run.state === 'asked' || run.state === 'not_started') return `Asked ${when(run.asked_at, now)}`;
   if (run.state === 'started') return `Started ${when(run.started_at ?? run.asked_at, now)}`;
-  return `${run.kind === 'try' ? 'Tried' : run.state === 'finished' ? 'Loaded' : 'Stopped'} ${when(run.finished_at ?? run.asked_at, now)}`;
+  return `${run.kind === 'try' ? 'Tried' : run.state !== 'finished' ? 'Stopped' : run.kind === 'load' ? 'Loaded' : 'Put back'} ${when(run.finished_at ?? run.asked_at, now)}`;
 }
 
 /** What came of the page refresh after a load. */

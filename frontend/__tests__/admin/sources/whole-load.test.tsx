@@ -123,6 +123,23 @@ test('Data has the button, and not without the key', async () => {
   expect(screen.queryByRole('link', { name: 'Run the load now' })).not.toBeInTheDocument();
 });
 
+test('Data keeps the button’s room while it asks, so nothing moves, and the nights don’t wait for it', async () => {
+  const answers = mockAsk.getMockImplementation()!;
+  let say!: () => void;
+  const slow = new Promise<void>(done => { say = done; });
+  mockAsk.mockImplementation(async (method: string, path: string, body: never) => {
+    if (path === '/admin/runs/all') await slow;
+    return answers(method, path, body);
+  });
+  await open({}, <Data />);
+  expect(screen.getByRole('table')).toBeInTheDocument();
+  expect(document.querySelector('.room')).toBeInTheDocument();
+  say();
+  await wait(10);
+  expect(screen.getByRole('link', { name: 'Run the load now' })).toBeInTheDocument();
+  expect(document.querySelector('.room')).not.toBeInTheDocument();
+});
+
 test('the Auditor-General’s page points to the whole load in place of "Load it"', async () => {
   mockSource = 'audits';
   await open();

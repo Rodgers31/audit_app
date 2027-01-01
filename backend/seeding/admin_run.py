@@ -22,6 +22,7 @@ from tempfile import TemporaryDirectory
 from typing import Any, Callable, Iterator, Optional
 
 from .run_figures import MOST_SHOWN, READERS, Changes, Figures, compare, cra_rows, newest_period, opendata_rows, stalled_rows
+from .source_plan import LEGACY_DOMAINS
 
 logger = logging.getLogger("seeding.admin_run")
 
@@ -52,8 +53,8 @@ def handed_in_file(source: str, sha256: str) -> Path:
 class Watch:
     """The figures before and after one read."""
 
-    def __init__(self, *, load: bool, agreed: Optional[str]):
-        self.load, self.agreed = load, agreed
+    def __init__(self, *, load: bool, agreed: Optional[str] = None, going_back: bool = False):
+        self.load, self.agreed, self.going_back = load, agreed, going_back
         self.before: Figures = {}
         self.after: Figures = {}
         self.changes: Optional[Changes] = None
@@ -63,9 +64,16 @@ class Watch:
     def settle(self, before: Figures, after: Figures) -> None:
         """Work out the changes. Called before the first thing is saved."""
         self.before, self.after, self.changes = before, after, compare(before, after)
-        if self.load and self.changes.sha256 != self.agreed:
-            self.stopped = "report_changed"
-            raise Stopped(self.stopped)
+        if self.going_back:
+            # Exactly what that load changed, the other way round.
+            if compare(after, before).sha256 != self.agreed:
+                self.stop("changed_since")
+        elif self.load and self.changes.sha256 != self.agreed:
+            self.stop("report_changed")
+
+    def stop(self, code: str) -> None:
+        self.stopped = code
+        raise Stopped(code)
 
 
 @contextmanager
@@ -85,6 +93,21 @@ def _stored(session, *extractors: str) -> Any:
 
     return session.scalar(select(Extraction.extracted_json).where(Extraction.extractor.in_(extractors))
                           .order_by(Extraction.id.desc()).limit(1))
+
+
+def held(source: str, session) -> Figures:
+    """What the database holds of this source now."""
+    if source == "cra":
+        from .domains.cra.parser import EXTRACTOR
+
+        stored = _stored(session, EXTRACTOR)
+        return cra_rows(stored) if stored else {}
+    if source == "opendata":
+        from .domains.opendata.parser import EDITION_EXTRACTOR, EXTRACTOR
+
+        stored = _stored(session, EXTRACTOR, EDITION_EXTRACTOR)
+        return opendata_rows(stored) if stored else {}
+    return READERS[source](session)
 
 
 def _seen_where_it_is_written(source: str, watch: Watch) -> Any:
@@ -202,6 +225,10 @@ def watched(source: str, handler: Callable, watch: Watch, run_id: str) -> Callab
     def run(session, settings, context):
         watch.job_id = context.job_id
         reader = READERS.get(source)
+        if watch.load and source not in CANT_TELL:
+            from .old_figures import keep_with
+
+            keep_with(session, run_id, lambda db: held(source, db), failed=lambda: setattr(watch, "stopped", "old_not_kept"))
         if source in CANT_TELL:
             if watch.load:
                 watch.stopped = "cant_tell_changes"
@@ -226,6 +253,40 @@ def watched(source: str, handler: Callable, watch: Watch, run_id: str) -> Callab
             # So a page about the nights never takes this for a night's own record.
             result.metadata["admin_run_id"] = run_id
         return result
+    return run
+
+
+def going_back(source: str, load: dict, asked_by: str, watch: Watch, run_id: str) -> Callable:
+    """In place of the source's own reader: nothing is downloaded, and that load's old figures go back."""
+    def run(session, settings, context):
+        from sqlalchemy.exc import IntegrityError
+
+        from .night_switches import FEWEST
+        from .old_figures import CantGoBack, fingerprint, put_back
+        from .run_records import add_switch, off_at, read_switches
+        from .types import DomainRunResult
+
+        started = datetime.now(timezone.utc)
+        watch.job_id = context.job_id
+        before = held(source, session)
+        if fingerprint(before) != load["kept"]["figures"]:
+            watch.stop("changed_since")
+        try:
+            put_back(session, load["id"])
+        except (CantGoBack, IntegrityError):  # something has been built on them since
+            watch.stop("changed_since")
+        watch.settle(before, held(source, session))
+        if source in LEGACY_DOMAINS:
+            off = off_at(read_switches(session), started)
+            if source not in off:
+                if len(LEGACY_DOMAINS) - len(off) <= FEWEST:
+                    watch.stop("last_ones")
+                # The next night would load the new ones again. Saved with the figures, or not at all.
+                add_switch(session, source, False, by=asked_by, at=started, save=False)
+        changes = watch.changes
+        return DomainRunResult(domain=source, dry_run=False, started_at=started, items_processed=changes.total,
+                               items_updated=changes.changed,
+                               metadata={"admin_run_id": run_id, "put_back": {"run": run_id, "load": load["id"]}})
     return run
 
 
@@ -263,8 +324,9 @@ def outcome(source: str, job: Any, watch: Watch) -> dict:
     changes = watch.changes
     same = job.items_processed - changes.changed - changes.added
     result |= {
-        "report": None if source in NO_REPORT_YEAR else newest_period(watch.after),
-        "read": job.items_processed, "same": same if same >= 0 and not job.errors else None,
+        "report": None if source in NO_REPORT_YEAR or watch.going_back else newest_period(watch.after),
+        "read": None if watch.going_back else job.items_processed,  # nothing was read to go back
+        "same": same if same >= 0 and not job.errors and not watch.going_back else None,
         "would_change": changes.total,
         "counts": {"changed": changes.changed, "added": changes.added, "gone": changes.gone},
         "changes": changes.rows[:MOST_SHOWN], "changes_total": changes.total, "cant_tell": None}
@@ -312,19 +374,24 @@ def execute(command: list[str]) -> int:
     with SessionLocal() as db:
         row = read_run(db, run_id)
         if (row is None or row["state"] != "started" or row["github_run_id"] != github_run or row["source"] != source
-                or row["release_sha"] != sha or row["kind"] != ("try" if dry_run else "load")):
+                or row["release_sha"] != sha or (row["kind"] == "try") is not dry_run):
             raise ValueError("The server's record of this run differs")
-        tried = read_run(db, row["of_run"]) if row["of_run"] else None
+        follows = read_run(db, row["of_run"]) if row["of_run"] else None
     if source == WHOLE_LOAD:
         return _whole_load(command, run_id)
-    watch = Watch(load=not dry_run, agreed=tried["changes_sha256"] if tried else None)
+    back = row["kind"] == "put_back"
+    if back and not (follows and follows["source"] == source and follows["kind"] == "load" and follows["kept"]):
+        raise ValueError("There is no such load to put back")
+    watch = (Watch(load=False, agreed=follows["kept"]["changes"], going_back=True) if back
+             else Watch(load=not dry_run, agreed=follows["changes_sha256"] if follows else None))
     code = 1
     try:
         if row["file_sha256"]:
             handed_in_file(source, row["file_sha256"])
         load_builtin_domains()
         handler = REGISTRY._handlers[source]
-        REGISTRY._handlers[source] = watched(source, handler, watch, run_id)
+        REGISTRY._handlers[source] = (going_back(source, follows, row["asked_by"], watch, run_id) if back
+                                      else watched(source, handler, watch, run_id))
         try:
             code = cli.main(command)
         finally:

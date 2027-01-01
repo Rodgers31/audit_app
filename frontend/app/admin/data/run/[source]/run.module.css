@@ -32,6 +32,7 @@
 .changes dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
 .changes dt { font-size: 13px; line-height: 22px; color: rgb(var(--c-neutral-muted)); }
 .changes dd { margin: 0 0 0 auto; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.changes dd > span, .changes dd > b { display: inline-block; max-width: 100%; } /* a new line before a figure, never inside it */
 .changes dd > b { font-weight: 600; }
 .changes dd > i { margin: 0 8px; font-style: normal; color: rgb(var(--c-neutral-muted)); }
 .more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 24px; border-top: 1px solid rgb(var(--c-neutral-border)); }

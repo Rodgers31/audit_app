@@ -5,6 +5,7 @@ made up: each source's own reader is given figures, or its download is.
 """
 import json
 import os
+import re
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
@@ -23,10 +24,10 @@ from models import (
     FiscalSummary, GDPData, ImfWeoObservation, IngestionJob, Loan, PopulationData, PovertyIndex, QuestionCategory,
     QuickQuestion, RevenueBySource, SourceDocument,
 )
-from seeding import admin_run, cli, registries, run_figures
+from seeding import admin_run, cli, old_figures, registries, run_figures
 from seeding.freshness import mark_live
 from seeding.registries import load_builtin_domains
-from seeding.run_records import add_run, change_run, open_run, read_run, runs
+from seeding.run_records import add_run, add_switch, change_run, open_run, read_run, read_switches, runs
 from seeding.source_plan import ADMIN_SOURCES, LEGACY_DOMAINS
 from seeding.types import DomainRunResult
 from test_b17_opendata_native import BACKEND, opendata_url  # noqa: F401 - one PostgreSQL for all of these
@@ -505,9 +506,15 @@ def test_cra_and_opendata_are_turned_on_for_that_run_alone(pg, monkeypatch, tmp_
     assert len(tried["result"]["changes"]) == min(total, 200) and tried["result"]["files"][0]["url"].startswith("https://")
     with pg.engine.connect() as c:
         assert not c.scalar(text("SELECT count(*) FROM extractions"))
-    assert plan("load", tried["id"])["changes_sha256"] == tried["changes_sha256"]
+    empty = everything(pg)
+    loaded = plan("load", tried["id"])
+    assert loaded["changes_sha256"] == tried["changes_sha256"]
     again = plan("try")["result"]
     assert (again["read"], again["same"], again["would_change"]) == (total, total, 0)
+    back = plan("put_back", loaded["id"])
+    assert (back["state"], back["result"]["counts"]["gone"]) == ("finished", total), back
+    assert everything(pg) == empty, "the report it had added went too"
+    assert not read_switches_of(pg), "the night never reads this one, so there is nothing to switch off"
 
 
 def test_the_night_still_leaves_them_off():
@@ -592,3 +599,245 @@ def test_the_plan_of_the_whole_load_is_the_nights():
         build_plan(dry_run="true", **given)
     with pytest.raises(ValueError):
         build_plan(dry_run="false", audits_review="oag-2542-20261026", **given)
+
+
+# ── Putting the old figures back ─────────────────────────────────────────────
+
+def everything(pg):
+    """Every row of every table with figures, whole."""
+    with pg.engine.connect() as c:
+        return {table: dict(c.execute(text(f"SELECT id, to_jsonb(t)::text FROM {table} t")).all()) for table in old_figures.KEPT}
+
+
+def read_switches_of(pg):
+    with pg.session() as db:
+        return [(row["source"], row["read_nightly"], row["changed_by"]) for row in read_switches(db)]
+
+
+def load(pg, monkeypatch, source, report=None):
+    """Tried, then loaded."""
+    if report:
+        reads(monkeypatch, source, report)
+    tried = go(pg, monkeypatch, source)[1]
+    loaded = go(pg, monkeypatch, source, "load", tried["id"])[1]
+    assert loaded["state"] == "finished", loaded
+    return loaded
+
+
+@pytest.mark.parametrize("source", sorted(HELD))
+def test_the_old_figures_go_back_exactly_and_the_night_stops_reading_it(pg, monkeypatch, source):
+    hold(pg, source)
+    before = everything(pg)
+    loaded = load(pg, monkeypatch, source, HELD[source][1])
+    assert everything(pg) != before and set(loaded["kept"]) == {"figures", "changes"}
+
+    code, back = go(pg, monkeypatch, source, "put_back", loaded["id"])
+    assert (code, back["state"], back["reason"]) == (0, "finished", None), back
+    assert everything(pg) == before
+    assert back["result"]["counts"] == {"changed": 1, "added": 0, "gone": 1} and back["result"]["would_change"] == 2
+    assert [back["result"][name] for name in ("report", "read", "same", "cant_tell")] == [None] * 4, "nothing was read"
+    first = lambda run: {part["label"]: (part["old"], part["new"]) for part in run["result"]["changes"][0]["parts"]}  # noqa: E731
+    assert first(back) == {label: (new, old) for label, (old, new) in first(loaded).items()}, "the same figures, the other way round"
+    assert read_switches_of(pg) == [(source, False, "owner")]
+    with pg.session() as db:
+        job = db.query(IngestionJob).order_by(IngestionJob.id.desc()).first()
+        assert old_figures.was_put_back(job) and job.meta["put_back"] == {"run": back["id"], "load": loaded["id"]}
+
+
+def test_a_figure_that_was_taken_out_comes_back_with_its_report(pg, monkeypatch):
+    """The load made a report of its own, moved a figure to it and took another one out."""
+    with pg.session() as db:
+        db.add_all([DebtTimeline(year=2023, external=1, domestic=2, total=3, source_document_id=1),
+                    DebtTimeline(year=2024, external=1, domestic=2, total=3, source_document_id=1)])
+        db.commit()
+
+    def report(session):
+        document = SourceDocument(country_id=1, publisher="Made up", title="The new one", url="https://example.invalid/b.pdf",
+                                  fetch_date=DAY, doc_type=DocumentType.REPORT)
+        session.add(document)
+        session.flush()
+        session.query(DebtTimeline).filter_by(year=2023).delete()
+        row = session.query(DebtTimeline).filter_by(year=2024).one()
+        row.total, row.source_document_id = 9, document.id
+    before = everything(pg)
+    loaded = load(pg, monkeypatch, "debt_timeline", report)
+    assert go(pg, monkeypatch, "debt_timeline", "put_back", loaded["id"])[1]["state"] == "finished"
+    assert everything(pg) == before
+
+
+def test_a_report_something_else_now_uses_stays(pg, monkeypatch):
+    def report(session):
+        session.add(SourceDocument(id=50, country_id=1, publisher="Made up", title="Shared", url="https://example.invalid/c.pdf",
+                                   fetch_date=DAY, doc_type=DocumentType.REPORT))
+        session.flush()
+        session.add(DebtTimeline(year=2025, external=1, domestic=2, total=3, source_document_id=50))
+    loaded = load(pg, monkeypatch, "debt_timeline", report)
+    with pg.session() as db:
+        db.add(FiscalSummary(fiscal_year="FY2025/26", total_revenue=3, source_document_id=50))
+        db.commit()
+    assert go(pg, monkeypatch, "debt_timeline", "put_back", loaded["id"])[1]["state"] == "finished"
+    assert not figures(pg, "debt_timeline") and len(figures(pg, "fiscal_summary")) == 1
+    assert 50 in everything(pg)["source_documents"]
+
+
+def test_what_other_sources_know_about_a_county_stays_as_it_is_now(pg, monkeypatch):
+    with pg.session() as db:
+        db.get(Entity, 2).meta = {"governor": "A", "county_code": 42}
+        db.commit()
+
+    def report(session):
+        session.get(Entity, 2).meta = {"governor": "B", "county_code": 42, "deputy_governor": "D"}
+    loaded = load(pg, monkeypatch, "county_officials", report)
+    with pg.session() as db:  # another source, since then
+        kisumu = db.get(Entity, 2)
+        kisumu.meta = {**kisumu.meta, "stalled_projects": {"rows": [1]}, "county_code": 43}
+        db.commit()
+    assert go(pg, monkeypatch, "county_officials", "put_back", loaded["id"])[1]["state"] == "finished"
+    with pg.session() as db:
+        assert db.get(Entity, 2).meta == {"governor": "A", "county_code": 43, "stalled_projects": {"rows": [1]}}
+
+
+def _nothing_went_back(pg, monkeypatch, source, loaded, code="changed_since"):
+    now = everything(pg)
+    code_out, back = go(pg, monkeypatch, source, "put_back", loaded["id"])
+    assert (back["state"], back["reason"], back["result"]) == ("failed", {"code": code}, None), back
+    assert code_out == 1 and everything(pg) == now and not [row for row in read_switches_of(pg) if row[0] == source]
+
+
+def test_figures_that_changed_again_since_are_left_alone(pg, monkeypatch):
+    hold(pg, "debt_timeline")
+    loaded = load(pg, monkeypatch, "debt_timeline", HELD["debt_timeline"][1])
+    with pg.session() as db:  # the next night found a new report
+        db.add(DebtTimeline(year=2026, external=1, domestic=2, total=3))
+        db.commit()
+    _nothing_went_back(pg, monkeypatch, "debt_timeline", loaded)
+
+
+def test_the_same_report_read_again_by_the_night_doesnt_stand_in_the_way(pg, monkeypatch):
+    hold(pg, "debt_timeline")
+    before = figures(pg, "debt_timeline")
+    loaded = load(pg, monkeypatch, "debt_timeline", HELD["debt_timeline"][1])
+    with pg.session() as db:
+        db.get(SourceDocument, 1).last_seen_at = datetime(2027, 1, 2)
+        db.commit()
+    assert go(pg, monkeypatch, "debt_timeline", "put_back", loaded["id"])[1]["state"] == "finished"
+    assert figures(pg, "debt_timeline") == before
+
+
+def test_rows_the_night_wrote_anew_are_left_alone(pg, monkeypatch):
+    """The same figures in new rows. The old rows can't be told apart from them, so nothing goes back."""
+    hold(pg, "debt_timeline")
+    loaded = load(pg, monkeypatch, "debt_timeline", HELD["debt_timeline"][1])
+    with pg.engine.begin() as c:
+        c.execute(text("UPDATE debt_timeline SET id = id + 1000"))
+    _nothing_went_back(pg, monkeypatch, "debt_timeline", loaded)
+
+
+def test_a_report_it_renamed_that_is_gone_now_stops_it_too(pg, monkeypatch):
+    """No figure shows it, so the figures alone would say that all is well."""
+    hold(pg, "debt_timeline")
+    with pg.session() as db:
+        db.add(SourceDocument(id=51, country_id=1, publisher="Made up", title="Old name", url="https://example.invalid/d.pdf",
+                              fetch_date=DAY, doc_type=DocumentType.REPORT))
+        db.commit()
+
+    def report(session):
+        HELD["debt_timeline"][1](session)
+        session.get(SourceDocument, 51).title = "New name"
+    loaded = load(pg, monkeypatch, "debt_timeline", report)
+    with pg.engine.begin() as c:
+        c.execute(text("DELETE FROM source_documents WHERE id = 51"))
+    _nothing_went_back(pg, monkeypatch, "debt_timeline", loaded)
+
+
+def test_a_question_readers_have_answered_is_not_taken_out(pg, monkeypatch):
+    loaded = load(pg, monkeypatch, "learning_hub", lambda session: session.add(_question("A new one?")))
+    with pg.engine.begin() as c:
+        c.execute(text("INSERT INTO users (id, email, hashed_password, roles, is_active) VALUES (1, 'a', 'b', '[]', true)")
+                  if "hashed_password" in {column for column, in c.execute(text(
+                      "SELECT column_name FROM information_schema.columns WHERE table_name = 'users'"))} else
+                  text("INSERT INTO users (id, email, password_hash, display_name) VALUES (1, 'a', 'b', 'c')"))
+        c.execute(text("INSERT INTO user_question_answers (user_id, question_id, selected_answer, is_correct) "
+                       "SELECT 1, id, 'A', true FROM quick_questions"))
+    _nothing_went_back(pg, monkeypatch, "learning_hub", loaded)
+
+
+def test_a_load_whose_old_figures_cant_be_kept_is_not_saved(pg, monkeypatch):
+    """It wrote in a table nobody told us about. The page promised a way back, so nothing is saved."""
+    with pg.engine.begin() as c:
+        c.execute(text("CREATE TABLE somewhere_new (id integer primary key)"))
+    hold(pg, "debt_timeline")
+    reads(monkeypatch, "debt_timeline", HELD["debt_timeline"][1])
+    tried = go(pg, monkeypatch, "debt_timeline")[1]
+    before = everything(pg)
+
+    def report(session):
+        HELD["debt_timeline"][1](session)
+        session.execute(text("INSERT INTO somewhere_new VALUES (1)"))
+    reads(monkeypatch, "debt_timeline", report)
+    code, loaded = go(pg, monkeypatch, "debt_timeline", "load", tried["id"])
+    assert (code, loaded["state"], loaded["reason"], loaded["kept"]) == (1, "failed", {"code": "old_not_kept"}, None)
+    assert everything(pg) == before
+
+
+def test_the_last_two_sources_stay_on_so_nothing_goes_back(pg, monkeypatch):
+    hold(pg, "debt_timeline")
+    loaded = load(pg, monkeypatch, "debt_timeline", HELD["debt_timeline"][1])
+    with pg.session() as db:
+        for source in [one for one in LEGACY_DOMAINS if one not in ("debt_timeline", "audits")]:
+            add_switch(db, source, False, by="owner", at=datetime.now(timezone.utc))
+    _nothing_went_back(pg, monkeypatch, "debt_timeline", loaded, "last_ones")
+
+
+def test_one_that_is_already_off_is_not_switched_again(pg, monkeypatch):
+    hold(pg, "debt_timeline")
+    with pg.session() as db:
+        add_switch(db, "debt_timeline", False, by="owner", at=datetime.now(timezone.utc))
+    loaded = load(pg, monkeypatch, "debt_timeline", HELD["debt_timeline"][1])
+    assert go(pg, monkeypatch, "debt_timeline", "put_back", loaded["id"])[1]["state"] == "finished"
+    assert len(read_switches_of(pg)) == 1
+
+
+def test_a_try_and_another_sources_load_cant_be_put_back(pg, monkeypatch):
+    hold(pg, "debt_timeline")
+    loaded = load(pg, monkeypatch, "debt_timeline", HELD["debt_timeline"][1])
+    for source, of in (("debt_timeline", loaded["of_run"]), ("fiscal_summary", loaded["id"])):
+        run_id = ask(pg, monkeypatch, source, "put_back", of)
+        assert admin_run.main(["--admit"]) == 0
+        assert admin_run.main(["--execute", "seed", "--domain", source, "--no-dry-run"]) == 2
+        with pg.session() as db:
+            change_run(db, run_id, over_at=datetime.now(timezone.utc))
+
+
+def test_the_stalled_projects_go_back_though_their_writer_saves_by_itself(pg, monkeypatch):
+    _stalled(monkeypatch, 100)
+    load(pg, monkeypatch, "stalled_projects")
+    before = everything(pg)
+    _stalled(monkeypatch, 200)
+    loaded = load(pg, monkeypatch, "stalled_projects")
+    assert everything(pg) != before
+    assert go(pg, monkeypatch, "stalled_projects", "put_back", loaded["id"])[1]["state"] == "finished"
+    assert everything(pg) == before
+
+
+def test_no_source_writes_where_old_figures_arent_kept():
+    """Every table the sources' own code names is kept. If one turns up that isn't, its load stops by itself."""
+    from pathlib import Path
+
+    import models
+
+    code = "".join(path.read_text() for folder in ("seeding/domains", "seeding/extractors") for path in Path(folder).rglob("*.py")
+                   if "audits" not in path.parts)
+    named = {model.__tablename__ for name, model in vars(models).items()
+             if isinstance(model, type) and hasattr(model, "__tablename__") and re.search(rf"\b{name}\b(?!-)", code)}
+    assert len(named) > 10 and not named - set(old_figures.KEPT) - set(old_figures._NOTES), named
+
+
+def test_every_table_with_figures_is_known():
+    """A new table has to be put in one list or the other before a load may write in it."""
+    from models import Base
+
+    known = set(old_figures.KEPT) | set(old_figures._NOTES)
+    readers = {"users", "watchlist_items", "data_alerts", "newsletter_subscribers", "annotations", "user_question_answers"}
+    left = {name for name in Base.metadata.tables if not name.startswith(old_figures._NOTES_BEGIN)} - known - readers
+    assert not left, left

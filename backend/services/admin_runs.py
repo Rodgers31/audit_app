@@ -20,10 +20,11 @@ import httpx
 from sqlalchemy.orm import Session
 
 from models import IngestionJob
-from seeding.admin_run import CANT_TELL
+from seeding.admin_run import CANT_TELL, held
 from seeding.night_switches import FEWEST
+from seeding.old_figures import fingerprint
 from seeding.run_records import (
-    WHOLE_LOAD, WHOLE_LOAD_TAKES, add_run, add_switch, change_run, last_run, off_at, open_run, read_run, read_switches,
+    WHOLE_LOAD, WHOLE_LOAD_TAKES, add_run, add_switch, change_run, last_change, last_run, off_at, open_run, read_run, read_switches,
 )
 from seeding.source_plan import ADMIN_SOURCES
 from services.github_runs import (
@@ -58,6 +59,10 @@ REASONS = {
     "try_too_old": "That try is more than an hour old. Try it again first.",
     "nothing_to_load": "Nothing would change, so there is nothing to load.",
     "cant_tell_changes": "We can’t tell what would change, so it can’t be loaded on its own. It loads with all the others.",
+    "nothing_to_put_back": "There is no load from here that can be put back.",
+    "changed_since": "The figures have changed again since that load, so the old ones can’t be put back.",
+    "cant_compare": "We can’t tell right now if the figures are still the ones from that load.",
+    "old_not_kept": "We couldn’t keep the old figures, so nothing was loaded.",
     "no_try": "The whole load can’t be tried first, and it takes no file.",
     "busy": "Another load is still going.",
     "night_soon": "Tonight’s load starts soon, and this would delay it. Try again after it.",
@@ -176,6 +181,36 @@ def _may_be_loaded(tried: Optional[dict], source: str, file: Optional[str], now:
         raise Refused("nothing_to_load")
 
 
+def held_now(db: Session, source: str) -> str:
+    """A fingerprint of every figure we hold of this source."""
+    return fingerprint(held(source, db))
+
+
+def _to_put_back(db: Session, source: str) -> Optional[dict]:
+    """The newest load from here, unless it was put back already or kept nothing."""
+    newest = last_change(db, source)
+    return newest if newest and newest["kind"] == "load" and newest["kept"] and newest["over_at"] else None
+
+
+def _in_the_way_back(db: Session, load: dict, now: datetime) -> Optional[str]:
+    """The load on GitHub looks at all of this once more before it changes anything."""
+    source = load["source"]
+    try:
+        with db.begin_nested():
+            if held_now(db, source) != load["kept"]["figures"]:
+                return "changed_since"
+    except Exception as error:
+        logger.warning("The figures could not be compared: %s", type(error).__name__)
+        return "cant_compare"
+    if source in NIGHT_SOURCES:
+        nightly = _nightly(db, source, now)
+        if nightly is None:
+            return "cant_compare"
+        if not nightly["can_switch"]:
+            return "last_ones"
+    return None
+
+
 def file_is_ready(source: str, sha256: str) -> bool:
     """Is this handed-in file checked and ready to be read for this source? There are none yet."""
     return False
@@ -191,29 +226,35 @@ def start(db: Session, source: str, *, kind: str, of: Optional[str], file: Optio
         raise Refused("no_try")
     if file is not None and not file_is_ready(source, file):
         raise Refused("file_not_ready")
-    tried = None
-    if kind == "load" and source != WHOLE_LOAD:
-        tried = read_run(db, of) if of else None
-        _may_be_loaded(tried, source, file, now)
+    follows = None
+    if kind == "put_back":
+        follows = _to_put_back(db, source)
+        if follows is None or follows["id"] != of:
+            raise Refused("nothing_to_put_back")
+        if (code := _in_the_way_back(db, follows, now)) is not None:
+            raise Refused(code)
+    elif kind == "load" and source != WHOLE_LOAD:
+        follows = read_run(db, of) if of else None
+        _may_be_loaded(follows, source, file, now)
     if (going := open_run(db)) is not None and follow(db, going, now=now)["over_at"] is None:
         raise Refused("busy")
     _keep_clear_of_the_night(db, source, now)
     try:
         sha = _live_release()
-        if tried and tried["release_sha"] != sha:
+        if kind == "load" and follows and follows["release_sha"] != sha:
             raise Refused("try_first")  # another version may read it differently
         if any(row.get("status") != "completed" for row in _runs_listed()):
             raise Refused("busy")
     except Unreadable:
         raise Refused("github_unreadable") from None
     run_id = str(uuid4())
-    if not add_run(db, id=run_id, source=source, kind=kind, of_run=of if tried else None, file_sha256=file,
+    if not add_run(db, id=run_id, source=source, kind=kind, of_run=of if follows else None, file_sha256=file,
                    asked_by=by, asked_at=now, release_sha=sha):
         raise Refused("busy")  # two clicks at once: the other one was first
     try:
         status, body = send("POST", f"/actions/workflows/{LOAD_WORKFLOW}/dispatches", {
             "ref": RELEASE_TAG + sha, "return_run_details": True,
-            "inputs": {"domain": source, "dry_run": str(kind == "try").lower(), "run_validation": str(kind == "load").lower(),
+            "inputs": {"domain": source, "dry_run": str(kind == "try").lower(), "run_validation": str(kind != "try").lower(),
                        "admin_run": run_id}})
     except Unreadable as error:
         # It may have been taken all the same. ``follow`` looks for it, and gives it up after two minutes.
@@ -287,7 +328,7 @@ def _ended(db: Session, run: dict, found: dict, now: datetime) -> None:
         if _give_up(db, run["id"], code, now):
             return
         change_run(db, run["id"], only_from=("started",), state="failed", finished_at=now, reason={"code": code})
-    change_run(db, run["id"], over_at=now, pages_refreshed=refresh_outcome(jobs) if run["kind"] == "load" else None)
+    change_run(db, run["id"], over_at=now, pages_refreshed=refresh_outcome(jobs) if run["kind"] != "try" else None)
 
 
 def follow(db: Session, run: dict, *, now: Optional[datetime] = None) -> dict:
@@ -438,7 +479,7 @@ def _sources_on(db: Session, now: datetime) -> Optional[dict]:
 def place(db: Session, source: str, *, now: Optional[datetime] = None) -> dict:
     """What the page needs before it draws a button. It never fails because GitHub did."""
     now = now or utc_now()
-    can_run, why, going, last = bool(os.getenv(KEY, "").strip()), None, None, None
+    can_run, why, going, last, back = bool(os.getenv(KEY, "").strip()), None, None, None, None
     try:
         with db.begin_nested():
             found = open_run(db)
@@ -449,6 +490,10 @@ def place(db: Session, source: str, *, now: Optional[datetime] = None) -> dict:
         if found is not None and (found := follow(db, found, now=now))["over_at"] is None:
             going = found
         last = last_run(db, source)
+        if (load := _to_put_back(db, source)) is not None:
+            code = _in_the_way_back(db, load, now)
+            back = {"run": load["id"], "loaded_at": _iso(load["finished_at"]), "figures": load["result"]["would_change"],
+                    "why_not": reason(code) if code else None}
     if can_run:
         if going is not None:
             why = reason("busy")
@@ -463,7 +508,7 @@ def place(db: Session, source: str, *, now: Optional[datetime] = None) -> dict:
         "sources": _sources_on(db, now) if source == WHOLE_LOAD else None, "why_not": why if mine is None else None,
         "usual_minutes": _usual_minutes(db, source, now),
         "next_night_at": _iso(due_at(last_due(now) + timedelta(days=1))), "nightly": _nightly(db, source, now),
-        "open": describe(db, mine) if mine else None, "last": describe(db, last) if last else None,
+        "open": describe(db, mine) if mine else None, "last": describe(db, last) if last else None, "back": back,
     }
 
 

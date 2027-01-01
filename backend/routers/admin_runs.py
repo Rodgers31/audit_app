@@ -20,7 +20,7 @@ Id = Annotated[str, Field(pattern=r"^[0-9a-f-]{36}$")]
 
 class Ask(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    kind: Literal["try", "load"]
+    kind: Literal["try", "load", "put_back"]
     of: Optional[Id] = None
     file: Optional[Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]] = None
 
@@ -61,6 +61,7 @@ def start(source: str, ask: Ask, db: Session = Depends(get_db), admin: AdminUser
     except admin_runs.Refused as refused:
         return _refused(refused)
     record_admin_action(db, actor=admin, action="sources.all_asked" if source == admin_runs.WHOLE_LOAD
+                        else "sources.put_back_asked" if ask.kind == "put_back"
                         else "sources.load_asked" if ask.kind == "load" else "sources.try_asked",
                         target_type="source", target_id=source, payload={"run": run["id"]})
     return admin_runs.describe(db, run)

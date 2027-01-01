@@ -44,6 +44,7 @@ describe('the words', () => {
     [{ action: 'users.update_roles' }, 'Changed what a person can do'],
     [{ action: 'sources.try_asked', about: 'Unpaid bills' }, 'Asked to try a source: Unpaid bills'], [{ action: 'sources.load_asked', about: 'Unpaid bills' }, 'Asked to load a source: Unpaid bills'],
     [{ action: 'sources.all_asked', about: null }, 'Asked to run the whole load'],
+    [{ action: 'sources.put_back_asked', about: 'Unpaid bills' }, 'Asked to put the old figures back, and to stop reading it every night: Unpaid bills'],
     [{ action: 'sources.night_off', about: 'Unpaid bills' }, 'Stopped reading a source every night: Unpaid bills'],
     [{ action: 'sources.night_on' }, 'Started reading a source every night again'],
     [{ action: 'something.new' }, 'something.new'], [{ action: 'constructor' }, 'constructor'], [{ action: '' }, 'No name was saved'],

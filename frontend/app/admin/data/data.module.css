@@ -146,3 +146,6 @@
   .ticks > span:first-child small { transform: translateX(-2px); }
   .howLong li > span:last-child { font-size: 12px; }
 }
+
+/* The button's own size, kept while we ask if it can be there. On a phone it takes a row of its own. */
+.room { display: block; width: 148px; height: 44px; }

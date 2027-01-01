@@ -979,6 +979,8 @@ def check_ingestion_freshness(
     """
     from models import IngestionJob
 
+    from .old_figures import was_put_back
+
     now = now or datetime.now(timezone.utc)
     cutoff = now - timedelta(days=MAX_DAYS_SINCE_LIVE)
     findings: List[Finding] = []
@@ -995,7 +997,8 @@ def check_ingestion_freshness(
         # letting it through would post a permanent "provenance unknown" WARN
         # about the gate's own bookkeeping. A gate that generates its own
         # noise gets muted along with everything beside it.
-        if job.domain == ROW_CENSUS_DOMAIN:
+        # Putting old figures back reads no publisher, so it says nothing about one.
+        if job.domain == ROW_CENSUS_DOMAIN or was_put_back(job):
             continue
         seen.setdefault(job.domain, []).append(job)
 
@@ -1414,10 +1417,12 @@ def hollow_run_findings(jobs: Iterable) -> List[Finding]:
     An unrecorded mode is therefore a FAIL, not a pass — the whole freshness
     module exists because an absent signal was being read as a good one.
     """
+    from .old_figures import was_put_back
+
     findings: List[Finding] = []
     for job in latest_job_per_domain(jobs):
         domain = getattr(job, "domain", None)
-        if domain in NON_PUBLISHER_DOMAINS:
+        if domain in NON_PUBLISHER_DOMAINS or was_put_back(job):
             continue
         if kept_through_outage(job):
             findings.append(Finding(

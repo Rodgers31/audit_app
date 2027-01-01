@@ -12,7 +12,7 @@ import { readSources } from './nights';
 /** The night's own load, started now. It has no try, and is told source by source. */
 export const WHOLE_LOAD = 'all';
 
-const KINDS = ['try', 'load'] as const;
+const KINDS = ['try', 'load', 'put_back'] as const;
 const STATES = ['asked', 'started', 'finished', 'failed', 'not_started'] as const;
 const CHANGES = ['changed', 'added', 'gone'] as const;
 
@@ -44,6 +44,8 @@ export interface Run extends Partial<Pick<Night, 'sources' | 'sources_total' | '
   result: RunResult | null;
 }
 export interface Nightly { on: boolean; changed_at: string | null; can_switch: boolean }
+/** The newest load from here, while its old figures can still be put back. `why_not` says when they no longer can. */
+export interface WayBack { run: string; loaded_at: string; figures: number; why_not: Reason | null }
 export interface RunPlace {
   source: string;
   /** False when the server has no key for GitHub. Then there is no button at all. */
@@ -59,6 +61,7 @@ export interface RunPlace {
   nightly: Nightly | null;
   open: Run | null;
   last: Run | null;
+  back: WayBack | null;
 }
 
 const bad = () => new Error('Invalid admin answer');
@@ -109,11 +112,12 @@ export function readRunPlace(value: unknown): RunPlace {
     source: words(row.source), can_run: yes(row.can_run), can_load: yes(row.can_load), sources: orNull(row.sources, given => { const many = object(given); return { on: count(many.on), of: count(many.of) }; }), why_not: orNull(row.why_not, readReason), next_night_at: time(row.next_night_at),
     usual_minutes: orNull(row.usual_minutes, given => { const minutes = object(given); return { from: count(minutes.from), to: count(minutes.to) }; }),
     nightly: orNull(row.nightly, readNightly), open: orNull(row.open, readRun), last: orNull(row.last, readRun),
+    back: orNull(row.back, given => { const load = object(given); return { run: words(load.run), loaded_at: time(load.loaded_at), figures: count(load.figures), why_not: orNull(load.why_not, readReason) }; }),
   };
 }
 
-/** A run with more still to come: its result, or for a load the word that the pages were refreshed. */
-export const goesOn = (run: Run) => !run.over && (run.kind === 'load' || run.state === 'asked' || run.state === 'started');
+/** A run with more still to come: its result, or for one that changes figures the word that the pages were refreshed. */
+export const goesOn = (run: Run) => !run.over && (run.kind !== 'try' || run.state === 'asked' || run.state === 'started');
 
 const at = (source: string) => `/admin/runs/${encodeURIComponent(source)}`;
 const SOON = 5_000, NOW_AND_THEN = 30_000;
@@ -150,7 +154,7 @@ export function useRun(id: string | null) {
   useEffect(() => {
     if (!over) return;
     void queries.invalidateQueries({ queryKey: ['admin', 'run-place'] });
-    if (kind === 'load') for (const what of ['source', 'sources', 'history']) void queries.invalidateQueries({ queryKey: ['admin', what] });
+    if (kind !== 'try') for (const what of ['source', 'sources', 'history', 'nights', 'night']) void queries.invalidateQueries({ queryKey: ['admin', what] });
   }, [over, kind, queries]);
   return run;
 }
@@ -160,7 +164,7 @@ export function useStartRun(source: string) {
   const { user } = useAuth();
   const queries = useQueryClient();
   return useMutation({
-    mutationFn: async (ask: { kind: 'try' } | { kind: 'load'; of?: string }) => readRun((await api.post(at(source), ask)).data),
+    mutationFn: async (ask: { kind: 'try' } | { kind: 'load' | 'put_back'; of?: string }) => readRun((await api.post(at(source), ask)).data),
     onSuccess: run => queries.setQueryData(['admin', 'run', user?.id, run.id], run),
     onSettled: () => queries.invalidateQueries({ queryKey: ['admin', 'run-place'] }),
   });

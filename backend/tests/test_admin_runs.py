@@ -437,6 +437,9 @@ def test_the_whole_load_never_paints_a_missed_night(site, db, github, clock):
     db.commit()
     later = nights.read_night(db, date(2027, 1, 2), now=datetime(2027, 1, 2, 6, tzinfo=timezone.utc))
     assert (later["state"], later["sources_loaded"]) == ("loaded", 15)
+    # The list looks back past that load, and still gives the night its own sources.
+    listed = nights.read_nights(db, 3, now=datetime(2027, 1, 2, 6, tzinfo=timezone.utc))["nights"]
+    assert [one["sources_loaded"] for one in listed if one["night"] == "2027-01-02"] == [15]
 
 
 def test_how_long_the_whole_load_takes_is_what_the_nights_took(site, monkeypatch):
@@ -450,6 +453,112 @@ def test_how_long_the_whole_load_takes_is_what_the_nights_took(site, monkeypatch
 
 def test_only_the_audit_findings_cant_be_loaded_on_their_own(site):
     assert [source for source in ("all", *ADMIN_SOURCES) if not site.get(f"{RUNS}/{source}").json()["can_load"]] == ["audits"]
+
+
+# ── Putting the old figures back ────────────────────────────────────────────
+
+@pytest.fixture
+def holds(monkeypatch):
+    """What the database holds of the source, as a fingerprint."""
+    class Holds:
+        now = "as the load left it"
+    monkeypatch.setattr(admin_runs, "held_now", lambda db, source: Holds.now)
+    yield Holds
+    Holds.now = "as the load left it"
+
+
+def loaded(site, db, github, source="debt_timeline", **more):
+    """Tried and loaded from here, and over."""
+    run_id = site.ask(source, kind="load", of=tried(site, db, github, source)).json()["id"]
+    github.begins()
+    the_load_says(db, run_id, **{"kept": {"figures": "as the load left it", "changes": "d" * 64}, **more})
+    github.jobs[77] = [{"id": 1, "name": REFRESH_JOB, "status": "completed", "conclusion": "success"}]
+    github.begins("completed", "success")
+    assert site.look(run_id)["over"] is True
+    return run_id
+
+
+@pytest.mark.parametrize("source", [source for source in ADMIN_SOURCES if source != "audits"])
+def test_every_load_from_here_can_be_put_back(site, db, github, history, holds, source):
+    assert site.get(f"{RUNS}/{source}").json()["back"] is None
+    load = loaded(site, db, github, source)
+    assert site.get(f"{RUNS}/{source}").json()["back"] == {
+        "run": load, "loaded_at": "2027-01-01T14:00:00Z", "figures": 3, "why_not": None}
+    answer = site.ask(source, kind="put_back", of=load)
+    assert answer.status_code == 202, answer.json()
+    run = answer.json()
+    assert (run["kind"], run["of"], run["state"]) == ("put_back", load, "asked")
+    # To GitHub it is a load of this source like any other, with all its checks. What it does is in our own row.
+    assert github.sent[-1]["inputs"] == {"domain": source, "dry_run": "false", "run_validation": "true", "admin_run": run["id"]}
+    assert history[-1][1:] == ("sources.put_back_asked", "source", source, {"run": run["id"]})
+    github.begins()
+    the_load_says(db, run["id"])
+    github.begins("completed", "success")
+    done = site.look(run["id"])
+    assert (done["over"], done["pages_refreshed"], done["load_until"]) == (True, True, None)
+    assert site.get(f"{RUNS}/{source}").json()["back"] is None, "once is enough"
+    refused(site.ask(source, kind="put_back", of=load), "nothing_to_put_back")
+
+
+def test_only_the_newest_load_can_be_put_back(site, db, github, clock, holds):
+    first = loaded(site, db, github)
+    clock.on(minutes=10)
+    second = loaded(site, db, github)
+    refused(site.ask(kind="put_back", of=first), "nothing_to_put_back")
+    clock.on(minutes=10)
+    tried(site, db, github)  # a try after it changes nothing
+    assert site.get(f"{RUNS}/debt_timeline").json()["back"]["run"] == second
+
+
+def test_figures_that_changed_since_cant_be_put_back_and_the_page_knows(site, db, github, holds):
+    load = loaded(site, db, github)
+    holds.now = "something newer"
+    assert site.get(f"{RUNS}/debt_timeline").json()["back"]["why_not"]["code"] == "changed_since"
+    asked = len(github.sent)
+    refused(site.ask(kind="put_back", of=load), "changed_since")
+    assert len(github.sent) == asked
+
+
+def test_it_needs_the_night_to_be_switched_off_so_not_for_the_last_two(site, db, github, holds):
+    load = loaded(site, db, github)
+    for source in [one for one in LEGACY_DOMAINS if one not in ("audits", "debt_timeline")]:
+        add_switch(db, source, False, by="owner", at=NOW)
+    assert site.get(f"{RUNS}/debt_timeline").json()["back"]["why_not"]["code"] == "last_ones"
+    refused(site.ask(kind="put_back", of=load), "last_ones")
+
+
+@pytest.mark.parametrize("more", [{"of": None}, {"of": str(uuid4())}, {"of": "the try"}, {"file": "c" * 64}])
+def test_only_a_load_of_this_source_can_be_put_back(site, db, github, holds, more):
+    load = loaded(site, db, github)
+    if more.get("of") == "the try":
+        more = {"of": read_run(db, load)["of_run"]}
+    answer = site.ask(kind="put_back", **{"of": load, **more})
+    refused(answer, "file_not_ready" if "file" in more else "nothing_to_put_back")
+    refused(site.ask("fiscal_summary", kind="put_back", of=load), "nothing_to_put_back")
+    refused(site.post(f"{RUNS}/all", json={"kind": "put_back", "of": load}), "no_try")
+
+
+def test_a_load_that_kept_nothing_offers_no_way_back(site, db, github, holds):
+    load = loaded(site, db, github, kept=None)
+    assert site.get(f"{RUNS}/debt_timeline").json()["back"] is None
+    refused(site.ask(kind="put_back", of=load), "nothing_to_put_back")
+
+
+def test_going_back_keeps_clear_of_the_night_and_of_other_runs(site, db, github, clock, holds):
+    load = loaded(site, db, github)
+    clock.now = datetime(2027, 1, 2, 1, 30, tzinfo=timezone.utc)
+    refused(site.ask(kind="put_back", of=load), "night_soon")
+
+
+def test_when_the_figures_cant_be_read_it_isnt_offered(site, db, github, monkeypatch, holds):
+    load = loaded(site, db, github)
+
+    def broken(db, source):
+        raise RuntimeError("postgresql://secret")
+    monkeypatch.setattr(admin_runs, "held_now", broken)
+    place = site.get(f"{RUNS}/debt_timeline")
+    assert place.status_code == 200 and place.json()["back"]["why_not"]["code"] == "cant_compare" and "secret" not in place.text
+    refused(site.ask(kind="put_back", of=load), "cant_compare")
 
 
 # ── When nothing starts ─────────────────────────────────────────────────────

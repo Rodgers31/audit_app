@@ -75,6 +75,7 @@ export function useHistory(group: Group) {
 
 const ABOUT_A_SOURCE: Record<string, string> = {
   'sources.try_asked': 'Asked to try a source', 'sources.load_asked': 'Asked to load a source',
+  'sources.put_back_asked': 'Asked to put the old figures back, and to stop reading it every night',
   'sources.night_off': 'Stopped reading a source every night', 'sources.night_on': 'Started reading a source every night again',
 };
 const SENTENCES: Record<string, string> = {

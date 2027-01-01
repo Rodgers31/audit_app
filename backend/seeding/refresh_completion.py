@@ -153,9 +153,11 @@ def _complete(domain, meta, processed):
 def required_refresh_failures(jobs, *, dry_run=False):
     if type(dry_run) is not bool:
         raise ValueError('refresh dry_run must be boolean')
+    from .old_figures import was_put_back
+
     failures = []
     for job in jobs:
-        if job.domain not in REQUIRED_DOMAINS:
+        if job.domain not in REQUIRED_DOMAINS or was_put_back(job):
             continue
         status = getattr(job.status, 'value', job.status)
         meta = job.meta if isinstance(job.meta, dict) else {}
