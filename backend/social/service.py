@@ -46,6 +46,9 @@ def document_json(document):
 
 
 SENSITIVE_CATEGORIES = frozenset({"debt_update", "budget_update", "audit_finding", "financial_claim", "correction", "allegation", "reputational_claim"})
+#: Approved by a person, and nobody has asked for it to be sent: it waits for posting to be turned on.
+WAITING = (SocialPublication.authorization_kind == "human", SocialPublication.dispatch_requested_at.is_(None),
+           SocialPublication.cancel_requested_at.is_(None), SocialPublication.revoked_at.is_(None))
 INFLIGHT = frozenset({"dispatching", "processing", "reconciling", "outcome_unknown", "published"})
 
 
@@ -207,8 +210,15 @@ class SocialService:
             document = document.model_copy(update={'master': document.master.model_copy(update={'link': HOME})})
         revision = self._new_revision(post, document, body.references, 1)
         self.audit("post.duplicated" if duplicated_from else "post.created", post=post, new="draft", details={"revision_id": str(revision.id), "content_hash": revision.content_hash})
+        if body.for_check:
+            self._send_for_check(post, revision)
         self.db.flush()
         return self.detail(post.id)
+
+    def _send_for_check(self, post, revision):
+        previous = post.editorial_state
+        post.editorial_state = "pending_review"
+        self.audit("post.submitted", post=post, previous=previous, new=post.editorial_state, details={"revision_id": str(revision.id)})
 
     def _dispatched(self, publication):
         if not publication:
@@ -227,7 +237,7 @@ class SocialService:
         pubs = list(self.db.scalars(select(SocialPublication).where(SocialPublication.post_id == post.id)))
         if any(self._dispatched(p) for p in pubs):
             raise SocialError("CONTENT_LOCKED", "Dispatch has started. Duplicate this post to make a correction.")
-        if not body.model_fields_set - {"expected_version"}:
+        if not body.model_fields_set - {"expected_version", "for_check"}:
             raise SocialError("INVALID_REQUEST", "Provide at least one editable field.", 422)
         previous = post.editorial_state
         if publication:
@@ -249,6 +259,8 @@ class SocialService:
         post.editorial_state = "draft"
         self._touch(post)
         self.audit("post.revised", post=post, previous=previous, new="draft", details={"revision_id": str(new.id), "previous_revision_id": str(old.id)})
+        if body.for_check:
+            self._send_for_check(post, new)
         self.db.flush()
         return self.detail(post.id)
 
@@ -265,10 +277,8 @@ class SocialService:
         post, revision, publication = self._locked(post_id, body.expected_version)
         if post.editorial_state not in {"draft", "rejected"}:
             raise SocialError("INVALID_STATE", "Only a draft or rejected post can be submitted for review.")
-        previous = post.editorial_state
-        post.editorial_state = "pending_review"
+        self._send_for_check(post, revision)
         self._touch(post)
-        self.audit("post.submitted", post=post, previous=previous, new=post.editorial_state, details={"revision_id": str(revision.id)})
         self.db.flush()
         return self.detail(post.id)
 
@@ -322,12 +332,66 @@ class SocialService:
         return publication
 
     def approve(self, post_id, body):
+        """Approve, and keep when it should go out. With posting on, a plan also queues it, like publish and schedule."""
+        plan = getattr(body, "plan", None)
         post, revision, publication = self._locked(post_id, body.expected_version)
+        controls = self.db.get(SocialControls, 1)
+        if plan is not None and controls and controls.publishing_enabled:
+            self._publish_locked(post, revision, publication, body, plan.schedule if plan.when == "at" else None)
+            return self.detail(post.id)
         result = self._validate_authorization(post, revision, body)
-        self._authorize(post, revision, publication, body, result)
+        publication = self._keep_plan(post, revision, publication, body, result) if plan is not None else self._authorize(post, revision, publication, body, result)
         self._touch(post)
         self.db.flush()
         return self.detail(post.id)
+
+    def _keep_plan(self, post, revision, publication, body, result):
+        """Posting is off: save the time on the approval and queue nothing. No target leaves ``ready``."""
+        self._require_acknowledged(result, body)
+        schedule, due = (body.plan.schedule if body.plan.when == "at" else None), None
+        if schedule:
+            try:
+                due = resolve_schedule(schedule, self.now())
+            except ValueError:
+                raise SocialError("INVALID_SCHEDULE_TIME", "Choose a future civil time and matching timezone offset.", 422) from None
+            self._future_delivery_gates(result)
+        known = publication is not None
+        publication = self._authorize(post, revision, publication, body, result)
+        if publication.dispatch_requested_at is not None:
+            raise SocialError("INVALID_STATE", "This post is already in the queue. Change its time or cancel it there.")
+        publication.scheduled_for = due
+        publication.schedule_timezone = schedule.timezone if schedule else None
+        publication.requested_local_time = schedule.local_time if schedule else None
+        if known:
+            publication.version += 1
+            publication.updated_at = self.now()
+        self.audit("post.plan_saved", post=post, details={"publication_id": str(publication.id), "scheduled_for": iso(due), "timezone": publication.schedule_timezone})
+        return publication
+
+    def queue_waiting(self, post_id, body):
+        """Queue one post that was approved while posting was off.
+
+        The posting switch calls this for each post the admin saw and confirmed,
+        after posting is on. Everything is checked again, as for a change of time.
+        A post whose time has passed, or that had none, goes only with ``right_away``.
+        """
+        from .contracts import RescheduleCommand, ScheduleEditCommand, ScheduleTime
+        from .generation.service import verify_generated_revision
+        post, revision, publication = self._locked(post_id, body.expected_version)
+        if not publication or publication.authorization_kind != "human" or publication.dispatch_requested_at is not None or publication.cancel_requested_at:
+            raise SocialError("INVALID_STATE", "This post is not waiting for posting to be turned on.")
+        verify_generated_revision(self.db, post, revision)
+        given = body.model_dump(exclude={"right_away"})
+        due = utc(publication.scheduled_for) if publication.scheduled_for else None
+        if due and due > self.now():
+            local = datetime.fromisoformat(publication.requested_local_time)
+            minutes = round((local.replace(tzinfo=timezone.utc) - due).total_seconds() / 60)
+            offset = f"{'-' if minutes < 0 else '+'}{abs(minutes) // 60:02d}:{abs(minutes) % 60:02d}"
+            schedule = ScheduleTime(local_time=publication.requested_local_time, timezone=publication.schedule_timezone, utc_offset=offset)
+            return self.edit_schedule(post_id, RescheduleCommand(**given, schedule=schedule), scheduled=True)
+        if not body.right_away:
+            raise SocialError("RIGHT_AWAY_NOT_CONFIRMED", "This post would go out right away. Confirm that before it is queued.", 422)
+        return self.edit_schedule(post_id, ScheduleEditCommand(**given))
 
     def reject(self, post_id, body):
         post, revision, publication = self._locked(post_id, body.expected_version)
@@ -348,15 +412,19 @@ class SocialService:
         if not controls or not controls.publishing_enabled:
             raise SocialError("PUBLISHING_PAUSED", "Publishing is paused. Your draft is preserved.")
         result = self._validate_authorization(post, revision, body)
-        codes = {w.code for target in result.targets for w in target.warnings} | {w.code for w in result.warnings}
-        if not codes.issubset(set(body.acknowledged_warning_codes)):
-            raise SocialError("WARNINGS_NOT_ACKNOWLEDGED", "Review and acknowledge every publication warning.", 422)
+        self._require_acknowledged(result, body)
         if any(controls.platform_controls.get(t.platform, {}).get("publishing_enabled") is False for t in result.targets):
             raise SocialError("PUBLISHING_PAUSED", "One selected platform is paused. All targets remain unqueued.")
         from .platform_budget import x_global_budget_enabled
         if any(t.platform == "x" for t in result.targets) and not x_global_budget_enabled(controls.budget_controls):
             raise SocialError("BUDGET_UNAVAILABLE", "X publishing requires an explicitly approved API budget.")
         return result
+
+    @staticmethod
+    def _require_acknowledged(result, body):
+        codes = {w.code for target in result.targets for w in target.warnings} | {w.code for w in result.warnings}
+        if not codes.issubset(set(body.acknowledged_warning_codes)):
+            raise SocialError("WARNINGS_NOT_ACKNOWLEDGED", "Review and acknowledge every publication warning.", 422)
 
     def _future_delivery_gates(self, result):
         from .validation import capability_context
@@ -369,10 +437,14 @@ class SocialService:
 
     def publish(self, post_id, body, *, scheduled=False):
         post, revision, publication = self._locked(post_id, body.expected_version)
+        return self._publish_locked(post, revision, publication, body, body.schedule if scheduled else None)
+
+    def _publish_locked(self, post, revision, publication, body, schedule):
+        scheduled = schedule is not None
         result = self._publishing_gates(post, revision, body)
         now = self.now()
         try:
-            due = resolve_schedule(body.schedule, now) if scheduled else now
+            due = resolve_schedule(schedule, now) if scheduled else now
         except ValueError:
             raise SocialError("INVALID_SCHEDULE_TIME", "Choose a future civil time and matching timezone offset.", 422) from None
         if scheduled:
@@ -383,8 +455,8 @@ class SocialService:
                 raise SocialError("INVALID_STATE", "This revision is already queued with another schedule. Cancel it and revise the draft before scheduling again.")
             return self.accepted(post, publication)
         return self._queue_authorization(post, publication, result, due,
-            timezone=body.schedule.timezone if scheduled else "UTC",
-            local_time=body.schedule.local_time if scheduled else due.replace(tzinfo=None).isoformat(), scheduled=scheduled)
+            timezone=schedule.timezone if scheduled else "UTC",
+            local_time=schedule.local_time if scheduled else due.replace(tzinfo=None).isoformat(), scheduled=scheduled)
 
     def _queue_authorization(self, post, publication, result, due, *, timezone, local_time, scheduled=True):
         now = self.now()
@@ -539,9 +611,11 @@ class SocialService:
         publication.cancel_requested_at = None
         if publication.dispatch_requested_at is None:
             publication.dispatch_requested_at = now
-            publication.scheduled_for = due
-            publication.schedule_timezone = "UTC"
-            publication.requested_local_time = due.replace(tzinfo=None).isoformat()
+            # A plan saved while posting was off keeps the time zone it was chosen in.
+            if publication.scheduled_for is None or utc(publication.scheduled_for) != due:
+                publication.scheduled_for = due
+                publication.schedule_timezone = "UTC"
+                publication.requested_local_time = due.replace(tzinfo=None).isoformat()
             publication.start_deadline = due + timedelta(hours=1)
             publication.retry_deadline = due + timedelta(hours=24)
         publication.version += 1
@@ -667,12 +741,12 @@ class SocialService:
 
     def _compact_publications(self, post_ids):
         from types import SimpleNamespace
-        fields = (SocialPublication.id, SocialPublication.post_id, SocialPublication.revision_id, SocialPublication.version, SocialPublication.approved_at, SocialPublication.approved_by, SocialPublication.scheduled_for, SocialPublication.schedule_timezone, SocialPublication.requested_local_time, SocialPublication.cancel_requested_at)
+        fields = (SocialPublication.id, SocialPublication.post_id, SocialPublication.revision_id, SocialPublication.version, SocialPublication.approved_at, SocialPublication.approved_by, SocialPublication.scheduled_for, SocialPublication.schedule_timezone, SocialPublication.requested_local_time, SocialPublication.cancel_requested_at, SocialPublication.dispatch_requested_at, SocialPublication.authorization_kind)
         return {row.post_id: SimpleNamespace(**row._mapping) for row in self.db.execute(select(*fields).where(SocialPublication.post_id.in_(post_ids), SocialPublication.revoked_at.is_(None)))} if post_ids else {}
 
     def _summary(self, post, publication, targets, now=None, history=None):
         historical = history or {"targets": [], "total": 0}
-        return {"id": str(post.id), "title": post.title, "content_type": post.content_type, "origin_type": post.origin_type, "editorial_state": post.editorial_state, "delivery_status": self._delivery(targets, publication, now), "version": post.row_version, "revision_id": str(post.current_revision_id), "created_at": iso(post.created_at), "created_by": str(post.created_by) if post.created_by else None, "updated_at": iso(post.updated_at), "targets": [self._target_dto(t) for t in targets], "publication": self._publication_dto(publication), "historical_targets": historical["targets"], "historical_target_count": historical["total"]}
+        return {"id": str(post.id), "title": post.title, "content_type": post.content_type, "origin_type": post.origin_type, "editorial_state": post.editorial_state, "delivery_status": self._delivery(targets, publication, now), "version": post.row_version, "revision_id": str(post.current_revision_id), "created_at": iso(post.created_at), "created_by": str(post.created_by) if post.created_by else None, "updated_at": iso(post.updated_at), "targets": [self._target_dto(t) for t in targets], "publication": self._publication_dto(publication), "historical_targets": historical["targets"], "historical_target_count": historical["total"], "waiting": bool(post.editorial_state == "approved" and publication and publication.authorization_kind == "human" and publication.dispatch_requested_at is None and publication.cancel_requested_at is None)}
 
     def detail(self, post_id):
         post = self._post(post_id)
@@ -686,7 +760,7 @@ class SocialService:
     def posts(self, page=1, page_size=20, editorial_state=None, delivery_filter="all", origin_type=None, content_type=None):
         if type(page) is not int or not 1 <= page <= 2_147_483_647 or type(page_size) is not int or not 1 <= page_size <= 100:
             raise SocialError("INVALID_REQUEST", "Choose a valid post page and page size.", 422)
-        if delivery_filter not in {"all", "scheduled", "history", "needs_attention"}:
+        if delivery_filter not in {"all", "scheduled", "history", "needs_attention", "waiting"}:
             raise SocialError("INVALID_REQUEST", "Choose a supported delivery filter.", 422)
         now = self.now()
         condition = [SocialPost.editorial_state == editorial_state] if editorial_state else []
@@ -696,7 +770,9 @@ class SocialService:
             condition.append(SocialPost.origin_type == origin_type)
         if content_type is not None:
             condition.append(SocialPost.content_type == content_type)
-        if delivery_filter != "all":
+        if delivery_filter == "waiting":
+            condition += [SocialPost.editorial_state == "approved", select(SocialPublication.id).where(SocialPublication.post_id == SocialPost.id, *WAITING).exists()]
+        elif delivery_filter != "all":
             membership = [SocialPublication.post_id == SocialPost.id]
             if delivery_filter == "scheduled":
                 membership += [SocialPublication.revoked_at.is_(None), SocialPublication.cancel_requested_at.is_(None), SocialPostTarget.state.in_(("ready", "queued")), SocialPostTarget.submit_count == 0, func.coalesce(SocialPostTarget.next_action_at, SocialPublication.scheduled_for) > now]
