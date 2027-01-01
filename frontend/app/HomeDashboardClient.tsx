@@ -6,7 +6,6 @@
 
 import { BudgetCard, CountyExplorer, DebtCard, DebtHistory, HeroSection, HundredShillings, MoneyTraceRibbon, NationalWords, NewToThis } from '@/components/dashboard';
 import styles from '@/components/dashboard/home.module.css';
-import NewsletterBanner from '@/components/NewsletterBanner';
 
 export default function HomeDashboardClient() {
   return (
@@ -20,7 +19,6 @@ export default function HomeDashboardClient() {
         <HundredShillings />
         <NationalWords />
         <NewToThis />
-        <div id='newsletter' className='mt-6 scroll-mt-20'><NewsletterBanner /></div>
       </div>
     </div>
   );
