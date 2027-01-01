@@ -98,15 +98,6 @@ function displayInstant(value: string | null | undefined): Date | null {
   }
 }
 
-export function ingestionAge(value: string | null | undefined, now = Date.now()): string {
-  const instant = displayInstant(value);
-  if (instant === null || !Number.isFinite(now)) return '—';
-  const difference = now - instant.getTime();
-  const minutes = Math.floor(Math.abs(difference) / 60_000);
-  if (minutes < 1) return 'just now';
-  const amount = minutes < 60 ? `${minutes}m` : minutes < 1440 ? `${Math.floor(minutes / 60)}h` : `${Math.floor(minutes / 1440)}d`;
-  return difference < 0 ? `in ${amount}` : `${amount} ago`;
-}
 
 export function formatIngestionTime(value: string | null | undefined, timeZone?: string): string {
   const instant = displayInstant(value);
@@ -212,20 +203,3 @@ export function parseIngestionList(raw: unknown, expected: { page:number; page_s
       new Set(jobs.map(j => j.id)).size !== jobs.length || has_more !== (page*page_size<total)) throw new Error('Inconsistent job page');
   return {jobs,total,page,page_size,has_more};
 }
-export function ingestionFilters(params: URLSearchParams) {
-  const bounded = (key: string, fallback: number, max: number) => {
-    const raw = params.get(key);
-    return raw !== null && /^\d+$/.test(raw) && Number(raw)>=1 && Number(raw)<=max ? Number(raw) : fallback;
-  };
-  const rawDomain=params.get('domain') ?? '', rawStatus=params.get('status') ?? '';
-  const domain=/^[a-zA-Z0-9_-]{0,100}$/.test(rawDomain) ? rawDomain : '';
-  const status=INGESTION_STATUSES.includes(rawStatus.toLowerCase() as typeof INGESTION_STATUSES[number]) ? rawStatus.toLowerCase() : '';
-  const days=bounded('days',7,365), page=bounded('page',1,10000);
-  const canonical=new URLSearchParams();
-  if(domain) canonical.set('domain',domain);
-  if(status) canonical.set('status',status);
-  if(days!==7) canonical.set('days',String(days));
-  if(page!==1) canonical.set('page',String(page));
-  return {domain,status,days,page,canonical};
-}
-export function activeJob(job: IngestionJob) { return job.status === 'pending' || job.status === 'running'; }

@@ -2,7 +2,8 @@
 // No product aliases, seeded database, upstream proxy, or live credentials.
 const { createServer } = require('node:http');
 
-const port = 8137;
+const port = Number(process.env.ADMIN_SHELL_API_PORT ?? 8137);
+const site = `http://127.0.0.1:${process.env.ADMIN_SHELL_PORT ?? 3137}`;
 const actor = '00000000-0000-4000-8000-000000000001';
 function session(role = 'admin') {
   const payload = { sub: actor, aud: 'authenticated', role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600, app_metadata: { fixture_role: role } };
@@ -17,7 +18,7 @@ function roleOf(req) {
 }
 function startService() {
   const server = createServer((req, res) => {
-    res.setHeader('Access-Control-Allow-Origin', 'http://127.0.0.1:3137');
+    res.setHeader('Access-Control-Allow-Origin', site);
     res.setHeader('Access-Control-Allow-Headers', 'authorization, apikey, content-type, x-client-info, x-supabase-api-version');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
     res.setHeader('Cache-Control', 'no-store');
