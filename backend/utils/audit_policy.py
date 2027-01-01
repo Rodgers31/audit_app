@@ -4,7 +4,7 @@ from datetime import date, datetime
 from typing import Any, Mapping
 from uuid import UUID
 
-_COVERS = ("account", "sign_up")
+_COVERS = ("account", "sign_up", "messages")
 
 #: The boxes on the Alerts page, and the events an email can be about.
 ALERT_CHOICES = ("load_not_started", "site_down", "three_nights", "post_not_out", "mistake_reported", "post_waiting", "morning")
@@ -55,6 +55,9 @@ def safe_audit_payload(action: str, payload: Any) -> dict:
         ids = payload.get("sign_up_ids")
         if isinstance(ids, list) and len(ids) <= 20 and all(type(i) is int and 0 < i <= 2**31 - 1 for i in ids):
             result["sign_up_ids"] = ids
+        ids = payload.get("message_ids")
+        if isinstance(ids, list) and len(ids) <= 20 and all(isinstance(i, str) and re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", i) for i in ids):
+            result["message_ids"] = ids
         for key, read in (("asked_on", date.fromisoformat), ("account_id", UUID)):
             try:
                 result[key] = str(read(payload[key]))

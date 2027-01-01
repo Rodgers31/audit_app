@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator, model_validator
 from sqlalchemy import (
     CheckConstraint, Column, DateTime, ForeignKey, Index, Integer, MetaData, String, Table, Text,
-    and_, delete, func, inspect, select, update,
+    and_, delete, func, inspect, or_, select, update,
 )
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
@@ -98,7 +98,6 @@ rate_buckets = Table(
 )
 Index("ix_correction_rate_window", rate_buckets.c.window)
 TABLES = (corrections, answers, rate_buckets)
-
 
 
 def tables_ready(db: Session) -> bool:
@@ -386,19 +385,50 @@ def list_published_corrections(db: Session, *, limit: int = 50, offset: int = 0)
             for row in rows]
 
 
+# ── When somebody asks what we hold about them ───────────────────────────────
+
+def messages_from(db: Session, email: str) -> list[str]:
+    """The reports that came with this address. None while the tables aren't there."""
+    if not tables_ready(db):
+        return []
+    return list(db.scalars(select(corrections.c.id).where(func.lower(corrections.c.email) == email.lower())
+                           .order_by(corrections.c.received_at.desc()).limit(20)))
+
+
+def _same_sender(ids: list[str]):
+    """These reports, and any other the same address sent since."""
+    senders = select(func.lower(corrections.c.email)).where(corrections.c.id.in_(ids), corrections.c.email.is_not(None))
+    return or_(corrections.c.id.in_(ids), func.lower(corrections.c.email).in_(senders))
+
+
+def messages_held(db: Session, ids: list[str]) -> list:
+    """What we still hold of what they sent. What was deleted on time is not in it."""
+    if not ids or not tables_ready(db):
+        return []
+    return db.execute(select(corrections.c.email, corrections.c.received_at, corrections.c.page, corrections.c.message, corrections.c.evidence,
+                             corrections.c.organisation, corrections.c.answer)
+                      .where(_same_sender(ids), corrections.c.redacted_at.is_(None)).order_by(corrections.c.received_at)).all()
+
+
+def delete_messages(db: Session, ids: list[str], now: datetime) -> None:
+    """Safe to run again: what is already gone is skipped."""
+    if ids and tables_ready(db):
+        _delete_details(db, corrections.c.id.in_(list(db.scalars(select(corrections.c.id).where(_same_sender(ids))))), now)
+
+
 # ── Deleted on time ──────────────────────────────────────────────────────────
 
-def expire_private_corrections(db: Session, now: datetime) -> int:
-    """Delete what readers sent more than ``DAYS_WE_KEEP_DETAILS`` days ago. Returns how many reports that was.
-
-    A line on the Corrections page stays: it holds only an admin's words. The rest goes whole.
-    """
-    old = corrections.c.received_at < now - timedelta(days=DAYS_WE_KEEP_DETAILS)
-    published = corrections.c.published_at.is_not(None)
-    db.execute(delete(answers).where(answers.c.correction_id.in_(select(corrections.c.id).where(old))))
-    gone = db.execute(delete(corrections).where(old, corrections.c.published_at.is_(None))).rowcount
-    gone += db.execute(update(corrections).where(old, published, corrections.c.redacted_at.is_(None)).values(
+def _delete_details(db: Session, which, now: datetime) -> int:
+    """A line on the Corrections page stays: it holds only an admin's words. The rest goes whole."""
+    db.execute(delete(answers).where(answers.c.correction_id.in_(select(corrections.c.id).where(which))))
+    gone = db.execute(delete(corrections).where(which, corrections.c.published_at.is_(None))).rowcount
+    return gone + db.execute(update(corrections).where(which, corrections.c.redacted_at.is_(None)).values(
         request_key=None, request_digest=None, email=None, organisation=None, message=None, evidence=None,
         answer=None, redacted_at=now)).rowcount
+
+
+def expire_private_corrections(db: Session, now: datetime) -> int:
+    """Delete what readers sent more than ``DAYS_WE_KEEP_DETAILS`` days ago. Returns how many reports that was."""
+    gone = _delete_details(db, corrections.c.received_at < now - timedelta(days=DAYS_WE_KEEP_DETAILS), now)
     db.execute(delete(rate_buckets).where(rate_buckets.c.window < now - timedelta(days=1)))
     return gone

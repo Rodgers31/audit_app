@@ -17,7 +17,7 @@ from utils.audit_policy import safe_audit_payload
 from utils.hidden_address import hidden_address
 
 GROUPS = {
-    "people": ("users.", "privacy.", "newsletter."),
+    "people": ("users.", "privacy.", "newsletter.", "mistakes."),
     "data": ("etl.", "sources.", "reports."),
     "settings": ("controls.", "automation.", "generation.controls_updated", "connection.", "platform_connection.",
                  "credential.", "account.", "alerts.", "posting.", "provider_events."),
