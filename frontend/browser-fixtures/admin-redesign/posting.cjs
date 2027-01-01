@@ -25,6 +25,30 @@ const posting = state => ({ on: !!state.on, since: '2026-11-03T09:00:00Z', contr
 const SCOPES = { facebook: [], threads: [], x: [], tiktok: [] };
 const connection = { available: false, blockers: ['CALLBACK_INGRESS_UNVERIFIED'] };
 
+const plan = (n, title, at, figure, platforms, over = {}) => ({ post_id: id(n), version: 3, title, at, state: 'in_line', platforms, asset_id: null, figure: FIGURES[figure], ...over });
+const both = ['Facebook', 'Instagram'];
+const PLANNED = [
+  plan(31, '72 of every 100 shillings', '2027-01-05T15:00:00Z', 1, both), plan(32, '1 of 47 counties is clean', '2027-01-07T15:00:00Z', 3, both),
+  plan(33, 'Nairobi’s unpaid bills', '2027-01-12T15:00:00Z', 0, ['Facebook']), plan(34, 'Narok owes suppliers', '2027-01-14T15:00:00Z', 4, both),
+];
+const REPORTS = [['knbs_cpi', 'Prices for December', 'Central Bank', 'Comes out every month'], ['cbk_debt_bulletin', 'Debt bulletin after September', 'National Treasury', 'Comes out every month'], ['cob_qbirr', 'Next county report', 'Controller of Budget', 'Every three months']]
+  .map(([key, title, publisher, every]) => ({ key, title, publisher, every }));
+/** `planned` fills January, `waits` makes them wait for the switch, and `late` adds posts with no day. */
+const month = (state, asked) => ({ month: asked, on: !!state.on, waiting: state.waits ? PLANNED.length + (state.late ? 2 : 0) : 0, more: false,
+  posts: state.planned && asked === '2027-01' ? PLANNED.map(post => ({ ...post, state: state.waits ? 'waiting' : 'in_line' })) : [],
+  right_away: state.late ? [plan(35, 'What the government owes', null, 0, both, { state: 'waiting' }), plan(36, 'Roads that were never built', '2026-12-29T15:00:00Z', 4, ['Facebook'], { state: 'waiting' })] : [] });
+const place = (n, platform, over = {}) => ({ target_id: id(n), platform, name: platform === 'facebook' ? 'Facebook' : 'Instagram', state: 'out', url: null, saw: null, liked: null, shared: null, came_over: null, counted_at: null, why: null, can_retry: false, why_not: null, ...over });
+/** `posted`: 'drawn' has every number on the drawing, 'real' only those that are really stored. */
+const posted = state => ({ page: 1, has_more: false, on: !!state.on, posts: !state.posted ? [] : [
+  { post_id: id(41), title: '72 of every 100 shillings', at: '2027-01-05T15:00:00Z', asset_id: null, figure: FIGURES[1], places: state.posted === 'drawn'
+    ? [place(51, 'facebook', { saw: 4210, liked: 96, came_over: 312 }), place(52, 'instagram', { saw: 2880, liked: 141, shared: 22 })]
+    : [place(51, 'facebook', { saw: 4210, counted_at: '2027-01-08T06:00:00Z' }), place(52, 'instagram')] },
+  { post_id: id(42), title: '1 of 47 counties is clean', at: '2027-01-07T15:00:00Z', asset_id: null, figure: FIGURES[3], places: [
+    place(53, 'facebook', state.posted === 'drawn' ? { saw: 1940, liked: 38, came_over: 121 } : { saw: 1940, counted_at: '2027-01-08T06:00:00Z' }),
+    place(54, 'instagram', state.posted === 'drawn' ? { state: 'not_out', why: 'Instagram was busy.', can_retry: true } : { state: 'not_out', why: 'Instagram couldn’t use the picture or video.', why_not: 'It can’t be tried again. Copy it to a new post.' })] },
+  ...(state.posted === 'real' ? [{ post_id: id(43), title: 'Narok owes suppliers', at: '2026-12-18T15:00:00Z', asset_id: null, figure: null, places: [place(55, 'facebook', { state: 'unsure' }), place(56, 'instagram', { state: 'on_its_way' })] }] : []),
+] });
+
 /** `state` picks the answers: `store` on or off, and `own` for pictures already added. Returns [status, body], or null for an address that isn't here. */
 function answer(url, state = {}, method = 'GET', body = null) {
   const path = url.pathname.replace('/api/v1', ''), ask = url.searchParams;
@@ -45,7 +69,14 @@ function answer(url, state = {}, method = 'GET', body = null) {
   if (path === '/admin/social/posting/on') return [200, { ...posting({ ...state, on: true, waits: 0 }), queued: body.posts.map(post => post.post_id) }];
   if (path === '/admin/social/posting/send') return [200, { ...posting({ ...state, waits: 0 }), queued: body.posts.map(post => post.post_id) }];
   if (path === '/admin/social/posting/off') return [200, { ...posting({ ...state, on: false, waits: 2 }), held_back: [id(11), id(12)] }];
-  if (path === '/admin/social/accounts') return [200, { accounts: [] }];
+  if (path === '/admin/social/studio/month') return [200, month(state, ask.get('month'))];
+  if (path === '/admin/social/studio/reports-to-watch') return [200, { reports: REPORTS }];
+  if (path === '/admin/social/studio/posted') return [200, posted(state)];
+  const moved = path.match(/^\/admin\/social\/posting\/posts\/([^/]+)\/move$/);
+  if (moved) return [200, { post_id: moved[1], at: `${body.local_time}+03:00` }];
+  if (/^\/admin\/social\/posts\/[^/]+\/cancel$/.test(path)) return [200, { cancellation: { in_flight_target_ids: [] } }];
+  if (path === '/admin/social/accounts') return [200, { accounts: posting(state).accounts.map(one => ({ id: one.account_id, platform: one.platform, display_name: one.name, handle: null, profile_url: null, connection_state: 'connected', publishing_enabled: one.on,
+    capabilities: { rules_version: 'social-v1', provider_api_version: 'v26.0', eligible: true, supported_formats: [], feature_states: {}, limits: {}, granted_scopes: [], required_scopes: [], price_class: 'free', source_links: [], verified_at: one.checked_at, adapter_available: false } })) }];
   if (path === '/admin/social/connections/meta/status') return [200, { provider: 'meta', ...connection, access_mode: 'unverified', scopes: SCOPES.facebook, publishing_adapter_available: false }];
   const platform = path.match(/^\/admin\/social\/platform-connections\/([a-z]+)\/status$/)?.[1];
   if (platform) return [200, { provider: platform, ...connection, scopes: SCOPES[platform], provider_api_version: 'v1', publishing_enabled: false }];

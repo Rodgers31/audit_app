@@ -9,7 +9,7 @@ from admin_gate import refusals
 from posting_support import states, stored, waiting_post
 from social.api import router
 from social.models import SocialAccount, SocialAuditEvent, SocialControls, SocialWorkerHeartbeat
-from social.posting_switch import Confirmed, TurnOff, TurnOn, posting, send_waiting, turn_off, turn_on
+from social.posting_switch import Confirmed, Move, TurnOff, TurnOn, move, posting, send_waiting, turn_off, turn_on
 from social.service import SocialError, SocialService, iso
 from test_api_admin import key, make_client
 from test_domain_support import ACTOR, account, call
@@ -221,7 +221,8 @@ def test_accounts_say_why_they_cannot_be_turned_on(db):
 BODY = {'expected_controls_version': 1, 'list_token': 'a' * 64, 'posts': []}
 
 
-@pytest.mark.parametrize('method, path, body', [('GET', '', None), ('POST', '/on', BODY), ('POST', '/send', BODY), ('POST', '/off', {})])
+@pytest.mark.parametrize('method, path, body', [('GET', '', None), ('POST', '/on', BODY), ('POST', '/send', BODY), ('POST', '/off', {}),
+                                                ('POST', '/posts/00000000-0000-4000-8000-000000000001/move', {'expected_version': 1, 'local_time': '2031-01-05T18:00:00'})])
 def test_only_an_admin_gets_in(method, path, body):
     found, touched = refusals(router, method, '/api/v1/admin/social/posting' + path, body)
     assert found == [(401, 'AUTHENTICATION_REQUIRED'), (401, 'AUTHENTICATION_REQUIRED'), (403, 'PERMISSION_DENIED')] or [s for s, _ in found] in ([401, 401, 403], [403, 401, 403])
@@ -241,3 +242,52 @@ def test_an_admin_turns_it_on_and_off_over_http(db):
         stop = client.post('/api/v1/admin/social/posting/off', json={}, headers=key())
         assert stop.status_code == 200 and stop.json()['held_back'] == [str(post)], stop.text
     assert states(db, post) == [['ready']]
+
+
+def moved(db, post, local_time, version=None):
+    from social.models import SocialPost
+    stored(db, post); version = version or db.get(SocialPost, post).row_version; db.rollback()
+    body = Move(expected_version=version, local_time=local_time)
+    return call(db, body, lambda s: move(s, post, body), route='move', adapters=ADAPTERS)[1]
+
+
+@pytest.mark.parametrize('hours', [None, 48, -5])
+def test_a_waiting_post_gets_another_time_and_still_waits(db, hours):
+    post = waiting_post(db, (account(db),), hours=hours)
+    assert moved(db, post, '2031-01-05T18:00:00')['at'].startswith('2031-01-05T15:00:00')
+    publication, _ = stored(db, post)
+    assert publication.dispatch_requested_at is None and states(db, post) == [['ready']]
+    assert (publication.requested_local_time, publication.schedule_timezone) == ('2031-01-05T18:00:00', 'Africa/Nairobi')
+    assert [e.reason for e in db.scalars(select(SocialAuditEvent).where(SocialAuditEvent.action == 'post.waiting_moved'))] == ['Moved in Scheduled']
+    db.rollback()
+    on(db, read(db), post)
+    publication, _ = stored(db, post)
+    assert iso(publication.scheduled_for).startswith('2031-01-05T15:00:00') and states(db, post) == [['queued']], 'the new time is the one it goes out at'
+
+
+def test_a_post_in_line_moves_and_stays_in_line(db):
+    post = waiting_post(db, (account(db),), hours=48)
+    on(db, read(db), post)
+    moved(db, post, '2031-01-05T18:00:00')
+    publication, targets = stored(db, post)
+    assert publication.dispatch_requested_at is not None and iso(publication.scheduled_for).startswith('2031-01-05T15:00:00')
+    assert [t.state for t in targets] == ['queued'] and iso(targets[0].next_action_at).startswith('2031-01-05T15:00:00')
+
+
+@pytest.mark.parametrize('local_time, code', [('2020-01-05T18:00:00', 'INVALID_SCHEDULE_TIME'), ('2031-02-30T18:00:00', 'INVALID_SCHEDULE_TIME')])
+def test_a_time_that_passed_or_never_comes_is_refused(db, local_time, code):
+    post = waiting_post(db, (account(db),), hours=48)
+    before = stored(db, post)[0].scheduled_for; db.rollback()
+    with pytest.raises(SocialError, match=code):
+        moved(db, post, local_time)
+    assert stored(db, post)[0].scheduled_for == before
+
+
+def test_a_post_somebody_else_changed_or_the_sender_has_is_not_moved(db):
+    post = waiting_post(db, (account(db),), hours=48)
+    with pytest.raises(SocialError, match='VERSION_CONFLICT'):
+        moved(db, post, '2031-01-05T18:00:00', version=99)
+    on(db, read(db), post)
+    stored(db, post)[1][0].state = 'dispatching'; db.commit()
+    with pytest.raises(SocialError, match='INVALID_STATE'):
+        moved(db, post, '2031-01-05T18:00:00')

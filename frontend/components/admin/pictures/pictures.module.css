@@ -46,3 +46,4 @@
 .own { display: flex; flex-direction: column; gap: 20px; }
 
 @media (max-width: 1000px) { .styles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; } .pair { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
+.videos > summary { min-height: 44px; padding: 10px 0; font-weight: 600; cursor: pointer; }

@@ -17,6 +17,10 @@ export const dayMonth = (moment: string) => form(moment, { day: 'numeric', month
 export const weekday = (moment: string) => form(moment, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
 /** "Tue 5 January, 6:00 pm" */
 export const shortWhen = (moment: string) => `${form(moment, { weekday: 'short', day: 'numeric', month: 'long' }).replace(',', '')}, ${kenyaClock(moment)}`;
+/** "Tue 5 Jan, 6:00 pm" */
+export const shortDay = (moment: string) => `${form(moment, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')}, ${kenyaClock(moment)}`;
+/** "January", or "January 2026" */
+export const monthOf = (moment: string, year = false) => form(moment, { month: 'long', ...(year ? { year: 'numeric' as const } : {}) });
 /** The date in Kenya, as 2027-01-05 */
 export const kenyaDate = (moment: string | Date) => new Date(new Date(moment).getTime() + AHEAD).toISOString().slice(0, 10);
 

@@ -15,7 +15,8 @@ from sqlalchemy import select
 
 from .account_publishing import account_publishing
 from .api import Admin, Service, command
-from .contracts import ControlsCommand, Hash, PositiveVersion, PostDocument, ScheduleEditCommand, StrictModel, canonical_hash
+from .contracts import (ControlsCommand, Hash, PositiveVersion, PostDocument, RescheduleCommand, ScheduleEditCommand, ScheduleTime, StrictModel,
+                        VersionCommand, canonical_hash)
 from .http_boundary import IdempotencyKey, SocialRoute, social_admin
 from .models import (SocialAccount, SocialAuditEvent, SocialControls, SocialPost, SocialPostRevision, SocialPostTarget,
                      SocialPublication, SocialPublishAttempt)
@@ -91,6 +92,16 @@ class TurnOn(StrictModel):
 
 class TurnOff(StrictModel):
     """Nothing to get wrong: stopping is never refused because something changed."""
+
+
+class Move(VersionCommand):
+    #: A date and a clock in Kenya, such as 2027-01-05T18:00:00
+    local_time: Annotated[str, Field(pattern=r'^\d{4}-\d\d-\d\dT\d\d:\d\d:00$')]
+
+
+class Moved(StrictModel):
+    post_id: UUID
+    at: datetime
 
 
 class Turned(Posting):
@@ -330,6 +341,43 @@ def send_waiting(svc, body):
     return _queue(svc, body, on=True)
 
 
+def move(svc, post_id, body):
+    """Give an approved post another time. It changes nothing else, and it queues nothing that was waiting."""
+    from .validation import resolve_schedule
+    controls = _lock_controls(svc)
+    on = bool(controls and controls.publishing_enabled)
+    post, _, publication = svc._locked(post_id, body.expected_version)
+    row = next((found for found in _open(svc, lock=True) if found[1].id == post_id), None)
+    if row is None or publication.authorization_kind != 'human' or not row[3]:
+        raise SocialError('INVALID_STATE', 'It already went out, or is on its way.')
+    schedule = ScheduleTime(local_time=body.local_time, timezone='Africa/Nairobi', utc_offset='+03:00')
+    try:
+        due = resolve_schedule(schedule, svc.now())
+    except ValueError:
+        raise SocialError('INVALID_SCHEDULE_TIME', 'Pick a time that hasn’t passed.', 422) from None
+    if publication.content_valid_until and due >= utc(publication.content_valid_until):
+        raise SocialError('AUTHORIZATION_EXPIRED', 'Its figure is too old to post by then. Check the post again.')
+    if not on:
+        _hold_back(svc, [row])
+    if publication.dispatch_requested_at is not None:
+        accounts = {a.id: a for a in svc.db.scalars(select(SocialAccount).where(SocialAccount.id.in_([t.account_id for t in row[2]])))}
+        problem, warnings = _check(svc, post, row[2], accounts)
+        if problem:
+            raise SocialError('POST_NOT_READY', f'It can’t be moved. {problem}', 422)
+        svc.edit_schedule(post_id, RescheduleCommand(expected_version=post.row_version, publication_id=publication.id,
+                                                     expected_publication_version=publication.version, reason='Moved in Scheduled',
+                                                     acknowledged_warning_codes=warnings, schedule=schedule), scheduled=True)
+        return {'post_id': str(post_id), 'at': iso(due)}
+    before, now = iso(publication.scheduled_for), svc.now()
+    publication.scheduled_for, publication.schedule_timezone, publication.requested_local_time = due, schedule.timezone, schedule.local_time
+    publication.version += 1
+    publication.updated_at = now
+    svc._touch(post)
+    svc.audit('post.waiting_moved', post=post, previous=before, new=iso(due), reason='Moved in Scheduled', details={'publication_id': str(publication.id)})
+    svc.db.flush()
+    return {'post_id': str(post_id), 'at': iso(due)}
+
+
 #: Served under /api/v1/admin/social by automation/api.py.
 router = APIRouter(prefix='/posting', dependencies=[Depends(social_admin)], route_class=SocialRoute)
 
@@ -352,3 +400,8 @@ def post_send(request: Request, body: TurnOn, svc: Service, admin: Admin, key: I
 @router.post('/off', response_model=Turned)
 def post_off(request: Request, body: TurnOff, svc: Service, admin: Admin, key: IdempotencyKey):
     return command(request, svc, admin, key, body, lambda: turn_off(svc))
+
+
+@router.post('/posts/{post_id}/move', response_model=Moved)
+def post_move(post_id: UUID, request: Request, body: Move, svc: Service, admin: Admin, key: IdempotencyKey):
+    return command(request, svc, admin, key, body, lambda: move(svc, post_id, body))
