@@ -33,25 +33,25 @@ test('capability and new-fact response reasons survive the actual decoders',()=>
 test.each(capabilities.map(c=>c.domain))('admin previews then explicitly detects selected financial source %s',async domain=>{
   mockDomain=domain;
   (generationApi.preview as jest.Mock).mockResolvedValue({drafts_enabled:true,results:[{record_id:12,status:'eligible_change',reason:'semantic_evidence_changed',source_document_id:3}]});
-  mount(<SocialAutomation />);
+  mount(<SocialAutomation onSave={()=>{}} busy={false} />);
   await screen.findByRole('option',{name:'County pending bills'});
   fireEvent.change(screen.getByLabelText('Source'),{target:{value:domain}});
-  await screen.findByRole('option',{name:new RegExp('job #42')});
-  fireEvent.change(screen.getByLabelText('Completed live job'),{target:{value:'42'}});
-  const preview=screen.getByRole('button',{name:'2. Preview without saving'});
+  await screen.findByRole('option',{name:new RegExp('load 42')});
+  fireEvent.change(screen.getByLabelText('Load'),{target:{value:'42'}});
+  const preview=screen.getByRole('button',{name:'2. Look, and save nothing'});
   await waitFor(()=>expect(preview).toBeEnabled());fireEvent.click(preview);
-  await screen.findByRole('heading',{name:'Preview outcome'});
+  await screen.findByRole('heading',{name:'What it found'});
   expect(mockRun).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByText('3. Run explicit detection for this preview'));
-  fireEvent.change(screen.getByLabelText('Reason for this manual action'),{target:{value:'Owned financial review'}});
-  fireEvent.click(screen.getByRole('button',{name:'Confirm manual detection'}));
+  fireEvent.click(screen.getByText('3. Write the drafts'));
+  fireEvent.change(screen.getByLabelText('Why are you doing this?'),{target:{value:'Owned financial review'}});
+  fireEvent.click(screen.getByRole('button',{name:'Write the drafts'}));
   await waitFor(()=>expect(mockRun).toHaveBeenCalledWith('/generation/detect',expect.objectContaining({domain,record_ids:[12],ingestion_id:42,backfill:false,reason:'Owned financial review'}),expect.any(Function)));
 });
 test('unsupported audits cannot enter financial detection',async()=>{
-  mount(<SocialAutomation />);await screen.findByRole('option',{name:'Audit reports'});
+  mount(<SocialAutomation onSave={()=>{}} busy={false} />);await screen.findByRole('option',{name:'Audit reports'});
   fireEvent.change(screen.getByLabelText('Source'),{target:{value:'audits'}});
-  expect(screen.getByRole('button',{name:'2. Preview without saving'})).toBeDisabled();
-  expect(screen.queryByLabelText('Completed live job')).not.toBeInTheDocument();
+  expect(screen.getByRole('button',{name:'2. Look, and save nothing'})).toBeDisabled();
+  expect(screen.queryByLabelText('Load')).not.toBeInTheDocument();
 });
 
 const financial={native_domain:'revenue_by_source',record_id:12,report_record_id:23,authority_fingerprint:'a'.repeat(64),period_start:'2024-07-01',period_end:'2025-06-30',published_on:'2025-07-10'};

@@ -103,7 +103,8 @@
   .tabs button { padding-left: 9px; padding-right: 9px; }
   .actions > :is(button, a) { flex: 1 1 140px; }
   .editor { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
-  .floatingActions { position: fixed; bottom: 0; left: 20px; right: 20px; z-index: 30; padding-left: 14px; padding-right: 14px; border: 1px solid var(--line); border-radius: 6px 6px 0 0; box-shadow: 0 -3px 12px #174a3414; }
+  /* Above the admin's bottom bar: 62px and its line. The bar already makes the page that much longer. */
+  .floatingActions { position: fixed; bottom: calc(63px + env(safe-area-inset-bottom)); left: 20px; right: 20px; z-index: 30; padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px 6px 0 0; box-shadow: 0 -3px 12px #174a3414; }
   .actionBar > button { flex: 1; }
 }
 
