@@ -6,10 +6,12 @@ import { socialKeys } from '@/lib/hooks/useSocial';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { deliverySystem, accounts, actorId, post, system, target } from '../../../tests/socialFixtures';
+import { holdTheDateAt } from '../../../tests/fixedClock';
 jest.mock('@/lib/api/axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn(), patch: jest.fn() } }));
 jest.mock('@/lib/auth/admin', () => ({ useAdmin: () => ({ isAdmin: true }) }));
 jest.mock('@/lib/auth/AuthProvider', () => ({ useAuth: () => ({ user: { id: '00000000-0000-4000-8000-000000000001' } }) }));
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+holdTheDateAt('2027-01-01T09:00:00Z');
 const get = api.get as jest.Mock, send = api.post as jest.Mock;
 function scheduled(): SocialPost {
   const p = post({ editorial_state: 'approved', delivery_status: 'scheduled', targets: [{ ...target('queued'), next_action_at: '2027-01-05T07:00:00Z' }] });

@@ -3,6 +3,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import MediaUpload from '@/components/admin/social/media/MediaUpload';
 import { putMediaFile, socialMediaApi, MediaAsset, MediaCapabilities, UploadGrant } from '@/lib/api/socialMedia';
 import '../../../tests/socialRecoveryCrypto';
+import { holdTheDateAt } from '../../../tests/fixedClock';
+
+holdTheDateAt('2026-11-04T00:00:00Z');
 
 let actor = '00000000-0000-4000-8000-000000000001', allowed = true;
 jest.mock('@/lib/auth/admin', () => ({ useAdmin: () => ({ isAdmin: allowed }) }));

@@ -45,6 +45,8 @@
 }
 /* The public site's foot has no place under the admin, and its links would sit behind the bar. */
 :global(body):has(.bar) > :global(footer) { display: none; }
+/* A short page ends above the foot of the window. The color below it follows light and dark too. */
+:global(body):has(.bar) { background-color: rgb(var(--page-bg-rgb)); }
 
 .page :is(a, button, summary):focus-visible { outline: 3px solid var(--admin-focus); outline-offset: 3px; }
 
