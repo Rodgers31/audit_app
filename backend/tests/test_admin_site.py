@@ -1,6 +1,6 @@
 """The redesigned admin: closed to everybody else, and each waiting count read on its own."""
 import asyncio
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from uuid import uuid4
 
 import pytest
@@ -183,11 +183,12 @@ def test_reported_mistakes_work_without_their_table(site, monkeypatch):
 
 @pytest.mark.parametrize("lock, state", [(True, "locked"), (False, "ok"), (None, "ok")])
 def test_whether_github_can_start_a_load(site, monkeypatch, lock, state):
-    asked = datetime(2027, 1, 1, 13, tzinfo=timezone.utc)
-    older = Start(1, "https://github.com/a", datetime(2026, 12, 31, 2, tzinfo=timezone.utc), True, True, False)
-    last = Start(2, "https://github.com/b", datetime(2027, 1, 1, 9, tzinfo=timezone.utc), True, False, lock)
+    asked = datetime.now(timezone.utc).replace(microsecond=0)
+    older = Start(1, "https://github.com/a", asked - timedelta(days=2), True, True, False)
+    last = Start(2, "https://github.com/b", asked - timedelta(days=1), True, False, lock)
     monkeypatch.setattr(github_runs, "_snapshot", Snapshot(asked, True, (), (last, older), older.created_at))
-    assert waiting(site)["github"] == {"state": state, "url": "https://github.com/b", "asked_at": "2027-01-01T13:00:00Z"}
+    assert waiting(site)["github"] == {"state": state, "url": "https://github.com/b",
+                                       "asked_at": asked.isoformat().replace("+00:00", "Z")}
 
 
 # ── Starting and stopping with the server ────────────────────────────────────

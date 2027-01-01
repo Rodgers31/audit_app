@@ -108,8 +108,6 @@ def _earliest(items: Iterable[Any], since: datetime, until: datetime) -> Any:
 def describe(night: date, jobs: list[Any], github: Snapshot, now: datetime) -> dict:
     """One night, from the job rows of its day and what GitHub last said."""
     due, until = due_at(night), due_at(night + timedelta(days=1))
-    # An answer from before this night, or a list that doesn't reach back to it, says nothing about it.
-    readable = bool(github.readable and github.covers_from and github.covers_from <= due <= github.asked_at)
     run = _earliest(github.runs, due, until)
     start = _earliest(github.starts, due, until)
 
@@ -120,6 +118,11 @@ def describe(night: date, jobs: list[Any], github: Snapshot, now: datetime) -> d
     # A source being read now has no plan on its record yet. Only believe it
     # while the night can still be going and something else says it began.
     newest = max((_utc(job.finished_at or job.started_at) for job in first.values()), default=due)
+    # An answer from before this night, or a list that doesn't reach back to it, says nothing about it.
+    readable = bool(github.covers_from and github.covers_from <= due <= github.asked_at)
+    if readable and not github.readable:
+        # The last call failed. What had ended by the last good answer is still true; the rest may have moved on.
+        readable = run.finished if run else github.asked_at >= (newest if first else due + LATE_AFTER)
     going_on = (now < due + OVER_AFTER or now < newest + QUIET_AFTER
                 or bool(readable and run and not run.finished))
     if going_on and (first or run):

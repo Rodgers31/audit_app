@@ -5,6 +5,7 @@ The rows are small made-up copies of the shapes the load stored in December 2026
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+import httpx
 import pytest
 import yaml
 
@@ -357,6 +358,105 @@ def test_finished_nights_are_asked_about_once(tmp_path):
     kept.write_text('{"runs": {"1": {"url": "x"}}, "locks": {}, "checks": {}}')
     GitHubRuns(fake, now=lambda: clock[0], kept_file=kept).refresh()  # a file it can't use is ignored
     assert len(fake.asked) - first == 4 + first
+
+
+def fails(path):
+    raise Unreadable("HTTP 403")
+
+
+@pytest.mark.parametrize("restarted", [False, True])
+def test_a_failed_call_forgets_nothing_it_already_knew(db_session, tmp_path, restarted):
+    from services import admin_waiting
+    store(db_session, *whole_night("2026-12-31"), *whole_night("2026-12-30"))
+    clock = [at("2027-01-01T13:00:00")]
+    kept = tmp_path / "nights.json"
+    github = GitHubRuns(three_real_runs(), now=lambda: clock[0], kept_file=kept)
+    github.refresh()
+    before = nights.read_nights(db_session, 3, now=clock[0], github=github)
+    clock[0] += timedelta(minutes=11)
+    if restarted:
+        github = GitHubRuns(fails, now=lambda: clock[0], kept_file=kept)
+    github._get = fails
+    github.refresh()
+    after = nights.read_nights(db_session, 3, now=clock[0], github=github)
+    assert after["nights"] == before["nights"]
+    newest, loaded, checked = after["nights"]
+    assert (newest["reason"]["code"], newest["github"]) == ("github_billing_lock", "ok")
+    assert (loaded["checks"]["state"], loaded["pages_refreshed"]) == ("passed", True)
+    assert (checked["checks"]["state"], checked["run_finished_at"]) == ("failed", "2026-12-31T02:51:49Z")
+    assert after["github"] == "unreadable" and after["github_asked_at"] == "2027-01-01T13:00:00Z"
+    menu = admin_waiting._github(github, clock[0])
+    assert (menu["state"], menu["asked_at"]) == ("locked", "2027-01-01T13:00:00Z")
+    # The next night is due, and nothing read so far can speak for it.
+    clock[0] = at("2027-01-02T02:00:00")
+    assert admin_waiting._github(github, clock[0]) == {
+        "state": "unreadable", "url": None, "asked_at": "2027-01-01T13:00:00Z"}
+    clock[0] = at("2027-01-02T09:00:00")
+    tomorrow = nights.read_night(db_session, date(2027, 1, 2), now=clock[0], github=github)
+    assert (tomorrow["state"], tomorrow["reason"], tomorrow["checks"], tomorrow["github"]) == (
+        "not_started", None, None, "unreadable")
+
+
+def test_a_restarted_server_knows_at_once_what_it_knew_before(monkeypatch, tmp_path):
+    kept = tmp_path / "nights.json"
+    before = reader(three_real_runs(), kept_file=kept).snapshot()
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    github = GitHubRuns(fails, kept_file=kept)
+    monkeypatch.setattr(github, "refresh_soon", lambda: False)
+    github.start()
+    after = github.snapshot()
+    assert after.readable is False  # this process has not asked yet
+    assert (after.runs, after.starts, after.asked_at, after.covers_from) == (
+        before.runs, before.starts, before.asked_at, before.covers_from)
+
+
+@pytest.mark.parametrize("asked", ["2026-12-30T02:01:00", "2026-12-30T02:20:00"])
+def test_a_night_last_seen_while_it_was_going_is_not_called_finished(db_session, asked):
+    """Our records are complete, but nobody has read how GitHub's run ended."""
+    store(db_session, *whole_night("2026-12-30"))
+    going = [load_run(7, "2026-12-30T02:03:38Z", None, "in_progress")] if asked.endswith("20:00") else []
+    github = reader(FakeGitHub([*going, OLD_LOAD], [OLD]), now=asked)
+    github._get = fails
+    github.refresh()
+    night = nights.read_night(db_session, WEDNESDAY, now=at("2026-12-30T20:00:00"), github=github)
+    assert (night["state"], night["checks"], night["pages_refreshed"], night["github"]) == (
+        "loaded", None, None, "unreadable")
+
+
+def test_a_night_that_slid_off_githubs_list_is_still_known(db_session):
+    store(db_session, *whole_night("2026-12-30"))
+    fake = three_real_runs()
+    clock = [at("2027-01-01T13:00:00")]
+    github = GitHubRuns(fake, now=lambda: clock[0])
+    github.refresh()
+    for page in list(fake.pages.values())[:2]:  # only the two newest days are listed now
+        page["workflow_runs"] = [row for row in page["workflow_runs"] if row["created_at"] > "2026-12-30T12"]
+    clock[0] += timedelta(hours=1)
+    github.refresh()
+    night = nights.read_night(db_session, WEDNESDAY, now=clock[0], github=github)
+    assert (night["checks"], night["github"]) == ({"state": "failed", "total": 11}, "ok")
+
+
+def test_a_login_is_used_when_the_server_has_one(monkeypatch, caplog):
+    from services import github_runs
+    sent, answers = [], []
+
+    def get(url, **given):
+        sent.append(given["headers"].get("Authorization"))
+        return httpx.Response(answers.pop(0), json={}, headers={"x-ratelimit-remaining": "4999"})
+    monkeypatch.setattr(github_runs.httpx, "get", get)
+    monkeypatch.delenv("GITHUB_READ_TOKEN", raising=False)
+    answers[:] = [200]
+    assert github_runs._public_get("/x") == ({}, 4999) and sent == [None]
+    monkeypatch.setenv("GITHUB_READ_TOKEN", " made-up-login\n")
+    answers[:] = [200]
+    github_runs._public_get("/x")
+    assert sent.pop() == "Bearer made-up-login"
+    answers[:] = [401, 200]  # a login that ran out must not be worse than none
+    assert github_runs._public_get("/x") == ({}, 4999) and sent[-2:] == ["Bearer made-up-login", None]
+    answers[:] = [403]
+    GitHubRuns().refresh()
+    assert "HTTP 403" in caplog.text and "made-up-login" not in caplog.text
 
 
 def test_one_reader_asks_for_everybody_at_most_every_ten_minutes(monkeypatch):

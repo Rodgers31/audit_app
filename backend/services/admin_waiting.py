@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import timezone
+from datetime import datetime, timezone
 from typing import Any, Callable, Optional
 
 from sqlalchemy import func
@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from routers.corrections import corrections_enabled
 from services.corrections import corrections
 from services.github_runs import GitHubRuns, github_runs
+from services.nights import due_at, last_due
 from services.publication_gate import count_withheld_audits
 from social.models import SocialPost
 
@@ -44,12 +45,14 @@ def _mistakes(db: Session) -> dict:
     return {"on": True, "count": db.query(func.count(corrections.c.id)).filter(waiting).scalar()}
 
 
-def _github(github: GitHubRuns) -> dict:
+def _github(github: GitHubRuns, now: Optional[datetime] = None) -> dict:
     """Can GitHub start the next load? Told from its own last attempt to start one."""
     known = github.snapshot()
     asked_at = known.asked_at.isoformat(timespec="seconds").replace("+00:00", "Z") if known.asked_at else None
     last = max(known.starts, key=lambda start: start.created_at, default=None)
-    if not known.readable or last is None:
+    # The last answer holds until the next load is due, even if a later call failed.
+    due = due_at(last_due(now or datetime.now(timezone.utc)))
+    if last is None or known.asked_at < due:
         return {"state": "unreadable", "url": None, "asked_at": asked_at}
     return {"state": "locked" if last.billing_lock else "ok", "url": last.url, "asked_at": asked_at}
 

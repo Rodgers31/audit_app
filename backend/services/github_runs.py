@@ -1,15 +1,18 @@
-"""What GitHub's public record says about the nightly load. Read-only, no login.
+"""What GitHub's public record says about the nightly load. Read-only.
 
 Our own database has a row for each source, but not for the run itself: whether
 GitHub started it, whether its checks passed, whether it refreshed the pages.
 
-GitHub allows 60 calls an hour without a login, so:
+GitHub allows 60 calls an hour without a login, counted by internet address, and
+our server shares its address with strangers. So some calls will fail, and:
 
 * nobody waits for it: ``snapshot`` answers from memory, and ``refresh_soon``
   asks in the background, once for everybody;
 * the newest run is asked about at most every ten minutes;
-* a run that has finished is kept for good;
-* the last few calls of the hour are left alone.
+* what was read once is kept, whatever fails later, and a finished run isn't read again;
+* the last few calls of the hour are left alone;
+* ``GITHUB_READ_TOKEN``, if the server has it, is sent along. Any login raises the
+  limit, so it needs no permission at all. Without it everything works the same.
 
 Nothing here raises to a caller, and none of GitHub's own words are passed on.
 """
@@ -20,7 +23,7 @@ import logging
 import os
 import tempfile
 import threading
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Optional
@@ -57,11 +60,23 @@ def parse_time(value: Any) -> Optional[datetime]:
     return parsed.astimezone(timezone.utc) if parsed.tzinfo else None
 
 
+def _kept_time(value: Any) -> datetime:
+    found = parse_time(value)
+    if found is None:
+        raise ValueError("time")
+    return found
+
+
 def _public_get(path: str) -> tuple[Any, Optional[int]]:
     """One public read: the body, and how many calls are left this hour."""
+    login = os.getenv("GITHUB_READ_TOKEN", "").strip()
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "nightly-load-reader"}
     try:
-        answer = httpx.get(f"{API}{path}", timeout=10, follow_redirects=False, headers={
-            "Accept": "application/vnd.github+json", "User-Agent": "nightly-load-reader"})
+        answer = httpx.get(f"{API}{path}", timeout=10, follow_redirects=False,
+                           headers={**headers, "Authorization": f"Bearer {login}"} if login else headers)
+        if login and answer.status_code == 401:  # it ran out: no worse than having none
+            logger.warning("GitHub refused GITHUB_READ_TOKEN. Asking without it.")
+            answer = httpx.get(f"{API}{path}", timeout=10, follow_redirects=False, headers=headers)
         left = answer.headers.get("x-ratelimit-remaining", "")
         if answer.status_code != 200:
             raise Unreadable(f"HTTP {answer.status_code}")
@@ -81,6 +96,7 @@ class Run:
     checks_total: Optional[int] = None
     pages_refreshed: Optional[bool] = None
     ended_at: Optional[datetime] = None
+    read: bool = False               # its jobs were read, so what is None above stays None
 
 
 @dataclass(frozen=True)
@@ -97,7 +113,7 @@ class Start:
 @dataclass(frozen=True)
 class Snapshot:
     asked_at: Optional[datetime]     # the last time the lists were read, None if never
-    readable: bool
+    readable: bool                   # did the last try work? What was read before stays either way
     runs: tuple[Run, ...] = ()
     starts: tuple[Start, ...] = ()
     covers_from: Optional[datetime] = None  # nothing is known before this
@@ -172,7 +188,8 @@ class GitHubRuns:
         self._stopped = False
         self._tried_at: Optional[datetime] = None
         self._left: Optional[int] = None
-        self._kept: Optional[dict[str, dict]] = None
+        self._checks: dict[str, Optional[int]] = {}  # how many checks each release carried
+        self._remembered = False
         self._snapshot = Snapshot(None, False)
 
     def snapshot(self) -> Snapshot:
@@ -183,6 +200,7 @@ class GitHubRuns:
         """The server started. The live one reads ahead, so the first page has an answer."""
         self._stopped = False
         if os.getenv("ENVIRONMENT") == "production":
+            self._remember()
             self.refresh_soon()
 
     def stop(self) -> None:
@@ -211,6 +229,7 @@ class GitHubRuns:
 
     def _refresh(self) -> None:
         try:
+            self._remember()
             self._read()
             self._save()
         except Exception as error:  # a page must never fail because GitHub did
@@ -229,26 +248,29 @@ class GitHubRuns:
         return not self._stopped and (self._left is None or self._left > CALLS_TO_LEAVE)
 
     def _read(self) -> None:
-        if self._kept is None:
-            self._kept = self._load()
         listed = _listed(self._ask(f"/actions/workflows/{LOAD_WORKFLOW}/runs?per_page=60"))
         starts_listed = _listed(self._ask(f"/actions/workflows/{START_WORKFLOW}/runs?per_page=30"))
-        asked_at = self._now()
+        asked_at, before = self._now(), self._snapshot
         oldest = [min(parse_time(row["created_at"]) for row in rows) for rows in (listed, starts_listed) if rows]
+        covers_from = max(oldest) if len(oldest) == 2 else None
         # Newest first, so if the calls run out it is the oldest nights that go without.
-        self._snapshot = Snapshot(
-            asked_at, True,
-            starts=tuple(self._start(row) for row in starts_listed),
-            runs=tuple(self._run(row) for row in listed if is_nightly(row)),
-            covers_from=max(oldest) if len(oldest) == 2 else None)
+        starts = {row["id"]: self._start(row) for row in starts_listed}
+        runs = {row["id"]: self._run(row) for row in listed if is_nightly(row)}
+        # GitHub's lists are short. What slid off the end is still known, unless
+        # nobody asked for so long that there is a gap nobody has seen.
+        if covers_from and before.covers_from and covers_from <= before.asked_at:
+            covers_from = min(covers_from, before.covers_from)
+            starts = {**starts, **{old.id: old for old in before.starts if old.id not in starts}}
+            runs = {**runs, **{old.id: old for old in before.runs if old.id not in runs}}
+        self._snapshot = Snapshot(asked_at, True, tuple(runs.values()), tuple(starts.values()), covers_from)
 
     def _start(self, row: dict) -> Start:
-        key, finished = str(row["id"]), row.get("status") == "completed"
+        finished = row.get("status") == "completed"
         succeeded = finished and row.get("conclusion") == "success"
-        lock = self._kept["locks"].get(key)
+        lock = next((old.billing_lock for old in self._snapshot.starts if old.id == row["id"]), None)
         if finished and not succeeded and lock is None and self._may_ask_more():
             try:
-                lock = self._kept["locks"][key] = self._billing_lock(row["id"])
+                lock = self._billing_lock(row["id"])
             except Unreadable:
                 pass
         return Start(row["id"], row["html_url"], parse_time(row["created_at"]), finished, succeeded,
@@ -268,24 +290,24 @@ class GitHubRuns:
         run = Run(row["id"], row["html_url"], parse_time(row["created_at"]), row.get("status") == "completed")
         if not run.finished:
             return run
-        ended = self._kept["runs"].get(str(run.id))
-        if ended is None and self._may_ask_more():
+        known = next((old for old in self._snapshot.runs if old.id == run.id and old.read), None)
+        if known is None and self._may_ask_more():
             try:
                 jobs = _jobs(self._ask(f"/actions/runs/{run.id}/jobs?per_page=100"))
             except Unreadable:
                 return run
-            ended = self._kept["runs"][str(run.id)] = {
-                "checks": checks_outcome(jobs), "pages_refreshed": refresh_outcome(jobs), "ended_at": last_end(jobs)}
-        if ended is None:
+            known = replace(run, checks=checks_outcome(jobs), pages_refreshed=refresh_outcome(jobs),
+                            ended_at=parse_time(last_end(jobs)), read=True)
+        if known is None:
             return run
-        return replace(run, checks=ended["checks"], pages_refreshed=ended["pages_refreshed"],
-                       ended_at=parse_time(ended["ended_at"]), checks_total=self._checks_total(row.get("head_sha")))
+        total = self._checks_total(row.get("head_sha"))
+        return known if total is None else replace(known, checks_total=total)
 
     def _checks_total(self, sha: Any) -> Optional[int]:
         """How many checks that release carried. Checks are added over time, so today's count is not December's."""
         if not isinstance(sha, str) or not sha.isalnum():
             return None
-        kept = self._kept["checks"]
+        kept = self._checks
         if sha not in kept and self._may_ask_more():
             try:
                 files = self._ask(f"/contents/{CHECKS_FOLDER}?ref={sha}")
@@ -298,27 +320,38 @@ class GitHubRuns:
         return kept.get(sha)
 
     # The server starts a new process every thousand requests or so. Reading two
-    # weeks again each time would use up the hour's calls, so what can no longer
-    # change is also kept in a small file. It holds only what GitHub shows anyone.
+    # weeks again each time would use up the hour's calls, and a new process whose
+    # first call fails would know nothing. So all that was read is also kept in a
+    # small file. It holds only what GitHub shows anyone.
 
-    def _load(self) -> dict[str, dict]:
-        empty: dict[str, dict] = {"runs": {}, "locks": {}, "checks": {}}
+    def _remember(self) -> None:
+        """Start from what an earlier process read."""
+        if self._remembered:
+            return
+        self._remembered = True
         if self._file is None:
-            return empty
+            return
         try:
             kept = json.loads(self._file.read_text())
-            right = (set(kept) == set(empty) and all(isinstance(part, dict) for part in kept.values())
-                     and all(set(run) == {"checks", "pages_refreshed", "ended_at"} for run in kept["runs"].values()))
-            return kept if right else empty
-        except (OSError, ValueError, TypeError):
-            return empty
+            runs = tuple(Run(**{**run, "created_at": _kept_time(run["created_at"]),
+                                "ended_at": parse_time(run["ended_at"])}) for run in kept["runs"])
+            starts = tuple(Start(**{**start, "created_at": _kept_time(start["created_at"])}) for start in kept["starts"])
+            checks = {str(sha): total for sha, total in kept["checks"].items()}
+            snapshot = Snapshot(_kept_time(kept["asked_at"]), False, runs, starts, parse_time(kept["covers_from"]))
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            return  # none yet, or from another version: start again
+        self._snapshot, self._checks = snapshot, checks
 
     def _save(self) -> None:
         if self._file is None:
             return
+        known = self._snapshot
         try:
             new = self._file.with_suffix(f".{os.getpid()}")
-            new.write_text(json.dumps(self._kept))
+            new.write_text(json.dumps({
+                "asked_at": known.asked_at, "covers_from": known.covers_from, "checks": self._checks,
+                "runs": [asdict(run) for run in known.runs], "starts": [asdict(start) for start in known.starts],
+            }, default=datetime.isoformat))
             new.replace(self._file)
         except OSError as error:
             logger.warning("GitHub's record of the nights was not kept: %s", type(error).__name__)
