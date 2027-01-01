@@ -33,7 +33,7 @@
 .mark[data-mark='late'] { stroke: var(--kit-on-light); }
 .mark[data-mark='late'] rect { fill: var(--kit-amber); stroke: none; }
 .mark[data-mark='failed'] rect { fill: var(--kit-red); stroke: none; }
-.mark[data-mark='not_started'] { stroke: var(--kit-control); }
+:is(.mark[data-mark='not_started'], .mark[data-mark='off']) { stroke: var(--kit-control); }
 .markKey { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: rgb(var(--c-neutral-muted)); }
 .markKey li { display: inline-flex; align-items: center; gap: 7px; }
 

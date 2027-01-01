@@ -1,0 +1,79 @@
+import type { Change, Run, RunPlace } from '@/lib/admin/runs';
+
+/** Made-up answers for running one source, in the shapes of contracts/run.md. Nothing here reaches GitHub. */
+const respond = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'private,no-store' } });
+const RECORD = 'https://github.com/example/example/actions/runs/1';
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const utc = (moment: number) => new Date(moment).toISOString().replace(/\.\d+Z$/, 'Z');
+const COUNTIES = ['Mombasa', 'Kwale', 'Kilifi', 'Tana River', 'Lamu', 'Taita Taveta', 'Garissa', 'Wajir', 'Mandera', 'Marsabit', 'Isiolo', 'Meru', 'Embu', 'Kitui'];
+
+export const CHANGES: Change[] = [
+  { kind: 'changed', place: 'Mombasa', what: 'Money the county planned to spend', period: '2025/26', parts: [{ label: 'Amount', unit: 'KES', old: '14628000000', new: '14928000000' }] },
+  { kind: 'added', place: 'Kwale', what: 'Money the county has spent', period: '2025/26', parts: [{ label: 'Amount', unit: 'KES', old: null, new: '9120400000' }] },
+  { kind: 'gone', place: 'Kilifi', what: 'Money the county has spent', period: '2024/25', parts: [{ label: 'Amount', unit: 'KES', old: '8801200000', new: null }] },
+  ...COUNTIES.flatMap((place, i): Change[] => ['planned to spend', 'has spent'].map((what, j) => (
+    { kind: 'changed', place, what: `Money the county ${what}`, period: '2023/24', parts: [{ label: 'Amount', unit: 'KES', old: `${7 + i}${j}00000000`, new: `${7 + i}${j}50000000` }] }))),
+];
+
+export const run = (source: string, more: Partial<Run> = {}): Run => ({
+  id: id(1), source, kind: 'try', of: null, state: 'finished', asked_at: '2027-01-01T15:36:00Z', started_at: '2027-01-01T15:36:20Z', finished_at: '2027-01-01T15:40:00Z',
+  over: true, reason: null, record_url: RECORD, pages_refreshed: null, load_until: null,
+  result: { report: '2025/26', read: 421, same: 421, would_change: 0, refused: 0, changes: [], changes_total: 0, cant_tell: null }, ...more,
+});
+/** A try that found something, and may be loaded for an hour. */
+export const found = (source: string, more: Partial<Run> = {}): Run => run(source, {
+  load_until: '2027-01-01T16:36:00Z',
+  result: { report: '2025/26', read: 421, same: 421 - CHANGES.length + 1, would_change: CHANGES.length, refused: 0, changes: CHANGES, changes_total: CHANGES.length, cant_tell: null }, ...more,
+});
+/** Not read by the night: each has a load of its own, or none. */
+const NOT_NIGHTLY = ['cra', 'opendata'];
+export const place = (source: string, more: Partial<RunPlace> = {}): RunPlace => ({
+  source, can_run: true, why_not: null, usual_minutes: { from: 2, to: 9 }, next_night_at: '2027-01-02T02:00:00Z',
+  nightly: NOT_NIGHTLY.includes(source) ? null : { on: true, changed_at: null, can_switch: true }, open: null, last: null, ...more,
+});
+
+type Answer = { status: number; data: unknown };
+const answer = (data: unknown, status = 200): Answer => ({ status, data });
+/** A server with a made-up GitHub behind it. Each question moves a run one step on, as `steps` says. */
+export class MadeUpRuns {
+  asked: { source: string; kind: string; of?: string }[] = [];
+  places: Record<string, Partial<RunPlace>> = {};
+  private runs: Record<string, { run: Run; steps: Partial<Run>[] }> = {};
+  constructor(private now: () => number, public steps: (run: Run) => Partial<Run>[] = run => {
+    const at = utc(this.now()), until = utc(this.now() + 3_600_000), result = found(run.source).result;
+    return [{}, { state: 'started', started_at: at, record_url: RECORD }, run.kind === 'try' ? { state: 'finished', finished_at: at, over: true, load_until: until, result }
+      : { state: 'finished', finished_at: at, result }, ...(run.kind === 'load' ? [{ over: true, pages_refreshed: true }] : [])];
+  }) {}
+
+  private next(id: string): Run | null {
+    const one = this.runs[id];
+    if (!one) return null;
+    one.run = { ...one.run, ...one.steps.shift() };
+    return one.run;
+  }
+
+  ask(method: string, path: string, body?: { kind?: 'try' | 'load'; of?: string; on?: boolean }): Answer {
+    const [first, second] = path.replace('/admin/runs/', '').split('/');
+    if (first === 'run') { const one = this.next(second); return answer(one ?? { detail: 'There is no record of that run.' }, one ? 200 : 404); }
+    const mine = Object.values(this.runs).map(one => one.run).filter(one => one.source === first), open = mine.find(one => !one.over) ?? null;
+    if (method === 'GET') return answer(place(first, { ...this.places[first], open, ...(mine.length && { last: mine.at(-1) }) }));
+    if (method === 'PUT' && second === 'nightly') {
+      const nightly = { on: body!.on!, changed_at: utc(this.now()), can_switch: true };
+      this.places[first] = { ...this.places[first], nightly };
+      return answer(nightly);
+    }
+    if (method !== 'POST') return answer({ detail: 'Refused' }, 403);
+    if (open) return answer({ code: 'busy', text: 'Another load is still going.' }, 409);
+    const given = run(first, { id: id(Object.keys(this.runs).length + 1), kind: body!.kind!, of: body!.of ?? null, state: 'asked', asked_at: utc(this.now()),
+      started_at: null, finished_at: null, over: false, record_url: null, result: null });
+    this.asked.push({ source: first, kind: body!.kind!, ...(body!.of && { of: body!.of }) });
+    this.runs[given.id] = { run: given, steps: this.steps(given) };
+    return answer(given, 202);
+  }
+}
+
+/** For the fixtures that only ever read: nothing has been tried yet. */
+export function runsFixture(path: string): Response {
+  const [first] = path.replace('/admin/runs/', '').split('/');
+  return first === 'run' ? respond({ detail: 'There is no record of that run.' }, 404) : respond(place(first));
+}

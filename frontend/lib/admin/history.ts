@@ -3,6 +3,7 @@ import api from '@/lib/api/axios';
 import { useAdmin } from '@/lib/auth/admin';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { count, object, text, timestamp } from './audit';
+import { sourceLabel } from './sourceLabels';
 import { clock } from './nights';
 
 export const GROUPS = ['everything', 'posts', 'data', 'people', 'settings'] as const;
@@ -37,6 +38,9 @@ const roles = (value: unknown) => {
   return value.map(role => text(role));
 };
 
+/** Who it was about, or for a source its own name. */
+const about = (action: string, given: string | null) => given !== null && action.startsWith('sources.') ? sourceLabel(given) : given;
+
 export function readHistory(value: unknown): { entries: HistoryEntry[]; older: string | null } {
   const answer = object(value);
   if (!Array.isArray(answer.entries)) throw new Error('Invalid admin answer');
@@ -47,7 +51,7 @@ export function readHistory(value: unknown): { entries: HistoryEntry[]; older: s
       if (timestamp(row.at) === null || !WHO.includes(row.who as HistoryEntry['who']) || ![null, true, false].includes(row.only_tried as null)) throw new Error('Invalid admin answer');
       return {
         key: text(row.key), at: text(row.at), action: text(row.action), who: row.who as HistoryEntry['who'], who_address: maybe(row.who_address),
-        post_id: maybe(row.post_id), person_id: maybe(row.person_id), request_id: maybe(row.request_id), about: maybe(row.about),
+        post_id: maybe(row.post_id), person_id: maybe(row.person_id), request_id: maybe(row.request_id), about: about(text(row.action), maybe(row.about)),
         roles_before: roles(row.roles_before), roles_after: roles(row.roles_after), only_tried: row.only_tried as boolean | null,
         request_kind: maybe(row.request_kind), reason: maybe(row.reason), drafts: row.drafts === null ? null : count(row.drafts),
         alert: maybe(row.alert), alert_outcome: maybe(row.alert_outcome),
@@ -69,6 +73,10 @@ export function useHistory(group: Group) {
 
 /* ── In plain words ── */
 
+const ABOUT_A_SOURCE: Record<string, string> = {
+  'sources.try_asked': 'Asked to try a source', 'sources.load_asked': 'Asked to load a source',
+  'sources.night_off': 'Stopped reading a source every night', 'sources.night_on': 'Started reading a source every night again',
+};
 const SENTENCES: Record<string, string> = {
   'users.send_reset': 'Sent a password link',
   'users.delete': 'Deleted an account',
@@ -158,6 +166,7 @@ export function sentence(entry: HistoryEntry): string {
     return before && after && was !== is ? is ? 'Made a person an admin' : 'Took the admin role from a person' : 'Changed what a person can do';
   }
   if (action === 'alerts.sent') return alertWords(entry);
+  if (Object.hasOwn(ABOUT_A_SOURCE, action)) return ABOUT_A_SOURCE[action] + (entry.about ? `: ${entry.about}` : '');
   if (action === 'etl.trigger') return entry.only_tried ? 'Tried a data load. Nothing was changed' : 'Started a data load';
   if (action === 'privacy.request_added') return entry.request_kind === 'see' ? 'Added a request to see a person’s data' : entry.request_kind === 'delete' ? 'Added a request to delete a person’s data' : 'Added a request about a person’s data';
   const words = Object.hasOwn(SENTENCES, action) ? SENTENCES[action] : action || 'No name was saved';

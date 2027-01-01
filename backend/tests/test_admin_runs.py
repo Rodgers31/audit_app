@@ -19,7 +19,7 @@ from routers import admin_runs as routes, admin_site
 from seeding.run_records import add_switch, change_run, metadata, read_run, read_switches, runs
 from seeding.source_plan import ADMIN_SOURCES, LEGACY_DOMAINS
 from services import admin_runs, nights
-from services.github_runs import API, REFRESH_JOB, Snapshot, Unreadable, github_runs
+from services.github_runs import API, REFRESH_JOB, Run, Snapshot, Unreadable, github_runs
 from tests.test_admin_site import bearer, login, unguarded  # noqa: F401 - the same two logins
 from utils.audit_policy import safe_audit_payload
 
@@ -468,12 +468,16 @@ def night_job(source, minutes, day=30, meta=None, status=IngestionStatus.COMPLET
                         dry_run=False, errors=[], meta=meta or {"execution_plan": {"planned_domains": list(LEGACY_DOMAINS)}})
 
 
-def test_how_long_it_usually_takes_comes_from_the_nights(site, db):
+def test_how_long_it_usually_takes_counts_githubs_getting_ready(site, db, monkeypatch):
     db.add_all([night_job("audits", 2.2), night_job("audits", 9.1, 29), night_job("audits", 40, 28, status=IngestionStatus.FAILED),
-                night_job("audits", 55, 27, {"bootstrap": True}), night_job("fiscal_summary", 0.2)])
+                night_job("audits", 55, 27, {"bootstrap": True}), night_job("audits", 70, 26), night_job("fiscal_summary", 0.2)])
     db.commit()
     minutes = lambda source: site.get(f"{RUNS}/{source}").json()["usual_minutes"]  # noqa: E731
-    assert minutes("audits") == {"from": 2, "to": 9} and minutes("fiscal_summary") == {"from": 1, "to": 1}
+    assert minutes("audits") is None, "without GitHub's part it would promise too little"
+    # Asked for two minutes before the first source was read. Nobody knows about the 26th.
+    known = tuple(Run(day, "", datetime(2026, 12, day, 2, 3, tzinfo=timezone.utc), True) for day in (27, 28, 29, 30))
+    monkeypatch.setattr(github_runs, "_snapshot", Snapshot(NOW, True, known))
+    assert minutes("audits") == {"from": 4, "to": 11} and minutes("fiscal_summary") == {"from": 2, "to": 2}
     assert minutes("cra") is None
     assert site.get(f"{RUNS}/audits").json()["next_night_at"] == "2027-01-02T02:00:00Z"
 

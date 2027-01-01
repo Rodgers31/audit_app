@@ -198,6 +198,7 @@ export function allLoaded(facts: Facts): Answer {
   const [night] = facts.nights.nights, { timeZone } = facts;
   const checks = night.checks?.state, tonight = isTonight(night, facts.now, timeZone);
   const fine = checks === 'passed' && night.pages_refreshed === true;
+  const every = night.sources.some(row => row.state === 'switched_off') ? 'Every source that is switched on' : 'Every source';
   return {
     title: checks === 'failed' ? 'Everything loaded, but a check failed' : `Everything loaded ${tonight ? 'tonight' : 'last night'}`,
     line: fine && facts.health?.website.state === 'up' ? 'The site is up to date.' : siteLine(facts),
@@ -210,9 +211,9 @@ export function allLoaded(facts: Facts): Answer {
       stamp: checks === 'failed' ? { text: 'Check failed', tone: 'bad' } : { text: 'All loaded', tone: 'good' },
     },
     says: [
-      { label: 'What happened', text: checks === 'passed' ? 'Every source was read and every check passed.'
-        : checks === 'failed' ? 'Every source was read, but a check found a problem.'
-          : checks === 'not_run' ? 'Every source was read, but the checks didn’t run.' : 'Every source was read. We can’t tell right now if the checks passed.' },
+      { label: 'What happened', text: checks === 'passed' ? `${every} was read and every check passed.`
+        : checks === 'failed' ? `${every} was read, but a check found a problem.`
+          : checks === 'not_run' ? `${every} was read, but the checks didn’t run.` : `${every} was read. We can’t tell right now if the checks passed.` },
       { label: 'What readers see', text: night.pages_refreshed === true ? `The figures from ${tonight ? 'tonight’s' : 'last night’s'} load.`
         : night.pages_refreshed === false ? 'The pages weren’t refreshed, so they could be up to a day behind.' : 'We can’t tell if the pages were refreshed, so they could be up to a day behind.' },
       { label: 'What to do', text: fixOr(facts, checks === 'failed' ? 'Look at the whole night to see what the check found.' : `Nothing. The next load starts ${nextLoad(facts)}.`) },
@@ -221,7 +222,7 @@ export function allLoaded(facts: Facts): Answer {
   };
 }
 
-const missedOf = (night: Night) => night.sources.filter(row => row.state !== 'loaded');
+const missedOf = (night: Night) => night.sources.filter(row => row.state !== 'loaded' && row.state !== 'switched_off');
 function partly(facts: Facts, line: string, see: string): Answer {
   const [night] = facts.nights.nights, { timeZone } = facts, missed = missedOf(night), many = missed.length;
   const all = many === 1 ? 'it' : many === 2 ? 'both' : `all ${inWords(many)}`;

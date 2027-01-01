@@ -1,6 +1,7 @@
 import { NIGHTS, WAITING } from '../../app/admin-kit-preview/samples';
 import { people } from './people';
 import { dataFixture } from './data';
+import { runsFixture } from './runs';
 import { today } from './today';
 import { postFigures } from './posts';
 import { answer as posting } from './posting.cjs';
@@ -23,16 +24,12 @@ export async function GET(req:Request){
  if(path==='/admin/users/'+person.id)return respond({...person,updated_at:null,app_metadata:{},user_metadata:{}});
  if(path==='/admin/audit-log'){const page=Number(params.get('page')??1),size=Number(params.get('page_size')??25);return respond({entries:page===1?[{id:1,actor_id:person.id,actor_email:person.email,action:'users.update_roles',target_type:'user',target_id:person.id,payload:{roles:['admin']},created_at:'2026-10-28T12:00:00Z'}]:[],total:1,page,page_size:size,has_more:false,snapshot_id:1,as_of:now(),visibility_snapshot:null});}
  if(path.startsWith('/admin/sources'))return dataFixture(u);
+ if(path.startsWith('/admin/runs/'))return runsFixture(path);
  const mine=today(path);if(mine)return mine;
  if(path.startsWith('/admin/post-figures'))return postFigures(u);
  if(path==='/admin/waiting')return respond(WAITING);
  if(path==='/admin/nights')return respond({nights:NIGHTS.slice(0,Number(params.get('count')??14)),next_due_at:'2027-01-02T02:00:00Z',github:'ok',github_asked_at:now()});
  if(path.startsWith('/admin/nights/')){const night=NIGHTS.find(n=>n.night===path.split('/').pop());return respond(night??{detail:'No such night'},night?200:404);}
- if(path==='/admin/etl/health')return respond({timestamp:now(),scheduler_status:'unverified',plan_status:'available',worker_status:'unverified',data_freshness:'unverified',manual_trigger:{available:false,reason:'Worker held in offline fixture'}});
- if(path==='/admin/etl/schedule/summary')return respond({timestamp:now(),running_today:0,skipping_today:6,total_sources:6,efficiency:{vs_fixed_schedule:'Offline planning fixture'},sources_to_run:[]});
- if(path==='/admin/etl/schedule')return respond({timestamp:now(),evidence:'calendar_plan',manual_trigger:{available:false,reason:'Offline fixture'},summary:{sources_running_today:0,sources_skipping_today:6,total_sources:6,skip_percentage:100,efficiency_vs_fixed_schedule:'Offline planning fixture',sources_to_run:[],sources_not_running:domains},sources:Object.fromEntries(domains.map(source=>[source,{should_run:false,reason:'Offline planning fixture',next_run:null,next_reason:'Unverified',current_period:'Fixture'}]))});
- if(path==='/admin/etl/dispatch')return respond({timestamp:now(),evidence:'worker_dispatch',available:false,reason:'Dedicated worker is held in this offline fixture.',generation:null,worker:{status:'unavailable',last_seen_at:null,expires_at:null},sources:Object.fromEntries(domains.map(source=>[source,{available:false,reason:'Worker held in offline fixture'}]))});
- if(path==='/admin/etl/commands')return respond({entries:[],total:0,page:1,page_size:20,has_more:false});
  if(path==='/system/pipeline-health/v2')return respond({schema_version:2,status:'unknown',checked_at:now(),auto_seeder:{is_running:false},database:{entities:{total:48,counties:47,has_national:true}},sources:{cob:{key:'cob',name:'Controller of Budget',url:'https://cob.go.ke',freshness:'unknown',outcome:'not_observed',reachable:null}},source_checks_in_progress:false,execution:{owner:'dedicated',status:'not_observed',evidence_url:'/admin/etl'},alerts:[],summary:{errors:0,warnings:0,total_alerts:0}});
  const posted=posting(new URL(req.url));if(posted)return respond(posted[1],posted[0]);
  return respond({detail:'Unlisted inert read refused'},404);

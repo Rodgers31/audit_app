@@ -6,7 +6,7 @@ export const sourceLabels: Record<string, string> = {
   population: 'Population', county_officials: 'Governors', learning_hub: 'Learn pages',
   // These three have a page too, but the night doesn't read them.
   county_borrowing: 'County borrowing', cra: 'Sharing of revenue', opendata: 'Economic Survey',
-  // The names the run page knows its sites by.
+  // Sites, as older records name them.
   treasury: 'National Treasury',
   cob: 'Controller of Budget', oag: 'Auditor-General', knbs: 'Kenya National Bureau of Statistics', kra: 'Kenya Revenue Authority',
 };

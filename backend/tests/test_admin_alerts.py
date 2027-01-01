@@ -564,3 +564,33 @@ def test_two_admins_ticking_at_once_both_keep_their_change(make):
 def test_the_page_says_when_emails_are_off(site, monkeypatch):
     monkeypatch.setenv("ADMIN_ALERTS_ENABLED", "false")
     assert site.get(ALERTS, headers=bearer("admin")).json()["off"] == "switched_off"
+
+
+# ── A source somebody switched off ───────────────────────────────────────────
+
+def switched_off(one, source="pending_bills"):
+    """The same night, with one source switched off: it isn't in the count, and nobody missed it."""
+    rows = [dict(row, state="switched_off", reason={"code": "switched_off", "text": "You switched it off."})
+            if row["source"] == source else row for row in one["sources"]]
+    return dict(one, sources=rows, sources_total=sum(row["state"] != "switched_off" for row in rows))
+
+
+def test_a_source_somebody_switched_off_has_not_missed_a_night(make):
+    off = [switched_off(night(f"2026-12-{day}")) for day in (31, 30, 29, 28)]
+    assert Copy(make, now="2026-12-31T18:00:00", nights=off).at().box == []
+
+
+def test_nights_missed_before_it_was_switched_off_do_not_count_after(make):
+    shown = [night("2026-12-31", "pending_bills"), switched_off(night("2026-12-30")), *missing(29, 28)[2:]]
+    assert Copy(make, now="2026-12-31T18:00:00", nights=shown).at().box == []
+
+
+def test_the_note_never_says_a_switched_off_source_did_not_load():
+    partly = switched_off(night("2026-12-31", "population"))
+    lines = note([partly])["lines"]
+    assert lines[0].startswith("Population didn’t load. The site shows the figures we already had for it.")
+    assert "npaid bills" not in lines[0]
+
+
+def test_the_note_does_not_say_every_source_was_read_when_one_is_off():
+    assert note([switched_off(GOOD[0])])["lines"][0].startswith("Every source that is switched on was read and every check passed.")

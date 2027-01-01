@@ -42,6 +42,9 @@ describe('the words', () => {
     [{ action: 'users.update_roles', roles_before: ['citizen'], roles_after: ['citizen', 'admin'] }, 'Made a person an admin'],
     [{ action: 'users.update_roles', roles_before: ['admin'], roles_after: ['citizen'] }, 'Took the admin role from a person'],
     [{ action: 'users.update_roles' }, 'Changed what a person can do'],
+    [{ action: 'sources.try_asked', about: 'Unpaid bills' }, 'Asked to try a source: Unpaid bills'], [{ action: 'sources.load_asked', about: 'Unpaid bills' }, 'Asked to load a source: Unpaid bills'],
+    [{ action: 'sources.night_off', about: 'Unpaid bills' }, 'Stopped reading a source every night: Unpaid bills'],
+    [{ action: 'sources.night_on' }, 'Started reading a source every night again'],
     [{ action: 'something.new' }, 'something.new'], [{ action: 'constructor' }, 'constructor'], [{ action: '' }, 'No name was saved'],
   ] as [Partial<HistoryEntry>, string][])('%j', (more, words) => expect(sentence(entry(more))).toBe(words));
 
@@ -60,6 +63,13 @@ describe('the words', () => {
     [null, null, 'Noted an alert. We can’t tell if an email went out'], ['constructor', 'sent', 'Sent an email to the admins'],
     [null, 'something_new', 'Noted an alert. We can’t tell if an email went out'],
   ])('an alert: %s, %s', (alert, alert_outcome, words) => expect(sentence(entry({ action: 'alerts.sent', who: 'site', alert, alert_outcome }))).toBe(words));
+
+  test('a source has its name, and never the one in the code', () => {
+    const { entries: [known, unknown] } = readHistory({ older: null, entries: [entry({ action: 'sources.night_off', about: 'counties_budget' }), entry({ action: 'sources.night_off', about: 'something_new' })] });
+    expect(known.about).toBe('County budgets');
+    expect(unknown.about).not.toBe('something_new');
+    expect(asTable([known])[0]).toContain('Stopped reading a source every night: County budgets');
+  });
 
   test('every action the server writes has a sentence', () => {
     const files = (folder: string): string[] => readdirSync(folder, { withFileTypes: true }).flatMap(one =>

@@ -244,9 +244,10 @@ class Alerts:
         if not choices["three_nights"] or len(over) < IN_A_ROW:
             return
         came = [{row["source"]: row["state"] for row in night["sources"]} for night in over]
+        # A night a source was switched off is no miss, and the nights before it no longer count.
         since: dict[str, str] = {}  # the source, and the first night of the nights it has missed
         for source in came[0]:
-            missed = next((i for i, night in enumerate(came) if night.get(source) == "loaded"), len(came))
+            missed = next((i for i, night in enumerate(came) if night.get(source) in ("loaded", "switched_off")), len(came))
             if missed >= IN_A_ROW:
                 since[source] = over[missed - 1]["night"] if missed < len(came) else ""
 

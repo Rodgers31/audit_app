@@ -127,7 +127,7 @@ describe('a page in the frame', () => {
     expect(screen.queryByRole('link', { name: 'Account' })).not.toBeInTheDocument();
   });
 
-  test.each(['/admin/posts', '/admin/settings/privacy', '/admin/etl'])('while we check who is asking, %s has its title and tabs, no link, and asks for nothing', path => {
+  test.each(['/admin/posts', '/admin/settings/privacy', '/admin/data'])('while we check who is asking, %s has its title and tabs, no link, and asks for nothing', path => {
     mockPath = path; mockAccess = { isAdmin: false, isLoading: true };
     mount(<Layout><p>Private</p></Layout>);
     const address = addressOf(path);

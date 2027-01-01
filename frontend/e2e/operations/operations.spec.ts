@@ -38,7 +38,7 @@ test('the Data page shows every source and night from the real server, by keyboa
   await expect(table).toBeVisible();
 });
 test('old links lead to the pages that took their place, and never show private words',async ({page})=>{
-  for(const old of ['/admin/ingestion','/admin/ingestion?days=NaN&page=-2&status=alien','/admin/ingestion/999','/admin/ingestion/invalid']) {
+  for(const old of ['/admin/ingestion','/admin/ingestion?days=NaN&page=-2&status=alien','/admin/ingestion/999','/admin/ingestion/invalid','/admin/etl']) {
     await page.goto(old); await expect(page).toHaveURL(/\/admin\/data$/);
     await expect(page.getByRole('table')).toBeVisible();
   }
@@ -49,25 +49,23 @@ test('old links lead to the pages that took their place, and never show private 
   if(await record.count()) { await record.click(); await expect(page.locator('summary').first()).toBeVisible(); }
   await expect(page.getByText(/PRIVATE/)).toHaveCount(0);
 });
-test('calendar plan and disabled execution controls agree with real rejection',async ({page,request})=>{
-  await page.goto('/admin/etl');
-  await page.getByText('Source calendar · planning evidence',{exact:true}).click();
-  await expect(page.getByText('Planned today',{exact:true})).toBeVisible();
-  await expect(page.getByText(/^unverified$/i)).toBeVisible();
-  await expect(page.getByText(/This calendar predicts source checks/)).toBeVisible();
-  for(const control of ['Trigger','Dry-run']) {
-    const buttons=page.getByRole('button',{name:control,exact:true});
-    await expect(buttons).toHaveCount(6);
-    for(const button of await buttons.all()) await expect(button).toBeDisabled();
-  }
-  await page.getByRole('button',{name:'Refresh',exact:true}).click();
-  const token=session().access_token;
-  for(const dry_run of [true,false]) {
-    const response=await request.post('http://127.0.0.1:8152/api/v1/admin/etl/trigger/oag',
-      {headers:{Authorization:`Bearer ${token}`},data:{dry_run}});
+test('without a key for GitHub there is no button, and the server refuses too',async ({page,request})=>{
+  await page.goto('/admin/data/sources/counties_budget');
+  await expect(page.getByRole('heading',{name:'What we hold'})).toBeVisible();
+  await expect(page.getByRole('link',{name:'Run it now'})).toHaveCount(0);
+  await page.goto('/admin/data/run/counties_budget');
+  await expect(page.getByText(/The server has no key for GitHub/)).toBeVisible();
+  await expect(page.getByRole('button',{name:'Start'})).toHaveCount(0);
+  const headers={Authorization:`Bearer ${session().access_token}`};
+  for(const data of [{kind:'try'},{kind:'load',of:adminId}]) {
+    const response=await request.post('http://127.0.0.1:8152/api/v1/admin/runs/counties_budget',{headers,data});
     expect(response.status()).toBe(503);
-    expect((await response.json()).detail.code).toBe('manual_dispatch_unavailable');
+    expect((await response.json()).code).toBe('no_key');
   }
+  // The second way to start a load stays off.
+  const second=await request.post('http://127.0.0.1:8152/api/v1/admin/etl/trigger/oag',{headers,data:{dry_run:true}});
+  expect(second.status()).toBe(503);
+  expect((await second.json()).detail.code).toBe('manual_dispatch_unavailable');
 });
 test('on a phone each source is a card that fits',async ({page})=>{
   await page.setViewportSize({width:390,height:844});
@@ -93,7 +91,7 @@ test('middleware and real route admin guards reject inert viewer and anonymous a
   const response=await request.get('http://127.0.0.1:8152/api/v1/admin/ingestion-jobs',
     {headers:{Authorization:`Bearer ${session(viewerId).access_token}`}});
   expect(response.status()).toBe(403);
-  await context.clearCookies();await page.goto('/admin/etl');
+  await context.clearCookies();await page.goto('/admin/data/run/counties_budget');
   await expect(page).toHaveURL(/authRequired=1/);
 });
 

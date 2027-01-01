@@ -6,7 +6,7 @@ import { useAuth } from '@/lib/auth/AuthProvider';
 import { count, object, text } from './audit';
 
 const NIGHT_STATES: readonly NightState[] = ['loaded', 'partly', 'failed', 'not_started', 'running', 'due'];
-const SOURCE_STATES: readonly SourceState[] = ['loaded', 'no_answer', 'failed', 'cut_off', 'not_started'];
+const SOURCE_STATES: readonly SourceState[] = ['loaded', 'no_answer', 'failed', 'cut_off', 'not_started', 'switched_off'];
 
 const orNull = <T,>(value: unknown, read: (value: unknown) => T): T | null => value === null ? null : read(value);
 const words = (value: unknown) => text(value, 300);
@@ -45,7 +45,7 @@ export function readNight(value: unknown): Night {
   if (!Array.isArray(night.sources)) throw new Error('Invalid admin answer');
   const sources = night.sources.map(source);
   const loaded = count(night.sources_loaded), total = count(night.sources_total);
-  if (total !== sources.length || loaded !== sources.filter(row => row.state === 'loaded').length) throw new Error('Invalid admin answer');
+  if (total !== sources.filter(row => row.state !== 'switched_off').length || loaded !== sources.filter(row => row.state === 'loaded').length) throw new Error('Invalid admin answer');
   return {
     night: text(night.night, 10), due_at: time(night.due_at), state: oneOf(NIGHT_STATES)(night.state),
     started_at: orNull(night.started_at, time), finished_at: orNull(night.finished_at, time),

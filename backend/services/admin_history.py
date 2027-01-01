@@ -88,6 +88,7 @@ def _cursor(entry) -> str:
 
 def _admin_entry(row, reader_id):
     payload, target = safe_audit_payload(row.action, row.payload), row.target_type
+    target_id = row.target_id or ""
     alert, outcome = (payload.get("event"), payload.get("outcome")) if row.action == ALERT else (None, None)
     return dict(
         key=f"admin:{row.id}", at=_utc(row.created_at), action=row.action,
@@ -95,7 +96,8 @@ def _admin_entry(row, reader_id):
         who_address=hidden_address(row.actor_email),
         post_id=None, person_id=row.target_id if target == "user" and row.action != "users.delete" else None,
         request_id=row.target_id if target == "data_request" else None,
-        about=hidden_address(payload.get("email") or payload.get("deleted_email")),
+        about=(target_id if re.fullmatch(r"[a-z_]{1,40}", target_id) else None) if target == "source"
+        else hidden_address(payload.get("email") or payload.get("deleted_email")),
         roles_before=payload.get("old"), roles_after=payload.get("new"), only_tried=payload.get("dry_run"),
         request_kind=payload.get("kind"), reason=None, drafts=None,
         alert=alert if isinstance(alert, str) and re.fullmatch(r"[a-z_]{1,40}", alert) else None,

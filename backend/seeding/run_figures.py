@@ -52,12 +52,21 @@ def _plain(value: Any) -> Optional[str]:
 
 
 def _parts(*given: tuple[str, Optional[str], Any]) -> tuple[Part, ...]:
-    return tuple(Part(label, unit, _plain(value)) for label, unit, value in given)
+    return tuple(Part(label, unit_in_words(unit), _plain(value)) for label, unit, value in given)
 
 
 def _year(label: Optional[str]) -> Optional[str]:
     """``FY2025/26 Q1`` is "2025/26 Q1": the way the pages write a year."""
     return re.sub(r"^FY\s*", "", label.strip()) if label else None
+
+
+#: Units are stored under several names. A price index has none worth saying.
+_UNITS = {"index_2010_100": None, "KES_millions": "KES million", "KES_million": "KES million", "billion_KES": BILLIONS,
+          "persons": PEOPLE}
+
+
+def unit_in_words(unit: Optional[str]) -> Optional[str]:
+    return None if unit is None else _UNITS.get(unit, unit.replace("_", " "))
 
 
 def _words(name: str) -> str:

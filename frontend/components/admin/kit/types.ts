@@ -5,7 +5,7 @@ export interface Reason { code: string; text: string }
 /* ── A night: GET /api/v1/admin/nights and /nights/{night} ── */
 
 export type NightState = 'loaded' | 'partly' | 'failed' | 'not_started' | 'running' | 'due';
-export type SourceState = 'loaded' | 'no_answer' | 'failed' | 'cut_off' | 'not_started';
+export type SourceState = 'loaded' | 'no_answer' | 'failed' | 'cut_off' | 'not_started' | 'switched_off';
 
 export interface NightSource {
   source: string;
@@ -29,6 +29,7 @@ export interface Night {
   finished_at: string | null;
   /** The end of the whole run: the checks and the refresh come after the last source */
   run_finished_at: string | null;
+  /** Without the ones the owner switched off. They are in `sources` too, as `switched_off`. */
   sources_total: number;
   sources_loaded: number;
   checks: { state: 'passed' | 'failed' | 'not_run'; total: number | null } | null;

@@ -24,7 +24,9 @@ from seeding.admin_run import CANT_TELL
 from seeding.night_switches import FEWEST
 from seeding.run_records import add_run, add_switch, change_run, last_run, off_at, open_run, read_run, read_switches
 from seeding.source_plan import ADMIN_SOURCES
-from services.github_runs import API, LOAD_WORKFLOW, RELEASE_TAG, REPO, Unreadable, parse_time, refresh_outcome
+from services.github_runs import (
+    API, LOAD_WORKFLOW, RELEASE_TAG, REPO, Unreadable, github_runs, parse_time, refresh_outcome,
+)
 from services.night_reasons import REASONS as NIGHT_REASONS, judge
 from services.nights import NIGHT_SOURCES, _is_night_record, _iso, _status, _utc, due_at, last_due, read_night
 
@@ -355,12 +357,22 @@ def one_run(db: Session, run_id: str) -> Optional[dict]:
 
 
 def _usual_minutes(db: Session, source: str, now: datetime) -> Optional[dict]:
-    """How long the night took to read it lately. GitHub's own getting ready comes on top."""
-    rows = (db.query(IngestionJob.status, IngestionJob.started_at, IngestionJob.finished_at, IngestionJob.meta)
-            .filter(IngestionJob.domain == source, IngestionJob.dry_run.is_(False), IngestionJob.finished_at.isnot(None),
-                    IngestionJob.started_at >= (now - USUAL_FROM).replace(tzinfo=None)).all())
-    took = [(_utc(row.finished_at) - _utc(row.started_at)).total_seconds() / 60 for row in rows
-            if _status(row) == "completed" and _is_night_record(row, frozenset(NIGHT_SOURCES))]
+    """From asking GitHub to having read it, as the last nights took: GitHub's getting ready, and this source's own read.
+
+    ``None`` when GitHub's record of those nights isn't known. The read alone would promise too little.
+    """
+    rows = (db.query(IngestionJob.domain, IngestionJob.status, IngestionJob.started_at, IngestionJob.finished_at, IngestionJob.meta)
+            .filter(IngestionJob.domain.in_(NIGHT_SOURCES), IngestionJob.dry_run.is_(False), IngestionJob.finished_at.isnot(None),
+                    IngestionJob.started_at >= (now - USUAL_FROM).replace(tzinfo=None)).order_by(IngestionJob.started_at).all())
+    began, took = {}, []
+    asked = {last_due(run.created_at): run.created_at for run in github_runs.snapshot().runs}
+    for row in rows:
+        if not _is_night_record(row, frozenset(NIGHT_SOURCES)):
+            continue
+        night = last_due(_utc(row.started_at))
+        began.setdefault(night, _utc(row.started_at))
+        if row.domain == source and _status(row) == "completed" and night in asked and asked[night] < began[night]:
+            took.append((began[night] - asked[night] + row.finished_at - row.started_at).total_seconds() / 60)
     return {"from": max(1, round(min(took))), "to": max(1, round(max(took)))} if took else None
 
 

@@ -69,8 +69,9 @@ export const inOrder = <T extends { source: string }>(rows: readonly T[]): T[] =
 
 /** Tried, and didn't load. One the night never got to was not tried. */
 export const missed = (row: NightSource) => row.state === 'no_answer' || row.state === 'failed' || row.state === 'cut_off';
-/** Everything that should have loaded that night and didn't. */
-export const notLoaded = (night: Night) => inOrder(night.sources.filter(row => row.state !== null && row.state !== 'loaded'));
+/** Everything that should have loaded that night and didn't. One you switched off should not have. */
+export const notLoaded = (night: Night) => inOrder(night.sources.filter(row => row.state !== null && row.state !== 'loaded' && row.state !== 'switched_off'));
+export const switchedOff = (night: Night) => inOrder(night.sources.filter(row => row.state === 'switched_off'));
 export const ended = (night: Night) => night.state === 'loaded' || night.state === 'partly' || night.state === 'failed';
 
 /** The one site behind at least half of five or more misses, or nothing. */
@@ -102,11 +103,13 @@ export const capital = (words: string) => words.charAt(0).toUpperCase() + words.
 export const stoppedAtLimit = (row: NightSource) =>
   row.state === 'failed' && (row.reason?.code === 'took_too_long' || row.reason?.code === 'publisher_too_slow') && /We stopped after/.test(row.reason.text);
 
-export const MARK_SAID: Record<Mark, string> = { done: 'loaded', late: 'site didn’t answer', failed: 'failed', not_started: 'didn’t start' };
+export const MARK_SAID: Record<Mark, string> = { done: 'loaded', late: 'site didn’t answer', failed: 'failed', not_started: 'didn’t start', off: 'switched off' };
 export const saidOf = (row: NightSource | undefined) => row?.state ? MARK_SAID[markOf(row.state)] : 'not read yet';
 
 /** "All three loaded the next night, 30 December. Nothing was left to fix." */
 export function whatHappenedNext(rows: readonly NightSource[], next: Night, date: string): string | null {
+  // One you switched off since then was not meant to load.
+  rows = rows.filter(row => next.sources.find(other => other.source === row.source)?.state !== 'switched_off');
   if (!rows.length) return null;
   if (next.state === 'not_started') return `The next night, ${date}, didn’t start.`;
   if (!ended(next)) return null;

@@ -528,3 +528,10 @@ def test_every_run_kept_is_over(pg, monkeypatch):
     go(pg, monkeypatch, "debt_timeline")
     with pg.engine.connect() as c:
         assert not c.execute(runs.select().where(runs.c.over_at.is_(None))).all()
+
+
+@pytest.mark.parametrize("stored, shown", [
+    ("percent", "percent"), ("index_2010_100", None), ("KES_millions", "KES million"), ("KES_million", "KES million"),
+    ("billion_KES", "KES billion"), ("persons", "people"), ("KES", "KES"), (None, None), ("some_new_code", "some new code")])
+def test_a_unit_is_said_in_words_and_never_as_it_is_stored(stored, shown):
+    assert run_figures.unit_in_words(stored) == shown

@@ -223,3 +223,27 @@ test('where posting is on and off', () => {
   expect(on(true, false, 2)).toBe('Posting is on for Facebook. Posting is off on Instagram.');
   expect(on(true, true, 2)).toBe('Posting is on for Facebook and Instagram.');
 });
+
+describe('a source somebody switched off', () => {
+  /** The same night with one source switched off: not in the count, and nobody missed it. */
+  const without = (given: Night, off: string): Night => {
+    const sources = given.sources.map(row => row.source === off ? { ...row, state: 'switched_off' as const, reason: why('switched_off', 'You switched it off.') } : row);
+    return { ...given, sources, sources_total: given.sources_total - 1, sources_loaded: sources.filter(row => row.state === 'loaded').length };
+  };
+
+  test('is never one of the sources that didn’t load', () => {
+    const two = night('2026-12-30', some({ counties_budget: ['failed', TEN], fiscal_summary: ['cut_off', NO_TIME] }));
+    const answer = read(nightAnswer(facts(without(two, 'pending_bills'), '2026-12-30T14:00:00Z')));
+    expect(answer.title).toBe('2 of 14 sources didn’t load');
+    expect(answer.slip).toEqual(expect.arrayContaining(['Sources loaded: 12 of 14', 'Failed: 2 (wrong)', '[2 failed]']));
+    expect(answer.happened).not.toMatch(/npaid bills/);
+    expect(answer.todo).toBe('Nothing yet. We try both again tonight.');
+  });
+
+  test('and the page doesn’t say that every source was read', () => {
+    const answer = read(nightAnswer(facts(without(night('2026-12-31'), 'pending_bills'), '2026-12-31T14:00:00Z')));
+    expect(answer.title).toBe('Everything loaded last night');
+    expect(answer.slip).toContain('Sources loaded: 14 of 14');
+    expect(answer.happened).toBe('Every source that is switched on was read and every check passed.');
+  });
+});

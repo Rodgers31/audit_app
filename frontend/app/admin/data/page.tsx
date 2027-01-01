@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { AdminPage, LoadingShape, MarkKey, NoServer, StateMark, markOf } from '@/components/admin/kit';
+import { AdminPage, LoadingShape, MarkKey, NoServer, StateMark, markOf, marksOf } from '@/components/admin/kit';
 import { Box } from '@/components/kit';
 import { nightDate, nightDay, useNights } from '@/lib/admin/nights';
 import { inOrder, oneSite, publisherOf, saidOf, useSources, usualTime, type Held } from '@/lib/admin/sources';
@@ -84,9 +84,9 @@ export default function Page() {
     <AdminPage at='/admin/data' line={nights?.length ? `${nights[0].sources_total} sources, read every night at ${usualTime(nights)}. This is what loaded and what didn’t.` : undefined}>
       {nights?.length ? <>
         <OneSite nights={nights} />
-        <Box key='nights' flush title={`The last ${nights.length} nights`} line='Pick a source or a night to see what happened.' meta={<div className={styles.keyAbove}><MarkKey /></div>}>
+        <Box key='nights' flush title={`The last ${nights.length} nights`} line='Pick a source or a night to see what happened.' meta={<div className={styles.keyAbove}><MarkKey marks={marksOf(nights.flatMap(night => night.sources))} /></div>}>
           <Nights nights={nights} />
-          <div className={styles.keyBelow}><MarkKey /></div>
+          <div className={styles.keyBelow}><MarkKey marks={marksOf(nights.flatMap(night => night.sources))} /></div>
         </Box>
       </> : (
         <Box key='waiting' caption='This page'>
