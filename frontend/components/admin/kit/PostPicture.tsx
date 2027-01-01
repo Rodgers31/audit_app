@@ -87,9 +87,10 @@ export const pictureSource = ({ source, early }: Pick<PostFigure, 'source' | 'ea
 
 /**
  * The picture a post carries, made from one figure. A square as wide as its
- * space, from 130 px up to 1080 px. It looks the same in light and dark, because
- * it is the picture that goes out. Under 200 px the source line is left out, as
- * it can't be read there; whatever shows a small one has the source beside it.
+ * space, up to 1080 px. It looks the same in light and dark, because it is the
+ * picture that goes out. Under 200 px the source line is left out, as it can't be
+ * read there; whatever shows a small one has the source beside it. Under 130 px it
+ * is drawn at 220 px and shrunk as one picture, so nothing in it can move.
  */
 export default function PostPicture({ figure, size }: {
   figure: Pick<PostFigure, 'picture' | 'sentence' | 'source' | 'early'>;
