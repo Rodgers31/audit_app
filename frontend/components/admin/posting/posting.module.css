@@ -100,3 +100,5 @@
   .place h4 { grid-column: 1 / -1; }
   .unknown, .place h4 + .unknown, .counted { grid-column: 1 / -1; }
 }
+/* On one column the boxes under the month show once its length is known, so they never jump. */
+@media (max-width: 1000px) { .plan[data-wait] > :last-child { visibility: hidden; } }

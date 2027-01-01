@@ -57,6 +57,7 @@ const controls = state => ({ version: 2, drafts_enabled: !!state.drafts, shadow_
 const TRIED = { source: 'cob', found: true, why: null, words: 'Nairobi County owes KES 86.9 billion in unpaid bills.', figure: FIGURES[0], proof: { label: 'Controller of Budget', page: 52, url: 'https://cob.go.ke/reports/example.pdf' } };
 
 /** `state` picks the answers: `store` on or off, and `own` for pictures already added. Returns [status, body], or null for an address that isn't here. */
+/** @returns {[number, any] | null} */
 function answer(url, state = {}, method = 'GET', body = null) {
   const path = url.pathname.replace('/api/v1', ''), ask = url.searchParams;
   if (path === '/admin/post-figures') {

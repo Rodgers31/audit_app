@@ -43,9 +43,9 @@ function NotOut({ place, others, title, onDone }: { place: Place; others: readon
       <StateMark mark='failed' size={18} label='' />
       <div><h4>{place.name}: it didn’t go out</h4><p>{place.why} {fine.length > 0 && `${together(fine)} ${fine.length === 1 ? 'isn’t' : 'aren’t'} affected.`} {!place.can_retry && place.why_not}</p></div>
       {place.can_retry && <Button onClick={() => setAsking(true)}>Try again<span className='sr-only'> on {place.name}</span></Button>}
-      {asking && <Dialog open title={`Try ${place.name} again?`} onClose={() => setAsking(false)} actions={<><Button kind='main' disabled={busy} onClick={() => void go()}>Try again</Button><Button onClick={() => setAsking(false)}>Not now</Button></>}>
+      <Dialog open={asking} title={`Try ${place.name} again?`} onClose={() => setAsking(false)} actions={<><Button kind='main' disabled={busy} onClick={() => void go()}>Try again</Button><Button onClick={() => setAsking(false)}>Not now</Button></>}>
         <p>“{title}” goes out to {place.name} right away.</p>{error && <p role='alert' className={styles.wrong}>{error}</p>}
-      </Dialog>}
+      </Dialog>
     </div>
   );
 }

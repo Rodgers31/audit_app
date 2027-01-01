@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useReturnFocus } from '@/lib/hooks/useReturnFocus';
 import { DangerButton, Dialog } from '@/components/admin/kit';
 import { Button, TextLink } from '@/components/kit';
 import { fromKenya, kenyaClock, kenyaDate, weekday, yourClock } from '@/lib/admin/kenyaTime';
@@ -21,6 +22,7 @@ const field = (at: string) => new Date(new Date(at).getTime() + 3 * 3_600_000).t
 export default function PostDialog({ post, onClose, onDone }: { post: PlannedPost; onClose: () => void; onDone: (said: string) => void }) {
   const { move, takeBack, busy } = useChangePost();
   const [date, setDate] = useState(post.at ? kenyaDate(post.at) : ''), [time, setTime] = useState(post.at ? field(post.at) : '18:00');
+  useReturnFocus();
   const [asking, setAsking] = useState(false), [error, setError] = useState<string | null>(null);
   const moment = fromKenya(date, time), same = !!moment && !!post.at && moment.getTime() === new Date(post.at).getTime();
   const past = !!moment && moment.getTime() <= Date.now(), yours = moment && yourClock(moment.toISOString());

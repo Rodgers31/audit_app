@@ -55,10 +55,13 @@ function Drafts() {
     try { await save(controls.data, next); }
     catch (e) { setError(e instanceof SocialApiError && e.code === 'VERSION_CONFLICT' ? 'Somebody changed these while this was open. Here is how they are now.' : 'We don’t know if that was saved. Here is how it is now.'); }
   };
-  if (!controls.data || !sources.data) {
-    const failed = controls.error ?? sources.error;
+  const says = <p>When it is on, new figures turn into drafts overnight. They always wait for you. Nothing is posted on its own.</p>;
+  const failed = controls.error ?? sources.error;
+  if (!controls.data || !sources.data || nightly.isPending) {
     return failed ? <Box caption='Automatic drafts'><NoServer unknown='if drafts are written for you' onRetry={() => { void controls.refetch(); void sources.refetch(); }} retrying={controls.isFetching || sources.isFetching} /></Box>
-      : <><Box caption='Automatic drafts'><LoadingShape lines={2} block={false} /></Box><div className={styles.pair}><Box title='Write a draft when'><LoadingShape lines={4} block={false} /></Box><Box title='From'><LoadingShape lines={12} /></Box></div></>;
+      // The same words in the same places, so nothing moves when the answers come.
+      : <><section className={styles.main} aria-busy='true' aria-label='Write drafts for me'><div><h2>Write drafts for me</h2>{says}</div><span className={styles.switchSpace} /></section>
+        <div className={styles.pair}><When nightly={undefined} unread={false} /><Box title='From'><LoadingShape lines={12} /></Box></div></>;
   }
   const { drafts_enabled: on, source_allowlist: from } = controls.data;
   const rows = SOURCES.map(source => ({ source, can: ability(source, sources.data) }));
@@ -67,7 +70,7 @@ function Drafts() {
       <section className={styles.main} aria-label='Write drafts for me'>
         <div>
           <h2>{heading(on, nightly.data)}</h2>
-          <p>When it is on, new figures turn into drafts overnight. They always wait for you. Nothing is posted on its own.</p>
+          {says}
           {error && <p role='alert' className={styles.wrong}>{error}</p>}
         </div>
         <Switch on={on} busy={busy} label='Write drafts for me' onChange={next => void change({ drafts_enabled: next })} />

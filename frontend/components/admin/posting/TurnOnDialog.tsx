@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Dialog, Tick } from '@/components/admin/kit';
 import { Button } from '@/components/kit';
 import type { Posting, WaitingPost } from '@/lib/api/posting';
+import { useReturnFocus } from '@/lib/hooks/useReturnFocus';
 import { goesOut, posts, whatGoesOut } from './words';
 import styles from './posting.module.css';
 
@@ -16,6 +17,7 @@ export default function TurnOnDialog({ posting, busy, error, onClose, onYes }: {
   posting: Posting; busy: boolean; error: string | null; onClose: () => void;
   onYes: (chosen: { post_id: string; right_away: boolean }[]) => void;
 }) {
+  useReturnFocus();
   const { waiting, waiting_total: total, started, sender, on } = posting;
   const [ticked, setTicked] = useState(() => new Set(waiting.filter(post => ready(post) && !late(post)).map(post => post.post_id)));
   // Somebody else may have changed the list while this was open: a post nobody has seen here starts unticked.

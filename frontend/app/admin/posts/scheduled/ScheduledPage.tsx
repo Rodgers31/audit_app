@@ -44,7 +44,7 @@ export default function ScheduledPage() {
   return (
     <>
       {data && <Waiting on={data.on} waiting={data.waiting} />}
-      <div className={styles.plan}>
+      <div className={styles.plan} data-wait={!data && !error ? '' : undefined}>
         <div>
           {data && data.right_away.length > 0 && (
             <Box title='No day yet' line={data.on ? 'These wait until you choose to send them.' : 'These go out as soon as posting is on.'} flush>
