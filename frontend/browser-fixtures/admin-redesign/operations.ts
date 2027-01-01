@@ -1,4 +1,5 @@
 import { NIGHTS, WAITING } from '../../app/admin-kit-preview/samples';
+import { people } from './people';
 /** Closed browser fixtures. All unknown reads and every write refuse. */
 const respond=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private,no-store'}});
 const domains=['treasury','cob','oag','knbs','opendata','cra'];
@@ -9,7 +10,7 @@ const jobs=[job(3516,'pending_bills'),job(3515,'national_budget','failed'),job(3
 const person={id:'00000000-0000-4000-8000-000000000099',display_name:'Fixture reviewer',email:'reviewer@example.invalid',roles:['admin'],created_at:'2026-10-01T12:00:00Z',last_sign_in_at:'2026-10-28T12:00:00Z',email_confirmed:true,banned_until:null};
 export function sourceRecordsFixture(u:URL){const domain=u.searchParams.get('domain')!,ingestion_id=Number(u.searchParams.get('ingestion_id')),page=Number(u.searchParams.get('page')??1);return respond({domain,ingestion_id,reports:u.searchParams.get('reports')==='true',page,page_size:25,total:46,record_ids:Array.from({length:46},(_,i)=>i+1).slice((page-1)*25,page*25),has_more:page*25<46});}
 export async function GET(req:Request){
- const u=new URL(req.url),path=u.pathname.replace('/api/v1',''),params=u.searchParams;
+ const u=new URL(req.url),path=u.pathname.replace('/api/v1',''),params=u.searchParams,about=people(path,params);if(about)return respond(about);
  if(path==='/admin/ingestion-jobs'){const rows=jobs.filter(j=>(!params.get('domain')||j.domain===params.get('domain'))&&(!params.get('status')||j.status===params.get('status'))),page=Number(params.get('page')??1),size=Number(params.get('page_size')??20);return respond({jobs:rows.slice((page-1)*size,page*size),total:rows.length,page,page_size:size,has_more:page*size<rows.length});}
  if(/^\/admin\/ingestion-jobs\/\d+$/.test(path)){const value=jobs.find(j=>j.id===Number(path.split('/').pop()));return respond(value??{detail:'Fixture job missing'},value?200:404);}
  if(path==='/admin/ingestion-jobs/stats/summary')return respond({total_jobs:3,completed:2,failed:1,running:0,pending:0,completed_with_errors:0,total_items_processed:138,total_items_created:6,total_items_updated:132,domains:{pending_bills:1,national_budget:1,revenue_by_source:1}});

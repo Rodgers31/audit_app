@@ -1,5 +1,6 @@
-import { AdminPage, BeingBuilt } from '@/components/admin/kit';
+import { AdminPage } from '@/components/admin/kit';
+import Newsletter, { HowManySignedUp } from '@/components/admin/people/Newsletter';
 
 export default function Page() {
-  return <AdminPage at='/admin/readers/newsletter'><BeingBuilt /></AdminPage>;
+  return <AdminPage at='/admin/readers/newsletter' line={<HowManySignedUp />}><Newsletter /></AdminPage>;
 }

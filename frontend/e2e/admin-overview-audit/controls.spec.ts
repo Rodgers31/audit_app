@@ -22,35 +22,40 @@ test.beforeEach(async ({ context, page, request }) => {
   await signIn(context); await localOnly(page);
 });
 
-test('actual audit API, filters, snapshot pagination, back history, payload and refresh failures', async ({ page, request }) => {
-  const response = await request.get('http://127.0.0.1:8153/api/v1/admin/audit-log?days=0', { headers: { Authorization: 'Bearer ' + token() } });
+test('the history: both lists, filters, older ones, one opened, and a failure that is not an empty list', async ({ page, request }) => {
+  const headers = { Authorization: 'Bearer ' + token() };
+  const response = await request.get('http://127.0.0.1:8153/api/v1/admin/audit-log?days=0', { headers });
   expect(response.headers()['cache-control']).toBe('private, no-store');
   expect(await response.text()).not.toContain('INERT_SECRET');
-  await page.goto('/admin/audit-log?days=0&action=etl.trigger');
-  await expect(page.getByRole('heading', { name: 'Activity', exact: true })).toBeVisible();
-  await expect(page.getByText('28 actions recorded.')).toBeVisible();
-  await expect(page.locator('main li').last()).toHaveCSS('opacity', '1');
-  await page.screenshot({ path: '/tmp/admin-overview-audit-desktop.png', fullPage: true });
-  await expect(page.getByRole('combobox', { name: 'Action', exact: true })).toHaveValue('etl.trigger');
-  await page.getByText('Actor and target filters', { exact: true }).click();
-  await page.getByRole('textbox', { name: 'Target ID', exact: true }).fill('cob');
-  await page.getByRole('button', { name: 'Apply filters' }).click();
-  await expect(page).toHaveURL(/target_id=cob/);
-  await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeEnabled();
-  await page.getByRole('button', { name: 'Next', exact: true }).click();
-  await expect(page).toHaveURL(/snapshot_id=28/);
-  await expect(page.getByText('Page 2', { exact: true })).toBeVisible();
-  await page.goBack();
-  await expect(page.getByRole('combobox', { name: 'Action', exact: true })).toHaveValue('etl.trigger');
-  await page.getByRole('button', { name: /etl.trigger on etl_source/ }).first().click();
-  await expect(page.getByText('Payload', { exact: true }).first()).toBeVisible();
-  expect(await page.locator('main').innerText()).not.toContain('INERT_SECRET');
-  await request.post('http://127.0.0.1:8153/__fixture/mode/audit-error');
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
-  await expect(page.getByText(/Could not load audit log/)).toBeVisible();
-  await request.post('http://127.0.0.1:8153/__fixture/mode/audit-malformed');
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
-  await expect(page.getByText(/Could not load audit log/)).toBeVisible();
+  const merged = await request.get('http://127.0.0.1:8153/api/v1/admin/audit-log/history', { headers });
+  expect(merged.headers()['cache-control']).toBe('private, no-store');
+  expect(await merged.text()).not.toMatch(/INERT_SECRET|admin@example/);
+  await page.goto('/admin/audit-log');
+  await expect(page).toHaveURL(/\/admin\/settings\/history$/);
+  const rows = page.getByRole('region', { name: 'Who changed what' }).getByRole('listitem');
+  await expect(rows).toHaveCount(50);
+  await page.getByRole('button', { name: 'Show older' }).click();
+  await expect(rows).toHaveCount(58);
+  await expect(page.getByRole('button', { name: 'Show older' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Data', exact: true }).click();
+  await expect(rows).toHaveCount(28);
+  await expect(rows.first()).toContainText('Tried a data load. Nothing was changed');
+  await page.getByRole('button', { name: 'Posts', exact: true }).click();
+  await expect(rows).toHaveCount(30);
+  await rows.first().click();
+  const opened = page.getByRole('dialog', { name: 'Turned a post down' });
+  await expect(opened.getByText('The figure is wrong')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const saved = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download the list' }).click();
+  expect((await saved).suggestedFilename()).toBe('auditgava-history-posts.csv');
+  for (const mode of ['audit-error', 'audit-malformed']) {
+    await request.post(`http://127.0.0.1:8153/__fixture/mode/${mode}`);
+    await page.reload();
+    await expect(page.getByText(/we don’t know who changed what/)).toBeVisible({ timeout: 20_000 });  // the site asks a few times first
+    await expect(rows).toHaveCount(0);
+  }
 });
 
 test('overview cards and mobile keyboard navigation preserve shell and truthful scope', async ({ page }) => {
@@ -71,24 +76,8 @@ test('overview cards and mobile keyboard navigation preserve shell and truthful 
   await history.focus(); await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/admin\/settings\/history$/);
   await expect(history).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByText('28 actions recorded.')).toBeVisible();
+  await expect(page.getByText('Turned a post down').first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-});
-
-test('deep empty page recovers and invalid URL numbers stay bounded', async ({ page }) => {
-  await page.goto('/admin/audit-log?page=999&days=0');
-  await expect(page.getByText(/No entries on this page/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Prev', exact: true })).toBeEnabled();
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
-  await expect(page.getByText('Page 1', { exact: true })).toBeVisible();
-  await page.goto('/admin/audit-log?page=NaN&days=-1');
-  await expect(page.getByLabel('Time window')).toHaveValue('30');
-  await expect(page.getByText('Page 1', { exact: true })).toBeVisible();
-  await page.goto('/admin/audit-log?snapshot_id=NaN&as_of=2026-10-08T00%3A00%3A00Z&visibility_snapshot=3%3A9%3A');
-  await expect(page.getByText('28 actions recorded.')).toBeVisible();
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
-  await expect(page).toHaveURL('/admin/audit-log?days=30&page=1');
-  await expect(page.getByText('28 actions recorded.')).toBeVisible();
 });
 
 test('documented Operations health contract keeps available plan distinct from unverified worker', async ({ page }) => {
@@ -108,6 +97,8 @@ test('anonymous and citizen sessions cannot render or read audit evidence', asyn
   await expect(page).toHaveURL(/authRequired=1/);
   await signIn(context, '00000000-0000-4000-8000-000000000002');
   await page.goto('/admin/audit-log');
+  await expect(page).toHaveURL(/unauthorized=1/);
+  await page.goto('/admin/settings/history');
   await expect(page).toHaveURL(/unauthorized=1/);
   expect((await request.get('http://127.0.0.1:8153/api/v1/admin/audit-log')).status()).toBe(401);
   expect((await request.get('http://127.0.0.1:8153/api/v1/admin/audit-log', { headers: { Authorization: 'Bearer ' + token('00000000-0000-4000-8000-000000000002') } })).status()).toBe(403);

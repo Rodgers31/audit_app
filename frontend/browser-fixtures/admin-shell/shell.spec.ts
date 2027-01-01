@@ -131,8 +131,10 @@ const OLD = [
   ['/admin', 'Today'], ['/status', 'Today'], ['/admin/ingestion', 'Data'], ['/admin/ingestion/3516', 'Data'], ['/admin/etl', 'Data'],
   ['/admin/etl/commands/00000000-0000-4000-8000-000000000001', 'Data'], ['/admin/social', 'Posts'], ['/admin/social/new', 'Posts'],
   ['/admin/social/00000000-0000-4000-8000-000000000011', 'Posts'], ['/admin/social/studio', 'Posts'], ['/admin/social/media', 'Posts'],
-  ['/admin/social/accounts', 'Settings'], ['/admin/social/automation', 'Settings'], ['/admin/social/privacy', 'Settings'],
-  ['/admin/users', 'Settings'], ['/admin/users/00000000-0000-4000-8000-000000000099', 'Settings'], ['/admin/audit-log', 'Settings'],
+  ['/admin/social/accounts', 'Settings'], ['/admin/social/automation', 'Settings'], ['/admin/social/privacy', 'Settings', '/admin/settings/privacy'],
+  ['/admin/users', 'Settings', '/admin/settings/people'],
+  ['/admin/users/00000000-0000-4000-8000-000000000099', 'Settings', '/admin/settings/people\\?person=00000000-0000-4000-8000-000000000099'],
+  ['/admin/audit-log', 'Settings', '/admin/settings/history'],
 ] as const;
 
 for (const width of [1280, 390]) {
@@ -157,9 +159,9 @@ for (const width of [1280, 390]) {
     test.setTimeout(120_000);
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await authenticate(context);
-    for (const [address, section] of OLD) {
+    for (const [address, section, movedTo] of OLD) {
       await page.goto(address);
-      await expect(page).toHaveURL(new RegExp(`${address}$`));
+      await expect(page).toHaveURL(new RegExp(`${movedTo ?? address}$`));
       await expect(page.getByRole('heading', { level: 1 }), address).toHaveCount(1);
       await expect(menu(page), address).toHaveCount(1);
       await expect(menu(page).locator('[aria-current="page"]'), address).toHaveText(new RegExp(`^${section}`));

@@ -1,6 +1,6 @@
 """Private, bounded read access to recorded administrator evidence."""
 from datetime import datetime, timedelta, timezone
-from typing import List, Optional
+from typing import List, Literal, Optional
 import re
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -12,9 +12,11 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import desc, func, text as sql_text
 from sqlalchemy.orm import Session
 
+from database import get_db
 from supabase_auth import require_admin
 from utils.audit import safe_audit_payload
 from services import admin_audit_storage as durable
+from services.admin_history import read_cursor, read_history
 
 PRIVATE = {"Cache-Control": "private, no-store", "Vary": "Authorization"}
 
@@ -173,3 +175,42 @@ async def list_audit_log(
                             payload=safe_audit_payload(r.action, r.payload), created_at=utc(r.created_at)) for r in rows]
     return AuditLogList(entries=entries, total=total, page=page, page_size=page_size,
                         has_more=page * page_size < total, snapshot_id=ceiling, as_of=captured, visibility_snapshot=durable.issue_bookmark(scope, visibility, captured, ceiling, actor.id, key) if visibility is not None else None)
+
+
+class HistoryEntry(BaseModel):
+    key: str
+    at: datetime
+    action: str
+    who: Literal["you", "admin", "nightly", "site"]
+    who_address: Optional[str]
+    post_id: Optional[str]
+    person_id: Optional[str]
+    request_id: Optional[str]
+    about: Optional[str]
+    roles_before: Optional[List[str]]
+    roles_after: Optional[List[str]]
+    only_tried: Optional[bool]
+    request_kind: Optional[str]
+    reason: Optional[str]
+    drafts: Optional[int]
+
+
+class History(BaseModel):
+    entries: List[HistoryEntry]
+    older: Optional[str]
+
+
+@router.get("/history", response_model=History, summary="Who changed what, from both lists")
+def who_changed_what(
+    group: Literal["everything", "posts", "data", "people", "settings"] = "everything",
+    before: Optional[str] = Query(None, max_length=120),
+    limit: int = Query(50, ge=1, le=100),
+    actor=Depends(require_admin),
+    audit: Session = Depends(durable.get_audit_db),
+    db: Session = Depends(get_db),
+):
+    try:
+        cursor = read_cursor(before)
+    except ValueError:
+        raise HTTPException(422, "Invalid audit filters.") from None
+    return read_history(audit, db, reader_id=actor.id, group=group, before=cursor, limit=limit)
