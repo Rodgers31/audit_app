@@ -80,6 +80,7 @@ class Run:
     checks: Optional[str] = None     # passed, failed, not_run, or None when it can't tell
     checks_total: Optional[int] = None
     pages_refreshed: Optional[bool] = None
+    ended_at: Optional[datetime] = None
 
 
 @dataclass(frozen=True)
@@ -139,6 +140,11 @@ def refresh_outcome(jobs: list[dict]) -> Optional[bool]:
         if job.get("name") == REFRESH_JOB and job.get("status") == "completed":
             return job.get("conclusion") == "success"
     return None
+
+
+def last_end(jobs: list[dict]) -> Optional[str]:
+    """When the last of the run's jobs ended."""
+    return max((job["completed_at"] for job in jobs if parse_time(job.get("completed_at"))), default=None)
 
 
 def _listed(body: Any) -> list[dict]:
@@ -269,10 +275,11 @@ class GitHubRuns:
             except Unreadable:
                 return run
             ended = self._kept["runs"][str(run.id)] = {
-                "checks": checks_outcome(jobs), "pages_refreshed": refresh_outcome(jobs)}
+                "checks": checks_outcome(jobs), "pages_refreshed": refresh_outcome(jobs), "ended_at": last_end(jobs)}
         if ended is None:
             return run
-        return replace(run, **ended, checks_total=self._checks_total(row.get("head_sha")))
+        return replace(run, checks=ended["checks"], pages_refreshed=ended["pages_refreshed"],
+                       ended_at=parse_time(ended["ended_at"]), checks_total=self._checks_total(row.get("head_sha")))
 
     def _checks_total(self, sha: Any) -> Optional[int]:
         """How many checks that release carried. Checks are added over time, so today's count is not December's."""
@@ -301,7 +308,7 @@ class GitHubRuns:
         try:
             kept = json.loads(self._file.read_text())
             right = (set(kept) == set(empty) and all(isinstance(part, dict) for part in kept.values())
-                     and all(set(run) == {"checks", "pages_refreshed"} for run in kept["runs"].values()))
+                     and all(set(run) == {"checks", "pages_refreshed", "ended_at"} for run in kept["runs"].values()))
             return kept if right else empty
         except (OSError, ValueError, TypeError):
             return empty

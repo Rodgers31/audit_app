@@ -59,6 +59,7 @@ def start_run(run_id, created, conclusion="success"):
 def jobs(checks="success", verdict="skipped", refresh="success"):
     def one(name, conclusion, *steps):
         return {"id": 1, "name": name, "status": "completed", "conclusion": conclusion,
+                "completed_at": "2026-12-31T02:51:49Z" if name == "Post-Run Summary" else "2026-12-31T02:46:52Z",
                 "steps": [{"name": step, "conclusion": ended} for step, ended in steps]}
     found = [one("Seed Data Domains", "success")]
     if checks:
@@ -160,6 +161,7 @@ def test_the_three_real_nights(db_session):
     assert (good["night"], good["state"], good["sources_loaded"], good["sources_total"]) == ("2026-12-31", "loaded", 15, 15)
     assert good["checks"] == {"state": "passed", "total": 11} and good["pages_refreshed"] is True
     assert good["record_url"].endswith("/52883337118") and good["reason"] is None
+    assert (good["started_at"], good["run_finished_at"]) == ("2026-12-31T02:10:00Z", "2026-12-31T02:51:49Z")
 
     assert (bad["state"], bad["sources_loaded"]) == ("partly", 12)
     assert bad["checks"] == {"state": "failed", "total": 11} and bad["pages_refreshed"] is False

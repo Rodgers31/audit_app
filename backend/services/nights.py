@@ -167,6 +167,8 @@ def describe(night: date, jobs: list[Any], github: Snapshot, now: datetime) -> d
         "night": night.isoformat(), "due_at": _iso(due), "state": state,
         "started_at": min(starts, default=None),
         "finished_at": max(ends, default=None) if over else None,
+        # The checks and the refresh come after the last source, and only GitHub knows when they ended.
+        "run_finished_at": _iso(run.ended_at) if readable and run else None,
         "sources_total": len(sources), "sources_loaded": loaded,
         "checks": checks, "pages_refreshed": refreshed, "reason": why,
         "record_url": record.url if record else None,
