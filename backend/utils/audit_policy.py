@@ -1,7 +1,10 @@
 """Bounded administrator audit payload policy, independent of storage/auth."""
 import re
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Mapping
+from uuid import UUID
+
+_COVERS = ("account", "sign_up")
 
 
 def safe_audit_payload(action: str, payload: Any) -> dict:
@@ -39,6 +42,22 @@ def safe_audit_payload(action: str, payload: Any) -> dict:
             result["job_id"] = job_id
         if type(payload.get("dry_run")) is bool:
             result["dry_run"] = payload["dry_run"]
+    elif action == "privacy.request_added":
+        # Numbers only. The address of the person who asked is never kept.
+        if payload.get("kind") in {"see", "delete"}:
+            result["kind"] = payload["kind"]
+        if isinstance(payload.get("covers"), list):
+            result["covers"] = [part for part in _COVERS if part in payload["covers"]]
+        ids = payload.get("sign_up_ids")
+        if isinstance(ids, list) and len(ids) <= 20 and all(type(i) is int and 0 < i <= 2**31 - 1 for i in ids):
+            result["sign_up_ids"] = ids
+        for key, read in (("asked_on", date.fromisoformat), ("account_id", UUID)):
+            try:
+                result[key] = str(read(payload[key]))
+            except (KeyError, TypeError, ValueError, AttributeError):
+                pass
+    elif action == "privacy.request_done" and isinstance(payload.get("removed"), list):
+        result["removed"] = [part for part in _COVERS if part in payload["removed"]]
     if set(payload) - set(result):
         result["_redacted"] = "Unsupported fields omitted"
     return result

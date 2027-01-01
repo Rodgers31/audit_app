@@ -48,7 +48,7 @@ export const confirmation = {
   fixtureConfirmed: { en: 'Your test subscription is confirmed.', sw: 'Usajili wako wa majaribio umethibitishwa.', plain: 'Your test email is confirmed.' },
   fixtureAlreadyConfirmed: { en: 'This test subscription was already confirmed.', sw: 'Usajili huu wa majaribio tayari umethibitishwa.', plain: 'This test email was already confirmed.' },
   invalid: { en: 'The confirmation link is missing or no longer works.', sw: 'Kiungo cha kuthibitisha hakipo, si halali au muda wake umeisha.', plain: 'The confirmation link is missing or no longer works.' },
-  back: { en: 'Back to the newsletter', sw: 'Rudi kwenye jarida', plain: 'Back to the newsletter' },
+  back: { en: 'Home', sw: 'Mwanzo', plain: 'Home' },
   failed: consent.failed,
   sending: consent.sending,
 } satisfies Record<string, Translation>;

@@ -61,23 +61,24 @@ it.each([false,true])('actual keyed editor retires departing actor guard (existi
 it('caller cancellation on SmartBackLink is respected without traversal',()=>{
  seed();trail();render(<SmartBackLink href='/admin/social' onClick={event=>event.preventDefault()}>Caller back</SmartBackLink>);fireEvent.click(screen.getByRole('link',{name:'Caller back'}));expect(mockBack).not.toHaveBeenCalled();
 });
-it('menu closes after route changes and status is the sole active primary link',()=>{
- window.history.replaceState({},'','/admin/social/new');const tree=render(<AdminNav/>);fireEvent.click(screen.getByRole('button',{name:'Menu'}));expect(screen.getByRole('button',{name:'Menu'})).toHaveAttribute('aria-expanded','true');
- window.history.pushState({},'','/status');tree.rerender(<AdminNav/>);expect(screen.getByRole('button',{name:'Menu'})).toHaveAttribute('aria-expanded','false');
- expect(screen.getByRole('link',{name:'System status'})).toHaveAttribute('aria-current','page');expect(screen.queryByRole('navigation',{name:'Social workspace'})).not.toBeInTheDocument();
+// The header and the phone's bottom bar are both in the page; the styles show one of them.
+const current=()=>screen.getAllByRole('link').filter(n=>n.getAttribute('aria-current')==='page').map(n=>n.textContent);
+it('the menu follows the address, and a status page is under Today',()=>{
+ window.history.replaceState({},'','/admin/social/new');const tree=render(provider(<AdminNav/>));expect(current()).toEqual(['Posts','Posts']);
+ window.history.pushState({},'','/status');tree.rerender(provider(<AdminNav/>));expect(current()).toEqual(['Today','Today']);
 });
 it('unknown pathname keeps a working but unselected admin menu',()=>{
- mockPath=null;render(<AdminNav/>);expect(screen.getByRole('navigation',{name:'Admin navigation'})).toBeInTheDocument();expect(screen.getAllByRole('link').filter(n=>n.getAttribute('aria-current')==='page')).toHaveLength(0);
+ mockPath=null;render(provider(<AdminNav/>));expect(screen.getAllByRole('navigation',{name:'Admin'})).toHaveLength(2);expect(current()).toEqual([]);
 });
 it.each(['loading','error','loaded'] as const)('status shared navigation remains usable on %s state',async mode=>{
  window.history.replaceState({},'','/status');if(mode==='loading')(api.get as jest.Mock).mockImplementation(()=>new Promise(()=>{}));
  if(mode==='error')(api.get as jest.Mock).mockRejectedValue(new Error('offline test refusal'));
  if(mode==='loaded')(api.get as jest.Mock).mockResolvedValue({data:{schema_version:2,status:'unknown',checked_at:new Date().toISOString(),database:{},sources:{},source_checks_in_progress:false,auto_seeder:null,execution:{owner:'dedicated',status:'not_observed',evidence_url:'/admin/etl'},alerts:[],summary:{errors:0,warnings:0,total_alerts:0}}});
- render(provider(<StatusPage/>));expect(screen.getByRole('navigation',{name:'Admin navigation'})).toBeInTheDocument();expect(screen.getByRole('link',{name:'System status'})).toHaveAttribute('aria-current','page');
+ render(provider(<StatusPage/>));expect(screen.getAllByRole('navigation',{name:'Admin'})).toHaveLength(2);expect(current()).toEqual(['Today','Today']);
  if(mode==='error')expect(await screen.findByRole('button',{name:'Retry'})).toBeInTheDocument();if(mode==='loaded')expect(await screen.findByText('Checks incomplete')).toBeInTheDocument();
 });
 it('status refuses to mount navigation or fetch private observations for a revoked admin',()=>{
- mockAdmin=false;render(provider(<StatusPage/>));expect(screen.queryByRole('navigation',{name:'Admin navigation'})).not.toBeInTheDocument();expect(api.get).not.toHaveBeenCalled();
+ mockAdmin=false;render(provider(<StatusPage/>));expect(screen.queryByRole('navigation',{name:'Admin'})).not.toBeInTheDocument();expect(api.get).not.toHaveBeenCalled();
 });
 
 it('a caller-cancelled accepted link cannot grant a later browser traversal permission',async()=>{

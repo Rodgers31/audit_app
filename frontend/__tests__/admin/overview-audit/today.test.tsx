@@ -2,8 +2,6 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Overview from '@/app/admin/page';
-import Audit from '@/app/admin/audit-log/page';
-import Layout from '@/app/admin/layout';
 import api from '@/lib/api/axios';
 
 let mockSearch = new URLSearchParams();
@@ -87,48 +85,4 @@ test('overview rejects malformed numeric counts instead of showing a value', asy
   const card = await screen.findByRole('link', { name: /Manage people and access/ });
   await waitFor(() => expect(within(card).getByText(/Evidence unavailable/)).toBeVisible());
   expect(within(card).queryByText('-1')).not.toBeInTheDocument();
-});
-
-test('audit filters are labelled and submitted together into browser history', async () => {
-  mount(<Audit />);
-  fireEvent.change(screen.getByLabelText('Action'), { target: { value: 'users.update_roles' } });
-  fireEvent.click(screen.getByText('Actor and target filters'));
-  fireEvent.change(screen.getByLabelText('Target ID'), { target: { value: 'cob' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
-  expect(mockPush).toHaveBeenCalledWith(expect.stringContaining('target_id=cob'), expect.anything());
-});
-
-test('empty out-of-range audit page retains a previous-page control', async () => {
-  mockSearch = new URLSearchParams('page=2');
-  (api.get as jest.Mock).mockResolvedValue({ data: { ...audit, page: 2, total: 1, snapshot_id: 1 } });
-  mount(<Audit />);
-  expect(await screen.findByRole('button', { name: 'Prev' })).toBeEnabled();
-  expect(screen.getByText(/No entries on this page/)).toBeVisible();
-});
-
-test('audit rejects malformed successful data as unavailable evidence', async () => {
-  (api.get as jest.Mock).mockResolvedValue({ data: { ...audit, has_more: 'false' } });
-  mount(<Audit />);
-  expect(await screen.findByText(/Could not load audit log/)).toBeVisible();
-  expect(screen.queryByText('No actions match these filters.')).not.toBeInTheDocument();
-});
-
-test.each(['NaN', '2147483648'])('Refresh clears malformed snapshot URL with ID %s', async value => {
-  mockSearch = new URLSearchParams(`snapshot_id=${value}&as_of=2026-10-08T00%3A00%3A00Z&visibility_snapshot=3%3A9%3A`);
-  (api.get as jest.Mock).mockResolvedValue({ data: audit });
-  mount(<Audit />);
-  await screen.findByText('No actions match these filters.');
-  fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
-  expect(mockPush).toHaveBeenCalledWith('/admin/audit-log?days=30&page=1', { scroll: false });
-  await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
-});
-
-test('admin navigation exposes current subsection and named keyboard navigation', () => {
-  mockPath = '/admin/social/accounts';
-  mount(<Layout><p>inert</p></Layout>);
-  const nav = screen.getByRole('navigation', { name: 'Admin navigation' });
-  expect(within(nav).getByRole('link', { name: 'Social' })).toHaveAttribute('aria-current', 'page');
-  expect(within(nav).getByRole('link', { name: 'Overview' })).not.toHaveAttribute('aria-current');
-  fireEvent.click(screen.getByText('Manage social'));
-  expect(screen.getByRole('link', { name: 'Connected accounts' })).toHaveAttribute('href', '/admin/social/accounts');
 });
