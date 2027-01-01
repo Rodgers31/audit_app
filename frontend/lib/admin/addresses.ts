@@ -41,6 +41,7 @@ export const ADDRESSES = [
   { path: '/admin/posts/pictures', section: 'posts', title: 'Pictures', line: 'Five ready styles, filled in from a figure on the site.', tabs: true },
   { path: '/admin/posts/[postId]', section: 'posts', title: 'Check a post', crumbs: POSTS },
 
+  { path: '/admin/readers', section: 'readers', title: 'Readers', line: 'Mistakes people report, and people who signed up.', tabs: true },
   { path: '/admin/readers/newsletter', section: 'readers', title: 'Newsletter', tabs: true },
   { path: '/admin/readers/mistakes/[id]', section: 'readers', title: null, crumbs: READERS },
 

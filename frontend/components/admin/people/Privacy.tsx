@@ -26,7 +26,7 @@ const TAGS: Record<DataRequest['state'], { tone: TagTone; word: string }> = {
   answered: { tone: 'green', word: 'Answered' }, dropped: { tone: 'grey', word: 'Dropped' },
 };
 const KIND = { delete: 'Delete their data', see: 'See their data' } as const;
-const COVERS: Record<Covers, string> = { account: 'Their account', sign_up: 'Their sign-up' };
+const COVERS: Record<Covers, string> = { account: 'Their account', sign_up: 'Their sign-up', messages: 'Messages they sent' };
 
 const day = (date: string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(date));
 /** A date with no time is the same day everywhere. */
@@ -113,7 +113,7 @@ function AddRequest({ busy, error, onAdd, onClose }: {
 }) {
   const [email, setEmail] = useState('');
   const [kind, setKind] = useState<DataRequest['kind']>('delete');
-  const [covers, setCovers] = useState<Covers[]>(['account', 'sign_up']);
+  const [covers, setCovers] = useState<Covers[]>(['account', 'sign_up', 'messages']);
   const [askedOn, setAskedOn] = useState(today);
   const ready = email.includes('@') && covers.length > 0 && askedOn && askedOn <= today() && !busy;
   const add = (event?: FormEvent) => { event?.preventDefault(); if (ready) onAdd({ email: email.trim(), kind, covers, asked_on: askedOn }); };
@@ -129,7 +129,7 @@ function AddRequest({ busy, error, onAdd, onClose }: {
         <fieldset><legend>What it covers</legend>
           <Tick checked={covers.includes('account')} onChange={pick('account')}>{COVERS.account}</Tick>
           <Tick checked={covers.includes('sign_up')} onChange={pick('sign_up')} note='For the newsletter'>{COVERS.sign_up}</Tick>
-          <Tick checked={false} disabled onChange={() => undefined} note='Nobody can send us messages on the site yet'>Messages they sent</Tick>
+          <Tick checked={covers.includes('messages')} onChange={pick('messages')} note='With “Report a mistake”'>{COVERS.messages}</Tick>
         </fieldset>
         <Field label='The day they asked' type='date' max={today()} value={askedOn} onChange={event => setAskedOn(event.target.value)} />
         {!!error && <p role='alert' className={styles.wrong}>{whyNot(error, 'The request couldn’t be added. Try again.')}</p>}

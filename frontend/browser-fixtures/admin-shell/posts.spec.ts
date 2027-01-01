@@ -78,7 +78,7 @@ for (const width of [390, 320]) {
 
     test('all five menu items can be tapped while the Save bar shows', async ({ page }) => {
       await open(page, width, '/admin/posts/new');
-      for (const [label, address] of [['Today', '/admin'], ['Data', '/admin/data'], ['Posts', '/admin/posts'], ['Readers', '/admin/readers/newsletter'], ['Settings', '/admin/settings']] as const) {
+      for (const [label, address] of [['Today', '/admin'], ['Data', '/admin/data'], ['Posts', '/admin/posts'], ['Readers', '/admin/readers'], ['Settings', '/admin/settings']] as const) {
         await page.goto('/admin/posts/new');
         const bar = page.getByRole('group', { name: 'Save or approve' });
         await expect(bar).toBeVisible();

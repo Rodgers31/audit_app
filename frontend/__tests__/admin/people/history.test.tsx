@@ -66,7 +66,7 @@ describe('the words', () => {
       one.isDirectory() ? files(join(folder, one.name)) : one.name.endsWith('.py') ? [join(folder, one.name)] : []);
     const server = join(__dirname, '../../../../backend');
     // Every name that looks like one, however it is passed: in the call, or by a constant.
-    const looksLikeOne = /["']((?:users|privacy|newsletter|posts?|target|generation|controls|(?:platform_)?connection|automation|render|media|metrics|credential|account|provider_events|alerts|etl|sources|reports|posting|meta|threads)\.[a-z_]+)["']/g;
+    const looksLikeOne = /["']((?:users|privacy|newsletter|mistakes|posts?|target|generation|controls|(?:platform_)?connection|automation|render|media|metrics|credential|account|provider_events|alerts|etl|sources|reports|posting|meta|threads)\.[a-z_]+)["']/g;
     // What X lets an app do, a file, and web addresses.
     const other = ['users.read', 'media.write', 'post.fields', 'reports.json', 'threads.com', 'threads.net', 'threads.py'];
     const named = (code: string) => Array.from(code.matchAll(looksLikeOne), match => match[1]);

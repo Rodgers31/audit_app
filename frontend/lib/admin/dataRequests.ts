@@ -5,7 +5,7 @@ import { useAuth } from '@/lib/auth/AuthProvider';
 import { object, text } from './audit';
 
 const KINDS = ['see', 'delete'] as const;
-const COVERS = ['account', 'sign_up'] as const;
+const COVERS = ['account', 'sign_up', 'messages'] as const;
 const STATES = ['needs_second', 'unfinished', 'to_answer', 'done', 'answered', 'dropped'] as const;
 export type Covers = (typeof COVERS)[number];
 

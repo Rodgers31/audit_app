@@ -67,7 +67,7 @@ export const MORNINGS = {
   TodayBad: { now: '2026-12-30T14:00:00Z', nights: nightsOf(bad, ...before), waiting: WAITING, health: HEALTH },
 };
 export const ALERT_SETTINGS = {
-  choices: { load_not_started: true, site_down: true, three_nights: true, post_not_out: true, post_waiting: true, morning: true },
+  choices: { load_not_started: true, site_down: true, three_nights: true, post_not_out: true, mistake_reported: true, post_waiting: true, morning: true },
   time_zone: 'America/Chicago', off: null as null | 'switched_off' | 'no_email',
   note: { subject: 'Last night’s load didn’t start', lines: ['GitHub locked the account over billing. The site is up and showing Wednesday’s figures.', '3 posts are waiting for you.'] },
 };

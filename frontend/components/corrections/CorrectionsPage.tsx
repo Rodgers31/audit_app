@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Box, ButtonLink, Page, PageHeader } from '@/components/kit/parts';
 import { CHANGED_FIGURES, type ChangedFigure } from '@/data/corrections';
-import { correctionsPageSize, readCorrectionsLog, type CorrectionsTransport } from '@/lib/api/corrections';
-import { type correctionPrefill, readPublicCorrections } from '@/lib/corrections/contracts';
+import { correctionsPageSize, readCorrectionsLog, type OpenForm } from '@/lib/api/corrections';
+import type { readPublicCorrections } from '@/lib/corrections/contracts';
 import { useLang } from '@/lib/i18n/LangProvider';
 import CorrectionsForm from './CorrectionsForm';
 import PublishedCorrections from './PublishedCorrections';
@@ -14,7 +14,7 @@ import styles from './corrections.module.css';
 
 type LogState = ReturnType<typeof readPublicCorrections> | undefined;
 
-function CorrectionsLog({ transport }: { transport: CorrectionsTransport }) {
+function CorrectionsLog() {
   const { lang } = useLang();
   const t = (key: CorrectionsMessage) => correctionsText(lang, key);
   const [entries, setEntries] = useState<LogState>(undefined);
@@ -28,7 +28,7 @@ function CorrectionsLog({ transport }: { transport: CorrectionsTransport }) {
     const controller = new AbortController();
     setLoading(true);
     setLoadFailed(false);
-    readCorrectionsLog(transport, controller.signal, offset)
+    readCorrectionsLog(controller.signal, offset)
       .then(result => {
         if (controller.signal.aborted) return;
         setEntries(previous => offset === 0 ? result
@@ -42,11 +42,10 @@ function CorrectionsLog({ transport }: { transport: CorrectionsTransport }) {
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [transport, revision, offset]);
+  }, [revision, offset]);
 
   const status = entries === null ? 'logUnavailable'
-    : entries === undefined ? 'logLoading' : entries.length === 0
-      ? transport === 'fixture' ? 'logEmpty' : 'liveLogEmpty'
+    : entries === undefined ? 'logLoading' : entries.length === 0 ? 'logEmpty'
       : loading ? 'logLoading' : loadFailed ? 'logUnavailable' : null;
   return (
     <section aria-labelledby='corrections-log-title' className={`audit-panel p-4 sm:p-6 ${styles.panel}`}>
@@ -68,36 +67,37 @@ function CorrectionsLog({ transport }: { transport: CorrectionsTransport }) {
   );
 }
 
-/** The figures we changed, and the way to report one. Always public. The form and the log join it when that service is on. */
-export default function CorrectionsPage({ target, transport, changed = CHANGED_FIGURES }: {
-  target: ReturnType<typeof correctionPrefill>;
-  transport: CorrectionsTransport | null;
+/** The figures we changed, and the way to report one. Always public. The form and the log join it while the form is open. */
+export default function CorrectionsPage({ page, form, changed = CHANGED_FIGURES }: {
+  /** The page a report is about, when the reader came from one */
+  page: string;
+  /** `null` while "Report a mistake" is off */
+  form: OpenForm | null;
   changed?: readonly ChangedFigure[];
 }) {
   const { lang } = useLang();
   const t = (key: CorrectionsMessage) => correctionsText(lang, key);
   const live = changed.filter(entry => entry.live);
   return (
-    <Page header={<PageHeader title={t(transport ? 'title' : 'pageTitle')} line={transport ? t('subtitle') : undefined} />}>
-      <Box title={t('changed')} foot={<ButtonLink href={transport ? '#corrections-form-title' : 'mailto:auditgava@gmail.com'}>{t('reportFigure')}</ButtonLink>}>
+    <Page header={<PageHeader title={t(form ? 'title' : 'pageTitle')} line={form ? t('subtitle') : undefined} />}>
+      <Box title={t('changed')} foot={<ButtonLink href={form ? '#corrections-form-title' : 'mailto:auditgava@gmail.com'}>{t('reportFigure')}</ButtonLink>}>
         {live.length > 0 ? (
           <ul className={styles.changed}>
             {live.map(entry => <li key={entry.what.en}><b>{entry.what[lang]}</b><p>{entry.change[lang]}</p></li>)}
           </ul>
         ) : <p>{t('noneYet')}</p>}
       </Box>
-      {transport && <div className='grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'>
+      {form && <div className='grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'>
         <section aria-labelledby='corrections-form-title' className={`audit-panel space-y-4 p-4 sm:p-6 ${styles.panel}`}>
           <h2 id='corrections-form-title' className={`audit-figure text-audit-section ${styles.panel}`}>{t('report')}</h2>
-          {transport === 'fixture' && <p className='text-sm font-semibold'>{t('fixture')}</p>}
-          <p className='text-sm text-neutral-muted'>{t('privacy')}</p>
+          <p className='text-sm text-neutral-muted'>{t('privacy').replace('{days}', String(form.keptDays))}</p>
           <Link href='/privacy' className='audit-receipt'>{t('policy')}</Link>
-          <CorrectionsForm target={target} transport={transport} />
+          <CorrectionsForm page={page} />
           <a href='mailto:auditgava@gmail.com' className='audit-receipt flex w-fit flex-wrap break-all'>
             {t('emailAction')} <span className='inline-block'>auditgava@gmail.com</span>
           </a>
         </section>
-        <CorrectionsLog transport={transport} />
+        <CorrectionsLog />
       </div>}
     </Page>
   );

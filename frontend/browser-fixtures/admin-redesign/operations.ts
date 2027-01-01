@@ -1,6 +1,7 @@
 import { NIGHTS, WAITING } from '../../app/admin-kit-preview/samples';
 import { people } from './people';
 import { dataFixture } from './data';
+import { mistakes } from './mistakes';
 import { today } from './today';
 import { postFigures } from './posts';
 import { answer as posting } from './posting.cjs';
@@ -24,6 +25,7 @@ export async function GET(req:Request){
  if(path==='/admin/audit-log'){const page=Number(params.get('page')??1),size=Number(params.get('page_size')??25);return respond({entries:page===1?[{id:1,actor_id:person.id,actor_email:person.email,action:'users.update_roles',target_type:'user',target_id:person.id,payload:{roles:['admin']},created_at:'2026-10-28T12:00:00Z'}]:[],total:1,page,page_size:size,has_more:false,snapshot_id:1,as_of:now(),visibility_snapshot:null});}
  if(path.startsWith('/admin/sources'))return dataFixture(u);
  const mine=today(path);if(mine)return mine;
+ const reported=mistakes(u);if(reported)return respond(reported);
  if(path.startsWith('/admin/post-figures'))return postFigures(u);
  if(path==='/admin/waiting')return respond(WAITING);
  if(path==='/admin/nights')return respond({nights:NIGHTS.slice(0,Number(params.get('count')??14)),next_due_at:'2027-01-02T02:00:00Z',github:'ok',github_asked_at:now()});

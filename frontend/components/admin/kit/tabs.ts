@@ -29,7 +29,7 @@ export const TABS: Record<Exclude<Section, 'today'>, readonly AdminTab[]> = {
     { label: 'Pictures', href: '/admin/posts/pictures' },
   ],
   readers: [
-    // Card 9 adds { label: 'Mistakes', href: '/admin/readers' } here.
+    { label: 'Mistakes', href: '/admin/readers' },
     { label: 'Newsletter', href: '/admin/readers/newsletter' },
   ],
   settings: [

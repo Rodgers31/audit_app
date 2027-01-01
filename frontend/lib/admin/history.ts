@@ -73,6 +73,10 @@ const SENTENCES: Record<string, string> = {
   'users.send_reset': 'Sent a password link',
   'users.delete': 'Deleted an account',
   'newsletter.opened': 'Opened a newsletter address',
+  'mistakes.email_opened': 'Opened the email of a reader who reported a mistake',
+  'mistakes.saved': 'Worked on a reported mistake',
+  'mistakes.done': 'Finished with a reported mistake',
+  'mistakes.details_deleted': 'Deleted old reports from readers',
   'privacy.request_agreed': 'Agreed to delete a person’s data',
   'privacy.request_done': 'Deleted a person’s data',
   'privacy.request_copied': 'Downloaded what we hold about a person',
@@ -135,7 +139,7 @@ const SENTENCES: Record<string, string> = {
 
 const ALERTS: Record<string, string> = {
   load_not_started: 'a load that didn’t start', site_down: 'the site being down', site_back: 'the site being back',
-  three_nights: 'three missed nights in a row', post_not_out: 'a post that may not have gone out', post_waiting: 'posts waiting for a check',
+  three_nights: 'three missed nights in a row', post_not_out: 'a post that may not have gone out', mistake_reported: 'a mistake a reader reported', post_waiting: 'posts waiting for a check',
 };
 
 /** Only an entry that says "sent" says an email went out. */

@@ -135,15 +135,18 @@ describe('adding one', () => {
     const box = await form();
     fireEvent.click(box.getByRole('button', { name: 'See their data' }));
     fireEvent.click(box.getByRole('checkbox', { name: /Their account/ }));
+    fireEvent.click(box.getByRole('checkbox', { name: /Messages they sent/ }));
     fireEvent.change(box.getByLabelText('The day they asked'), { target: { value: '2026-12-20' } });
     fireEvent.click(box.getByRole('button', { name: 'Add it' }));
     await waitFor(() => expect(mockPost).toHaveBeenCalledWith('/admin/users/requests', { email: 'reader@example.invalid', kind: 'see', covers: ['sign_up'], asked_on: '2026-12-20' }));
     expect(await screen.findByText('The request is on the list.')).toBeVisible();
   });
-  test('messages can’t be picked, and it says why', async () => {
+  test('covers everything we can hold unless told otherwise, messages too', async () => {
+    mockPost.mockResolvedValue({ data: { ...request({ covers: ['messages'] }), address: 'reader@example.invalid' } });
     const box = await form();
-    expect(box.getByRole('checkbox', { name: /Messages they sent/ })).toBeDisabled();
-    expect(box.getByText('Nobody can send us messages on the site yet')).toBeVisible();
+    expect(box.getByRole('checkbox', { name: /Messages they sent/ })).toBeChecked();
+    fireEvent.click(box.getByRole('button', { name: 'Add it' }));
+    await waitFor(() => expect(mockPost).toHaveBeenCalledWith('/admin/users/requests', expect.objectContaining({ covers: ['account', 'sign_up', 'messages'] })));
   });
   test('says when we hold nothing', async () => {
     mockPost.mockRejectedValue(refused(404, 'We hold nothing under that address.'));

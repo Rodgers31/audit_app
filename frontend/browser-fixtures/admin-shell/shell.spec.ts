@@ -73,7 +73,7 @@ const MENU = [
   ['Today', '/admin', /load/],
   ['Data', '/admin/data', 'Data'],
   ['Posts', '/admin/posts', 'Posts'],
-  ['Readers', '/admin/readers/newsletter', 'Newsletter'],
+  ['Readers', '/admin/readers', 'Readers'],
   ['Settings', '/admin/settings', 'Settings'],
 ] as const;
 /** The one set of five items that shows at this width: in the header, or along the bottom of a phone. */
@@ -123,7 +123,7 @@ const NEW = [
   ['/admin/data/sources/counties_budget', 'County budgets'], ['/admin/data/nights/2026-12-30', /^The night of \d+ December$/], ['/admin/data/run/counties_budget', 'Run county budgets now'],
   ['/admin/posts', 'Posts'], ['/admin/posts/new', 'Write a post'], ['/admin/posts/00000000-0000-4000-8000-000000000011', /^Mombasa County pending bills/],
   ['/admin/posts/scheduled', 'Scheduled'], ['/admin/posts/posted', 'Posted'], ['/admin/posts/pictures', 'Pictures'],
-  ['/admin/readers', 'Newsletter'], ['/admin/readers/newsletter', 'Newsletter'], ['/admin/readers/mistakes/1', 'One mistake'],
+  ['/admin/readers', 'Readers'], ['/admin/readers/newsletter', 'Newsletter'], ['/admin/readers/mistakes/33333333-3333-4333-8333-333333333333', 'Example County, What the auditor found'],
   ['/admin/settings', 'Settings'], ['/admin/settings/drafts', 'Settings'], ['/admin/settings/alerts', 'Settings'],
   ['/admin/settings/people', 'Settings'], ['/admin/settings/privacy', 'Settings'], ['/admin/settings/history', 'Settings'],
 ] as const;
@@ -135,6 +135,7 @@ const OLD = [
   ['/admin/users', 'Settings', '/admin/settings/people'],
   ['/admin/users/00000000-0000-4000-8000-000000000099', 'Settings', '/admin/settings/people\\?person=00000000-0000-4000-8000-000000000099'],
   ['/admin/audit-log', 'Settings', '/admin/settings/history'],
+  ['/admin/corrections', 'Readers', '/admin/readers'],
 ] as const;
 
 for (const width of [1280, 390]) {
