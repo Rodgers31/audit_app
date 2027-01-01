@@ -499,9 +499,10 @@ def _kept_findings(db, now: Callable[[], float] = time.monotonic) -> Optional[Li
         if held and now() - held[0] < FINDINGS_KEPT_SECONDS:
             return held[1]
         try:
-            read = [figure for figure in _finding_figures(db) if figure]
+            # Only this read is undone when it fails: turning posting on reads it while holding its locks.
+            with db.begin_nested():
+                read = [figure for figure in _finding_figures(db) if figure]
         except Exception as error:
-            db.rollback()
             logger.error("The audit findings for posts can't be read: %s", type(error).__name__)
             return None
         _findings[where] = (now(), read)

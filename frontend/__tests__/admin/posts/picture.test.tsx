@@ -4,6 +4,7 @@ import FIGURES from '@/browser-fixtures/admin-redesign/post-figures.json';
 import { PostRoom, WAITING_POSTS } from '@/browser-fixtures/admin-redesign/posts';
 import NewPost from '@/components/admin/posts/NewPost';
 import { readFigure } from '@/components/admin/posts/posts';
+import { resolveContent } from '@/components/admin/social/socialDocument';
 import { SocialEditorPage } from '@/components/admin/social/SocialWorkspace';
 import { pictureName, shownBy, stillShows } from '@/lib/admin/pictureMatch';
 import { pictureWords } from '@/lib/admin/savePicture';
@@ -141,6 +142,19 @@ describe('an old number never goes out in a picture', () => {
     await edit(); await tick();
     expect(await screen.findByText('The words on Instagram say something else than the picture, and it needs one.')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled();
+  });
+
+  test('different words on Instagram are saved without the picture, and Facebook keeps it', async () => {
+    const held = withSaved(), other = bills.words.replace('86.9', '12.1');
+    saved().document.targets.push({ account_id: room.accounts[1].id, format: 'image', overrides: { text: { mode: 'replace', value: other } } });
+    await edit();
+    await screen.findByText('The words on Instagram say something else than the picture, and it needs one.');
+    fireEvent.change(screen.getByLabelText('Hashtags'), { target: { value: '#NairobiCounty' } });
+    press('Save for later');
+    await waitFor(() => expect(sent()).toEqual(['PATCH /posts/…']));
+    const document = saved().document, [facebook, insta] = document.targets.map(target => ({ format: target.format, ...resolveContent(document.master, target) }));
+    expect(facebook).toMatchObject({ format: 'image', text: bills.words, media: [{ asset_id: held.id }] });
+    expect(insta).toMatchObject({ format: 'text', text: other, media: [] });
   });
 
   test('a figure that changed on the site while the page was open is not drawn into the post', async () => {

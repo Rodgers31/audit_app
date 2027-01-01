@@ -81,3 +81,23 @@ def test_one_the_sender_already_took_is_shown_as_started(engine, posts):
     answer = off(engine)
     assert answer['held_back'] == [] and [row['title'] for row in answer['started']] == ['One']
     assert {row['title'] for row in answer['waiting']} == {'Two', 'Three'}
+
+
+def test_a_finding_that_cant_be_read_is_warned_about_and_undoes_nothing(engine, posts):
+    """This database has no audit tables, so the read fails halfway through turning posting on."""
+    from services import post_figures
+    post_figures.forget()
+    with Session(engine) as db:
+        account = str(db.query(SocialAccount).one().id)
+    body = CreatePost.model_validate({'title': 'Finding', 'references': [{'url': 'https://www.oagkenya.go.ke/report.pdf'}],
+                                      'document': {'master': {'text': 'Health projects worth KES 6.85B have stopped.'}, 'targets': [{'account_id': account, 'format': 'text'}]}})
+    post = command(engine, body, lambda svc: svc.create(body))
+    yes = ApproveCommand(expected_version=post['version'], revision_id=post['revision_id'])
+    command(engine, yes, lambda svc: svc.approve(UUID(post['id']), yes))
+    with Session(engine) as db:
+        seen = posting(SocialService(db, available_adapters=('facebook',)))
+    assert {row['title']: [found['code'] for found in row['warnings']] for row in seen['waiting']} == {'One': [], 'Two': [], 'Three': [], 'Finding': ['FIGURE_NOT_FOUND']}
+    chosen = [Confirmed(post_id=post['id'], right_away=True, agreed_warnings=('FIGURE_NOT_FOUND',)), Confirmed(post_id=posts[0], right_away=True)]
+    both = TurnOn(expected_controls_version=seen['controls_version'], list_token=seen['list_token'], posts=chosen)
+    assert command(engine, both, lambda svc: turn_on(svc, both))['on'] is True
+    assert taken(engine) == sorted([post['id'], posts[0]])

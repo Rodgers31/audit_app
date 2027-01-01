@@ -1,12 +1,14 @@
 """The posting switch: what would go out is what the owner saw, and nothing else."""
+from dataclasses import replace
 from datetime import timedelta
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import event, select
 
 from admin_gate import refusals
 from posting_support import states, stored, waiting_post
+from services import post_figures
 from social.api import router
 from social.models import SocialAccount, SocialAuditEvent, SocialControls, SocialMediaAsset, SocialWorkerHeartbeat
 from social.posting_switch import Confirmed, Move, TurnOff, TurnOn, move, posting, send_waiting, turn_off, turn_on
@@ -87,6 +89,86 @@ def test_a_warning_is_shown_in_plain_words_and_has_to_be_agreed_to(db, later):
     assert states(db, post) == [['ready']] and read(db)['on'] is later, 'nothing was changed'
     assert send(('ALT_TEXT_MISSING',))['queued'] == [str(post)]
     assert states(db, post) == [['queued']]
+
+
+NO_FIGURE = {'code': 'FIGURE_NOT_FOUND', 'text': 'We can’t find its figure on the site now. Check it in the report first.'}
+
+
+def bills():
+    return next(figure for figure in post_figures._from_files() if figure.public['key'] == 'county-unpaid-bills:nairobi:2025/26')
+
+
+def release(monkeypatch, old, amount=None):
+    """The next release of the site: the figure is gone, or says another amount."""
+    left = [figure for figure in post_figures._from_files() if figure is not old]
+    if amount:
+        left.append(replace(old, marks=(old.marks[0], amount)))
+    monkeypatch.setattr(post_figures, '_from_files', lambda: tuple(left))
+
+
+def test_a_post_whose_figure_is_still_on_the_site_has_no_warning(db):
+    figure = bills().public
+    waiting_post(db, (account(db),), words=figure['words'], report=figure['source']['url'])
+    assert [(post['problem'], post['warnings']) for post in read(db)['waiting']] == [(None, ())]
+
+
+@pytest.mark.parametrize('later', [False, True])
+@pytest.mark.parametrize('amount', [None, 'KES 91.4 billion'])
+def test_a_post_whose_figure_is_gone_or_changed_goes_only_when_that_is_agreed_to(db, monkeypatch, amount, later):
+    page, old = account(db), bills()
+    if later:
+        on(db, read(db))
+    post = waiting_post(db, (page,), words=old.public['words'], report=old.public['source']['url'])
+    release(monkeypatch, old, amount)
+    seen = read(db)
+    assert [(post['problem'], post['warnings']) for post in seen['waiting']] == [(None, (NO_FIGURE,))]
+
+    def send(*agreed):
+        body = TurnOn(expected_controls_version=seen['controls_version'], list_token=seen['list_token'],
+                      posts=[Confirmed(post_id=post, right_away=True, agreed_warnings=agreed)])
+        return call(db, body, lambda s: (send_waiting if later else turn_on)(s, body), route='switch', adapters=ADAPTERS)[1]
+    with pytest.raises(SocialError, match='WARNINGS_NOT_ACKNOWLEDGED'):
+        send()
+    assert states(db, post) == [['ready']] and read(db)['on'] is later, 'nothing was changed'
+    assert send('FIGURE_NOT_FOUND')['queued'] == [str(post)]
+    assert states(db, post) == [['queued']]
+
+
+def test_a_figure_that_changed_while_the_list_was_open_is_not_sent(db, monkeypatch):
+    old = bills()
+    post = waiting_post(db, (account(db),), words=old.public['words'], report=old.public['source']['url'])
+    seen = read(db)
+    release(monkeypatch, old, 'KES 91.4 billion')
+    with pytest.raises(SocialError, match='LIST_CHANGED'):
+        on(db, seen, post)
+    assert states(db, post) == [['ready']] and read(db)['on'] is False
+
+
+@pytest.mark.parametrize('words, report', [
+    ('The Controller of Budget’s report for 2025/26 is out.', 'https://cob.go.ke/report.pdf'),
+    ('Nairobi County owes KES 1 billion.', None),
+])
+def test_a_post_with_no_amount_or_no_report_has_no_such_warning(db, words, report):
+    waiting_post(db, (account(db),), words=words, report=report)
+    assert read(db)['waiting'][0]['warnings'] == ()
+
+
+def test_findings_that_cant_be_read_undo_nothing_while_posting_is_turned_on(db, monkeypatch):
+    """The findings are read in the middle of it. Undoing the whole session there would let go of its locks."""
+    def fail(asked, **more):
+        raise RuntimeError('the findings are away')
+    monkeypatch.setattr(post_figures.audit_records, 'findings', fail)
+    post_figures.forget()
+    post = waiting_post(db, (account(db),), words='Kakamega County’s health projects worth KES 6.85B have stopped.', report='https://www.oagkenya.go.ke/report.pdf')
+    seen = read(db)
+    assert seen['waiting'][0]['warnings'] == (NO_FIGURE,)
+    undone = []
+    event.listen(db.get_bind(), 'rollback', undone.append)
+    body = TurnOn(expected_controls_version=seen['controls_version'], list_token=seen['list_token'],
+                  posts=[Confirmed(post_id=post, right_away=True, agreed_warnings=('FIGURE_NOT_FOUND',))])
+    db.rollback(); undone.clear()
+    assert call(db, body, lambda s: turn_on(s, body), route='on', adapters=ADAPTERS)[1]['queued'] == [str(post)]
+    assert undone == [] and states(db, post) == [['queued']]
 
 
 def test_a_warning_we_have_no_words_for_is_still_shown():

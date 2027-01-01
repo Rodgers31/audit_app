@@ -30,9 +30,13 @@ if not REAL:
     SocialService.queue_waiting = queue_waiting
 
 
-def waiting_post(db, accounts, title='Nairobi’s unpaid bills', hours=None, picture=None):
+def waiting_post(db, accounts, title='Nairobi’s unpaid bills', hours=None, picture=None, words=None, report=None):
     """Approved while posting is off. ``hours`` from now is its planned time; None is right away."""
     body = draft_body(accounts, title=title)
+    if words is not None:
+        document = body.document.model_dump(mode='json')
+        document['master']['text'] = words
+        body = draft_body(accounts, title=title, document=document, references=[{'url': report}] if report else [])
     if picture is not None:
         document = body.document.model_dump(mode='json')
         document['master']['media'] = [{'asset_id': str(picture), 'alt_text': None}]

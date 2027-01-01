@@ -234,6 +234,13 @@ def test_an_amount_a_share_or_a_count_is_a_figure(words):
     assert post_figures.needs_a_figure(words) is False
 
 
+def test_every_figure_is_found_again_from_its_own_words(findings, db_session):
+    """Otherwise the owner would be warned about a waiting post that is fine."""
+    held = every(db_session)
+    assert len(held) > 160 and any(f["key"].startswith("county-finding") for f in held)
+    assert [f["key"] for f in held if (post_figures.find(db_session, f["words"], [f["source"]["url"]]) or {}).get("key") != f["key"]] == []
+
+
 def test_no_figure_we_offer_needs_a_figure(db_session):
     assert [f["key"] for f in every(db_session) if post_figures.needs_a_figure(f["words"])] == []
 

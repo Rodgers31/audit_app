@@ -158,11 +158,26 @@ def _platforms(targets, accounts):
     return tuple(NAMES.get(name, name) for name in NAMES if name in {accounts[t.account_id].platform for t in targets})
 
 
-WARNINGS = {'ALT_TEXT_MISSING': 'Its picture has no description for blind readers.'}
+WARNINGS = {
+    'ALT_TEXT_MISSING': 'Its picture has no description for blind readers.',
+    'FIGURE_NOT_FOUND': 'We can’t find its figure on the site now. Check it in the report first.',
+}
 
 
 def _warnings(codes):
     return tuple(dict(code=code, text=WARNINGS.get(code, 'Something about it needs a look. Open the post to read it.')) for code in codes)
+
+
+def _figure_is_gone(svc, post, revision):
+    """A post can wait for weeks, and a release can change its figure meanwhile.
+
+    One the site wrote by itself is checked against its source by ``verify_generated_revision``.
+    """
+    from services import post_figures
+    words = revision.document['master']['text'] or ''
+    reports = [given['url'] for given in revision.evidence_snapshot.get('references') or []]
+    return (post.origin_type != 'generated' and bool(reports) and not post_figures.needs_a_figure(words)
+            and post_figures.find(svc.db, words, reports) is None)
 
 
 def _check(svc, post, targets, accounts):
@@ -182,7 +197,10 @@ def _check(svc, post, targets, accounts):
         return 'We can’t read this post. Open it and save it again.', ()
     codes = {e.code for e in (*result.errors, *(e for t in result.targets for e in t.errors))}
     frozen = {t.account_id: t.payload_hash for t in targets}
-    warnings = tuple(sorted({w.code for w in (*result.warnings, *(w for t in result.targets for w in t.warnings))}))
+    found = {w.code for w in (*result.warnings, *(w for t in result.targets for w in t.warnings))}
+    if _figure_is_gone(svc, post, revision):
+        found.add('FIGURE_NOT_FOUND')
+    warnings = tuple(sorted(found))
     if codes & {'ACCOUNT_UNAVAILABLE', 'ADAPTER_NOT_AVAILABLE', 'UNSUPPORTED_FORMAT'}:
         return 'An account it goes to isn’t ready. Use “Check it” on that account.', warnings
     if codes & {'MEDIA_NOT_READY'}:
