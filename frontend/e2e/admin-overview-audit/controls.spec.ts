@@ -1,5 +1,6 @@
 import { test, expect, BrowserContext, Page } from '@playwright/test';
 import { createHmac } from 'crypto';
+import { HEALTH, MORNINGS } from '../../browser-fixtures/admin-redesign/today';
 const id = '00000000-0000-4000-8000-000000000001';
 function token(uid = id) {
   const b64 = (v: unknown) => Buffer.from(JSON.stringify(v)).toString('base64url');
@@ -16,6 +17,12 @@ async function localOnly(page: Page) {
     const url = new URL(route.request().url());
     return ['127.0.0.1', 'localhost'].includes(url.hostname) ? route.continue() : route.abort();
   });
+}
+/** Today's three questions, answered with the made-up morning on which three sources failed. */
+async function answerToday(page: Page, health: object = HEALTH) {
+  await page.clock.setFixedTime(new Date(MORNINGS.TodayBad.now));
+  const answers: [string, object][] = [['nights', MORNINGS.TodayBad.nights], ['waiting', MORNINGS.TodayBad.waiting], ['health', { server: { state: 'up' }, ...health }]];
+  for (const [name, json] of answers) await page.route(new RegExp(`/api/v1/admin/${name}(\\?|$)`), route => route.fulfill({ json }));
 }
 test.beforeEach(async ({ context, page, request }) => {
   await request.post('http://127.0.0.1:8153/__fixture/mode/normal');
@@ -53,13 +60,12 @@ test('actual audit API, filters, snapshot pagination, back history, payload and 
   await expect(page.getByText(/Could not load audit log/)).toBeVisible();
 });
 
-test('overview cards and mobile keyboard navigation preserve shell and truthful scope', async ({ page }) => {
+test('Today answers on a phone, and the keyboard reaches Settings and its history', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await answerToday(page);
   await page.goto('/admin');
-  await expect(page.getByRole('link', { name: /Manage people and access.*3 accounts/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Review social drafts.*Publishing paused.*Worker evidence: unavailable/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Run or recover a data check/ })).toBeVisible();
-  await expect(page.locator('main section').last()).toHaveCSS('opacity', '1');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('3 of 15 sources didn’t load');
+  for (const name of ['Waiting for you', 'Is the site OK?', 'Posts', 'Readers']) await expect(page.getByRole('region', { name, exact: true })).toBeVisible();
   await page.screenshot({ path: '/tmp/admin-overview-audit-mobile.png', fullPage: true });
   const nav = page.getByRole('navigation', { name: 'Admin', exact: true });
   await expect(nav.getByRole('link', { name: 'Today', exact: true })).toHaveAttribute('aria-current', 'page');
@@ -68,6 +74,8 @@ test('overview cards and mobile keyboard navigation preserve shell and truthful 
   await expect(page).toHaveURL(/\/admin\/settings$/);
   await expect(settings).toHaveAttribute('aria-current', 'page');
   const history = page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: 'History', exact: true });
+  // The history refuses an answer from the future, so the page gets the real time back.
+  await page.clock.setFixedTime(new Date());
   await history.focus(); await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/admin\/settings\/history$/);
   await expect(history).toHaveAttribute('aria-current', 'page');
@@ -91,15 +99,13 @@ test('deep empty page recovers and invalid URL numbers stay bounded', async ({ p
   await expect(page.getByText('28 actions recorded.')).toBeVisible();
 });
 
-test('documented Operations health contract keeps available plan distinct from unverified worker', async ({ page }) => {
-  await page.route('**/api/v1/admin/etl/health', route => route.fulfill({ json: {
-    timestamp: new Date().toISOString(), scheduler_status: 'unverified', plan_status: 'available', worker_status: 'unverified', data_freshness: 'unverified',
-  } }));
+test('what the server can’t read is said, and never shown as up or 0', async ({ page }) => {
+  await answerToday(page, { ...HEALTH, website: { state: 'unknown', addresses: [] }, errors: { state: 'not_connected', found: null } });
   await page.goto('/admin');
-  await page.getByText('Calendar and system evidence', { exact: true }).click();
-  await expect(page.getByText('Calendar calculation: available.', { exact: true })).toBeVisible();
-  await expect(page.getByText('Calendar planning does not prove worker execution or current financial data.')).toBeVisible();
-  await expect(page.locator('main').getByRole('alert')).toHaveCount(0);
+  const ok = page.getByRole('region', { name: 'Is the site OK?', exact: true });
+  await expect(ok.getByText('Can’t tell', { exact: true })).toBeVisible();
+  await expect(ok.getByText('Not connected yet', { exact: true })).toBeVisible();
+  await expect(ok.getByText('0 new', { exact: true })).toHaveCount(0);
 });
 
 test('anonymous and citizen sessions cannot render or read audit evidence', async ({ page, context, request }) => {

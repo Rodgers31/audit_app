@@ -4,7 +4,6 @@ import SocialComposer from '@/components/admin/social/SocialComposer';
 import {SocialEditorPage} from '@/components/admin/social/SocialWorkspace';
 import AdminPageShell from '@/components/admin/AdminPageShell';
 import AdminNav from '@/components/admin/AdminNav';
-import StatusPage from '@/app/status/page';
 import NavTrailTracker from '@/lib/navigation/NavTrailTracker';
 import SmartBackLink from '@/lib/navigation/SmartBackLink';
 import api from '@/lib/api/axios';
@@ -69,16 +68,6 @@ it('the menu follows the address, and a status page is under Today',()=>{
 });
 it('unknown pathname keeps a working but unselected admin menu',()=>{
  mockPath=null;render(provider(<AdminNav/>));expect(screen.getAllByRole('navigation',{name:'Admin'})).toHaveLength(2);expect(current()).toEqual([]);
-});
-it.each(['loading','error','loaded'] as const)('status shared navigation remains usable on %s state',async mode=>{
- window.history.replaceState({},'','/status');if(mode==='loading')(api.get as jest.Mock).mockImplementation(()=>new Promise(()=>{}));
- if(mode==='error')(api.get as jest.Mock).mockRejectedValue(new Error('offline test refusal'));
- if(mode==='loaded')(api.get as jest.Mock).mockResolvedValue({data:{schema_version:2,status:'unknown',checked_at:new Date().toISOString(),database:{},sources:{},source_checks_in_progress:false,auto_seeder:null,execution:{owner:'dedicated',status:'not_observed',evidence_url:'/admin/etl'},alerts:[],summary:{errors:0,warnings:0,total_alerts:0}}});
- render(provider(<StatusPage/>));expect(screen.getAllByRole('navigation',{name:'Admin'})).toHaveLength(2);expect(current()).toEqual(['Today','Today']);
- if(mode==='error')expect(await screen.findByRole('button',{name:'Retry'})).toBeInTheDocument();if(mode==='loaded')expect(await screen.findByText('Checks incomplete')).toBeInTheDocument();
-});
-it('status refuses to mount navigation or fetch private observations for a revoked admin',()=>{
- mockAdmin=false;render(provider(<StatusPage/>));expect(screen.queryByRole('navigation',{name:'Admin'})).not.toBeInTheDocument();expect(api.get).not.toHaveBeenCalled();
 });
 
 it('a caller-cancelled accepted link cannot grant a later browser traversal permission',async()=>{

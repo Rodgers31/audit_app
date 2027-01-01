@@ -20,9 +20,12 @@ const DATA = [{ label: 'Data', href: '/admin/data' }];
 const POSTS = [{ label: 'Posts', href: '/admin/posts' }];
 const READERS = [{ label: 'Readers', href: '/admin/readers' }];
 
+/** Keeps room for a line that comes with the data, so nothing moves: blank, one line at 1280 and two on a phone. */
+const LINE_TO_COME = Array(4).fill('\u00a0'.repeat(30)).join(' ');
+
 export const ADDRESSES = [
-  { path: '/admin', section: 'today', title: null },
-  { path: '/admin/health', section: 'today', title: 'Is the site OK?', crumbs: [{ label: 'Today', href: '/admin' }] },
+  { path: '/admin', section: 'today', title: null, line: LINE_TO_COME },
+  { path: '/admin/health', section: 'today', title: 'Is the site OK?', line: LINE_TO_COME, crumbs: [{ label: 'Today', href: '/admin' }] },
 
   { path: '/admin/data', section: 'data', title: 'Data', tabs: true },
   { path: '/admin/data/needs-a-look', section: 'data', title: 'Needs a look', tabs: true },

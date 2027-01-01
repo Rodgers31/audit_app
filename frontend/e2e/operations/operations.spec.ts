@@ -1,5 +1,8 @@
 import {test,expect, type BrowserContext} from '@playwright/test';
 import { GET as readSocialFixture } from '../../browser-fixtures/admin-redesign/api';
+import { HEALTH as FACTS } from '../../browser-fixtures/admin-redesign/today';
+
+const HEALTH = { server: { state: 'up' }, ...FACTS };
 const adminId='00000000-0000-4000-8000-000000000001';
 const viewerId='00000000-0000-4000-8000-000000000002';
 function session(id=adminId) {
@@ -122,34 +125,21 @@ test('middleware and real route admin guards reject inert viewer and anonymous a
   await expect(page).toHaveURL(/authRequired=1/);
 });
 
-test('operator status refresh shows current observations and links to worker receipts', async ({ page }) => {
-  let requests = 0;
-  await page.route('**/api/v1/system/pipeline-health/v2', route => {
-    requests += 1;
-    return route.fulfill({ json: {
-      schema_version: 2, status: 'unknown', checked_at: new Date().toISOString(), auto_seeder: null,
-      database: {}, alerts: [], summary: { errors: 0, warnings: 0, total_alerts: 0 },
-      execution: { owner: 'dedicated seeding runner', status: 'not_observed', evidence_url: '/admin/etl' },
-      source_checks_in_progress: false,
-      sources: {
-        knbs: {
-          key: 'knbs', name: 'KNBS', url: 'https://www.knbs.or.ke',
-          ...(requests === 1
-            ? { freshness: 'unknown', outcome: 'not_observed', reachable: null }
-            : { freshness: 'fresh', outcome: 'timeout', reachable: false, observed_at: new Date().toISOString() }),
-        },
-      },
-    } });
+test('the old status address opens "Is the site OK?", and its button looks again', async ({ page }) => {
+  let looked = 0;
+  await page.route('**/api/v1/admin/health**', route => {
+    if (route.request().url().includes('again=true')) looked += 1;
+    return route.fulfill({ json: { ...HEALTH, checked_at: new Date().toISOString(), website: looked
+      ? { state: 'down', addresses: [{ address: 'auditgava.com', state: 'up' }, { address: 'auditgava.org', state: 'down' }] } : HEALTH.website } });
   });
   await page.goto('/status');
-  await expect(page.getByRole('heading', { name: 'System status', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Government source homepages' })).toBeVisible();
-  const source = page.getByRole('article').filter({ hasText: 'KNBS' });
-  await expect(source.getByText('Not yet observed', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Refresh observations', exact: true }).click();
-  await expect(source.getByText('Timeout', { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'Check worker & command receipts' }).click();
-  await expect(page).toHaveURL(/\/admin\/etl$/);
+  await expect(page).toHaveURL(/\/admin\/health$/);
+  await expect(page.getByRole('heading', { name: 'Is the site OK?', level: 1 })).toBeVisible();
+  await expect(page.getByText('auditgava.com and auditgava.org both open.')).toBeVisible();
+  await page.getByRole('button', { name: 'Check again', exact: true }).click();
+  await expect(page.getByText('auditgava.org doesn’t open.')).toBeVisible();
+  await page.getByRole('link', { name: 'Change alerts' }).click();
+  await expect(page).toHaveURL(/\/admin\/settings\/alerts$/);
 });
 
 test('operator can reach every Posts and Settings page from the menu and its tabs', async ({ page }) => {
